@@ -1,6 +1,35 @@
 # Earlier experiments and regression fixtures
 
-This private experiment tests whether an edit to an early control survives as a model streams new calculations. Angular and React share a compiler, a QuickJS WebAssembly runtime and a frame format. Choose a live OpenAI response or a repeatable recording. No public Threadplane package changes.
+## What the evidence supports
+
+**Can someone use a control before the model finishes writing the answer?** The [Pancakes replay](README.md#try-it-without-a-key) makes the question testable. Pause after the first control, change four servings to five and resume. The first ingredient totals should already show 300 g of flour and 2.5 eggs. Watch the focus and the first visible values. A final screenshot can hide a reset followed by a correction.
+
+The [architecture review](design/generative-ui.md) explains why this belongs alongside A2UI and JSON Render. The [roadmap](ROADMAP.md) defines the evidence still needed for release. The experiments below used different builds and workloads. Compare policies within a run and repeat the measurements on the candidate.
+
+### Why the compiler and runtime have separate jobs
+
+The December 2026 feasibility study used Node 24.20.0 on macOS arm64 with dependencies from a local Hashbrown checkout. These were in-memory probes with no model calls.
+
+- **Wait for complete expressions.** Babel parser 7.29.19 rejected all 74 incomplete prefixes of a 75-character JSX example, even with error recovery enabled. Adding a temporary closing tag for the outer container exposed three valid prefixes, including a complete slider at character 49. This single example motivates the [streaming compiler](src/compiler.ts). A partial callback must remain inert.
+- **Keep the value and refresh the binding.** In QuickJS 0.32.0 a later calculation saw an edit from 3 to 7 and returned 21. Replaying the declaration raised a redeclaration error. A callback that captured 9 still returned 10 after the value became 14. A fresh binding returned 15. The regression to guard against is a live slider driving a stale formula. See [hook reactivity](#hook-reactivity).
+- **Measure startup separately from edits.** First module instantiation took about 40 and 97 ms in two processes. In two 1,000-call runs, recalculating 100 rows and transferring the result through JSON took 0.91–2.30 ms at p95. Those timings exclude worker startup, network, rendering and paint. They cannot predict browser responsiveness.
+
+### What changed in the browser
+
+| Observation | Design consequence |
+| --- | --- |
+| In the [early slider benchmark](#early-slider-benchmark), the first revision for 20 answers took 70.0 ms with early controls and 72.0 ms with standard controls. Full startup rose from 82.0 to 94.1 ms. All programs were already available. | Measure time to useful interaction and the cost of handing off to the complete program separately. These numbers exclude the wait for model tokens. |
+| In [three live examples](#live-generation-checks), the first frame arrived before the end of the stream. The print quote rendered at 725 ms and finished at 1,251 ms. | Early interaction is feasible. Three observations cannot establish model reliability or a latency target. |
+| The [stock chat comparison](../../docs/superpowers/specs/2026-12-22-generative-ui-design.md) recorded 21 workers with the always-on policy and 2 with managed workers for 20 answers. Managed mode still started each worker briefly on reload. | Keep managed workers as the chat default. Measure peak startup and steady state separately. [Pooling](#isolation-and-failures) changes which answers share a failure. |
+
+### Tests that distinguish a useful answer from a successful render
+
+1. Split the same source at different boundaries. Change a control while the stream pauses. Deliver a stale reply after the edit. The new formula must use the latest accepted input on its first paint, with the same control focused.
+2. Interrupt, replace and reopen the answer. Verify that a late event cannot change its replacement. Scrolling back to the same mounted answer should preserve the edit. Reloading saved Markdown should restore the authored default.
+3. Reject a malformed frame, terminate a worker and block Wasm loading. Check that prose and neighboring answers survive. A timeout on a busy thread cannot interrupt synchronous work on that thread. Verify termination from outside the guest and check that timers stop.
+4. Compare the same unfamiliar rule with an app-defined form or dashboard. Check the arithmetic and units independently. Prefer the existing declarative option when it handles the task equally well. Record first attempts and repairs separately.
+
+The [regression fixtures](#legacy-regression-fixtures) exercise earlier designs, including optional pooling and effects. The [API guide](design/README.md) describes the current preview surface.
 
 ## Legacy regression fixtures
 
@@ -29,7 +58,7 @@ Select a JSX preset to load an editable example and its generation prompt. **Gen
 - [Interactive bars](http://127.0.0.1:4328/hooks.html?example=bars&renderer=react) maps [five values](demo/bars.txt) to SVG rectangles. Tab to Thursday and press Enter. Its event closure selects index 3, the caption shows 132 trips, and the comparison is +32.8.
 - [Bounce](http://127.0.0.1:4328/hooks.html?example=bounce) uses a [50 ms clock and an equation](demo/bounce.txt) to move a circle. The ball reaches 4.9 m after 20 steps and returns to the ground after 40. Pause, hide and restore the preview, then reset. Each delivered tick advances one fixed step. Throttling or suspension can slow simulated time.
 
-The [source contract](package/README.md#model-authored-jsx) lets the author define behavior in JavaScript. None of these interactions has a dedicated host component or control hook. The [streaming compiler](src/jsx.ts) lowers JSX into QuickJS functions. Each direct child of the outer stack becomes one Effect Atom update boundary. Dependencies inside a helper belong to its enclosing child. A chart update rebuilds the chart's item list. The [shared renderer](demo/primitive-view.ts) retains DOM elements while tags and depths remain stable and updates changed items.
+The [source contract](package/README.md#model-authored-jsx) lets the author define behavior in JavaScript. None of these interactions has a dedicated host component or control hook. The [streaming compiler](src/jsx.ts) lowers JSX into QuickJS functions. Each direct child of the outer stack becomes one Effect Atom update boundary. Dependencies inside a helper belong to its enclosing child. A chart update rebuilds the chart's item list. The [shared renderer](src/view/dom.ts) retains DOM elements while tags and depths remain stable and updates changed items.
 
 A complete first child can run while the rest of `Answer` is streaming. It still needs all earlier functions and declarations. Put interactive elements first and close each child on its own line. The first revision initializes effects. The playground's pause option holds later installations while the model keeps generating. Live JSX requests let the server add the opening and closing markers so a typo in the marker cannot break otherwise valid source. The fixture editor includes these markers. The main editor hides them.
 
@@ -72,7 +101,7 @@ The **Drag** row contains [three prompts](demo/direct.ts) and the saved gpt-5.4-
 - [Clip trimmer](http://127.0.0.1:4328/hooks.html?example=trim&renderer=react) · Drag either endpoint of the [selection](demo/openai-trim.txt) or focus it and use Left or Right. The handlers enforce a minimum two-second gap. This is a timeline demonstration without media playback.
 - [Triangle lab](http://127.0.0.1:4328/hooks.html?example=triangle) · Drag any vertex. The [answer](demo/openai-triangle.txt) updates its two coordinate arrays, polygon and absolute area. Move the top vertex through the base or adjust it with the arrows.
 
-The [host adapter](demo/direct-input.ts) captures a single primary pointer per view and converts viewport pixels using the inverse SVG screen transform. It keeps the focused handle when the drawing updates in place. The [host contract](package/README.md#direct-manipulation) accepts a bounded set of key strings and absolute coordinates. Only an integer event code crosses the worker boundary. The [guest](src/primitives.ts) calls the corresponding closure in the answer's QuickJS runtime. Adjacent moves to the same target can coalesce. A press, key or different target separates them. Keep labels stable throughout the drag.
+The [host adapter](src/view/direct-input.ts) captures a single primary pointer per view and converts viewport pixels using the inverse SVG screen transform. It keeps the focused handle when the drawing updates in place. The [host contract](package/README.md#direct-manipulation) accepts a bounded set of key strings and absolute coordinates. Only an integer event code crosses the worker boundary. The [guest](src/primitives.ts) calls the corresponding closure in the answer's QuickJS runtime. Adjacent moves to the same target can coalesce. A press, key or different target separates them. Keep labels stable throughout the drag.
 
 Use `npx nx run intelligent-ui:verify-direct` with the development server and a configured key for three paid streams. Set `HOOKS_PORT` if the server is on a different port. `JSX_EXAMPLE=triangle` selects one case. [Browser checks](e2e/direct.ts) cover movement, keyboard focus, constraints and derived output. A passing live run took 3200 / 3624 ms for the pad, 3632 / 4101 ms for the trimmer and 4109 / 4507 ms for the triangle from request to first frame / stream end. Later installations were held for interaction while the provider kept streaming. The saved recordings are separate selected responses.
 
@@ -363,7 +392,7 @@ The optional `--browser` check runs the installed tarball under a nested URL in 
 
 ## Canonical chat workflow
 
-Start with the [Angular trip planner](../../examples/chat/README.md#edit-an-itinerary-inside-a-chat-answer) for a complete chat integration. It uses the existing `day_card` tool, a saved LangGraph checkpoint, a local itinerary and a timed undo. Run `npx nx run examples-chat-angular:profile-effects` to measure rendered conversations. The smaller cockpit experiment below isolates the interpreter from framework rendering.
+The [Angular trip planner](../../examples/chat/README.md#angular-trip-planner) shows A2UI, JSON Render and Intelligent UI in a single conversation. Run `npx nx run intelligent-ui:profile-transcript` after building [both chat examples](ROADMAP.md#reproduce-the-baseline) to measure rendered conversations. The smaller cockpit experiment below isolates the interpreter from framework rendering.
 
 ## Reactive Room planner
 
