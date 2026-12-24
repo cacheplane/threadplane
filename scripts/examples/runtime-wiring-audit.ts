@@ -1091,6 +1091,7 @@ const memoryFactoryGrammar = `const factory = () => {
         threadId: context.threadId,
         onThreadId: context.onThreadId,
         developmentRuntime: context.developmentRuntime,
+        developmentTools: context.developmentTools,
         transport: new MemoryTransport(connection.apiUrl, scope, undefined,
           clientOptions, context.reportOperationFailure),
       }),

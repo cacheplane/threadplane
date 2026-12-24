@@ -57,6 +57,7 @@ export const activeThreadIdState = signal<string | null>(null);
             onThreadId: context.onThreadId,
             reportOperationFailure: context.reportOperationFailure,
             developmentRuntime: context.developmentRuntime,
+            developmentTools: context.developmentTools,
             throttle: 16,
           }),
         threadId: activeThreadIdState,

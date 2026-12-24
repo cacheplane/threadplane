@@ -23,6 +23,7 @@ export const appConfig: ApplicationConfig = {
             onThreadId: context.onThreadId,
             reportOperationFailure: context.reportOperationFailure,
             developmentRuntime: context.developmentRuntime,
+            developmentTools: context.developmentTools,
             // Types `agent.state()` as the parent graph's shared keys.
             stateType: type<SubgraphsState>(),
             // Only the parent's `answer` node writes the user-facing turn, so
