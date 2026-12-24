@@ -1,4 +1,4 @@
-import { withSettledRegistryRetry } from '../npm-settled-registry.mjs';
+import { withSettledRegistryRetry } from './settled-registry.mjs';
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, lstatSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

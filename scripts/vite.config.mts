@@ -28,7 +28,6 @@ export default defineConfig({
       'cockpit-matrix.spec.mjs',
       'cockpit-frontend-matrix.spec.mjs',
       'cockpit-ports.spec.mjs',
-      'npm-settled-registry.spec.mjs',
       'cockpit-runtime-bridge-coverage.spec.mjs',
       'verify-angular-support.spec.mjs',
       'website-angular-startup.spec.mjs',

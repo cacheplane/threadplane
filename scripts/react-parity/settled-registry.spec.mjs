@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { withSettledRegistryRetry } from './npm-settled-registry.mjs';
+import { withSettledRegistryRetry } from './settled-registry.mjs';
 
 const now = () => Date.parse('2026-01-01T12:00:00Z');
 const settled = { npm_config_before: '2026-01-01T06:00:00.000Z' };

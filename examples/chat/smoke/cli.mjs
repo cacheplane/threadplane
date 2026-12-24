@@ -24,7 +24,7 @@ import {
 } from './consumer-package.mjs';
 import { requireSmokeNpm } from './toolchain-policy.mjs';
 import { parseRuntimePort } from './runtime-port.mjs';
-import { withSettledRegistryRetry } from '../../../scripts/npm-settled-registry.mjs';
+import { withSettledRegistryRetry } from '../../../scripts/react-parity/settled-registry.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = join(SCRIPT_DIR, 'template');
