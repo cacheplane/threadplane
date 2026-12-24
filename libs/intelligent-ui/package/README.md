@@ -2,7 +2,7 @@
 
 Private ESM preview for streaming interactive answers. The Node compiler accepts a small line-oriented language. The browser runs a separate QuickJS runtime for each answer and returns validated data to a renderer you own. This package implements a Threadplane protocol inspired by OpenAI's Intelligent UI article. It has no dependency on a particular model or frontend framework.
 
-**This package is not published to npm.** It is a private preview: `private: true` in the workspace, built with `npx nx run intelligent-ui:package` into `dist/packages/intelligent-ui`, and absent from the release and from CI. Every `npx threadplane-ui` command below assumes that build is installed in your project. The published `@threadplane/react`, `@threadplane/angular` and `@threadplane/content` packages do not depend on it.
+**This package is not published to npm.** The workspace builds a private preview in `dist/packages/intelligent-ui` with `npx nx run intelligent-ui:package`. CI runs lint, unit tests and a package check. The package is outside the release group. Every `npx threadplane-ui` command below assumes you installed the local build. The published `@threadplane/react`, `@threadplane/angular` and `@threadplane/content` packages do not depend on it.
 
 ## In one conversation with A2UI and JSON Render
 

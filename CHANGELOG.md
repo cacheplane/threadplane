@@ -1,3 +1,18 @@
+## 0.5.0-rc.4 (2026-12-24)
+
+Install the Threadplane packages you use together at `0.5.0-rc.4` from npm’s `next` channel. The stable version remains `0.4.0`.
+
+### Angular and React Chat
+
+- **Markdown.** A Unicode line separator (`U+2028`) or paragraph separator (`U+2029`) in a code fence’s opening line no longer interrupts rendering. Both frameworks use `@cacheplane/partial-markdown` 0.6.2. If you added an npm override for RC.3, remove it when upgrading to RC.4 ([#1943](https://github.com/cacheplane/threadplane/pull/1943), [upstream fix](https://github.com/cacheplane/cacheplane/pull/53)).
+- **A2UI diagnostics.** In development, the console and the debug panel’s A2UI tab explain why a message or surface did not render. Findings include the affected line, surface and component when available. Production builds and server rendering omit these diagnostics. Tests that deliberately render a rejected message in development may need to expect a `console.error` ([#1915](https://github.com/cacheplane/threadplane/pull/1915), [#1917](https://github.com/cacheplane/threadplane/pull/1917)).
+
+For the earlier migration steps, including the required `MessageRow.presentation` field and A2UI 1.0, see the [RC.3 upgrade notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.3).
+
+### Examples
+
+- The AG-UI Mastra example now uses `@ag-ui/mastra` 2.1.1 and covers the 1.x interrupt resume forms ([#1770](https://github.com/cacheplane/threadplane/pull/1770)).
+
 ## 0.5.0-rc.3 (2026-12-24)
 
 Pin the libraries you use from the eight-package release group to `0.5.0-rc.3` together. This candidate targets npm’s `next` tag. Stable remains `0.4.0`.

@@ -25,7 +25,7 @@
     "@threadplane/core": "*",
     "@threadplane/langgraph": "*",
     "@threadplane/telemetry": "*",
-    "@cacheplane/partial-markdown": "^0.3.0",
+    "@cacheplane/partial-markdown": "0.6.2",
     "@cacheplane/partial-json": "^0.3.2",
     "@langchain/core": "^1.1.33",
     "@langchain/langgraph-sdk": "1.10.0",

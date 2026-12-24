@@ -15,7 +15,7 @@
     "./compiler": "./src/compiler-api.ts"
   },
   "peerDependencies": {
-    "@threadplane/core": "0.5.0-rc.3",
+    "@threadplane/core": "0.5.0-rc.4",
     "effect": "^4.2.1",
     "@angular/core": "^20.0.0 || ^21.0.0 || ^22.0.0",
     "react": "^19.2.4",
@@ -50,7 +50,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@threadplane/content": "0.5.0-rc.3",
+    "@threadplane/content": "0.5.0-rc.4",
     "effect": "4.2.1"
   }
 }
