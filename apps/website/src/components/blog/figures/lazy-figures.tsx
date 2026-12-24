@@ -134,3 +134,8 @@ export const ReturnFigure = dynamic(() => langgraphApprovals().then((m) => m.Ret
 const agUiApprovals = () => import('./ag-ui-approvals');
 export const TwoWiresFigure = dynamic(() => agUiApprovals().then((m) => m.TwoWiresFigure));
 export const AnswerOnceFigure = dynamic(() => agUiApprovals().then((m) => m.AnswerOnceFigure));
+
+// What is a trajectory model
+const trajectoryModel = () => import('./trajectory-model');
+export const AskTheRunFigure = dynamic(() => trajectoryModel().then((m) => m.AskTheRunFigure));
+export const QuestionPickerFigure = dynamic(() => trajectoryModel().then((m) => m.QuestionPickerFigure));
