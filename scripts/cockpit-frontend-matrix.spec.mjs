@@ -433,7 +433,7 @@ test('AG-UI Interrupts has a closed identity and all eleven React previews remai
     );
 });
 
-test('React cockpit configuration accepts only the nine authored topics', async () => {
+test('React cockpit configuration accepts only the ten authored topics', async () => {
   const { reactCockpitConfiguration } = await import(
     './react-cockpit/configuration.mjs'
   );
@@ -527,6 +527,17 @@ test('React cockpit configuration accepts only the nine authored topics', async 
       fixtures: 'cockpit/langgraph/client-tools/angular/e2e/fixtures', langgraphPort: 5603,
     },
   });
+  assert.deepEqual(reactCockpitConfiguration('decisions'), {
+    topic: 'decisions',
+    appPath: 'cockpit/langgraph/decisions/react',
+    base: '/langgraph/decisions/react/',
+    port: 4633,
+    project: 'cockpit-langgraph-decisions-react',
+    backend: {
+      kind: 'aimock-langgraph', python: 'cockpit/langgraph/decisions/python',
+      fixtures: 'cockpit/langgraph/decisions/angular/e2e/fixtures', langgraphPort: 5633,
+    },
+  });
   for (const topic of [
     'unknown',
     '../streaming',
@@ -562,6 +573,7 @@ test('CI discovers native React previews across protocols with their own Python 
     'subgraphs',
     'time-travel',
     'deployment-runtime',
+    'decisions',
   ]) {
     for (const frontend of ['angular', 'react', 'python']) {
       const directory = join(root, 'cockpit/langgraph', topic, frontend);
@@ -587,7 +599,7 @@ test('CI discovers native React previews across protocols with their own Python 
     );
   }
   const caps = deriveCockpitCaps(root);
-  assert.equal(caps.length, 32);
+  assert.equal(caps.length, 34);
   const agUi = selectCockpitCaps(
     caps,
     new Set(['cockpit-ag-ui-streaming-python']),
@@ -622,6 +634,7 @@ test('CI discovers native React previews across protocols with their own Python 
     'subgraphs',
     'time-travel',
     'deployment-runtime',
+    'decisions',
   ]) {
     const selected = selectCockpitCaps(
       caps,
@@ -716,7 +729,7 @@ test('AG-UI Client Tools selects the two native frontends and one canonical back
   const frontends = JSON.parse(execFileSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', 'const module = await import("./libs/cockpit-registry/src/lib/capability-registry.ts"); console.log(JSON.stringify((module.default ?? module).getCockpitFrontends()));'], { cwd: root, encoding: 'utf8', env: { ...process.env, TSX_TSCONFIG_PATH: 'tsconfig.base.json' } }));
   assert.deepEqual(frontends.map(frontend => frontend.project).sort(), deriveCockpitCaps(root).map(cap => cap.angular).sort());
   assert.deepEqual(frontends.filter(cap => cap.frontend === 'react').map(cap => cap.project).sort(), deriveCockpitCaps(root).filter(cap => cap.angular.endsWith('-react')).map(cap => cap.angular).sort());
-  assert.equal(frontends.filter(cap => cap.frontend === 'angular').length, 42);
+  assert.equal(frontends.filter(cap => cap.frontend === 'angular').length, 43);
   assert.equal(frontends.find(cap => cap.project === 'cockpit-ag-ui-client-tools-react')?.runtimePath, 'ag-ui/client-tools/react');
 });
 test('aimock-backed React e2e setups match their closed configuration backends', async () => {

@@ -175,6 +175,11 @@ export const docsConfig: DocsLibrary[] = [
             slug: 'state-management',
             section: 'concepts',
           },
+          {
+            title: 'Model Decisions',
+            slug: 'model-decisions',
+            section: 'concepts',
+          },
         ],
       },
     ],
@@ -614,6 +619,11 @@ export const docsConfig: DocsLibrary[] = [
           {
             title: 'Python LangGraph Middleware',
             slug: 'python-langgraph',
+            section: 'guides',
+          },
+          {
+            title: 'Model Decisions',
+            slug: 'model-decisions',
             section: 'guides',
           },
         ],

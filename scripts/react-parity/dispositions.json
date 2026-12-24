@@ -3894,6 +3894,15 @@
       "status": "planned"
     },
     {
+      "id": "doc:apps/website/content/docs/angular/langgraph/concepts/model-decisions.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "planned"
+    },
+    {
       "id": "doc:apps/website/content/docs/angular/langgraph/concepts/state-management.mdx",
       "taskIds": [
         "T34",
@@ -4048,6 +4057,15 @@
     },
     {
       "id": "doc:apps/website/content/docs/shared/middleware/guides/langgraph-client-tools.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "planned"
+    },
+    {
+      "id": "doc:apps/website/content/docs/shared/middleware/guides/model-decisions.mdx",
       "taskIds": [
         "T34",
         "T35"
@@ -14470,6 +14488,15 @@
       "status": "planned"
     },
     {
+      "id": "topic:langgraph-decisions-angular",
+      "taskIds": [
+        "T32",
+        "T33"
+      ],
+      "treatment": "infrastructure",
+      "status": "planned"
+    },
+    {
       "id": "topic:langgraph-deployment-runtime-angular",
       "taskIds": [
         "T32",
@@ -19419,6 +19446,16 @@
       "treatment": "infrastructure",
       "status": "complete",
       "reason": "Follow a question from submit to a final outcome and see why message delivery, session status and saved history can differ."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/langgraph/concepts/model-decisions.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "How a model decision is recorded and how your React app reads it from the agent snapshot."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/concepts/state-management.mdx",

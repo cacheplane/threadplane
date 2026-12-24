@@ -62,6 +62,7 @@ jobs:
         run: |
           mkdir -p deployments/shared-dev
           echo "OPENAI_API_KEY=${{ secrets.OPENAI_API_KEY }}" > deployments/shared-dev/.env
+          echo "TYPESAFE_API_KEY=${{ secrets.TYPESAFE_API_KEY }}" >> deployments/shared-dev/.env
 
       - name: Prepare shared deployment push receipt
         run: python3 scripts/pin_shared_deployment_image.py prepare

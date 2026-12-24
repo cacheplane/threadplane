@@ -33,6 +33,7 @@ const APPROVED_TOPICS = {
       'time-travel',
       'deployment-runtime',
       'client-tools',
+      'decisions',
     ],
   },
   'ag-ui': {
