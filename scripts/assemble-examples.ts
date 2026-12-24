@@ -20,7 +20,7 @@ import {
 } from 'fs';
 import { resolve } from 'path';
 import { getCockpitFrontends } from '@threadplane/cockpit-registry';
-import { prepareExampleHtml } from './prepare-example-html';
+import { assertOwnScripts, prepareExampleHtml } from './prepare-example-html';
 import { restoreExampleBuildArtifacts } from './example-build-artifacts';
 import {
   GENERATED_RUNTIME_PARENT_ORIGINS_MODULE,
@@ -111,6 +111,9 @@ for (const cap of capabilities) {
     const html = readFileSync(indexPath, 'utf-8');
     const fixed = prepareExampleHtml(html, cap.product, cap.topic);
     writeFileSync(indexPath, fixed);
+    assertOwnScripts(fixed, cap.runtimePath);
+  } else if (existsSync(indexPath)) {
+    assertOwnScripts(readFileSync(indexPath, 'utf-8'), cap.runtimePath);
   }
 
   console.log(`✅ ${cap.runtimePath}`);

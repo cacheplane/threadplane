@@ -33,7 +33,9 @@ A local edit changes the model. A button event resolves its context at activatio
 
 ### Handle an event locally
 
-With the upcoming renderer, opt specific event names into the chat's `[handlers]` map. This is useful for a local preview that should never send a turn to the agent.
+The `localEvents` option is available on main after `0.5.0-rc.2`. On RC.2, use a custom `runtime.send` if you need to handle delivery yourself. It takes over delivery for every event.
+
+With the newer renderer, opt specific event names into the chat's `[handlers]` map. This lets a local preview run without sending a turn to the agent.
 
 ```ts
 readonly renderer = a2uiRenderer({ localEvents: ['preview'] });

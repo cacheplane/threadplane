@@ -16,28 +16,40 @@ An A2UI response starts with `---a2ui_JSON---` followed by one [JSON object per 
 Pass a `generativeUi` configuration to `Chat` or `MessageList`.
 The `renderA2ui` callback receives the source after the marker, the message ID, a streaming flag and a placeholder.
 
+For a browser app, load the renderer when the first interactive message arrives. Declare the lazy component outside the render callback so later messages reuse it. The chat skeleton stays visible while the module downloads.
+
 ~~~tsx
 'use client';
 
-import { A2uiMessageSurfaces } from '@threadplane/react/a2ui';
+import { lazy, Suspense } from 'react';
 import type { MessageGenerativeUi } from '@threadplane/react/chat';
 import '@threadplane/react/a2ui/styles.css';
 
+const MessageSurfaces = lazy(async () => {
+  const { A2uiMessageSurfaces } = await import('@threadplane/react/a2ui');
+  return { default: A2uiMessageSurfaces };
+});
+
 export const generativeUi: MessageGenerativeUi = {
   renderA2ui: (content) => (
-    <A2uiMessageSurfaces
-      content={content}
-      onAction={(message) => console.log(message.action)}
-      onValidationError={({ error }) => console.warn(error.message)}
-    />
+    <Suspense fallback={content.skeleton}>
+      <MessageSurfaces
+        content={content}
+        onAction={(message) => console.log(message)}
+        onValidationError={({ error }) => console.warn(error.message)}
+      />
+    </Suspense>
   ),
 };
 ~~~
 
 Use `generativeUi={generativeUi}` on your [chat component](/docs/react/chat/components/chat).
-Pressing a button logs the action locally.
-Replace the log with your submission code when you're ready to send it.
+The example logs each action locally. In your app, replace the log with one submission to the session that owns the message.
 Without `renderA2ui`, the message stays text.
+
+To check the split, open the Network panel on a fresh page and send a plain message, then a form. The renderer should download only for the form. If it loads earlier, check startup imports. Calling `a2uiRendererCapabilities()` from `@threadplane/react/a2ui` at startup in RC.2 also loads the runtime. Keep capability negotiation enabled when your adapter needs it.
+
+For synchronous server rendering, import `A2uiMessageSurfaces` directly from `@threadplane/react/a2ui` and render it without the lazy wrapper.
 
 ## What happens to my edits as the message grows?
 
