@@ -195,6 +195,23 @@
         "skipInstall": true
       }
     },
+    "e2e-site": {
+      "executor": "@nx/playwright:playwright",
+      "cache": false,
+      "dependsOn": [
+        { "target": "build-a2ui-gallery", "projects": ["website"] },
+        { "target": "build-chat-gallery", "projects": ["website"] },
+        { "target": "build-render-gallery", "projects": ["website"] },
+        {
+          "target": "generate-api-docs",
+          "projects": ["website"]
+        }
+      ],
+      "options": {
+        "config": "apps/website/e2e-site.playwright.config.ts",
+        "skipInstall": true
+      }
+    },
     "e2e-control-plane": {
       "executor": "@nx/playwright:playwright",
       "cache": false,

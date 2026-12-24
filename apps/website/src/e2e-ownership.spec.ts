@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
-import { deployedSurfaceSpecs } from '../e2e-suites';
+import { deployedSurfaceSpecs, runtimeSpecs } from '../e2e-suites';
 
 type Suite = {
   suites?: Suite[];
@@ -26,14 +26,15 @@ function cases(suite: Suite): { key: string; file: string }[] {
   ];
 }
 
-it('keeps every real control-plane case covered by local or deployed selection', () => {
+it('keeps every generic case covered by exactly one local suite or the deployed selection', () => {
   const root = resolve(import.meta.dirname, '../../..');
   const work = mkdtempSync(join(tmpdir(), 'website-ownership-'));
-  const list = (name: string, deployed: boolean, owned: boolean) => {
-    const report = join(work, `${name}.json`);
+  const list = (suite: 'site' | 'control-plane' | 'deployed', owned: boolean) => {
+    const deployed = suite === 'deployed';
+    const report = join(work, `${suite}-${owned}.json`);
     execFileSync(process.execPath, [
       join(root, 'node_modules/playwright/cli.js'), 'test',
-      `--config=apps/website/${deployed ? 'deployed' : 'e2e-control-plane'}.playwright.config.ts`,
+      `--config=apps/website/${deployed ? 'deployed' : `e2e-${suite}`}.playwright.config.ts`,
       '--list', '--reporter=json',
     ], {
       cwd: root,
@@ -55,9 +56,14 @@ it('keeps every real control-plane case covered by local or deployed selection',
     return cases(data);
   };
   try {
-    const full = list('full', false, false);
-    const local = list('local', false, true);
-    const deployed = list('deployed', true, false);
+    const site = list('site', false);
+    const runtime = list('control-plane', false);
+    const files = (tests: { file: string }[]) => [...new Set(tests.map(test => test.file))].sort();
+    expect(files(runtime)).toEqual([...runtimeSpecs].sort());
+    expect(files(site).filter(file => files(runtime).includes(file))).toEqual([]);
+    const full = [...site, ...runtime];
+    const local = [...list('site', true), ...list('control-plane', true)];
+    const deployed = list('deployed', false);
     const localKeys = new Set(local.map(test => test.key));
     const deployedKeys = new Set(deployed.map(test => test.key));
     const removed = full.filter(test => !localKeys.has(test.key));

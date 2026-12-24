@@ -590,7 +590,9 @@ jobs:
       # and queued PRs never conflict on it.
       - run: npx nx lint website
       - run: npx nx test website
+      # Production copy / stage makes the same production build and tests it.
       - run: npx nx build website
+        if: github.event_name != 'push' && needs.ci-scope.outputs.website_e2e != 'true'
 
   growth-lifecycle:
     name: Growth lifecycle — Node 22
@@ -1003,23 +1005,21 @@ jobs:
           retention-days: 7
 
   website-e2e:
-    name: "Website — e2e (${{ matrix.suite }}${{ matrix.shard && format(' {0}/4', matrix.shard) || '' }})"
+    name: "Website — e2e (${{ matrix.suite }}${{ matrix.shard && format(' {0}/3', matrix.shard) || '' }})"
     needs: ci-scope
     if: needs.ci-scope.outputs.queue_verified != 'true' && (github.event_name == 'push' || needs.ci-scope.outputs.website_e2e == 'true')
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        suite: [agents, ag-ui, chat, render]
-        # control-plane is the longest Website suite, so its tests are split
-        # across four runners. Each shard builds and starts the same runtimes;
-        # only the test list is divided. Keep the divisor in the job name and
-        # the run step equal to the number of entries here.
+        suite: [control-plane, agents, ag-ui, chat, render]
+        # site has the most tests and builds no example, so it is cheap to
+        # split. Keep the divisor in the job name and the run step equal to
+        # the number of entries here.
         include:
-          - { suite: control-plane, shard: 1 }
-          - { suite: control-plane, shard: 2 }
-          - { suite: control-plane, shard: 3 }
-          - { suite: control-plane, shard: 4 }
+          - { suite: site, shard: 1 }
+          - { suite: site, shard: 2 }
+          - { suite: site, shard: 3 }
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: ./.github/actions/setup-workspace
@@ -1046,7 +1046,7 @@ jobs:
           sampler=$!
           trap 'kill "$sampler" 2>/dev/null; rm -rf "$preparation"' EXIT
           export WEBSITE_RUNTIME_PREPARATION="$preparation"
-          npx nx run website:e2e-${{ matrix.suite }} --skip-nx-cache${{ matrix.shard && format(' -- --shard={0}/4 --workers=3', matrix.shard) || '' }}
+          npx nx run website:e2e-${{ matrix.suite }} --skip-nx-cache${{ matrix.shard && format(' -- --shard={0}/3 --workers=3', matrix.shard) || matrix.suite == 'control-plane' && ' -- --workers=3' || '' }}
         timeout-minutes: 45
         env:
           # Delegate reviewed public surfaces only when the required preview

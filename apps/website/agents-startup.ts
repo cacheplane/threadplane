@@ -9,7 +9,7 @@ type WebServer = Exclude<
 export function poolAgentServers(servers: WebServer[]): WebServer[] {
   const matches = servers.flatMap((server, index) => {
     const match =
-      /^node scripts\/react-cockpit\/serve\.mjs deep-agents-(planning|filesystem|subagents|skills|memory) --no-parent --backend$/.exec(
+      /^node scripts\/react-cockpit\/serve\.mjs deep-agents-(planning|filesystem|subagents|skills|memory) --backend$/.exec(
         server.command
       );
     return match ? [{ index, topic: match[1] }] : [];

@@ -202,15 +202,15 @@ it('runs the production copy gate through its minimal target while retaining the
 it('groups the complete Website suite by runtime dependencies and runs production checks independently', async () => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
   const suite = readJobBlock(workflow, 'website-e2e');
-  assert.match(suite, /suite: \[agents, ag-ui, chat, render\]/);
-  // control-plane is split across shards; the divisor in the job name and the
+  assert.match(suite, /suite: \[control-plane, agents, ag-ui, chat, render\]/);
+  // site is split across shards; the divisor in the job name and the
   // run step must equal the number of shard entries, or tests go unrun.
-  const shards = [...suite.matchAll(/^ {10}- \{ suite: control-plane, shard: (\d+) \}$/gm)].map(match => Number(match[1]));
+  const shards = [...suite.matchAll(/^ {10}- \{ suite: site, shard: (\d+) \}$/gm)].map(match => Number(match[1]));
   assert.deepEqual(shards, shards.map((_, index) => index + 1));
   assert.ok(shards.length > 1);
-  assert.equal([...suite.matchAll(/^ {10}- \{/gm)].length, shards.length, 'only control-plane is sharded');
+  assert.equal([...suite.matchAll(/^ {10}- \{/gm)].length, shards.length, 'only site is sharded');
   assert.ok(suite.includes(`format(' {0}/${shards.length}', matrix.shard)`));
-  assert.ok(suite.includes(`--skip-nx-cache\${{ matrix.shard && format(' -- --shard={0}/${shards.length} --workers=3', matrix.shard) || '' }}\n`));
+  assert.ok(suite.includes(`--skip-nx-cache\${{ matrix.shard && format(' -- --shard={0}/${shards.length} --workers=3', matrix.shard) || matrix.suite == 'control-plane' && ' -- --workers=3' || '' }}\n`));
   assert.match(suite, /fail-fast: false/);
   assert.match(suite, /npx nx run website:e2e-\$\{\{ matrix.suite \}\} --skip-nx-cache/);
   assert.doesNotMatch(suite, /Public copy boundary|Stage scroll verification|--grep/);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { getCockpitFrontends } from '@threadplane/cockpit-registry';
-import { websiteSuites, suiteFrontends, previewSpec } from '../e2e-suites';
+import { deployedSurfaceSpecs, runtimeSpecs, websiteSuites, suiteFrontends, previewSpec } from '../e2e-suites';
 import {
   createDeployedWebsitePlaywrightConfig,
   createWebsiteSuitePlaywrightConfig,
@@ -17,7 +17,7 @@ const project = JSON.parse(readFileSync(resolve(root, 'project.json'), 'utf8'));
 it('assigns every React preview spec and registered frontend to exactly one group', () => {
   const frontends = websiteSuites
     .filter((s) => s !== 'control-plane')
-    .flatMap(suiteFrontends);
+    .flatMap((s) => suiteFrontends(s));
   expect(frontends.map((f) => f.project).sort()).toEqual(
     getCockpitFrontends()
       .filter((f) => f.frontend === 'react')
@@ -48,7 +48,7 @@ it('preserves all prerequisite proofs across the grouped targets', () => {
     expect(
       target.dependsOn
         .find((d: { target: string }) => d.target === 'build')
-        .projects.sort()
+        ?.projects.sort() ?? []
     ).toEqual(
       suiteFrontends(suite)
         .map((f) => f.project)
@@ -80,43 +80,50 @@ it('starts only each group’s runtimes while retaining the original server cont
     expect(config.projects).toEqual(original.projects);
     expect(config.retries).toEqual(original.retries);
     expect(config.testMatch).toEqual(
-      suite === 'control-plane'
+      suite === 'site'
         ? undefined
+        : suite === 'control-plane'
+        ? runtimeSpecs.map((file) => `**/${file}`)
         : suiteFrontends(suite).map((f) => `**/${previewSpec(f)}`)
     );
     expect(config.testIgnore).toEqual([
       ...(original.testIgnore as string[]),
-      ...(suite === 'control-plane' ? ['**/react-*-preview.spec.ts'] : []),
+      ...(suite === 'site'
+        ? ['**/react-*-preview.spec.ts', ...runtimeSpecs.map((file) => `**/${file}`)]
+        : []),
     ]);
   }
   expect([...selectedUrls].sort()).toEqual(all.map((s) => s.url ?? '').sort());
 });
 
 describe('public surface ownership', () => {
-  it('omits duplicate local executions only with an explicit deployed owner', () => {
-    const full = createWebsiteSuitePlaywrightConfig('control-plane', {});
-    const owned = createWebsiteSuitePlaywrightConfig('control-plane', {
+  it.each(['site', 'control-plane'] as const)('omits duplicate %s executions only with an explicit deployed owner', (suite) => {
+    const full = createWebsiteSuitePlaywrightConfig(suite, {});
+    const owned = createWebsiteSuitePlaywrightConfig(suite, {
       WEBSITE_E2E_DEPLOYED_OWNER: 'true',
     });
-    expect(owned.testIgnore).toContain('**/website.spec.ts');
+    expect(owned.testIgnore).toEqual([
+      ...(full.testIgnore as string[]),
+      ...deployedSurfaceSpecs.map((file) => `**/${file}`),
+    ]);
     for (const file of [
       'custom-runtime-targets', 'workspace-shell', 'workspace-mode-history',
       'workspace-run-announcement', 'home-stage', 'docs-deep-link', 'docs-shell',
       'render-spec-docs-hydration',
-    ]) expect(owned.testIgnore).not.toContain(`**/${file}.spec.ts`);
+    ]) expect(deployedSurfaceSpecs).not.toContain(`${file}.spec.ts`);
     expect(owned.webServer).toEqual(full.webServer);
     expect(owned.projects).toEqual(full.projects);
     expect(owned.retries).toEqual(full.retries);
     expect(owned.testMatch).toEqual(full.testMatch);
     for (const value of [undefined, '', 'false', 'true ']) {
-      expect(createWebsiteSuitePlaywrightConfig('control-plane', {
+      expect(createWebsiteSuitePlaywrightConfig(suite, {
         WEBSITE_E2E_DEPLOYED_OWNER: value,
       })).toEqual(full);
     }
   });
 
   it('keeps the other local groups and the deployed suite complete', () => {
-    for (const suite of websiteSuites.filter(s => s !== 'control-plane')) {
+    for (const suite of websiteSuites.filter(s => s !== 'site' && s !== 'control-plane')) {
       expect(createWebsiteSuitePlaywrightConfig(suite, {
         WEBSITE_E2E_DEPLOYED_OWNER: 'true',
       })).toEqual(createWebsiteSuitePlaywrightConfig(suite, {}));
@@ -212,7 +219,7 @@ describe('bounded Agents startup', () => {
     expect(children).toHaveLength(5);
     expect(servers.flatMap(s => s === pool ? children : [s])).toEqual(original.webServer);
     expect(children.map((s: { url: string }) => new URL(s.url).port).sort()).toEqual(['4628', '4629', '4630', '4631', '4632']);
-    expect(children.every((s: { command: string; timeout: number }) => s.command.endsWith(' --no-parent --backend') && s.timeout === 180_000)).toBe(true);
+    expect(children.every((s: { command: string; timeout: number }) => s.command.endsWith(' --backend') && s.timeout === 180_000)).toBe(true);
     expect(pool).toMatchObject({
       cwd: '../..', timeout: 900_000,
       wait: { stdout: /Website Agents servers ready/ },

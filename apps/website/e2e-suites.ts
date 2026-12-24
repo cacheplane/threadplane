@@ -4,6 +4,7 @@ import {
 } from '@threadplane/cockpit-registry';
 
 export const websiteSuites = [
+  'site',
   'control-plane',
   'agents',
   'ag-ui',
@@ -50,7 +51,23 @@ const controlPlaneProjects = new Set([
   'cockpit-render-state-management-react',
 ]);
 
+// Specs that drive a live example inside the docs workspace. The other generic
+// specs need only the Website server, so the site suite builds no example.
+// A spec missing here fails there: its example never loads.
+export const runtimeSpecs = [
+  'custom-runtime-targets.spec.ts',
+  'docs-run-api.spec.ts',
+  'learning-guided-replay.spec.ts',
+  'learning-workbench.spec.ts',
+  'static-browser-runtime-label.spec.ts',
+  'workspace-mode-history.spec.ts',
+  'workspace-run-announcement.spec.ts',
+  'workspace-search-modes.spec.ts',
+  'workspace-shell.spec.ts',
+] as const;
+
 export function suiteFrontends(suite: WebsiteSuite) {
+  if (suite === 'site') return [];
   return getCockpitFrontends().filter(
     (f) =>
       f.frontend === 'react' &&
