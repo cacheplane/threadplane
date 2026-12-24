@@ -79,7 +79,12 @@ describe.each(['a2ui', 'json-render'])('generative UI in %s mode', (mode) => {
     // Exact checks first: they are free, offline and never unsure.
     const surface = findSurface(run);
     expect(Boolean(surface), 'a surface is published only when one was asked for').toBe(wantsUi);
-    if (surface) expect(validateSurface(surface)).toEqual([]);
+    if (surface) {
+      // The chat picks the renderer by the first characters of the reply, so a
+      // form without its marker is not drawn, however valid the rest is.
+      expect(surface.kind, 'the reply starts the way its mode requires').toBe(mode);
+      expect(validateSurface(surface), 'problems that keep the surface from drawing whole').toEqual([]);
+    }
     // What the prompt pins down is counted, not judged.
     const found = surface
       ? surfaceComponents(surface).filter((c) => INPUTS.has(String(c.type))).length
