@@ -216,18 +216,17 @@ export class RenderSpecCore implements OnInit {
     this.emitTapped(event);
   };
 
-  /** The RenderContext provided to children via viewProviders. */
+  /** Angular caches the injected context. Read the current signals in each consumer. */
   readonly _context = computed<RenderContext>(() => {
-    const { directives, config } = this;
+    const { resolvedRegistry, resolvedStore, functions, directives, wrappedHandlers, loading, config } = this;
     return {
-      registry: this.resolvedRegistry(),
-      store: this.resolvedStore(),
-      functions: this.functions() ?? this.config?.functions,
-      // Angular caches the injected context. Read the signal when an element resolves expressions.
+      get registry() { return resolvedRegistry(); },
+      get store() { return resolvedStore(); },
+      get functions() { return functions() ?? config?.functions; },
       get directives() { return directives() ?? config?.directives; },
-      handlers: this.wrappedHandlers(),
+      get handlers() { return wrappedHandlers(); },
       emitEvent: this.emitEvent,
-      loading: this.loading(),
+      get loading() { return loading(); },
     };
   });
 
@@ -241,7 +240,7 @@ export class RenderSpecCore implements OnInit {
     }
 
     // Subscribe to store changes and emit state change events
-    effect(() => {
+    effect((onCleanup) => {
       const store = this.resolvedStore();
       const unsub = store.subscribe(() => {
         const snapshot = store.getSnapshot() as Record<string, unknown>;
@@ -256,7 +255,7 @@ export class RenderSpecCore implements OnInit {
           snapshot,
         });
       });
-      this.destroyRef.onDestroy(unsub);
+      onCleanup(unsub);
     });
 
     this.destroyRef.onDestroy(() => {

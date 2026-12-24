@@ -13,7 +13,6 @@ import {
   OnInit,
   reflectComponentType,
   runInInjectionContext,
-  signal,
   viewChildren,
   type DestroyableInjector,
   type Signal,
@@ -289,9 +288,11 @@ export class RenderElementComponent implements OnInit {
     ),
   );
 
-  /** Once real mounts, never revert to fallback even if a state-bound
-   *  prop later becomes undefined. Per-instance monotonic gate. */
-  private readonly mountedReal = signal<boolean>(false);
+  /** Keep a mounted component through later missing props. A new class must pass its own gate. */
+  private readonly mountedReal = linkedSignal({
+    source: this.componentClass,
+    computation: () => false,
+  });
 
   /** True when the element is not yet ready to mount the real component.
    *  Delegates to `isElementReady` which checks:
@@ -567,7 +568,10 @@ export class RenderElementComponent implements OnInit {
 
   /** Per-index latch behind {@link RenderElementComponent.repeatNotReady}; written by a constructor
    *  effect because Angular forbids signal writes inside a computed. */
-  private readonly repeatMountedReal = signal<readonly boolean[]>([]);
+  private readonly repeatMountedReal = linkedSignal({
+    source: this.componentClass,
+    computation: (): readonly boolean[] => [],
+  });
 
   /** Per-item readiness before the mounted latch is applied. */
   private readonly repeatRawNotReady = computed<boolean[]>(() => {

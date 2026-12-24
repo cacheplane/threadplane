@@ -1,7 +1,8 @@
 // libs/angular/chat/threads/src/chat-sidenav.component.spec.ts
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { By } from '@angular/platform-browser';
+import { describe, expect, it, vi } from 'vitest';
 import { ChatSidenavComponent } from './chat-sidenav.component';
 import { mockAgent } from '@threadplane/angular/chat';
 
@@ -452,6 +453,56 @@ describe('ChatSidenavComponent — footer slots', () => {
 });
 
 describe('ChatSidenavComponent — debug footer affordance', () => {
+  it('opens just one panel for repeated clicks while loading and removes it when disabled', async () => {
+    const fixture = render({ agent: mockAgent() });
+    const button = fixture.nativeElement.querySelector('.chat-sidenav__debug');
+    button.click();
+    button.click();
+    await vi.dynamicImportSettled();
+    expect(fixture.nativeElement.querySelectorAll('chat-debug')).toHaveLength(1);
+
+    fixture.componentRef.setInput('debug', false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('chat-debug')).toBeNull();
+  });
+
+  it('binds the agent selected while the debug module loads', async () => {
+    const fixture = render({ agent: mockAgent() });
+    fixture.nativeElement.querySelector('.chat-sidenav__debug').click();
+    const current = mockAgent();
+    fixture.componentRef.setInput('agent', current);
+    fixture.detectChanges();
+    await vi.dynamicImportSettled();
+
+    const panel = fixture.debugElement.query(By.css('chat-debug'));
+    expect(panel.componentInstance.agent()).toBe(current);
+  });
+
+  it('cancels the pending open when debug is disabled and re-enabled', async () => {
+    const fixture = render({ agent: mockAgent() });
+    fixture.nativeElement.querySelector('.chat-sidenav__debug').click();
+    fixture.componentRef.setInput('debug', false);
+    fixture.detectChanges();
+    fixture.componentRef.setInput('debug', true);
+    fixture.detectChanges();
+    await vi.dynamicImportSettled();
+    expect(fixture.nativeElement.querySelector('chat-debug')).toBeNull();
+  });
+
+  it('does not open a panel after the sidenav is destroyed', async () => {
+    const { ChatDebugComponent } = await import('@threadplane/angular/chat/debug');
+    const open = vi.spyOn(ChatDebugComponent.prototype, 'setOpen');
+    try {
+      const fixture = render({ agent: mockAgent() });
+      fixture.nativeElement.querySelector('.chat-sidenav__debug').click();
+      fixture.destroy();
+      await vi.dynamicImportSettled();
+      expect(open).not.toHaveBeenCalled();
+    } finally {
+      open.mockRestore();
+    }
+  });
+
   it('omits the debug footer button when no agent is provided', () => {
     const fixture = render();
     expect(

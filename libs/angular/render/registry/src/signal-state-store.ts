@@ -23,10 +23,16 @@ function parsePointer(path: string): string[] {
     .map((s) => s.replace(/~1/g, '/').replace(/~0/g, '~'));
 }
 
-function getByPath(obj: unknown, segments: string[]): unknown {
+function getByPath(obj: unknown, segments: string[], mode: 'read' | 'write'): unknown {
   let current: unknown = obj;
   for (const seg of segments) {
     if (current == null || typeof current !== 'object') return undefined;
+    // Validate before equality checks can skip a write to an unresolved path.
+    if (mode === 'write' && Array.isArray(current)) {
+      if (!/^(0|[1-9][0-9]*)$/.test(seg) || Number(seg) >= 0xffffffff) {
+        throw new TypeError(`Invalid array index: ${JSON.stringify(seg)}`);
+      }
+    }
     current = (current as Record<string, unknown>)[seg];
   }
   return current;
@@ -103,11 +109,11 @@ export function signalStateStore(initialState: StateModel = {}): SignalStateStor
 
   return {
     get(path: string): unknown {
-      return getByPath(state(), parsePointer(path));
+      return getByPath(state(), parsePointer(path), 'read');
     },
     set(path: string, value: unknown): void {
       const segments = parsePointer(path);
-      const current = getByPath(state(), segments);
+      const current = getByPath(state(), segments, 'write');
       if (current === value) return;
       state.set(setByPath(state(), segments, value) as StateModel);
       lastChange = { path, value };
@@ -118,7 +124,7 @@ export function signalStateStore(initialState: StateModel = {}): SignalStateStor
       let applied: StateChangeRecord | undefined;
       for (const [path, value] of Object.entries(updates)) {
         const segments = parsePointer(path);
-        const existing = getByPath(current, segments);
+        const existing = getByPath(current, segments, 'write');
         if (existing !== value) {
           current = setByPath(current, segments, value) as StateModel;
           applied = { path, value };

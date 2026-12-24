@@ -1,10 +1,7 @@
 #!/usr/bin/env npx tsx
 /**
- * Update all Angular production environment.ts files with LangGraph Cloud URLs
- * from deployment-urls.json.
- *
- * The registry may map every active capability to the same shared deployment
- * URL while the final shared LangSmith deployment is being finalized.
+ * Generate Angular production environments for active deployments.
+ * The upstream URLs are server-side only. Browsers use the shared /api proxy.
  */
 import { readFileSync, writeFileSync } from 'fs';
 import { resolve } from 'path';
@@ -23,11 +20,11 @@ const capabilities = [
   { dir: 'cockpit/langgraph/subgraphs/angular', assistantId: 'subgraphs', field: 'streamingAssistantId' },
   { dir: 'cockpit/langgraph/time-travel/angular', assistantId: 'time-travel', field: 'streamingAssistantId' },
   { dir: 'cockpit/langgraph/deployment-runtime/angular', assistantId: 'deployment-runtime', field: 'deploymentRuntimeAssistantId' },
-  { dir: 'cockpit/deep-agents/planning/angular', assistantId: 'da-planning', field: 'streamingAssistantId' },
-  { dir: 'cockpit/deep-agents/filesystem/angular', assistantId: 'da-filesystem', field: 'streamingAssistantId' },
+  { dir: 'cockpit/deep-agents/planning/angular', assistantId: 'da-planning', urlKey: 'planning', field: 'streamingAssistantId' },
+  { dir: 'cockpit/deep-agents/filesystem/angular', assistantId: 'da-filesystem', urlKey: 'filesystem', field: 'streamingAssistantId' },
   { dir: 'cockpit/deep-agents/subagents/angular', assistantId: 'subagents', field: 'streamingAssistantId' },
   { dir: 'cockpit/deep-agents/memory/angular', assistantId: 'da-memory', field: 'streamingAssistantId' },
-  { dir: 'cockpit/deep-agents/skills/angular', assistantId: 'da-skills', field: 'streamingAssistantId' },
+  { dir: 'cockpit/deep-agents/skills/angular', assistantId: 'da-skills', urlKey: 'skills', field: 'streamingAssistantId' },
   { dir: 'cockpit/chat/messages/angular', assistantId: 'c-messages', urlKey: 'streaming', field: 'streamingAssistantId' },
   { dir: 'cockpit/chat/input/angular', assistantId: 'c-input', urlKey: 'streaming', field: 'streamingAssistantId' },
   { dir: 'cockpit/chat/interrupts/angular', assistantId: 'c-interrupts', urlKey: 'streaming', field: 'streamingAssistantId' },
@@ -57,16 +54,16 @@ for (const cap of capabilities) {
   }
 
   const envPath = resolve(root, cap.dir, 'src/environments/environment.ts');
-  const content = `/**
+  const header = cap.dir.startsWith('cockpit/chat/') ? '' : `/**
  * Production environment configuration.
  *
- * Points to the LangGraph Cloud deployment managed by LangSmith.
- * All active capability files may legitimately share the same deployment URL.
- * The assistantId must still match the graph name in langgraph.json.
+ * Uses relative /api URL — Vercel middleware proxies to LangGraph Cloud
+ * and injects the x-api-key header server-side.
  */
-export const environment = {
+`;
+  const content = `${header}export const environment = {
   production: true,
-  langGraphApiUrl: '${url}',
+  langGraphApiUrl: '/api',
   ${cap.field}: '${cap.assistantId}',
 };
 `;

@@ -36,7 +36,10 @@ export function ownRenderValue(value: unknown, raw = false): RenderValue {
             throw new TypeError(
               'Render JSON properties must be data properties.'
             );
-          if (key !== 'length' && !/^(0|[1-9][0-9]*)$/.test(key))
+          if (
+            key !== 'length' &&
+            (!/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= 0xffffffff)
+          )
             throw new TypeError(
               'Render JSON arrays cannot contain custom properties.'
             );

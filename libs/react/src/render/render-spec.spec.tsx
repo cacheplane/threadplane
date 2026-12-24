@@ -491,6 +491,20 @@ describe('RenderSpec', () => {
     }
     expect(invoke).not.toHaveBeenCalled();
   });
+  it('rejects decimal array properties beyond the last valid index', () => {
+    const values = Object.assign(['text'], { '4294967295': 'extra' });
+    expect(() =>
+      render(
+        <RenderSpec
+          spec={{
+            root: 'root',
+            elements: { root: { type: 'Text', props: { values } } },
+          }}
+          registry={registry}
+        />
+      )
+    ).toThrow(/custom properties/);
+  });
   it('rejects array accessors without invoking them', () => {
     const getter = vi.fn(() => 'surprise');
     const values: string[] = [];
