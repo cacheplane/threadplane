@@ -812,6 +812,18 @@ describe('A2uiMessageSurfacesComponent development findings', () => {
     expect(ɵa2uiMessageReports()).toMatchObject([{ status: 'checked' }]);
   });
 
+  it('leaves the record alone when new options change nothing', () => {
+    const { set } = create({
+      source: BAD,
+      options: { runtime: { renderFallbacks: false } },
+    });
+    const before = ɵa2uiMessageReports();
+    expect(before).toMatchObject([{ status: 'checked' }]);
+    set({ options: { runtime: { renderFallbacks: false } } });
+    expect(ɵa2uiMessageReports()).toBe(before);
+    expect(error).toHaveBeenCalledTimes(1);
+  });
+
   it('says once that a message has too many components, and drops its entry', () => {
     const { set } = create({ streaming: true, source: '' });
     expect(ɵa2uiMessageReports()).toMatchObject([{ status: 'streaming' }]);

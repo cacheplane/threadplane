@@ -1,17 +1,27 @@
 import {
   ChangeDetectionStrategy, Component, computed, effect, ElementRef, input, model, output, signal, viewChild,
+  type Signal,
 } from '@angular/core';
 import type { AgentDecision } from '@threadplane/core';
+import {
+  ɵa2uiMessageReports,
+  type ɵA2uiMessageReport,
+} from '@threadplane/angular/chat/shared';
 import type { DebugAgent, DebugAgentWithHistory, DockPosition } from './debug-agent';
 import { ensureChatDebugRootStyles } from './chat-debug-root-styles';
 import { TimelineInspectorComponent } from './inspectors/timeline-inspector.component';
 import { StateInspectorComponent } from './inspectors/state-inspector.component';
 import { DecisionsInspectorComponent } from './inspectors/decisions-inspector.component';
+import { A2uiInspectorComponent } from './inspectors/a2ui-inspector.component';
 
 interface TabEntry {
   readonly id: string;
   readonly label: string;
-  readonly kind: 'builtin-timeline' | 'builtin-state' | 'builtin-decisions';
+  readonly kind:
+    | 'builtin-timeline'
+    | 'builtin-state'
+    | 'builtin-decisions'
+    | 'builtin-a2ui';
 }
 
 function hasHistory(
@@ -28,7 +38,7 @@ function hasHistory(
 @Component({
   selector: 'chat-debug-panel',
   standalone: true,
-  imports: [TimelineInspectorComponent, StateInspectorComponent, DecisionsInspectorComponent],
+  imports: [TimelineInspectorComponent, StateInspectorComponent, DecisionsInspectorComponent, A2uiInspectorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
       :host { display: contents; }
@@ -419,6 +429,9 @@ function hasHistory(
               <chat-debug-decisions-tab [decisions]="records" />
             }
           }
+          @case ('builtin-a2ui') {
+            <chat-debug-a2ui-tab [reports]="a2uiReports()" />
+          }
         }
       </div>
     </div>
@@ -447,7 +460,21 @@ export class ChatDebugPanelComponent {
     return typeof decisions === 'function' ? decisions() : undefined;
   });
 
+  // Written out for the same reason as above.
+  protected readonly a2uiReports: Signal<readonly ɵA2uiMessageReport[]> =
+    ɵa2uiMessageReports;
+  /** The A2UI tab's label, or nothing while no message has reported. */
+  private readonly a2uiLabel = computed(() => {
+    const reports = this.a2uiReports();
+    if (reports.length === 0) return undefined;
+    const failed = reports.filter((report) =>
+      report.findings.some((finding) => finding.severity === 'error')
+    ).length;
+    return failed > 0 ? `A2UI · ${failed}` : 'A2UI';
+  });
+
   protected readonly tabs = computed((): TabEntry[] => {
+    const a2ui = this.a2uiLabel();
     return [
       ...(this.historyAgent()
         ? [
@@ -467,6 +494,9 @@ export class ChatDebugPanelComponent {
               kind: 'builtin-decisions',
             } satisfies TabEntry,
           ]
+        : []),
+      ...(a2ui !== undefined
+        ? [{ id: 'a2ui', label: a2ui, kind: 'builtin-a2ui' } satisfies TabEntry]
         : []),
     ];
   });

@@ -7,10 +7,15 @@ import {
   within,
   waitFor,
 } from '@testing-library/react';
-import { StrictMode } from 'react';
+import { StrictMode, useEffect } from 'react';
 import { renderToString } from 'react-dom/server';
 import { hydrateRoot } from 'react-dom/client';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  a2uiMessageReports,
+  type A2uiMessageReport,
+  type A2uiReportFinding,
+} from '../devtools/a2ui-message-reports';
 import { ChatDebug } from './chat-debug';
 import type { ChatDebugProps, DebugSelection } from './types';
 const selection: DebugSelection = {
@@ -57,6 +62,8 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   localStorage.clear();
+  for (const { key } of a2uiMessageReports.getSnapshot())
+    a2uiMessageReports.remove(key);
 });
 it('compares the matched historical checkpoint before current state in a collapsed passive disclosure', () => {
   const onRefresh = vi.fn(() => undefined);
@@ -751,4 +758,138 @@ it('can be driven by its owner: controlled open, initial dock and no launcher', 
   expect(
     v.getByRole('region', { name: 'Chat debug' }).getAttribute('data-dock')
   ).toBe('left');
+});
+
+describe('A2UI tab', () => {
+  const warning: A2uiReportFinding = {
+    severity: 'warning',
+    code: 'UNKNOWN_CHILD',
+    text: 'Unknown child.',
+    path: '/',
+  };
+  const error: A2uiReportFinding = {
+    ...warning,
+    severity: 'error',
+    code: 'VALIDATION_FAILED',
+    line: 2,
+  };
+  const report = (
+    over: Partial<A2uiMessageReport> = {}
+  ): A2uiMessageReport => ({
+    key: 'k1',
+    label: 'Message 1',
+    status: 'checked',
+    findings: [],
+    omitted: 0,
+    ...over,
+  });
+  const rejected = report({ findings: [error] });
+  const tabNames = (v: ReturnType<typeof render>) =>
+    v.getAllByRole('tab').map((tab) => tab.textContent);
+  const selected = (v: ReturnType<typeof render>) =>
+    v.getByRole('tab', { selected: true }).textContent;
+  const outcomes = (v: ReturnType<typeof render>) =>
+    Array.from(v.container.querySelectorAll('.tp-debug__a2ui-outcome')).map(
+      (node) => node.textContent
+    );
+
+  it('offers the tab only while there is a report, and updates an open panel', () => {
+    const v = render(<ChatDebug {...base} storageKey="a2ui" />);
+    expect(tabNames(v)).toEqual(['State', 'Timeline']);
+    act(() => a2uiMessageReports.write(rejected));
+    expect(tabNames(v)).toEqual(['State', 'Timeline', 'A2UI · 1']);
+    fireEvent.click(v.getByRole('tab', { name: 'A2UI · 1' }));
+    expect(selected(v)).toBe('A2UI · 1');
+    expect(v.getByRole('heading', { name: 'Message 1' })).toBeTruthy();
+    expect(outcomes(v)).toEqual(['Not drawn']);
+    const stored = localStorage.getItem('a2ui');
+    expect(stored).toContain('"tab":"a2ui"');
+
+    act(() => a2uiMessageReports.remove('k1'));
+    expect(tabNames(v)).toEqual(['State', 'Timeline']);
+    expect(selected(v)).toBe('State');
+    expect(v.getByRole('heading', { name: 'Current state' })).toBeTruthy();
+    expect(v.queryByRole('heading', { name: 'Message 1' })).toBeNull();
+    expect(localStorage.getItem('a2ui')).toBe(stored);
+
+    act(() => a2uiMessageReports.write(rejected));
+    expect(selected(v)).toBe('A2UI · 1');
+  });
+
+  it('takes a report written by a later effect, and counts only reports with errors', () => {
+    function Writer({ next }: { readonly next: A2uiMessageReport }) {
+      useEffect(() => a2uiMessageReports.write(next), [next]);
+      return null;
+    }
+    const element = (next: A2uiMessageReport) => (
+      <>
+        <ChatDebug {...base} />
+        <Writer next={next} />
+      </>
+    );
+    const v = render(element(report({ findings: [warning] })));
+    expect(tabNames(v)).toEqual(['State', 'Timeline', 'A2UI']);
+    fireEvent.click(v.getByRole('tab', { name: 'A2UI' }));
+    expect(outcomes(v)).toEqual(['Drawn, 1 warning']);
+    v.rerender(
+      element(
+        report({ key: 'k2', label: 'Message 2', findings: [error, error] })
+      )
+    );
+    expect(tabNames(v)).toEqual(['State', 'Timeline', 'A2UI · 1']);
+    expect(outcomes(v)).toEqual(['Not drawn', 'Drawn, 1 warning']);
+  });
+
+  it.each([
+    ['without Decisions', undefined, ['State', 'Timeline', 'A2UI']],
+    ['with Decisions', [], ['State', 'Timeline', 'Decisions', 'A2UI']],
+  ] as const)(
+    'puts the tab last and reaches every tab by keyboard, %s',
+    (_, decisions, names) => {
+      a2uiMessageReports.write(report());
+      const v = render(<ChatDebug {...base} decisions={decisions} />);
+      expect(tabNames(v)).toEqual(names);
+      const press = (key: string) =>
+        fireEvent.keyDown(document.activeElement!, { key });
+      const focused = () => document.activeElement?.textContent;
+      v.getByRole('tab', { name: 'State' }).focus();
+      press('End');
+      expect([focused(), selected(v)]).toEqual(['A2UI', 'A2UI']);
+      press('Home');
+      expect(focused()).toBe('State');
+      for (const name of [...names.slice(1), 'State']) {
+        press('ArrowRight');
+        expect([focused(), selected(v)]).toEqual([name, name]);
+      }
+      for (const name of [...names].reverse()) {
+        press('ArrowLeft');
+        expect([focused(), selected(v)]).toEqual([name, name]);
+      }
+    }
+  );
+
+  it('server renders with reports on the record, and hydrates into the stored tab', async () => {
+    a2uiMessageReports.write(rejected);
+    const saved = JSON.stringify({ open: true, dock: 'right', tab: 'a2ui' });
+    localStorage.setItem('a2ui', saved);
+    const html = renderToString(<ChatDebug {...base} storageKey="a2ui" />);
+    expect(html).not.toContain('A2UI');
+    const container = document.createElement('div');
+    document.body.append(container);
+    container.innerHTML = html;
+    const recovered = vi.fn();
+    let root!: ReturnType<typeof hydrateRoot>;
+    await act(async () => {
+      root = hydrateRoot(
+        container,
+        <ChatDebug {...base} storageKey="a2ui" />,
+        { onRecoverableError: recovered }
+      );
+    });
+    expect(container.textContent).toContain('Message 1');
+    expect(recovered).not.toHaveBeenCalled();
+    expect(localStorage.getItem('a2ui')).toBe(saved);
+    await act(async () => root.unmount());
+    container.remove();
+  });
 });

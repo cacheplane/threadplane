@@ -153,15 +153,24 @@ function createMessageReporter() {
         );
         last = { source, runtime, rejected, report, printed };
       }
-      // Written again because streaming may have replaced the entry.
-      if (last?.report)
+      if (!last?.report) {
+        ɵremoveA2uiMessageReport(key);
+        return;
+      }
+      // Written again if streaming replaced the entry or the message moved, and
+      // otherwise left alone, so that the record's readers hear nothing.
+      const entry = ɵa2uiMessageReports().find((report) => report.key === key);
+      if (
+        entry?.status !== 'checked' ||
+        entry.label !== label ||
+        entry.findings !== last.report.findings
+      )
         ɵwriteA2uiMessageReport({
           key,
           label,
           status: 'checked',
           ...last.report,
         });
-      else ɵremoveA2uiMessageReport(key);
     },
     dispose: () => ɵremoveA2uiMessageReport(key),
   };

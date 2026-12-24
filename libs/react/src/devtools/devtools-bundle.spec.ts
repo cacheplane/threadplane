@@ -14,6 +14,7 @@ const entries = [
   '../a2ui/index.ts',
   '../agent-provider.tsx',
 ].map((path) => decodeURIComponent(new URL(path, import.meta.url).pathname));
+const [, debugEntry, a2uiEntry] = entries;
 const markers = [
   'threadplane:devtools',
   '__THREADPLANE_DEVTOOLS_DISABLED__',
@@ -36,10 +37,11 @@ const markers = [
   'A2UI message not drawn',
 ];
 
-async function bundle(nodeEnv: string): Promise<string> {
-  const result = await build({
-    entryPoints: entries,
+function bundleEntries(entryPoints: string[], nodeEnv: string) {
+  return build({
+    entryPoints,
     bundle: true,
+    metafile: true,
     write: false,
     format: 'esm',
     platform: 'browser',
@@ -60,8 +62,44 @@ async function bundle(nodeEnv: string): Promise<string> {
     ],
     logLevel: 'silent',
   });
+}
+
+async function bundle(nodeEnv: string): Promise<string> {
+  const result = await bundleEntries(entries, nodeEnv);
   return result.outputFiles.map((file) => file.text).join('\n');
 }
+
+/** Every module an entry reaches: this package's own source, and the packages it imports. */
+async function reached(entry: string): Promise<string[]> {
+  const { metafile } = await bundleEntries([entry], 'development');
+  return Object.entries(metafile.inputs).flatMap(([path, { imports }]) => [
+    path,
+    ...imports.filter(({ external }) => external).map((item) => item.path),
+  ]);
+}
+
+const a2uiModule =
+  /(?:^|\/)react\/src\/a2ui\/|^@threadplane\/(?:a2ui|content)(?:\/|$)/;
+
+describe('the debug entry', () => {
+  // `@threadplane/a2ui` is an optional peer: importing it here would break
+  // every app that opens the panel without installing it.
+  it('never reaches the A2UI engine', async () => {
+    const debug = await reached(debugEntry);
+    expect(
+      debug.some((path) => path.endsWith('/devtools/a2ui-message-reports.ts')),
+      'positive control: the debug entry reads the A2UI message record'
+    ).toBe(true);
+    expect(
+      (await reached(a2uiEntry)).filter((path) => a2uiModule.test(path)),
+      'positive control: the a2ui entry reaches the engine'
+    ).toContain('@threadplane/a2ui');
+    expect(
+      debug.filter((path) => a2uiModule.test(path)),
+      'the debug entry must not import A2UI modules'
+    ).toEqual([]);
+  }, 30_000);
+});
 
 describe('DevTools reporting in bundles', () => {
   it('is stripped from production builds and kept in development builds', async () => {

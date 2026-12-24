@@ -1960,6 +1960,16 @@
       "reason": "Internal debug view. Internal state tree; safe rendering and bounded large-value display."
     },
     {
+      "id": "component:libs/angular/chat/debug/src/lib/compositions/chat-debug/inspectors/a2ui-inspector.component.ts#A2uiInspectorComponent",
+      "taskIds": [
+        "T29"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "target": "libs/react/src/debug/debug-a2ui.tsx",
+      "reason": "Development A2UI tab: ChatDebug lists this page's A2UI message reports newest first, with the same copy as the Angular tab."
+    },
+    {
       "id": "component:libs/angular/chat/debug/src/lib/compositions/chat-debug/inspectors/decisions-inspector.component.ts#DecisionsInspectorComponent",
       "taskIds": [
         "T29"
@@ -9801,6 +9811,14 @@
       "status": "planned"
     },
     {
+      "id": "source:libs/angular/chat/debug/src/lib/compositions/chat-debug/inspectors/a2ui-inspector.component.ts",
+      "taskIds": [
+        "T29"
+      ],
+      "treatment": "react",
+      "status": "in-progress"
+    },
+    {
       "id": "source:libs/angular/chat/debug/src/lib/compositions/chat-debug/inspectors/decisions-inspector.component.ts",
       "taskIds": [
         "T29"
@@ -16816,6 +16834,15 @@
       "treatment": "react",
       "status": "in-progress",
       "note": "Private passive list of recorded model decisions, newest first, behind the ChatDebug decisions prop; malformed stored records render as text and never throw."
+    },
+    {
+      "id": "source:libs/react/src/debug/debug-a2ui.tsx",
+      "taskIds": [
+        "T29"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "note": "Private passive list of this page's A2UI message reports, newest first, offered by ChatDebug while the development record has entries; findings render as text and no A2UI engine is imported."
     },
     {
       "id": "source:libs/react/src/debug/index.ts",

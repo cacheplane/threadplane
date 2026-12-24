@@ -153,15 +153,25 @@ function createMessageReporter(key: string) {
         );
         last = { source, runtime, rejected, report, printed };
       }
+      if (!last?.report) {
+        a2uiMessageReports.remove(key);
+        return;
+      }
       // Written again because streaming, or an effect replay, may have replaced or removed the entry.
-      if (last?.report)
+      const entry = a2uiMessageReports
+        .getSnapshot()
+        .find((report) => report.key === key);
+      if (
+        entry?.status !== 'checked' ||
+        entry.label !== label ||
+        entry.findings !== last.report.findings
+      )
         a2uiMessageReports.write({
           key,
           label,
           status: 'checked',
           ...last.report,
         });
-      else a2uiMessageReports.remove(key);
     },
     dispose: () => a2uiMessageReports.remove(key),
   };
