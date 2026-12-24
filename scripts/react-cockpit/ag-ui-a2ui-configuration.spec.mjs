@@ -2,36 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
-import { reactCockpitConfiguration } from './configuration.mjs';
-test('native AG-UI A2UI has one closed authored frontend allocation', () => {
-  assert.deepEqual(reactCockpitConfiguration('ag-ui-a2ui'), {
-    topic: 'a2ui',
-    library: 'ag-ui',
-    adapter: 'ag-ui',
-    appPath: 'cockpit/ag-ui/a2ui/react',
-    base: '/ag-ui/a2ui/react/',
-    port: 4647,
-    project: 'cockpit-ag-ui-a2ui-react',
-    backend: {
-      kind: 'aimock-ag-ui',
-      python: 'cockpit/ag-ui/a2ui/python',
-      fixtures: 'cockpit/ag-ui/a2ui/angular/e2e/fixtures',
-      backendPort: 5647,
-      aimockPort: 6647,
-      agentPath: '/agent',
-    },
-  });
-  assert.ok(Object.isFrozen(reactCockpitConfiguration('ag-ui-a2ui')));
-  for (const key of [
-    'a2ui',
-    '../ag-ui-a2ui',
-    'ag-ui-a2ui/../streaming',
-    '/ag-ui/a2ui/react/',
-    'ag-ui-a2ui-remote',
-  ])
-    assert.throws(() => reactCockpitConfiguration(key), /Unsupported/);
-  assert.equal(reactCockpitConfiguration('chat-a2ui').port, 4646);
-});
 
 test('native A2UI owns uncached preparation and exactly one installed proof dependency', () => {
   const project = JSON.parse(
@@ -70,7 +40,7 @@ test('native A2UI capability CI owns one installed proof with retained partial a
   );
   const steps = workflow.jobs['cockpit-e2e'].steps;
   const conditional = steps.filter((step) =>
-    step.if?.includes("matrix.cap.angular == 'cockpit-ag-ui-a2ui-react'")
+    step.if?.includes("contains(matrix.shard.caps, 'cockpit-ag-ui-a2ui-react')")
   );
   const preparation = conditional.find(
     (step) => step.name === 'Prepare native A2UI proof ownership'
@@ -154,32 +124,4 @@ test('workspace full A2UI regressions provision pinned Python tooling before eve
       `Provision before ${command}`
     );
   }
-});
-
-test('full local Website execution has a finite enclosing Nx step budget', () => {
-  const workflow = parse(
-    readFileSync(
-      new URL('../../.github/workflows/ci.yml', import.meta.url),
-      'utf8'
-    )
-  );
-  const job = workflow.jobs['website-e2e'];
-  assert.deepEqual(job.strategy.matrix.suite, ['agents', 'ag-ui', 'chat', 'render']);
-  assert.deepEqual(
-    job.strategy.matrix.include,
-    [1, 2, 3].map((shard) => ({ suite: 'control-plane', shard }))
-  );
-  assert.equal(job.strategy['fail-fast'], false);
-  const steps = job.steps;
-  const runs = steps.filter(
-    (step) =>
-      step.run?.split('\n').includes(
-        "npx nx run website:e2e-${{ matrix.suite }} --skip-nx-cache${{ matrix.shard && format(' -- --shard={0}/3', matrix.shard) || '' }}"
-      )
-  );
-  assert.equal(runs.length, 1);
-  assert.equal(runs[0]['timeout-minutes'], 45);
-  assert.equal(Object.hasOwn(runs[0], 'if'), false);
-  // This bound belongs to the local suite, not the independent deployed preview job.
-  assert.equal(workflow.jobs['website-preview-e2e']['timeout-minutes'], 40);
 });

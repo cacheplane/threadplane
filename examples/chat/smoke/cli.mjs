@@ -24,6 +24,7 @@ import {
 } from './consumer-package.mjs';
 import { requireSmokeNpm } from './toolchain-policy.mjs';
 import { parseRuntimePort } from './runtime-port.mjs';
+import { withSettledRegistryRetry } from '../../../scripts/npm-settled-registry.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = join(SCRIPT_DIR, 'template');
@@ -229,7 +230,12 @@ async function main() {
     console.log(
       `Angular lane ${angularLane.major}: framework ${angularLane.dependencies['@angular/core']}, TypeScript ${angularLane.devDependencies.typescript}, Node >=${angularLane.node}`
     );
-    await runChild('npm', [command], { cwd: target, env: strictNpmEnv() });
+    await withSettledRegistryRetry((extra) =>
+      runChild('npm', [command], {
+        cwd: target,
+        env: { ...strictNpmEnv(), ...extra },
+      })
+    );
   }
 
   if (options.build) {

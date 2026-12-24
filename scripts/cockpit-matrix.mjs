@@ -40,10 +40,49 @@ export function selectCockpitCaps(allCockpitCaps, affectedNames, { fullFleet }) 
   return allCockpitCaps.filter((cap) => isCapAffected(cap, affectedNames));
 }
 
+// Measured on hosted runners: a React cap builds its app and runs more cases.
+const capSeconds = cap => cap.angular.endsWith('-react') ? 55 : 30;
+const capBackend = cap => cap.angular.replace(/-(?:angular|react)$/, '');
+const SHARD_SECONDS = 500;
+const MAX_SHARDS = 7;
+
+/**
+ * Pack caps onto a few runners. Most of a one-cap job was setup, and with
+ * about 85 caps the setup alone held the 20 hosted slots for most of an hour.
+ *
+ * The Angular and React examples of one capability bind the same backend
+ * ports, so they never share a shard: a shard runs its caps concurrently.
+ *
+ * @param {Array<{angular: string, python: string}>} caps
+ * @returns {Array<{index: number, caps: string, react: string, python: string}>}
+ *          Comma-separated Nx projects, and space-separated Python directories.
+ */
+export function planCockpitShards(caps) {
+  if (caps.length === 0) return [];
+  const backends = caps.map(capBackend);
+  const siblings = new Set(backends).size < backends.length;
+  const total = caps.reduce((sum, cap) => sum + capSeconds(cap), 0);
+  const count = Math.max(siblings ? 2 : 1, Math.min(MAX_SHARDS, Math.ceil(total / SHARD_SECONDS)));
+  const shards = Array.from({ length: count }, () => ({ seconds: 0, caps: [] }));
+  const heaviestFirst = [...caps].sort((a, b) => capSeconds(b) - capSeconds(a) || a.angular.localeCompare(b.angular));
+  for (const cap of heaviestFirst) {
+    const shard = shards
+      .filter(({ caps: placed }) => !placed.some(other => capBackend(other) === capBackend(cap)))
+      .sort((a, b) => a.seconds - b.seconds)[0];
+    shard.caps.push(cap);
+    shard.seconds += capSeconds(cap);
+  }
+  return shards.map(({ caps: placed }, index) => ({
+    index: index + 1,
+    caps: placed.map(cap => cap.angular).join(','),
+    react: placed.map(cap => cap.angular).filter(name => name.endsWith('-react')).join(','),
+    python: [...new Set(placed.map(cap => cap.python).filter(Boolean))].join(' '),
+  }));
+}
+
 const SHARED_SETUP_FILES = new Set([
-  '.github/workflows/ci.yml', 'package.json', 'package-lock.json', '.npmrc', 'binding.gyp',
-  'scripts/cockpit-dependencies.mjs', 'scripts/cockpit-dependencies-archive.py',
-  'scripts/cockpit-dependencies.spec.mjs', 'scripts/cockpit-matrix.mjs', 'scripts/cockpit-matrix.spec.mjs',
+  '.github/workflows/ci.yml', '.github/actions/setup-workspace/action.yml', 'package.json', 'package-lock.json', '.npmrc', 'binding.gyp',
+  'scripts/cockpit-matrix.mjs', 'scripts/cockpit-matrix.spec.mjs',
 ]);
 
 // Match the root npm workspace globs, excluding packaged-consumer fixtures.
@@ -66,13 +105,12 @@ import { isEntryPoint } from './entry-point.mjs';
 import path from 'node:path';
 
 function parseArgs(argv) {
-  const out = { base: null, head: null, fullFleet: false, dependencyRecipe: false };
+  const out = { base: null, head: null, fullFleet: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--base') out.base = argv[++i];
     else if (a === '--head') out.head = argv[++i];
     else if (a === '--full-fleet') out.fullFleet = argv[++i] === 'true';
-    else if (a === '--dependency-recipe') out.dependencyRecipe = true;
   }
   return out;
 }
@@ -196,12 +234,6 @@ function main() {
       .split('\n').filter(Boolean),
   );
   const fullFleet = args.fullFleet || sharedSetupChanged;
-  // A one-time artifact pays off across full fleets, but adds latency to small
-  // affected PRs. Select the recipe without Nx mutating the installation.
-  if (args.dependencyRecipe) {
-    emitOutput('dependency_reuse', fullFleet);
-    return;
-  }
   const allCaps = deriveCockpitCaps();
 
   let affected;
@@ -220,13 +252,7 @@ function main() {
     fullFleet: effectiveFullFleet,
   });
 
-  // ci.yml reads matrix.cap.angular / matrix.cap.python; pythonName is an
-  // internal attribution detail, so keep it out of the emitted matrix.
-  const json = JSON.stringify(
-    selected.map(({ angular, python }) => ({ angular, python })),
-  );
-
-  emitOutput('caps', json);
+  emitOutput('shards', JSON.stringify(planCockpitShards(selected)));
 }
 
 // Only invoke main when run directly, not when imported.

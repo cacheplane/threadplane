@@ -177,9 +177,9 @@ function selectedLibraryLane(workflow, lane) {
   const [header, ...steps] = job.split(/(?=^ {6}- )/m);
   return header + steps.filter(step => {
     const guard = /^ {8}if: (.+)$/m.exec(step)?.[1];
-    return !guard || guard.includes(`matrix.lane == '${lane}'`);
-  }).map(step => step.replace(/^ {8}if: matrix\.lane == .+\n/m, '')
-    .replace(/^ {8}if: always\(\) && \(matrix\.lane == 'packages'\)$/m, '        if: always()')).join('');
+    return !guard || guard.includes(`'${lane}'`) || guard.includes(`"${lane}"`);
+  }).map(step => step.replace(/^ {8}if: always\(\) && \(matrix\.lane == .+\)$/m, '        if: always()')
+    .replace(/^ {8}if: .*matrix\.lane.*\n/m, '')).join('');
 }
 
 it('pins CI runners to the installed browser recipe and canonical Python baseline', async () => {
@@ -269,7 +269,7 @@ describe('Debug actual CI owners', () => {
     assert.equal(debugPreflight.length, 1, 'Exactly one filtered Debug static preflight');
     assert.doesNotMatch(scope, /setup-uv|chat-debug-fixture.spec.mjs/);
     const cockpit = workflow.split('  cockpit-e2e:')[1].split('\n  cockpit-e2e-summary:')[0];
-    const debug = cockpit.split("if: matrix.cap.angular == 'cockpit-chat-debug-react'")[1]?.split('      - name:')[0];
+    const debug = cockpit.split("if: contains(matrix.shard.caps, 'cockpit-chat-debug-react')")[1]?.split('      - name:')[0];
     assert.ok(debug, 'conditional Debug proof');
     const commands = [
       'npx nx run cockpit-chat-debug-python:test --skip-nx-cache',
@@ -284,7 +284,6 @@ describe('Debug actual CI owners', () => {
       previous = position;
     }
     assert.match(cockpit, /python-version: '3.12'/);
-    assert.match(cockpit, /name: Prepare frozen Debug Python fixture\n        if: matrix.cap.python == 'cockpit\/chat\/debug\/python'\n        working-directory: \$\{\{ matrix.cap.python \}\}\n        run: uv sync --frozen --python 3.12/);
     assert.match(cockpit, /output\/playwright\/chat-debug-react\//);
     const smoke = workflow.split('  cockpit-smoke:')[1].split('\n  cockpit-examples:')[0];
     assert.match(smoke, /--projects=[^\n]*cockpit-chat-debug-python/);
@@ -303,8 +302,8 @@ describe('Debug actual CI owners', () => {
     for (const command of [
       'node --test scripts/react-parity/*.spec.mjs',
       'node scripts/react-parity/verify-boundaries.mjs',
-      'npx nx run-many -t lint test type-tests build --projects=$FOUNDATIONS',
     ]) assert.ok(quality.includes(command), command);
+    assert.ok(selectedLibraryLane(workflow, 'foundations').includes('npx nx run-many -t lint test type-tests build --projects=$FOUNDATIONS'));
     const packages = selectedLibraryLane(workflow, 'packages');
     for (const command of [
       'npx nx run-many -t build --projects=$FOUNDATIONS',
@@ -552,7 +551,7 @@ describe('native AG-UI A2UI proof CI ownership', () => {
 
   it('runs a separate closed locked proof after prerequisites and retains complete owned evidence', async () => {
     const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
-    const library = selectedLibraryLane(workflow, 'packages');
+    const library = selectedLibraryLane(workflow, 'installed');
     const steps = library.split(/\n      - /);
     const proof = steps.find((step) =>
       step.startsWith('name: Verify installed native AG-UI A2UI')

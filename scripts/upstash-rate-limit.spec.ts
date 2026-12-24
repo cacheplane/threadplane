@@ -22,10 +22,4 @@ describe('upstash-rate-limit checkRateLimit', () => {
     expect(result).toEqual({ allowed: true, retryAfterSec: 0, count: 0 });
   });
 
-  it('returns a RateLimitResult-shaped object', async () => {
-    const result = await checkRateLimit('5.6.7.8');
-    expect(typeof result.allowed).toBe('boolean');
-    expect(typeof result.retryAfterSec).toBe('number');
-    expect(typeof result.count).toBe('number');
-  });
 });

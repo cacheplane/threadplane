@@ -40,6 +40,9 @@ export function preparationEnvironment(env = process.env) {
     'PATHEXT',
     'LANG',
     'LC_ALL',
+    // Playwright writes its transform cache without locks, so a Playwright run
+    // started inside another one needs a cache of its own.
+    'PWTEST_CACHE_DIR',
   ];
   return {
     ...Object.fromEntries(

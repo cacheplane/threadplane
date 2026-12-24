@@ -300,8 +300,6 @@ test('settlement rejects semantic prior prefix change', () => {
   input.snapshot.transcript[0].content = 'changed';
   assert.throws(() => subject.validateSettledTurn(input));
 });
-test('proof module import is inert and coordinator explicit', () =>
-  assert.equal(typeof subject.createProofCoordinator, 'function'));
 for (const outcome of ['aborted', 'error', 'success'])
   test(`Stop fences late admission and preserves native ${outcome}`, async () => {
     assert.equal(typeof subject.createProofCoordinator, 'function');

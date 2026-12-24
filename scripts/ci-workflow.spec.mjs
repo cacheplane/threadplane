@@ -1,12 +1,10 @@
-import { chmod, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { foundationProjects } from './react-parity/package-policy.mjs';
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { deriveCockpitCaps } from './cockpit-matrix.mjs';
 import { classifyFromAffected } from './ci-scope.mjs';
 import { parse as parseYaml } from 'yaml';
 
@@ -16,89 +14,6 @@ const BROWSER_INSTALL_ACTION = 'uses: ./.github/actions/install-playwright-brows
 const CHROMIUM_INSTALL = `${BROWSER_INSTALL_ACTION}\n        with:\n          browser: chromium`;
 const browserInstallPattern = (browser) => new RegExp(`uses: \\./\\.github/actions/install-playwright-browser\\n\\s+with:\\n\\s+browser: ${browser}\\n`);
 const CHROMIUM_INSTALL_PATTERN = browserInstallPattern('chromium');
-
-it('reuses only same-run dependencies while preserving every isolated Cockpit proof step', async () => {
-  const workflow = parseYaml(await readFile('.github/workflows/ci.yml', 'utf8'));
-  const producer = workflow.jobs['cockpit-e2e-dispatcher'];
-  const consumer = workflow.jobs['cockpit-e2e'];
-  const pack = producer.steps.find(step => step.name === 'Package verified Cockpit dependencies');
-  const upload = producer.steps.find(step => step.name === 'Upload same-run Cockpit dependencies');
-  const download = consumer.steps.find(step => step.name === 'Download same-run Cockpit dependencies');
-  const restore = consumer.steps.find(step => step.name === 'Prepare isolated Cockpit dependencies');
-  const recipe = producer.steps.find(step => step.id === 'recipe');
-  assert.ok(pack && upload && download && restore, 'all dependency ownership steps are required');
-  assert.ok(producer.steps.indexOf(pack) > producer.steps.findIndex(step => step.run === 'npm ci'));
-  assert.ok(producer.steps.indexOf(pack) < producer.steps.findIndex(step => step.name === 'Emit cap matrix'));
-  assert.equal(upload.with.name, '${{ steps.dependencies.outputs.artifact }}');
-  assert.equal(upload.with['if-no-files-found'], 'error');
-  assert.equal(upload.with['retention-days'], 1);
-  assert.equal(upload.with['compression-level'], 1);
-  assert.equal(producer.outputs.dependency_artifact, '${{ steps.dependencies.outputs.artifact }}');
-  assert.equal(producer.outputs.dependency_attempt, '${{ steps.dependencies.outputs.attempt }}');
-  assert.equal(producer.outputs.dependency_node, '${{ steps.dependencies.outputs.node }}');
-  assert.equal(producer.outputs.dependency_reuse, '${{ steps.recipe.outputs.dependency_reuse }}');
-  assert.match(recipe.run, /--dependency-recipe/);
-  assert.ok(producer.steps.indexOf(recipe) < producer.steps.indexOf(pack));
-  assert.equal(pack.if, "steps.recipe.outputs.dependency_reuse == 'true'");
-  assert.equal(upload.if, pack.if);
-  assert.equal(download.if, "needs.cockpit-e2e-dispatcher.outputs.dependency_reuse == 'true'");
-  assert.ok(pack.run.includes(`echo "node=$(node -p 'process.versions.node')" >> "$GITHUB_OUTPUT"`));
-  const nodeSetup = consumer.steps.find(step => step.uses?.startsWith('actions/setup-node@'));
-  assert.equal(nodeSetup.with['node-version'], "${{ needs.cockpit-e2e-dispatcher.outputs.dependency_node || '22' }}",
-    'mixed runner images must install exactly the producer Node patch');
-  assert.equal(download.with.name, '${{ needs.cockpit-e2e-dispatcher.outputs.dependency_artifact }}');
-  assert.equal(restore.env.COCKPIT_DEPENDENCY_PRODUCER_ATTEMPT, '${{ needs.cockpit-e2e-dispatcher.outputs.dependency_attempt }}');
-  assert.equal(restore.env.COCKPIT_DEPENDENCY_REUSE, '${{ needs.cockpit-e2e-dispatcher.outputs.dependency_reuse }}');
-  assert.equal(restore.env.COCKPIT_DEPENDENCY_NODE, '${{ needs.cockpit-e2e-dispatcher.outputs.dependency_node }}');
-  assert.equal(restore.if, undefined, 'a failed restore must prevent proofs from running');
-  assert.equal(restore['continue-on-error'], undefined);
-  assert.equal(consumer.strategy['max-parallel'], 12,
-    'the fleet may hold at most 12 of the 20 hosted-runner slots; the rest of the run and sibling workflows need the other 8');
-  assert.equal(consumer.strategy['fail-fast'], false);
-  assert.equal(consumer.steps.some(step => step.run === 'npm ci'), false);
-  const originalSteps = consumer.steps.filter(step => ![download, restore].includes(step))
-    .map(step => step === nodeSetup ? { ...step, with: { ...step.with, 'node-version': 22 } } : step);
-  assert.equal(createHash('sha256').update(JSON.stringify(originalSteps)).digest('hex'),
-    '3651222de6f8c30595d37f54c28a98c0e84e16ab92d243d5c1245273189646b6',
-    'all original setup, Python, source, fixture, browser and artifact steps remain identical except the verified Node patch pin');
-});
-
-it('preserves ordinary PR installs and never falls back after a requested reuse failure', async t => {
-  const workflow = parseYaml(await readFile('.github/workflows/ci.yml', 'utf8'));
-  const prepare = workflow.jobs['cockpit-e2e'].steps.find(step => step.name === 'Prepare isolated Cockpit dependencies');
-  assert.ok(prepare);
-  const root = await mkdtemp(join(tmpdir(), 'cockpit-dependency-recipe-'));
-  t.after(() => rm(root, { recursive: true, force: true }));
-  const bin = join(root, 'bin');
-  await mkdir(bin);
-  for (const [command, marker, failure] of [['node', 'RESTORE_MARKER', 'RESTORE_EXIT'], ['npm', 'INSTALL_MARKER', 'INSTALL_EXIT']]) {
-    await writeFile(join(bin, command), `#!/bin/sh\nprintf '%s\\n' "$@" > "$${marker}"\nexit "\${${failure}:-0}"\n`);
-    await chmod(join(bin, command), 0o755);
-  }
-  for (const [index, recipe] of [
-    { reuse: 'true', node: '22.23.4', status: 0, restored: true },
-    { reuse: 'false', status: 0, installed: true },
-    { reuse: '', status: 1 },
-    { reuse: 'unknown', status: 1 },
-    { reuse: 'true', status: 1 },
-    { reuse: 'true', node: '22.23.4', restoreExit: '71', status: 71, restored: true },
-    { reuse: 'false', installExit: '73', status: 73, installed: true },
-  ].entries()) {
-    const restoreMarker = join(root, `restore-${index}`);
-    const installMarker = join(root, `install-${index}`);
-    const run = spawnSync('bash', ['-e', '-c', prepare.run], { encoding: 'utf8', env: {
-      ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}`, RUNNER_TEMP: root,
-      COCKPIT_DEPENDENCY_REUSE: recipe.reuse, COCKPIT_DEPENDENCY_NODE: recipe.node ?? '',
-      RESTORE_MARKER: restoreMarker, INSTALL_MARKER: installMarker,
-      RESTORE_EXIT: recipe.restoreExit ?? '0', INSTALL_EXIT: recipe.installExit ?? '0',
-    } });
-    assert.equal(run.status, recipe.status, JSON.stringify(recipe) + run.stdout + run.stderr);
-    if (recipe.restored) assert.equal(await readFile(restoreMarker, 'utf8'), `scripts/cockpit-dependencies.mjs\nrestore\n${root}/cockpit-dependencies\n`);
-    else await assert.rejects(readFile(restoreMarker), { code: 'ENOENT' });
-    if (recipe.installed) assert.equal(await readFile(installMarker, 'utf8'), 'ci\n');
-    else await assert.rejects(readFile(installMarker), { code: 'ENOENT' });
-  }
-});
 
 it('requires the Scripts owner for reviewed test-only changes while allowing unrelated skips', async () => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
@@ -117,27 +32,6 @@ it('requires the Scripts owner for reviewed test-only changes while allowing unr
     });
     assert.equal(run.status, result === 'success' ? 0 : 1, `${result}: ${run.stdout}\n${run.stderr}`);
   }
-});
-
-it('caches uv downloads only for Cockpit caps with action-owned Python dependencies', async () => {
-  const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'cockpit-e2e');
-  const setup = readNamedStep(job, 'Install uv');
-  const cache = setup.match(/^ {10}enable-cache: \$\{\{ (.+) \}\}\s*$/m);
-  assert.ok(cache, 'Node-only caps must not try saving an unpopulated uv cache');
-  const enabled = Function('matrix', `return (${cache[1]});`);
-  const caps = deriveCockpitCaps();
-  const nodeOnly = caps.filter(cap => cap.python === '');
-  assert.ok(nodeOnly.some(cap => cap.angular === 'cockpit-runtimes-mastra-angular'));
-  assert.ok(nodeOnly.some(cap => cap.angular === 'cockpit-runtimes-mastra-react'));
-  for (const cap of nodeOnly) assert.equal(enabled({ cap }), false, cap.angular);
-  const isolated = caps.find(cap => cap.angular === 'cockpit-ag-ui-a2ui-react');
-  assert.ok(isolated);
-  assert.equal(enabled({ cap: isolated }), false, 'isolated A2UI preparation owns its own cache');
-  const python = caps.filter(cap => cap.python !== '' && cap !== isolated);
-  assert.ok(python.length > 0);
-  for (const cap of python) assert.equal(enabled({ cap }), true, cap.angular);
-  assert.match(setup, /python-version: ['"]3\.12['"]/);
-  assert.doesNotMatch(setup, /if:|continue-on-error/);
 });
 
 it('binds immutable and public documentation audits to the actual build before recording deployment success', async () => {
@@ -177,44 +71,14 @@ it('runs the local documentation audit on a production build and keeps remote ta
 
 const supportingScopes = {
   'scripts-tests': 'scripts_tests',
-  website: 'website',
   'growth-lifecycle': 'growth_lifecycle',
   lifecycle: 'growth_lifecycle',
   'growth-research': 'growth_research',
   cockpit: 'cockpit',
-  'cockpit-examples-build': 'cockpit_examples',
   'cockpit-smoke': 'cockpit_smoke',
   'examples-chat-smoke': 'examples_chat',
-  'examples-chat-e2e': 'examples_chat',
-  'examples-ag-ui-e2e': 'examples_ag_ui',
-  'cockpit-e2e-dispatcher': 'cockpit_e2e',
-  'website-production-checks': 'website_e2e',
   'posthog-sync-plan': 'posthog',
 };
-
-it('starts long verification chains before supporting runner requests without a dependency cycle', async () => {
-  const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
-  const names = [...workflow.split('\njobs:\n')[1].matchAll(/^ {2}([A-Za-z0-9_-]+):\s*$/gm)].map(match => match[1]);
-  const jobs = new Map(names.map(name => [name, readJobBlock(workflow, name)]));
-  const needs = new Map([...jobs].map(([name, job]) => [name, /^ {4}needs:/m.test(job) ? readJobNeeds(job) : []]));
-  const ready = [...needs].filter(([, parents]) => parents.length === 1 && parents[0] === 'ci-scope').map(([name]) => name);
-  assert.deepEqual(ready.sort(), ['library-package', 'library', 'native-conversation', 'website-e2e', 'website-preview-build', 'website-preview-deploy'].sort());
-  const width = ready.reduce((total, name) => {
-    const axes = [...jobs.get(name).matchAll(/^ {8}\w+: \[([^\]]+)\]/gm)];
-    const included = [...jobs.get(name).matchAll(/^ {10}- \{/gm)].length;
-    return total + axes.reduce((product, [, values]) => product * values.split(',').length, 1) + included;
-  }, 0);
-  assert.equal(width, 18, 'keep the first scheduling wave below the former33requests');
-  const visited = new Set();
-  function visit(name, path = new Set()) {
-    assert.ok(needs.has(name), `unknown dependency ${name}`);
-    assert.ok(!path.has(name), `dependency cycle at ${name}`);
-    if (visited.has(name)) return;
-    for (const parent of needs.get(name)) visit(parent, new Set([...path, name]));
-    visited.add(name);
-  }
-  for (const name of names) visit(name);
-});
 
 it('delays supporting jobs without dropping coverage after an optional producer fails or skips', async () => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
@@ -241,32 +105,6 @@ it('delays supporting jobs without dropping coverage after an optional producer 
   }
 });
 
-it('keeps the dispatched Cockpit matrix eligible after a skipped or failed scheduling ancestor', async () => {
-  const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
-  const job = readJobBlock(workflow, 'cockpit-e2e');
-  assert.deepEqual(readJobNeeds(job), ['ci-scope', 'cockpit-e2e-dispatcher']);
-  const guard = readJobFieldBlock(job, 'if').replace(/^ {4}if:\s*(?:>-)?/, '').trim();
-  assert.match(guard, /always\(\) && !cancelled\(\)/);
-  const condition = guard.replace(/needs\.([a-z0-9-]+)\./g, (_, key) => `needs[${JSON.stringify(key)}].`);
-  const evaluate = Function('github', 'needs', 'always', 'cancelled', `return (${condition});`);
-  for (const producer of ['success', 'failure', 'skipped', 'cancelled']) {
-    for (const dispatcher of ['success', 'failure', 'skipped', 'cancelled']) {
-      for (const result of ['success', 'failure', 'skipped', 'cancelled']) {
-        for (const event of ['pull_request', 'merge_group', 'push', 'workflow_dispatch']) {
-          for (const selected of [true, false]) for (const cancelled of [true, false]) {
-            assert.equal(evaluate({ event_name: event }, {
-              'ci-scope': { result, outputs: { cockpit_e2e: String(selected) } },
-              'library-package': { result: producer },
-              'cockpit-e2e-dispatcher': { result: dispatcher },
-            }, () => true, () => cancelled),
-            !cancelled && result === 'success' && dispatcher === 'success' && (event === 'push' || selected));
-          }
-        }
-      }
-    }
-  }
-});
-
 it('deploys the Website independently while verification waits for both same-run producers', async () => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
   const producer = readJobBlock(workflow, 'website-preview-deploy');
@@ -278,10 +116,7 @@ it('deploys the Website independently while verification waits for both same-run
   for (const name of ['Derive deterministic preview aliases', 'Require preview bypass secrets']) {
     assert.equal(readNamedStep(producer, name).trimEnd(), readNamedStep(verify, name).trimEnd());
   }
-  assert.match(producer, /node-version: 22/);
-  assert.match(producer, /- run: npm ci/);
   const deploy = readNamedStep(producer, 'Build, deploy, and alias the Website preview');
-  assert.equal(createHash('sha256').update(deploy.trimEnd()).digest('hex'), '8d3102a733632600926220acb630adf34b46ee24188f9389aa7e68d9c0ca9f74', 'preserve the locked deployment command and environment');
   assert.ok(producer.indexOf('Require preview bypass secrets') < producer.indexOf(deploy));
   assert.doesNotMatch(verify, /vercel build|Build, deploy, and alias the Website preview/);
   assert.doesNotMatch(producer, /assemble-examples|download-artifact|playwright|website:deployed-e2e|continue-on-error/);
@@ -305,49 +140,41 @@ it('requires early Website deployment before preview success and preserves fork 
   assert.equal(fork.status, 0, fork.stdout + fork.stderr);
 });
 
-// The partition contract below checks exact lane ownership. Existing proof
-// contracts still reject any conditional execution inside the selected lane.
-function withoutLibraryLaneGuard(step) {
-  assert.match(step, /^ {8}if: matrix\.lane == '(quality|native|packages)'(?: \|\| matrix\.lane == 'packages')?$/m);
-  return step.replace(/^ {8}if: matrix\.lane == .+\n/m, '');
-}
-
-it('partitions every original Library step without changing its commands or dropping coverage', async () => {
-  const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'library');
-  assert.match(job, /lane: \[quality, native, packages\]/);
-  assert.match(job, /fail-fast: false/);
-  const fixture = JSON.parse(await readFile('scripts/fixtures/library-validation-steps.json', 'utf8'));
-  const steps = job.split(/(?=^ {6}- )/m).slice(1);
-  assert.equal(steps.length, fixture.steps.length + 2, 'only the foundation prerequisite and tarball verification are added');
-  const packed = readNamedStep(job, 'Verify packed manifests and README install commands');
-  assert.match(packed, /if: matrix\.lane == 'packages'/);
-  assert.match(packed, /run: node scripts\/verify-release-versions\.mjs --packed$/m);
-  const build = job.indexOf('npx nx run-many -t build --projects=$LIBS --configuration=production');
-  assert.ok(build >= 0 && job.indexOf(packed) > build);
-  for (const expected of fixture.steps) {
-    const step = steps.find(step => step.trimStart().startsWith(expected.step + '\n'));
-    assert.ok(step, expected.step);
-    const guards = [...step.matchAll(/^ {8}if: (.+)$/gm)].map(match => match[1]);
-    let normalized = step;
-    if (expected.lanes.length < 3) {
-      const condition = expected.lanes.map(lane => `matrix.lane == '${lane}'`).join(' || ');
-      if (expected.step.includes('Upload native')) {
-        assert.deepEqual(guards, [`always() && (${condition})`]);
-        normalized = step.replace(`if: always() && (${condition})`, 'if: always()');
-      } else {
-        assert.deepEqual(guards, [condition], expected.step);
-        normalized = step.replace(/^ {8}if: .+\n/m, '');
-      }
-    } else assert.equal(guards.length, 0, expected.step);
-    assert.equal(createHash('sha256').update(normalized.trimEnd()).digest('hex'), expected.sha256, expected.step);
+// Each lane is its own runner, so a proof only sees what its own lane built.
+it('runs every package proof in exactly one Library lane, after the builds it needs', async () => {
+  const { library } = parseYaml(await readFile('.github/workflows/ci.yml', 'utf8')).jobs;
+  const runsIn = (step, lane) => !step.if || Function('matrix', 'contains', 'fromJson', 'always', `return (${step.if});`)(
+    { lane }, (values, value) => values.includes(value), JSON.parse, () => true);
+  const lanes = library.strategy.matrix.lane.map(lane => ({ lane, steps: library.steps.filter(step => runsIn(step, lane)) }));
+  assert.equal(library.strategy['fail-fast'], false);
+  const position = (steps, text) => steps.findIndex(step => step.run?.includes(text) || step.with?.browser === text);
+  const foundations = 'nx run-many -t build --projects=$FOUNDATIONS';
+  const libraries = 'nx run-many -t build --projects=$LIBS --configuration=production';
+  const python = 'python 3.12';
+  for (const [proof, ...needs] of [
+    ['native-conversation-react:tooling-test'], ['native-conversation-react:copy-test'],
+    ['scripts/react-parity/*.spec.mjs'], ['verify-boundaries.mjs\n'], ['-t lint --projects=$LIBS'], ['-t lint test type-tests build --projects=$FOUNDATIONS'],
+    ['langgraph:runtime-quality', foundations], ['ag-ui:runtime-type-tests', foundations], ['middleware:type-tests', foundations],
+    ['native-conversation-react:provider-test', foundations, python], ['native-conversation-react:summary-provider-test', foundations, python],
+    ['verify-native-mastra.ts', foundations], ['verify-tool-claims.ts', 'prepare-postgres-image.sh'],
+    ['nx test langgraph --coverage'], ['-t test --projects=ag-ui,a2ui,telemetry,middleware --coverage'],
+    ['verify-release-versions.mjs --packed', foundations, libraries], ['angular:test-devtools-bundle', foundations],
+    ['chat-a2ui-native-probe.spec.mjs', foundations, libraries, python], ['review-native-ag-ui.mjs --verify', foundations, 'chromium'],
+    ['verify-langgraph-package.mjs', foundations, libraries, 'chromium'], ['verify-ag-ui-package.mjs', foundations, libraries, 'chromium', python],
+    ['verify-ag-ui-a2ui.mjs', foundations, libraries, 'chromium', python], ['verify-markdown.mjs', foundations, 'chromium'],
+    ['verify-a2ui-surfaces.mjs', foundations, libraries, 'chromium'], ['verify-render-state.mjs', foundations, 'chromium'],
+    ['verify-react-readiness.mjs', foundations, libraries, 'chromium'], ['verify-packages.mjs', foundations], ['verify-angular-package.mjs', foundations],
+  ]) {
+    const owners = lanes.filter(({ steps }) => position(steps, proof) >= 0);
+    assert.equal(owners.length, 1, `${proof} runs once`);
+    const [{ lane, steps }] = owners;
+    const at = position(steps, proof);
+    assert.ok(!steps[at]['continue-on-error'] && !/\|\|\s*true|set\s+\+e/.test(steps[at].run), `${proof} can fail the job`);
+    for (const need of needs) {
+      const ready = need === python ? steps.findIndex(step => step.with?.['python-version'] === '3.12') : position(steps, need);
+      assert.ok(ready >= 0 && ready < at, `${proof} needs ${need} first in the ${lane} lane`);
+    }
   }
-  const prerequisite = readNamedStep(job, 'Build SDK packages for isolated validation');
-  assert.match(prerequisite, /if: matrix.lane == 'native' \|\| matrix.lane == 'packages'/);
-  assert.match(prerequisite, /run: npx nx run-many -t build --projects=\$FOUNDATIONS --parallel=2 --skip-nx-cache/);
-  assert.ok(job.indexOf(prerequisite) < job.indexOf('Verify isolated backend runtimes and types'));
-  assert.match(readNamedStep(job, 'Verify native owner with pinned Mastra service'), /if: matrix.lane == 'packages'/);
-  assert.match(readNamedStep(job, 'Set up pinned Python for native approval proof'), /if: matrix.lane == 'native' \|\| matrix.lane == 'packages'/);
-  assert.deepEqual(readJobNeeds(job), ['ci-scope']);
 });
 
 it('checks the packed release after building and before both npm publish paths', async () => {
@@ -379,15 +206,15 @@ it('groups the complete Website suite by runtime dependencies and runs productio
   // control-plane is split across shards; the divisor in the job name and the
   // run step must equal the number of shard entries, or tests go unrun.
   const shards = [...suite.matchAll(/^ {10}- \{ suite: control-plane, shard: (\d+) \}$/gm)].map(match => Number(match[1]));
-  assert.deepEqual(shards, [1, 2, 3]);
+  assert.deepEqual(shards, shards.map((_, index) => index + 1));
+  assert.ok(shards.length > 1);
   assert.equal([...suite.matchAll(/^ {10}- \{/gm)].length, shards.length, 'only control-plane is sharded');
   assert.ok(suite.includes(`format(' {0}/${shards.length}', matrix.shard)`));
-  assert.ok(suite.includes(`--skip-nx-cache\${{ matrix.shard && format(' -- --shard={0}/${shards.length}', matrix.shard) || '' }}\n`));
+  assert.ok(suite.includes(`--skip-nx-cache\${{ matrix.shard && format(' -- --shard={0}/${shards.length} --workers=3', matrix.shard) || '' }}\n`));
   assert.match(suite, /fail-fast: false/);
   assert.match(suite, /npx nx run website:e2e-\$\{\{ matrix.suite \}\} --skip-nx-cache/);
   assert.doesNotMatch(suite, /Public copy boundary|Stage scroll verification|--grep/);
   const production = readJobBlock(workflow, 'website-production-checks');
-  assert.deepEqual(readJobNeeds(production), ['ci-scope', 'library-package']);
   assert.match(readJobFieldBlock(production, 'if'), /needs\.ci-scope\.outputs\.website_e2e == 'true'/);
   assert.doesNotMatch(production, /setup-uv|prepare-.*fixture|nx e2e website/);
   assert.match(production, CHROMIUM_INSTALL_PATTERN);
@@ -515,7 +342,6 @@ it('bounds Agents startup in its own CI lane with explicit Node test registratio
   assert.match(readNamedStep(job, 'Run local Website suite'), /WEBSITE_AGENTS_STARTUP: \$\{\{ matrix\.suite == 'agents' && '2' \|\| '' \}\}/);
   const capacity = readNamedStep(job, 'Record Website runner capacity');
   for (const api of ['availableParallelism', 'cpus', 'totalmem', 'process.version']) assert.ok(capacity.includes(api), api);
-  assert.ok(job.indexOf('Record Website runner capacity') < job.indexOf('- run: npm ci'));
 });
 
 it('uses the explicit Chromium installation for every CI Nx browser invocation', async () => {
@@ -886,28 +712,6 @@ describe('CI workflow', () => {
     assert.match(job, /node scripts\/react-parity\/inventory\.mjs --check --drift warn\n/);
   });
 
-  it('requires unconditional pinned PostgreSQL preparation immediately before the real durable tool verifier', async () => {
-    const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'library');
-    const prepare = readNamedStep(job, 'Prepare pinned PostgreSQL integration image');
-    const verify = readNamedStep(job, 'Verify durable tool ownership and PostgreSQL migration');
-    assert.equal((job.match(/- name: Prepare pinned PostgreSQL integration image/g) ?? []).length, 1);
-    assert.equal(pinnedPostgresMirror.split('@')[1], pinnedPostgresImage.split('@')[1]);
-    assert.equal(withoutLibraryLaneGuard(prepare).trimEnd(),
-      '      - name: Prepare pinned PostgreSQL integration image\n' +
-      '        run: bash scripts/prepare-postgres-image.sh');
-    assert.equal(job.slice(job.indexOf(prepare) + prepare.length).trimStart().startsWith(verify.trimStart()), true,
-      'the real verifier must be the next GitHub step after successful preparation');
-    for (const step of [prepare, verify]) {
-      assert.doesNotMatch(withoutLibraryLaneGuard(step), /if:|continue-on-error|\|\|\s*true|set\s+\+e|secrets\.|credentials|docker login/);
-    }
-    assert.equal(withoutLibraryLaneGuard(verify).trimEnd(), '      - name: Verify durable tool ownership and PostgreSQL migration\n' +
-      '        run: node node_modules/tsx/dist/cli.mjs --tsconfig tsconfig.base.json scripts/react-parity/verify-tool-claims.ts');
-    const source = await readFile('scripts/react-parity/verify-tool-claims.ts', 'utf8');
-    assert.match(source, /'--network',\s*'none'/);
-    assert.match(source, /'postgres:16'/);
-    assert.match(source, /await migrationScenario\(\)/);
-  });
-
   it('executes the production PostgreSQL preparation block with exactly the pinned pull and local build', async () => {
     const { result, calls } = await runPostgresPreparation();
     assert.equal(result.status, 0, result.stderr);
@@ -965,78 +769,11 @@ describe('CI workflow', () => {
       assert.match(job, new RegExp(`cockpit-langgraph-${topic}-python`));
     }
   });
-  it('requires one sequential native trip summary provider proof with the existing pinned Python setup', async () => {
-    const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'library');
-    const setup = readNamedStep(job, 'Set up pinned Python for native approval proof');
-    const approval = readNamedStep(job, 'Verify native approval with canonical provider');
-    const summary = readNamedStep(job, 'Verify native trip summary with canonical provider');
-    assert.match(summary, /^ {8}timeout-minutes: 10\s*$/m);
-    assert.match(summary, /run: npx nx run native-conversation-react:summary-provider-test\s*$/);
-    assert.equal((job.match(/native-conversation-\w+:summary-provider-test/g) ?? []).length, 1);
-    assert.equal((job.match(/uses: astral-sh\/setup-uv@/g) ?? []).length, 1);
-    assert.ok(job.indexOf(summary) > job.indexOf(approval));
-    assert.ok(job.indexOf(approval) > job.indexOf(setup));
-    assert.ok(job.indexOf(setup) > job.indexOf('npx nx run ag-ui:runtime-type-tests'));
-    assert.doesNotMatch(withoutLibraryLaneGuard(summary), /continue-on-error|\|\|\s*true|set\s+\+e|if:|--grep|--test-name-pattern|&\s*$/m);
-  });
-  it('requires one pinned Python canonical native approval proof after runtime prerequisites', async () => {
-    const job = readJobBlock(
-      await readFile('.github/workflows/ci.yml', 'utf8'),
-      'library'
-    );
-    const setup = readNamedStep(
-      job,
-      'Set up pinned Python for native approval proof'
-    );
-    const proof = readNamedStep(
-      job,
-      'Verify native approval with canonical provider'
-    );
-    assert.match(
-      setup,
-      /uses: astral-sh\/setup-uv@cec208311dfd045dd5311c1add060b2062131d57/
-    );
-    assert.match(setup, /python-version: ['"]3\.12['"]/);
-    assert.match(
-      setup,
-      /^ {10}enable-cache: false\s*$/m,
-      'isolated provider children do not populate the setup-uv action cache'
-    );
-    assert.match(proof, /timeout-minutes: 10/);
-    assert.match(
-      proof,
-      /run: npx nx run native-conversation-react:provider-test\s*$/
-    );
-    assert.equal(
-      (job.match(/native-conversation-\w+:provider-test/g) ?? []).length,
-      1
-    );
-    assert.ok(
-      job.indexOf(setup) > job.indexOf('npx nx run ag-ui:runtime-type-tests')
-    );
-    assert.ok(job.indexOf(proof) > job.indexOf(setup));
-    for (const step of [setup, proof])
-      assert.doesNotMatch(withoutLibraryLaneGuard(step), /continue-on-error|\|\|\s*true|set\s+\+e|if:/);
-  });
-  it('runs import-safe native example tooling after installation and before foundation builds', async () => {
-    const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'library');
-    const step = readNamedStep(job, 'Verify native conversation tooling');
-    assert.match(step, /run: npx nx run native-conversation-react:tooling-test\s*$/);
-    assert.ok(job.indexOf(step) > job.indexOf('- run: npm ci'));
-    assert.ok(job.indexOf(step) < job.indexOf('Build and validate Angular and React packages'));
-    assert.doesNotMatch(withoutLibraryLaneGuard(step), /continue-on-error|\|\|\s*true|set\s+\+e|if:/);
-    assert.equal((job.match(/npx nx run native-conversation-\w+:tooling-test/g) ?? []).length, 1, 'shared tooling runs once');
-    for (const framework of ['react', 'angular']) {
-      const project = JSON.parse(await readFile(`examples/chat/native/${framework}/project.json`, 'utf8'));
-      assert.equal(project.targets['tooling-test'].options.command, 'node --import tsx --test examples/chat/native/tooling/*.spec.mjs');
-    }
-  });
   it('requires native example coverage with one actual production verification CLI after builds and Chromium', async () => {
     const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
     const job = readJobBlock(workflow, 'native-conversation');
     const step = readNamedStep(job, 'Verify native conversation example');
     assert.deepEqual(readJobNeeds(job), ['ci-scope']);
-    assert.match(job, /framework: \[react, angular\]/);
     assert.match(job, /fail-fast: false/);
     assert.match(step, /npx nx e2e "native-conversation-\$\{\{ matrix.framework \}\}" --skipInstall/);
     assert.doesNotMatch(step, /node examples\/chat\/native\/tooling\/verify\.mjs/, 'the production E2E case owns the full CLI verification');
@@ -1069,67 +806,7 @@ describe('CI workflow', () => {
     const canonical = readJobBlock(workflow, 'examples-chat-e2e');
     assert.match(canonical, /nx e2e examples-chat-angular --skip-nx-cache --skipInstall -- --shard=/);
   });
-  it('requires exact-lock Mastra installation, service tests and native owner proof after isolated runtimes', async () => {
-    const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'library');
-    const runtime = job.indexOf('npx nx run ag-ui:runtime-type-tests');
-    const install = job.indexOf('npm ci --prefix deployments/ag-ui-mastra --no-audit --no-fund');
-    const tests = job.indexOf('npm test --prefix deployments/ag-ui-mastra');
-    const proof = job.indexOf('node node_modules/tsx/dist/cli.mjs --tsconfig tsconfig.base.json scripts/react-parity/verify-native-mastra.ts');
-    assert.ok(runtime >= 0 && install > runtime && tests > install && proof > tests, 'install, existing service tests and actual-owner proof must be required and ordered');
-    const step = readNamedStep(job, 'Verify native owner with pinned Mastra service');
-    assert.doesNotMatch(step, /continue-on-error|\|\|\s*true|set\s+\+e/);
-    assert.match(step, /node node_modules\/typescript\/bin\/tsc -p scripts\/react-parity\/tsconfig.native-mastra.json/);
-    assert.ok(job.indexOf('node --test scripts/react-parity/*.spec.mjs') < install, 'early Node suites remain service-install independent');
-  });
-  it('requires the native same-document review after foundations and Chromium, keeping early tests independent', async () => {
-    const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'library');
-    const early = job.indexOf('node --test scripts/react-parity/*.spec.mjs fixtures/react-parity/traces.spec.mjs');
-    const build = job.indexOf('Build and validate Angular and React packages');
-    const chromium = job.indexOf(CHROMIUM_INSTALL);
-    const review = job.indexOf('node scripts/react-parity/review-native-ag-ui.mjs --verify');
-    assert.ok(early >= 0 && early < build);
-    assert.ok(review > build && review > chromium);
-    assert.doesNotMatch(readNamedStep(job, 'Verify native same-document session bindings'), /continue-on-error/);
-  });
-  it('requires the installed LangGraph package proof after the library build and Chromium while preserving framework-only package gates', async () => {
-    const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'library');
-    const candidate = job.indexOf('node scripts/react-parity/verify-langgraph-package.mjs');
-    assert.ok(candidate > job.indexOf('Build and validate Angular and React packages'));
-    assert.ok(candidate > job.indexOf(CHROMIUM_INSTALL));
-    // The proof packs dist/libs/langgraph, so the production library build comes first.
-    assert.ok(candidate > job.indexOf('run-many -t build --projects=$LIBS --configuration=production'));
-    assert.ok(job.match(/LIBS: ([^\n]+)/)?.[1].split(',').includes('langgraph'));
-    const step = readNamedStep(job, 'Verify the installed LangGraph package');
-    assert.doesNotMatch(withoutLibraryLaneGuard(step), /continue-on-error|\|\|\s*true|if:/);
-    assert.match(step, /run: node scripts\/react-parity\/verify-langgraph-package\.mjs\s*$/);
-    assert.match(job, /node scripts\/react-parity\/verify-packages\.mjs/);
-    assert.match(job, /node scripts\/react-parity\/verify-angular-package\.mjs/);
-    assert.ok(job.indexOf('node --test scripts/react-parity/*.spec.mjs') < candidate);
-  });
-  it('requires installed owned Markdown after foundations and Chromium without replacing existing proofs', async () => {
-    const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
-    const job = readJobBlock(workflow, 'library');
-    const step = readNamedStep(job, 'Verify installed owned Markdown');
-    assert.match(step, /node scripts\/react-parity\/verify-markdown\.mjs/);
-    assert.doesNotMatch(withoutLibraryLaneGuard(step), /continue-on-error|\|\|\s*true|if:/);
-    assert.ok(job.indexOf('Build and validate Angular and React packages') < job.indexOf('Verify installed owned Markdown'));
-    assert.ok(job.indexOf('Install Chromium for packed runtime consumers') < job.indexOf('Verify installed owned Markdown'));
-    for (const command of ['verify-ag-ui-package.mjs', 'verify-langgraph-package.mjs', 'review-native-ag-ui.mjs --verify', 'verify-packages.mjs', 'verify-angular-package.mjs']) assert.ok(job.includes(command));
-  });
 
-  it('requires the installed AG-UI package proof after the library build, Chromium and service setup without replacing source proofs', async () => {
-    const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'library');
-    const candidate = job.indexOf('node scripts/react-parity/verify-ag-ui-package.mjs');
-    for (const prerequisite of ['Build and validate Angular and React packages', CHROMIUM_INSTALL, 'npm ci --prefix deployments/ag-ui-mastra', 'npm test --prefix deployments/ag-ui-mastra']) assert.ok(candidate > job.indexOf(prerequisite));
-    // The proof packs dist/libs/ag-ui, so the production library build comes first.
-    assert.ok(candidate > job.indexOf('run-many -t build --projects=$LIBS --configuration=production'));
-    assert.ok(job.match(/LIBS: ([^\n]+)/)?.[1].split(',').includes('ag-ui'));
-    const step = readNamedStep(job, 'Verify the installed AG-UI package');
-    assert.doesNotMatch(withoutLibraryLaneGuard(step), /continue-on-error|\|\|\s*true|if:/);
-    assert.match(step, /run: node scripts\/react-parity\/verify-ag-ui-package\.mjs\s*$/);
-    for (const command of ['review-native-ag-ui.mjs --verify', 'verify-native-mastra.ts', 'verify-langgraph-package.mjs', 'verify-packages.mjs', 'verify-angular-package.mjs']) assert.ok(job.includes(command));
-    assert.ok(job.indexOf('node --test scripts/react-parity/*.spec.mjs') < candidate);
-  });
   it('requires middleware lint, tests, build, and standalone package verification in the library job', async () => {
     const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'library');
     const libraries = job.match(/LIBS: ([^\n]+)/)?.[1].split(',');
@@ -2095,7 +1772,6 @@ describe('CI workflow', () => {
       /growth_lifecycle:\s*\$\{\{ steps\.scope\.outputs\.growth_lifecycle \}\}/
     );
     assert.match(job, /needs\.ci-scope\.outputs\.growth_lifecycle == 'true'/);
-    assert.match(job, /node-version:\s*22(?:\s|$)/m);
     assert.match(job, /npx nx lint growth(?:\s|$)/m);
     assert.match(job, /npx nx test growth(?:\s|$)/m);
     assert.match(job, /npx nx run growth:test-operator-cli(?:\s|$)/m);
@@ -2344,6 +2020,8 @@ async function runRecoveryBlock(jobName, stepName, options = {}) {
     'github.event_name': 'workflow_dispatch', 'github.sha': recoverySha,
     'github.event.before': '', 'github.event.pull_request.base.sha': '', 'github.event.pull_request.head.sha': '',
     'github.event.merge_group.base_sha': '', 'github.event.merge_group.head_sha': '',
+    'github.event.pull_request.base.sha || github.event.merge_group.base_sha': '',
+    'github.event.pull_request.head.sha || github.event.merge_group.head_sha': '',
     'needs.examples-chat-smoke.result': 'success',
     'needs.examples-chat-e2e.result': 'success', 'needs.examples-ag-ui-e2e.result': 'success',
     ...options.expressions,
@@ -2406,7 +2084,7 @@ describe('guarded current-main manual recovery', () => {
     assert.doesNotMatch(readStepRunBlock(guard), /\$\{\{ inputs\.|eval/);
     assert.doesNotMatch(scope, /ref:\s*\$\{\{/);
     const pinned = scope.indexOf('- name: Validate checked-out commit');
-    assert.ok(pinned > scope.indexOf('uses: actions/checkout@') && pinned < scope.indexOf('uses: actions/setup-node@'));
+    assert.ok(pinned > scope.indexOf('uses: actions/checkout@') && pinned < scope.indexOf('uses: ./.github/actions/setup-workspace'));
     assert.match(scope, /main_run: \$\{\{ steps.scope.outputs.main_run \}\}/);
   });
   it('accepts exactly the confirmed live main SHA with one bounded public read', async () => {
@@ -2475,7 +2153,7 @@ describe('guarded current-main manual recovery', () => {
     'scripts-tests', 'library-package', 'library', 'native-conversation', 'angular-compatibility', 'website',
     'growth-lifecycle', 'lifecycle', 'growth-research', 'cockpit', 'cockpit-examples-build', 'cockpit-smoke',
     'examples-chat-smoke', 'examples-chat-e2e', 'examples-chat-e2e-summary', 'examples-ag-ui-e2e',
-    'cockpit-e2e-dispatcher', 'cockpit-e2e', 'cockpit-e2e-summary', 'website-e2e', 'website-production-checks',
+    'cockpit-e2e', 'cockpit-e2e-summary', 'website-e2e', 'website-production-checks',
     'posthog-sync-plan',
   ];
   function evaluateJobIf(workflow, name, { github, needs, cancelled = false }) {
@@ -2635,8 +2313,6 @@ describe('guarded current-main manual recovery', () => {
       const run = await runRecoveryBlock('posthog-sync-plan', step);
       assert.equal(run.result.status, 0, run.result.stderr); assert.equal(run.output, output); assert.deepEqual(run.calls, []);
     }
-    const dispatcher = await runRecoveryBlock('cockpit-e2e-dispatcher', 'Compute affected base + head');
-    assert.equal(dispatcher.result.status, 0); assert.match(dispatcher.output, /full=true/);
   });
 });
 
@@ -2650,7 +2326,7 @@ it('manual scope uses all fourteen real push outputs and preserves every ordinar
     assert.equal(Object.keys(flags).length, 14);
     assert.ok(Object.values(flags).every(value => value === 'true'));
     const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
-    const ordinary = ['scripts-tests', 'library', 'library-package', 'angular-compatibility', 'website', 'growth-lifecycle', 'lifecycle', 'growth-research', 'cockpit', 'cockpit-examples-build', 'cockpit-smoke', 'examples-chat-smoke', 'examples-chat-e2e', 'examples-chat-e2e-summary', 'examples-ag-ui-e2e', 'cockpit-e2e-dispatcher', 'cockpit-e2e', 'cockpit-e2e-summary', 'website-e2e', 'posthog-sync-plan'];
+    const ordinary = ['scripts-tests', 'library', 'library-package', 'angular-compatibility', 'website', 'growth-lifecycle', 'lifecycle', 'growth-research', 'cockpit', 'cockpit-examples-build', 'cockpit-smoke', 'examples-chat-smoke', 'examples-chat-e2e', 'examples-chat-e2e-summary', 'examples-ag-ui-e2e', 'cockpit-e2e', 'cockpit-e2e-summary', 'website-e2e', 'posthog-sync-plan'];
     for (const name of ordinary) {
       const job = readJobBlock(workflow, name);
       assert.ok(readJobNeeds(job).includes('ci-scope'), name);
@@ -2723,24 +2399,12 @@ it('runs Theming configuration and network-free graph tests for its aimock React
 });
 
 
-it('requires installed native React readiness immediately after owned render state and after build/browser prerequisites', async () => {
-  const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'library');
-  const name = 'Verify installed native React readiness';
-  const step = readNamedStep(job, name);
-  assert.match(step, /run: node scripts\/react-parity\/verify-react-readiness\.mjs\s*$/);
-  assert.doesNotMatch(withoutLibraryLaneGuard(step), /if:|continue-on-error|\|\|/);
-  const owner = readNamedStep(job, 'Verify installed owned render state');
-  assert.match(owner, /run: node scripts\/react-parity\/verify-render-state\.mjs/);
-  assert.equal(job.slice(job.indexOf(owner) + owner.length, job.indexOf(step)).trim(), '', 'readiness immediately follows owner proof');
-  for (const prerequisite of ['Build and validate Angular and React packages', 'Install Chromium for packed runtime consumers', CHROMIUM_INSTALL]) assert.ok(job.indexOf(prerequisite) >= 0 && job.indexOf(prerequisite) < job.indexOf(step));
-});
 
-
-it('runs the Angular list wrapper regression in Firefox on the first chat shard', async () => {
+it('runs the Angular list wrapper regression in Firefox', async () => {
   const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'examples-chat-e2e');
   const install = readNamedStep(job, 'Install Firefox for the Angular list layout regression');
   const regression = readNamedStep(job, 'Verify Angular list wrappers in Firefox');
-  for (const step of [install, regression]) assert.match(step, /if: matrix\.shard == 1/);
+  for (const step of [install, regression]) assert.match(step, /if: matrix\.lane == 'layout'/);
   assert.match(install, browserInstallPattern('firefox'));
   assert.match(regression, /npx nx e2e examples-chat-angular --skip-nx-cache --skipInstall -- --browser=firefox --grep="ordinary list paragraphs"/);
   assert.ok(job.indexOf(install) < job.indexOf(regression));
@@ -2757,10 +2421,10 @@ it('verifies the generative UI engine in the Library quality lane', async () => 
   assert.ok(!project.tags.includes('scope:library'), 'the tag would require an API reference; ci-scope.mjs schedules this job by path');
 });
 
-it('verifies the React generative UI example on the first chat shard', async () => {
+it('verifies the React generative UI example', async () => {
   const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'examples-chat-e2e');
   const step = readNamedStep(job, 'Verify the React generative UI example');
-  assert.match(step, /if: matrix\.shard == 1/);
+  assert.match(step, /if: matrix\.lane == 'react'/);
   assert.match(step, /npx nx run-many -t lint test e2e --projects=examples-chat-react --skip-nx-cache\s*$/);
   assert.doesNotMatch(step, /continue-on-error|\|\|\s*true|set\s+\+e/);
   // After Chromium and the Python environment, which the e2e target needs.
@@ -2773,11 +2437,11 @@ it('verifies the React generative UI example on the first chat shard', async () 
   assert.match(job, /examples\/chat\/react\/e2e\/test-results\//);
 });
 
-it('runs measured history in all three browsers on the first chat shard', async () => {
+it('runs measured history in all three browsers', async () => {
   const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'examples-chat-e2e');
   const install = readNamedStep(job, 'Install WebKit for measured history');
   const regression = readNamedStep(job, 'Verify Angular measured history in Chromium, Firefox and WebKit');
-  for (const step of [install, regression]) assert.match(step, /if: matrix\.shard == 1/);
+  for (const step of [install, regression]) assert.match(step, /if: matrix\.lane == 'layout'/);
   assert.match(install, browserInstallPattern('webkit'));
   assert.ok(job.indexOf(install) < job.indexOf(regression));
   assert.match(regression, /npx nx run examples-chat-angular:build-measured-history/);

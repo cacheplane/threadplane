@@ -1,3 +1,4 @@
+import { withSettledRegistryRetry } from '../npm-settled-registry.mjs';
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, lstatSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -127,10 +128,12 @@ export function localDependencyProjects(projects, readManifest, { optionalPeers 
 
 export function runConsumer(command, args, cwd, env = process.env) {
   console.log(`$ ${command} ${args.join(' ')} (cwd: ${cwd})`);
-  return execFileSync(command, args, {
+  const run = (extra) => execFileSync(command, args, {
     cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'],
-    env: { ...env, npm_config_legacy_peer_deps: 'false', NPM_CONFIG_LEGACY_PEER_DEPS: 'false', NG_CLI_ANALYTICS: 'false' },
+    env: { ...env, npm_config_legacy_peer_deps: 'false', NPM_CONFIG_LEGACY_PEER_DEPS: 'false', NG_CLI_ANALYTICS: 'false', ...extra },
   });
+  if (command !== 'npm' || args[0] !== 'install') return run();
+  return withSettledRegistryRetry(run);
 }
 
 export function packLocalArtifacts(root, temporary, projects, { optionalPeers = [] } = {}) {

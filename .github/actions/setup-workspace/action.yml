@@ -1,0 +1,45 @@
+name: Set up workspace
+description: >-
+  Installs Node and the npm workspace. The installed tree is cached under every
+  input `npm ci` validates, so a manifest or lockfile change always reinstalls.
+  `ci-scope` runs before the other lanes and saves the tree they restore.
+inputs:
+  node-version:
+    description: Node version to install.
+    default: '22'
+  save:
+    description: Save the installed tree when it was not cached.
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+      with:
+        node-version: ${{ inputs.node-version }}
+        package-manager-cache: false
+    - id: abi
+      shell: bash
+      run: echo "modules=$(node -p process.versions.modules)" >> "$GITHUB_OUTPUT"
+    - id: tree
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: |
+          node_modules
+          apps/*/node_modules
+          libs/*/node_modules
+          packages/*/node_modules
+          marketing/*/node_modules
+        key: workspace-${{ runner.os }}-${{ runner.arch }}-abi${{ steps.abi.outputs.modules }}-${{ hashFiles('package-lock.json', 'package.json', '.npmrc', 'apps/*/package.json', 'libs/*/package.json', 'packages/*/package.json', 'marketing/*/package.json', 'libs/*/install/postinstall.cjs') }}
+    - if: steps.tree.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci
+    - if: inputs.save == 'true' && steps.tree.outputs.cache-hit != 'true'
+      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: |
+          node_modules
+          apps/*/node_modules
+          libs/*/node_modules
+          packages/*/node_modules
+          marketing/*/node_modules
+        key: ${{ steps.tree.outputs.cache-primary-key }}

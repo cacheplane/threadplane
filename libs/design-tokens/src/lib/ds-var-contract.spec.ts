@@ -1,4 +1,4 @@
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
@@ -158,37 +158,14 @@ describe('no dangling --ds-* references', () => {
       [...readFileSync(TOKENS_CSS, 'utf-8').matchAll(/^\s*(--ds-[a-z0-9-]+):/gm)].map((m) => m[1]),
     );
 
-    const referenced = new Set<string>();
-    for (const root of CONSUMER_ROOTS) {
-      const dir = resolve(repoRoot, root);
-      if (!existsSync(dir)) continue;
-      // grep exits 1 when a directory simply has no matches, and execFileSync
-      // throws on any non-zero status — so a clean directory would look like a
-      // broken test rather than a passing one.
-      let found = '';
-      try {
-        found = execFileSync(
-          'grep',
-          [
-            '-rhoE',
-            '--exclude-dir=node_modules',
-            '--exclude-dir=.next',
-            '--exclude-dir=dist',
-            '--exclude-dir=coverage',
-            `--exclude=${SELF}`,
-            'var\\(--ds-[a-z0-9-]+',
-            dir,
-          ],
-          { encoding: 'utf-8' },
-        );
-      } catch (error) {
-        const status = (error as { status?: number }).status;
-        if (status !== 1) throw error;
-      }
-      for (const hit of found.split('\n')) {
-        if (hit) referenced.add(hit.replace('var(', ''));
-      }
-    }
+    // `git grep` reads only the files git knows, so node_modules and build
+    // output never slow it down. It exits 1 when nothing matches at all.
+    const found = execFileSync(
+      'git',
+      ['grep', '--untracked', '-hoE', 'var\\(--ds-[a-z0-9-]+', '--', ...CONSUMER_ROOTS, `:!*${SELF}`],
+      { cwd: repoRoot, encoding: 'utf-8' },
+    );
+    const referenced = new Set(found.split('\n').filter(Boolean).map((hit) => hit.replace('var(', '')));
 
     expect(referenced.size).toBeGreaterThan(5);
     const dangling = [...referenced]

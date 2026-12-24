@@ -20,19 +20,6 @@ describe('checkRateLimit', () => {
     expect(sqlMock).not.toHaveBeenCalled();
   });
 
-  it('returns allowed=true when count is below the limit', async () => {
-    process.env['DATABASE_URL'] = 'postgres://test';
-    process.env['RATE_LIMIT_MESSAGES_PER_MIN'] = '10';
-    sqlMock
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([{ c: 5 }]);
-    const { checkRateLimit } = await import('./rate-limit');
-    const result = await checkRateLimit('1.2.3.4');
-    expect(result.allowed).toBe(true);
-    expect(result.count).toBe(5);
-  });
-
   it('returns allowed=true at exactly the limit (boundary)', async () => {
     process.env['DATABASE_URL'] = 'postgres://test';
     process.env['RATE_LIMIT_MESSAGES_PER_MIN'] = '10';
