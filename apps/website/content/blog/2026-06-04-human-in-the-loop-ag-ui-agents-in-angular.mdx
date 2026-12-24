@@ -41,10 +41,10 @@ from .edit_forking_agent import EditForkingAgent
 from .graph import graph
 from .native_agent import NativeRefundAgent
 
-agent = EditForkingAgent(name="interrupts", graph=graph)
+agent = EditForkingAgent(name="interrupts", graph=graph, emit_raw_events=False)
 app = FastAPI(title="cockpit-ag-ui-interrupts")
 add_langgraph_fastapi_endpoint(app, agent, path="/agent")
-native_agent = NativeRefundAgent(name="interrupts", graph=graph)
+native_agent = NativeRefundAgent(name="interrupts", graph=graph, emit_raw_events=False)
 add_langgraph_fastapi_endpoint(app, native_agent, path="/agent/native")
 ```
 
@@ -54,7 +54,7 @@ Here are recorded runs of both. Pick an answer and compare:
 
 <TwoWiresFigure />
 
-On your own server, [turn the bridge's raw events off](/blog/build-fullstack-agentic-angular-apps-using-ag-ui#how-do-i-serve-the-agent) too, so your prompts stay private.
+Both agents [turn the bridge's raw events off](/blog/build-fullstack-agentic-angular-apps-using-ag-ui#how-do-i-serve-the-agent), so your prompts stay private. Do the same on your own server.
 
 You don't build these envelopes yourself. The session reads and writes them.
 You tell it which one to expect, and you give it the decision.

@@ -44,5 +44,6 @@ def ok() -> dict:
 # SubagentEmittingAgent expands the research subagent's `subagent_activity`
 # CUSTOM events into the protocol's SUBAGENT_* + subagentRunId-attributed
 # content events (see streaming/subagent_emitting_agent.py).
-agent = SubagentEmittingAgent(name="chat", graph=graph)
+# Raw events repeat the model input, system prompt included, so keep them off.
+agent = SubagentEmittingAgent(name="chat", graph=graph, emit_raw_events=False)
 add_langgraph_fastapi_endpoint(app, agent, path="/agent")

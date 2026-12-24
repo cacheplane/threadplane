@@ -689,8 +689,8 @@ def propose_action(state: AgentState) -> dict:
     return {"pending_action": plan.content, "approval": approval}
 
 def execute_action(state: AgentState) -> dict:
-    # Only runs after human approves
-    if not state.get("approval", {}).get("approved"):
+    # Only a real True counts as approval
+    if state.get("approval", {}).get("approved") is not True:
         return {"messages": [{"role": "assistant", "content": "Action cancelled."}]}
     return perform_action(state["pending_action"])
 ```

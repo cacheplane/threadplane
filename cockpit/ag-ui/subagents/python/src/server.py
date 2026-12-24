@@ -8,7 +8,8 @@ from .streaming.subagent_emitting_agent import SubagentEmittingAgent
 # the protocol's standard SUBAGENT_STARTED / TEXT_MESSAGE_* (attributed via
 # subagentRunId) / SUBAGENT_FINISHED / SUBAGENT_ERROR events, so the chat
 # composition renders a live subagent card.
-agent = SubagentEmittingAgent(name="subagents", graph=graph)
+# Raw events repeat the model input, system prompt included, so keep them off.
+agent = SubagentEmittingAgent(name="subagents", graph=graph, emit_raw_events=False)
 app = FastAPI(title="cockpit-ag-ui-subagents")
 add_langgraph_fastapi_endpoint(app, agent, path="/agent")
 
