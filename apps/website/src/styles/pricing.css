@@ -60,28 +60,6 @@
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
-.pricing-page .pricing-text-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  color: var(--color-accent);
-  font-size: 15px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.pricing-page .pricing-text-link:hover {
-  text-decoration: underline;
-}
-.pricing-page .pricing-text-link:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 5px;
-  border-radius: 4px;
-}
-.pricing-page .pricing-text-link span[aria-hidden] {
-  font-size: 21px;
-  font-weight: 400;
-}
 .pricing-page .pricing-source {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -407,12 +385,6 @@
   margin: 24px auto 32px;
   font-size: 19px;
   line-height: 1.5;
-}
-body:has(.pricing-page) .footer-column-eyebrow {
-  font-family: var(--font-sans);
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: 14px;
 }
 @media (max-width: 1023px) {
   .pricing-page {

@@ -54,7 +54,6 @@
   font-size: 13px;
   font-family: var(--font-mono);
 }
-.api-reference-breadcrumb,
 .api-reference-meta {
   display: flex;
   flex-wrap: wrap;
@@ -67,13 +66,6 @@
   align-items: center;
   gap: var(--space-2);
   margin-left: auto;
-}
-.api-reference-breadcrumb {
-  margin-bottom: var(--space-6);
-  color: var(--color-text-muted);
-}
-.api-reference-breadcrumb a {
-  color: inherit;
 }
 .api-reference-eyebrow,
 .api-reference-result-count,

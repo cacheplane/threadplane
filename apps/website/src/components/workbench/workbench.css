@@ -557,11 +557,6 @@
   border-color: #e8cd9c;
   font-weight: 600;
 }
-.tp-learn-session-label {
-  flex-basis: 100%;
-  font-size: 11px;
-  color: var(--learn-muted);
-}
 .tp-learn .tp-learn-source-action {
   margin-left: auto;
   align-self: flex-end;
