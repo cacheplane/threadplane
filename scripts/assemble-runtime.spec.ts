@@ -50,6 +50,11 @@ describe('assembled Vercel function runtimes', () => {
     expect(config.routes.some((route: {src?: string; status?: number}) => route.src?.includes('/react') && route.status === 404)).toBe(true);
     expect([...writes.keys()].some(path => path.endsWith('/deploy/examples/langgraph/streaming/react/index.html'))).toBe(false);
   });
+  it('refuses to stage a page that loads another example', async () => {
+    const fs = await import('fs');
+    vi.mocked(fs.readFileSync).mockImplementation(path => String(path).endsWith('runtime-parent-origins.json') ? '{}' : '<html><head><base href="/"></head><body><script src="./main.js"></script></body></html>');
+    await expect(import('./assemble-examples.ts')).rejects.toThrow('langgraph/streaming/react would load /main.js');
+  });
   beforeEach(async () => {
     vi.resetModules();
     vi.clearAllMocks();
