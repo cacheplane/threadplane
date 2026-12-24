@@ -852,6 +852,9 @@ jobs:
       - name: Verify the React generative UI example
         if: matrix.shard == 1
         run: npx nx run-many -t lint test e2e --projects=examples-chat-react --skip-nx-cache
+      - name: Unit test the Angular chat example
+        if: matrix.shard == 1
+        run: npx nx test examples-chat-angular --skip-nx-cache
       - run: npx nx e2e examples-chat-angular --skip-nx-cache --skipInstall -- --shard=${{ matrix.shard }}/4
       - name: Configure bounded Ubuntu package downloads
         if: matrix.shard == 1

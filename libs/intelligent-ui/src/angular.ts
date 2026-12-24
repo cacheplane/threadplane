@@ -30,3 +30,9 @@ export {
   type IntelligentUiRenderer,
   type IntelligentUiRendererOptions,
 } from './angular-chat.js';
+export {
+  createAnswerSettings,
+  type AnswerBlockSettings,
+  type AnswerControl,
+  type AnswerSettings,
+} from './settings.js';

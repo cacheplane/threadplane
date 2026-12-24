@@ -428,3 +428,13 @@ test('a strict style policy has two supported ways to get the style sheet', () =
   link.remove();
 
 });
+
+test('a button on the signal color takes the text color meant for it', () => {
+  const rule = (selector: string) => {
+    const at = answerStyles.indexOf(selector);
+    expect(at).toBeGreaterThan(-1);
+    return answerStyles.slice(at, answerStyles.indexOf('}', at));
+  };
+  expect(rule('.tp-answer-view button, .tp-answer__retry {')).toContain('color: var(--tp-answer-on-signal-used); background: var(--tp-answer-signal-used)');
+  expect(rule("button[aria-pressed='false']")).toContain('color: var(--tp-answer-ink-used); background: var(--tp-answer-tint-used)');
+});

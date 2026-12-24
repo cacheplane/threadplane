@@ -1,5 +1,6 @@
 import type { ChatIntelligentUiRenderer, Message } from '@threadplane/angular/chat';
 import {
+  createAnswerSettings,
   intelligentUiRenderer,
   type IntelligentUiRendererOptions,
 } from '@threadplane/intelligent-ui/angular/chat';
@@ -22,6 +23,13 @@ const loadRuntime: RuntimeLoader = () => {
 };
 
 /**
+ * Where people left the controls of the blocks on screen. The blocks write
+ * it, and the shell reads it only when a message, a regenerate or an edit is
+ * sent. Moving a control sends nothing.
+ */
+export const answerSettings = createAnswerSettings();
+
+/**
  * The value every demo surface passes to `[intelligentUi]`. `accepts` is the
  * authorization, and the shell decides it by provenance (see
  * `shell/intelligent-ui-provenance.ts`). Calling this loads nothing: the
@@ -35,5 +43,5 @@ const loadRuntime: RuntimeLoader = () => {
  * the first download reaches it statically, used or not.
  */
 export function demoIntelligentUi(accepts: (message: Message) => boolean): ChatIntelligentUiRenderer {
-  return intelligentUiRenderer<Message>({ accepts, options: { loadRuntime } });
+  return intelligentUiRenderer<Message>({ accepts, settings: answerSettings, options: { loadRuntime } });
 }

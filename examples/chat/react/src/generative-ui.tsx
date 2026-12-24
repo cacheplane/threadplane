@@ -22,7 +22,7 @@ import type { Shell } from './shell';
  *   renderer, the compiler and the worker load with the first such block.
  */
 export function createGenerativeUi(
-  shell: Pick<Shell, 'accepts' | 'sendAction'>
+  shell: Pick<Shell, 'accepts' | 'sendAction' | 'settings'>
 ): MessageGenerativeUi {
   return {
     registry: a2uiBasicCatalog(),
@@ -33,7 +33,10 @@ export function createGenerativeUi(
         onAction={(action) => shell.sendAction(action)}
       />
     ),
-    intelligentUi: intelligentUi({ accepts: shell.accepts }),
+    intelligentUi: intelligentUi({
+      accepts: shell.accepts,
+      settings: shell.settings,
+    }),
   };
 }
 

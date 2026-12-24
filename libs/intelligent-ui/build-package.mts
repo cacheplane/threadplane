@@ -87,6 +87,7 @@ await chmod(resolve(out, 'cli.js'), 0o755);
 const adapters = [
   'binding',
   'preload',
+  'settings',
   'react',
   'react-hooks',
   'react-chat',
@@ -101,6 +102,7 @@ const adapters = [
   'view/dom',
   'view/styles',
   'view/labels',
+  'view/settings-report',
   'view/react',
 ];
 await build({

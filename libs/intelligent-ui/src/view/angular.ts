@@ -27,6 +27,7 @@ import {
   type AnswerSource,
 } from '../binding.js';
 import type { InteractivePart } from '../part-feed.js';
+import type { AnswerSettings } from '../settings.js';
 import { injectBlock, type AnswerSignals } from '../angular-inject.js';
 import {
   createAnswerView,
@@ -36,6 +37,7 @@ import {
   type RangeMount,
 } from './dom.js';
 import { mergeLabels, type AnswerLabels } from './labels.js';
+import { createSettingsReporter } from './settings-report.js';
 import { installAnswerStyles } from './styles.js';
 
 /**
@@ -232,7 +234,7 @@ export class AnswerViewComponent {
         <button type="button" class="tp-answer__retry" (click)="retry()">{{ text().retry }}</button>
       }
       @case ('usable') {
-        <tp-answer-view [frame]="answer.frame()" [input]="answer.input" [components]="componentsIn()" (renderError)="contain($event)" />
+        <tp-answer-view [frame]="answer.frame()" [input]="send" [components]="componentsIn()" (renderError)="contain($event)" />
       }
       @default {
         <div class="tp-answer__skeleton" role="status" [attr.aria-label]="text().loading"></div>
@@ -283,6 +285,11 @@ export class IntelligentAnswerComponent {
    * own element unless `target` names another.
    */
   @Input() options?: AnswerBindingOptions;
+  /**
+   * Remembers where people leave the controls. It needs `rowId`. See
+   * `createAnswerSettings`.
+   */
+  @Input() settings?: AnswerSettings;
   private readonly element: HTMLElement = inject(ElementRef).nativeElement;
 
   /** The headless binding behind this block. */
@@ -312,6 +319,20 @@ export class IntelligentAnswerComponent {
       : this.answer.status() !== 'ready';
   });
 
+  private readonly reporter = createSettingsReporter(
+    () => this.settings,
+    () => {
+      const part = untracked(this.partIn);
+      return part
+        ? { message: untracked(this.rowIn), block: part.index }
+        : undefined;
+    }
+  );
+  protected readonly send: AnswerInput = (index, value) => {
+    this.reporter.used();
+    this.answer.input(index, value);
+  };
+
   private failedToRender() {
     const broken = this.broken();
     return !!broken && broken.components === this.componentsIn();
@@ -328,6 +349,12 @@ export class IntelligentAnswerComponent {
   }
 
   constructor() {
-    if (inject(PLATFORM_ID) === 'browser') installAnswerStyles(document);
+    if (inject(PLATFORM_ID) !== 'browser') return;
+    installAnswerStyles(document);
+    effect(() => {
+      const frame = this.answer.frame();
+      this.reporter.frame(this.state() === 'usable' ? frame : null);
+    });
+    inject(DestroyRef).onDestroy(() => this.reporter.release());
   }
 }

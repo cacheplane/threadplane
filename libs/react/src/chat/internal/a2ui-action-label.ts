@@ -25,6 +25,6 @@ export function a2uiActionLabel(content: string): string | null {
   if (typeof name !== 'string' || name === '') return null;
   const label = action['userMessage'];
   if (typeof label === 'string' && label !== '') return label;
-  const words = name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+  const words = name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim().toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }

@@ -29,7 +29,7 @@ import {
   type LangGraphSubmitState,
   type LangGraphTelemetrySink,
 } from '@threadplane/langgraph';
-import { DEMO_AGENT_REF, type DemoAgent, type DemoSession, type DemoState } from './agent-ref';
+import { DEMO_AGENT_REF, type DemoAgent, type DemoSession, type DemoBlockSettings, type DemoState } from './agent-ref';
 import { createDemoSession, SUBAGENT_TOOL_NAMES } from './demo-session';
 import type { DemoThreadDirectory } from './demo-threads';
 import { ItineraryStore, type ItineraryStop } from '../itinerary-store';
@@ -60,7 +60,7 @@ import { DEMO_AGENT } from './shell-tokens';
 import { createCanonicalDemoRuntimeTelemetrySink, oncePerAgent } from './runtime-telemetry';
 import { createIntelligentUiProvenance } from './intelligent-ui-provenance';
 import { e2eIntelligentUiRefused } from './e2e-overrides';
-import { demoIntelligentUi } from '../intelligent-ui';
+import { answerSettings, demoIntelligentUi } from '../intelligent-ui';
 import { environment } from '../../environments/environment';
 
 export type DemoMode = 'embed' | 'popup' | 'sidebar';
@@ -87,6 +87,10 @@ const intelligentUiProvenance = createIntelligentUiProvenance({ refused: e2eInte
 // `agent` field initializer, like `telemetrySink`: `createSession` below
 // wraps each session's regenerate and edit with it.
 let readGenUiMode: (() => string) | undefined;
+/** Where the person left the controls, as the run carries them. Empty says they moved none. */
+function usedSettings(): { intelligent_ui_settings: DemoBlockSettings[] } {
+  return { intelligent_ui_settings: answerSettings.read() };
+}
 
 /**
  * The agent the shell hands out: the injected agent, with `submit` adding the
@@ -139,6 +143,9 @@ export function withSubmitState(
  * on screen, without the prompt the turn sends again, before the run starts.
  * It returns the call to make when that run has ended.
  *
+ * `readMetadata`, when given, adds to the run's metadata: where the person
+ * left the controls, which these runs cannot carry as input state either.
+ *
  * The two commands are wrapped on the session, not on the agent, so a
  * session that cannot branch keeps not offering them.
  */
@@ -146,10 +153,11 @@ export function withRerunPreference(
   session: DemoSession,
   readMode: () => string | null | undefined,
   onTurn?: (mode: string, transcript: readonly string[]) => () => void,
+  readMetadata?: () => LangGraphRunOptions['metadata'],
 ): DemoSession {
   const withPreference = (options: LangGraphRunOptions | undefined, mode: string): LangGraphRunOptions => ({
     ...options,
-    metadata: { ...options?.metadata, gen_ui_mode: mode },
+    metadata: { ...options?.metadata, ...readMetadata?.(), gen_ui_mode: mode },
   });
   /** The ids on screen, without `promptId`: that message is the turn's own. */
   const without = (promptId: string | undefined): string[] =>
@@ -309,6 +317,7 @@ export function isConflict(err: unknown): boolean {
           session,
           () => readGenUiMode?.(),
           (mode, transcript) => intelligentUiProvenance.turnSubmitted(mode, transcript),
+          usedSettings,
         );
       },
     }),
@@ -829,6 +838,7 @@ export class DemoShell {
         model: this.model(),
         reasoning_effort: this.effort() === 'default' ? null : this.effort(),
         gen_ui_mode: this.genUiMode(),
+        ...usedSettings(),
         itinerary: this.itinerary.stops().map((stop) => ({ ...stop })),
       }),
       // The record of what this shell asked its own agent for, made as the
