@@ -23,7 +23,6 @@
             "output": "runtime"
           }
         ],
-        "baseHref": "./",
         "outputHashing": "none"
       },
       "configurations": {

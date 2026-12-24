@@ -1,11 +1,7 @@
-/** Prepare Angular output for subpath hosting under script-src 'self'. */
-export function prepareExampleHtml(
-  html: string,
-  product: string,
-  topic: string
-): string {
+/** Prepare a built page for subpath hosting under script-src 'self'. */
+export function prepareExampleHtml(html: string, runtimePath: string): string {
   return html
-    .replace('<base href="/">', `<base href="/${product}/${topic}/">`)
+    .replace(/<base href="\/"\s*\/?>/, `<base href="/${runtimePath}/">`)
     .replace(/<link\b[^>]*>/g, (tag) => {
       // Angular's critical-CSS optimization defers the full stylesheet with an
       // inline handler. Load it normally because the runtime CSP forbids handlers.

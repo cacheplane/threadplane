@@ -105,12 +105,13 @@ for (const cap of capabilities) {
 
   // Fix <base href="/"> to point to the correct subpath so assets resolve correctly.
   // Without this, main.js/styles.css/chunks load from the root (/) instead of
-  // /{product}/{topic}/ and return 404 in production.
+  // /{product}/{topic}/ and return 404 in production. Most React builds carry
+  // absolute asset paths and no base, so their page is left as built.
   const indexPath = resolve(dest, 'index.html');
-  if (cap.frontend === 'angular' && existsSync(indexPath)) {
+  if (existsSync(indexPath)) {
     const html = readFileSync(indexPath, 'utf-8');
-    const fixed = prepareExampleHtml(html, cap.product, cap.topic);
-    writeFileSync(indexPath, fixed);
+    const fixed = prepareExampleHtml(html, cap.runtimePath);
+    if (fixed !== html) writeFileSync(indexPath, fixed);
   }
 
   console.log(`✅ ${cap.runtimePath}`);
