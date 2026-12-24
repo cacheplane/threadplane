@@ -9,9 +9,12 @@
 // - one backend tool (`check_conditions` → TOOL_CALL_* + TOOL_CALL_RESULT)
 // - shared state via working memory (STATE_SNAPSHOT + STATE_DELTA — Mastra
 //   emits real JSON-Patch deltas, measured in the spike's 04a capture)
-// - suspend/resume human-in-the-loop (`reserve_campsite` → CUSTOM
-//   on_interrupt + RUN_FINISHED outcome interrupt; resume arrives as
-//   forwardedProps.command.interruptEvent{toolCallId,runId})
+// - suspend/resume human-in-the-loop (`reserve_campsite` → RUN_FINISHED
+//   outcome interrupt, id `${runId}::${toolCallId}`, plus the CUSTOM
+//   on_interrupt notice server.mjs keeps beside it; resume arrives as one
+//   top-level `resume` entry, or as the legacy
+//   forwardedProps.command.interruptEvent{toolCallId,runId} that server.mjs
+//   rewrites into one — see interrupt-compat.mjs)
 import { Agent } from '@mastra/core/agent';
 import { Mastra } from '@mastra/core/mastra';
 import { createTool } from '@mastra/core/tools';
