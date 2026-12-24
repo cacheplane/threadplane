@@ -163,6 +163,18 @@ describe('presentMessage', () => {
     expect(presentation.copyText).toBe('Intro\n\nMiddle\n\nEnd\n');
   });
 
+  it.each(['\r\n', '\r'])('matches fences and copies prose with %j line endings', (eol) => {
+    const source = 'first\nsecond';
+    const content = `Before\n\n${fence(source)}\n\nAfter`.replaceAll('\n', eol);
+    const { presentation, markdown } = present(content, done, { tracked: true });
+    expect(markdown.document.content).toBe(content);
+    expect(presentation.parts[1]).toMatchObject({
+      type: 'interactive', phase: 'complete', source,
+    });
+    expect(presentation.copyText).toBe('Before\n\nAfter');
+    expect(present(content).presentation.copyText).toBe(content);
+  });
+
   it('copies prose around a leading, trailing or lone block', () => {
     expect(present(`${fence('a')}\n\nAfter`, done, { tracked: true }).presentation.copyText).toBe('After');
     expect(present(`Before\n\n${fence('a')}`, done, { tracked: true }).presentation.copyText).toBe('Before');

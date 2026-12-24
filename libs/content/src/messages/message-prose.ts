@@ -14,9 +14,11 @@ import {
  */
 export function prose(
   createParser: ParserFactory,
-  content: string,
+  source: string,
   parts: readonly InteractivePart[]
 ): string | undefined {
+  // Scan and slice the same LF text used to locate the rendered blocks.
+  const content = source.replace(/\r\n?/g, '\n');
   const fences = scanFences(content);
   const kept: string[] = [];
   let cursor = 0;
