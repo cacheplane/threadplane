@@ -51,7 +51,7 @@
   },
   "dependencies": {
     "@cacheplane/partial-json": "^0.3.2",
-    "@cacheplane/partial-markdown": "0.6.1"
+    "@cacheplane/partial-markdown": "0.6.2"
   },
   "peerDependencies": {
     "@angular/common": "^20.0.0 || ^21.0.0 || ^22.0.0",

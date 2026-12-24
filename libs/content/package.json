@@ -16,7 +16,7 @@
   "sideEffects": false,
   "dependencies": {
     "@cacheplane/json-stream": "0.1.2",
-    "@cacheplane/partial-markdown": "0.6.1"
+    "@cacheplane/partial-markdown": "0.6.2"
   },
   "peerDependencies": {
     "@threadplane/a2ui": "^0.5.0-rc.3",
