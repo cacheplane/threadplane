@@ -110,7 +110,7 @@ The resumed run has its own ID on the same thread, and `confirmResume()` only ac
 Only then does the composer open again.
 
 The `{ approved, amount }` shape is this backend's contract, not Threadplane's.
-The graph reads `decision.get("approved")` and an optional `amount`.
+The graph reads `decision.get("approved")`, accepts only a real `true`, and takes an optional `amount`.
 Another backend may want something else, so keep the card and the graph in agreement.
 
 ## What if the connection drops?

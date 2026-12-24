@@ -21,6 +21,7 @@ export const appConfig: ApplicationConfig = {
             onThreadId: context.onThreadId,
             reportOperationFailure: context.reportOperationFailure,
             developmentRuntime: context.developmentRuntime,
+            developmentTools: context.developmentTools,
             // `SubAgentMiddleware` dispatches every child through one tool
             // named `task`, carrying `{description, subagent_type}`. That name
             // is also the session's default, so this line changes nothing at

@@ -31,10 +31,9 @@ test.describe('blog figure code loading', () => {
     'Chunk splitting is a property of production output.',
   );
 
-  // A post from before the back-catalogue rewrite (which covers 2026-06-20
-  // onwards), so it stays free of figures.
-  test('a plain post loads no figure code', async ({ page }) => {
-    const bodies = await scriptBodies(page, '/blog/build-a-streaming-chat-ui-in-angular-with-langgraph');
+  // Every post has figures now, so the index is the blog page without any.
+  test('the blog index loads no figure code', async ({ page }) => {
+    const bodies = await scriptBodies(page, '/blog');
     expect(bodies.length).toBeGreaterThan(0);
     expect(loads(bodies, TRACES_MARKER)).toBe(false);
     expect(loads(bodies, RELEASE_MARKER)).toBe(false);

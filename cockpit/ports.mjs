@@ -61,6 +61,8 @@ export const PORTS = Object.freeze({
   'cockpit-langgraph-subgraphs-angular': { angular: 4305, langgraph: 5305 },
   'cockpit-langgraph-time-travel-angular': { angular: 4306, langgraph: 5306 },
   'cockpit-render-computed-functions-angular': { angular: 4406, langgraph: 5406 },
+  // Static demo. The conventional backend port is reserved only.
+  'cockpit-render-intelligent-ui-angular': { angular: 4407, langgraph: 5407 },
   'cockpit-render-element-rendering-angular': { angular: 4402, langgraph: 5402 },
   'cockpit-render-registry-angular': { angular: 4404, langgraph: 5404 },
   'cockpit-render-repeat-loops-angular': { angular: 4405, langgraph: 5405 },

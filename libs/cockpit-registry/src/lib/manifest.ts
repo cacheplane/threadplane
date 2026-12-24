@@ -56,6 +56,7 @@ const APPROVED_TOPICS = {
       'registry',
       'repeat-loops',
       'computed-functions',
+      'intelligent-ui',
     ],
   },
   chat: {
@@ -90,6 +91,7 @@ const APPROVED_TOPICS = {
  */
 const TOPIC_LANES: Record<string, 'python' | 'angular'> = {
   'runtimes/mastra': 'angular',
+  'render/intelligent-ui': 'angular', // Both frontends play static recordings.
 };
 
 const getLane = (product: string, topic: string): 'python' | 'angular' =>
@@ -163,7 +165,7 @@ const createEntry = (
   const title =
     section === 'getting-started'
       ? `${getProductTitle(product)} Overview`
-      : `${getProductTitle(product)} ${toTitle(topic)}`;
+      : `${getProductTitle(product)} ${topic === 'intelligent-ui' ? 'Intelligent UI' : toTitle(topic)}`;
   const identity = {
     product,
     section,

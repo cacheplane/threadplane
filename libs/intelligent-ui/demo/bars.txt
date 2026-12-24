@@ -1,0 +1,29 @@
+:::jsx
+function Bars({ days, values, selected, choose }) {
+  return (
+    <svg width={320} height={172} label="Daily trips">
+      <line x1={4} y1={144} x2={316} y2={144} stroke="muted" />
+      {values.map((n, i) => (
+        <rect x={10 + i * 62} y={144 - n} width={50} height={n} rx={5}
+          fill={selected === i ? "signal" : "ink"}
+          label={days[i] + " " + n + " trips"} onPress={() => choose(i)} />
+      ))}
+      {days.map((day, i) => <text x={35 + i * 62} y={164}>{day}</text>)}
+    </svg>
+  )
+}
+function Answer() {
+  const [selected, choose] = useState(2)
+  const days = ["Mon", "Tue", "Wed", "Thu", "Fri"]
+  const values = [72, 116, 94, 132, 82]
+  const average = values.reduce((sum, n) => sum + n, 0) / values.length
+  const difference = values[selected] - average
+  return (
+    <stack>
+      <Bars days={days} values={values} selected={selected} choose={choose} />
+      <row><text size="large">{days[selected]} · {values[selected]} trips</text><text>{difference > 0 ? "+" : ""}{difference.toFixed(1)} vs mean</text></row>
+      <text tone="muted">Select a bar to compare it with the weekday average.</text>
+    </stack>
+  )
+}
+:::

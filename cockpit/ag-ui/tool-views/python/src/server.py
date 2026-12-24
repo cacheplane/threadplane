@@ -5,7 +5,8 @@ from .graph import graph
 
 # EditForkingAgent is the ag-ui-langgraph bridge plus one behaviour: an edited
 # message replaces its turn instead of being appended after it.
-agent = EditForkingAgent(name="tool-views", graph=graph)
+# Raw events repeat the model input, system prompt included, so keep them off.
+agent = EditForkingAgent(name="tool-views", graph=graph, emit_raw_events=False)
 app = FastAPI(title="cockpit-ag-ui-tool-views")
 add_langgraph_fastapi_endpoint(app, agent, path="/agent")
 

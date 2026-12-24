@@ -120,3 +120,22 @@ const release030 = () => import('./release-0-3-0');
 export const RunEndingsFigure = dynamic(() => release030().then((m) => m.RunEndingsFigure));
 const hvtrust = () => import('./hvtrust');
 export const SignalPointsFigure = dynamic(() => hvtrust().then((m) => m.SignalPointsFigure));
+
+// Batch 8 (Foundations): the four 2026-05 and 2026-06 tutorials
+const langgraphStreaming = () => import('./langgraph-streaming');
+export const LangGraphStreamFigure = dynamic(() => langgraphStreaming().then((m) => m.LangGraphStreamFigure));
+export const BufferedProxyFigure = dynamic(() => langgraphStreaming().then((m) => m.BufferedProxyFigure));
+const agUiFullstack = () => import('./ag-ui-fullstack');
+export const RoundTripFigure = dynamic(() => agUiFullstack().then((m) => m.RoundTripFigure));
+export const ServerMistakesFigure = dynamic(() => agUiFullstack().then((m) => m.ServerMistakesFigure));
+const langgraphApprovals = () => import('./langgraph-approvals');
+export const RefundPlacementFigure = dynamic(() => langgraphApprovals().then((m) => m.RefundPlacementFigure));
+export const ReturnFigure = dynamic(() => langgraphApprovals().then((m) => m.ReturnFigure));
+const agUiApprovals = () => import('./ag-ui-approvals');
+export const TwoWiresFigure = dynamic(() => agUiApprovals().then((m) => m.TwoWiresFigure));
+export const AnswerOnceFigure = dynamic(() => agUiApprovals().then((m) => m.AnswerOnceFigure));
+
+// What is a trajectory model
+const trajectoryModel = () => import('./trajectory-model');
+export const AskTheRunFigure = dynamic(() => trajectoryModel().then((m) => m.AskTheRunFigure));
+export const QuestionPickerFigure = dynamic(() => trajectoryModel().then((m) => m.QuestionPickerFigure));

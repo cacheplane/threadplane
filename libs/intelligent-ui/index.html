@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Interactive answers · Threadplane</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/demo/hooks.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap row">
+        <a class="brand" href="/"
+          ><svg viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M4 34.5 58 6 40 58l-11.5-16.5L36 22 20 37.5z" /></svg
+          >Threadplane</a
+        >
+        <nav aria-label="Renderer">
+          <a href="?renderer=angular">Angular</a
+          ><a href="?renderer=react">React</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="row heading">
+        <h1>Interactive answers</h1>
+        <div
+          id="examples"
+          class="examples"
+          role="group"
+          aria-label="Saved examples"
+        ></div>
+      </div>
+      <form id="request" hidden>
+        <label for="prompt">What would you like to explore?</label>
+        <div class="row">
+          <textarea
+            id="prompt"
+            maxlength="800"
+            required
+            rows="2"
+            placeholder="Ask a question in your own words"
+          ></textarea>
+          <button id="generate" disabled>Generate</button>
+        </div>
+        <div class="row small">
+          <label
+            ><input type="checkbox" id="hold" />Pause after the first
+            component</label
+          >
+          <span id="model"></span>
+        </div>
+        <details id="trail" hidden>
+          <summary>Recent accepted follow-ups</summary>
+          <ol id="turns"></ol>
+        </details>
+      </form>
+      <div class="row strip">
+        <span id="progress" role="status">Loading…</span
+        ><button id="resume" hidden>Resume rendering</button
+        ><span id="metrics"></span>
+        <button id="restore" hidden>Undo last change</button>
+      </div>
+      <aside id="feedback" hidden>
+        <p id="problem" role="alert" hidden></p>
+        <textarea
+          id="comment"
+          hidden
+          rows="2"
+          maxlength="400"
+          aria-label="Feedback for repair"
+          placeholder="Describe what went wrong and what you expected"
+        ></textarea>
+        <div class="row">
+          <span id="repairInfo" role="status"></span
+          ><button id="repair" hidden>Repair once</button>
+          <div class="row" id="decision" hidden>
+            <button id="compare">Show original</button>
+            <button id="discard">Keep original</button>
+            <button id="apply">Apply repair</button>
+          </div>
+        </div>
+      </aside>
+      <div class="layout">
+        <section class="source">
+          <div class="tools row">
+            <h2>JSX source</h2>
+            <div class="row">
+              <button id="replay" hidden>Replay</button>
+              <button id="copy">Copy</button>
+            </div>
+          </div>
+          <div class="code">
+            <pre aria-hidden="true" id="ink"></pre>
+            <textarea
+              spellcheck="false"
+              autocapitalize="off"
+              autocomplete="off"
+              aria-label="Editable answer source"
+              id="editor"
+              maxlength="65536"
+            ></textarea>
+          </div>
+          <div class="foot" id="info">
+            Edits compile locally and restart the answer.
+          </div>
+        </section>
+        <div class="side">
+          <section class="preview">
+            <div class="tools row">
+              <h2 id="previewTitle">Live preview</h2>
+              <button id="report" hidden>Give feedback</button>
+              <button id="hide" aria-expanded="true" aria-controls="view">
+                Hide preview
+              </button>
+            </div>
+            <button id="match" hidden></button>
+            <div id="view"><answer-view></answer-view></div>
+            <p id="hidden" hidden>
+              Offscreen. Show the preview to restore this answer.
+            </p>
+          </section>
+          <form id="continuation" hidden>
+            <label for="question">Ask a follow-up</label>
+            <textarea
+              id="question"
+              rows="2"
+              maxlength="800"
+              required
+              placeholder="What would you like to change or explore next?"
+            ></textarea>
+            <div class="row">
+              <span class="small"
+                >Sends your questions, source, visible text and controls to
+                OpenAI.</span
+              >
+              <button id="ask" disabled>Preview change</button>
+            </div>
+            <p id="continuationStatus" role="status"></p>
+          </form>
+          <details class="inspector" id="review" hidden>
+            <summary class="tools row">Review answer</summary>
+            <div class="review-body">
+              <p>
+                One paid check sends your questions, displayed text and current
+                control values to OpenAI. The reviewer can miss errors and
+                cannot see the drawing.
+              </p>
+              <p id="finding" role="status"></p>
+              <blockquote id="evidence" hidden></blockquote>
+              <button id="check" disabled>Check with OpenAI</button>
+              <button id="useReview" hidden>Use as feedback</button>
+            </div>
+          </details>
+          <details class="inspector" id="runtime">
+            <summary class="tools row">
+              Runtime details <span id="phase">idle</span>
+            </summary>
+
+            <dl>
+              <dt>Reactivity</dt>
+              <dd id="engine">—</dd>
+              <dt>Revision</dt>
+              <dd id="rev">0</dd>
+              <dt>Active clocks</dt>
+              <dd id="clocks">0</dd>
+              <dt>Formulas evaluated</dt>
+              <dd id="formulas">—</dd>
+              <dt>Components evaluated</dt>
+              <dd id="evaluated">—</dd>
+              <dt>Changed output</dt>
+              <dd id="updated">—</dd>
+              <dt>Unchanged components</dt>
+              <dd id="kept">—</dd>
+            </dl>
+          </details>
+          <p class="note" id="note">
+            Change a control to see which components update. Hide the preview
+            for a second, then show it to restore the answer.
+          </p>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="/demo/hooks.ts"></script>
+  </body>
+</html>

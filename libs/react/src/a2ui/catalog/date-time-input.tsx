@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { a2uiDateTimeInput } from '@threadplane/a2ui/v1';
 import type { RenderViewProps } from '../../render/index.js';
-import { useA2uiSurfaceWriter } from '../surface-context.js';
+import { useA2uiInputWriter } from '../surface-context.js';
 import { useA2uiCheckError } from './check-error.js';
 
 const NAMES = {
@@ -22,10 +22,11 @@ export function A2uiDateTimeInput({
   props,
   bindings,
   elementKey,
+  set,
 }: RenderViewProps) {
   const id = useId();
   const error = useA2uiCheckError(elementKey);
-  const { editable, write } = useA2uiSurfaceWriter();
+  const { editable, write } = useA2uiInputWriter(set);
   const path = bindings?.['value'];
   const native = a2uiDateTimeInput(props);
   const label = typeof props['label'] === 'string' ? props['label'] : '';

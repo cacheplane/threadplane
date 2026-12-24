@@ -314,6 +314,46 @@
     }
   },
   {
+    "id": "langgraph/guides/live-evaluation",
+    "title": "Live Evaluation",
+    "library": "langgraph",
+    "section": "guides",
+    "slug": "live-evaluation",
+    "order": 12,
+    "variants": {
+      "angular": {
+        "source": "angular/langgraph/guides/live-evaluation.mdx",
+        "description": "Evaluate a live LangGraph agent's generative UI from a test with a headless session, exact surface checks and a trajectory judge.",
+        "apiEntrypointIds": [
+          "langgraph",
+          "a2ui"
+        ]
+      },
+      "react": {
+        "source": "react/langgraph/guides/live-evaluation.mdx",
+        "description": "Run a real LangGraph turn from a Vitest test, count the fields of a generated form and ask a trajectory judge what a count can't tell you.",
+        "apiEntrypointIds": [
+          "langgraph",
+          "a2ui"
+        ]
+      }
+    }
+  },
+  {
+    "id": "langgraph/guides/trajectory-judge",
+    "title": "Trajectory Judge",
+    "library": "langgraph",
+    "section": "guides",
+    "slug": "trajectory-judge",
+    "order": 12,
+    "variants": {
+      "shared": {
+        "source": "shared/langgraph/guides/trajectory-judge.mdx",
+        "description": "Call LangChain's raven-1 trajectory model from a test: setup, run formats, question types, answers, evidence, errors, limits and cost."
+      }
+    }
+  },
+  {
     "id": "langgraph/guides/deployment",
     "title": "Deployment",
     "library": "langgraph",
@@ -816,6 +856,26 @@
     }
   },
   {
+    "id": "render/guides/intelligent-ui",
+    "title": "Intelligent UI",
+    "library": "render",
+    "section": "guides",
+    "slug": "intelligent-ui",
+    "order": 33,
+    "variants": {
+      "angular": {
+        "source": "angular/render/guides/intelligent-ui.mdx",
+        "description": "Put interactive blocks in an Angular chat answer, choose how much of the rendering you own, and learn what the isolated guest can reach.",
+        "lessonId": "render-intelligent-ui-angular"
+      },
+      "react": {
+        "source": "react/render/guides/intelligent-ui.mdx",
+        "description": "Put interactive blocks in a React chat answer, choose how much of the rendering you own, and learn what the isolated guest can reach.",
+        "lessonId": "render-intelligent-ui-react"
+      }
+    }
+  },
+  {
     "id": "render/concepts/json-render-vs-a2ui",
     "title": "JSON Render vs A2UI",
     "library": "render",
@@ -1133,7 +1193,7 @@
       },
       "react": {
         "source": "react/chat/guides/generative-ui.mdx",
-        "description": "Display a React dashboard inside chat and choose when to show Markdown, a Render spec or an A2UI surface.",
+        "description": "Display a React dashboard inside chat and mix Markdown, Render specs, A2UI surfaces and Intelligent UI blocks in one conversation.",
         "lessonId": "chat-generative-ui-python-react",
         "apiEntrypointIds": [
           "react/chat",

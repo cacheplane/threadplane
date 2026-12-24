@@ -124,6 +124,31 @@ test('Devtools inspectors never load the A2UI engine, directly or through a shar
   outputs['inspectors.js'].inputs['node_modules/@threadplane/a2ui/src/index.js'] = { bytesInOutput: 1 };
   assert.throws(() => angularVerifier.assertDeferredChatFeatures({ outputs }), /Devtools inspectors load the A2UI engine/);
 });
+test('configured Chat keeps the interactive block code reachable only through lazy chunks', () => {
+  const content = 'node_modules/@threadplane/content/src/messages/';
+  const stats = { outputs: {
+    'main.js': { entryPoint: 'src/main.ts', imports: [{ path: 'parts.js', kind: 'dynamic-import' }], inputs: {
+      [`${content}interactive-policy.js`]: { bytesInOutput: 3 },
+      [`${content}load-message-parts.js`]: { bytesInOutput: 3 },
+    } },
+    'parts.js': { inputs: {
+      [`${content}create-message-parts.js`]: { bytesInOutput: 20 },
+      [`${content}interactive.js`]: { bytesInOutput: 20 },
+      [`${content}message-prose.js`]: { bytesInOutput: 5 },
+      'node_modules/@threadplane/angular/fesm2022/threadplane-angular-chat-intelligent-ui.mjs': { bytesInOutput: 9 },
+    } },
+  } };
+  angularVerifier.assertDeferredMessageParts(stats);
+  for (const input of Object.keys(stats.outputs['parts.js'].inputs)) {
+    stats.outputs['main.js'].inputs[input] = { bytesInOutput: 1 };
+    assert.throws(() => angularVerifier.assertDeferredMessageParts(stats), /Eager interactive block code/);
+    delete stats.outputs['main.js'].inputs[input];
+  }
+  stats.outputs['main.js'].imports[0].kind = 'import-statement';
+  assert.throws(() => angularVerifier.assertDeferredMessageParts(stats), /Eager interactive block code/);
+  stats.outputs['main.js'].imports = [];
+  assert.throws(() => angularVerifier.assertDeferredMessageParts(stats), /Missing reachable/);
+});
 test('Angular consumer uses installed CLI build with actual bundle stats, never raw Node APF execution', () => {
   assert.equal(typeof angularVerifier.angularBuildCommand, 'function');
   assert.deepEqual(angularVerifier.angularBuildCommand('/tmp/consumer'), ['/tmp/consumer/node_modules/@angular/cli/bin/ng.js', 'build', '--configuration=production', '--stats-json']);
@@ -136,5 +161,7 @@ test('Angular fixture uses strict declarations and an application builder', () =
   const workspace = JSON.parse(readFileSync(`${base}angular.json`, 'utf8'));
   const build = workspace.projects.consumer.architect.build;
   assert.equal(build.builder, '@angular/build:application');
-  assert.deepEqual(build.configurations.production.budgets, [{ type: 'initial', maximumError: '500kB' }]);
+  // 503 kB since <chat> classifies with content's shared classifier and has the
+  // [intelligentUi] slot: 502.71 kB measured, 498.58 kB before.
+  assert.deepEqual(build.configurations.production.budgets, [{ type: 'initial', maximumError: '503kB' }]);
 });

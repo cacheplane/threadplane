@@ -126,6 +126,16 @@ export const docsConfig: DocsLibrary[] = [
           { title: 'Time Travel', slug: 'time-travel', section: 'guides' },
           { title: 'Subgraphs', slug: 'subgraphs', section: 'guides' },
           { title: 'Testing', slug: 'testing', section: 'guides' },
+          {
+            title: 'Live Evaluation',
+            slug: 'live-evaluation',
+            section: 'guides',
+          },
+          {
+            title: 'Trajectory Judge',
+            slug: 'trajectory-judge',
+            section: 'guides',
+          },
           { title: 'Deployment', slug: 'deployment', section: 'guides' },
           { title: 'Lifecycle Signals', slug: 'lifecycle', section: 'guides' },
         ],
@@ -221,6 +231,7 @@ export const docsConfig: DocsLibrary[] = [
           { title: 'Repeat Loops', slug: 'repeat-loops', section: 'guides' },
           { title: 'Events & Handlers', slug: 'events', section: 'guides' },
           { title: 'Lifecycle Signals', slug: 'lifecycle', section: 'guides' },
+          { title: 'Intelligent UI', slug: 'intelligent-ui', section: 'guides' },
         ],
       },
       {

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { PalettePersistence } from './palette-persistence.service';
+import { PalettePersistence, isOfferedPaletteValue } from './palette-persistence.service';
 
 const KEY = 'threadplane-chat-demo:palette';
 
@@ -86,6 +86,17 @@ describe('PalettePersistence', () => {
     localStorage.setItem(KEY, JSON.stringify({ genUiMode: 'json-render' }));
     const svc = TestBed.runInInjectionContext(() => new PalettePersistence());
     expect(svc.read('genUiMode')).toBe('json-render');
+  });
+
+  it('offers the three generative UI formats and nothing else', () => {
+    const svc = TestBed.runInInjectionContext(() => new PalettePersistence());
+    for (const mode of ['a2ui', 'json-render', 'intelligent-ui']) {
+      localStorage.setItem(KEY, JSON.stringify({ genUiMode: mode }));
+      expect(svc.read('genUiMode')).toBe(mode);
+      expect(isOfferedPaletteValue('genUiMode', mode)).toBe(true);
+    }
+    expect(isOfferedPaletteValue('genUiMode', 'markdown')).toBe(false);
+    expect(isOfferedPaletteValue('genUiMode', 'Intelligent UI')).toBe(false);
   });
 
   it('returns null for a stale theme value not in the allowed set', () => {

@@ -235,6 +235,11 @@ const ROUTES = [
   '/blog/debugging-angular-agent-ui-ag-ui-devtools',
   // Batch 7 (Releases and trust); /blog/threadplane-0-3-0 is listed above
   '/blog/threadplane-0-1-0', '/blog/threadplane-earns-grade-a-hvtrust',
+  // Batch 8 (Foundations)
+  '/blog/build-a-streaming-chat-ui-in-angular-with-langgraph',
+  '/blog/build-fullstack-agentic-angular-apps-using-ag-ui',
+  '/blog/human-in-the-loop-langgraph-agents-in-angular',
+  '/blog/human-in-the-loop-ag-ui-agents-in-angular',
 ];
 
 for (const width of [320, 375, 768, 1024, 1440, 1920]) {
@@ -293,7 +298,7 @@ for (const width of [320, 375, 768, 1024, 1440, 1920]) {
         for (const element of document.querySelectorAll('body *')) {
           // Inline ink, glyphs and authored diagram coordinate systems are
           // optical geometry. Embedded apps have their own consumer styling.
-          if (element.closest('svg, iframe, code, nextjs-portal, .marker-highlight, .tp-diagram-figure, .arch-figure, .arch-flow-card')) continue;
+          if (element.closest('svg, iframe, code, nextjs-portal, .marker-highlight, .tp-diagram-figure, .arch-figure')) continue;
           const rect = element.getBoundingClientRect();
           const style = getComputedStyle(element);
           if (!rect.width || !rect.height || style.visibility === 'hidden') continue;

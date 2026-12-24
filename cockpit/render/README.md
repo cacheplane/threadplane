@@ -1,6 +1,26 @@
 # Render cockpit browser coverage
 
-All six render capabilities (`spec-rendering`, `element-rendering`, `state-management`, `registry`, `repeat-loops`, `computed-functions`) have direct Playwright browser coverage in both Angular and React, configured by each frontend's Nx `e2e` target.
+## Interactive answers
+
+The [Intelligent UI example](./intelligent-ui) adds a seventh render topic. It is the headless level of the private `@threadplane/intelligent-ui` preview, which is not on npm: the build packages the workspace source, compiles three recordings (`studio`, `retreat` and `rooms`) with the packaged compiler, and stages the packaged browser runtime under `runtime/`.
+
+- **React** ([main.tsx](./intelligent-ui/react/src/main.tsx)) reads the recording with `useAnswer` from `@threadplane/intelligent-ui/react`.
+- **Angular** ([app.ts](./intelligent-ui/angular/src/app.ts)) reads it with `injectAnswer` from `@threadplane/intelligent-ui/angular`.
+- Both draw each node with `NodeView`, a thin wrapper in [`libs/intelligent-ui/demo`](../../libs/intelligent-ui/demo) around the package's default DOM renderer (`createNodeView` in `libs/intelligent-ui/src/view`). That is the renderer `<AnswerView>` and `<tp-answer-view>` use. The example mounts one view per node so that **Changed components** can show which nodes kept their identity, and it keeps its own style sheet.
+
+In a chat application, register the ready-made renderer instead: `intelligentUi({ accepts })` in `generativeUi.intelligentUi` for React, `intelligentUiRenderer({ accepts })` in `[intelligentUi]` for Angular. See the [package guide](../../libs/intelligent-ui/package/README.md).
+
+Run the following checks with Chromium installed. They exercise early edits, selective updates, charts, switching examples, worker loss, mobile layout and Wasm delivery. Both use a static preview server that the run starts and stops, without Python or API credentials. Nothing in the example makes a model request.
+
+```sh
+npx nx run-many -p cockpit-render-intelligent-ui-angular cockpit-render-intelligent-ui-react -t smoke
+```
+
+See the [playground guide](../../libs/intelligent-ui/README.md) for local servers, a live model connection and failure tests.
+
+## JSON render examples
+
+The six JSON render capabilities (`spec-rendering`, `element-rendering`, `state-management`, `registry`, `repeat-loops`, `computed-functions`) have direct Playwright browser coverage in both Angular and React, configured by each frontend's Nx `e2e` target.
 
 The UI uses a spec picker and local samples, with no chat prompt or LLM-driven assertions. Angular streams the selected spec through the shared [StreamingSimulator](./shared/streaming-simulator.ts); React uses local [playback](./repeat-loops/react/src/playback.ts). For example, the Repeat Loops samples live in [Angular specs](./repeat-loops/angular/src/app/specs.ts) and [React specs](./repeat-loops/react/src/specs.ts).
 

@@ -1,8 +1,35 @@
-## Unreleased
+## 0.5.0-rc.3 (2026-12-24)
 
-- **AG-UI DevTools** connects again to apps that spread the session context, as `createSession({ ...context, url })` does. The connection stopped for Angular in 0.4.0. Sessions created by React's `AgentProvider` now have it too. With AG-UI DevTools 0.2.0, LangGraph sessions get signal reports and scripted runs, and AG-UI sessions get scripted runs only (see the next entry). A factory that picks fields from the context must add `developmentTools: context.developmentTools`. Reports name the parts of the session's state that changed, never their values, and production builds contain none of it.
-- **Signal reports from AG-UI sessions need an AG-UI DevTools version newer than 0.2.0.** They are now version 2 and use the session's own field names, such as `interrupts` and `plan`. AG-UI DevTools 0.2.0 accepts only version 1, so its Signals tab shows nothing for an AG-UI session connected through `developmentTools`. That includes React apps whose `useAgentDevtools` reports it showed before, because the hook now steps aside when the factory spreads the context. Where the hook still reports, 0.2.0 still reads it. LangGraph reports stay at version 1.
-- **`useAgentDevtools` is deprecated** in `@threadplane/react/debug`. Create the session in `AgentProvider` and pass the context on instead. The hook still reports for sessions created without a provider.
+Pin the libraries you use from the eight-package release group to `0.5.0-rc.3` together. This candidate targets npm’s `next` tag. Stable remains `0.4.0`.
+
+### Upgrading
+
+- **Breaking change for hand-built message rows.** Provide `presentation` when constructing a `MessageRow` from `@threadplane/content/messages`. The `createMessageContent` API already supplies it. Use `presentMessage` to compute the presentation for a custom row ([#1920](https://github.com/cacheplane/threadplane/pull/1920)).
+- **From 0.4.x**, update producers and consumers to A2UI 1.0 together, negotiate with `a2uiRendererCapabilities` and align direct `@json-render/core` dependencies with 0.24.0. See the [A2UI migration guide](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.3/libs/a2ui/README.md).
+
+### Chat and A2UI
+
+- **Large JSON answers.** Angular and React spend less time parsing large answers with `@cacheplane/json-stream` 0.1.2 and `@cacheplane/partial-json` 0.3.2. Each update still reads the full answer. If your app installs `@cacheplane/partial-json` directly, use `^0.3.2` to avoid a second copy ([#1930](https://github.com/cacheplane/threadplane/pull/1930)).
+- **Message inspection.** `inspectA2uiMessage(source)` checks a finished A2UI message for errors and warnings, with the affected surface and line when available ([#1908](https://github.com/cacheplane/threadplane/pull/1908)).
+- **Streaming and replay.** Rejected A2UI messages no longer restart the reader on every appended chunk. Replaying a transcript keeps live RPC separate, and pending actions guard against duplicate submissions ([#1919](https://github.com/cacheplane/threadplane/pull/1919), [#1892](https://github.com/cacheplane/threadplane/pull/1892), [#1893](https://github.com/cacheplane/threadplane/pull/1893)).
+- **Basic forms.** Angular and React reject malformed numbers, dates, times and checkboxes, out-of-range values, stale choices and hidden line breaks in single-line inputs. Clearing a time-only control preserves its type. Angular preserves signed number edits during model updates and links controls to validation errors. Both frameworks support keyboard navigation across Basic tabs. React restores focus when a selected tab disappears. Angular omits unavailable audio sources.
+- **Angular Chat.** Restored conversations can render on the server without calling `requestAnimationFrame`. List action names in `localEvents` to route those A2UI events to Chat handlers. A custom `runtime.send` still takes precedence ([#1895](https://github.com/cacheplane/threadplane/pull/1895), [#1897](https://github.com/cacheplane/threadplane/pull/1897)).
+- **Booking example.** The LangGraph and AG-UI examples keep the edits you make before submitting a booking ([#1894](https://github.com/cacheplane/threadplane/pull/1894)).
+- **Markdown.** Angular and React handle CRLF and lone CR line endings in fenced code, including a CRLF split between chunks. Rendered interactive blocks use the same line endings when extracting prose for Copy ([#1925](https://github.com/cacheplane/threadplane/pull/1925), [#1940](https://github.com/cacheplane/threadplane/pull/1940)).
+- **Chat layout.** Angular adjusts spacing around headings, paragraphs and consecutive tool views. Angular and React turn underscores and hyphens in A2UI action names into spaces ([#1932](https://github.com/cacheplane/threadplane/pull/1932)).
+
+### Generative UI (experimental)
+
+- React and Angular Chat can display A2UI 1.0 messages, JSON Render specs and Markdown answers with inline Intelligent UI blocks in the same conversation. User, system and tool messages stay Markdown. Completed JSON without a renderable spec and incomplete marker prefixes retain normal message actions.
+- Register a trusted renderer with `generativeUi.intelligentUi` in React or `[intelligentUi]` in Angular. Authorize the message by provenance before rendering it. Copy extracts the prose around rendered blocks. Without a renderer, fenced code stays visible. The default engine and renderer in `@threadplane/intelligent-ui` remain private. The separate middleware packages are outside this release. The private preview can pass user-adjusted controls to the next turn when explicitly configured.
+- Each message supports up to four `threadplane-ui-v1` blocks and 65,536 UTF-16 code units. Read the limits with `interactiveLimits()`. The new `@threadplane/content/message-parts` entry point lets apps load the tracker on demand.
+- In JSON Render trees that use `a2uiBasicCatalog()`, bound controls now update spec state when `handlers`, `store` or `onRenderEvent` enables interaction.
+
+### Development tools
+
+- Angular and React sessions created with `createSession({ ...context, url })` connect to AG-UI DevTools in development. If you select fields from the context, forward `developmentTools: context.developmentTools`. The React `useAgentDevtools` hook is deprecated. Prefer creating sessions in `AgentProvider`. The hook still reports for sessions created outside a provider. Production builds omit this instrumentation.
+- AG-UI DevTools 0.2.0 supports scripted runs with both adapters and version 1 signal reports from LangGraph. AG-UI sessions now send version 2 reports through `developmentTools`, so the Signals tab for those reports requires a newer DevTools version ([#1916](https://github.com/cacheplane/threadplane/pull/1916)).
+- AG-UI sessions with client tools now report each request to `developmentRuntime`. LangGraph reports keep their cause and field names when a subscriber starts another run. `clientOptions` accepts an explicit `undefined` with `exactOptionalPropertyTypes` ([#1923](https://github.com/cacheplane/threadplane/pull/1923)).
 
 ## 0.5.0-rc.2 (2026-12-22)
 

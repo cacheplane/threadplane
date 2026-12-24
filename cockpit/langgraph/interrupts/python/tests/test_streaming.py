@@ -77,6 +77,21 @@ class RefundStreamTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('refund_id', final)
         self.assertIn('Refund cancelled', final['messages'][-1].content)
 
+    async def test_only_a_real_true_issues_the_refund(self):
+        for index, answer in enumerate([
+            {'approved': 'false'}, {'approved': 'true'}, {'approved': 1}, {'amount': 20}, 'yes', True,
+        ]):
+            with self.subTest(answer=answer):
+                graph = graph_for_test()
+                config = {'configurable': {'thread_id': f'answer-{index}'}}
+                await graph.ainvoke(
+                    {'messages': [{'role': 'user', 'content': 'Refund duplicate charge'}]}, config,
+                )
+                final = await graph.ainvoke(Command(resume=answer), config)
+                self.assertIs(final['decision_approved'], False)
+                self.assertNotIn('refund_id', final)
+                self.assertIn('Refund cancelled', final['messages'][-1].content)
+
 
 if __name__ == '__main__':
     unittest.main()

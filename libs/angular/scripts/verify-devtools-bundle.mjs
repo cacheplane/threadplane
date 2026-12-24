@@ -194,6 +194,37 @@ for (const entry of ['angular', 'angular-chat', 'angular-chat-shared', 'angular-
   );
 }
 
+// Chat loads @threadplane/angular/chat/intelligent-ui the first time a chat
+// that has an [intelligentUi] renderer shows an answer with a code block. A
+// bundler writes that entry point's chunk for every application that can
+// reach chat, and puts whatever the chunk imports in that application's first
+// download, even where nothing loads the chunk. So the entry point imports
+// Angular and nothing else: chat hands it the Markdown parser, the parts
+// tracker and the classifier.
+{
+  const { metafile } = await build({
+    entryPoints: [dist('angular/fesm2022/threadplane-angular-chat-intelligent-ui.mjs')],
+    bundle: true,
+    write: false,
+    outdir: 'intelligent-ui',
+    format: 'esm',
+    metafile: true,
+    external: ['*'],
+    logLevel: 'silent',
+  });
+  const [output] = Object.values(metafile.outputs);
+  assert.deepEqual(
+    output.exports,
+    ['\u0275intelligentUiRow'],
+    'chat/intelligent-ui must expose only the row function',
+  );
+  assert.deepEqual(
+    new Set(output.imports.map((entry) => entry.path)),
+    new Set(['@angular/core']),
+    'chat/intelligent-ui must import only Angular core',
+  );
+}
+
 console.log(
   `Devtools bundle verification passed: production strips the hook (${development.length - production.length} bytes smaller); development keeps it.`,
 );

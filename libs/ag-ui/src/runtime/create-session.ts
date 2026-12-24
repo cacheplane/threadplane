@@ -851,6 +851,7 @@ export function createSession(
         replay,
         a2uiRendererCapabilities: options.a2uiRendererCapabilities,
         telemetry: options.telemetry,
+        developmentRuntime: options.developmentRuntime,
         reportOperationFailure: options.reportOperationFailure,
         devtools: options.devtools,
         developmentTools: options.developmentTools,

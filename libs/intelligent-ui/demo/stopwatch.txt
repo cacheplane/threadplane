@@ -1,0 +1,27 @@
+:::hooks
+function useStopwatch() {
+  const [running, setRunning] = useState(false)
+  const [elapsed, setElapsed] = useState(0)
+  const [laps, setLaps] = useState([])
+  useEffect(() => {
+    if (!running) return
+    return clock.every(100, () => setElapsed(t => t + 1))
+  }, [running])
+  function toggle() { setRunning(r => !r) }
+  function lap() { setLaps(prev => prev.concat(elapsed).slice(-10)) }
+  function reset() {
+    setRunning(false)
+    setElapsed(0)
+    setLaps([])
+  }
+  return {running, elapsed, laps, toggle, lap, reset}
+}
+const {running, elapsed, laps, toggle, lap, reset} = useStopwatch()
+:::
+<stack>
+<button label={running ? "Pause" : "Start"} onPress={toggle} />
+<metric label="Elapsed" value={(elapsed / 10).toFixed(1) + " s"} />
+<button label="Lap" disabled={!running} onPress={lap} />
+<button label="Reset" onPress={reset} />
+<text value={laps.length ? "Laps · " + laps.map(t => (t / 10).toFixed(1) + " s").join(" · ") : "No laps yet"} />
+</stack>

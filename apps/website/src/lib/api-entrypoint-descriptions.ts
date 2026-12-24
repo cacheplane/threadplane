@@ -24,6 +24,7 @@ const descriptions: Record<string, string> = {
   content: 'Shared content models and processing utilities.',
   'content/markdown': 'Process Markdown content for rendering.',
   'content/messages': 'Normalize and transform conversation messages.',
+  'content/message-parts': 'Split a Markdown answer into ordered prose and interactive blocks.',
   'content/json': 'Process structured JSON content.',
   'content/a2ui': 'Process A2UI content and surface updates.',
   'content/render-state': 'Track content state during rendering.',

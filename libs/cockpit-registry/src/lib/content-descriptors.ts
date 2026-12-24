@@ -675,6 +675,32 @@ const capabilityModuleData: RegisteredCapabilityModule[] = [
     devPort: 4406,
   },
   {
+    id: 'render-intelligent-ui-angular',
+    runtimeAdapter: 'none',
+    manifestIdentity: {
+      product: 'render',
+      section: 'core-capabilities',
+      topic: 'intelligent-ui',
+      page: 'overview',
+      language: 'angular',
+    },
+    title: 'Render Intelligent UI (Angular)',
+    docsPath: '/docs/angular/render/guides/intelligent-ui',
+    promptAssetPaths: ['cockpit/render/intelligent-ui/angular/prompts/intelligent-ui.md'],
+    codeAssetPaths: [
+      'cockpit/render/intelligent-ui/angular/src/main.ts',
+      'cockpit/render/intelligent-ui/angular/src/app.ts',
+      'cockpit/render/intelligent-ui/playback.ts',
+      'libs/intelligent-ui/demo/room-service.ts',
+      'libs/intelligent-ui/demo/answer-view.ts',
+      'libs/intelligent-ui/demo/chart.ts',
+      'cockpit/render/intelligent-ui/prepare.mts',
+    ],
+    backendAssetPaths: [],
+    runtimeUrl: 'render/intelligent-ui',
+    devPort: 4407,
+  },
+  {
     id: 'chat-messages-python',
     runtimeAdapter: 'langgraph',
     manifestIdentity: {
@@ -1368,6 +1394,24 @@ const renderElementReact = (() => {
   });
 })();
 
+const intelligentUiReact = (() => {
+  const canonical = capabilityModules.find(descriptor => descriptor.id === 'render-intelligent-ui-angular');
+  const frontend = getCockpitFrontends().find(entry => entry.project === 'cockpit-render-intelligent-ui-react');
+  if (!canonical || !frontend) throw new Error('Intelligent UI frontend registration is missing');
+  return freezeCapabilityDescriptor({
+    ...canonical, id: 'render-intelligent-ui-react', frontend: 'react', title: 'Intelligent UI (React)',
+    codeAssetPaths: [
+      'cockpit/render/intelligent-ui/react/src/main.tsx',
+      'cockpit/render/intelligent-ui/playback.ts',
+      'libs/intelligent-ui/demo/room-service.ts',
+      'libs/intelligent-ui/demo/react.tsx',
+      'libs/intelligent-ui/demo/chart.ts',
+      'cockpit/render/intelligent-ui/prepare.mts',
+    ],
+    runtimeUrl: frontend.runtimePath, devPort: frontend.port,
+  });
+})();
+
 const computedFunctionsReact = (() => {
   const canonical = capabilityModules.find(descriptor => descriptor.id === 'render-computed-functions-python');
   const frontend = getCockpitFrontends().find(entry => entry.project === 'cockpit-render-computed-functions-react');
@@ -1499,6 +1543,7 @@ export const frontendCapabilityModules: readonly RegisteredCapabilityModule[] =
     renderRegistryReact,
     renderElementReact,
     computedFunctionsReact,
+    intelligentUiReact,
     ...reactExamples.map(({ topic, title }) => {
       const canonical = capabilityModules.find((descriptor) => descriptor.id === `langgraph-${topic}-python`);
       const frontend = getCockpitFrontends().find((entry) => entry.project === `cockpit-langgraph-${topic}-react`);

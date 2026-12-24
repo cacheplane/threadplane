@@ -1,0 +1,16 @@
+:::hooks
+function useQuote() {
+  const [copies, setCopies] = useSlider({label: "Copies", min: 1, max: 100, value: 10})
+  const [rush, setRush] = useState(0)
+  const printCost = copies * 3
+  const rushCost = rush ? 18 : 0
+  const total = printCost + rushCost
+  return {rush, setRush, printCost, rushCost, total}
+}
+const {rush, setRush, printCost, rushCost, total} = useQuote()
+:::
+<stack>
+<toggle label="Rush" value={rush} onChange={setRush} />
+<metric label="Total" value={"$" + total} />
+<chart title="Quote" kind="bar" unit="USD" points={[["Print",printCost],["Rush",rushCost]]} />
+</stack>

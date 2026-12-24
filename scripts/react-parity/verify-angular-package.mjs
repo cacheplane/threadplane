@@ -110,6 +110,23 @@ export function assertDeferredChatFeatures(stats) {
   assert.equal(engine.length, 0, `Devtools inspectors load the A2UI engine: ${engine.slice(0, 4).join(', ')}`);
 }
 
+/**
+ * The code that finds, tracks and hosts interactive blocks in an authorized
+ * answer loads the first time a chat with a renderer shows an answer that
+ * has a code block: content's fence scanner, block locator, parts tracker
+ * and Copy prose, and chat's row logic and block host. A stock chat can
+ * reach all of it, and none of it is in its initial JavaScript.
+ */
+export function assertDeferredMessageParts(stats) {
+  const paths = (inputs) => Object.keys(inputs).map(path => path.replaceAll('\\', '/'));
+  const deferred = /@threadplane\/(?:content\/src\/messages\/(?:create-message-parts|interactive|message-prose)\.js|angular\/fesm2022\/threadplane-angular-chat-intelligent-ui\.mjs)$/;
+  const all = paths(shippedInputs(stats));
+  for (const needed of ['@threadplane/content/src/messages/create-message-parts.js', 'threadplane-angular-chat-intelligent-ui.mjs'])
+    assert.ok(all.some(path => path.endsWith(needed)), `Missing reachable interactive block code: ${needed}`);
+  const eager = paths(shippedInputs(stats, undefined, false)).filter(path => deferred.test(path));
+  assert.equal(eager.length, 0, `Eager interactive block code: ${eager.join(', ')}`);
+}
+
 export function assertAngularMarkdownExports(names) {
   assert.ok(names.includes('MarkdownComponent'), 'Angular Markdown missing MarkdownComponent');
   assert.deepEqual([...names].sort(), ['MarkdownComponent'], 'Angular Markdown has unexpected exports');
@@ -257,6 +274,7 @@ bootstrapApplication(App, { providers: [provideFakeAgent({ tokens: ['Hello'] })]
     const configured = JSON.parse(readFileSync(join(consumer, 'dist/consumer/stats.json'), 'utf8'));
     assertDeferredChatFeatures(configured);
     assertDeferredA2ui(configured);
+    assertDeferredMessageParts(configured);
     console.log(`Verified ${specifiers.length} Angular APF exports through CLI compilation/linking with skipLibCheck:false, precise heterogeneous tool contracts, and a production-built installed Angular consumer.`);
   } finally { rmSync(temporary, { recursive: true, force: true }); }
 }

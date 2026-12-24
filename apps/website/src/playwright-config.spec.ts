@@ -453,6 +453,7 @@ describe('Website Playwright configuration', () => {
         url: 'http://localhost:4501',
       }),
       expect.objectContaining({command:'npx nx run cockpit-render-computed-functions-angular:serve:cockpit --port 4406',url:'http://localhost:4406'}),
+      expect.objectContaining({command:'npx nx run cockpit-render-intelligent-ui-angular:serve:cockpit --port 4407',url:'http://localhost:4407'}),
       expect.objectContaining({
         command: expect.stringContaining('custom-runtime-server.ts'),
         url: 'http://127.0.0.1:4399/health',
@@ -520,6 +521,7 @@ describe('Website Playwright configuration', () => {
       expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs render-registry --no-parent',url:'http://127.0.0.1:4617'}),
       expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs render-element-rendering --no-parent',url:'http://127.0.0.1:4618'}),
       expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs render-computed-functions --no-parent',url:'http://127.0.0.1:4619'}),
+      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs render-intelligent-ui --no-parent',url:'http://127.0.0.1:4650'}),
       expect.objectContaining({command:'npx nx run cockpit-chat-messages-python:smoke && node scripts/react-cockpit/serve.mjs chat-messages --no-parent',url:'http://127.0.0.1:4620'}),
       expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs chat-theming --no-parent --backend',url:'http://127.0.0.1:4644/__ready'}),
       expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs chat-debug --no-parent --backend',url:'http://127.0.0.1:4645/__ready'}),

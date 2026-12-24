@@ -52,6 +52,9 @@ export default async function globalSetup(): Promise<void> {
   const aimock = await startAimock(launch.startOptions);
   // eslint-disable-next-line no-console
   console.log(`[aimock-e2e] fixture server listening at ${aimock.baseUrl}`);
+  // Specs that count model requests read the fixture server's journal
+  // (`GET /__aimock/journal`); workers inherit this from the setup process.
+  process.env['EXAMPLES_CHAT_AIMOCK_URL'] = aimock.url;
 
   const langgraph = spawn(
     'uv',
