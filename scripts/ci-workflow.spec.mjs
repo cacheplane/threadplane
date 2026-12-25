@@ -804,10 +804,8 @@ describe('CI workflow', () => {
     assert.match(production, /'--retain',\s*directory/);
     assert.match(production, /readVerification\(directory\)/);
     assert.doesNotMatch(production, /buildConsumer|captureVerification|runBrowserProofs/, 'the production case must not duplicate the CLI build or browser proofs');
-    for (const prerequisite of [
-      'run-many -t build --projects=core,content,angular,react,langgraph,ag-ui,a2ui,telemetry,middleware',
-      CHROMIUM_INSTALL,
-    ]) assert.ok(job.indexOf(prerequisite) >= 0 && job.indexOf(step) > job.indexOf(prerequisite));
+    assert.ok(job.includes(CHROMIUM_INSTALL) && job.indexOf(step) > job.indexOf(CHROMIUM_INSTALL));
+    assert.doesNotMatch(job, /nx run-many -t build/, 'native consumers build from a fresh source tree');
     assert.doesNotMatch(step, /continue-on-error|\|\|\s*true|set\s+\+e|if:|--grep|--test-name-pattern/);
     assert.doesNotMatch(job, /continue-on-error/);
     assert.match(readJobFieldBlock(job, 'if'), /needs\.ci-scope\.outputs\.library == 'true'/);
@@ -2104,7 +2102,7 @@ async function buildExamples(event, projects, scenario = {}) {
   assert.ok(job.name.endsWith(`/${shards.length})`));
   const runs = await Promise.all(shards.map(shard => runRecoveryBlock('cockpit-examples-build', examplesStep, {
     expressions: { 'github.event_name': event }, scenario: { projects, ...scenario },
-    env: { EXAMPLE_SHARD: String(shard), EXAMPLE_SHARDS: String(shards.length), PREVIEW_BUILDS_EXAMPLES: 'false' },
+    env: { EXAMPLE_SHARD: String(shard), EXAMPLE_SHARDS: String(shards.length) },
   })));
   const built = runs.map(run => run.calls.filter(call => call[2] === 'run-many')
     .flatMap(call => call.find(arg => arg.startsWith('--projects=')).slice('--projects='.length).split(',')));
@@ -2117,6 +2115,38 @@ function assertBlocked(run) {
 }
 
 describe('example build shards', () => {
+  it('delegates only to a required same-repository preview build', async () => {
+    const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
+    const jobs = parseYaml(workflow).jobs;
+    const gate = jobs['required-pr-checks'].steps.find(step => step.name === 'Verify scoped CI jobs');
+    const env = { ...process.env };
+    for (const key of Object.keys(gate.env)) env[key] = key.startsWith('RESULT_') ? 'success' : 'true';
+    const selected = name => Function('github', 'scope',
+      `return (${jobs[name].if.replaceAll('needs.ci-scope.outputs', 'scope')});`);
+    for (const [event, fork, website, delegated] of [
+      ['pull_request', false, true, true],
+      ['pull_request', true, true, false],
+      ['pull_request', false, false, false],
+      ['merge_group', false, true, false],
+      ['workflow_dispatch', false, true, false],
+      ['push', false, true, false],
+    ]) {
+      const github = { event_name: event, repository: 'owner/repo',
+        event: { pull_request: { head: { repo: { full_name: fork ? 'fork/repo' : 'owner/repo' } } } } };
+      const scope = { cockpit_examples: 'true', website_e2e: String(website), queue_verified: 'false' };
+      assert.equal(selected('cockpit-examples-build')(github, scope), !delegated);
+      assert.equal(selected('website-preview-build')(github, scope), delegated);
+      for (const result of ['success', 'skipped', 'failure', 'cancelled']) {
+        const run = spawnSync('bash', ['-c', gate.run], { encoding: 'utf8', env: {
+          ...env, PREVIEW_LANES_ELIGIBLE: String(event === 'pull_request' && !fork),
+          SCOPE_WEBSITE_E2E: String(website),
+          RESULT_COCKPIT_EXAMPLES: delegated ? 'skipped' : result,
+          RESULT_WEBSITE_PREVIEW_BUILD: delegated ? result : 'skipped',
+        } });
+        assert.equal(run.status, result === 'success' ? 0 : 1, `${event} ${result}: ${run.stdout}${run.stderr}`);
+      }
+    }
+  });
   for (const event of ['push', 'workflow_dispatch', 'pull_request', 'merge_group']) {
     it(`builds each example exactly once across the shards on ${event}`, async () => {
       const others = event === 'push' || event === 'workflow_dispatch' ? [] : ['website', 'cockpit-a-react', 'angular'];
@@ -2255,9 +2285,12 @@ describe('guarded current-main manual recovery', () => {
         outputs: new Proxy({}, { get: (_, key) => (key === 'queue_verified' ? queueVerified : 'true') }),
       }]));
       for (const event of ['push', 'workflow_dispatch', 'pull_request', 'merge_group']) {
-        assert.equal(evaluateJobIf(workflow, name, { github: { event_name: event }, needs: needs('true') }), false, `${name} ${event} verified`);
+        // Use a fork so preview delegation does not short-circuit the queue check.
+        const github = { event_name: event, repository: 'owner/repo',
+          event: { pull_request: { head: { repo: { full_name: 'fork/repo' } } } } };
+        assert.equal(evaluateJobIf(workflow, name, { github, needs: needs('true') }), false, `${name} ${event} verified`);
         for (const value of ['false', '', undefined]) {
-          assert.equal(evaluateJobIf(workflow, name, { github: { event_name: event }, needs: needs(value) }), true, `${name} ${event} ${value}`);
+          assert.equal(evaluateJobIf(workflow, name, { github, needs: needs(value) }), true, `${name} ${event} ${value}`);
         }
       }
     }
@@ -2505,6 +2538,19 @@ it('verifies the React generative UI example', async () => {
   assert.equal(project.targets.e2e.options.skipInstall, true);
   assert.ok(project.tags.includes('scope:examples-chat'), 'a change to the example must schedule this job');
   assert.match(job, /examples\/chat\/react\/e2e\/test-results\//);
+});
+
+it('installs only the browser and backend used by each chat lane', async () => {
+  const job = parseYaml(await readFile('.github/workflows/ci.yml', 'utf8')).jobs['examples-chat-e2e'];
+  for (const lane of job.strategy.matrix.lane) {
+    const setup = job.steps.filter(step => step.uses === './.github/actions/install-playwright-browser' ||
+      step.name === 'Install uv' || step.name === 'Cache examples-chat python venv' || step.run === 'uv sync');
+    const enabled = setup.filter(step => !step.if || Function('matrix', `return (${step.if});`)({ lane }));
+    const browser = ['webkit', 'firefox'].includes(lane) ? lane : 'chromium';
+    assert.deepEqual(enabled.map(step => step.with?.browser ?? step.name ?? step.run),
+      ['webkit', 'chromium'].includes(lane) ? [browser] :
+        ['Install uv', 'Cache examples-chat python venv', 'uv sync', browser], lane);
+  }
 });
 
 it('runs measured history in all three browsers', async () => {
