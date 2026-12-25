@@ -77,6 +77,8 @@ const supportingScopes = {
   cockpit: 'cockpit',
   'cockpit-smoke': 'cockpit_smoke',
   'examples-chat-smoke': 'examples_chat',
+  'examples-chat-e2e': 'examples_chat',
+  'examples-ag-ui-e2e': 'examples_ag_ui',
   'posthog-sync-plan': 'posthog',
 };
 
