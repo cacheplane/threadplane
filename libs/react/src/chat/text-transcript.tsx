@@ -10,6 +10,7 @@ import {
 export interface TextTranscriptProps {
   readonly messages: readonly Pick<Message, 'id' | 'role' | 'content'>[];
   readonly label?: string;
+  readonly className?: string;
   /** Answered approvals as one-line records after the message each follows; see `MessageListProps.approvalRecords`. */
   readonly approvalRecords?: readonly ApprovalRecordEntry[];
   /** Application-owned content after the messages, such as a pending `ApprovalCard`. */
@@ -26,6 +27,7 @@ const speakers = {
 export function TextTranscript({
   messages,
   label = 'Conversation',
+  className,
   approvalRecords,
   children,
 }: TextTranscriptProps) {
@@ -36,10 +38,7 @@ export function TextTranscript({
   return (
     <section
       aria-label={label}
-      style={{
-        color: 'var(--ds-text-primary, #142435)',
-        fontFamily: 'inherit',
-      }}
+      className={['tp-text-transcript', className].filter(Boolean).join(' ')}
     >
       {/* Explicit role preserves list semantics when markers are hidden in WebKit. */}
       <ol role="list" style={{ margin: 0, padding: 0, listStyle: 'none' }}>
@@ -47,6 +46,7 @@ export function TextTranscript({
           <li key={message.id} style={{ marginBlock: '1rem' }}>
             <span style={{ fontWeight: 600 }}>{speakers[message.role]}</span>
             <p
+              dir="auto"
               style={{
                 marginBlock: '.25rem',
                 whiteSpace: 'pre-wrap',

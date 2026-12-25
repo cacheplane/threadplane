@@ -1,12 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createFakeAgentSession } from '@threadplane/core/testing';
 import { createMessageContent } from '@threadplane/content/messages';
 import { createMarkdown } from '@threadplane/content/markdown';
+import { Markdown } from '@threadplane/react/markdown';
+import { A2uiMessageSurfaces } from '@threadplane/react/a2ui';
+import { ChatDebug, type DebugSelection } from '@threadplane/react/debug';
+import {
+  RenderSpec,
+  type ReactRenderRegistry,
+} from '@threadplane/react/render';
 import {
   Chat,
   ChatInput,
   MessageList,
   ApprovalCard,
+  ApprovalRecord,
   Timeline,
   CitationPreview,
   OverflowMenu,
@@ -14,6 +22,7 @@ import {
   ChatWindow,
   ChatSidenav,
   ChatSidenavScrim,
+  ChatSidenavSections,
   Welcome,
   WelcomeSuggestion,
   Suggestions,
@@ -48,6 +57,15 @@ import {
 import { Copy } from 'lucide-react';
 import * as data from './examples';
 
+const registry: ReactRenderRegistry = {
+  find_trains: ({ props }) => (
+    <StatusPanel
+      tone={props.tone === 'success' ? 'success' : 'neutral'}
+      lead={String(props.lead)}
+    />
+  ),
+};
+
 function Conversation({ notify }: { notify: (value: string) => void }) {
   const [fake] = useState(() => createFakeAgentSession(data.chatSession));
   useEffect(
@@ -59,6 +77,7 @@ function Conversation({ notify }: { notify: (value: string) => void }) {
   return (
     <Chat
       session={fake.session}
+      conversationLabel="React conversation"
       messageActions={{
         onRate: (rating) =>
           notify(rating ? 'Rated ' + rating : 'Rating cleared'),
@@ -68,22 +87,170 @@ function Conversation({ notify }: { notify: (value: string) => void }) {
 }
 function Transcript() {
   const [content] = useState(() => createMessageContent());
-  const [snapshot] = useState(() =>
-    createFakeAgentSession({ messages: data.messages }).session.getSnapshot()
+  const [fake] = useState(() =>
+    createFakeAgentSession({ messages: data.messages })
   );
-  useEffect(() => () => content.dispose(), [content]);
-  return <MessageList rows={content.project(snapshot)} />;
+  useEffect(
+    () => () => {
+      content.dispose();
+      void fake.session.dispose();
+    },
+    [content, fake]
+  );
+  return <MessageList label="React messages" rows={content.project(fake.session.getSnapshot())} />;
 }
-function Research() {
+function MarkdownExample({ reasoning = false }: { reasoning?: boolean }) {
   const [owner] = useState(() =>
     createMarkdown({
-      content: data.reasoning,
+      content: reasoning ? data.reasoning : data.markdown,
       phase: 'complete',
       generation: 'trip',
     })
   );
   useEffect(() => () => owner.dispose(), [owner]);
-  return <Reasoning snapshot={owner.getSnapshot()} durationMs={2300} />;
+  return reasoning ? (
+    <Reasoning snapshot={owner.getSnapshot()} durationMs={2300} />
+  ) : (
+    <Markdown snapshot={owner.getSnapshot()} citationPreview />
+  );
+}
+
+function Inspector({ notify }: { notify: (text: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [selection, select] = useState<DebugSelection>();
+  const checkpoint = data.checkpoints.find(
+    ({ id }) => id === selection?.rowKey
+  );
+  return (
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        className="demo-button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        Inspect conversation
+      </button>
+      {open && (
+        <ChatDebug
+          launcher="none"
+          defaultDock="bottom"
+          open
+          onOpenChange={(next) => {
+            setOpen(next);
+            if (!next) trigger.current?.focus();
+          }}
+          contextKey="trip"
+          current={{
+            contextKey: 'trip',
+            status: 'ready',
+            values: data.tripState,
+          }}
+          checkpointPage={{
+            contextKey: 'trip',
+            pageGeneration: 1,
+            truncated: false,
+            rows: [...data.checkpoints].reverse().map(({ id, label }) => ({
+              rowKey: id,
+              label,
+              inspectable: true,
+            })),
+          }}
+          selection={selection}
+          inspection={
+            selection && checkpoint
+              ? { status: 'ready', selection, values: checkpoint.values }
+              : { status: 'idle' }
+          }
+          onInspect={(row) => {
+            select(row);
+            notify('Open State to compare the selected checkpoint.');
+          }}
+          onReplay={({ rowKey }) => {
+            notify('Replay ' + rowKey);
+          }}
+          onFork={({ rowKey }) => {
+            notify('Fork ' + rowKey);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function Conversations({ notify }: { notify: (text: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState(false);
+  const [query, setQuery] = useState('');
+  const [active, setActive] = useState('lisbon');
+  function choose(id: string) {
+    setActive(id);
+    setOpen(false);
+    setSearch(false);
+    notify(id || 'New chat');
+  }
+  return (
+    <>
+      <ChatSidenavScrim open={open} onDismiss={() => setOpen(false)} />
+      <ChatSidenav
+        mode="drawer"
+        open={open}
+        onOpenChange={setOpen}
+        onModeChange={() => undefined}
+        onSearch={() => {
+          setOpen(false);
+          setSearch(true);
+        }}
+      >
+        <ChatSidenavSections
+          threads={data.threads}
+          activeThreadId={active}
+          onNewChat={() => choose('')}
+          onThreadSelect={choose}
+        />
+      </ChatSidenav>
+      <HistorySearchPalette
+        open={search}
+        query={query}
+        results={data.searchThreads(query)}
+        onQueryChange={setQuery}
+        onSelect={choose}
+        onClose={() => setSearch(false)}
+      />
+    </>
+  );
+}
+function Lists({ projects }: { projects: boolean }) {
+  const [threads, setThreads] = useState(data.threads);
+  const [plans, setPlans] = useState(data.projects);
+  const [selected, select] = useState(projects ? 'plans' : 'lisbon');
+  return projects ? (
+    <ProjectList
+      projects={plans}
+      activeProjectId={selected}
+      onSelect={select}
+      actions={{
+        rename: (id, name) =>
+          setPlans((rows) =>
+            rows.map((row) => (row.id === id ? { ...row, name } : row))
+          ),
+      }}
+    />
+  ) : (
+    <ThreadList
+      threads={threads}
+      activeThreadId={selected}
+      onSelect={select}
+      actions={{
+        rename: (id, title) =>
+          setThreads((rows) =>
+            rows.map((row) => (row.id === id ? { ...row, title } : row))
+          ),
+      }}
+    />
+  );
 }
 function Actions({ notify }: { notify: (text: string) => void }) {
   const [rating, rate] = useState<'up' | 'down' | null>(null);
@@ -133,14 +300,36 @@ export function ReactExample({
   const [selection, select] = useState('');
   const [version, show] = useState(1);
   const [draft, edit] = useState(data.versions[1]);
+  const panelTrigger = useRef<HTMLSpanElement>(null);
   const input = <ChatInput placeholder="Ask about Lisbon…" onSubmit={notify} />;
   switch (name) {
     case 'Chat':
       return <Conversation notify={notify} />;
+    case 'ChatDebug':
+      return <Inspector notify={notify} />;
     case 'ChatInput':
       return input;
     case 'MessageList':
       return <Transcript />;
+    case 'ApprovalRecord':
+      return <ApprovalRecord verdict="approved" label="Save itinerary" />;
+    case 'Markdown':
+      return <MarkdownExample />;
+    case 'A2uiMessageSurfaces':
+      return (
+        <A2uiMessageSurfaces
+          content={{ source: data.messageSource, streaming: false }}
+          onAction={() => notify('09:30 train selected')}
+        />
+      );
+    case 'ToolViews':
+    case 'GenerativeUi':
+      return (
+        <RenderSpec
+          registry={registry}
+          spec={data.statusSpec(name === 'ToolViews' ? data.train : data.fare)}
+        />
+      );
     case 'ApprovalCard':
       return selection ? (
         <StatusPanel lead={selection} />
@@ -223,7 +412,7 @@ export function ReactExample({
       ) : (
         <ApprovalCard
           autoFocus={false}
-          title="Agent paused. Review needed."
+          lead="Agent paused. Review needed."
           actions={['Accept', 'Edit', 'Respond', 'Ignore'].map((label) => ({
             id: label.toLowerCase(),
             label,
@@ -272,7 +461,11 @@ export function ReactExample({
     case 'TimelineSlider':
       return (
         <Timeline
-          items={[...data.checkpoints].reverse()}
+          heading={name === 'TimelineSlider' ? 'Timeline' : undefined}
+          items={[...data.checkpoints].reverse().map((item) => ({
+            ...item,
+            description: name === 'TimelineSlider' ? item.id : undefined,
+          }))}
           selectedId={selection}
           onSelect={select}
           onReplay={
@@ -286,7 +479,9 @@ export function ReactExample({
         />
       );
     case 'CitationPreview':
-      return <CitationPreview citation={data.citations[0]} />;
+      return (
+        <CitationPreview presentation="inline" citation={data.citations[0]} />
+      );
     case 'Welcome':
       return <Welcome>{input}</Welcome>;
     case 'WelcomeSuggestion':
@@ -354,9 +549,9 @@ export function ReactExample({
         </>
       );
     case 'TextTranscript':
-      return <TextTranscript messages={data.messages} />;
+      return <TextTranscript label="React transcript" messages={data.messages} />;
     case 'Reasoning':
-      return <Research />;
+      return <MarkdownExample reasoning />;
     case 'Trace':
       return (
         <Trace state="done" label="Trip research" meta="2 steps">
@@ -364,41 +559,34 @@ export function ReactExample({
         </Trace>
       );
     case 'ToolCallCard':
+      return (
+        <ToolActivity
+          activity={{ ...data.activity, outcome: undefined }}
+          presentation="compact"
+        />
+      );
     case 'ToolActivity':
       return <ToolActivity activity={data.activity} />;
     case 'ToolCalls':
+      return (
+        <ToolActivityGroup
+          activities={data.activities}
+          presentation="compact"
+        />
+      );
     case 'ToolActivityGroup':
       return <ToolActivityGroup activities={data.activities} />;
     case 'ToolObservation':
       return (
         <ToolObservation
+          label="React tool observation"
           name={data.activity.name}
           argumentsText={data.activity.argumentsText}
           resultText={data.activity.resultText}
         />
       );
     case 'ChatSidenav':
-      return (
-        <>
-          <ChatSidenavScrim open={open} onDismiss={() => setOpen(false)} />
-          <ChatSidenav
-            mode="drawer"
-            open={open}
-            onOpenChange={setOpen}
-            onModeChange={() => undefined}
-          >
-            <ThreadList
-              threads={data.threads}
-              activeThreadId={selection || 'lisbon'}
-              onSelect={(id) => {
-                select(id);
-                setOpen(false);
-                notify(id);
-              }}
-            />
-          </ChatSidenav>
-        </>
-      );
+      return <Conversations notify={notify} />;
     case 'Subagents':
       return (
         <>
@@ -446,6 +634,7 @@ export function ReactExample({
     case 'ThreadSidebar':
       return (
         <ThreadSidebar
+          labels={{ recent: 'Recent conversations' }}
           directory={data.directory}
           activeThreadId={selection || 'lisbon'}
           onSelect={select}
@@ -456,21 +645,8 @@ export function ReactExample({
         />
       );
     case 'ThreadList':
-      return (
-        <ThreadList
-          threads={data.threads}
-          activeThreadId={selection || 'lisbon'}
-          onSelect={select}
-        />
-      );
     case 'ProjectList':
-      return (
-        <ProjectList
-          projects={data.projects}
-          activeProjectId={selection || 'plans'}
-          onSelect={select}
-        />
-      );
+      return <Lists projects={name === 'ProjectList'} />;
     case 'ConfirmDialog':
       return (
         <>
@@ -496,15 +672,24 @@ export function ReactExample({
       const Panel = name === 'ChatSidebar' ? ChatSidebar : ChatPopup;
       return (
         <>
-          {name === 'LauncherButton' ? (
-            <LauncherButton onClick={() => setOpen(true)} expanded={open} />
-          ) : (
-            <button className="demo-button" onClick={() => setOpen(true)}>
-              {name === 'ChatSidebar' ? 'Open sidebar' : 'Open popup'}
-            </button>
-          )}
+          <span ref={panelTrigger}>
+            {name === 'LauncherButton' ? (
+              <LauncherButton onClick={() => setOpen(true)} expanded={open} />
+            ) : (
+              <button className="demo-button" onClick={() => setOpen(true)}>
+                {name === 'ChatSidebar' ? 'Open sidebar' : 'Open popup'}
+              </button>
+            )}
+          </span>
           {open && (
-            <Panel title="Chat" open onOpenChange={setOpen}>
+            <Panel
+              title="Chat"
+              open
+              onOpenChange={(next) => {
+                setOpen(next);
+                if (!next) panelTrigger.current?.querySelector('button')?.focus();
+              }}
+            >
               <Conversation notify={notify} />
             </Panel>
           )}

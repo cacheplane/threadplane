@@ -14,7 +14,17 @@ import { MarkdownCodeCopyComponent } from './markdown-code-copy.component';
   standalone: true,
   imports: [MarkdownCodeCopyComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div class="chat-md-code">@if (title(); as title) {<div class="chat-md-code__title" dir="auto" [title]="title">{{ title }}</div>}<pre><code [class]="languageClass()">{{ node().text }}</code></pre>@if (node().status === 'complete') {<chat-md-code-copy [text]="node().text" />}</div>`,
+  template: `
+    <div class="chat-md-code">
+      @if (title(); as title) {
+        <div class="chat-md-code__title" dir="auto" [title]="title">{{ title }}</div>
+      }
+      <pre dir="ltr" tabindex="0" role="group" [attr.aria-label]="title() || 'Code block'"><code [class]="languageClass()">{{ node().text }}</code></pre>
+      @if (node().status === 'complete') {
+        <chat-md-code-copy [text]="node().text" />
+      }
+    </div>
+  `,
 })
 export class MarkdownCodeBlockComponent {
   readonly node = input.required<MarkdownCodeBlockNode>();

@@ -78,8 +78,13 @@ export interface ToolCallInfo {
     <chat-trace [state]="state()" [defaultExpanded]="autoExpanded()">
       <span traceLabel>
         <span class="tcc__name" [class.tcc__name--label]="!!toolCall().label">{{ toolCall().label || toolCall().name }}</span>
-        <span class="tcc__pill" [attr.data-status]="status()" [attr.aria-label]="ariaLabel()">
+        <span class="tcc__pill" role="img" [attr.data-status]="status()" [attr.aria-label]="ariaLabel()">
           @switch (status()) {
+            @case ('pending') {
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                <circle cx="8" cy="8" r="6"/><path d="M8 4v4l3 2"/>
+              </svg>
+            }
             @case ('running') {
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path d="M8 2 a6 6 0 0 1 6 6" stroke-linecap="round"/>
@@ -127,6 +132,7 @@ export class ChatToolCallCardComponent {
   readonly status = computed<ToolCallStatus>(() => {
     const tc = this.toolCall();
     if (tc.status) return tc.status;
+    if (tc.error !== undefined) return 'error';
     return tc.result !== undefined ? 'complete' : 'running';
   });
 
@@ -150,7 +156,7 @@ export class ChatToolCallCardComponent {
       case 'running':  return 'Running';
       case 'complete': return 'Completed';
       case 'error':    return 'Failed';
-      default:         return '';
+      default:         return 'Pending';
     }
   });
 

@@ -13,6 +13,7 @@ export type ChatScrollBubbleMode = 'streaming' | 'idle';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [CHAT_HOST_TOKENS, CHAT_SCROLL_BUBBLE_STYLES],
+  host: { '[attr.data-position]': 'position()' },
   template: `
     <button
       type="button"
@@ -40,6 +41,8 @@ export type ChatScrollBubbleMode = 'streaming' | 'idle';
 export class ChatScrollBubbleComponent {
   protected readonly chatRuntime = injectChatRuntime();
   readonly mode = input.required<ChatScrollBubbleMode>();
+  /** Float above the composer or center in the normal document flow. */
+  readonly position = input<'floating' | 'inline'>('floating');
   readonly clicked = output<void>();
   protected readonly ariaLabel = computed(() =>
     // Name the action in both modes; the dots only show that more is arriving.

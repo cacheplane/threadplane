@@ -19,6 +19,7 @@ import {
  */
 @Component({
   selector: 'threadplane-markdown',
+  host: { dir: 'auto' },
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
@@ -148,10 +149,10 @@ import {
       } @case ('code-block') { @if (codeTitle(node); as title) {
       <div class="tp-markdown__code">
         <div class="tp-markdown__code-title" dir="auto" [title]="title">{{ title }}</div>
-        <pre><code [attr.class]="languageClass(node.language)">{{ node.text }}</code></pre>
+        <pre dir="ltr"><code [attr.class]="languageClass(node.language)">{{ node.text }}</code></pre>
       </div>
       } @else {
-      <pre><code [attr.class]="languageClass(node.language)">{{ node.text }}</code></pre>
+      <pre dir="ltr"><code [attr.class]="languageClass(node.language)">{{ node.text }}</code></pre>
       }
       } @case ('thematic-break') {
       <hr />
@@ -317,14 +318,16 @@ import {
   styles: `
     :host {
       display: block;
-      color: var(--ds-text-primary, #142435);
-      font-family: inherit;
+      color: var(--tplane-chat-text, var(--ds-text-primary, CanvasText));
+      font-family: var(--tplane-chat-font-family, inherit);
+      font-size: var(--tplane-chat-font-size, inherit);
+      line-height: var(--tplane-chat-line-height, inherit);
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
     pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     .inline-code { white-space: pre-wrap; }
-    .tp-markdown__code-title { font-family: ui-monospace, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tp-markdown__code-title { font-family: var(--tplane-chat-font-mono, ui-monospace, monospace); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .tp-markdown__table-scroll { max-width: 100%; overflow-x: auto; }
     .tp-markdown__table-scroll:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
   `,

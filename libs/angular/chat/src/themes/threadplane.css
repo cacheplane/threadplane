@@ -1,0 +1,32 @@
+/* Optional Chat preset shared by Angular and React. App rules outside a
+   layer win regardless of import order. No fonts or other assets are fetched. */
+@layer tplane-chat, threadplane-brand;
+@layer threadplane-brand {
+  :where(:root, [data-theme='light'], [data-threadplane-chat-theme='light']) {
+    --tplane-chat-primary: var(--ds-accent, #15253e);
+    --tplane-chat-on-primary: var(--ds-text-inverted, #fff);
+    --tplane-chat-font-family: var(
+      --ds-font-sans,
+      Archivo,
+      system-ui,
+      sans-serif
+    );
+    --tplane-chat-font-size: 0.9375rem;
+    --tplane-chat-focus-ring: var(--tplane-chat-primary);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :where(
+        :root:not([data-theme='light'], [data-threadplane-chat-theme='light'])
+      ) {
+      --tplane-chat-primary: var(--ds-accent, #ffaf00);
+      --tplane-chat-on-primary: var(--ds-text-inverted, #111);
+    }
+  }
+
+  :where([data-theme='dark'], [data-threadplane-chat-theme='dark']) {
+    --tplane-chat-focus-ring: var(--tplane-chat-primary);
+    --tplane-chat-primary: var(--ds-accent, #ffaf00);
+    --tplane-chat-on-primary: var(--ds-text-inverted, #111);
+  }
+}

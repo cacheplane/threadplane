@@ -31,9 +31,8 @@ export function A2uiCheckBox({
       {label}
     </label>
   );
-  return error.message === null ? (
-    box
-  ) : (
+  // Keep the input mounted and focused when validation changes.
+  return (
     <div className="a2ui-cb-field">
       {box}
       {error.message}

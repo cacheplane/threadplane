@@ -132,7 +132,8 @@ export type ChatApprovalPresentation = 'dialog' | 'inline';
   ],
   template: `
     @if (presentation() === 'inline') {
-      @if (payload(); as p) {
+      @if (hasRequest()) {
+        @let p = payload();
         <div
           chatStatusPanel
           class="chat-approval-card chat-approval-card--inline"
@@ -140,8 +141,10 @@ export type ChatApprovalPresentation = 'dialog' | 'inline';
           [lead]="lead()"
         >
           <p class="chat-approval-card__request">{{ title() }}</p>
-          @if (bodyTemplate(); as tpl) {
+          @if (p !== null && p !== undefined && bodyTemplate(); as tpl) {
             <ng-container *ngTemplateOutlet="tpl; context: { $implicit: p }"></ng-container>
+          } @else if ((request() === null || request() === undefined) && interrupt()?.message) {
+            <p class="chat-approval-card__request">{{ interrupt()?.message }}</p>
           }
           <button #firstAction chatStatusPanelActions type="button" [disabled]="answered()" class="btn" [class.btn-primary]="!destructive()" [class.btn-danger]="destructive()" (click)="emit('approve')">{{ approveLabel() }}</button>
           @if (showEdit()) {
@@ -161,9 +164,12 @@ export type ChatApprovalPresentation = 'dialog' | 'inline';
         </div>
       </div>
       <div class="chat-approval-card__body">
-        @if (presentation() === 'dialog' && bodyTemplate(); as tpl) {
-          @if (payload(); as p) {
+        @if (presentation() === 'dialog' && hasRequest()) {
+          @let p = payload();
+          @if (p !== null && p !== undefined && bodyTemplate(); as tpl) {
             <ng-container *ngTemplateOutlet="tpl; context: { $implicit: p }"></ng-container>
+          } @else if ((request() === null || request() === undefined) && interrupt()?.message) {
+            {{ interrupt()?.message }}
           }
         }
       </div>
@@ -231,6 +237,7 @@ export class ChatApprovalCardComponent {
     });
   });
 
+  protected readonly hasRequest = computed(() => this.request() != null || !!this.interrupt());
   protected readonly payload = computed((): unknown => {
     const request = this.request();
     if (request !== undefined && request !== null) return request;
@@ -247,7 +254,7 @@ export class ChatApprovalCardComponent {
     // Tell the chat while an inline approval waits, so the composer can say what unblocks the run.
     const records = this.records;
     if (records) {
-      effect(() => records.setWaiting(this, this.presentation() === 'inline' && !!this.payload()));
+      effect(() => records.setWaiting(this, this.presentation() === 'inline' && this.hasRequest()));
       inject(DestroyRef).onDestroy(() => records.setWaiting(this, false));
     }
     // Keep focus in an active composer unless the host requests a handoff.
@@ -258,7 +265,7 @@ export class ChatApprovalCardComponent {
       if (this.autoFocus() ?? (doc.activeElement === doc.body)) button.focus();
     });
     effect(() => {
-      const p = this.presentation() === 'dialog' && this.payload() && !this.answered();
+      const p = this.presentation() === 'dialog' && this.hasRequest() && !this.answered();
       const dialog = this.dialogRef()?.nativeElement;
       if (!dialog?.showModal) return;
       if (p && !dialog.open) {
@@ -298,7 +305,7 @@ export class ChatApprovalCardComponent {
 
   /** Inline answers leave a one-line record after the message they followed. */
   private record(verdict: 'approved' | 'declined'): void {
-    if (!this.records || this.presentation() !== 'inline' || !this.payload()) return;
+    if (!this.records || this.presentation() !== 'inline' || !this.hasRequest()) return;
     const approve = this.approveLabel();
     const label = this.recordLabel() ?? (approve === 'Approve' ? '' : approve);
     const messages = this.agent().messages();

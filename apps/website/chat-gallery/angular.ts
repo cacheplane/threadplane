@@ -1,11 +1,14 @@
 import {
   Component,
+  ElementRef,
   input,
   output,
   signal,
+  viewChild,
   type OnInit,
   type OnDestroy,
 } from '@angular/core';
+import { A2uiMessageSurfacesComponent } from '@threadplane/angular/a2ui';
 import {
   ChatComponent,
   ChatInputComponent,
@@ -13,6 +16,7 @@ import {
   MessageTemplateDirective,
   ChatStreamingMdComponent,
   ChatApprovalCardComponent,
+  ChatApprovalRecordComponent,
   ChatInterruptPanelComponent,
   ChatInterruptComponent,
   ChatWindowComponent,
@@ -21,6 +25,8 @@ import {
   ChatTimelineSliderComponent,
   ChatToolCallCardComponent,
   ChatToolCallsComponent,
+  ChatToolViewsComponent,
+  ChatGenerativeUiComponent,
   ChatSubagentsComponent,
   ChatWelcomeComponent,
   ChatWelcomeSuggestionComponent,
@@ -49,6 +55,8 @@ import {
   type MockAgent,
 } from '@threadplane/angular/chat';
 import { ChatSelectComponent } from '@threadplane/angular/chat/select';
+import { ChatDebugComponent } from '@threadplane/angular/chat/debug';
+import { defineAngularRegistry } from '@threadplane/angular/render';
 import {
   ChatThreadListComponent,
   ChatThreadSidebarComponent,
@@ -65,16 +73,21 @@ import {
 } from '@threadplane/angular/chat/citations';
 import * as data from './examples';
 
+const views = { find_trains: ChatStatusPanelComponent };
+const registry = defineAngularRegistry(views);
+
 @Component({
   selector: 'gallery-example',
   standalone: true,
   imports: [
+    A2uiMessageSurfacesComponent,
     ChatComponent,
     ChatInputComponent,
     ChatMessageListComponent,
     MessageTemplateDirective,
     ChatStreamingMdComponent,
     ChatApprovalCardComponent,
+    ChatApprovalRecordComponent,
     ChatInterruptPanelComponent,
     ChatInterruptComponent,
     ChatWindowComponent,
@@ -83,6 +96,8 @@ import * as data from './examples';
     ChatTimelineSliderComponent,
     ChatToolCallCardComponent,
     ChatToolCallsComponent,
+    ChatToolViewsComponent,
+    ChatGenerativeUiComponent,
     ChatSubagentsComponent,
     ChatWelcomeComponent,
     ChatWelcomeSuggestionComponent,
@@ -107,6 +122,7 @@ import * as data from './examples';
     ChatPopupComponent,
     ChatSidebarComponent,
     ChatSelectComponent,
+    ChatDebugComponent,
     ChatThreadListComponent,
     ChatThreadSidebarComponent,
     ChatProjectListComponent,
@@ -123,7 +139,29 @@ import * as data from './examples';
 export class AngularExample implements OnInit, OnDestroy {
   readonly name = input.required<data.Name>();
   readonly action = output<string>();
+  readonly selectTrain = () => this.action.emit('09:30 train selected');
   readonly data = data;
+  readonly registry = registry;
+  readonly views = views;
+  readonly spec = data.statusSpec(data.fare);
+  readonly markdown = markdownDocument(
+    data.markdown,
+    data.messages[1].delivery
+  );
+  readonly threads = signal(data.threads);
+  readonly projects = signal(data.projects);
+  readonly threadActions = {
+    rename: async (id: string, title: string) =>
+      this.threads.update((rows) =>
+        rows.map((row) => (row.id === id ? { ...row, title } : row))
+      ),
+  };
+  readonly projectActions = {
+    rename: async (id: string, name: string) =>
+      this.projects.update((rows) =>
+        rows.map((row) => (row.id === id ? { ...row, name } : row))
+      ),
+  };
   readonly answer = markdownDocument(
     data.messages[1].content,
     data.messages[1].delivery
@@ -135,6 +173,17 @@ export class AngularExample implements OnInit, OnDestroy {
   readonly editing = signal(false);
   readonly version = signal(1);
   readonly open = signal(false);
+  private readonly panelTrigger = viewChild('panelTrigger', { read: ElementRef<HTMLElement> });
+
+  setPanelOpen(open: boolean) {
+    this.open.set(open);
+    if (open) return;
+    // Closing unmounts the whole preview, including its built-in launcher.
+    const trigger = this.panelTrigger()?.nativeElement;
+    const button = trigger instanceof HTMLButtonElement ? trigger : trigger?.querySelector('button');
+    button?.focus();
+  }
+
   readonly model = signal('quick');
   readonly activeThread = signal('lisbon');
   readonly activeProject = signal('plans');
@@ -160,6 +209,13 @@ export class AngularExample implements OnInit, OnDestroy {
       case 'ToolCalls':
         this.agent = mockAgent({ toolCalls: data.toolCalls });
         break;
+      case 'ToolViews':
+        this.agent = mockAgent({
+          toolCalls: [
+            { ...data.toolCalls[0], result: JSON.stringify(data.train) },
+          ],
+        });
+        break;
       case 'Interrupt':
       case 'InterruptPanel':
         this.agent = mockAgent({
@@ -168,7 +224,11 @@ export class AngularExample implements OnInit, OnDestroy {
         break;
       case 'Timeline':
       case 'TimelineSlider':
-        this.agent = mockAgent({ checkpoints: data.checkpoints });
+      case 'ChatDebug':
+        this.agent = mockAgent({
+          checkpoints: data.checkpoints,
+          state: data.tripState,
+        });
         break;
       case 'TypingIndicator':
         this.agent = mockAgent({ status: 'running' });

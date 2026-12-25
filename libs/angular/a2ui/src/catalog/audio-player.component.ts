@@ -6,7 +6,7 @@ import type { Spec } from '@json-render/core';
   selector: 'a2ui-audio-player',
   standalone: true,
   template: `
-    @if (url(); as source) {
+    @if (url()?.trim(); as source) {
       <div class="a2ui-audio-wrap">
         @if (description()) {
           <span class="a2ui-audio-description">{{ description() }}</span>
@@ -22,6 +22,7 @@ import type { Spec } from '@json-render/core';
     }
   `,
   styles: [`
+  @layer tplane-a2ui {
     .a2ui-audio-wrap {
       display: flex;
       flex-direction: column;
@@ -35,6 +36,7 @@ import type { Spec } from '@json-render/core';
       display: block;
       width: 100%;
     }
+  }
   `],
 })
 export class A2uiAudioPlayerComponent {

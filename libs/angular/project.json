@@ -37,6 +37,7 @@
       "inputs": [
         "production",
         "^production",
+        "{workspaceRoot}/libs/design-tokens/src/lib/render.css",
         "!{projectRoot}/.install-collector/**",
         "{workspaceRoot}/libs/telemetry/install/*",
         "!{projectRoot}/chat/src/lib/package-version.ts",

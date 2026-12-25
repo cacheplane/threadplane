@@ -435,7 +435,10 @@ it('blocks a non-boolean checkbox value until a visible edit corrects the model'
   expect(save.disabled).toBe(true);
   expect(view.getByRole('alert').textContent).toContain('checkbox');
   expect(view.container.querySelector(':checked')).toBeNull();
+  input.focus();
   fireEvent.click(input);
+  expect(view.getByRole('checkbox')).toBe(input);
+  expect(document.activeElement).toBe(input);
   expect(save.disabled).toBe(false);
   expect(view.queryByRole('alert')).toBeNull();
   fireEvent.click(save);

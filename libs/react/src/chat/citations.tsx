@@ -67,7 +67,7 @@ export function Citations({
       aria-label={label}
       className={['tp-citations', className].filter(Boolean).join(' ')}
     >
-      <h4 className="tp-citations__heading">{label}</h4>
+      <h3 className="tp-citations__heading">{label}</h3>
       <SourceList
         citations={citations}
         preview={preview}
@@ -148,7 +148,7 @@ function Disclosure({
       aria-label={label}
       className={['tp-citations', className].filter(Boolean).join(' ')}
     >
-      <h4 className="tp-citations__heading">
+      <h3 className="tp-citations__heading">
         <button
           ref={header}
           type="button"
@@ -201,7 +201,7 @@ function Disclosure({
             <path d="m6 9 6 6 6-6" />
           </svg>
         </button>
-      </h4>
+      </h3>
       <div ref={body} id={id} hidden={!expanded}>
         {expanded && (
           <SourceList

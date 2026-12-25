@@ -60,6 +60,23 @@ describe('ChatSelectComponent', () => {
     expect(host.querySelector('.chat-select__label')?.textContent).toContain('Alpha');
   });
 
+  it('opens with ArrowUp and moves to the first and last enabled choices', () => {
+    const press = (target: Element, key: string) =>
+      target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    press(trigger(), 'ArrowUp');
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(optionEls()[1]);
+    press(optionEls()[1], 'Home');
+    expect(document.activeElement).toBe(optionEls()[0]);
+    press(optionEls()[0], 'End');
+    expect(document.activeElement).toBe(optionEls()[1]);
+    press(optionEls()[1], 'Escape');
+    fixture.detectChanges();
+    press(trigger(), 'ArrowDown');
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(optionEls()[0]);
+  });
+
   it('falls back to placeholder when value not in options', () => {
     setSignalInput(fixture, 'value', '');
     setSignalInput(fixture, 'placeholder', 'Pick one');
@@ -181,5 +198,20 @@ describe('ChatSelectComponent', () => {
     setSignalInput(fixture, 'disabled', true);
     fixture.detectChanges();
     expect(trigger().disabled).toBe(true);
+  });
+
+  it('dismisses an open menu when disabled and stays closed after re-enabling', () => {
+    trigger().click();
+    fixture.detectChanges();
+    expect(menu()).not.toBeNull();
+    setSignalInput(fixture, 'disabled', true);
+    fixture.detectChanges();
+    expect(menu()).toBeNull();
+    expect(trigger().getAttribute('aria-expanded')).toBe('false');
+    expect(trigger().hasAttribute('aria-controls')).toBe(false);
+    setSignalInput(fixture, 'disabled', false);
+    fixture.detectChanges();
+    expect(menu()).toBeNull();
+    expect(fixture.componentInstance.value()).toBe('a');
   });
 });

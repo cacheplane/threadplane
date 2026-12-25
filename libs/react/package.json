@@ -78,6 +78,8 @@
       "default": "./src/chat/index.js"
     },
     "./chat/styles.css": "./src/chat/styles.css",
+    "./render/styles.css": "./src/render/render.css",
+    "./chat/themes/threadplane.css": "./src/chat/themes/threadplane.css",
     ".": {
       "types": "./src/index.d.ts",
       "import": "./src/index.js",

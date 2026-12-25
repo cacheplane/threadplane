@@ -5,7 +5,7 @@ description: Try native React Chat components alongside Angular with local strea
 
 # Chat component gallery
 
-Try the native Angular and React components side by side in the default Threadplane theme. [Open the full Chat gallery](/docs/galleries/chat) to search by component or share a link.
+Compare Angular and React components with the optional Threadplane theme. [Open the full Chat gallery](/docs/galleries/chat) to search by component or share a link.
 
 <ComponentGallery library="chat" />
 
@@ -19,6 +19,8 @@ Open **Browse components** or press `/` inside the gallery to search. Try **Mess
 
 Choose **Code** on any row to copy the React JSX for your app. On mobile, select the **React** tab. Connect the bindings to your own data and handlers. The **React** link in the row header opens the API reference.
 
- For a complete conversation, import `Chat` from `@threadplane/react/chat` and pass your session to `<Chat session={session} />`.
+For a complete conversation, import `Chat` from `@threadplane/react/chat` and pass your session to `<Chat session={session} />`.
+
+Import `@threadplane/react/chat/styles.css` once. To use the gallery palette, import `@threadplane/react/chat/themes/threadplane.css` in your global styles. Set `--tplane-chat-primary` and `--tplane-chat-on-primary` together on a container to customize its buttons and selected states.
 
 [Try Chat without a backend](/docs/react/chat/getting-started/try-without-a-backend) or [connect a live session](/docs/react/chat/getting-started/quickstart).

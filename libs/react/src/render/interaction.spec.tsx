@@ -446,6 +446,45 @@ describe('RenderSpec interaction', () => {
     expect(pick).toHaveBeenCalledWith({ id: 'b', source: 'row' });
   });
 
+  it('reads state and row edits made by an earlier binding of the same event', () => {
+    const store = createRenderState({ rows: [{ name: 'Ada' }], saved: false });
+    const report = vi.fn();
+    const spec: RenderSpecData = {
+      root: 'rows',
+      elements: {
+        rows: {
+          type: 'Box',
+          props: {},
+          children: ['save'],
+          repeat: { statePath: '/rows' },
+        },
+        save: {
+          type: 'Button',
+          props: { label: 'Save' },
+          on: {
+            press: [
+              { action: 'save', onSuccess: { set: { '/saved': true } } },
+              {
+                action: 'report',
+                params: { name: { $item: 'name' }, saved: { $state: '/saved' } },
+              },
+            ],
+          },
+        },
+      },
+    };
+    const view = render(
+      <RenderSpec
+        spec={spec}
+        registry={registry}
+        store={store}
+        handlers={{ save: () => store.set('/rows/0/name', 'Grace'), report }}
+      />
+    );
+    fireEvent.click(view.getByRole('button'));
+    expect(report).toHaveBeenCalledWith({ name: 'Grace', saved: true });
+  });
+
   it('runs every binding of an event in order', () => {
     const calls: string[] = [];
     const spec: RenderSpecData = {

@@ -123,6 +123,9 @@ export function SubagentCard({
           </span>
         </summary>
         <div className="tp-subagent-card__body">
+          {count === 0 && (
+            <p className="tp-subagent-card__empty">No messages yet.</p>
+          )}
           {subagent.messages.map((message) => (
             <div
               key={message.id}

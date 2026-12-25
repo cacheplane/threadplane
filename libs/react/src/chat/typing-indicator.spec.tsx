@@ -18,6 +18,12 @@ describe('isTyping', () => {
       ['empty', [], true],
       ['user', [message('user', 'Question')], true],
       ['empty assistant', [message('assistant')], true],
+      ['empty blocks', [{ ...message('assistant'), blocks: [] }], true],
+      [
+        'structured assistant response',
+        [{ ...message('assistant'), blocks: [{ type: 'image', url: '/result.png' }] }],
+        false,
+      ],
       ['assistant text', [message('assistant', 'First')], false],
       ['whitespace', [message('assistant', ' ')], false],
       ['tool', [message('tool')], false],

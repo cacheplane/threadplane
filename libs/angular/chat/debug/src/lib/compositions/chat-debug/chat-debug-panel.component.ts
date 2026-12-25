@@ -108,7 +108,7 @@ function hasHistory(
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .panel, .launcher__dot--streaming { animation: none; transition: none; }
+        .panel { animation: none; transition: none; }
       }
       .panel__header {
         display: flex;
@@ -189,7 +189,7 @@ function hasHistory(
       }
       @media (pointer: coarse) {
         .panel__actions { flex-wrap: wrap; }
-        .panel__dock-btn, .panel__close, .launcher { width: 44px; height: 44px; }
+        .panel__dock-btn, .panel__close { width: 44px; height: 44px; }
       }
       .panel__close:hover {
         background: var(--tplane-chat-debug-surface);
@@ -208,6 +208,7 @@ function hasHistory(
 
       .panel__tabs {
         display: flex;
+        overflow-x: auto;
         gap: 4px;
         border-bottom: 1px solid var(--tplane-chat-debug-border);
         padding: 0 12px;
@@ -394,12 +395,16 @@ function hasHistory(
       </div>
 
       @if (tabs().length > 1) {
-      <div class="panel__tabs" role="tablist">
+      <div class="panel__tabs" role="tablist" aria-label="Debug views">
         @for (tab of tabs(); track tab.id) {
         <button
           type="button"
           role="tab"
           class="panel__tab"
+          [id]="prefix + tab.id"
+          [attr.aria-controls]="prefix + 'content'"
+          [tabIndex]="tab.id === activeTab().id ? 0 : -1"
+          (keydown)="moveTab($event, $index)"
           [class.is-active]="tab.id === activeTab().id"
           [attr.aria-selected]="tab.id === activeTab().id"
           (click)="activeTabId.set(tab.id)"
@@ -410,7 +415,13 @@ function hasHistory(
       </div>
       }
 
-      <div class="panel__body">
+      <div
+        class="panel__body"
+        [id]="prefix + 'content'"
+        [attr.role]="tabs().length > 1 ? 'tabpanel' : null"
+        [attr.aria-labelledby]="tabs().length > 1 ? prefix + activeTab().id : null"
+        tabindex="0"
+      >
         @switch (activeTab().kind) {
           @case ('builtin-timeline') {
             @if (historyAgent(); as history) {
@@ -438,6 +449,26 @@ function hasHistory(
   `,
 })
 export class ChatDebugPanelComponent {
+  private static nextId = 0;
+  protected readonly prefix = 'chat-debug-' + ++ChatDebugPanelComponent.nextId + '-';
+
+  protected moveTab(event: KeyboardEvent, index: number): void {
+    const tabs = this.tabs();
+    let next: number;
+    switch (event.key) {
+      case 'Home': next = 0; break;
+      case 'End': next = tabs.length - 1; break;
+      case 'ArrowUp':
+      case 'ArrowLeft': next = (index + tabs.length - 1) % tabs.length; break;
+      case 'ArrowDown':
+      case 'ArrowRight': next = (index + 1) % tabs.length; break;
+      default: return;
+    }
+    event.preventDefault();
+    this.activeTabId.set(tabs[next].id);
+    this.panel()?.nativeElement.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+  }
+
   readonly agent = input.required<DebugAgent | DebugAgentWithHistory>();
   readonly dockState = input.required<DockPosition>();
   readonly activeTabId = model.required<string>();

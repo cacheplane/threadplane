@@ -596,7 +596,7 @@ describe('collapsible Citations', () => {
     expect(view.container.querySelector('.tp-citations__chevron')).toBeNull();
   });
   const citations = [{ id: 'a', index: 7, title: 'Evidence', url: '/raw' }];
-  // Runtime probes also exercise invalid JavaScript flags before the declaration exists.
+  // JavaScript callers can pass invalid flags despite the TypeScript contract.
   const panel = (extra: Record<string, unknown> = {}) => (
     <Citations
       {...({ citations, collapsible: true, ...extra } as React.ComponentProps<
@@ -614,7 +614,7 @@ describe('collapsible Citations', () => {
     const header = view.getByRole('button', { name: 'Sources 1' });
     expect(header.tagName).toBe('BUTTON');
     expect(header.getAttribute('type')).toBe('button');
-    expect(header.parentElement?.tagName).toBe('H4');
+    expect(view.getByRole('heading', { level: 3, name: 'Sources 1' })).toBe(header.parentElement);
     expect(header.getAttribute('aria-expanded')).toBe('false');
     const id = header.getAttribute('aria-controls');
     if (!id) throw new Error('Expected Sources body ID');

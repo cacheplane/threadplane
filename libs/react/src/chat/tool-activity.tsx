@@ -94,6 +94,9 @@ const labels: Record<ToolActivityPhase, string> = {
 /** Presentation evidence and an independently mounted rich-result/action slot. */
 export interface ToolActivityProps {
   readonly activity: ToolActivityInfo;
+  /** Compact calls use the heading as the disclosure. Outcomes, failures and actions stay visible. */
+  readonly presentation?: 'default' | 'compact';
+  readonly className?: string;
   /** Rich results and approval actions stay mounted outside technical Details. */
   readonly children?: ReactNode;
   /** Application-owned handler for a declared retry. Without it no retry control renders. */
@@ -114,6 +117,8 @@ export type ToolSourcePlacement = 'links' | 'panel';
 /** Human-readable activity with opt-in literal inspection and a persistent rich-result slot. */
 export function ToolActivity({
   activity: input,
+  presentation,
+  className,
   children,
   onRetry,
   sources,
@@ -125,28 +130,33 @@ export function ToolActivity({
   const phase = activity.phase ?? 'unknown';
   const retry =
     onRetry && !grouped ? activityFailures([activity])[0]?.retry : undefined;
+  const compact = presentation === 'compact';
+  const heading = (
+    <span className="tp-tool-activity__heading">
+      <span
+        className={grouped ? 'tp-tool-activity__label' : undefined}
+        data-active={grouped ? phase === 'running' : undefined}
+      >
+        {toolActivityHeading(activity)}
+      </span>
+      <span className="tp-tool-activity__phase">{labels[phase]}</span>
+      {activity.durationMs !== undefined &&
+        Number.isFinite(activity.durationMs) &&
+        activity.durationMs >= 0 && (
+          <span className="tp-tool-activity__duration">
+            {activity.durationMs}ms
+          </span>
+        )}
+    </span>
+  );
   return (
     <section
-      className="tp-tool-activity"
+      className={['tp-tool-activity', className].filter(Boolean).join(' ')}
       data-phase={phase}
       data-tool-id={activity.id}
+      data-presentation={presentation}
     >
-      <div className="tp-tool-activity__heading">
-        <span
-          className={grouped ? 'tp-tool-activity__label' : undefined}
-          data-active={grouped ? phase === 'running' : undefined}
-        >
-          {toolActivityHeading(activity)}
-        </span>
-        <span className="tp-tool-activity__phase">{labels[phase]}</span>
-        {activity.durationMs !== undefined &&
-          Number.isFinite(activity.durationMs) &&
-          activity.durationMs >= 0 && (
-            <span className="tp-tool-activity__duration">
-              {activity.durationMs}ms
-            </span>
-          )}
-      </div>
+      {!compact && heading}
       {phase === 'error' && !grouped && retrying && (
         <p
           className="tp-tool-activity__label tp-tool-activity__retrying"
@@ -158,7 +168,9 @@ export function ToolActivity({
       {phase === 'error' && !grouped && (
         <p className="tp-tool-activity__error" role="alert">
           {activity.errorSummary ??
-            'This tool could not finish. Check Details before retrying.'}
+            (compact
+              ? 'This tool could not finish. Expand the tool call before retrying.'
+              : 'This tool could not finish. Check Details before retrying.')}
         </p>
       )}
       {retry && onRetry && (
@@ -171,7 +183,7 @@ export function ToolActivity({
         </button>
       )}
       <details className="tp-tool-activity__details">
-        <summary>Details</summary>
+        <summary>{compact ? heading : 'Details'}</summary>
         <dl>
           <dt>Tool</dt>
           <dd>
@@ -288,6 +300,9 @@ function ToolReceipts({
 /** Explicit opt-in grouping for related display activities, with no execution ownership. */
 export interface ToolActivityGroupProps {
   readonly activities: readonly ToolActivityInfo[];
+  /** Presentation for each disclosure in the expanded group. */
+  readonly presentation?: ToolActivityProps['presentation'];
+  readonly className?: string;
   readonly label?: string;
   /** App-owned per-call result or action, rendered outside the collapsed group; null or undefined omits the call. */
   readonly renderResult?: (activity: ToolActivityInfo) => ReactNode;
@@ -325,6 +340,8 @@ function useElapsed(active: boolean): string | undefined {
 /** Opt-in message/turn group. Individual disclosure state follows call IDs. */
 export function ToolActivityGroup({
   activities: input,
+  presentation,
+  className,
   label,
   renderResult,
   onRetry,
@@ -363,7 +380,9 @@ export function ToolActivityGroup({
     : [];
   return (
     <section
-      className="tp-tool-activity-group"
+      className={['tp-tool-activity-group', className]
+        .filter(Boolean)
+        .join(' ')}
       data-phase={summary.phase}
       data-active={summary.active}
     >
@@ -390,6 +409,7 @@ export function ToolActivityGroup({
             {activities.map((activity) => (
               <ToolActivity
                 key={activity.id}
+                presentation={presentation}
                 activity={{ ...activity, outcome: undefined }}
                 grouped
               >
@@ -471,7 +491,11 @@ export function ToolActivityGroup({
               ),
             ])
           ) : (
-            <p>Some tools could not finish. Check Details before retrying.</p>
+            <p>
+              {presentation === 'compact'
+                ? 'Some tools could not finish. Expand the tool calls before retrying.'
+                : 'Some tools could not finish. Check Details before retrying.'}
+            </p>
           )}
         </StatusPanel>
       )}

@@ -1,27 +1,9 @@
-/* Keep the preview surfaces on the same Threadplane tokens as the gallery. */
-.cell {
-  --tplane-chat-primary: var(--ds-accent);
-  --tplane-chat-on-primary: var(--ds-bg);
-  --tplane-chat-font-family: var(--ds-font-sans);
-  --tplane-chat-bg: var(--ds-surface);
-  --tplane-chat-surface: var(--ds-surface);
-  --tplane-chat-text: var(--ds-text-primary);
-  --tplane-chat-text-muted: var(--ds-text-muted);
-  --tplane-chat-separator: var(--ds-border);
-  --tplane-chat-font-size: 15px;
-}
 #Chat .cell {
   padding: 0;
   overflow: hidden;
 }
 #Chat .native {
   height: 365px;
-}
-#Chat .react {
-  padding: 16px;
-}
-#Chat .react > .tp-chat {
-  height: 100%;
 }
 .references,
 .references a,
@@ -60,18 +42,19 @@
 .demo-button:hover {
   background: var(--ds-accent-surface);
 }
+.menu-trigger {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  font: 1.5rem/1 var(--ds-font-sans);
+  cursor: pointer;
+}
 #MessageEditor .demo-button {
   margin-top: 12px;
 }
-#toast {
-  overflow-wrap: anywhere;
-  max-width: min(420px, 85vw);
-  max-height: 110px;
-  overflow: auto;
-}
-.native.react:has(.demo-button) {
-  gap: 0;
-}
+
 @media (max-width: 550px) {
   #Chat .cell {
     padding-top: 12px;
@@ -120,47 +103,6 @@
     font-size: 14px;
   }
 }
-#ScrollBubble chat-scroll-bubble {
-  position: static;
-  display: flex;
-  justify-content: center;
-  transform: none;
-  margin: 0;
-}
 #ChatWindow .native {
   height: 280px;
-}
-#CitationPreview .cell {
-  /* The inline preview uses the gallery cell as its overlay boundary. */
-  --chat-overlay-width: 100%;
-}
-#Timeline chat-timeline {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-#Timeline [aria-pressed='true'] {
-  background: var(--ds-accent-surface);
-  border-color: var(--ds-accent);
-}
-:is(#ApprovalCard, #ApprovalDialog, #InterruptPanel)
-  .tp-approval-card__action--primary {
-  --tp-chat-text: var(--ds-accent);
-  --tp-chat-surface: var(--ds-bg);
-}
-#Chat .native.react .tp-chat-list {
-  padding-top: 12px;
-}
-#Chat .native.react .tp-chat-list > div {
-  padding-inline: 12px;
-}
-#Chat .react .tp-chat-message--assistant:not(:first-child) {
-  margin-block-start: 2.75rem;
-}
-.cell
-  .react
-  .tp-message-actions__action:not(:hover):not([aria-pressed='true']) {
-  border-color: transparent;
-  background: transparent;
-  color: var(--ds-text-muted);
 }

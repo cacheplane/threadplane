@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { copyFileSync, readFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import linker from '@angular/compiler-cli/linker/babel';
 import { transformAsync } from '@babel/core';
@@ -7,6 +7,17 @@ import { transformAsync } from '@babel/core';
 const dir = import.meta.dirname;
 const read = (file) => readFileSync(file, 'utf8');
 const root = resolve(dir, '../../..');
+// Both packages use the same surface classes. Keep the published React
+// stylesheet in its own column so it cannot mask an Angular styling defect.
+export function copyCatalogStyles(outdir, foundation = false) {
+  const file = foundation ? 'foundation/styles.css' : 'styles.css';
+  const css = read(root + '/dist/libs/react/src/a2ui/' + file);
+  writeFileSync(
+    resolve(outdir, foundation ? 'foundation.css' : 'catalog.css'),
+    '@scope (.cell:has(> .react)) {\n' + css + '\n}'
+  );
+}
+
 export async function bundleGallery({ entry, outdir }) {
   // Use the same public entry points as a consumer. Link the partial Angular
   // declarations at build time so the examples run without the JIT compiler.

@@ -25,6 +25,7 @@ export function ScrollBubble({
     <button
       type="button"
       disabled={disabled}
+      title={text}
       className={['tp-scroll-bubble', className].filter(Boolean).join(' ')}
       aria-label={
         label ??
@@ -56,7 +57,9 @@ export function ScrollBubble({
           />
         </svg>
       )}
-      <span>{text}</span>
+      <span className={label === undefined ? 'tp-chat-sr-only' : undefined}>
+        {text}
+      </span>
     </button>
   );
 }

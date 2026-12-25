@@ -184,4 +184,4 @@ export const registry = {
   Text: ({ props }) => <p>{String(props.text)}</p>,
   Stack: ({ children }) => <div className="stack">{children}</div>,
   Divider: () => <hr />,
-} satisfies Record<Name, ReactRenderRegistry[string]>;
+} satisfies Record<Exclude<Name, 'PendingFallback'>, ReactRenderRegistry[string]>;

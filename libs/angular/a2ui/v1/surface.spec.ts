@@ -43,6 +43,56 @@ const components = [
 const createSurface = { surfaceId: 's', catalogId: basicCatalogId };
 const dataModel = { guest: '', label: 'Guest name' };
 
+it.each([
+  { readOnly: true, blocked: false },
+  { readOnly: false, blocked: false },
+  { readOnly: false, blocked: true },
+])('opens a Basic modal locally without a sender (readOnly=$readOnly, blocked=$blocked)', async ({ readOnly, blocked }) => {
+  const runtime = createA2uiRuntime({ readOnly });
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      components: [
+        { id: 'root', component: 'Modal', trigger: 'open', content: 'body' },
+        {
+          id: 'open', component: 'Button', child: 'caption',
+          action: { event: { name: 'viewed' } },
+          ...(blocked ? { '@checks': [{ condition: false, message: 'Blocked' }] } : {}),
+        },
+        { id: 'caption', component: 'Text', text: 'Details' },
+        { id: 'body', component: 'Text', text: 'Fare rules' },
+      ],
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const host: HTMLElement = fixture.nativeElement;
+  const trigger = host.querySelector<HTMLButtonElement>('.a2ui-modal__trigger button')!;
+  const dialog = host.querySelector('dialog')!;
+  dialog.showModal = () => { dialog.open = true; };
+  dialog.close = () => { dialog.open = false; };
+  expect(trigger.disabled).toBe(blocked);
+  expect(trigger.getAttribute('aria-haspopup')).toBe('dialog');
+  expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  trigger.click();
+  // A click on content inside a disabled button can still bubble to its wrapper.
+  if (blocked) trigger.querySelector<HTMLElement>('span')!.click();
+  fixture.detectChanges();
+  expect(dialog.open).toBe(!blocked);
+  expect(trigger.getAttribute('aria-expanded')).toBe(String(!blocked));
+  if (!blocked) {
+    expect(dialog.textContent).toContain('Fare rules');
+    dialog.querySelector('button')!.click();
+    fixture.detectChanges();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  }
+  runtime.dispose();
+});
+
 it('links each invalid Basic control to its own alert and clears the links on recovery', async () => {
   const runtime = createA2uiRuntime();
   const fields = [

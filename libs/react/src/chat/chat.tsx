@@ -44,7 +44,7 @@ import {
   type TranscriptHost,
 } from './internal/transcript-host.js';
 import { Select, type SelectOption } from './select.js';
-import { ThreadList, type ThreadListItem } from './thread-list.js';
+import { ThreadSelection, type ThreadListItem } from './thread-list.js';
 
 /** Supplies an app-owned agent session, optional transcript projector, and message/composer presentation options. */
 export interface ChatProps
@@ -62,6 +62,8 @@ export interface ChatProps
    * Leave it out inside an `AgentProvider` to use the provider's session.
    */
   readonly session?: AgentSession;
+  /** Accessible name of the transcript region when a page contains multiple chats. */
+  readonly conversationLabel?: string;
   /** App-owned projection; reused across remounts and never disposed by Chat. */
   readonly content?: MessageContent;
   /** Must be referentially stable; see `MessageListProps.renderMessage`. */
@@ -270,6 +272,7 @@ function ModelPicker({
 /** Transcript, error and composer wired to an app-owned `AgentSession`, or to the nearest `AgentProvider`'s. */
 export function Chat({
   session: ownSession,
+  conversationLabel = 'Conversation',
   content,
   renderMessage,
   className,
@@ -643,6 +646,7 @@ export function Chat({
       <TranscriptHostContext.Provider value={transcriptHost}>
         <MessageList
           rows={rows}
+          label={conversationLabel}
           renderMessage={renderMessage}
           groupRelatedTools={groupRelatedTools}
           genuiToolNames={genuiToolNames}
@@ -806,7 +810,7 @@ export function Chat({
       <div className="tp-chat-shell">
         {threads.length > 0 ? (
           <aside className="tp-chat tp-chat-shell__sidebar">
-            <ThreadList
+            <ThreadSelection
               threads={threads}
               activeThreadId={activeThreadId}
               onSelect={onThreadSelect}

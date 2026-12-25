@@ -41,7 +41,7 @@ export function Button({ node }: ViewProps) {
           label ||
             tooltip ||
             text(icon)
-              .replace(/^sys-icon-/, '')
+              .replace(/^(sys-icon-|custom:)/, '')
               .replaceAll('-', ' ') ||
             'Button'
         )}
@@ -126,17 +126,24 @@ export function Checkbox({ node }: ViewProps) {
 export function RadioButton({ node }: ViewProps) {
   const name = useId();
   const { props } = node;
+  const options = entries(props['options']);
+  const active = Math.max(
+    0,
+    options.findIndex((option) => option['value'] === props['value'])
+  );
   const { attributes, feedback } = useFeedback(node);
   return (
     <fieldset
+      role="radiogroup"
       className="a2ui-foundation-radio"
       style={accent(props['selectionColor'])}
-      {...accessible(node)}
+      {...accessible(node, text(props['label']) || 'Options')}
       {...attributes}
       disabled={!node.canEdit('value')}
     >
       {text(props['label']) && <legend>{text(props['label'])}</legend>}
-      {entries(props['options']).map((option) => {
+      {!options.length && <small>No options</small>}
+      {options.map((option, index) => {
         const value = text(option['value']);
         return (
           <label key={value} className="a2ui-foundation-check">
@@ -144,7 +151,48 @@ export function RadioButton({ node }: ViewProps) {
               type="radio"
               name={name}
               value={value}
+              tabIndex={index === active ? 0 : -1}
               checked={props['value'] === value}
+              onKeyDown={(event) => {
+                if (
+                  event.defaultPrevented ||
+                  event.altKey ||
+                  event.ctrlKey ||
+                  event.metaKey ||
+                  event.shiftKey ||
+                  !node.canEdit('value')
+                )
+                  return;
+                // WebKit does not consistently wrap native groups at the ends.
+                const count = options.length;
+                let next: number;
+                switch (event.key) {
+                  case 'ArrowLeft':
+                  case 'ArrowUp':
+                    next = (index + count - 1) % count;
+                    break;
+                  case 'ArrowRight':
+                  case 'ArrowDown':
+                    next = (index + 1) % count;
+                    break;
+                  case 'Home':
+                    next = 0;
+                    break;
+                  case 'End':
+                    next = count - 1;
+                    break;
+                  default:
+                    return;
+                }
+                event.preventDefault();
+                const target = event.currentTarget
+                  .closest('fieldset')
+                  ?.elements.item(next);
+                if (target instanceof HTMLInputElement) {
+                  target.focus();
+                  if (!target.checked) target.click();
+                }
+              }}
               onChange={(event) =>
                 update(node, 'value', value, event.nativeEvent)
               }
@@ -228,7 +276,7 @@ export function SegmentedButton({ node }: ViewProps) {
         className="a2ui-foundation-group"
         data-variant="connected"
         style={accent(props['selectionColor'])}
-        {...accessible(node)}
+        {...accessible(node, 'Segments')}
         {...attributes}
       >
         {entries(props['options']).map((option) => {
@@ -282,13 +330,13 @@ export function Chips({ node }: ViewProps) {
         role="group"
         className="a2ui-foundation-group"
         data-variant={variant}
-        {...accessible(node)}
+        {...accessible(node, 'Chips')}
         {...attributes}
         style={accent(props['selectionColor'])}
       >
         {options.map((option, index) => {
           const field = 'options.' + index + '.selected';
-          const value = text(option['value']) || text(option['label']);
+          const value = text(option['value'] ?? option['label']);
           const selected =
             single && typeof props['value'] === 'string'
               ? props['value'] === value

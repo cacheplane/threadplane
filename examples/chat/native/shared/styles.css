@@ -90,13 +90,65 @@ body {
   font-weight: 600;
   margin: 12px 0;
 }
-h2 {
-  font-size: 1.05rem;
-  margin: 0 0 12px;
-  font-weight: 600;
-}
-p {
-  line-height: 1.65;
+/* Generic page defaults yield to the installed chat components. */
+@layer native-defaults {
+  h2 {
+    font-size: 1.05rem;
+    margin: 0 0 12px;
+    font-weight: 600;
+  }
+  p {
+    line-height: 1.65;
+  }
+  label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin: 16px 0 8px;
+  }
+  button,
+  input,
+  textarea {
+    font: inherit;
+  }
+  button {
+    border: 1px solid var(--ds-border);
+    border-radius: 8px;
+    background: var(--ds-surface);
+    color: var(--ds-text-primary);
+    padding: 10px 16px;
+    cursor: pointer;
+    min-height: 42px;
+  }
+  button:hover:not(:disabled) {
+    background: var(--ds-accent-surface);
+    border-color: var(--ds-accent-border-hover);
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ds-accent);
+    outline-offset: 3px;
+  }
+  input,
+  textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--ds-border);
+    border-radius: 8px;
+    background: var(--ds-surface);
+    color: var(--ds-text-primary);
+  }
+  textarea {
+    resize: vertical;
+    line-height: 1.55;
+  }
+  textarea:disabled {
+    background: var(--ds-surface-dim);
+  }
 }
 .eyebrow {
   color: var(--ds-text-muted);
@@ -107,55 +159,6 @@ p {
 .muted {
   color: var(--ds-text-secondary);
   font-size: 0.85rem;
-}
-label {
-  display: block;
-  font-size: 0.85rem;
-  font-weight: 600;
-  margin: 16px 0 8px;
-}
-button,
-input,
-textarea {
-  font: inherit;
-}
-button {
-  border: 1px solid var(--ds-border);
-  border-radius: 8px;
-  background: var(--ds-surface);
-  color: var(--ds-text-primary);
-  padding: 10px 16px;
-  cursor: pointer;
-  min-height: 42px;
-}
-button:hover:not(:disabled) {
-  background: var(--ds-accent-surface);
-  border-color: var(--ds-accent-border-hover);
-}
-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-:focus-visible {
-  outline: 3px solid var(--ds-accent);
-  outline-offset: 3px;
-}
-input,
-textarea {
-  width: 100%;
-  min-width: 0;
-  padding: 12px;
-  border: 1px solid var(--ds-border);
-  border-radius: 8px;
-  background: var(--ds-surface);
-  color: var(--ds-text-primary);
-}
-textarea {
-  resize: vertical;
-  line-height: 1.55;
-}
-textarea:disabled {
-  background: var(--ds-surface-dim);
 }
 .directory-actions {
   display: flex;
@@ -172,7 +175,7 @@ textarea:disabled {
 }
 .conversation-list button {
   width: 100%;
-  text-align: left;
+  text-align: start;
   overflow-wrap: anywhere;
   border-color: transparent;
 }
@@ -300,13 +303,15 @@ native-message:first-child > .message-assistant {
 .message-user {
   width: fit-content;
   max-width: 80%;
-  margin-block-start: 8px;
   margin-inline-start: auto;
   padding: 8px 12px;
   border-radius: 15px;
   background: var(--ds-text-primary);
   color: var(--ds-surface);
   line-height: 1.5;
+}
+native-message > .message-user {
+  margin-block-start: 8px;
 }
 native-message:has(> .message-assistant) + native-message > .message-user {
   margin-block-start: 24px;

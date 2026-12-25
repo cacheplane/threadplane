@@ -186,7 +186,7 @@ describe('AG-UI tutorial figures scenario', () => {
     expect(ack).not.toMatch(/render/i);
     // Render events only ever settle an ask.
     const render =
-      /handleRenderEvent\(agent: Agent, event: RenderEvent\): void \{[\s\S]*?\n {4}\},/.exec(
+      /handleRenderEvent\([^)]*\): void \{[\s\S]*?\n {4}\},/.exec(
         coordinator
       )?.[0] ?? '';
     expect(render).toContain("registry[tc.name]?.kind === 'ask'");

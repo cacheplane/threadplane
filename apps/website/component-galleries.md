@@ -14,6 +14,8 @@ Run `npx nx serve website` to build the gallery bundles and start the docs. Afte
 
 The shared [gallery shell](galleries/gallery.tsx) handles navigation, search, framework links, reset, responsive layout and theme. The builds share the Angular linker and design assets. Each library supplies its own components and optional row actions.
 
+Use the shipped styles and public tokens in both columns. Keep gallery CSS limited to preview layout, example triggers and app-owned views. Check both themes at phone and desktop widths. A preview should expose the same focus, disabled, hover and selected states a consumer gets after importing the package.
+
 Pass a `usage` function to the shell for every gallery. Return a short Angular template and React JSX expression using public APIs for an app that already has Threadplane set up. The [code panel](galleries/usage.tsx) shows them side by side on desktop and as tabs on narrow screens. For shared input, return `json` with the original fixture and a hint about the required bindings. Keep it independent of live preview state.
 
 ### Chat

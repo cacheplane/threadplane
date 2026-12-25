@@ -8,6 +8,7 @@ import {
   input,
   OnInit,
   output,
+  signal,
   type Provider,
   type Type,
 } from '@angular/core';
@@ -129,14 +130,22 @@ export class RenderSpecCore implements OnInit {
     () => this.isDestroyed(),
   );
 
-  /** Internal store, lazily created once and reused across spec changes. */
-  private _internalStore: StateStore | undefined;
+  private _internalStore: SignalStateStore | undefined;
+  private seeded = false;
+  private readonly storeVersion = signal(0);
 
   private getOrCreateInternalStore(): StateStore {
-    if (!this._internalStore) {
-      this._internalStore = signalStateStore(this.spec()?.state ?? {});
+    // A stream can mount with no spec, or provide state in a later patch.
+    // Early edits own their top-level fields. Seed the remaining fields once.
+    if (!this.seeded) {
+      const seed = this.spec()?.state;
+      if (seed !== undefined) {
+        this.seeded = true;
+        const edits = this._internalStore?.getSnapshot();
+        this._internalStore = signalStateStore(edits ? { ...seed, ...edits } : seed);
+      }
     }
-    return this._internalStore;
+    return this._internalStore ??= signalStateStore();
   }
 
   /** Resolved store precedence: input, then config, then internal (from spec.state). */
@@ -215,10 +224,10 @@ export class RenderSpecCore implements OnInit {
 
   /** Angular caches the injected context. Read the current signals in each consumer. */
   readonly _context = computed<RenderContext>(() => {
-    const { resolvedRegistry, resolvedStore, functions, directives, wrappedHandlers, loading, config } = this;
+    const { resolvedRegistry, resolvedStore, storeVersion, functions, directives, wrappedHandlers, loading, config } = this;
     return {
       get registry() { return resolvedRegistry(); },
-      get store() { return resolvedStore(); },
+      get store() { storeVersion(); return resolvedStore(); },
       get functions() { return functions() ?? config?.functions; },
       get directives() { return directives() ?? config?.directives; },
       get handlers() { return wrappedHandlers(); },
@@ -240,6 +249,8 @@ export class RenderSpecCore implements OnInit {
     effect((onCleanup) => {
       const store = this.resolvedStore();
       const unsub = store.subscribe(() => {
+        // Core and other external stores notify subscribers without writing Angular signals.
+        this.storeVersion.update(version => version + 1);
         const snapshot = store.getSnapshot() as Record<string, unknown>;
         // `StateStore.subscribe` carries no path, so a foreign store can only
         // report the root and the whole snapshot. `signalStateStore()` records

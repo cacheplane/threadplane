@@ -8,13 +8,14 @@ import { RenderElementComponent } from '@threadplane/angular/render';
   standalone: true,
   imports: [RenderElementComponent],
   template: `
-    <div [class]="listClass()" [style.align-items]="alignmentCss()">
+    <div class="a2ui-list" [class]="listClass()" [style.align-items]="alignmentCss()">
       @for (key of childKeys(); track key) {
         <render-element [elementKey]="key" [spec]="spec()" />
       }
     </div>
   `,
   styles: [`
+  @layer tplane-a2ui {
     .a2ui-list--vertical {
       display: flex;
       flex-direction: column;
@@ -22,12 +23,14 @@ import { RenderElementComponent } from '@threadplane/angular/render';
       overflow-y: auto;
       max-height: 384px;
     }
+    .a2ui-list--horizontal > render-element { flex: none; }
     .a2ui-list--horizontal {
       display: flex;
       flex-direction: row;
       gap: var(--a2ui-spacing-1);
       overflow-x: auto;
     }
+  }
   `],
 })
 export class A2uiListComponent {

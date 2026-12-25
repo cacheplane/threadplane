@@ -60,11 +60,15 @@ export function Row(view: ViewProps) {
 
 export function Text({ node }: ViewProps) {
   const value = text(node.props['text']);
+  const style = text(node.props['textStyle']);
+  const level = style === 'sys-typescale-headline' ? 2 : style === 'sys-typescale-title' ? 3 : undefined;
   const snapshot = useMemo(() => createA2uiTextSnapshot(value), [value]);
   return (
     <div
       className="a2ui-foundation-text"
-      data-style={text(node.props['textStyle'])}
+      data-style={style}
+      role={level ? 'heading' : undefined}
+      aria-level={level}
       style={{ color: foundationColor(node.props['textColor']) }}
       {...accessible(node)}
     >
@@ -192,6 +196,7 @@ export function Badge({ node, renderSlot }: ViewProps) {
       {renderSlot('child')}
       <span
         className="a2ui-foundation-badge"
+        role="status"
         data-overlay={overlay}
         data-variant={variant}
         style={container(props)}
@@ -214,8 +219,10 @@ export function Badge({ node, renderSlot }: ViewProps) {
 
 export function Banner({ node }: ViewProps) {
   const { props } = node;
-  const [closed, setClosed] = useState(false);
-  if (closed) return null;
+  const content = text(props['title']) + '\n' + text(props['text']);
+  const [closed, setClosed] = useState<string>();
+  if (closed === content) return null;
+  if (closed !== undefined) setClosed(undefined);
   const image = safeMediaUrl(props['image']);
   return (
     <section
@@ -250,7 +257,7 @@ export function Banner({ node }: ViewProps) {
           aria-label="Close"
           onClick={(event) => {
             if (node.canEdit('visible')) node.write('visible', false);
-            else setClosed(true);
+            else setClosed(content);
             if (node.hasAction('closeButton'))
               void node.press(event.nativeEvent, 'closeButton');
           }}
@@ -278,7 +285,8 @@ export function Card(view: ViewProps) {
         <button
           className="a2ui-foundation-card-action"
           type="button"
-          {...accessible(node, title || 'Open')}
+          disabled={node.disabled}
+          {...accessible(node, title || 'Open card')}
           onClick={(event) => void node.press(event.nativeEvent)}
         />
       )}

@@ -94,6 +94,18 @@ async function loadCatalog(name: Catalog['name']) {
 function usage({ frame }: Example, catalog: Catalog['name']) {
   const id = frame.createSurface.surfaceId;
   const experimental = catalog === 'Foundation';
+  const customIcons = frame.createSurface.components?.flatMap((component) =>
+    Object.values(component).filter(
+      (value) => typeof value === 'string' && value.startsWith('custom:')
+    )
+  );
+  let hint = experimental
+    ? 'Enable experimentalFoundation() and apply this message to its configured runtime.'
+    : 'Apply this message to your runtime before rendering the surface.';
+  if (experimental && customIcons?.length) {
+    const names = customIcons.join(', ');
+    hint += ` Map ${names} to SVG paths with FOUNDATION_ICONS in Angular or to React elements with FoundationIcons.Provider in React.`;
+  }
   return {
     angular: `<a2ui-surface
   [runtime]="runtime"
@@ -103,12 +115,7 @@ function usage({ frame }: Example, catalog: Catalog['name']) {
   runtime={runtime}
   surfaceId="${id}"${experimental ? '\n  catalogs={extension.catalogs}' : ''}
 />`,
-    json: {
-      value: frame,
-      hint: experimental
-        ? 'Enable experimentalFoundation() and apply this message to its configured runtime.'
-        : 'Apply this message to your runtime before rendering the surface.',
-    },
+    json: { value: frame, hint },
   };
 }
 

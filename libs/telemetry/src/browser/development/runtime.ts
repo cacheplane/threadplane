@@ -8,6 +8,8 @@ import {
   type RuntimeOwner,
 } from './types';
 
+declare const ngDevMode: boolean;
+
 /** The package each integration ships in. The renderer is part of `@threadplane/angular`. */
 const INTEGRATION_PACKAGES: Readonly<Record<string, string>> = {
   langgraph: '@threadplane/langgraph',
@@ -85,6 +87,21 @@ function browserAllowed(): boolean {
 }
 /** Inert until an integration calls touch() or reports a milestone; never initialize this at module import. */
 export function createDevelopmentRuntime(
+  options: DevelopmentRuntimeOptions
+): DevelopmentRuntime {
+  // Angular replaces ngDevMode at build time. Keep the collector behind a
+  // separate factory so production bundles can drop its entire dependency tree.
+  if (typeof ngDevMode === 'undefined' || ngDevMode) {
+    return createCollectorRuntime(options);
+  }
+  return { touch: noop, milestone: noop, dispose: noop };
+}
+
+function noop(): void {
+  // Session code can call the same handle in production.
+}
+
+function createCollectorRuntime(
   options: DevelopmentRuntimeOptions
 ): DevelopmentRuntime {
   let disposed = false;

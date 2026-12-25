@@ -36,6 +36,7 @@ import {
 } from '../chat-tool-activity/chat-tool-activity.component';
 import {
   activityFailures,
+  canonicalArguments,
   receiptOutcomes,
   resolveToolOutcome,
   withoutStaleRetry,
@@ -44,9 +45,11 @@ import {
 import { activitySummary, formatElapsed, workingLabel } from '../chat-tool-activity/activity-summary';
 import {
   ChatStatusPanelComponent,
-  STATUS_PANEL_CONTENT_STYLES,
+  STATUS_PANEL_ERROR_STYLES,
+  STATUS_PANEL_RETRY_STYLES,
+  STATUS_PANEL_TEXT_STYLES,
 } from '../chat-status-panel/chat-status-panel.component';
-import { ACTIVITY_SUMMARY_STYLES } from '../chat-tool-activity/activity-summary-styles';
+import { ACTIVITY_LABEL_STYLES, ACTIVITY_SUMMARY_STYLES } from '../chat-tool-activity/activity-summary-styles';
 
 interface Group {
   key: string;
@@ -101,15 +104,15 @@ function loosePlacement(agent: Agent): Signal<LoosePlacement> {
   }
   return placement;
 }
-const stableText = (value: unknown): string => {
+const literal = (value: unknown): string => {
   try {
-    return typeof value === 'string' ? value : JSON.stringify(value) ?? '';
+    return typeof value === 'string' ? value : JSON.stringify(value, null, 2) ?? '';
   } catch {
     return String(value);
   }
 };
 /** Two calls repeat each other when they share a tool name and arguments. */
-const repeatKey = (call: ToolCall): string => call.name + '\0' + stableText(call.args);
+const repeatKey = (call: ToolCall): string => call.name + '\0' + canonicalArguments(literal(call.args));
 /** "Retrying toSorted read" from a declared label such as "Retry toSorted read". */
 const retryingText = (label: string): string => {
   const rest = /^retry\b\s*(.*)$/i.exec(label.trim())?.[1];
@@ -132,13 +135,17 @@ let nextChatToolCallsId = 0;
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
+    ACTIVITY_LABEL_STYLES,
     ACTIVITY_SUMMARY_STYLES,
-    STATUS_PANEL_CONTENT_STYLES,
+    STATUS_PANEL_TEXT_STYLES,
+    STATUS_PANEL_ERROR_STYLES,
+    STATUS_PANEL_RETRY_STYLES,
     `
       :host {
         display: block;
-        margin-bottom: 20px;
+        margin-bottom: var(--tplane-chat-space-5, 20px);
       }
+      :host(:empty) { display: none; }
       .ctc__plan-step {
         margin: 12px 0 0;
         font-weight: 500;
@@ -636,14 +643,6 @@ export class ChatToolCallsComponent {
     const phase = isStoppedToolCall(tc)
       ? 'stopped'
       : toolActivityPhase(tc.status, delivery, outlivesMessage && isAgentRunning(this.agent()));
-    const literal = (value: unknown): string => {
-      if (typeof value === 'string') return value;
-      try {
-        return JSON.stringify(value, null, 2) ?? '';
-      } catch {
-        return String(value);
-      }
-    };
     const activity: ToolActivityInfo = {
       id: tc.id,
       name: tc.name,
@@ -663,8 +662,14 @@ export class ChatToolCallsComponent {
     const all = agent.toolCalls();
     if (isAgentRunning(agent)) return new Set(all.map((call) => call.id));
     const last = new Map<string, string>();
-    for (const call of all) last.set(repeatKey(call), call.id);
-    return new Set(all.filter((call) => last.get(repeatKey(call)) !== call.id).map((call) => call.id));
+    const stale = new Set<string>();
+    for (const call of all) {
+      const key = repeatKey(call);
+      const previous = last.get(key);
+      if (previous !== undefined) stale.add(previous);
+      last.set(key, call.id);
+    }
+    return stale;
   });
   /**
    * "Retrying toSorted read" while a later call repeats a failed call that declared a retry and has not

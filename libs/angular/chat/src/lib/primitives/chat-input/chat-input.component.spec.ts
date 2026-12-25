@@ -242,6 +242,32 @@ describe('ChatInputComponent', () => {
     expect(fixture.componentInstance.messageText()).toBe('next question');
   });
 
+  it('only suggests waiting when Stop is hidden', () => {
+    fixture.componentRef.setInput('agent', mockAgent({ status: 'running' }));
+    fixture.componentRef.setInput('showStopButton', false);
+    fixture.componentInstance.messageText.set('next question');
+    fixture.detectChanges();
+    fixture.componentInstance.onKeydown(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.chat-input__hint').textContent.trim())
+      .toBe('A response is still running. Send when it finishes.');
+  });
+
+  it('clears the running hint when the draft is erased, even after typing a new draft', () => {
+    fixture.componentRef.setInput('agent', mockAgent({ status: 'running' }));
+    fixture.componentInstance.messageText.set('next question');
+    fixture.detectChanges();
+    fixture.componentInstance.onKeydown(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
+    const textarea = fixture.nativeElement.querySelector('textarea');
+    for (const value of ['', 'another question']) {
+      textarea.value = value;
+      textarea.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.chat-input__hint').textContent.trim()).toBe('');
+    }
+  });
+
   it('renders the pill with full border-radius', () => {
     const pill = (fixture.nativeElement as HTMLElement).querySelector('.chat-input__pill') as HTMLElement;
     expect(pill).not.toBeNull();

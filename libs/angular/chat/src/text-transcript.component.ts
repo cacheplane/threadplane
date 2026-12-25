@@ -13,14 +13,21 @@ import type { Message } from '@threadplane/core';
         @for (message of messages(); track message.id) {
         <li>
           <span>{{ speakers[message.role] }}</span>
-          <p>{{ message.content }}</p>
+          <p dir="auto">{{ message.content }}</p>
         </li>
         }
       </ol>
+      <ng-content />
     </section>
   `,
   styles: `
-    :host { display: block; color: var(--ds-text-primary, #142435); font-family: inherit; }
+    :host {
+      display: block;
+      color: var(--tplane-chat-text, var(--ds-text-primary, CanvasText));
+      font-family: var(--tplane-chat-font-family, inherit);
+      font-size: var(--tplane-chat-font-size, 1rem);
+      line-height: var(--tplane-chat-line-height, 1.6);
+    }
     ol { margin: 0; padding: 0; list-style: none; }
     li { margin-block: 1rem; }
     span { font-weight: 600; }

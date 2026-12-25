@@ -38,9 +38,8 @@
   display: none !important;
 }
 body,
-h1,
-h2,
-h3 {
+.heading h1,
+.rowtitle h2 {
   margin: 0;
 }
 body {
@@ -58,7 +57,7 @@ body {
 .tabs,
 .tabs button,
 #find,
-nav a,
+#gallery-navigation nav a,
 .rowtitle,
 .labels > div,
 .row-actions {
@@ -84,7 +83,7 @@ button.tool svg {
 }
 a.expand:hover,
 button.tool:hover,
-nav a:hover,
+#gallery-navigation nav a:hover,
 .tabs button:hover {
   color: var(--ds-text-primary);
   background: var(--ds-surface-dim);
@@ -129,7 +128,7 @@ nav a:hover,
 .tabs button span {
   font: 600 11px var(--ds-font-mono);
   border-radius: 5px;
-  color: var(--ds-text-muted);
+  color: var(--ds-text-secondary);
   padding: 3px 5px;
   background: var(--ds-surface-dim);
 }
@@ -183,27 +182,29 @@ a.expand {
 }
 #find:focus-within {
   border-color: var(--ds-accent);
+  box-shadow: var(--ds-shadow-focus);
 }
-kbd {
+#find kbd {
   border: 1px solid var(--ds-border);
   border-radius: 4px;
   padding: 1px 5px;
   font: 11px var(--ds-font-mono);
 }
-nav {
+#gallery-navigation nav {
   padding-bottom: 36px;
   overflow-y: auto;
   scrollbar-width: thin;
 }
-nav h3 {
+#gallery-navigation nav h3 {
   font: 700 11px/1.4 var(--ds-font-mono);
   text-transform: uppercase;
   letter-spacing: 1.1px;
   color: var(--ds-text-muted);
   margin: 20px 12px 8px;
 }
-nav a {
+#gallery-navigation nav a {
   gap: 11px;
+  overflow-wrap: anywhere;
   text-decoration: none;
   border-radius: 7px;
   color: var(--ds-text-secondary);
@@ -211,23 +212,24 @@ nav a {
   line-height: 21px;
   margin: 1px 0;
 }
-nav a svg {
+#gallery-navigation nav a svg {
+  flex-shrink: 0;
   color: var(--ds-text-muted);
 }
-nav a[aria-current],
-nav a[aria-current]:hover {
+#gallery-navigation nav a[aria-current],
+#gallery-navigation nav a[aria-current]:hover {
   color: var(--ds-accent);
   background: var(--ds-accent-surface);
   font-weight: 600;
   box-shadow: inset 3px 0 var(--ds-signal);
 }
-nav a[aria-current] svg {
+#gallery-navigation nav a[aria-current] svg {
   color: inherit;
 }
 .shell {
   margin-left: var(--side);
 }
-main {
+.shell > main {
   margin: auto;
   max-width: 1260px;
   padding: 0 var(--pad) 52px;
@@ -322,6 +324,11 @@ main {
   margin-bottom: 10px;
   min-width: 0;
 }
+#list > section:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 4px;
+  border-radius: var(--ds-radius-md);
+}
 .cell {
   min-width: 0;
   display: grid;
@@ -346,17 +353,11 @@ main {
 .native audio {
   max-width: 100%;
 }
-.native :where(p, h1, h2, h3, h4) {
-  margin-block: 0;
-}
-.native :where(h3) {
-  font: 600 20px var(--ds-font-sans);
-  text-transform: none;
-  letter-spacing: -0.6px;
-  color: inherit;
-  margin: 0 0 5px;
-}
 #toast:not(:empty) {
+  overflow-wrap: anywhere;
+  max-width: min(420px, 85vw);
+  max-height: 110px;
+  overflow: auto;
   position: fixed;
   bottom: 22px;
   left: 50%;
@@ -500,7 +501,6 @@ main {
 }
 @media (max-width: 1130px) {
   :root {
-    --side: 214px;
     --pad: 26px;
     --gap: 16px;
   }
@@ -573,7 +573,7 @@ main {
 @media (max-width: 550px) {
   .logo span,
   .tools span,
-  kbd {
+  #find kbd {
     display: none;
   }
   .gallery-index {
@@ -655,14 +655,14 @@ main {
   text-decoration: underline;
 }
 @media (max-width: 550px) {
-  #app:has(header .tabs) {
+  #app:has(> header .tabs) {
     --bar: 100px;
   }
   #app > header:has(.tabs) {
     flex-wrap: wrap;
     padding-block: 6px;
   }
-  header .tabs {
+  #app > header .tabs {
     order: 3;
     flex-basis: 100%;
   }

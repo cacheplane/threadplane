@@ -645,6 +645,7 @@ try {
         'libs/core',
         'libs/react',
         'libs/angular',
+        'libs/design-tokens/src/lib/render.css',
         'fixtures/react-parity/markdown',
         'scripts/react-parity/verify-markdown.mjs',
         'scripts/react-parity/verify-markdown.spec.mjs',

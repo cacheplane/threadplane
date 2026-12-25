@@ -8,7 +8,9 @@ function declare(tokens: string, prefix = 'tplane-chat'): string {
 }
 
 // Both schemes inherit their own accent colors.
-const WEB_CITATION_COLORS = `citation-type-web-fg: var(--tplane-chat-citation-accent);
+// Monogram backgrounds are derived from the source and stay dark in both themes.
+const WEB_CITATION_COLORS = `citation-monogram-fg: #ffffff;
+  citation-type-web-fg: var(--tplane-chat-citation-accent);
   citation-type-web-bg: var(--tplane-chat-citation-accent-soft);
   citation-type-web-border: var(--tplane-chat-citation-accent-border);`;
 
@@ -216,7 +218,7 @@ const LAYER_TOKENS = /* @__PURE__ */ declare(`
   z-drawer: 1001;
   z-modal-scrim: 1100;
   z-modal: 1101;
-  z-overlay-container: 1000;
+  z-overlay-container: 1060;
   z-sidenav: 100;
   z-menu-scrim: 59;
   z-menu: 60;

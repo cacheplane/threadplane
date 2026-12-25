@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { Injector, runInInjectionContext, signal, type InputSignal, type Signal } from '@angular/core';
+import { Component, Injector, runInInjectionContext, signal, type InputSignal, type Signal } from '@angular/core';
+import { By } from '@angular/platform-browser';
+import { ChatGenerativeUiComponent } from '../../primitives/chat-generative-ui/chat-generative-ui.component';
 import type { AgentClientTools } from '@threadplane/core';
 import { z } from 'zod/v4';
 import { ChatComponent } from './chat.component';
@@ -122,6 +124,136 @@ describe('ChatComponent — client-tools wiring', () => {
       expect(c.excludedToolNames()).toContain('confirm');
       expect(c.viewToolNames()).not.toContain('get_weather');
     });
+  });
+
+  it('moves the executor and catalog to a replacement agent with the same registry', async () => {
+    const first = makeScriptedClientToolAgent();
+    const second = makeScriptedClientToolAgent();
+    const fixture = TestBed.createComponent(ChatComponent);
+    fixture.componentRef.setInput('agent', first.agent);
+    fixture.componentRef.setInput('clientTools', clientToolRegistry);
+    fixture.detectChanges();
+    await drainMicrotasks();
+    const viewCall: ToolCall = { id: 'same', name: 'weather_card', args: { city: 'SF' }, status: 'pending' };
+    first.emitPending(viewCall);
+    fixture.detectChanges();
+    expect(first.resolve).toHaveBeenCalledOnce();
+
+    fixture.componentRef.setInput('agent', second.agent);
+    fixture.detectChanges();
+    await drainMicrotasks();
+    expect(first.setCatalog).toHaveBeenLastCalledWith([]);
+    expect(second.setCatalog).toHaveBeenCalledOnce();
+    first.emitPending({ ...viewCall, id: 'late', name: 'get_weather' });
+    second.emitPending(viewCall);
+    fixture.detectChanges();
+    await drainMicrotasks();
+    expect(first.resolve).toHaveBeenCalledOnce();
+    expect(second.resolve).toHaveBeenCalledWith('same', { ok: true, value: { shown: true } });
+  });
+
+  it('removes the old executor when tools are withdrawn', async () => {
+    const scripted = makeScriptedClientToolAgent();
+    const fixture = TestBed.createComponent(ChatComponent);
+    fixture.componentRef.setInput('agent', scripted.agent);
+    fixture.componentRef.setInput('clientTools', clientToolRegistry);
+    fixture.detectChanges();
+    await drainMicrotasks();
+    fixture.componentRef.setInput('clientTools', undefined);
+    fixture.detectChanges();
+    scripted.emitPending({ id: 'late', name: 'get_weather', args: { city: 'SF' }, status: 'pending' });
+    fixture.detectChanges();
+    await drainMicrotasks();
+    expect(scripted.setCatalog).toHaveBeenLastCalledWith([]);
+    expect(scripted.resolve).not.toHaveBeenCalled();
+  });
+
+  it('skips a queued connection if the chat is destroyed before the microtask', async () => {
+    const scripted = makeScriptedClientToolAgent();
+    const fixture = TestBed.createComponent(ChatComponent);
+    fixture.componentRef.setInput('agent', scripted.agent);
+    fixture.componentRef.setInput('clientTools', clientToolRegistry);
+    fixture.detectChanges();
+    fixture.destroy();
+    await drainMicrotasks();
+    expect(scripted.setCatalog).not.toHaveBeenCalled();
+  });
+
+  it('aborts a running handler on replacement without continuing the previous agent', async () => {
+    const agent = mockAgent({ commands: ['clientTools'] });
+    let running: AbortSignal | undefined;
+    const registry = tools({
+      wait: action('Wait', z.object({}), (_, { signal }) => {
+        running = signal;
+        return new Promise<void>(done => signal.addEventListener('abort', () => done(), { once: true }));
+      }),
+    });
+    const fixture = TestBed.createComponent(ChatComponent);
+    fixture.componentRef.setInput('agent', agent);
+    fixture.componentRef.setInput('clientTools', registry);
+    fixture.detectChanges();
+    await drainMicrotasks();
+    agent.pendingClientTools.set([{ id: 'started', name: 'wait', args: {}, status: 'pending' }]);
+    fixture.detectChanges();
+    await drainMicrotasks();
+    expect(running?.aborted).toBe(false);
+    fixture.componentRef.setInput('agent', mockAgent());
+    fixture.detectChanges();
+    await drainMicrotasks();
+    expect(running?.aborted).toBe(true);
+    expect(agent.fake.clientToolResults).toMatchObject([
+      { kind: 'settle', toolCallId: 'started', result: { ok: false } },
+    ]);
+  });
+
+  it('runs a shared agent’s action once and restores the previous catalog when the latest chat closes', async () => {
+    const scripted = makeScriptedClientToolAgent();
+    const firstHandler = vi.fn(() => 'first');
+    const secondHandler = vi.fn(() => 'second');
+    const connect = async (description: string, handler: () => string) => {
+      const fixture = TestBed.createComponent(ChatComponent);
+      fixture.componentRef.setInput('agent', scripted.agent);
+      fixture.componentRef.setInput('clientTools', tools({ run: action(description, z.object({}), handler) }));
+      fixture.detectChanges();
+      await drainMicrotasks();
+      return fixture;
+    };
+    const first = await connect('First action', firstHandler);
+    const second = await connect('Second action', secondHandler);
+    scripted.emitPending({ id: 'a', name: 'run', args: {}, status: 'pending' });
+    first.detectChanges();
+    second.detectChanges();
+    await drainMicrotasks();
+    expect(firstHandler).not.toHaveBeenCalled();
+    expect(secondHandler).toHaveBeenCalledOnce();
+
+    second.destroy();
+    expect(scripted.setCatalog).toHaveBeenLastCalledWith(scripted.setCatalog.mock.calls[0][0]);
+    scripted.emitPending({ id: 'b', name: 'run', args: {}, status: 'pending' });
+    first.detectChanges();
+    await drainMicrotasks();
+    expect(firstHandler).toHaveBeenCalledOnce();
+    expect(scripted.resolve).toHaveBeenCalledWith('b', { ok: true, value: 'first' });
+    first.destroy();
+    expect(scripted.setCatalog).toHaveBeenLastCalledWith([]);
+  });
+
+  it('keeps a newer connection’s catalog when the previous chat is destroyed', async () => {
+    const scripted = makeScriptedClientToolAgent();
+    const connect = async () => {
+      const fixture = TestBed.createComponent(ChatComponent);
+      fixture.componentRef.setInput('agent', scripted.agent);
+      fixture.componentRef.setInput('clientTools', clientToolRegistry);
+      fixture.detectChanges();
+      await drainMicrotasks();
+      return fixture;
+    };
+    const first = await connect();
+    const second = await connect();
+    first.destroy();
+    expect(scripted.setCatalog).toHaveBeenCalledTimes(2);
+    second.destroy();
+    expect(scripted.setCatalog).toHaveBeenLastCalledWith([]);
   });
 
   it('resolves a pending function call via the wired executor', async () => {
@@ -246,6 +378,33 @@ describe('ChatComponent — client-tools wiring', () => {
     });
 
     expect(cap.resolve).toHaveBeenCalledWith('a1', { ok: true, value: { confirmed: true } });
+  });
+
+  it('answers the exact ask card, even when a sibling has the same name', async () => {
+    @Component({ template: 'Confirm' })
+    class Confirm {}
+    const calls: ToolCall[] = ['a', 'b'].map(id => ({ id, name: 'confirm', args: {}, status: 'pending' }));
+    const agent = mockAgent({
+      commands: ['clientTools'],
+      messages: [{ id: 'm', role: 'assistant', content: '', toolCallIds: ['a', 'b'] }],
+      toolCalls: calls,
+    });
+    agent.pendingClientTools.set(calls);
+    const fixture = TestBed.createComponent(ChatComponent);
+    fixture.componentRef.setInput('agent', agent);
+    fixture.componentRef.setInput('clientTools', tools({ confirm: ask('Confirm', z.object({}), Confirm) }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const cards = fixture.debugElement.queryAll(By.directive(ChatGenerativeUiComponent));
+    const answer = (i: number) => cards[i].componentInstance.events.emit({
+      type: 'result', elementKey: 'confirm', value: true,
+    });
+    answer(1);
+    expect(agent.fake.clientToolResults.map(result => result.toolCallId)).toEqual(['b']);
+    answer(1);
+    expect(agent.fake.clientToolResults).toHaveLength(1);
+    answer(0);
+    expect(agent.fake.clientToolResults.map(result => result.toolCallId)).toEqual(['b', 'a']);
   });
 
   it('drives action, view, and ask client tools through the coordinator with a scripted agent', async () => {

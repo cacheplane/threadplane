@@ -13,11 +13,14 @@
   border-top: 1px solid var(--tp-chat-border, var(--ds-border, light-dark(#e5e5e5, #2d2d2d)));
   background: var(--tp-chat-surface, var(--ds-surface, light-dark(#fff, #1c1c1c)));
 }
-.tp-example .tp-example__footer > .tp-chat-input,
-.tp-example .tp-example__footer > section > .tp-chat-input {
-  width: calc(100% - 32px);
-  max-width: var(--tp-chat-reading-width, 48rem);
-  margin: 0 auto;
+/* ChatInput includes its gutters. Keep the reading column in welcome mode
+   and in demos that set max-width on all form controls. */
+.tp-example .tp-chat-input {
+  max-width: calc(var(--tp-chat-reading-width, 48rem) + 2 * var(--tplane-chat-edge-pad, 1rem));
+}
+.tp-example .tp-chat-input__textarea {
+  line-height: var(--tp-chat-line-height-tight);
+  max-height: min(320px, calc(var(--example-viewport-height, 100dvh) * 0.2));
 }
 .tp-example .tp-example__footer > :is([role='status'], [role='alert']) {
   box-sizing: border-box;
@@ -31,18 +34,15 @@
   color: var(--tp-chat-muted, var(--ds-text-muted, light-dark(#737373, #a0a0a0)));
 }
 .tp-example .tp-example__footer > [role='alert'] { color: var(--tp-chat-danger, light-dark(#b42318, #ff8a80)); }
-.tp-example .tp-example__footer .tp-chat-input__textarea { max-height: min(320px, calc(var(--example-viewport-height, 100dvh) * 0.2)); }
 /* An example that renders the whole Chat composition, alone or inside its own
    workspace panel, keeps the footer's composer shape. */
 .tp-example .tp-example__content .tp-chat { flex: 1; min-height: 0; gap: 0; }
 .tp-example .tp-example__content .tp-chat > .tp-chat-list { flex: 1; min-height: 0; max-height: none; }
-.tp-example .tp-example__content .tp-chat > .tp-chat-input {
+.tp-example .tp-example__content .tp-chat > .tp-chat-input,
+.tp-example .tp-example__content > .tp-chat-input {
   flex: none;
-  width: calc(100% - 32px);
-  max-width: var(--tp-chat-reading-width, 48rem);
-  margin: 8px auto;
+  margin-block: 8px;
 }
-.tp-example .tp-example__content .tp-chat .tp-chat-input__textarea { max-height: min(320px, calc(var(--example-viewport-height, 100dvh) * 0.2)); }
 .tp-example .tp-chat-input__footer > :is([role='status'], [role='alert']) {
   margin: 8px 0 0;
   font-size: 12px;
@@ -77,12 +77,6 @@
   flex: 1;
   min-height: 0;
   max-height: none;
-}
-.tp-example .tp-example__content > .tp-chat-input {
-  flex: none;
-  width: calc(100% - 32px);
-  max-width: var(--tp-chat-reading-width, 48rem);
-  margin-block: 8px;
 }
 .tp-example__content > :is([role='status'], [role='alert']) {
   flex: none;

@@ -64,6 +64,7 @@ describe('MarkdownListItemComponent', () => {
     expect(checkbox).toBeTruthy();
     expect(checkbox.disabled).toBe(true);
     expect(checkbox.checked).toBe(false);
+    expect(checkbox.getAttribute('aria-label')).toBe('Incomplete task');
   });
 
   it('renders a disabled checked checkbox for task items (checked)', () => {
@@ -74,6 +75,7 @@ describe('MarkdownListItemComponent', () => {
     expect(checkbox).toBeTruthy();
     expect(checkbox.disabled).toBe(true);
     expect(checkbox.checked).toBe(true);
+    expect(checkbox.getAttribute('aria-label')).toBe('Completed task');
   });
 
   it('draws a hidden-from-AT check box that follows the checked state, keeping the input as the accessible checkbox', () => {

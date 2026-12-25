@@ -5,6 +5,7 @@ import {
   ElementRef,
   viewChildren,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { commonStyles, FoundationView, Glyph, records, asText } from './shared';
 
 interface Option {
@@ -41,27 +42,31 @@ abstract class Options extends FoundationView {
   styles: [
     commonStyles,
     `
+    @layer tplane-a2ui {
       label {
         display: grid;
+        font-weight: var(--a2ui-typography-label-weight);
         gap: var(--a2ui-spacing-1);
       }
       select {
-        min-height: 40px;
+        min-height: var(--a2ui-control-height, 40px);
         max-width: 100%;
-        padding: var(--a2ui-spacing-2);
+        padding: var(--a2ui-spacing-2) var(--a2ui-spacing-3);
+        font-weight: var(--a2ui-typography-body-weight);
         background-color: var(--a2ui-input-bg);
         color: var(--a2ui-input-text);
-        border: 1px solid var(--a2ui-outline);
-        border-radius: var(--a2ui-shape-medium);
+        border: 1px solid var(--a2ui-control-border, var(--a2ui-outline));
+        border-radius: var(--a2ui-control-radius, var(--a2ui-shape-medium));
       }
       option:checked {
         background-color: var(--accent);
-        color: var(--a2ui-on-primary);
+        color: var(--on-accent);
       }
+    }
     `,
   ],
   template: `
-    <label [style.--accent]="selection()">
+    <label [style.--accent]="selection()" [style.--on-accent]="selectionForeground()">
       {{ text('label') }}
       <select
         #selector
@@ -76,7 +81,7 @@ abstract class Options extends FoundationView {
         <option value="" disabled [selected]="!selected()">
           {{
             options().length
-              ? text('placeholder') || 'Choose an option'
+              ? text('placeholder') || 'Select an option'
               : 'No options'
           }}
         </option>
@@ -117,6 +122,7 @@ export class OptionSelector extends Options {
   styles: [
     commonStyles,
     `
+    @layer tplane-a2ui {
       fieldset {
         border: none;
         min-width: 0;
@@ -130,8 +136,14 @@ export class OptionSelector extends Options {
         display: flex;
         gap: var(--a2ui-spacing-2);
         align-items: center;
-        min-height: 32px;
+        min-height: 36px;
       }
+      input {
+        margin: 0;
+        width: 18px;
+        height: 18px;
+      }
+    }
     `,
   ],
   template: `
@@ -150,7 +162,7 @@ export class OptionSelector extends Options {
         ><input
           type="radio"
           #radio
-          [name]="node().key"
+          [name]="groupName"
           [checked]="option.value === text('value')"
           [tabIndex]="active() === $index ? 0 : -1"
           [value]="option.value"
@@ -165,7 +177,9 @@ export class OptionSelector extends Options {
   `,
 })
 export class RadioButton extends Options {
-  // Each template instance has its own name and roving tab stop.
+  // Node keys can repeat in independently mounted sessions.
+  private static nextId = 0;
+  readonly groupName = 'a2ui-radio-' + ++RadioButton.nextId;
   private readonly radios = viewChildren<ElementRef<HTMLInputElement>>('radio');
   readonly active = computed(() =>
     Math.max(
@@ -174,6 +188,7 @@ export class RadioButton extends Options {
     )
   );
   move(event: KeyboardEvent, index: number) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented) return;
     const count = this.options().length;
     const next = ['ArrowLeft', 'ArrowUp'].includes(event.key)
       ? (index + count - 1) % count
@@ -192,10 +207,12 @@ export class RadioButton extends Options {
 }
 
 const pillStyles = `
+@layer tplane-a2ui {
  [role=group] {display:flex; flex-wrap:wrap; gap:var(--a2ui-spacing-2)}
- button {display:inline-flex;align-items:center;justify-content:center;gap:var(--a2ui-spacing-1);min-height:34px;border:1px solid var(--a2ui-outline);padding-inline:var(--a2ui-spacing-3);border-radius:999px}
- button[aria-pressed=true] {background:var(--accent);color:var(--a2ui-on-primary);border-color:var(--accent)}
+ button {display:inline-flex;align-items:center;justify-content:center;gap:var(--a2ui-spacing-2);min-height:34px;font-weight:600;color:var(--accent);border:1px solid var(--a2ui-control-border,var(--a2ui-outline));padding:var(--a2ui-spacing-1) var(--a2ui-spacing-4);border-radius:var(--a2ui-button-radius,999px)}
+ button[aria-pressed=true] {background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
  button[aria-pressed=true]:hover {background:color-mix(in srgb,var(--accent) 80%,black)}
+}
 `;
 
 @Component({
@@ -207,11 +224,13 @@ const pillStyles = `
     commonStyles,
     pillStyles,
     `
+    @layer tplane-a2ui {
       [role='group'] {
-        gap: 0;
+        gap: 2px;
       }
       button {
-        border-radius: 0;
+        border-radius: var(--a2ui-shape-extra-small);
+        min-height: var(--a2ui-control-height, 40px);
         color: var(--accent);
       }
       button:first-child {
@@ -222,6 +241,7 @@ const pillStyles = `
         border-start-end-radius: 999px;
         border-end-end-radius: 999px;
       }
+    }
     `,
   ],
   template: `
@@ -229,6 +249,7 @@ const pillStyles = `
       role="group"
       [attr.aria-label]="label() || 'Segments'"
       [style.--accent]="selection()"
+      [style.--on-accent]="selectionForeground()"
       [attr.aria-description]="description()"
     >
       @for(option of options(); track option.value){
@@ -236,11 +257,11 @@ const pillStyles = `
         type="button"
         [attr.title]="option.tooltip || null"
         [attr.aria-label]="option.labelText || option.tooltip || option.value"
-        [disabled]="!node().canEdit('selectedValues')"
+        [disabled]="!node().canEdit('selectedValues') && !node().hasAction()"
         [attr.aria-pressed]="values().includes(option.value)"
         (click)="choose($event, option.value)"
       >
-        <a2ui-foundation-glyph [name]="option.icon" />{{ option.labelText }}
+        <a2ui-foundation-glyph [name]="values().includes(option.value) ? 'sys-icon-check' : option.icon" />{{ option.labelText || (!option.icon ? option.value : '') }}
       </button>
       }
     </div>
@@ -256,7 +277,8 @@ export class SegmentedButton extends Options {
       : previous.includes(value)
       ? previous.filter((item) => item !== value)
       : [...previous, value];
-    this.update(event, 'selectedValues', next);
+    if (this.node().canEdit('selectedValues')) this.node().write('selectedValues', next);
+    if (this.node().hasAction()) void this.node().press(event);
   }
 }
 
@@ -278,6 +300,7 @@ interface Chip {
     commonStyles,
     pillStyles,
     `
+    @layer tplane-a2ui {
       [data-variant='assist'] button,
       [data-variant='suggestion'] button {
         border-radius: var(--a2ui-shape-medium);
@@ -285,6 +308,7 @@ interface Chip {
       [data-variant='input'] button {
         background-color: var(--a2ui-surface-variant);
       }
+    }
     `,
   ],
   template: `
@@ -293,6 +317,7 @@ interface Chip {
       [attr.aria-label]="label() || 'Chips'"
       [attr.aria-description]="description()"
       [style.--accent]="selection()"
+      [style.--on-accent]="selectionForeground()"
       [attr.data-variant]="variant()"
     >
       @for(chip of chips(); track $index){
@@ -303,7 +328,7 @@ interface Chip {
         [disabled]="!enabled(chip, $index)"
         (click)="choose($event, chip, $index)"
       >
-        <a2ui-foundation-glyph [name]="chip.icon" />{{ chip.label }}
+        <a2ui-foundation-glyph [name]="selected(chip) ? 'sys-icon-check' : chip.icon" />{{ chip.label }}
         <a2ui-foundation-glyph
           [name]="
             chip.trailingIcon ||
@@ -323,21 +348,24 @@ export class Chips extends FoundationView {
   field(index: number) {
     return 'options.' + index + '.selected';
   }
+  writable(index: number) {
+    return (
+      this.node().canEdit(this.field(index)) ||
+      (this.single() && this.node().canEdit('value'))
+    );
+  }
   enabled(chip: Chip, index: number) {
     return (
       !chip.disabled &&
-      (this.node().hasAction('options', index) ||
-        this.node().canEdit(this.field(index)) ||
-        (chip.value !== undefined && this.node().canEdit('value')))
+      (this.node().hasAction('options', index) || this.writable(index))
     );
   }
   selected(chip: Chip) {
     if (
       this.single() &&
-      typeof chip.value === 'string' &&
-      this.prop('value') != null
+      typeof this.prop('value') === 'string'
     )
-      return this.prop('value') === chip.value;
+      return this.prop('value') === (chip.value ?? chip.label);
     return (
       chip.selected ??
       (this.single() || this.variant() === 'filter-multiple' ? false : null)
@@ -346,9 +374,9 @@ export class Chips extends FoundationView {
   choose(event: Event, chip: Chip, index: number) {
     if (!this.enabled(chip, index)) return;
     const changes: Record<string, boolean | string> = {};
-    if (typeof chip.value === 'string' && this.node().canEdit('value'))
-      changes['value'] = chip.value;
-    if (this.single()) {
+    if (this.single() && this.node().canEdit('value'))
+      changes['value'] = chip.value ?? chip.label;
+    if (this.single() && this.writable(index)) {
       this.chips().forEach((_, i) => {
         if (this.node().canEdit(this.field(i)))
           changes[this.field(i)] = i === index;
@@ -376,10 +404,11 @@ interface ListItem {
   selector: 'a2ui-foundation-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Glyph],
+  imports: [Glyph, NgTemplateOutlet],
   styles: [
     commonStyles,
     `
+    @layer tplane-a2ui {
       ul {
         display: grid;
         padding: 0;
@@ -396,22 +425,25 @@ interface ListItem {
       .divided li + li {
         border-top: 1px solid var(--a2ui-outline);
       }
-      button {
+      .item {
         display: flex;
         gap: var(--a2ui-spacing-3);
         align-items: center;
         text-align: start;
         width: 100%;
         min-height: 48px;
+        box-sizing: border-box;
+        padding: var(--a2ui-spacing-2);
+        border-radius: var(--a2ui-shape-medium);
       }
-      [data-size='two-line'] button {
+      [data-size='two-line'] .item {
         min-height: 64px;
       }
-      [data-size='three-line'] button {
+      [data-size='three-line'] .item {
         min-height: 80px;
       }
-      [aria-pressed='true'] {
-        background: color-mix(in srgb, var(--a2ui-primary) 14%, transparent);
+      [data-selected='true'] .item {
+        background: color-mix(in srgb, var(--a2ui-primary) 12%, transparent);
       }
       img {
         width: 36px;
@@ -426,16 +458,13 @@ interface ListItem {
         display: block;
       }
       b {
-        background: var(--a2ui-error);
-        color: var(--a2ui-on-error);
+        background: var(--a2ui-danger, #b91c1c);
+        color: var(--a2ui-danger-foreground, #fff);
         padding: 2px 6px;
         border-radius: 999px;
         font-size: var(--a2ui-typography-caption-size);
       }
-      .static {
-        opacity: 1;
-        cursor: default;
-      }
+    }
     `,
   ],
   template: `
@@ -449,17 +478,11 @@ interface ListItem {
       [style.color]="foreground()"
     >
       @for(item of items(); track $index){
-      <li>
-        <button
-          type="button"
-          [disabled]="item.disabled || !interactive($index)"
-          [class.static]="!item.disabled && !interactive($index)"
-          [attr.aria-pressed]="item.selected ?? null"
-          (click)="activate($event, item, $index)"
-        >
+      <li [attr.data-selected]="!!item.selected">
+        <ng-template #content>
           @if(avatarUrl(item);as image){<img [src]="image" alt="" />} @else
           {<a2ui-foundation-glyph
-            [name]="item.leadingIcon || item.leadingAvatar"
+            [name]="item.leadingAvatar || item.leadingIcon"
           />}
           <span
             >{{ item.headline }}<small>{{ item.supportingText }}</small></span
@@ -468,7 +491,20 @@ interface ListItem {
           >}
           <small>{{ item.trailingSupportingText }}</small>
           <a2ui-foundation-glyph [name]="item.trailingIcon" />
+        </ng-template>
+        @if(item.disabled || interactive($index)){
+        <button
+          class="item"
+          type="button"
+          [disabled]="!!item.disabled"
+          [attr.aria-pressed]="item.selected ?? (node().canEdit(field($index)) ? false : null)"
+          (click)="activate($event, item, $index)"
+        >
+          <ng-container [ngTemplateOutlet]="content" />
         </button>
+        } @else {
+        <div class="item"><ng-container [ngTemplateOutlet]="content" /></div>
+        }
       </li>
       }
     </ul>
@@ -478,7 +514,7 @@ export class List extends FoundationView {
   readonly items = computed(() => records<ListItem>(this.prop('items')));
   avatarUrl(item: ListItem) {
     const avatar = asText(item.leadingAvatar);
-    return avatar.startsWith('sys-icon-') ? undefined : this.media(avatar);
+    return avatar.startsWith('sys-icon-') || avatar.startsWith('custom:') ? undefined : this.media(avatar);
   }
   field(index: number) {
     return 'items.' + index + '.selected';

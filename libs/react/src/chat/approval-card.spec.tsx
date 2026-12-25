@@ -6,6 +6,18 @@ import { ApprovalCard, ApprovalRecord } from './index';
 
 afterEach(cleanup);
 describe('ApprovalCard', () => {
+  it('uses an authored lead as the accessible name when no title was provided', () => {
+    const view = render(
+      <ApprovalCard lead="Review needed." actions={[]}>Reserve seats?</ApprovalCard>
+    );
+    expect(view.getByRole('region', { name: 'Review needed.' })).toBeTruthy();
+    expect(view.queryByRole('heading')).toBeNull();
+    expect(view.queryByText('Waiting for your approval.')).toBeNull();
+    view.rerender(
+      <ApprovalCard lead="Review needed." destructive actions={[]}>Remove?</ApprovalCard>
+    );
+    expect(view.getByText("This can't be undone.")).toBeTruthy();
+  });
   it('renders authored body/actions and invokes only explicitly activated callbacks', () => {
     const approve = vi.fn(),
       decline = vi.fn();

@@ -1,12 +1,14 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { views } from '@threadplane/angular/render';
 import type { RenderEvent } from '@threadplane/angular/render';
 import { mockAgent, type MockAgent } from '../../testing/mock-agent';
 import { staticDelivery, type Message } from '../../agent';
 import type { ClientToolLifecycle } from '../../client-tools/tool-def';
 import { ChatToolViewsComponent } from './chat-tool-views.component';
+import { ChatGenerativeUiComponent } from '../chat-generative-ui/chat-generative-ui.component';
 
 // A minimal view component that renders the props it receives so the test
 // can assert which fields reached it.
@@ -186,9 +188,10 @@ describe('ChatToolViewsComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('chat-test-weather-card')).toBeNull();
   });
 
-  it('forwards RenderResultEvent emitted by inner chat-generative-ui via the events output', () => {
+  it('identifies the originating call when two views of the same tool emit results', () => {
     agent.toolCalls.set([
       { id: 'c1', name: 'weather_card', args: { location: 'LA' }, status: 'running' },
+      { id: 'c2', name: 'weather_card', args: { location: 'SF' }, status: 'running' },
     ]);
 
     const emitted: RenderEvent[] = [];
@@ -196,11 +199,13 @@ describe('ChatToolViewsComponent', () => {
     @Component({
       standalone: true,
       imports: [ChatToolViewsComponent],
-      template: `<chat-tool-views [agent]="agent" [message]="message" [views]="reg" (events)="onEvent($event)" />`,
+      template: `<chat-tool-views [agent]="agent" [message]="message" [views]="reg"
+        (events)="onEvent($event)" (toolResult)="results.push($event)" />`,
     })
     class EventHost {
       readonly agent = agent;
-      readonly message = msg;
+      readonly message = { ...msg, toolCallIds: ['c1', 'c2'] };
+      readonly results: { event: RenderEvent; toolCallId: string }[] = [];
       readonly reg = views({ weather_card: TestWeatherCardComponent });
       onEvent(ev: RenderEvent): void { emitted.push(ev); }
     }
@@ -208,23 +213,20 @@ describe('ChatToolViewsComponent', () => {
     const fixture = TestBed.createComponent(EventHost);
     fixture.detectChanges();
 
-    // Grab the ChatToolViewsComponent instance and spy on its events output
-    const toolViewsEl = (fixture.nativeElement as HTMLElement).querySelector('chat-tool-views');
-    expect(toolViewsEl).toBeTruthy();
-
-    // Directly emit through the component's output to verify the binding works end-to-end
-    const toolViewsDebug = fixture.debugElement.query(
-      (el) => el.componentInstance instanceof ChatToolViewsComponent,
-    );
-    const toolViewsInstance = toolViewsDebug.componentInstance as ChatToolViewsComponent;
+    const renderedViews = fixture.debugElement.queryAll(By.directive(ChatGenerativeUiComponent))
+      .map(view => view.componentInstance as ChatGenerativeUiComponent);
 
     // Clear any lifecycle events that fired during detectChanges (e.g. render-spec 'mounted')
     emitted.length = 0;
 
     const resultEvent: RenderEvent = { type: 'result', value: { selected: 'sunny' }, elementKey: 'weather_card' };
-    toolViewsInstance.events.emit(resultEvent);
+    renderedViews[1].events.emit(resultEvent);
+    renderedViews[0].events.emit(resultEvent);
 
-    expect(emitted).toHaveLength(1);
-    expect(emitted[0]).toEqual(resultEvent);
+    expect(emitted).toEqual([resultEvent, resultEvent]);
+    expect(fixture.componentInstance.results).toEqual([
+      { event: resultEvent, toolCallId: 'c2' },
+      { event: resultEvent, toolCallId: 'c1' },
+    ]);
   });
 });

@@ -327,18 +327,21 @@ export function ChatDebug(props: ChatDebugProps) {
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              disabled={props.activity?.busy || !props.onRefresh}
-              onClick={() => {
-                props.onRefresh?.({
-                  contextKey: props.contextKey,
-                  pageGeneration: page?.pageGeneration ?? null,
-                });
-              }}
-            >
-              Refresh checkpoints
-            </button>
+            {props.onRefresh && (
+              <button
+                className="tp-debug__refresh"
+                type="button"
+                disabled={props.activity?.busy}
+                onClick={() => {
+                  props.onRefresh?.({
+                    contextKey: props.contextKey,
+                    pageGeneration: page?.pageGeneration ?? null,
+                  });
+                }}
+              >
+                Refresh checkpoints
+              </button>
+            )}
             {props.activity?.status && (
               <p role="status">{props.activity.status}</p>
             )}
@@ -403,13 +406,15 @@ function DebugContent(
         ) : page.rows.length === 0 ? (
           <p>No saved checkpoints in this page.</p>
         ) : (
-          <ol>
+          <ol className="tp-debug__checkpoints">
             {page.rows.slice(0, 10).map((row) => (
               <li key={row.rowKey}>
-                <span>{row.label}</span>
-                {row.createdAt && <span> — {row.createdAt}</span>}
-                {row.parentLabel && <p>Parent: {row.parentLabel}</p>}
-                {row.next && <p>Next: {row.next.join(', ')}</p>}
+                <div>
+                  <span>{row.label}</span>
+                  {row.createdAt && <span> — {row.createdAt}</span>}
+                  {row.parentLabel && <p>Parent: {row.parentLabel}</p>}
+                  {row.next && <p>Next: {row.next.join(', ')}</p>}
+                </div>
                 <button
                   type="button"
                   disabled={
@@ -423,7 +428,7 @@ function DebugContent(
                     });
                   }}
                 >
-                  Inspect {row.label}
+                  Inspect <span className="tp-debug__context">{row.label}</span>
                 </button>
                 {(
                   [
@@ -444,7 +449,7 @@ function DebugContent(
                         });
                       }}
                     >
-                      {name} {row.label}
+                      {name} <span className="tp-debug__context">{row.label}</span>
                     </button>
                   )
                 )}

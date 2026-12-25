@@ -9,6 +9,38 @@ import type { ToolActivityInfo } from '../../primitives/chat-tool-activity/chat-
 import { CitationsResolverService } from '@threadplane/angular/chat/shared';
 
 describe('ChatSubagentCardComponent', () => {
+  it('includes the failing tool’s diagnostic in a nested call', () => {
+    const fixture = TestBed.createComponent(ChatSubagentCardComponent);
+    fixture.componentRef.setInput('subagent', {
+      id: 'child', status: 'running',
+      messages: [{ id: 'm', role: 'assistant', content: '', delivery: staticDelivery('m'), toolCallIds: ['call'] }],
+      toolCalls: [{ id: 'call', name: 'search', args: {}, status: 'error', error: 'Search unavailable' }],
+    } satisfies AgentSubagent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('chat-tool-call-card').textContent).toContain('Search unavailable');
+  });
+
+  it('starts empty traces collapsed and respects a manual collapse as messages arrive', () => {
+    const fixture = TestBed.createComponent(ChatSubagentCardComponent);
+    const child: AgentSubagent = {
+      id: 'a', status: 'running', messages: [], toolCalls: [],
+    };
+    fixture.componentRef.setInput('subagent', child);
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector('button');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    button.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('No messages yet.');
+    button.click();
+    fixture.componentRef.setInput('subagent', {
+      ...child,
+      messages: [{ id: 'm1', role: 'assistant', content: 'Searching', delivery: streamingDelivery('a') }],
+    });
+    fixture.detectChanges();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('leads with the delegated task and keeps the full task and error readable when expanded', () => {
     TestBed.configureTestingModule({ imports: [ChatSubagentCardComponent] });
     const fixture = TestBed.createComponent(ChatSubagentCardComponent);

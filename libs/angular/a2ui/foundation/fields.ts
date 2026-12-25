@@ -7,13 +7,23 @@ import {
 import { commonStyles, FoundationView, Glyph } from './shared';
 
 const fieldStyles = `
-  label {display:block; font-weight:var(--a2ui-typography-label-weight);color:var(--a2ui-label);margin-block-end:var(--a2ui-spacing-1)}
+@layer tplane-a2ui {
+  label,.label {display:block; font-weight:var(--a2ui-typography-label-weight);color:var(--a2ui-label,var(--a2ui-on-surface));margin-block-end:var(--a2ui-spacing-1)}
   .group {display:flex; gap:var(--a2ui-spacing-2); flex-wrap:wrap; align-items:center}
-  input,textarea,select,.box {background-color:var(--a2ui-input-bg); color:var(--a2ui-input-text); border:1px solid var(--a2ui-border); border-radius:var(--a2ui-shape-medium); padding:var(--a2ui-spacing-2) var(--a2ui-spacing-3);min-height:40px}
+  input,textarea,select,.box {
+    box-sizing:border-box;
+    background-color:var(--a2ui-input-bg);
+    color:var(--a2ui-input-text);
+    border:1px solid var(--a2ui-control-border,var(--a2ui-border,var(--a2ui-outline)));
+    border-radius:var(--a2ui-control-radius,var(--a2ui-shape-medium));
+    padding:var(--a2ui-spacing-2) var(--a2ui-spacing-3);
+    min-height:var(--a2ui-control-height,40px)
+  }
   input,textarea {flex:1 1 9rem; min-width:0; max-width:100%; font-weight:400}
   input:focus-visible,select:focus-visible {outline-color:var(--accent)}
   [aria-invalid=true] {border-color:var(--a2ui-error)}
   small,[role=alert] {display:block; margin-top:var(--a2ui-spacing-1)}
+}
 `;
 
 @Component({
@@ -25,6 +35,7 @@ const fieldStyles = `
     commonStyles,
     fieldStyles,
     `
+    @layer tplane-a2ui {
       .box {
         display: flex;
         align-items: center;
@@ -36,7 +47,7 @@ const fieldStyles = `
         color: inherit;
         border: none;
         padding: 0;
-        min-height: 1.5rem;
+        min-height: var(--a2ui-spacing-5);
         outline: none;
       }
       .filled,
@@ -45,7 +56,9 @@ const fieldStyles = `
         border-color: transparent;
       }
       .filled {
-        border-bottom-color: var(--a2ui-secondary);
+        border-bottom-color: var(--a2ui-on-surface-variant);
+        border-end-start-radius: 0;
+        border-end-end-radius: 0;
       }
       .search {
         border-radius: 999px;
@@ -67,15 +80,21 @@ const fieldStyles = `
       }
       button {
         display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 32px;
+        min-width: 32px;
+        padding: var(--a2ui-spacing-1);
       }
       textarea {
         resize: vertical;
       }
+    }
     `,
   ],
   template: `
     <div [style.--accent]="color('focusColor') || 'var(--a2ui-primary)'">
-      @if(text('label')){<label [attr.for]="controlId()"
+      @if(text('label')){<label [attr.for]="controlId"
         >{{ text('label') }}@if(flag('showRequiredIndicator')){<span
           aria-hidden="true"
         >
@@ -97,7 +116,7 @@ const fieldStyles = `
         @if(multiline()){
         <textarea
           #field
-          [id]="controlId()"
+          [id]="controlId"
           [value]="compositionStart() ?? value()"
           [rows]="rows()"
           [readOnly]="readOnly()"
@@ -116,7 +135,7 @@ const fieldStyles = `
         }@else {
         <input
           #field
-          [id]="controlId()"
+          [id]="controlId"
           [type]="search() ? 'search' : text('type') || 'text'"
           [value]="compositionStart() ?? value()"
           [readOnly]="readOnly()"
@@ -162,7 +181,8 @@ const fieldStyles = `
 })
 export class TextField extends FoundationView {
   readonly search = computed(() => this.node().type === 'Search');
-  readonly controlId = computed(() => 'a2ui-field-' + this.node().key);
+  private static nextId = 0;
+  readonly controlId = 'a2ui-field-' + ++TextField.nextId;
   readonly fieldName = computed(() => (this.search() ? 'inputText' : 'value'));
   readonly value = computed(() => this.text(this.fieldName()));
   readonly name = computed(
@@ -200,7 +220,7 @@ export class TextField extends FoundationView {
         : this.text('errorText'))
   );
   readonly feedbackId = computed(() =>
-    this.helper() || this.message() ? this.controlId() + '-feedback' : null
+    this.helper() || this.message() ? this.controlId + '-feedback' : null
   );
   readonly feedback = computed(
     () =>
@@ -263,7 +283,7 @@ function validDate(value: string) {
   styles: [commonStyles, fieldStyles],
   template: `
     <div [style.--accent]="selection()">
-      {{ text('label') }}
+      <span class="label">{{ text('label') || 'Date' }}</span>
       <div class="group">
         @for(field of fields();track field){
         <input
@@ -352,6 +372,7 @@ function pad(value: number) {
     commonStyles,
     fieldStyles,
     `
+    @layer tplane-a2ui {
       .dial {
         position: relative;
         width: min(100%, 16rem);
@@ -373,16 +394,18 @@ function pad(value: number) {
       }
       button[aria-pressed='true'] {
         background-color: var(--accent);
-        color: var(--a2ui-on-primary);
+        color: var(--on-accent);
       }
+    }
     `,
   ],
   template: `
-    <div [style.--accent]="selection()">
-      {{ text('label') }}
+    <div [style.--accent]="selection()" [style.--on-accent]="selectionForeground()">
+      <label [attr.for]="controlId">{{ text('label') || 'Time' }}</label>
       <div class="group">
         <input
           #time
+          [id]="controlId"
           type="text"
           [placeholder]="text('placeholder') || 'HH:MM'"
           [value]="display()"
@@ -441,6 +464,8 @@ function pad(value: number) {
   `,
 })
 export class Timepicker extends FoundationView {
+  private static nextId = 0;
+  readonly controlId = 'a2ui-time-' + ++Timepicker.nextId;
   readonly military = computed(() => this.flag('is24Hour'));
   readonly dial = computed(() => this.variant() !== 'input');
   readonly name = computed(() => this.label() || 'Time');

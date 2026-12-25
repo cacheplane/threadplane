@@ -8,7 +8,6 @@ import type {
   ɵA2uiMessageReport,
   ɵA2uiReportFinding,
 } from '@threadplane/angular/chat/shared';
-import { CHAT_DEBUG_TOKENS } from '../chat-debug-tokens';
 
 /** What became of a message, in a few words. */
 export function a2uiOutcome(report: ɵA2uiMessageReport): string {
@@ -58,7 +57,6 @@ interface ReportRow {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
-    CHAT_DEBUG_TOKENS,
     `
       :host {
         display: block;

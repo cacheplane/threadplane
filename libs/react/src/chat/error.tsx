@@ -34,7 +34,21 @@ export function ChatError({
       role="alert"
       className={['tp-chat-error', className].filter(Boolean).join(' ')}
     >
-      <p className="tp-chat-error__message">{error.message}</p>
+      <p className="tp-chat-error__message">
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v6m0 3v1" />
+        </svg>
+        {error.message}
+      </p>
       {action && (
         <button type="button" disabled={disabled} onClick={() => action()}>
           {error.recovery === 'check' ? 'Check status' : 'Retry response'}

@@ -21,6 +21,8 @@ Choose **Code** on any row to copy the React JSX for your app. Open **Shared JSO
 
 The gallery defines its own sample components. To reuse a spec, register the types it names and provide any actions and computed functions it calls, such as `saveTrip` and `totalPrice`.
 
+Import `@threadplane/react/render/styles.css` once for the built-in pending placeholder. Your registry controls the appearance of the sample views.
+
 Map each type to a component in your [`ReactRenderRegistry`](/docs/react/render/guides/registry) and pass the registry and spec to [`RenderSpec`](/docs/api/react/render/RenderSpec). The sample `Stepper` reads `props.value` and calls `set` with the path in `bindings.value`. The `Card` renders its `children`.
 
 [Build your first React spec](/docs/react/render/getting-started/quickstart).

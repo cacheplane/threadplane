@@ -143,6 +143,16 @@ describe('ChatGenerativeUiComponent — statePath resolution (F4)', () => {
     expect(store.get('/minRevenue')).toBe(42000);
   });
 
+  it('preserves prefilled values in a replacement store even when they match a previous seed', async () => {
+    await render();
+    const replacement = signalStateStore({ minRevenue: 25000 });
+    fixture.componentRef.setInput('store', replacement);
+    fixture.componentRef.setInput('spec', otherStatePathSpec);
+    await render();
+    expect(replacement.get('/minRevenue')).toBe(25000);
+    expect(replacement.get('/totalRevenue')).toBe('$9.9M');
+  });
+
   it('overwrites component-seeded partial chunk values when fuller state streams in', async () => {
     // First emission carries a partial streaming chunk of the value.
     fixture.componentRef.setInput('spec', {

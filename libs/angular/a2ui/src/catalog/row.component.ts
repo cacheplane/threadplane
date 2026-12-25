@@ -35,6 +35,7 @@ const JUSTIFY_MAP: Record<RowJustify, string> = {
     </div>
   `,
   styles: [`
+  @layer tplane-a2ui {
     .a2ui-row {
       display: flex;
       flex-direction: row;
@@ -44,6 +45,7 @@ const JUSTIFY_MAP: Record<RowJustify, string> = {
     .a2ui-row--justify-stretch > render-element {
       flex: 1;
     }
+  }
   `],
 })
 export class A2uiRowComponent {

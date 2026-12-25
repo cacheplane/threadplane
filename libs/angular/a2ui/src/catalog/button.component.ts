@@ -1,6 +1,7 @@
-import { Component, input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import type { Spec } from '@json-render/core';
 import { RenderElementComponent } from '@threadplane/angular/render';
+import { ModalTriggerDirective } from './modal-trigger.directive';
 
 type ButtonVariant = 'default' | 'primary' | 'borderless';
 
@@ -21,6 +22,8 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
       type="button"
       [class]="cssClass()"
       [disabled]="disabled()"
+      [attr.aria-haspopup]="trigger && trigger.expanded() !== undefined ? 'dialog' : null"
+      [attr.aria-expanded]="trigger?.expanded()"
       (click)="handleClick()"
     >
       @for (key of childKeys(); track key) {
@@ -29,13 +32,17 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
     </button>
   `,
   styles: [`
+  @layer tplane-a2ui {
+    :host { --a2ui-shape-button: var(--a2ui-button-radius, var(--a2ui-shape-extra-large)); }
     .a2ui-btn {
       display: inline-flex;
+      max-width: 100%;
+      gap: var(--a2ui-spacing-2);
       align-items: center;
       justify-content: center;
       padding: var(--a2ui-spacing-2) var(--a2ui-spacing-4);
-      min-height: 40px;
-      border-radius: var(--a2ui-shape-extra-large);
+      min-height: var(--a2ui-control-height, 40px);
+      border-radius: var(--a2ui-shape-button);
       font: inherit;
       font-size: var(--a2ui-typography-body-size);
       font-weight: 600;
@@ -43,7 +50,11 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
       cursor: pointer;
       transition: background var(--a2ui-motion-duration-short) var(--a2ui-motion-easing-standard),
                   opacity var(--a2ui-motion-duration-short) var(--a2ui-motion-easing-standard);
-      border: none;
+      border: 1px solid transparent;
+    }
+    .a2ui-btn:focus-visible {
+      outline: var(--a2ui-focus-ring-width) solid var(--a2ui-focus-ring-color);
+      outline-offset: 2px;
     }
     .a2ui-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .a2ui-btn--primary {
@@ -60,12 +71,14 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
     .a2ui-btn--borderless {
       background: transparent;
       color: var(--a2ui-on-surface);
-      border: none;
+      border: 1px solid transparent;
     }
     .a2ui-btn--borderless:hover:not(:disabled) { background: var(--a2ui-surface-variant); }
+  }
   `],
 })
 export class A2uiButtonComponent {
+  protected readonly trigger = inject(ModalTriggerDirective, { optional: true });
   /** 1.0: child Text component is rendered inside the button via childKeys. */
   readonly childKeys = input<string[]>([]);
   readonly spec = input.required<Spec>();

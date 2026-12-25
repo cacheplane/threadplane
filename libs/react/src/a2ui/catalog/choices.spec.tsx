@@ -67,6 +67,17 @@ it('blocks an invalid seat until a visible edit corrects the model', async () =>
 });
 
 describe('A2UI ChoicePicker', () => {
+  it('honors the accessible name alongside the visible group label', () => {
+    const surfaces = store(
+      picker({ '@accessibility': { label: 'Seat for return trip' } }),
+      data(['window'])
+    );
+    const view = render(<Host surfaces={surfaces} />);
+    expect(view.getByText('Seat')).toBeTruthy();
+    expect(view.getByRole('radiogroup', { name: 'Seat for return trip' })).toBeTruthy();
+    surfaces.dispose();
+  });
+
   it('renders one choice as a named radio group and writes a one-item list', () => {
     const surfaces = store(picker(), data(['window']));
     const notify = vi.fn();

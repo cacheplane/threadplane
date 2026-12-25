@@ -197,6 +197,43 @@ describe('RenderElementComponent — fallback gate', () => {
     expect(fx.nativeElement.querySelector('[data-test="real"]')).toBeNull();
   });
 
+  it.each([false, true])('checks props on the first visible render (repeat=%s)', (repeat) => {
+    const fx = TestBed.createComponent(FallbackHost);
+    const button = fx.componentInstance.spec.elements['btn1'];
+    button.visible = { $state: '/show' };
+    if (repeat) button.repeat = { statePath: '/rows' };
+    store.update({ '/rows': [{}], '/show': false, '/label': 'Earlier value' });
+    fx.detectChanges();
+    expect(fx.nativeElement.querySelector('[data-test]')).toBeNull();
+
+    store.update({ '/show': true, '/label': undefined });
+    fx.detectChanges();
+    expect(fx.nativeElement.querySelector('[data-test="fallback"]')).toBeTruthy();
+    expect(fx.nativeElement.querySelector('[data-test="real"]')).toBeNull();
+
+    store.set('/label', 'Ready');
+    fx.detectChanges();
+    expect(fx.nativeElement.querySelector('[data-test="real"]').textContent).toContain('Ready');
+    expect(fx.nativeElement.querySelector('[data-test="fallback"]')).toBeNull();
+  });
+
+  it.each([false, true])('checks readiness again after a visible outlet was hidden (repeat=%s)', (repeat) => {
+    const fx = TestBed.createComponent(FallbackHost);
+    const button = fx.componentInstance.spec.elements['btn1'];
+    button.visible = { $state: '/show' };
+    if (repeat) button.repeat = { statePath: '/rows' };
+    store.update({ '/rows': [{}], '/show': true, '/label': 'Ready' });
+    fx.detectChanges();
+    expect(fx.nativeElement.querySelector('[data-test="real"]')).toBeTruthy();
+
+    store.set('/show', false);
+    fx.detectChanges();
+    expect(fx.nativeElement.querySelector('[data-test]')).toBeNull();
+    store.update({ '/show': true, '/label': undefined });
+    fx.detectChanges();
+    expect(fx.nativeElement.querySelector('[data-test="fallback"]')).toBeTruthy();
+  });
+
   it('renders the real component once the state-bound prop is populated', () => {
     store.set('/label', 'click me');
     const fx = TestBed.createComponent(FallbackHost);

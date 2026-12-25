@@ -99,7 +99,9 @@ export function submitMessage(
            draft, and this says why nothing was sent. -->
       <div class="chat-input__hint" role="status">
         @if (showRunningHint()) {
-          <span>A response is still running. Stop it to send now, or send when it finishes.</span>
+          <span>{{ canStop()
+            ? 'A response is still running. Stop it to send now, or send when it finishes.'
+            : 'A response is still running. Send when it finishes.' }}</span>
         }
       </div>
       <ng-content select="[chatInputFooter]" />
@@ -182,7 +184,7 @@ export class ChatInputComponent {
     }
 
     effect(() => {
-      if (!this.isLoading()) this.enterBlockedByRun.set(false);
+      if (!this.isLoading() || !this.messageText().trim()) this.enterBlockedByRun.set(false);
     });
 
     effect(() => {

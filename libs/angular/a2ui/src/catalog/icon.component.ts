@@ -37,6 +37,7 @@ export function toMaterialSymbolName(name: string): string {
     }
   `,
   styles: [`
+  @layer tplane-a2ui {
     /* Renders Material Symbols by ligature name (A2UI's canonical icon set).
        Relies only on the Material Symbols Outlined @font-face being present —
        host apps load the stylesheet (see README). Unknown / not-yet-loaded
@@ -63,9 +64,11 @@ export function toMaterialSymbolName(name: string): string {
       user-select: none;
     }
     .a2ui-icon--svg {
+      display: block;
       width: 1.125rem;
       height: 1.125rem;
     }
+  }
   `],
 })
 export class A2uiIconComponent {

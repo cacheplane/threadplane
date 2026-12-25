@@ -16,7 +16,7 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
       background: var(--tplane-chat-surface-alt);
     }
     .chat-genui-skeleton__label {
-      font-size: 12px;
+      font-size: var(--tplane-chat-font-size-xs);
       color: var(--tplane-chat-text-muted);
       margin-bottom: 10px;
       display: flex;
@@ -43,6 +43,9 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
     .chat-genui-skeleton__row:nth-child(1) { width: 70%; }
     .chat-genui-skeleton__row:nth-child(2) { width: 90%; }
     .chat-genui-skeleton__row:nth-child(3) { width: 50%; }
+    @media (prefers-reduced-motion: reduce) {
+      .chat-genui-skeleton__row { animation: none; }
+    }
     @keyframes chat-genui-skeleton-shimmer {
       0%   { background-position: 200% 0; }
       100% { background-position: -200% 0; }

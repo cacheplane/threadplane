@@ -100,7 +100,12 @@ function Snippet({
         )}
         <button
           className="copy-code"
-          onClick={copy}
+          onClick={(event) => {
+            // WebKit leaves pointer-activated buttons unfocused. Keep Escape
+            // within the panel even after copying or selecting the snippet.
+            event.currentTarget.focus({ preventScroll: true });
+            void copy();
+          }}
           aria-label={
             language === 'JSON' ? 'Copy JSON' : 'Copy ' + language + ' snippet'
           }
@@ -195,7 +200,10 @@ function Examples({ angular, react, json, focus }: Usage & { focus: boolean }) {
           aria-selected={language === selected}
           tabIndex={language === selected ? 0 : -1}
           aria-controls={id}
-          onClick={() => select(language)}
+          onClick={(event) => {
+            event.currentTarget.focus({ preventScroll: true });
+            select(language);
+          }}
           onKeyDown={(event) => {
             const count = choices.length;
             const next = {
@@ -220,9 +228,8 @@ function Examples({ angular, react, json, focus }: Usage & { focus: boolean }) {
       <Snippet language={selected} source={source} tabs={tabs} panelId={id} />
       {json && (
         <div className="snippet-note">
-          {selected === 'JSON'
-            ? 'Original JSON with the initial values.'
-            : json.hint}
+          {selected === 'JSON' && 'Original JSON with the initial values. '}
+          {json.hint}
         </div>
       )}
     </div>
@@ -247,9 +254,15 @@ export function ExampleRow({
   const toggle = useRef<HTMLButtonElement>(null);
   const id = useId();
   return (
-    <section id={name} data-name={name} hidden={hidden}>
+    <section
+      id={name}
+      data-name={name}
+      hidden={hidden}
+      tabIndex={-1}
+      aria-labelledby={id + '-name'}
+    >
       <div className="rowtitle">
-        <h2>{name}</h2>
+        <h2 id={id + '-name'}>{name}</h2>
         <div className="row-actions">
           {actions}
           <button

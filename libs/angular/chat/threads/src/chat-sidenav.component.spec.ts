@@ -29,6 +29,74 @@ function render(
 }
 
 describe('ChatSidenavComponent', () => {
+  it('keeps the drawer open when Escape cancels an inline project or thread edit', () => {
+    const fixture = render({ mode: 'drawer', open: true, threads: [{ id: 't' }] });
+    const close = vi.fn();
+    fixture.componentInstance.openChange.subscribe(close);
+    const create = vi.fn();
+    fixture.componentRef.setInput('projects', [{ id: 'p', name: 'Project' }]);
+    fixture.componentRef.setInput('projectActions', { create, rename: vi.fn() });
+    fixture.componentRef.setInput('actions', { rename: vi.fn() });
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    for (const selector of ['.chat-project-list__new', '.chat-project-list__kebab', '.chat-thread-list__kebab']) {
+      host.querySelector<HTMLButtonElement>(selector)!.click();
+      fixture.detectChanges();
+      if (selector.endsWith('kebab')) {
+        document.querySelector<HTMLElement>('[role="menuitem"]')!.click();
+        fixture.detectChanges();
+      }
+      const input = host.querySelector('input')!;
+      input.value = '東京';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      for (const key of ['Enter', 'Escape']) {
+        input.dispatchEvent(new KeyboardEvent('keydown', { key, isComposing: true, bubbles: true }));
+        fixture.detectChanges();
+        expect(input.isConnected).toBe(true);
+      }
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      fixture.detectChanges();
+      expect(input.isConnected).toBe(false);
+      expect(close).not.toHaveBeenCalled();
+    }
+    expect(create).not.toHaveBeenCalled();
+    host.querySelector('nav')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(close).toHaveBeenCalledWith(false);
+  });
+
+  it('shares one scrolling region across projects, recent conversations and the archive', () => {
+    const fixture = render({ threads: [] });
+    fixture.componentRef.setInput('projects', []);
+    fixture.componentRef.setInput('archivedThreads', []);
+    fixture.detectChanges();
+    const group = fixture.nativeElement.querySelector('.chat-sidenav__lists') as HTMLElement;
+    expect(getComputedStyle(group).overflowY).toBe('auto');
+    for (const section of ['projects', 'threads', 'archived']) {
+      expect(group.querySelector('.chat-sidenav__' + section)).not.toBeNull();
+    }
+    expect(group.querySelector('.chat-sidenav__footer')).toBeNull();
+  });
+
+  it('keeps a closed drawer inert and returns keyboard focus to its opener', () => {
+    const opener = document.createElement('button');
+    document.body.append(opener);
+    try {
+      opener.focus();
+      const fixture = render({ mode: 'drawer', open: false });
+      const nav = fixture.nativeElement.querySelector('nav');
+      expect(nav.hasAttribute('inert')).toBe(true);
+      fixture.componentRef.setInput('open', true);
+      fixture.detectChanges();
+      expect(nav.hasAttribute('inert')).toBe(false);
+      expect(document.activeElement).toBe(nav.querySelector('.chat-sidenav__action--close'));
+      fixture.componentRef.setInput('open', false);
+      fixture.detectChanges();
+      expect(document.activeElement).toBe(opener);
+    } finally {
+      opener.remove();
+    }
+  });
+
   it('reflects mode via data-mode attribute', () => {
     expect(
       render({ mode: 'expanded' }).nativeElement.getAttribute('data-mode')

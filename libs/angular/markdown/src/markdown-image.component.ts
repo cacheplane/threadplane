@@ -11,6 +11,9 @@ import { markdownUrl, type MarkdownNode } from '@threadplane/content/markdown';
   selector: 'threadplane-markdown-image',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    img { max-inline-size: 100%; block-size: auto; }
+  `,
   template: `
     @if (url(); as destination) { @if (!failed()) {
     <img

@@ -17,10 +17,11 @@ export const CHAT_ERROR_STYLES = `
     margin: 0 auto var(--tplane-chat-space-2);
   }
   .chat-error__icon { flex-shrink: 0; width: 16px; height: 16px; margin-top: 2px; }
-  .chat-error__msg { flex: 1; min-width: 0; word-break: break-word; }
+  .chat-error__msg { flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }
   .chat-error__detail {
     flex-basis: 100%;
-    margin-left: calc(16px + 0.5rem);
+    margin-inline-start: calc(16px + 0.5rem);
+    overflow-wrap: anywhere;
     font-size: var(--tplane-chat-font-size-sm);
     opacity: 0.85;
   }

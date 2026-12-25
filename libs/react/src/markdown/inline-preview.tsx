@@ -196,7 +196,12 @@ export function InlinePreview({
           inherited.getPropertyValue('--tplane-chat-surface').trim() ||
           inherited.getPropertyValue('--ds-surface').trim() ||
           'Canvas',
-        color: inherited.color,
+        // The active citation marker can have a different accent from the text.
+        color:
+          inherited.getPropertyValue('--tp-chat-text').trim() ||
+          inherited.getPropertyValue('--tplane-chat-text').trim() ||
+          inherited.getPropertyValue('--ds-text-primary').trim() ||
+          inherited.color,
       });
     };
     position();
@@ -299,15 +304,15 @@ export function InlinePreview({
   };
   return (
     <>
-      <sup>
+      <sup className="tp-markdown__citation">
         <button
+          className="tp-markdown__citation-trigger"
           ref={trigger}
           type="button"
           aria-label={label}
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-controls={open ? id : undefined}
-          style={{ font: 'inherit', color: 'inherit', cursor: 'pointer' }}
           onFocus={() => {
             cancel();
             if (!suppressed.current) setOpen(true);

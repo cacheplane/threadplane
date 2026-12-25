@@ -83,10 +83,19 @@ export function container(props: Properties): CSSProperties {
 export function accent(value: unknown): CSSProperties {
   return {
     '--foundation-accent': foundationColor(value) ?? 'var(--a2ui-primary)',
+    '--foundation-on-accent':
+      foundationColor(text(value) + '-foreground') ?? 'var(--a2ui-on-primary)',
   } as CSSProperties;
 }
 
-/** Maps custom:<name> tokens to host-rendered decorative icons within a surface. */
+// Controls must remain readable even when the host has no symbol font.
+const controlIcons: Record<string, string> = {
+  'sys-icon-check': 'M4 12l5 5L20 6l1.4 1.4L9 19.8 2.6 13.4z',
+  'sys-icon-close': 'M6 4.6 12 10.6 18 4.6 19.4 6 13.4 12 19.4 18 18 19.4 12 13.4 6 19.4 4.6 18 10.6 12 4.6 6z',
+  'sys-icon-search': 'M10 2a8 8 0 1 0 4.9 14.3l5.7 5.7 1.4-1.4-5.7-5.7A8 8 0 0 0 10 2m0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12',
+};
+
+/** Maps custom and built-in tokens to host-rendered decorative icons within a surface. */
 export const FoundationIcons = createContext<
   Readonly<Record<string, ReactNode>>
 >({});
@@ -99,6 +108,14 @@ export function Glyph({ icon }: { icon: unknown }) {
     return (
       <span aria-hidden="true" className="a2ui-foundation-icon">
         {icons[token]}
+      </span>
+    );
+  if (Object.hasOwn(controlIcons, token))
+    return (
+      <span aria-hidden="true" className="a2ui-foundation-icon">
+        <svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor">
+          <path d={controlIcons[token]} />
+        </svg>
       </span>
     );
   const symbol = foundationIcon(token);

@@ -109,6 +109,7 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
         (edit)="edit.emit($event)"
         (branchChange)="branchChange.emit($event)"
         (rate)="rate.emit($event)"
+        (ratingChange)="ratingChange.emit($event)"
         (messageCopy)="messageCopy.emit($event)"
       >
         <ng-content select="[chatHeader]" chatHeader />
@@ -167,6 +168,8 @@ export class ChatPopupComponent {
   readonly branchChange = output<string | undefined>();
   /** Emitted when the user rates an assistant message. */
   readonly rate = output<{ messageIndex: number; rating: 'up' | 'down' }>();
+  /** Resulting selection for an assistant message. Selecting the same rating again clears it. */
+  readonly ratingChange = output<{ messageIndex: number; rating: 'up' | 'down' | null }>();
   /** Emitted when the user copies an assistant message. */
   readonly messageCopy = output<{ messageIndex: number; content: string }>();
 

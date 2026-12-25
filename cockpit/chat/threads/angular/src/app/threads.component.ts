@@ -83,15 +83,21 @@ export const activeThreadIdState = signal<string | null>(null);
       </chat>
       <!-- The sidebar refreshes on mount and after each run of [agent];
            its row menus write through the directory. -->
-      <chat-thread-sidebar sidebar class="panel"
-        [directory]="threads.directory"
-        [agent]="agent"
-        [activeThreadId]="activeThreadId()"
-        [selectedProjectId]="selectedProjectId()"
-        (threadSelected)="onThreadSelected($event)"
-        (newChat)="!isLoading() &amp;&amp; onNewThread(conversation)"
-        (projectSelected)="onProjectSelected($event)"
-        (activeThreadRemoved)="onActiveThreadRemoved(conversation)" />
+      <ng-container sidebar>
+        @defer (on immediate) {
+          <chat-thread-sidebar class="panel"
+            [directory]="threads.directory"
+            [agent]="agent"
+            [activeThreadId]="activeThreadId()"
+            [selectedProjectId]="selectedProjectId()"
+            (threadSelected)="onThreadSelected($event)"
+            (newChat)="!isLoading() &amp;&amp; onNewThread(conversation)"
+            (projectSelected)="onProjectSelected($event)"
+            (activeThreadRemoved)="onActiveThreadRemoved(conversation)" />
+        } @error {
+          <p role="alert">Could not load conversations. Reload the page to try again.</p>
+        }
+      </ng-container>
     </example-chat-layout>
     <!-- #endregion -->
   `,

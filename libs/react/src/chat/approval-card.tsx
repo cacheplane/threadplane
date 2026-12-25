@@ -17,6 +17,8 @@ export interface ApprovalCardProps {
   readonly actions: readonly ApprovalCardAction[];
   /** The request in plain words, such as "Save the comparison note to your workspace?" */
   readonly title?: string;
+  /** A custom waiting message. Without a title it also names the panel. Destructive cards always show the warning. */
+  readonly lead?: string;
   readonly disabled?: boolean;
   /**
    * Marks an action that cannot be undone: danger tint, the lead "This can't be undone." and a danger
@@ -49,7 +51,8 @@ export interface ApprovalCardProps {
 export function ApprovalCard({
   children,
   actions,
-  title = 'Approval request',
+  title,
+  lead,
   disabled = false,
   destructive = false,
   autoFocus,
@@ -58,6 +61,12 @@ export function ApprovalCard({
   className,
 }: ApprovalCardProps) {
   const heading = useId();
+  const customLead = !destructive && lead?.trim() ? lead : undefined;
+  const request = title?.trim()
+    ? title
+    : customLead
+    ? undefined
+    : 'Approval request';
   const firstAction = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const dismiss = useRef(onDismiss);
@@ -104,12 +113,16 @@ export function ApprovalCard({
         if (modal && event.key === 'Escape') event.stopPropagation();
       }}
     >
-      <p className="tp-status-panel__lead">
-        {destructive ? "This can't be undone." : 'Waiting for your approval.'}
+      <p id={request ? undefined : heading} className="tp-status-panel__lead">
+        {destructive
+          ? "This can't be undone."
+          : customLead ?? 'Waiting for your approval.'}
       </p>
-      <h2 id={heading} className="tp-approval-card__title">
-        {title}
-      </h2>
+      {request && (
+        <h2 id={heading} className="tp-approval-card__title">
+          {request}
+        </h2>
+      )}
       <div className="tp-approval-card__body">{children}</div>
       <div className="tp-approval-card__actions">
         {actions.map((action, index) => (

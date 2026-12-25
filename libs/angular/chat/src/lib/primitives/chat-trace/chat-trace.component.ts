@@ -42,7 +42,9 @@ export type TraceState = 'pending' | 'running' | 'done' | 'error';
 export class ChatTraceComponent {
   protected readonly chatRuntime = injectChatRuntime();
   readonly state = input<TraceState>('pending');
-  /** When state is not 'running' or 'error', honors this input as the default expansion. */
+  /** Allow running or failed traces to open automatically when details are available. */
+  readonly autoExpand = input(true);
+  /** Default expansion when automatic expansion does not apply. */
   readonly defaultExpanded = input<boolean>(false);
 
   /** null = follow auto state-driven logic; non-null = manual override (user click). */
@@ -50,7 +52,8 @@ export class ChatTraceComponent {
 
   readonly expanded = computed(() => {
     const state = this.state();
-    return this.override() ?? (state === 'running' || state === 'error' || this.defaultExpanded());
+    const auto = this.autoExpand() && (state === 'running' || state === 'error');
+    return this.override() ?? (auto || this.defaultExpanded());
   });
 
   readonly expandedStr = computed(() => String(this.expanded()));

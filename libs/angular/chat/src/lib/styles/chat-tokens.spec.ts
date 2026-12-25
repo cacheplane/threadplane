@@ -191,6 +191,7 @@ describe('ROOT_TOKEN_STYLES — citation tokens', () => {
     '--tplane-chat-citation-marker-bg:',
     '--tplane-chat-citation-marker-border:',
     '--tplane-chat-citation-marker-fg:',
+    '--tplane-chat-citation-monogram-fg: #ffffff;',
     '--tplane-chat-citation-radius:',
     '--tplane-chat-citation-type-web-fg:',
     '--tplane-chat-citation-type-web-bg:',

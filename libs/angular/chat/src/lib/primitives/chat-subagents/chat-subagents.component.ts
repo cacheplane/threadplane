@@ -22,6 +22,9 @@ export function activeSubagentsFromAgent(agent: Agent): AgentSubagent[] {
   standalone: true,
   imports: [NgTemplateOutlet, ChatSubagentCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    chat-subagent-card + chat-subagent-card { margin-block-start: var(--tplane-chat-space-4); }
+  `,
   template: `
     @for (subagent of activeSubagents(); track subagent.id) {
       @if (templateRef()) {

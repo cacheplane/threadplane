@@ -4,6 +4,7 @@ import {
   useId,
   useRef,
   useState,
+  type ComponentProps,
   type ReactNode,
   type MouseEvent,
   type KeyboardEvent,
@@ -129,6 +130,125 @@ function relativeTime(age: number): string {
   if (age < 86400000) return `${Math.floor(age / 3600000)} hr ago`;
   const days = Math.floor(age / 86400000);
   return `${days} ${days === 1 ? 'day' : 'days'} ago`;
+}
+
+type ThreadSelectionProps = Pick<
+  ThreadListProps,
+  'threads' | 'onSelect' | 'activeThreadId'
+>;
+
+// Chat only offers selection. Keep the menu, drag and optimistic editing
+// state in ThreadList so a chat-only application can drop those dependencies.
+export function ThreadSelection({
+  threads,
+  onSelect,
+  activeThreadId,
+}: ThreadSelectionProps) {
+  const listId = useId();
+  const now = Date.now();
+  return (
+    <ul className="tp-thread-list" aria-label="Conversations">
+      {threads.map((thread, index) => (
+        <li
+          key={thread.id}
+          data-row-id={thread.id}
+          className="tp-thread-list__item"
+        >
+          <ThreadButton
+            thread={thread}
+            rowId={`${listId}-${index}`}
+            now={now}
+            activeThreadId={activeThreadId}
+            onSelect={onSelect}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+interface ThreadButtonProps
+  extends Pick<
+      ThreadListProps,
+      'onSelect' | 'activeThreadId' | 'renderTitle' | 'now'
+    >,
+    Pick<
+      ComponentProps<'button'>,
+      'onPointerDown' | 'onContextMenu' | 'onKeyDown'
+    > {
+  readonly thread: ThreadListItem;
+  readonly rowId: string;
+}
+
+function ThreadButton({
+  thread,
+  rowId,
+  now,
+  activeThreadId,
+  onSelect,
+  renderTitle,
+  ...contextHandlers
+}: ThreadButtonProps) {
+  const pinned = thread.pinned === true;
+  const title = thread.title || thread.id;
+  const content = renderTitle ? renderTitle(thread) : title;
+  const updated = validDate(thread.updatedAt);
+  const time =
+    now !== undefined && updated && thread.updatedAt !== undefined
+      ? relativeTime(now - thread.updatedAt)
+      : undefined;
+  return (
+    <button
+      type="button"
+      className="tp-thread-list__button"
+      title={title}
+      aria-label={renderTitle || pinned ? title : undefined}
+      aria-labelledby={
+        time && !renderTitle && !pinned ? `${rowId}-title` : undefined
+      }
+      aria-describedby={
+        pinned
+          ? `${rowId}-pinned${time ? ` ${rowId}-time` : ''}`
+          : time
+          ? `${rowId}-time`
+          : undefined
+      }
+      aria-current={thread.id === activeThreadId ? 'true' : undefined}
+      onClick={() => onSelect(thread.id)}
+      {...contextHandlers}
+    >
+      {pinned && (
+        <svg
+          className="tp-thread-list__pin"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z" />
+        </svg>
+      )}
+      {time && updated ? (
+        <>
+          <span id={`${rowId}-title`}>{content}</span>
+          <time
+            id={`${rowId}-time`}
+            className="tp-thread-list__time"
+            dateTime={updated.toISOString()}
+          >
+            {time}
+          </time>
+        </>
+      ) : (
+        content
+      )}
+      {pinned && (
+        <span id={`${rowId}-pinned`} className="tp-thread-list__status">
+          Pinned conversation
+        </span>
+      )}
+    </button>
+  );
 }
 
 /** A controlled view of the supplied conversation order and selection. */
@@ -365,7 +485,6 @@ export function ThreadList({
         const pinned = thread.pinned === true;
         const canDrag = adapter?.reorderPinned !== undefined;
         const title = thread.title || thread.id;
-        const content = renderTitle ? renderTitle(thread) : title;
         const ownerActions = renderActions?.(thread);
         const items = menuItems(thread);
         const menuOpen = menu?.id === thread.id;
@@ -423,12 +542,6 @@ export function ThreadList({
           );
         const hasActions =
           actions !== null && actions !== false && actions !== undefined;
-        const updated = validDate(thread.updatedAt);
-        const time =
-          reference && updated && thread.updatedAt !== undefined
-            ? relativeTime(now - thread.updatedAt)
-            : undefined;
-        const rowId = `${listId}-${index}`;
         return (
           <li
             key={thread.id}
@@ -523,23 +636,13 @@ export function ThreadList({
                 : undefined
             }
           >
-            <button
-              type="button"
-              className="tp-thread-list__button"
-              title={title}
-              aria-label={renderTitle || pinned ? title : undefined}
-              aria-labelledby={
-                time && !renderTitle && !pinned ? `${rowId}-title` : undefined
-              }
-              aria-describedby={
-                pinned
-                  ? `${rowId}-pinned${time ? ` ${rowId}-time` : ''}`
-                  : time
-                  ? `${rowId}-time`
-                  : undefined
-              }
-              aria-current={thread.id === activeThreadId ? 'true' : undefined}
-              onClick={() => onSelect(thread.id)}
+            <ThreadButton
+              thread={thread}
+              rowId={`${listId}-${index}`}
+              now={reference ? now : undefined}
+              activeThreadId={activeThreadId}
+              onSelect={onSelect}
+              renderTitle={renderTitle}
               onPointerDown={
                 onContextMenu
                   ? () => {
@@ -590,38 +693,7 @@ export function ThreadList({
                     }
                   : undefined
               }
-            >
-              {pinned && (
-                <svg
-                  className="tp-thread-list__pin"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z" />
-                </svg>
-              )}
-              {time && updated ? (
-                <>
-                  <span id={`${rowId}-title`}>{content}</span>
-                  <time
-                    id={`${rowId}-time`}
-                    className="tp-thread-list__time"
-                    dateTime={updated.toISOString()}
-                  >
-                    {time}
-                  </time>
-                </>
-              ) : (
-                content
-              )}
-              {pinned && (
-                <span id={`${rowId}-pinned`} className="tp-thread-list__status">
-                  Pinned conversation
-                </span>
-              )}
-            </button>
+            />
             {hasActions && (
               <div className="tp-thread-list__actions">{actions}</div>
             )}

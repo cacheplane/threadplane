@@ -16,7 +16,7 @@ import type {
   selector: 'chat-md-html',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `{{ raw() }}`,
+  template: `@if (node().type === 'html-block') {<pre>{{ raw() }}</pre>} @else {<ng-container>{{ raw() }}</ng-container>}`,
 })
 export class MarkdownHtmlComponent {
   readonly node = input.required<MarkdownHtmlBlockNode | MarkdownHtmlInlineNode>();

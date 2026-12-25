@@ -25,9 +25,10 @@ export async function executeFunctionTool(
   rawArgs: unknown,
   context: FunctionToolHandlerContext = { signal: defaultSignal },
 ): Promise<ClientToolResult> {
-  const v = await validateArgs(def.schema, rawArgs);
-  if (!v.ok) return { ok: false, error: `invalid arguments: ${(v as { error: string }).error}` };
   try {
+    const v = await validateArgs(def.schema, rawArgs);
+    if (!v.ok) return { ok: false, error: `invalid arguments: ${(v as { error: string }).error}` };
+    if (context.signal.aborted) return { ok: false, error: 'Client tool execution cancelled' };
     const value = await def.handler((v as { value: unknown }).value as never, context);
     return { ok: true, value };
   } catch (err) {

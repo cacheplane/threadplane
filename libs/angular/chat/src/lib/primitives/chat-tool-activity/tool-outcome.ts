@@ -143,7 +143,7 @@ export function receiptOutcomes(
       : []
   );
 }
-const canonical = (text: string | undefined): string => {
+export const canonicalArguments = (text: string | undefined): string => {
   if (text === undefined) return '';
   try {
     const sort = (value: unknown): unknown =>
@@ -178,7 +178,7 @@ export function retryableToolIds(
   )
     return new Set();
   const key = (item: ToolActivityInfo) =>
-    item.name + '\0' + canonical(item.argumentsText);
+    item.name + '\0' + canonicalArguments(item.argumentsText);
   const last = new Map<string, string>();
   for (const item of context) last.set(key(item), item.id);
   return new Set(

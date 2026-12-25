@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import postcss from 'postcss';
 import ts from 'typescript';
 
 // Export contract fixtures need a callable value for each supported name.
@@ -245,7 +246,7 @@ test('plain declaration proof checks exact opt-in Markdown preview contract', t 
   t.after(() => rmSync(consumer, { recursive: true, force: true }));
   writeFileSync(join(consumer, 'package.json'), '{"type":"module"}');
   for (const [name, entry, declaration] of [
-    ['react', 'markdown', `export interface MarkdownProps { readonly snapshot: import('@threadplane/content/markdown').MarkdownSnapshot; readonly citations?: readonly import('@threadplane/core').Citation[]; readonly citationPreview?: boolean; readonly math?: (latex: string, options: { readonly display: boolean }) => string | null | undefined; readonly components?: MarkdownComponents; }\nexport type MarkdownComponents = { readonly 'code-block'?: (props: { readonly text: string }) => unknown };\nexport declare function Markdown(props: MarkdownProps): unknown;`],
+    ['react', 'markdown', `export interface MarkdownProps { readonly snapshot: import('@threadplane/content/markdown').MarkdownSnapshot; readonly className?: string; readonly citations?: readonly import('@threadplane/core').Citation[]; readonly citationPreview?: boolean; readonly math?: (latex: string, options: { readonly display: boolean }) => string | null | undefined; readonly components?: MarkdownComponents; }\nexport type MarkdownComponents = { readonly 'code-block'?: (props: { readonly text: string }) => unknown };\nexport declare function Markdown(props: MarkdownProps): unknown;`],
     ['content', 'markdown', 'export interface MarkdownSnapshot { readonly accepted: string; }'],
     ['core', '', 'export interface Citation { readonly id: string; readonly index: number; }'],
   ]) {
@@ -267,6 +268,7 @@ test('plain declaration proof checks exact opt-in Markdown preview contract', t 
   assert.equal(compile(declaration), '');
   for (const replacement of ['', 'citationPreview?: boolean;', 'readonly citationPreview: boolean;', 'readonly citationPreview?: any;', 'readonly citationPreview?: string;'])
     assert.match(compile(declaration.replace('readonly citationPreview?: boolean;', replacement)), /false.*true/, replacement);
+  assert.match(compile(declaration.replace('readonly className?: string;', '')), /false.*true/);
   assert.match(compile(declaration.replace('props: MarkdownProps', 'props: any')), /false.*true/);
   assert.match(compile(declaration.replace(' readonly components?: MarkdownComponents;', '')), /false.*true/);
 });
@@ -337,7 +339,7 @@ test('plain declaration proof checks navigation, sidebar and thread-list type-on
 export interface HistorySearchResult { readonly id: string; readonly title: string; readonly subtitle?: string; readonly dateLabel?: string; readonly archived?: boolean; }
 export interface HistorySearchPaletteProps { readonly open: boolean; readonly query: string; readonly results: readonly HistorySearchResult[]; readonly onQueryChange: (query: string) => void; readonly onSelect: (id: string) => void; readonly onClose: () => void; readonly loading?: boolean; readonly label?: string; readonly description?: string; readonly placeholder?: string; readonly closeLabel?: string; readonly className?: string; readonly returnFocusTo?: HTMLElement | null; }
 export interface TimelineItem { readonly id: string; readonly label: string; readonly description?: string; readonly disabled?: boolean; }
-export interface TimelineProps { readonly items: readonly TimelineItem[]; readonly onSelect: (id: string) => void; readonly selectedId?: string | null; readonly label?: string; readonly className?: string; readonly onReplay?: (id: string) => void; readonly onFork?: (id: string) => void; readonly renderItem?: (item: TimelineItem, isSelected: boolean, index: number) => import('react').ReactNode; }
+export interface TimelineProps { readonly items: readonly TimelineItem[]; readonly heading?: string; readonly onSelect: (id: string) => void; readonly selectedId?: string | null; readonly label?: string; readonly className?: string; readonly onReplay?: (id: string) => void; readonly onFork?: (id: string) => void; readonly renderItem?: (item: TimelineItem, isSelected: boolean, index: number) => import('react').ReactNode; }
 export interface OverflowMenuItem { readonly id: string; readonly label: string; readonly disabled?: boolean; readonly tone?: 'normal' | 'destructive'; }
 export interface OverflowMenuProps { readonly items: readonly OverflowMenuItem[]; readonly open: boolean; readonly onOpenChange: (open: boolean) => void; readonly onSelect: (itemId: string, event: import('react').MouseEvent<HTMLButtonElement>) => void; readonly label: string; readonly className?: string; readonly disabled?: boolean; readonly anchorPoint?: { readonly x: number; readonly y: number } | null; readonly returnFocusTo?: HTMLElement | null; }
 export interface SelectOption { readonly value: string; readonly label: string; readonly description?: string; readonly disabled?: boolean; }
@@ -365,7 +367,7 @@ export interface SuggestionsProps { readonly suggestions: readonly SuggestionIte
 export declare function Suggestions(props: SuggestionsProps): unknown;
 export interface CitationCardProps { readonly citation: import('@threadplane/core').Citation; readonly className?: string; }
 export declare function CitationCard(props: CitationCardProps): unknown;
-export interface CitationPreviewProps { readonly citation: import('@threadplane/core').Citation; readonly className?: string; }
+export interface CitationPreviewProps { readonly citation: import('@threadplane/core').Citation; readonly presentation?: 'inline' | 'dialog'; readonly className?: string; }
 export declare function CitationPreview(props: CitationPreviewProps): unknown;
 export interface CitationsProps { readonly citations: readonly import('@threadplane/core').Citation[]; readonly snapshot?: import('@threadplane/content/markdown').MarkdownSnapshot; readonly label?: string; readonly className?: string; readonly preview?: boolean; readonly collapsible?: boolean; readonly renderCard?: (citation: import('@threadplane/core').Citation) => import('react').ReactNode; }
 export declare function Citations(props: CitationsProps): unknown;
@@ -518,6 +520,7 @@ export interface ChatProps { readonly onRetry?: () => void; readonly renderMessa
     ['CitationCardProps', 'citation', "import('@threadplane/core').Citation", false],
     ['CitationCardProps', 'className', 'string', true],
     ['CitationPreviewProps', 'citation', "import('@threadplane/core').Citation", false],
+    ['CitationPreviewProps', 'presentation', "'inline' | 'dialog'", true],
     ['CitationPreviewProps', 'className', 'string', true],
     ['CitationsProps', 'citations', "readonly import('@threadplane/core').Citation[]", false],
     ['CitationsProps', 'snapshot', "import('@threadplane/content/markdown').MarkdownSnapshot", true],
@@ -711,6 +714,7 @@ export interface ChatProps { readonly onRetry?: () => void; readonly renderMessa
     ['TimelineItem', 'readonly description?: string;', 'readonly description?: number;'],
     ['TimelineItem', 'readonly disabled?: boolean;', 'readonly disabled: boolean;'],
     ['TimelineProps', 'readonly items: readonly TimelineItem[];', 'readonly items: TimelineItem[];'],
+    ['TimelineProps', 'readonly heading?: string;', ''],
     ['TimelineProps', 'readonly onSelect: (id: string) => void;', 'readonly onSelect?: (id: string) => void;'],
     ['TimelineProps', 'readonly selectedId?: string | null;', 'readonly selectedId?: string;'],
     ['TimelineProps', "readonly renderItem?: (item: TimelineItem, isSelected: boolean, index: number) => import('react').ReactNode;", "readonly renderItem?: (item: TimelineItem, isSelected: boolean) => import('react').ReactNode;"],
@@ -1392,6 +1396,11 @@ for (const [name, files, diagnostic] of [
  ['missing CSS', { 'src/debug/styles.css': null }, /debug.*missing export target/],
 ]) test(`Debug rejects ${name}`, (t) => assert.ok(validatePackage(fixture(t, { files })).some(error => diagnostic.test(error))));
 
+test('Chat styles leave Debug selectors to the opt-in stylesheet', () => {
+ const css = readFileSync(new URL('../../libs/react/src/chat/styles.css', import.meta.url), 'utf8');
+ postcss.parse(css).walkRules((rule) => assert.doesNotMatch(rule.selector, /\.tp-debug/));
+});
+
 test('Debug CSS uses the established chat theme tokens and scopes every rule', () => {
  const css = readFileSync(new URL('../../libs/react/src/debug/styles.css', import.meta.url), 'utf8');
  const supported = new Set(['text', 'bg', 'surface', 'border', 'accent', 'on-accent', 'muted', 'danger', 'gap']);
@@ -1403,9 +1412,8 @@ test('Debug CSS uses the established chat theme tokens and scopes every rule', (
   } else assert.ok(supported.has(token), `Unknown chat token: ${token}`);
  }
  for (const token of ['text', 'surface', 'border', 'accent', 'on-accent']) assert.ok(css.includes(`--tp-chat-${token},`), `Expected established ${token} token`);
- for (const [, selector] of css.matchAll(/(?:^|})\s*([^{}]+)\{/g)) {
-  if (selector.trim().startsWith('@media')) continue;
-  for (const part of selector.split(',')) assert.ok(part.trim().startsWith('.tp-debug'), `Unscoped selector: ${part}`);
- }
+ postcss.parse(css).walkRules((rule) => {
+  for (const selector of rule.selectors) assert.ok(selector.startsWith('.tp-debug'), `Unscoped selector: ${selector}`);
+ });
  assert.ok(!/\b(?:html|body)\s*[{,]/.test(css));
 });

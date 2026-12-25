@@ -9,6 +9,7 @@ type TextVariant = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'caption' | 'body';
   standalone: true,
   template: `<span [class]="cssClass()" [attr.role]="headingLevel() ? 'heading' : null" [attr.aria-level]="headingLevel()">{{ text() }}</span>`,
   styles: [`
+  @layer tplane-a2ui {
     .a2ui-text-h1 {
       display: block;
       font-size: var(--a2ui-typography-h1-size);
@@ -57,6 +58,7 @@ type TextVariant = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'caption' | 'body';
       font-weight: var(--a2ui-typography-body-weight);
       line-height: var(--a2ui-typography-body-line-height);
     }
+  }
   `],
 })
 export class A2uiTextComponent {

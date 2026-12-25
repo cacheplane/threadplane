@@ -203,7 +203,7 @@ const examples = [
       tooltip: 'Favorite',
       variant: 'tonal',
       selected: path('liked'),
-      action: call('toggleValue', { path: '/liked' }),
+      action: action('favorite'),
     },
     { liked: false }
   ),
@@ -270,7 +270,7 @@ export const foundation: Catalog = {
   name: 'Foundation',
   examples,
   angular: angular(),
-  providers: [{ provide: FOUNDATION_ICONS, useValue: icons }],
+  providers: [{ provide: FOUNDATION_ICONS, useValue: paths }],
   react: extension,
   View: (props) => (
     <FoundationIcons.Provider value={glyphs}>

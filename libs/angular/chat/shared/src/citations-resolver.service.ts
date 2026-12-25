@@ -28,7 +28,10 @@ export class CitationsResolverService {
   /** @internal Replace the sources one tool-outcome view contributes; an empty list withdraws them. */
   setToolSources(owner: object, sources: readonly ToolActivitySource[]): void {
     const current = this.toolSourceSets().get(owner) ?? [];
-    if (current.length === sources.length && current.every((source, i) => source.url === sources[i].url && source.title === sources[i].title)) return;
+    if (current.length === sources.length && current.every((source, i) =>
+      source.url === sources[i].url && source.title === sources[i].title &&
+      source.snippet === sources[i].snippet && source.iconUrl === sources[i].iconUrl
+    )) return;
     const next = new Map(this.toolSourceSets());
     if (sources.length) next.set(owner, sources);
     else next.delete(owner);

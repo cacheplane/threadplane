@@ -22600,6 +22600,17 @@
     {"id": "export:libs/react/src/chat/index.ts#MessageIntelligentUi", "taskIds": ["T19", "T25"], "treatment": "react", "status": "in-progress", "target": "libs/react/src/chat/generative-ui.tsx", "reason": "The generativeUi.intelligentUi slot: accepts, render, optional parts for a first or server render, and labels. Off unless set."},
     {"id": "doc:apps/website/content/docs/angular/render/guides/intelligent-ui.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "in-progress"},
     {"id": "doc:apps/website/content/docs/react/render/guides/intelligent-ui.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "in-progress"},
-    {"id": "topic:render-intelligent-ui-angular", "taskIds": ["T32", "T33"], "treatment": "infrastructure", "status": "in-progress"}
+    {"id": "topic:render-intelligent-ui-angular", "taskIds": ["T32", "T33"], "treatment": "infrastructure", "status": "in-progress"},
+    {"id": "asset:libs/angular/chat/src/themes/threadplane.css", "taskIds": ["T22"], "treatment": "infrastructure", "status": "complete", "reason": "Shared optional Chat preset published by both frameworks."},
+    {"id": "asset:libs/design-tokens/src/lib/render.css", "taskIds": ["T22"], "treatment": "infrastructure", "status": "complete", "reason": "Shared pending view styles for Angular and React renderers."},
+    {"id": "component:libs/angular/a2ui/src/catalog/modal-trigger.directive.ts#ModalTriggerDirective", "taskIds": ["T27"], "treatment": "internal", "status": "complete", "reason": "Angular directive connects the projected trigger to its parent modal."},
+    {"id": "component:libs/angular/chat/src/lib/compositions/chat-approval-card/chat-approval-record.component.ts#ChatApprovalRecordComponent", "taskIds": ["T28"], "treatment": "react", "status": "complete", "target": "libs/react/src/chat/approval-card.tsx", "reason": "Displays a recorded approval decision in either transcript."},
+    {"id": "component:libs/angular/chat/src/lib/markdown/views/markdown-link.component.ts#MarkdownAnchorDirective", "taskIds": ["T26"], "treatment": "internal", "status": "complete", "reason": "Angular injection marker prevents interactive descendants inside a Markdown link."},
+    {"id": "component:libs/angular/chat/src/lib/markdown/views/markdown-list-item.component.ts#MarkdownNativeListItemComponent", "taskIds": ["T26"], "treatment": "internal", "status": "complete", "reason": "Angular host for native list item semantics."},
+    {"id": "export:libs/angular/chat/src/public-api.ts#ChatApprovalRecordComponent", "taskIds": ["T28"], "treatment": "react", "status": "complete", "target": "libs/react/src/chat/approval-card.tsx", "reason": "Public counterpart of React ApprovalRecord."},
+    {"id": "source:libs/angular/a2ui/src/catalog/modal-trigger.directive.ts", "taskIds": ["T27"], "treatment": "internal", "status": "complete", "reason": "Angular directive for modal trigger attributes."},
+    {"id": "source:libs/angular/chat/src/lib/compositions/chat-approval-card/chat-approval-record.component.ts", "taskIds": ["T28"], "treatment": "react", "status": "complete", "target": "libs/react/src/chat/approval-card.tsx", "reason": "Standalone approval record and transcript rendering."},
+    {"id": "source:libs/angular/chat/src/lib/utils/write-clipboard.ts", "taskIds": ["T28"], "treatment": "internal", "status": "complete", "reason": "Internal Angular clipboard helper for Chat actions."},
+    {"id": "source:libs/angular/chat/threads/src/inline-edit.ts", "taskIds": ["T29"], "treatment": "internal", "status": "complete", "reason": "Angular keyboard handling for thread and project renaming."}
   ]
 }

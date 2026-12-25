@@ -11,8 +11,12 @@ import { inject, InjectionToken } from '@angular/core';
 export interface RenderHost {
   /** Write a value to the render state store at a JSON-Pointer path. */
   set(path: string, value: unknown): void;
-  /** Fire a named event; routed to the element's `on[event]` handlers. */
-  emit(event: string, payload?: Record<string, unknown>): void;
+  /**
+   * Fire the element's `on[event]` handlers. Payload values override the
+   * resolved params. Pass the browser event as `source` for `preventDefault`
+   * without adding the event to the handler's params.
+   */
+  emit(event: string, payload?: Record<string, unknown>, source?: { preventDefault(): void }): void;
   /** Announce this component's result value (e.g. a HITL submission). */
   result(value: unknown): void;
 }

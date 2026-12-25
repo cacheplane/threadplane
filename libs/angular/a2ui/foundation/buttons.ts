@@ -10,9 +10,11 @@ import { commonStyles, FoundationView, Glyph, size } from './shared';
   styles: [
     commonStyles,
     `
+    @layer tplane-a2ui {
       .a2ui-foundation-button {
-        --corner: var(--button-shape, var(--shape, 999px));
+        --corner: var(--button-shape, var(--shape, var(--a2ui-button-radius, 999px)));
         display: inline-flex;
+        max-width: 100%;
         align-items: center;
         justify-content: center;
         gap: var(--a2ui-spacing-2);
@@ -27,7 +29,7 @@ import { commonStyles, FoundationView, Glyph, size } from './shared';
         color: var(--accent);
       }
       .icon {
-        font-size: calc(var(--height) * 0.5);
+        --icon-size: calc(var(--height) * 0.5);
         min-width: var(--height);
         padding: 0;
       }
@@ -38,7 +40,7 @@ import { commonStyles, FoundationView, Glyph, size } from './shared';
         min-width: calc(var(--height) * 1.4);
       }
       [data-variant='outlined'] {
-        border-color: var(--a2ui-outline);
+        border-color: var(--a2ui-control-border, var(--a2ui-outline));
       }
       [data-variant='elevated'] {
         background: var(--a2ui-surface);
@@ -52,8 +54,8 @@ import { commonStyles, FoundationView, Glyph, size } from './shared';
         background-color: var(--accent);
         color: var(--on-accent);
       }
-      button[aria-pressed='true'] {
-        box-shadow: inset 0 0 0 2px currentColor, 0 0 0 1px var(--accent);
+      button[data-variant='filled'][aria-pressed='true'] {
+        box-shadow: inset 0 0 0 2px currentColor;
       }
       .a2ui-foundation-button:enabled:hover {
         background-color: color-mix(
@@ -63,6 +65,7 @@ import { commonStyles, FoundationView, Glyph, size } from './shared';
         );
         color: var(--on-accent);
       }
+    }
     `,
   ],
   template: `
@@ -82,7 +85,7 @@ import { commonStyles, FoundationView, Glyph, size } from './shared';
       [attr.aria-description]="description() || text('tooltip') || null"
       [attr.title]="text('tooltip') || null"
       [attr.aria-pressed]="selected()"
-      [disabled]="node().disabled && !node().canEdit('selected')"
+      [disabled]="flag('disabled') || (node().disabled && !node().canEdit('selected'))"
       (click)="activate($event)"
     >
       <a2ui-foundation-glyph [name]="icon()" />
@@ -94,7 +97,7 @@ import { commonStyles, FoundationView, Glyph, size } from './shared';
 })
 export class Button extends FoundationView {
   readonly selected = computed(() =>
-    this.prop('selected') == null ? null : this.flag('selected')
+    this.prop('selected') == null && !this.node().canEdit('selected') ? null : this.flag('selected')
   );
   readonly iconOnly = computed(() => this.node().type === 'IconButton');
   readonly icon = computed(() =>
@@ -109,8 +112,10 @@ export class Button extends FoundationView {
   readonly height = computed(
     () =>
       'var(--group-size,' +
-      size(this.prop('size'), [28, 34, 40, 48, 56]) +
-      'px)'
+      (this.prop('size') == null
+        ? 'var(--a2ui-control-height, 40px)'
+        : size(this.prop('size'), [28, 34, 40, 48, 56]) + 'px') +
+      ')'
   );
   readonly onAccent = computed(
     () =>
@@ -132,14 +137,16 @@ export class Button extends FoundationView {
   styles: [
     commonStyles,
     `
+    @layer tplane-a2ui {
       label {
-        display: inline-flex;
+        display: flex;
         min-height: 36px;
         align-items: center;
         gap: var(--a2ui-spacing-2);
         cursor: pointer;
       }
       input {
+        display: block;
         margin: 0;
         width: 18px;
         height: 18px;
@@ -163,6 +170,7 @@ export class Button extends FoundationView {
         border-color: var(--accent);
       }
       .handle {
+        --icon-size: 14px;
         pointer-events: none;
         position: absolute;
         display: grid;
@@ -176,7 +184,7 @@ export class Button extends FoundationView {
       }
       input:checked + .handle {
         inset-inline-start: 21px;
-        background-color: var(--a2ui-on-primary);
+        background-color: var(--on-accent);
         color: var(--accent);
       }
       @media (forced-colors: active) {
@@ -187,10 +195,11 @@ export class Button extends FoundationView {
           display: none;
         }
       }
+    }
     `,
   ],
   template: `
-    <label [style.--accent]="selection()">
+    <label [style.--accent]="selection()" [style.--on-accent]="selectionForeground()">
       <span [class.switch]="isSwitch()">
         <input
           #control

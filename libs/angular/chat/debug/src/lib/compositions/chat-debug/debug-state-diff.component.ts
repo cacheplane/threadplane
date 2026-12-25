@@ -7,7 +7,6 @@ import {
 import { JsonPipe } from '@angular/common';
 import { computeStateDiff } from './state-diff';
 import type { DiffEntry } from './state-diff';
-import { CHAT_DEBUG_TOKENS } from './chat-debug-tokens';
 
 @Component({
   selector: 'chat-debug-state-diff',
@@ -15,7 +14,6 @@ import { CHAT_DEBUG_TOKENS } from './chat-debug-tokens';
   imports: [JsonPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
-    CHAT_DEBUG_TOKENS,
     `
     .debug-state-diff__empty {
       font-size: var(--tplane-chat-font-size-xs);

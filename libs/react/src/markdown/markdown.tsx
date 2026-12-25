@@ -23,6 +23,8 @@ import { CopyIcon, useCopyFeedback } from '../internal/copy-feedback.js';
 /** Supplies the accepted Markdown snapshot to present, with parser ownership retained by the caller. */
 export interface MarkdownProps {
   readonly snapshot: MarkdownSnapshot;
+  /** Additional classes on the Markdown container. */
+  readonly className?: string;
   /** Per-message source metadata; exact IDs take precedence over Markdown definitions. */
   readonly citations?: readonly Citation[];
   /** Show local, connected source details instead of direct citation links. */
@@ -109,6 +111,7 @@ function useMergedComponents(
 /** Present an accepted snapshot. Its lifetime belongs to the application. */
 export function Markdown({
   snapshot,
+  className,
   citations = [],
   citationPreview = false,
   math,
@@ -121,10 +124,8 @@ export function Markdown({
   return (
     <div
       dir="auto"
-      className="tp-markdown"
+      className={['tp-markdown', className].filter(Boolean).join(' ')}
       style={{
-        color: 'var(--tp-chat-text, var(--ds-text-primary, CanvasText))',
-        fontFamily: 'inherit',
         whiteSpace: 'pre-wrap',
         overflowWrap: 'anywhere',
       }}
@@ -520,6 +521,9 @@ function CodeBlock({
       )}
       <pre
         dir="ltr"
+        tabIndex={0}
+        role="group"
+        aria-label={title || 'Code block'}
         style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
       >
         <code className={languageClass(node.language)}>{node.text}</code>

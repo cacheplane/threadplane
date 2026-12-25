@@ -10,6 +10,7 @@ import {
   afterRenderEffect,
   DestroyRef,
   reflectComponentType,
+  ViewEncapsulation,
   type Type,
   type InputSignal,
 } from '@angular/core';
@@ -20,6 +21,7 @@ import { ɵinjectChatRootStyles } from '@threadplane/angular/chat/shared';
 import { createA2uiTextSnapshot } from '@threadplane/content/markdown';
 import type { Spec } from '@json-render/core';
 import { a2uiBasicCatalog } from './catalog/index';
+import { ModalTriggerDirective } from './catalog/modal-trigger.directive';
 import {
   ɵRENDER_DEVTOOLS,
   type ɵRenderResolution,
@@ -51,6 +53,20 @@ export type A2uiV1Catalogs = Readonly<
   selector: 'a2ui-v1-markdown',
   standalone: true,
   imports: [MarkdownComponent],
+  styles: `
+    @layer tplane-a2ui {
+      threadplane-markdown {
+        --tplane-chat-font-size: var(--a2ui-typography-body-size);
+        --tplane-chat-line-height: var(--a2ui-typography-body-line-height);
+        --tplane-chat-text: currentColor;
+      }
+      .a2ui-text-caption {
+        --tplane-chat-font-size: var(--a2ui-typography-caption-size);
+        --tplane-chat-line-height: var(--a2ui-typography-caption-line-height);
+        --tplane-chat-text: var(--a2ui-caption);
+      }
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template:
     "<threadplane-markdown [class]=\"variant()==='caption'?'a2ui-text-caption':'a2ui-text-body'\" [snapshot]=\"snapshot()\" />",
@@ -97,6 +113,7 @@ const flowContainers = new Set(['Column', 'Row', 'List', 'Card', 'Button']);
 })
 class NodeView {
   private readonly parent = inject(A2uiV1SurfaceComponent);
+  private readonly trigger = inject(ModalTriggerDirective, { optional: true });
   readonly key = input.required<string>();
   readonly spec = input.required<Spec>();
   readonly node = computed(() => this.parent.tree()?.nodes.get(this.key()));
@@ -154,11 +171,22 @@ class NodeView {
       flowContainers.has(node.type) && view === nativeViews[node.type]
         ? node.children.filter((child) => child.occupiesLayout)
         : node.children;
+    // A local dialog can still be inspected in a replay with no event sender.
+    // Its Button remains subject to validation and the runtime gates dispatch.
+    const localTrigger =
+      view === nativeViews['Button'] && this.trigger?.expanded() !== undefined;
     const values: Record<string, unknown> = {
       ...node.props,
       bindings,
       _bindings: bindings,
-      disabled: node.type === 'ChoicePicker' ? !node.editable : node.disabled,
+      disabled: node.type === 'ChoicePicker'
+        ? !node.editable
+        : localTrigger
+        ? node.state !== 'resolved' ||
+          node.props['disabled'] === true ||
+          node.props['isValid'] === false ||
+          node.errors.length > 0
+        : node.disabled,
       errorText: node.errors[0] ?? '',
       spec: this.spec(),
       childKeys: children.map((child) => child.key),
@@ -195,6 +223,28 @@ class NodeView {
   viewProviders: [{ provide: ɵRENDER_DEVTOOLS, useValue: null }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'a2ui-surface', '[attr.data-surface-id]': 'surfaceId()' },
+  // Paragraphs belong to the nested Markdown component. Both catalogs use
+  // the layout's gap around a Text node, including inside a chat message.
+  encapsulation: ViewEncapsulation.None,
+  styles: `
+  @layer tplane-a2ui {
+    a2ui-v1-surface {
+      display: block;
+      min-width: 0;
+      color: var(--a2ui-on-surface);
+      font-size: var(--a2ui-typography-body-size);
+      line-height: var(--a2ui-typography-body-line-height);
+      overflow-wrap: anywhere;
+    }
+    a2ui-v1-surface :is(a2ui-v1-markdown, a2ui-foundation-text) threadplane-markdown > p {
+      margin-block: 0;
+      white-space: pre-line;
+    }
+    a2ui-v1-surface :is(a2ui-v1-markdown, a2ui-foundation-text) threadplane-markdown > p + p {
+      margin-top: var(--a2ui-spacing-2);
+    }
+  }
+  `,
   template: `@for (item of tree() ? [tree()!] : []; track item.generation) {
     <render-spec [spec]="item.spec" [registry]="nodes" />
     }`,

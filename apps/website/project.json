@@ -509,6 +509,7 @@
     "galleryAssets": [
       "{projectRoot}/galleries/**/*",
       "{workspaceRoot}/libs/design-tokens/src/lib/tokens*.css",
+      "{workspaceRoot}/libs/design-tokens/src/lib/render.css",
       "{workspaceRoot}/marketing/assets/fonts/*.ttf"
     ],
     "sdkApiSources": [

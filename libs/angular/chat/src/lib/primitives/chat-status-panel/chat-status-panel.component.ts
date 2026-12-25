@@ -26,10 +26,8 @@ const styles = `
 @media (forced-colors:active) { :host { border-color:CanvasText; } }
 `;
 
-/** Shared look for text and buttons a component projects into a status panel from its own template. */
-export const STATUS_PANEL_CONTENT_STYLES = `
-.tp-status-panel > p { margin:0; }
-.tp-tool-activity__error.tp-status-panel > p { color:var(--tplane-chat-error-text); font-weight:500; }
+/** A retry button may also appear outside a status panel in a single tool row. */
+export const STATUS_PANEL_RETRY_STYLES = `
 .tp-tool-activity__retry {
   min-height:32px; padding:4px 12px; border:1px solid var(--tplane-chat-separator);
   border-radius:var(--tplane-chat-radius-sm); background:var(--tplane-chat-surface);
@@ -37,6 +35,13 @@ export const STATUS_PANEL_CONTENT_STYLES = `
 }
 .tp-tool-activity__retry:focus-visible { outline:2px solid var(--tplane-chat-focus-ring); outline-offset:2px; }
 @media (pointer:coarse) { .tp-tool-activity__retry { min-height:44px; } }
+`;
+
+/** Projected content is styled in the component that declares it. */
+export const STATUS_PANEL_TEXT_STYLES = '.tp-status-panel > p { margin:0; }';
+
+export const STATUS_PANEL_ERROR_STYLES = `
+.tp-tool-activity__error.tp-status-panel > p { color:var(--tplane-chat-error-text); font-weight:500; }
 `;
 
 /**

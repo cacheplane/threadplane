@@ -295,7 +295,8 @@ export function useAnchoredMenu({
           (record) =>
             record.type === 'attributes' &&
             (record.attributeName === 'dir' ||
-              record.attributeName === 'data-theme') &&
+              record.attributeName === 'data-theme' ||
+              record.attributeName === 'data-threadplane-chat-theme') &&
             record.oldValue !==
               (record.target as Element).getAttribute(record.attributeName)
         );

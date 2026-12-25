@@ -60,6 +60,7 @@ describe('MarkdownTableComponent', () => {
     const fixture = TestBed.createComponent(HostComponent);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('table')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('chat-md-table[role="group"][aria-label="Table"][tabindex="0"]')).toBeTruthy();
   });
 
   it('applies chat-md-table class', () => {

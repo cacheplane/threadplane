@@ -32,6 +32,7 @@ import { ChatReasoningComponent } from '../../primitives/chat-reasoning/chat-rea
 import { ChatMessageEditorComponent } from '../../primitives/chat-message-editor/chat-message-editor.component';
 import { MESSAGE_CONTROLS_DISABLED } from '../../primitives/message-control-state';
 import { ChatMessageVersionsComponent } from '../../primitives/chat-message-versions/chat-message-versions.component';
+import { ChatApprovalRecordComponent } from '../chat-approval-card/chat-approval-record.component';
 
 interface RowContext {
   $implicit: Message;
@@ -65,21 +66,17 @@ interface Row {
     ChatReasoningComponent,
     ChatMessageEditorComponent,
     ChatMessageVersionsComponent,
+    ChatApprovalRecordComponent,
   ],
   styles: [CHAT_HOST_TOKENS, CHAT_MESSAGE_LIST_STYLES, `
     .chat-a2ui-source { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--tplane-chat-font-mono, monospace); font-size: 13px; }
     .chat-a2ui-message { display: contents; }
     .chat-plan-steps { margin: 0 0 20px; }
     .chat-plan-steps__step { margin: 12px 0 0; font-weight: 500; color: var(--tplane-chat-text-muted); }
-    .chat-approval-record {
-      margin: 0;
+    chat-approval-record {
       /* The assistant body's own inset, so the record lines up with the reply text. */
       padding-inline-start: 4px;
-      color: var(--tplane-chat-text-muted);
-      font-size: var(--tplane-chat-font-size-sm);
-      line-height: var(--tplane-chat-line-height-tight);
     }
-    .chat-approval-record[data-verdict='approved']::before { content: '✓ ' / ''; }
   `],
   template: `
     <ng-template #row let-message let-i="index">
@@ -183,7 +180,7 @@ interface Row {
               [views]="config.views"
               [store]="config.store"
               [handlers]="config.handlers"
-              (events)="ctx.onClientToolEvent($event)"
+              (toolResult)="ctx.onClientToolEvent($event.event, $event.toolCallId)"
             />
             @if (ctx.trailingPlan(); as tail) { @if (tail.messageId === message.id) {
               <!-- Upcoming steps come only from a plan the agent declared. -->
@@ -247,6 +244,7 @@ interface Row {
                 [canRegenerate]="!!currentAgent.regenerate"
                 (regenerate)="ctx.host.onRegenerate(i)"
                 (rate)="ctx.host.onRate(message, $event)"
+                (ratingChange)="ctx.host.onRatingChange(message, $event)"
                 (contentCopied)="ctx.host.onCopy(message, $event)"
               />
             }
@@ -257,7 +255,7 @@ interface Row {
             <ng-container ngProjectAs="[chatAfterMessage]">
               @if (ctx.hasApprovalRecords()) {
                 @for (record of ctx.approvalRecordsAfter(message.id); track record.id) {
-                  <p class="chat-approval-record" [attr.data-verdict]="record.verdict">{{ ctx.recordText(record) }}</p>
+                  <chat-approval-record [verdict]="record.verdict" [label]="record.label" />
                 }
               }
             </ng-container>

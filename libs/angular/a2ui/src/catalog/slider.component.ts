@@ -31,6 +31,7 @@ import { emitBinding } from './emit-binding';
     </div>
   `,
   styles: [`
+@layer tplane-a2ui {
     .a2ui-slider { display: flex; flex-direction: column; gap: var(--a2ui-spacing-1); }
     .a2ui-slider__label {
       font-size: var(--a2ui-typography-label-size);
@@ -39,13 +40,21 @@ import { emitBinding } from './emit-binding';
     }
     .a2ui-slider__input {
       width: 100%;
+      margin: 0;
+      min-height: 24px;
       cursor: pointer;
       accent-color: var(--a2ui-primary);
     }
-      .a2ui-check-error {
+    .a2ui-slider__input:disabled { cursor: not-allowed; }
+    .a2ui-slider__input:focus-visible {
+      outline: var(--a2ui-focus-ring-width) solid var(--a2ui-focus-ring-color);
+      outline-offset: 2px;
+    }
+    .a2ui-check-error {
       font-size: var(--a2ui-typography-label-size);
       color: var(--a2ui-error);
     }
+}
 `],
 })
 export class A2uiSliderComponent {

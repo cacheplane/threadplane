@@ -55,6 +55,10 @@
   padding: 8px 12px;
   font-size: 0.75rem;
 }
+/* The native shell already supplies the shared 16px composer gutters. */
+.composer .tp-chat-input {
+  --tplane-chat-edge-pad: 0px;
+}
 .composer .tp-chat-input__textarea {
   max-height: calc(
     var(--tp-chat-viewport-height, var(--native-viewport-height, 100dvh)) * 0.2
@@ -76,6 +80,10 @@
 .conversation-layout--sidenav {
   align-items: stretch;
   gap: 0;
+}
+/* Use the same compact block spacing as the native Angular transcript. */
+.message .tp-markdown :is(h1, h2, h3, h4, h5, h6) {
+  margin-block-start: 0;
 }
 .message-tool > .tp-chat-message__body > pre {
   max-width: 100%;

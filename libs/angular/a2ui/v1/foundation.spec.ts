@@ -161,6 +161,26 @@ it('keeps visible children in order, renders Markdown and custom icons and reche
   ui.runtime.dispose();
 });
 
+it('keeps dialog descriptions local to each mounted surface', () => {
+  const ui = mount([
+    { id: 'root', component: 'Dialog', supportingText: 'Review details', open: false },
+  ]);
+  const other = TestBed.createComponent(A2uiV1SurfaceComponent);
+  other.componentRef.setInput('runtime', ui.runtime);
+  other.componentRef.setInput('surfaceId', 'sample');
+  other.componentRef.setInput('catalogs', { [foundationCatalogId]: foundationViews });
+  other.detectChanges();
+  const descriptions = [ui.host, other.nativeElement as HTMLElement].map(host => {
+    const dialog = host.querySelector('dialog')!;
+    const id = dialog.getAttribute('aria-describedby');
+    expect(id).toBeTruthy();
+    expect(dialog.querySelector('p')?.id).toBe(id);
+    return id;
+  });
+  expect(descriptions[0]).not.toBe(descriptions[1]);
+  ui.runtime.dispose();
+});
+
 it('dispatches nested card, group and banner actions independently', async () => {
   const ui = mount(
     [
@@ -298,6 +318,80 @@ it('commits checkbox fields together and routes nested actions after writes', as
   ui.runtime.dispose();
 });
 
+it('keeps static list rows out of button navigation', () => {
+  const ui = mount([
+    {
+      id: 'root',
+      component: 'List',
+      items: [
+        { headline: 'Lisbon', supportingText: 'Portugal' },
+        { headline: 'Book', action: action('book') },
+      ],
+    },
+  ]);
+  expect(ui.find('li:first-child').textContent).toContain('Lisbon');
+  expect(ui.host.querySelector('li:first-child button')).toBeNull();
+  expect(ui.find('li:last-child button').textContent).toContain('Book');
+  ui.runtime.dispose();
+});
+
+it('leaves selections intact when a single-filter chip only sends an action', async () => {
+  const ui = mount(
+    [{
+      id: 'root',
+      component: 'Chips',
+      variant: 'filter-single',
+      options: [
+        { label: 'Pool', selected: path('pool') },
+        { label: 'More', action: action('more') },
+      ],
+    }],
+    { pool: true }
+  );
+  ui.click('button:last-child');
+  await ui.fixture.whenStable();
+  expect(ui.send).toHaveBeenCalledTimes(1);
+  expect(ui.model()?.['pool']).toBe(true);
+  ui.runtime.dispose();
+});
+
+it('uses the corresponding foreground token for a custom selection accent', () => {
+  const ui = mount([
+    {
+      id: 'root', component: 'Chips', selectionColor: 'sys-color-danger',
+      options: [{ label: 'Urgent', selected: true }],
+    },
+  ]);
+  const style = ui.find('[role=group]').style;
+  expect(style.getPropertyValue('--on-accent')).toBe('var(--a2ui-danger-foreground, #fff)');
+  ui.runtime.dispose();
+});
+
+it('shows a check mark for selected filters and segments without a font', () => {
+  const ui = mount(
+    [
+      { id: 'root', component: 'Column', children: ['filter', 'type'] },
+      {
+        id: 'filter',
+        component: 'Chips',
+        variant: 'filter-multiple',
+        options: [{ label: 'Pool', selected: path('pool'), action: action('filter') }],
+      },
+      {
+        id: 'type',
+        component: 'SegmentedButton',
+        options: [{ labelText: 'Suite', value: 'suite' }],
+        selectedValues: path('room'),
+      },
+    ],
+    { pool: true, room: ['suite'] }
+  );
+  expect(ui.host.querySelectorAll('button[aria-pressed=true] svg')).toHaveLength(2);
+  ui.click('a2ui-foundation-chips button');
+  expect(ui.host.querySelectorAll('button[aria-pressed=true] svg')).toHaveLength(1);
+  ui.runtime.dispose();
+});
+
 it('isolates radio arrow keys and retains selected arrays for dynamic options and segments', () => {
   const options = [
     { value: 'a', label: 'A' },
@@ -342,7 +436,14 @@ it('isolates radio arrow keys and retains selected arrays for dynamic options an
   ui.set('options', options);
   select.value = 'b';
   select.dispatchEvent(new Event('change', { bubbles: true }));
-  ui.find('[data-a2ui-id=one] input').dispatchEvent(
+  const first = ui.find('[data-a2ui-id=one] input');
+  const shortcut = new KeyboardEvent('keydown', {
+    key: 'ArrowLeft', altKey: true, cancelable: true, bubbles: true,
+  });
+  first.dispatchEvent(shortcut);
+  expect(shortcut.defaultPrevented).toBe(false);
+  expect(ui.model()?.['one']).toBe('a');
+  first.dispatchEvent(
     new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
   );
   ui.click('[aria-label=Large]');
@@ -609,7 +710,8 @@ it('keeps historical controls inert and accepts incoming model updates', () => {
   expect(toggle.disabled).toBe(true);
   expect(ui.find<HTMLInputElement>('[aria-label=Name]').readOnly).toBe(true);
   ui.click('[aria-label=Save]');
-  ui.click('li button');
+  expect(ui.host.querySelector('li button')).toBeNull();
+  ui.click('li');
   expect(ui.model()?.['enabled']).toBe(false);
   expect(ui.send).not.toHaveBeenCalled();
   ui.set('enabled', true);

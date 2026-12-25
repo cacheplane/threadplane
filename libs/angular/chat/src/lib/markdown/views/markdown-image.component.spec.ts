@@ -44,4 +44,19 @@ describe('MarkdownImageComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('img')?.getAttribute('title')).toBe('Company logo');
   });
+
+  it('retries when a new URL replaces a failed image in a streaming row', () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('img').dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="img"]')).toBeTruthy();
+    fixture.componentInstance.node.update(node => ({ ...node, alt: 'Updated caption' }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('img')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('Updated caption');
+    fixture.componentInstance.node.update(node => ({ ...node, url: '/next.png' }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('img')?.getAttribute('src')).toBe('/next.png');
+  });
 });

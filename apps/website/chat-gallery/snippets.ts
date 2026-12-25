@@ -1,5 +1,5 @@
 import type { Usage } from '../galleries/usage';
-import type { Name } from './examples';
+import { messageFrame, type Name } from './examples';
 
 // Keep the public bindings. Sessions, data and event handlers belong to the host app.
 export const snippets = {
@@ -64,6 +64,56 @@ export const snippets = {
   {details}
 </ApprovalCard>`,
   },
+  ApprovalRecord: {
+    angular:
+      '<chat-approval-record verdict="approved" label="Save itinerary" />',
+    react: '<ApprovalRecord verdict="approved" label="Save itinerary" />',
+  },
+  Markdown: {
+    angular: '<chat-streaming-md [document]="document" />',
+    react: '<Markdown snapshot={snapshot} citationPreview />',
+  },
+  A2uiMessageSurfaces: {
+    json: {
+      value: messageFrame,
+      hint: 'For one complete message, use JSON.stringify(frame) as source and set streaming to false.',
+    },
+    angular: `<a2ui-message-surfaces
+  [source]="source"
+  [streaming]="streaming"
+  [submitAction]="selectTrain"
+/>`,
+    react: `<A2uiMessageSurfaces
+  content={{ source, streaming }}
+  onAction={selectTrain}
+/>`,
+  },
+  ChatDebug: {
+    angular: `<chat-debug
+  [agent]="agent"
+  dock="bottom"
+  storageKey=""
+  (replayRequested)="replay($event)"
+  (forkRequested)="fork($event)"
+/>`,
+    react: `<ChatDebug
+  contextKey={contextKey}
+  current={current}
+  checkpointPage={checkpoints}
+  selection={selection}
+  inspection={inspection}
+  onInspect={inspect}
+  defaultDock="bottom"
+/>`,
+  },
+  ToolViews: {
+    angular: '<chat-tool-views [agent]="agent" [views]="views" />',
+    react: '<RenderSpec spec={toolResultSpec} registry={registry} />',
+  },
+  GenerativeUi: {
+    angular: '<chat-generative-ui [spec]="spec" [registry]="registry" />',
+    react: '<RenderSpec spec={spec} registry={registry} />',
+  },
   Interrupt: {
     angular: '<chat-interrupt [agent]="agent" />',
     react:
@@ -75,7 +125,7 @@ export const snippets = {
   (action)="review($event)"
 />`,
     react: `<ApprovalCard
-  title="Agent paused. Review needed."
+  lead="Agent paused. Review needed."
   actions={['Accept', 'Edit', 'Respond', 'Ignore'].map(label => ({
     id: label.toLowerCase(),
     label,
@@ -86,8 +136,10 @@ export const snippets = {
 </ApprovalCard>`,
   },
   ToolCalls: {
-    angular: '<chat-tool-calls [agent]="agent" [toolLabel]="toolLabel" />',
-    react: '<ToolActivityGroup activities={activities} />',
+    angular:
+      '<chat-tool-calls [agent]="agent" [toolLabel]="toolLabel" [toolOutcome]="toolOutcome" />',
+    react:
+      '<ToolActivityGroup activities={activities} presentation="compact" />',
   },
   Subagents: {
     angular: '<chat-subagents [agent]="agent" />',
@@ -114,7 +166,7 @@ export const snippets = {
     onOpenChange={setOpen}
     onModeChange={setMode}
   >
-    <ThreadList threads={threads} onSelect={selectThread} />
+    <ChatSidenavSections threads={threads} onThreadSelect={selectThread} onNewChat={newChat} />
   </ChatSidenav>
 </>`,
   },
@@ -149,8 +201,16 @@ export const snippets = {
 />`,
   },
   OverflowMenu: {
-    angular: `<button #trigger (click)="open.set(true)">Thread actions</button>
+    angular: `<button
+  #trigger
+  type="button"
+  aria-label="Thread actions"
+  aria-haspopup="menu"
+  [attr.aria-expanded]="open()"
+  (click)="open.set(!open())"
+>⋯</button>
 <chat-overflow-menu
+  label="Thread actions"
   [anchor]="trigger"
   [open]="open()"
   [items]="items"
@@ -166,11 +226,11 @@ export const snippets = {
 />`,
   },
   Timeline: {
-    angular: `<chat-timeline #timeline [agent]="agent" (checkpointSelected)="select($event)">
-  <ng-template let-checkpoint>
-    <button (click)="timeline.selectCheckpoint(checkpoint)">{{ checkpoint.label }}</button>
-  </ng-template>
-</chat-timeline>`,
+    angular: `<chat-timeline
+  [agent]="agent"
+  [selectedId]="selected()"
+  (checkpointSelected)="selected.set($event.id ?? '')"
+/>`,
     react:
       '<Timeline items={checkpoints} selectedId={selected} onSelect={select} />',
   },
@@ -181,6 +241,7 @@ export const snippets = {
   (forkRequested)="fork($event)"
 />`,
     react: `<Timeline
+  heading="Timeline"
   items={checkpoints}
   selectedId={selected}
   onSelect={select}
@@ -190,11 +251,11 @@ export const snippets = {
   },
   ToolCallCard: {
     angular: '<chat-tool-call-card [toolCall]="toolCall" />',
-    react: '<ToolActivity activity={activity} />',
+    react: '<ToolActivity activity={activity} presentation="compact" />',
   },
   CitationPreview: {
     angular: '<chat-citation-preview [citation]="citation" />',
-    react: '<CitationPreview citation={citation} />',
+    react: '<CitationPreview citation={citation} presentation="inline" />',
   },
   Welcome: {
     angular: `<chat-welcome>
@@ -260,9 +321,13 @@ export const snippets = {
   MessageActions: {
     angular: `<chat-message-actions
   [content]="reply"
-  (rate)="rate($event)"
+  [canRegenerate]="false"
+  (ratingChange)="rate($event)"
 />`,
-    react: '<MessageActions actions={actions} />',
+    react: `<>
+  <MessageActions actions={actions} />
+  <MessageRating messageId={id} value={rating} onValueChange={rate} />
+</>`,
   },
   MessageVersions: {
     angular: `<chat-message-versions
@@ -351,7 +416,8 @@ export const snippets = {
     react: '<ChatError error={error} onRetry={retry} />',
   },
   ScrollBubble: {
-    angular: '<chat-scroll-bubble mode="idle" (clicked)="scrollToEnd()" />',
+    angular:
+      '<chat-scroll-bubble mode="idle" position="inline" (clicked)="scrollToEnd()" />',
     react: '<ScrollBubble mode="idle" onClick={scrollToEnd} />',
   },
   ThreadSidebar: {
@@ -371,11 +437,13 @@ export const snippets = {
   ThreadList: {
     angular: `<chat-thread-list
   [threads]="threads"
+  [actions]="threadActions"
   [activeThreadId]="threadId()"
   (threadSelected)="threadId.set($event)"
 />`,
     react: `<ThreadList
   threads={threads}
+  actions={threadActions}
   activeThreadId={threadId}
   onSelect={setThreadId}
 />`,
@@ -383,11 +451,13 @@ export const snippets = {
   ProjectList: {
     angular: `<chat-project-list
   [projects]="projects"
+  [actions]="projectActions"
   [activeProjectId]="projectId()"
   (projectSelected)="projectId.set($event)"
 />`,
     react: `<ProjectList
   projects={projects}
+  actions={projectActions}
   activeProjectId={projectId}
   onSelect={setProjectId}
 />`,

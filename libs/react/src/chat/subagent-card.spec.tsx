@@ -31,6 +31,12 @@ const child = (extra: Partial<SubagentInfo> = {}): SubagentInfo => ({
 });
 
 describe('SubagentCard', () => {
+  it('keeps an empty running child closed and explains the empty disclosure', () => {
+    const view = render(
+      <SubagentCard subagent={child({ status: 'running', messages: [] })} />
+    );
+    expect(view.getByText('No messages yet.').closest('details')?.open).toBe(false);
+  });
   it('shows the task above the agent name and preserves manual disclosure on updates', () => {
     const description = 'Compare retention windows';
     const view = render(<SubagentCard subagent={child({ description })} />);

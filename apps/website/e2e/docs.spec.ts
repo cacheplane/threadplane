@@ -290,27 +290,41 @@ test('the docs gallery directory links to each default catalog and its framework
   await expect(page.locator('a[data-docs-navlink][aria-current="page"]', { hasText: 'Component galleries' })).toBeVisible();
   expect(assets).toEqual([]);
   for (const [library, gallery] of Object.entries(galleries)) {
-    const card = page.getByRole('article', { name: gallery.title, exact: true });
+    const card = page.getByRole('article', {
+      name: gallery.title,
+      exact: true,
+    });
     for (const framework of ['Angular', 'React']) {
-      await expect(card.getByRole('link', { name: framework + ' guide' })).toHaveAttribute(
-        'href', `/docs/${framework.toLowerCase()}/${library}/guides/component-gallery`
+      await expect(
+        card.getByRole('link', { name: framework + ' guide' })
+      ).toHaveAttribute(
+        'href',
+        `/docs/${framework.toLowerCase()}/${library}/guides/component-gallery`
       );
     }
-    const destinations = await Promise.all(gallery.featured.map(name =>
-      card.getByRole('link', { name, exact: true }).getAttribute('href')
-    ));
-    await expect(card.getByRole('link', { name: 'Open ' + gallery.title + ' gallery' })).toHaveAttribute('href', gallery.path);
-    await card.getByRole('link', { name: gallery.featured[0], exact: true }).click();
+    const destinations = await Promise.all(
+      gallery.featured.map((name) =>
+        card.getByRole('link', { name, exact: true }).getAttribute('href')
+      )
+    );
+    await expect(
+      card.getByRole('link', { name: 'Open ' + gallery.title + ' gallery' })
+    ).toHaveAttribute('href', gallery.path);
+    await card
+      .getByRole('link', { name: gallery.featured[0], exact: true })
+      .click();
     await expect(page.locator('#list > section')).toHaveCount(gallery.count);
     await expect(page.locator('#' + gallery.featured[0])).toBeInViewport();
     for (const [index, name] of gallery.featured.entries()) {
-      const link = page.getByRole('navigation', { name: 'Components' }).getByRole('link', { name, exact: true });
+      const link = page
+        .getByRole('navigation', { name: 'Components' })
+        .getByRole('link', { name, exact: true });
       await expect(link).toHaveAttribute('href', destinations[index] ?? '');
     }
     await page.getByRole('link', { name: 'Galleries', exact: true }).click();
     await expect(page).toHaveURL(/\/docs\/galleries$/);
   }
-  expect(assets.some(url => /foundation/i.test(url))).toBe(false);
+  expect(assets.some((url) => /foundation/i.test(url))).toBe(false);
 });
 
 test('shared A2UI gallery supports search and shareable component URLs', async ({
@@ -430,6 +444,7 @@ for (const [library, example, angular, react] of [
 
 test('keyboard users can select the snippet when clipboard access is blocked', async ({
   page,
+  browserName,
 }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', { value: undefined });
@@ -444,7 +459,11 @@ test('keyboard users can select the snippet when clipboard access is blocked', a
   const angular = row.getByRole('tab', { name: 'Angular' });
   await expect(angular).toBeFocused();
   await angular.press('End');
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(
+    browserName === 'webkit' && process.platform === 'darwin'
+      ? 'Alt+Tab'
+      : 'Tab'
+  );
   const copy = row.getByRole('button', { name: 'Copy React snippet' });
   await expect(copy).toBeFocused();
   await copy.press('Enter');
@@ -459,9 +478,13 @@ test('keyboard users can select the snippet when clipboard access is blocked', a
   await expect(toggle).toBeFocused();
 });
 
-test('the gallery mounts only once, after the workspace takes over the server article', async ({ page }) => {
+test('the gallery mounts only once, after the workspace takes over the server article', async ({
+  page,
+}) => {
   let resume!: () => void;
-  const ready = new Promise<void>((resolve) => { resume = resolve; });
+  const ready = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
   await page.route('**/_next/static/**', async (route) => {
     if (route.request().resourceType() === 'script') await ready;
     await route.continue();
@@ -472,15 +495,21 @@ test('the gallery mounts only once, after the workspace takes over the server ar
       loads.push(request.url());
   });
   try {
-    await page.goto('/docs/angular/a2ui/guides/component-gallery', { waitUntil: 'commit' });
-    const preview = page.locator('.website-workspace-fallback .docs-component-gallery');
+    await page.goto('/docs/angular/a2ui/guides/component-gallery', {
+      waitUntil: 'commit',
+    });
+    const preview = page.locator(
+      '.website-workspace-fallback .docs-component-gallery'
+    );
     await expect(preview).toBeVisible();
     await expect(page.locator('iframe.docs-component-gallery')).toHaveCount(0);
     expect(loads).toHaveLength(0);
   } finally {
     resume();
   }
-  const frame = page.frameLocator('[data-workspace-shell] iframe.docs-component-gallery');
+  const frame = page.frameLocator(
+    '[data-workspace-shell] iframe.docs-component-gallery'
+  );
   await expect(frame.locator('[data-a2ui-id="root"]')).toHaveCount(36);
   expect(loads).toHaveLength(1);
 });
@@ -544,6 +573,102 @@ for (const framework of ['angular', 'react']) {
   });
 }
 
+for (const [library, gallery] of Object.entries(galleries)) {
+  test(`gallery pairs fit narrow and wide screens in ${library}`, async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(gallery.path);
+    for (const count of library === 'a2ui'
+      ? [gallery.count, 26]
+      : [gallery.count]) {
+      if (count !== gallery.count)
+        await page.getByRole('button', { name: /Foundation/ }).click();
+      const rows = page.locator('#list > section');
+      await expect(rows).toHaveCount(count);
+      for (const width of [1280, 320]) {
+        await page.setViewportSize({ width, height: 800 });
+        const theme = width === 320 ? 'dark' : 'light';
+        if ((await page.locator('html').getAttribute('data-theme')) !== theme)
+          await page.locator('#mode').click();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await page.evaluate(() => document.fonts.ready);
+        await expect
+          .poll(() =>
+            rows.evaluateAll((sections) =>
+              sections.flatMap((section) => {
+                const cells = Array.from(
+                  section.querySelectorAll<HTMLElement>('.cell')
+                );
+                return cells.length !== 2 ||
+                  cells.some((cell) => {
+                    const view = cell.querySelector<HTMLElement>('.native');
+                    return (
+                      !view ||
+                      !view.childElementCount ||
+                      cell.scrollWidth > cell.clientWidth + 1 ||
+                      view.scrollWidth > view.clientWidth + 1
+                    );
+                  })
+                  ? [section.id]
+                  : [];
+              })
+            )
+          )
+          .toEqual([]);
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth)
+        ).toBe(width);
+      }
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test('Chat gallery keeps links and citation initials legible in both themes', async ({
+  page,
+}) => {
+  await page.goto(galleries.chat.path);
+  const monograms = page.locator(
+    '#Citations .chat-citations__fav--mono, #Citations .tp-citations__marker--web'
+  );
+  const links = page
+    .locator('#Markdown')
+    .getByRole('link', { name: 'Plan your visit' });
+  await expect(monograms).toHaveCount(4);
+  await expect(links).toHaveCount(2);
+  for (const theme of ['light', 'dark']) {
+    if ((await page.locator('html').getAttribute('data-theme')) !== theme)
+      await page.locator('#mode').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    const accent = theme === 'dark' ? 'rgb(255, 175, 0)' : 'rgb(21, 37, 62)';
+    for (const link of await links.all()) {
+      await expect(link).toHaveCSS('color', accent);
+      await expect(link).toHaveCSS('text-decoration-line', 'underline');
+    }
+    for (const initial of await monograms.all()) {
+      await expect(initial).toHaveCSS('color', 'rgb(255, 255, 255)');
+    }
+  }
+});
+
+test('gallery keyboard navigation returns focus and reaches the chosen example', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(galleries.chat.path);
+  const menu = page.getByRole('button', { name: 'Browse components' });
+  await menu.click();
+  await expect(page.getByRole('searchbox')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+  await page.keyboard.press('/');
+  await page.getByRole('searchbox').fill('timeline');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#Timeline')).toBeFocused();
+});
+
 test('Chat gallery opens at the conversation and supports keyboard search and deep links', async ({
   page,
 }) => {
@@ -552,9 +677,13 @@ test('Chat gallery opens at the conversation and supports keyboard search and de
     .getByRole('link', { name: 'Browse the Chat component gallery' })
     .click();
   await expect(page).toHaveURL(/\/docs\/galleries\/chat$/);
-  await expect(page.locator('#list > section')).toHaveCount(galleries.chat.count);
+  await expect(page.locator('#list > section')).toHaveCount(
+    galleries.chat.count
+  );
   await expect(page.locator('#Chat')).toBeInViewport();
-  await expect(page.locator('.references a')).toHaveCount(galleries.chat.count * 2);
+  await expect(page.locator('.references a')).toHaveCount(
+    galleries.chat.count * 2
+  );
   await page.keyboard.press('/');
   await expect(page.getByRole('searchbox')).toBeFocused();
   await page.keyboard.type('message versions');
@@ -581,15 +710,148 @@ test('Chat gallery opens at the conversation and supports keyboard search and de
 });
 
 for (const framework of ['angular', 'react']) {
-  test(`Chat gallery reviews interrupts and opens dialogs in ${framework}`, async ({ page }) => {
+  test(`Chat gallery renames conversations and projects in ${framework}`, async ({
+    page,
+  }) => {
+    await page.goto(galleries.chat.path);
+    for (const name of ['ThreadList', 'ProjectList']) {
+      await page.getByRole('link', { name, exact: true }).click();
+      await expect(page.locator('#' + name)).toBeFocused();
+      const list = page.locator('#' + name + ' .' + framework);
+      const start = async () => {
+        const trigger = list
+          .getByRole('button', { name: /More actions/ })
+          .first();
+        await trigger.press('Enter');
+        await expect(
+          page.getByRole('menuitem', { name: /Rename/ })
+        ).toBeFocused();
+        await page.keyboard.press('Enter');
+      };
+      const input = list.getByRole('textbox');
+      await start();
+      await expect(input).toBeFocused();
+      const previous = await input.inputValue();
+      await input.fill('Discard this edit');
+      await input.press('Escape');
+      await expect(input).toBeHidden();
+      await start();
+      await expect(input).toHaveValue(previous);
+      await input.fill('Porto by train');
+      await input.press('Enter');
+      await expect(list).toContainText('Porto by train');
+      const other = framework === 'angular' ? 'react' : 'angular';
+      await expect(page.locator('#' + name + ' .' + other)).not.toContainText(
+        'Porto by train'
+      );
+    }
+  });
+
+  test(`Chat gallery inspects a conversation with the keyboard in ${framework}`, async ({
+    page,
+  }) => {
+    await page.goto('/docs/galleries/chat#ChatDebug');
+    const trigger = page
+      .locator('#ChatDebug .' + framework)
+      .getByRole('button', { name: 'Inspect conversation' });
+    await trigger.click();
+    const tabs = page.getByRole('tablist', { name: 'Debug views' });
+    const timeline = tabs.getByRole('tab', { name: 'Timeline' });
+    await timeline.press('ArrowRight');
+    await expect(
+      tabs.getByRole('tab', { name: 'State', selected: true })
+    ).toBeFocused();
+    await expect(page.getByRole('tabpanel', { name: 'State' })).toBeVisible();
+    await page.keyboard.press('Home');
+    await expect(tabs.getByRole('tab').first()).toBeFocused();
+    const panel = page.getByRole('region').filter({ has: tabs });
+    await panel.getByRole('button', { name: /^Close( debug panel)?$/ }).click();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(trigger).toBeFocused();
+  });
+
+  test(`Chat gallery restores focus after closing panels in ${framework}`, async ({
+    page,
+  }) => {
+    await page.goto(galleries.chat.path);
+    for (const name of ['ChatPopup', 'ChatSidebar', 'LauncherButton']) {
+      const row = page.locator('#' + name + ' .' + framework);
+      const trigger = row.getByRole('button').first();
+      await trigger.press('Enter');
+      const close = row.getByRole('button', { name: 'Close chat' });
+      await expect(close).toBeFocused();
+      await close.press('Enter');
+      await expect(close).toBeHidden();
+      await expect(trigger).toBeFocused();
+    }
+  });
+
+  test(`gallery controls work independently in ${framework}`, async ({
+    page,
+  }) => {
+    await page.goto(galleries.chat.path);
+    const view = (name: string) => page.locator('#' + name + ' .' + framework);
+    await expect(
+      view('Chat').getByRole('region', {
+        name:
+          framework === 'angular'
+            ? 'Angular conversation'
+            : 'React conversation',
+      })
+    ).toBeVisible();
+    await expect(
+      view('ChatMessage').locator('[role="user"], [role="assistant"]')
+    ).toHaveCount(0);
+    await expect(
+      view('CitationCard').getByRole('link', { name: /Visit Lisboa/ })
+    ).toBeVisible();
+    await expect(view('Markdown').getByRole('table')).toContainText('€32');
+    await view('A2uiMessageSurfaces')
+      .getByRole('button', { name: 'Choose this train' })
+      .click();
+    await expect(page.locator('#toast')).toHaveText(
+      (framework === 'angular' ? 'Angular' : 'React') +
+        ' · 09:30 train selected'
+    );
+    await expect(view('ToolViews')).toContainText('Found a direct train');
+    await expect(view('GenerativeUi')).toContainText('Lisbon → Porto');
+    await expect(view('ApprovalRecord')).toContainText('Approved');
+    for (const name of ['Chat', 'MessageActions']) {
+      const rating = view(name).getByRole('button', {
+        name: /Thumbs up|Good response/,
+      });
+      await rating.click();
+      await expect(rating).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('#toast')).toContainText('Rated up');
+      await rating.click();
+      await expect(rating).toHaveAttribute('aria-pressed', 'false');
+      await expect(page.locator('#toast')).toContainText('Rating cleared');
+    }
+    const checkpoint = view('Timeline').getByRole('button', {
+      name: /Checked seats/,
+    });
+    await checkpoint.click();
+    await expect(checkpoint).toHaveAttribute('aria-current', 'true');
+    await page.goto(galleries.a2ui.path);
+    await page.getByRole('button', { name: /Foundation/ }).click();
+    const favorite = view('IconButton').getByRole('button');
+    await favorite.click();
+    await expect(favorite).toHaveAttribute('aria-pressed', 'true');
+    await favorite.click();
+    await expect(favorite).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test(`Chat gallery reviews interrupts and opens dialogs in ${framework}`, async ({
+    page,
+  }) => {
     await page.goto('/docs/galleries/chat#InterruptPanel');
     const panel = page.locator('#InterruptPanel .' + framework);
     await expect(panel).toContainText('Agent paused');
-    const reference = framework === 'angular' ? 'ChatInterruptPanelComponent' : 'ApprovalCard';
-    await expect(page.locator(`#InterruptPanel .references a[href*="/${framework}/"]`)).toHaveAttribute(
-      'href',
-      `/docs/api/${framework}/chat/${reference}`
-    );
+    const reference =
+      framework === 'angular' ? 'ChatInterruptPanelComponent' : 'ApprovalCard';
+    await expect(
+      page.locator(`#InterruptPanel .references a[href*="/${framework}/"]`)
+    ).toHaveAttribute('href', `/docs/api/${framework}/chat/${reference}`);
     await panel.getByRole('button', { name: 'Edit', exact: true }).click();
     await expect(panel.getByRole('textbox')).toHaveValue(/09:30/);
     await panel.getByRole('button', { name: 'Cancel' }).click();
@@ -619,7 +881,9 @@ for (const framework of ['angular', 'react']) {
     await expect(dialog).toBeHidden();
   });
 
-  test(`Chat gallery navigation works on mobile in ${framework}`, async ({ page }) => {
+  test(`Chat gallery navigation works on mobile in ${framework}`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 810 });
     await page.goto('/docs/galleries/chat#ThreadSidebar');
     const sidebar = page.locator('#ThreadSidebar .' + framework);
@@ -628,11 +892,15 @@ for (const framework of ['angular', 'react']) {
     const drawer = page.locator('#ChatSidenav .' + framework);
     await drawer.getByRole('button', { name: 'Open conversations' }).click();
     await drawer.getByText('Trains to Porto', { exact: true }).click();
-    await expect(drawer.getByRole('button', { name: 'Open conversations' })).toBeVisible();
+    await expect(
+      drawer.getByRole('button', { name: 'Open conversations' })
+    ).toBeVisible();
     const menu = page.locator('#OverflowMenu .' + framework);
     await menu.getByRole('button', { name: 'Thread actions' }).click();
     await page.getByText('Pin conversation', { exact: true }).click();
-    await expect(page.getByText('Pin conversation', { exact: true })).toBeHidden();
+    await expect(
+      page.getByText('Pin conversation', { exact: true })
+    ).toBeHidden();
   });
 
   test(`Chat gallery in the ${framework} guide streams replies and resets independent examples`, async ({
@@ -682,9 +950,10 @@ test('json-render opens a shared spec from the docs and links to individual exam
   await page.goto('/docs');
   await page.getByRole('link', { name: 'Browse the json-render component gallery' }).click();
   await expect(page).toHaveURL(/\/docs\/galleries\/json-render$/);
-  await expect(page.locator('#list > section')).toHaveCount(16);
-  await expect(page.locator('.native')).toHaveCount(32);
-  await expect(page.getByText('Building UI…')).toHaveCount(0);
+  await expect(page.locator('#list > section')).toHaveCount(galleries.render.count);
+  await expect(page.locator('.native')).toHaveCount(galleries.render.count * 2);
+  await expect(page.locator('#PendingFallback [role="status"]')).toHaveCount(2);
+  await expect(page.locator('#list > section:not(#PendingFallback)').getByText('Building UI…')).toHaveCount(0);
   await page.getByRole('button', { name: 'View Card code' }).click();
   await page.getByRole('button', { name: 'Shared JSON' }).click();
   expect(JSON.parse(await page.locator('#Card pre').last().innerText())).toMatchObject({
@@ -727,7 +996,11 @@ for (const framework of ['angular', 'react']) {
     await expect(view('Checkbox')).not.toContainText('courtyard');
     await view('Button').getByRole('button', { name: 'Save trip' }).click();
     await expect(view('Button').getByRole('button', { name: 'Trip saved' })).toBeDisabled();
+    await view('PendingFallback').getByRole('button', { name: 'Load fare' }).click();
+    await expect(view('PendingFallback')).toContainText('€32');
+    await expect(view('PendingFallback', other).getByRole('status')).toBeVisible();
     await frame.getByRole('button', { name: 'Reset examples' }).click();
+    await expect(view('PendingFallback').getByRole('status')).toBeVisible();
     await expect(view('Card')).toContainText('€540');
     await expect(task).not.toBeChecked();
     await expect(view('Button').getByRole('button', { name: 'Save trip' })).toBeEnabled();

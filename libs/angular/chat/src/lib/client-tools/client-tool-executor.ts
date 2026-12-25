@@ -191,7 +191,10 @@ async function runFunctionTool(input: {
   const settleAndContinue = (result: ClientToolResult): void => {
     if (settled) return;
     settled = true;
-    settleToolCall(toolCall, result);
+    // Stop may arrive while the guard records a completed result. Keep
+    // that outcome, but never start a follow-up run after a stop.
+    if (signal.aborted) settleWithoutContinuing(toolCall, result);
+    else settleToolCall(toolCall, result);
   };
   /** Settle without continuing the run. Abort and teardown paths only. */
   const settleCancelled = (result: ClientToolResult = cancelledClientToolResult(toolCallId)): void => {

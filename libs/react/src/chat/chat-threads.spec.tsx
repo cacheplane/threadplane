@@ -48,6 +48,35 @@ describe('Chat threads sidebar', () => {
     expect(view.getByRole('button', { name: 'Alpha' }).getAttribute('aria-current')).toBeNull();
   });
 
+  it('renders pinned and dated rows immediately with stable selection and descriptions', () => {
+    const rows = [
+      { id: 'a', title: 'Alpha', pinned: true, updatedAt: 0 },
+      { id: 'b', title: '', updatedAt: 1000 },
+    ];
+    const view = render(
+      <Chat session={session} threads={rows} activeThreadId="a" />
+    );
+    const list = view.getByRole('list', { name: 'Conversations' });
+    expect(list.className).toBe('tp-thread-list');
+    const pinned = { name: 'Alpha', description: /^Pinned conversation .*ago$/ };
+    const alpha = view.getByRole('button', pinned);
+    expect(alpha.parentElement?.dataset['rowId']).toBe('a');
+    expect(alpha.querySelector('.tp-thread-list__pin')).not.toBeNull();
+    const beta = view.getByRole('button', { name: 'b', description: /ago$/ });
+    expect(beta.querySelector('time')?.dateTime).toBe(
+      new Date(1000).toISOString()
+    );
+    expect(list.querySelector('.tp-thread-list__actions')).toBeNull();
+    beta.focus();
+    view.rerender(
+      <Chat session={session} threads={[rows[1], rows[0]]} activeThreadId="b" />
+    );
+    expect(document.activeElement).toBe(beta);
+    expect(alpha.hasAttribute('aria-current')).toBe(false);
+    expect(beta.getAttribute('aria-current')).toBe('true');
+    expect(view.getByRole('button', pinned)).toBe(alpha);
+  });
+
   it('shows no sidebar for an empty list, and keeps the composer when conversations load', () => {
     const view = render(<Chat session={session} threads={[]} />);
     expect(view.container.querySelector('.tp-chat-shell')).not.toBeNull();

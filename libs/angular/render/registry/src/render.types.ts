@@ -1,13 +1,14 @@
 import { Type } from '@angular/core';
 import type { Spec, StateStore, ComputedFunction, DirectiveRegistry } from '@json-render/core';
 import type { StandardSchemaV1 } from './standard-schema';
+import type { RenderHost } from './render-host';
 
 /** Inputs passed to a dynamically rendered Angular view, combining resolved props with child keys, spec, bindings, and event emission. */
 export interface AngularComponentInputs {
   /** Two-way binding paths: prop name → absolute state path */
   bindings?: Record<string, string>;
-  /** Emit a named event */
-  emit: (event: string) => void;
+  /** Fire a named event with optional params and a separate source for preventDefault. */
+  emit: RenderHost['emit'];
   /** Whether the spec is currently streaming */
   loading?: boolean;
   /** Child element keys for recursive rendering */

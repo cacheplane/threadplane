@@ -1,10 +1,11 @@
+@layer tplane-chat {
 .tp-debug {
-  font-family: inherit;
+  font-family: var(--tplane-chat-font-family, inherit);
   color: var(--tp-chat-text, var(--tplane-chat-text, var(--ds-text-primary, CanvasText)));
 }
 .tp-debug .tp-debug__panel {
   position: fixed;
-  z-index: 100;
+  z-index: var(--tplane-chat-z-debug-panel, 991);
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -15,7 +16,7 @@
   box-shadow: var(--tplane-chat-elevation-float, 0 4px 24px #0002);
   overflow: hidden;
   overflow-wrap: anywhere;
-  font-size: 0.875rem;
+  font-size: var(--tplane-chat-font-size-sm, 0.875rem);
   line-height: 1.45;
   max-width: 50vw;
   max-height: var(--tp-chat-viewport-height, 100dvh);
@@ -108,7 +109,8 @@
   padding: 0;
   border-color: transparent;
 }
-.tp-debug header button span {
+.tp-debug header button span,
+.tp-debug__context {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -140,7 +142,6 @@
   outline: 2px solid var(--tplane-chat-focus-ring, var(--tp-chat-accent, var(--tplane-chat-primary, var(--ds-accent, CanvasText))));
   outline-offset: 2px;
 }
-.tp-debug [aria-selected='true'],
 .tp-debug [aria-pressed='true'] {
   background: var(--tp-chat-accent, var(--tplane-chat-primary, var(--ds-accent, CanvasText)));
   color: var(--tp-chat-on-accent, var(--tplane-chat-on-primary, var(--ds-surface, Canvas)));
@@ -166,6 +167,44 @@
 }
 .tp-debug [role='group'] button[aria-pressed='false'] { background: transparent; }
 .tp-debug button:enabled:hover { border-color: currentColor; }
+.tp-debug [role='tablist'] {
+  border-bottom: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, GrayText));
+}
+.tp-debug button[role='tab'] {
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  margin-block-end: -1px;
+  font-weight: 500;
+  color: var(--tp-chat-muted, var(--tplane-chat-text-muted, GrayText));
+}
+.tp-debug button[role='tab'][aria-selected='true'] {
+  color: inherit;
+  border-color: var(--tp-chat-accent, var(--tplane-chat-primary, Highlight));
+}
+.tp-debug__refresh { align-self: flex-start; }
+.tp-debug__checkpoints {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.tp-debug .tp-debug__checkpoints li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, GrayText));
+  border-radius: var(--tplane-chat-radius-card, 8px);
+  padding: 0.5rem 0.75rem;
+  margin: 0;
+}
+.tp-debug__checkpoints li > div {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}
 .tp-debug [role='tabpanel'],
 .tp-debug .tp-debug__value {
   display: grid;
@@ -195,7 +234,7 @@
   gap: 0.75rem;
   min-inline-size: 0;
   color: var(--tp-chat-text, var(--tplane-chat-text, var(--ds-text-primary, CanvasText)));
-  font-family: inherit;
+  font-family: var(--tplane-chat-font-family, inherit);
 }
 .tp-debug-state-diff h3,
 .tp-debug-state-diff p {
@@ -288,6 +327,7 @@
 }
 .tp-debug__a2ui-detail,
 .tp-debug__a2ui-path {
-  font-family: var(--ds-font-mono, ui-monospace, monospace);
+  font-family: var(--tplane-chat-font-mono, var(--ds-font-mono, ui-monospace, monospace));
 }
 .tp-debug__a2ui-finding pre { margin-top: 0.25rem; }
+}

@@ -195,7 +195,7 @@ export interface MessageListProps<TRow extends MessageRow = MessageRow> {
     context: MessageActivityContext<TRow>
   ) => ReactNode;
   /**
-   * While `running`, a typing indicator follows the rows until the last row has assistant text (see `isTyping`).
+   * While `running`, a typing indicator follows the rows until the assistant sends text or a block (see `isTyping`).
    * Pass `false` to render your own, or `{ label, announce }` to change its wording or keep it out of the polite
    * status region when the application already announces progress.
    */
@@ -627,6 +627,7 @@ function RowView<TRow extends MessageRow>({
     const prompt = renderToolCallPrompt?.(call, activity);
     if (prompt != null && prompt !== false)
       prompts.push({ prompt, id: activity.id });
+    if (ownActivity !== undefined) return;
     const custom = renderToolCall?.(call, activity);
     if (custom !== undefined) {
       runs.push({ custom, id: activity.id });

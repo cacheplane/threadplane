@@ -4,26 +4,28 @@ export interface Persistence {
 }
 
 /**
- * Tiny typed localStorage wrapper namespaced under `{prefix}:`. SSR-safe:
- * when `localStorage` is undefined (server build), read returns undefined
- * and write is a no-op.
+ * Namespace preferences under `{prefix}:`. An empty prefix disables persistence.
+ * The inspector also works when storage is blocked or unavailable.
  */
 export function createPersistence(prefix: string): Persistence {
   const fullKey = (k: string) => `${prefix}:${k}`;
   return {
     read<T = unknown>(key: string): T | undefined {
-      if (typeof localStorage === 'undefined') return undefined;
-      const raw = localStorage.getItem(fullKey(key));
-      if (raw === null) return undefined;
+      if (!prefix) return undefined;
       try {
-        return JSON.parse(raw) as T;
+        const raw = globalThis.localStorage?.getItem(fullKey(key));
+        return raw ? JSON.parse(raw) as T : undefined;
       } catch {
         return undefined;
       }
     },
     write<T = unknown>(key: string, value: T): void {
-      if (typeof localStorage === 'undefined') return;
-      localStorage.setItem(fullKey(key), JSON.stringify(value));
+      if (!prefix) return;
+      try {
+        globalThis.localStorage?.setItem(fullKey(key), JSON.stringify(value));
+      } catch {
+        // Private windows and sandboxed frames can refuse access or writes.
+      }
     },
   };
 }

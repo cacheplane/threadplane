@@ -12,8 +12,9 @@ interface Props {
   app: ApplicationRef;
   example: Example;
   onAction: (message: string) => void;
+  theme: string;
 }
-function Pair({ app, example: { name }, onAction }: Props) {
+function Pair({ app, example: { name }, onAction, theme }: Props) {
   const host = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!host.current) return;
@@ -36,7 +37,10 @@ function Pair({ app, example: { name }, onAction }: Props) {
         <div className="native angular" ref={host} />
       </div>
       <div className="cell" role="group" aria-label={'React ' + name}>
-        <div className="native react tp-chat">
+        <div
+          className="native react"
+          data-theme={name === 'A2uiMessageSurfaces' ? theme : undefined}
+        >
           <ReactExample
             name={name}
             notify={(value) => onAction('React · ' + value)}

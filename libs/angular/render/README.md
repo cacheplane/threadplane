@@ -77,13 +77,15 @@ export class AgentUiComponent {
 
 With `@json-render/core` 0.24, a view can receive named child groups through `slotKeys` alongside `childKeys`. Nested repeats can read an array on the current item with `repeat: { statePath: { $item: "tasks" } }`. Pass a custom directive registry through `[directives]` or `provideRender({ directives })`. Action bindings accept a single follow-up or an ordered list of steps in `onSuccess` and `onError`.
 
-**View registry composition** — `views(map)` creates a frozen registry; `withViews(base, additions)` adds NEW keys without touching existing entries — use it to extend a registry with previously-unhandled node types; `overrideViews(base, overrides)` replaces matching keys so overrides win over base — use it to swap an existing renderer; `withoutViews(base, ...keys)` prunes entries. Convert to an `AngularRegistry` with `toRenderRegistry` and supply it app-wide via `provideRender({ registry })`, or pass one directly as the `[registry]` input on `<render-spec>` / `<render-element>`.
+**View registry composition** — `views(map)` creates a frozen registry. Use `withViews(base, additions)` to add new keys, `overrideViews(base, overrides)` to replace entries and `withoutViews(base, ...keys)` to remove them. Convert the result to an `AngularRegistry` with `toRenderRegistry`. Pass it to `provideRender({ registry })` or bind `[registry]` on `<render-spec>`.
 
 **Signal state store** — `signalStateStore(initialState?)` provides a `StateStore` backed by Angular Signals, suitable for two-way bindings declared in a spec.
 
-**DI providers** — `provideRender(config)` registers `RenderConfig` (registry, store, functions, directives, handlers) as environment-scoped defaults read by the render components; `provideViews(registry)` publishes a `ViewRegistry` under the `VIEW_REGISTRY` token. `<render-spec>` and `<render-element>` resolve their registry in priority order: the `[registry]` template input, then `RENDER_CONFIG.registry` (from `provideRender(...)`), then `VIEW_REGISTRY` (from `provideViews(...)`), then the existing empty fallback.
+**DI providers** — `provideRender(config)` sets defaults for the registry, store, functions, directives and handlers. `<render-spec>` checks its `[registry]` input first, then `provideRender` and finally `provideViews`. If none supplies views, the registry is empty. Nested `<render-element>` instances use the surrounding spec's render context.
 
-**Fallback** — `DefaultFallbackComponent` renders when no component is registered for a spec node; individual entries in a `ViewRegistry` can supply their own `fallback` component via `RenderViewEntry`.
+**Actions** — Declare `readonly host = injectRenderHost()` on a view. Use `host.emit('press', { seats: 2 }, $event)` in its template to override resolved parameters and let a binding with `preventDefault: true` cancel the browser event. The optional third argument stays separate from the action data. The view's `emit` input accepts the same arguments.
+
+**Fallback** — A registered view shows `DefaultFallbackComponent` while it waits for bound values or synchronous schema validation. Set `fallback` on a `RenderViewEntry` to supply a custom placeholder. Unregistered elements render nothing.
 
 ## DevTools render report (development only)
 

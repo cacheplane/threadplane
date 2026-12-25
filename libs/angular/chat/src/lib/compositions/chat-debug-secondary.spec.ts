@@ -1,12 +1,102 @@
 import { Component } from '@angular/core';
 import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { createPersistence } from '../../../debug/src/lib/compositions/chat-debug/persistence';
 import { mockAgent } from '../testing/mock-agent';
 import { ChatDebugComponent } from '../../../debug/public-api';
 import { StateInspectorComponent } from '../../../debug/src/lib/compositions/chat-debug/inspectors/state-inspector.component';
 import { TimelineInspectorComponent } from '../../../debug/src/lib/compositions/chat-debug/inspectors/timeline-inspector.component';
 
 describe('chat debug secondary entrypoint', () => {
+  it('moves focus into a launched panel and returns it on Escape from a checkpoint', async () => {
+    const fixture = TestBed.createComponent(ChatDebugComponent);
+    fixture.componentRef.setInput('agent', mockAgent({ checkpoints: [{ id: 'c1', values: {} }] }));
+    fixture.componentRef.setInput('storageKey', '');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const launcher = root.querySelector<HTMLButtonElement>('.launcher')!;
+    launcher.focus();
+    launcher.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(root.querySelector('.panel__close'));
+    const card = root.querySelector<HTMLButtonElement>('chat-debug-checkpoint-card button')!;
+    card.focus();
+    card.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    expect(root.querySelector('.panel')).toBeNull();
+    expect(document.activeElement).toBe(root.querySelector('.launcher'));
+  });
+
+  it('moves keyboard focus with the selection and keeps Replay on that checkpoint after updates', () => {
+    const first = { id: 'c1', values: {} };
+    const second = { id: 'c2', values: {} };
+    const agent = mockAgent({ checkpoints: [first, second] });
+    const fixture = TestBed.createComponent(TimelineInspectorComponent);
+    fixture.componentRef.setInput('agent', agent);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const cards = root.querySelectorAll<HTMLButtonElement>('chat-debug-checkpoint-card button');
+    cards[0].focus();
+    cards[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(cards[1]);
+    expect(cards[1].getAttribute('aria-pressed')).toBe('true');
+    expect(cards[0].tabIndex).toBe(-1);
+    agent.checkpoints.set([first, second, { id: 'c3', values: {} }]);
+    fixture.detectChanges();
+    const replayed = vi.fn();
+    fixture.componentInstance.replayRequested.subscribe(replayed);
+    root.querySelector<HTMLButtonElement>('.row-action')!.click();
+    expect(replayed).toHaveBeenCalledWith('c1');
+    agent.checkpoints.set([second]);
+    fixture.detectChanges();
+    expect(root.querySelector('.row-action')).toBeNull();
+    expect(fixture.componentInstance.selectedIndex()).toBe(-1);
+  });
+
+  it('reports copy success only after the write succeeds and handles rejected writes', async () => {
+    const fixture = TestBed.createComponent(StateInspectorComponent);
+    fixture.componentRef.setInput('agent', mockAgent({ state: { count: 2 } }));
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector('.state__copy') as HTMLButtonElement;
+    const previous = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    const writeText = vi.fn().mockRejectedValueOnce(new Error('Denied')).mockResolvedValueOnce(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    try {
+      await fixture.componentInstance.copy();
+      fixture.detectChanges();
+      expect(button.textContent).toContain('Copy failed');
+      const pending = fixture.componentInstance.copy();
+      fixture.detectChanges();
+      expect(button.textContent).not.toContain('Copied');
+      await pending;
+      fixture.detectChanges();
+      expect(button.textContent).toContain('Copied');
+      expect(writeText).toHaveBeenCalledWith(JSON.stringify({ count: 2 }, null, 2));
+    } finally {
+      if (previous) Object.defineProperty(navigator, 'clipboard', previous);
+      else Reflect.deleteProperty(navigator, 'clipboard');
+    }
+  });
+
+  it('allows temporary inspectors and survives inaccessible storage', () => {
+    const read = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
+    try {
+      expect(createPersistence('').read('open')).toBeUndefined();
+      createPersistence('').write('open', true);
+      expect(read).not.toHaveBeenCalled();
+      expect(write).not.toHaveBeenCalled();
+      expect(createPersistence('debug').read('open')).toBeUndefined();
+      createPersistence('debug').write('open', true);
+      expect(write).toHaveBeenCalledWith('debug:open', 'true');
+    } finally {
+      read.mockRestore();
+      write.mockRestore();
+    }
+  });
+
   it('only loads inspectors in an open panel and leaves the panel usable on failure', async () => {
     TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Manual });
     const fixture = TestBed.createComponent(ChatDebugComponent);

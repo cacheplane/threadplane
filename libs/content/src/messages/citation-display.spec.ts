@@ -48,15 +48,15 @@ describe('public citation display helpers', () => {
   });
 
   it.each([
-    [{}, '?', 'hsl(63 60% 45%)'],
-    [{ title: '' }, '?', 'hsl(0 60% 45%)'],
-    [{ title: ' Alpha' }, 'A', 'hsl(278 60% 45%)'],
-    [{ title: 'Title', url: 'javascript:alert(1)' }, '?', 'hsl(0 60% 45%)'],
-    [{ title: 'Title', url: '/relative' }, 'T', 'hsl(184 60% 45%)'],
+    [{}, '?', 'hsl(63 60% 29%)'],
+    [{ title: '' }, '?', 'hsl(0 60% 29%)'],
+    [{ title: ' Alpha' }, 'A', 'hsl(278 60% 29%)'],
+    [{ title: 'Title', url: 'javascript:alert(1)' }, '?', 'hsl(0 60% 29%)'],
+    [{ title: 'Title', url: '/relative' }, 'T', 'hsl(184 60% 29%)'],
     [
       { title: 'Ignored', url: 'https://www.example.com' },
       'E',
-      'hsl(333 60% 45%)',
+      'hsl(333 60% 29%)',
     ],
   ])('uses nullish domain/title seeds %j', (fields, monogram, color) => {
     expect(deriveMonogram(citation(fields))).toBe(monogram);
@@ -162,7 +162,7 @@ describe('public citation display helpers', () => {
     });
     expect(
       citationSourceVisual(citation({ url: 'https://example.com' }))
-    ).toEqual({ kind: 'monogram', monogram: 'E', color: 'hsl(333 60% 45%)' });
+    ).toEqual({ kind: 'monogram', monogram: 'E', color: 'hsl(333 60% 29%)' });
     expect(citationTypeMeta(c)).not.toBe(citationTypeMeta(c));
   });
 });

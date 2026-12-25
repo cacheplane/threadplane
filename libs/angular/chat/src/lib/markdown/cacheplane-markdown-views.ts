@@ -27,7 +27,7 @@ import { MarkdownHtmlComponent } from './views/markdown-html.component';
 
 /**
  * Default view registry consumed by `<chat-streaming-md>`. Maps every
- * `MarkdownNode.type` emitted by `@cacheplane/partial-markdown@0.2` to its
+ * `MarkdownNode.type` emitted by `@cacheplane/partial-markdown` to its
  * corresponding Angular component.
  *
  * Override per-node-type via `withViews(cacheplaneMarkdownViews, { … })`.
@@ -50,6 +50,7 @@ export const cacheplaneMarkdownViews: ViewRegistry = /* @__PURE__ */ views({
   'math-inline':    MarkdownMathComponent,
   'math-display':   MarkdownMathComponent,
   'link':           MarkdownLinkComponent,
+  'link-reference': MarkdownLinkComponent,
   'autolink':       MarkdownAutolinkComponent,
   'image':          MarkdownImageComponent,
   'soft-break':     MarkdownSoftBreakComponent,

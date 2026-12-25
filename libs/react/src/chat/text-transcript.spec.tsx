@@ -53,6 +53,7 @@ describe('TextTranscript', () => {
       'System',
     ]);
     expect(region.querySelector('img')).toBeNull();
+    expect(rows.every((row) => row.querySelector('p')?.dir === 'auto')).toBe(true);
     expect(rows[0].querySelector('p')?.style.whiteSpace).toBe('pre-wrap');
     expect(rows[0].querySelector('p')?.style.overflowWrap).toBe('anywhere');
     expect(

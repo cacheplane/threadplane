@@ -21,8 +21,7 @@ import { ɵinjectChatRootStyles as injectChatRuntime } from '@threadplane/angula
   styles: [CHAT_HOST_TOKENS, CHAT_CITATION_SOURCE_VISUAL_STYLES, CHAT_CITATIONS_PANEL_STYLES],
   template: `
     @if (citation().url; as url) {
-      <a class="chat-citations-card" [href]="url" target="_blank" rel="noopener noreferrer"
-         [attr.aria-label]="'Source ' + citation().index + ': ' + (citation().title ?? url)">
+      <a class="chat-citations-card" [href]="url" target="_blank" rel="noopener noreferrer">
         <ng-container [ngTemplateOutlet]="inner" />
       </a>
     } @else {
@@ -71,7 +70,7 @@ import { ɵinjectChatRootStyles as injectChatRuntime } from '@threadplane/angula
               </svg>
             </span>
           } @else {
-            <span class="chat-citations-card__fav chat-citations-card__fav--mono"
+            <span class="chat-citations-card__fav chat-citations-card__fav--mono" aria-hidden="true"
                   [style.background]="sourceMonoColor()">{{ sourceMonogram() }}</span>
           }
           @if (domain(); as d) { <span class="chat-citations-card__domain">{{ d }}</span> }

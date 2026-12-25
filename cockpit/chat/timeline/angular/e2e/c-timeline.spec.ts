@@ -12,7 +12,8 @@ test('c-timeline: AI response renders in composed chat surface', async ({ page }
   await page.getByRole('button', { name: 'Timeline', exact: true }).click();
   await page.getByRole('button', { name: 'Refresh checkpoints' }).click();
   await expect(page.getByText('Checkpoints refreshed.')).toBeVisible();
-  await page.getByRole('button', { name: 'Fork', exact: true }).first().click();
+  await page.locator('chat-timeline-slider')
+    .getByRole('button', { name: /^Fork from .+/ }).first().click();
   const preview = page.getByRole('region', { name: 'Historical preview' });
   await expect(preview).toContainText('Hello');
   await preview.getByRole('button', { name: 'Cancel preview' }).click();

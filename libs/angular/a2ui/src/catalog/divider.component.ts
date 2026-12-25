@@ -13,6 +13,7 @@ import type { Spec } from '@json-render/core';
     }
   `,
   styles: [`
+  @layer tplane-a2ui {
     .a2ui-divider--horizontal {
       display: block;
       width: 100%;
@@ -23,10 +24,13 @@ import type { Spec } from '@json-render/core';
     .a2ui-divider--vertical {
       display: inline-block;
       align-self: stretch;
+      min-height: 1em;
+      height: 100%;
       width: 1px;
       background: var(--a2ui-outline);
       margin: 0 var(--a2ui-spacing-2);
     }
+  }
   `],
 })
 export class A2uiDividerComponent {

@@ -36,7 +36,7 @@ import { ChatGenerativeUiComponent } from '../chat-generative-ui/chat-generative
         [store]="store()"
         [handlers]="handlers()"
         [loading]="view.loading"
-        (events)="events.emit($event)"
+        (events)="forward($event, view.id)"
       />
     }
   `,
@@ -46,6 +46,8 @@ import { ChatGenerativeUiComponent } from '../chat-generative-ui/chat-generative
 export class ChatToolViewsComponent {
   readonly agent = input.required<Agent>();
   readonly events = output<RenderEvent>();
+  /** @internal Route results to their originating call without changing the raw events output. */
+  readonly toolResult = output<{ event: RenderEvent; toolCallId: string }>();
   readonly message = input<Message | undefined>(undefined);
   readonly views = input<ViewRegistry | undefined>(undefined);
   readonly store = input<StateStore | undefined>(undefined);
@@ -55,6 +57,11 @@ export class ChatToolViewsComponent {
     const v = this.views();
     return v ? toRenderRegistry(v) : undefined;
   });
+
+  protected forward(event: RenderEvent, toolCallId: string): void {
+    if (event.type === 'result') this.toolResult.emit({ event, toolCallId });
+    this.events.emit(event);
+  }
 
   readonly toolViews = computed(() => {
     const v = this.views();

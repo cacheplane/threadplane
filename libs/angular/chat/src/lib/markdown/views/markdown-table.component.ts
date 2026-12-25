@@ -8,6 +8,7 @@ import { MarkdownChildrenComponent } from '../markdown-children.component';
   selector: 'chat-md-table',
   standalone: true,
   imports: [MarkdownChildrenComponent],
+  host: { role: 'group', 'aria-label': 'Table', tabindex: '0' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <table class="chat-md-table">

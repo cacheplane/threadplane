@@ -24,6 +24,27 @@ class HostComponent {
 }
 
 describe('ChatCitationsComponent', () => {
+  it('refreshes a tool source when only its snippet or icon changes', async () => {
+    const { CitationsResolverService } = await import('@threadplane/angular/chat/shared');
+    TestBed.configureTestingModule({ providers: [CitationsResolverService] });
+    const resolver = TestBed.inject(CitationsResolverService);
+    const owner = {};
+    const source = { title: 'Guide', url: 'https://example.com' };
+    resolver.setToolSources(owner, [source]);
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.detectChanges();
+    expand(fixture);
+    const card = fixture.nativeElement.querySelector('chat-citations-card');
+    const updated = { ...source, snippet: 'New excerpt' };
+    resolver.setToolSources(owner, [updated]);
+    fixture.detectChanges();
+    expect(card.textContent).toContain(updated.snippet);
+    const iconUrl = 'https://example.com/icon.png';
+    resolver.setToolSources(owner, [{ ...updated, iconUrl }]);
+    fixture.detectChanges();
+    expect(card.querySelector('img')?.getAttribute('src')).toBe(iconUrl);
+  });
+
   it('renders nothing when citations is undefined', () => {
     const fixture = TestBed.createComponent(HostComponent);
     fixture.detectChanges();

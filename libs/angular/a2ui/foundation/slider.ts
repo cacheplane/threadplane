@@ -9,6 +9,7 @@ import { commonStyles, FoundationView, Glyph, size } from './shared';
   styles: [
     commonStyles,
     `
+    @layer tplane-a2ui {
       .a2ui-foundation-range {
         font-variant-numeric: tabular-nums;
       }
@@ -29,7 +30,7 @@ import { commonStyles, FoundationView, Glyph, size } from './shared';
         color: var(--a2ui-on-surface-variant);
       }
       .control {
-        margin-block: var(--a2ui-spacing-2);
+        margin-block: var(--a2ui-spacing-1);
         min-height: 28px;
       }
       .a2ui-foundation-track {
@@ -69,6 +70,7 @@ import { commonStyles, FoundationView, Glyph, size } from './shared';
       .a2ui-foundation-track input {
         position: absolute;
         appearance: none;
+        max-inline-size: none;
         background: transparent;
         margin: 0;
         top: 50%;
@@ -78,12 +80,20 @@ import { commonStyles, FoundationView, Glyph, size } from './shared';
         height: 28px;
         cursor: pointer;
       }
+      input:focus-visible::-webkit-slider-thumb {
+        outline: 2px solid var(--a2ui-focus-ring-color, var(--accent));
+        outline-offset: 2px;
+      }
+      input:focus-visible::-moz-range-thumb {
+        outline: 2px solid var(--a2ui-focus-ring-color, var(--accent));
+        outline-offset: 2px;
+      }
       .range input {
         pointer-events: none;
       }
       .a2ui-foundation-track input:focus-visible {
         z-index: 1;
-        outline-offset: 0;
+        outline: none;
       }
       .vertical .a2ui-foundation-track input {
         writing-mode: vertical-lr;
@@ -137,6 +147,7 @@ import { commonStyles, FoundationView, Glyph, size } from './shared';
           background: CanvasText;
         }
       }
+    }
     `,
   ],
   template: `

@@ -15,6 +15,13 @@ import {
   options,
 } from './examples';
 const add = exampleFactory(basicCatalogId);
+// The catalog accepts a single URL. Use the VP9 recording on browsers
+// without a decoder for the demo's H.264 High Profile video.
+const demoVideo = document
+  .createElement('video')
+  .canPlayType('video/mp4; codecs="avc1.64001E"')
+  ? '/media/docs/ui-angular.mp4'
+  : '/media/docs/ui-angular.webm';
 const button = (id: string, label: string, variant = 'primary') => [
   component(id, 'Button', { child: id + 'Text', variant, action: action(id) }),
   text(id + 'Text', label),
@@ -138,7 +145,8 @@ export const basicExamples = [
     description: 'Boarding chime',
   }),
   add('Video', 'Content', {
-    url: '/media/docs/ui-angular.mp4',
+    url: demoVideo,
+    posterUrl: '/media/docs/ui-angular-poster.png',
     ...accessible('Threadplane demo'),
   }),
 ];

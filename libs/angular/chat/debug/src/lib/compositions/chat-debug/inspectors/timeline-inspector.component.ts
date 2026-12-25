@@ -4,11 +4,11 @@ import {
   computed,
   input,
   output,
-  signal,
-  HostListener,
+  linkedSignal,
+  ElementRef,
+  inject,
 } from '@angular/core';
 import type { DebugAgentCheckpoint, DebugAgentWithHistory } from '../debug-agent';
-import { CHAT_DEBUG_TOKENS } from '../chat-debug-tokens';
 import { DebugCheckpointCardComponent, type DebugCheckpoint } from '../debug-checkpoint-card.component';
 import { DebugStateDiffComponent } from '../debug-state-diff.component';
 import { toDebugCheckpoint, extractStateValues } from '../debug-utils';
@@ -35,7 +35,6 @@ export function stepSelection(dir: Direction, current: number, count: number): n
   imports: [DebugCheckpointCardComponent, DebugStateDiffComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
-    CHAT_DEBUG_TOKENS,
     `
     :host { display: flex; flex-direction: column; height: 100%; outline: none; }
     .timeline__header {
@@ -104,11 +103,10 @@ export function stepSelection(dir: Direction, current: number, count: number): n
     }
     .timeline__row { display: flex; flex-direction: column; gap: 8px; }
     .timeline__row-actions {
-      display: none;
+      display: flex;
       gap: 8px;
       padding-left: 12px;
     }
-    .timeline__row:hover .timeline__row-actions { display: flex; }
     .timeline__row button.row-action {
       background: var(--tplane-chat-debug-bg-deep);
       border: 1px solid var(--tplane-chat-debug-border);
@@ -148,8 +146,7 @@ export function stepSelection(dir: Direction, current: number, count: number): n
     </div>
     <div
       class="timeline__list"
-      tabindex="0"
-      role="listbox"
+      role="group"
       aria-label="Checkpoint timeline"
     >
       @if (checkpoints().length === 0) {
@@ -160,6 +157,8 @@ export function stepSelection(dir: Direction, current: number, count: number): n
           <chat-debug-checkpoint-card
             [checkpoint]="cp"
             [isSelected]="i === selectedIndex()"
+            [tabStop]="i === selectedIndex() || (i === 0 && selectedIndex() < 0)"
+            (keydown)="onKey($event, i)"
             (selected)="selectedIndex.set(i)"
           />
           @if (i === selectedIndex() && cp.checkpointId) {
@@ -186,7 +185,7 @@ export class TimelineInspectorComponent {
   readonly replayRequested = output<string>();
   readonly forkRequested = output<string>();
 
-  readonly selectedIndex = signal<number>(-1);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /**
    * The agent's history as the timeline lists it: newest first. The agent
@@ -202,6 +201,17 @@ export class TimelineInspectorComponent {
     this.listed().map((cp, i) => toDebugCheckpoint(cp, i)),
   );
 
+  // A new checkpoint pushes every older row down. Keep actions tied to
+  // the original checkpoint, clearing selection if it no longer exists.
+  readonly selectedIndex = linkedSignal<readonly DebugAgentCheckpoint[], number>({
+    source: this.listed,
+    computation: (rows, previous) => {
+      const selected = previous?.source[previous.value];
+      if (!selected) return -1;
+      return selected.id ? rows.findIndex(row => row.id === selected.id) : rows.indexOf(selected);
+    },
+  });
+
   currentStateAt(i: number): Record<string, unknown> {
     return extractStateValues(this.listed()[i]);
   }
@@ -212,8 +222,8 @@ export class TimelineInspectorComponent {
     return extractStateValues(this.listed()[i - 1]);
   }
 
-  @HostListener('keydown', ['$event'])
-  protected onKey(ev: KeyboardEvent): void {
+  protected onKey(ev: KeyboardEvent, index: number): void {
+    if (ev.defaultPrevented || ev.isComposing) return;
     const map: Record<string, Direction | undefined> = {
       ArrowDown: 'down',
       ArrowUp: 'up',
@@ -223,6 +233,8 @@ export class TimelineInspectorComponent {
     const dir = map[ev.key];
     if (!dir) return;
     ev.preventDefault();
-    this.selectedIndex.set(stepSelection(dir, this.selectedIndex(), this.checkpoints().length));
+    const next = stepSelection(dir, index, this.checkpoints().length);
+    this.selectedIndex.set(next);
+    this.host.nativeElement.querySelectorAll<HTMLButtonElement>('chat-debug-checkpoint-card button')[next]?.focus();
   }
 }

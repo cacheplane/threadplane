@@ -14,6 +14,21 @@ import { confirmedOutcomes, outcomeSources, resolveToolOutcome } from './tool-ou
 import { phases } from '../../../../fixtures/tool-activity/phases';
 afterEach(cleanup);
 describe('ToolActivity', () => {
+  it('uses the call name as the compact disclosure and keeps results visible', () => {
+    const activity: ToolActivityInfo = {
+      id: 'a',
+      name: 'lookup',
+      label: 'Find trains',
+      phase: 'complete',
+      outcome: { text: 'Train found' },
+    };
+    const view = render(<ToolActivity activity={activity} presentation="compact" />);
+    expect(view.getByText('Find trains').closest('summary')).toBeTruthy();
+    expect(view.getByText('Train found').closest('details')).toBeNull();
+    view.rerender(<ToolActivityGroup activities={[activity]} presentation="compact" />);
+    expect(view.getByText('Find trains').closest('summary')).toBeTruthy();
+    expect(view.getByText('Train found').closest('details')).toBeNull();
+  });
   it('shows confirmed outcomes and safe deduplicated sources outside collapsed inspection', () => {
     const activity = {
       id: 'source',
@@ -230,8 +245,8 @@ describe('ToolActivityGroup', () => {
     expect(details.open).toBe(false);
     expect(details.querySelector('summary')!.textContent).toBe(expected);
     expect(
-      view.container.querySelector('.tp-tool-activity__progress')
-    ).toBeNull();
+      !!view.container.querySelector('.tp-tool-activity-group__progress')
+    ).toBe(phase === 'running');
     const status = view.getByRole('status');
     expect(status.classList.contains('tp-tool-activity__status')).toBe(true);
     expect(status.closest('details')).toBeNull();
@@ -430,6 +445,13 @@ describe('settled failure copy', () => {
     expect(paragraphs[0].textContent).toBe('Reference B is unavailable.');
     expect(alerts[0].textContent).toBe('Reference B is unavailable.');
     expect(view.container.textContent).not.toContain('Some tools could not finish');
+  });
+  it('directs compact errors to the tool heading for both single and grouped calls', () => {
+    const call = { id: 'a', name: 'read', phase: 'error' } as const;
+    const view = render(<ToolActivity presentation="compact" activity={call} />);
+    expect(view.getByRole('alert').textContent).toContain('Expand the tool call before retrying.');
+    view.rerender(<ToolActivityGroup presentation="compact" activities={[call]} />);
+    expect(view.getByRole('alert').textContent).toContain('Expand the tool calls before retrying.');
   });
   it('falls back to the generic group alert when no summary exists', () => {
     const view = render(
