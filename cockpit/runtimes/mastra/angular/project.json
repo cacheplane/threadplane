@@ -39,24 +39,12 @@
         "development": {
           "optimization": false,
           "extractLicenses": false,
-          "sourceMap": true,
-          "fileReplacements": [
-            {
-              "replace": "cockpit/runtimes/mastra/angular/src/environments/environment.ts",
-              "with": "cockpit/runtimes/mastra/angular/src/environments/environment.development.ts"
-            }
-          ]
+          "sourceMap": true
         },
         "cockpit": {
           "optimization": false,
           "extractLicenses": false,
           "sourceMap": true,
-          "fileReplacements": [
-            {
-              "replace": "cockpit/runtimes/mastra/angular/src/environments/environment.ts",
-              "with": "cockpit/runtimes/mastra/angular/src/environments/environment.development.ts"
-            }
-          ],
           "browser": "cockpit/runtimes/mastra/angular/src/main.cockpit.ts"
         }
       },
