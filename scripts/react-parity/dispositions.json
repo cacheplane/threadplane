@@ -122,6 +122,13 @@
     {"id": "source:libs/react/src/a2ui/foundation/slider.tsx", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
     {"id": "source:libs/react/test/a2ui.tsx", "taskIds": ["T36"], "treatment": "infrastructure", "status": "complete"},
     {
+      "id": "source:libs/react/test/fake-session.ts",
+      "taskIds": ["T36"],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Creates isolated sessions for React chat tests outside the published source tree."
+    },
+    {
       "id": "source:libs/react/test/required-element.ts",
       "taskIds": ["T36"],
       "treatment": "infrastructure",
@@ -11505,6 +11512,13 @@
       ],
       "treatment": "infrastructure",
       "status": "planned"
+    },
+    {
+      "id": "source:libs/angular/chat/src/testing/set-signal-input.ts",
+      "taskIds": ["T05", "T31"],
+      "treatment": "internal",
+      "status": "complete",
+      "reason": "Sets Angular inputs on directly constructed components in chat tests."
     },
     {
       "id": "source:libs/angular/chat/src/testing/type-assert.ts",

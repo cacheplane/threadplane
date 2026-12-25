@@ -1,37 +1,12 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AgentSession, AgentSnapshot } from '@threadplane/core';
+import { fakeSession } from '../../test/fake-session';
 import { Chat, useChatLifecycle, type ChatLifecycle } from './index';
 
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
 });
-
-function fakeSession(initial: Partial<AgentSnapshot> = {}) {
-  let snapshot = Object.freeze({
-    status: 'idle',
-    messages: [],
-    toolCalls: [],
-    ...initial,
-  }) as AgentSnapshot;
-  const listeners = new Set<() => void>();
-  const raw = {
-    getSnapshot: () => snapshot,
-    subscribe(notify: () => void) {
-      listeners.add(notify);
-      return () => listeners.delete(notify);
-    },
-    submit: vi.fn(async () => 'success' as const),
-    stop: vi.fn(async () => undefined),
-    dispose: vi.fn(async () => undefined),
-  };
-  const set = (next: Partial<AgentSnapshot>) => {
-    snapshot = Object.freeze({ ...snapshot, ...next }) as AgentSnapshot;
-    act(() => listeners.forEach((notify) => notify()));
-  };
-  return { session: raw as unknown as AgentSession, set };
-}
 
 function send(text: string) {
   const draft = screen.getByRole('textbox');

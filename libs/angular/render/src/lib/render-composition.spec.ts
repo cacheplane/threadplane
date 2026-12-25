@@ -45,11 +45,12 @@ function directives(prefix: string) {
 }
 
 @Component({
-  template: `<button (click)="host.emit('save')">{{ label() }}</button>`,
+  template: `<button [disabled]="loading()" (click)="host.emit('save')">{{ label() }}</button>`,
 })
 class SaveComponent {
   readonly host = injectRenderHost();
   readonly label = input<string>();
+  readonly loading = input(false);
 }
 
 function mount(spec: Spec, handlers?: RenderConfig['handlers']) {
@@ -65,6 +66,113 @@ function mount(spec: Spec, handlers?: RenderConfig['handlers']) {
 }
 
 describe('RenderSpecComponent composition', () => {
+  it('reads and writes the replacement store through the mounted editor', () => {
+    const { fixture, root, store } = mount({
+      root: 'editor',
+      state: { title: 'original' },
+      elements: { editor: { type: 'Editor', props: { label: { $bindState: '/title' } } } },
+    });
+    const button = root.querySelector('button')!;
+    expect(button.textContent).toBe('original');
+
+    const replacement = signalStateStore({ title: 'replacement' });
+    fixture.componentRef.setInput('store', replacement);
+    fixture.detectChanges();
+    expect(root.querySelector('button')).toBe(button);
+    expect(button.textContent).toBe('replacement');
+    button.click();
+    expect(replacement.get('/title')).toBe('edited');
+    expect(store.get('/title')).toBe('original');
+
+    fixture.componentRef.setInput('store', undefined);
+    fixture.detectChanges();
+    expect(button.textContent).toBe('original');
+  });
+
+  it('updates the mounted button when only loading changes', () => {
+    const { fixture, root } = mount({
+      root: 'save',
+      elements: { save: { type: 'Save', props: {} } },
+    });
+    const button = root.querySelector('button')!;
+    expect(button.disabled).toBe(false);
+    fixture.componentRef.setInput('loading', true);
+    fixture.detectChanges();
+    expect(button.disabled).toBe(true);
+  });
+
+  it('dispatches to the replacement handler through the mounted button', () => {
+    const original = vi.fn();
+    const replacement = vi.fn();
+    const { fixture, root } = mount({
+      root: 'save',
+      elements: { save: { type: 'Save', props: {}, on: { save: { action: 'save' } } } },
+    }, { save: original });
+    const button = root.querySelector('button')!;
+    fixture.componentRef.setInput('handlers', { save: replacement });
+    fixture.detectChanges();
+    expect(root.querySelector('button')).toBe(button);
+    button.click();
+    expect(replacement).toHaveBeenCalledOnce();
+    expect(original).not.toHaveBeenCalled();
+  });
+
+  it('recomputes the mounted label when only functions change', () => {
+    const fixture = TestBed.createComponent(RenderSpecComponent);
+    fixture.componentRef.setInput('registry', defineAngularRegistry({ Save: SaveComponent }));
+    fixture.componentRef.setInput('functions', { title: () => 'before' });
+    fixture.componentRef.setInput('spec', {
+      root: 'save',
+      elements: { save: { type: 'Save', props: { label: { $computed: 'title' } } } },
+    });
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector('button');
+    expect(button.textContent).toBe('before');
+    fixture.componentRef.setInput('functions', { title: () => 'after' });
+    fixture.detectChanges();
+    expect(button.textContent).toBe('after');
+  });
+
+  it('looks up the current element again when only the registry changes', () => {
+    const { fixture, root } = mount({
+      root: 'panel',
+      elements: { panel: { type: 'Panel', props: { label: 'Save' } } },
+    });
+    expect(root.querySelector('button')).toBeNull();
+    fixture.componentRef.setInput('registry', defineAngularRegistry({ Panel: SaveComponent }));
+    fixture.detectChanges();
+    expect(root.querySelector('button')?.textContent).toBe('Save');
+  });
+
+  it.each([false, true])('checks readiness again only for a new component class (repeat: %s)', (repeat) => {
+    const { fixture, root, store } = mount({
+      root: 'panel',
+      state: { label: 0, rows: [{}, {}] },
+      elements: { panel: {
+        type: 'Panel',
+        props: { label: { $state: '/label' } },
+        repeat: repeat ? { statePath: '/rows' } : undefined,
+      } },
+    });
+    const registry = () => defineAngularRegistry({
+      Panel: { component: SaveComponent, schema: z.object({ label: z.string() }) },
+    });
+    fixture.componentRef.setInput('registry', registry());
+    fixture.detectChanges();
+    expect(root.querySelectorAll('[role="status"]')).toHaveLength(repeat ? 2 : 1);
+    expect(root.querySelector('button')).toBeNull();
+
+    store.set('/label', 'Save');
+    fixture.detectChanges();
+    const buttons = root.querySelectorAll('button');
+    expect(buttons).toHaveLength(repeat ? 2 : 1);
+
+    store.set('/label', undefined);
+    fixture.componentRef.setInput('registry', registry());
+    fixture.detectChanges();
+    buttons.forEach((button, index) => expect(root.querySelectorAll('button')[index]).toBe(button));
+  });
+
   it.each([false, true])('preserves child actions across writes until the row is removed (%s)', async (remove) => {
     let release!: () => void;
     const gate = new Promise<void>(resolve => { release = resolve; });

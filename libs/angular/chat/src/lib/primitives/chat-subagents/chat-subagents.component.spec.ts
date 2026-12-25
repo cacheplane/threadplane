@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Component, signal, computed } from '@angular/core';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ChatSubagentsComponent, activeSubagentsFromAgent } from './chat-subagents.component';
 import { mockAgent } from '../../testing/mock-agent';
@@ -51,20 +51,6 @@ describe('activeSubagentsFromAgent()', () => {
   });
 });
 
-describe('SubagentsComponent — activeSubagents computed', () => {
-  it('reflects the agent list and updates reactively', () => {
-    const agent = mockAgent();
-    const running = makeSubagent('tc-1', 'running');
-
-    const agent$ = signal(agent);
-    const active = computed(() => activeSubagentsFromAgent(agent$()));
-
-    expect(active()).toHaveLength(0);
-    agent.subagents.set([running]);
-    expect(active()).toEqual([running]);
-  });
-});
-
 describe('ChatSubagentsComponent — rendering', () => {
   @Component({
     standalone: true,
@@ -78,6 +64,9 @@ describe('ChatSubagentsComponent — rendering', () => {
   it('renders a card for each active child, including one with no spawning call, and drops it when it ends', () => {
     const fixture = TestBed.createComponent(Host);
     const agent = fixture.componentInstance.agent;
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('chat-subagent-card')).toBeNull();
+
     agent.subagents.set([
       { id: 'one', toolCallId: 'tc-1', name: 'researcher', status: 'running' },
       { id: 'two', name: 'writer', status: 'pending' },

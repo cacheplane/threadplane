@@ -118,6 +118,14 @@ function clickSpec(on: unknown): Spec {
 // --- (e) params resolution ---
 
 describe('RenderElementComponent — action params resolution', () => {
+  it('runs the click handler in the element injection context', () => {
+    const h = mount(clickSpec({ click: { action: 'save' } }), {
+      handlers: { save: () => inject(RENDER_CONTEXT).store.set('/saved', true) },
+    });
+    h.click();
+    expect(h.store.get('/saved')).toBe(true);
+  });
+
   it('resolves $state expressions inside params before calling the handler', () => {
     const h = mount(clickSpec({ click: { action: 'pick', params: { id: { $state: '/selected' } } } }), {
       initialState: { selected: 'row-7' },

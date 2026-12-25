@@ -287,8 +287,6 @@ export function ReactExample({
       );
     case 'CitationPreview':
       return <CitationPreview citation={data.citations[0]} />;
-    case 'ToolCallCard':
-      return <ToolActivity activity={data.activity} />;
     case 'Welcome':
       return <Welcome>{input}</Welcome>;
     case 'WelcomeSuggestion':
@@ -365,6 +363,7 @@ export function ReactExample({
           {data.childReply}
         </Trace>
       );
+    case 'ToolCallCard':
     case 'ToolActivity':
       return <ToolActivity activity={data.activity} />;
     case 'ToolCalls':

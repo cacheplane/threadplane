@@ -13,7 +13,7 @@ export function ownRenderValue(value: unknown, raw = false): RenderValue {
     )
       return input;
     if (typeof input === 'number' && Number.isFinite(input)) return input;
-    if (typeof input !== 'object' || input === null)
+    if (typeof input !== 'object')
       throw new TypeError('Render data must contain finite JSON values.');
     if (ancestors.has(input)) throw new TypeError('Cyclic render JSON data.');
     if (
@@ -36,7 +36,10 @@ export function ownRenderValue(value: unknown, raw = false): RenderValue {
             throw new TypeError(
               'Render JSON properties must be data properties.'
             );
-          if (key !== 'length' && !/^(0|[1-9][0-9]*)$/.test(key))
+          if (
+            key !== 'length' &&
+            (!/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= 0xffffffff)
+          )
             throw new TypeError(
               'Render JSON arrays cannot contain custom properties.'
             );

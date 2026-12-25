@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { CandidateSchema, PageSchema } from '../company/contracts.js';
 
-export const productionGraphId = 'growth_company';
 export const requestMaxAgeMs = 120_000;
 export const CompanyRequestSchema = z.strictObject({
   version: z.literal('company_research.request.v1'),

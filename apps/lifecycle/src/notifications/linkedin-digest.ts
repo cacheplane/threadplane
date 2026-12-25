@@ -171,8 +171,6 @@ const LinkedInDigestInputSchema = z
     });
   });
 
-export type LinkedInDigestInput = z.input<typeof LinkedInDigestInputSchema>;
-
 type Engagement = z.infer<typeof EngagementSchema>;
 type Lead = z.infer<typeof LeadSchema>;
 

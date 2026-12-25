@@ -402,16 +402,7 @@ describe('ChatThreadListComponent', () => {
       const fixture = render({ actions: { moveToProject: vi.fn().mockResolvedValue(undefined) } });
       // When projects is null, moveToProject alone does not qualify a kebab.
       const kebab = fixture.nativeElement.querySelector('.chat-thread-list__kebab');
-      if (kebab) {
-        (kebab as HTMLElement).click();
-        fixture.detectChanges();
-        const labels = Array.from(document.querySelectorAll('.chat-overflow-menu__item'))
-          .map((el) => (el as HTMLElement).textContent?.trim());
-        expect(labels).not.toContain('Move to project');
-      } else {
-        // No kebab → Move to project is definitely absent.
-        expect(kebab).toBeNull();
-      }
+      expect(kebab).toBeNull();
     });
 
     it('moveToProject + projects=[] → menu includes "Move to project"', () => {

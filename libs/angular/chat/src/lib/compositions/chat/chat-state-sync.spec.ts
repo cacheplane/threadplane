@@ -19,25 +19,7 @@ import { Injector, runInInjectionContext } from '@angular/core';
 import { views } from '@threadplane/angular/render';
 import { mockAgent, type MockAgent } from '../../testing/mock-agent';
 import { ChatComponent } from './chat.component';
-
-// ── helper: write into an InputSignal by reaching its SIGNAL node ───────────
-// Same pattern as the "welcome branch" and "showModelPicker" tests above.
-function setSignalInput<T>(sig: unknown, value: T): void {
-  const obj = sig as Record<symbol, unknown>;
-  const signalSymbol = Object.getOwnPropertySymbols(obj).find(
-    (s) => s.description === 'SIGNAL',
-  );
-  if (!signalSymbol) throw new Error('Could not find SIGNAL symbol on input');
-  const node = obj[signalSymbol] as {
-    applyValueToInputSignal?: (n: unknown, v: T) => void;
-    value?: T;
-  };
-  if (typeof node.applyValueToInputSignal === 'function') {
-    node.applyValueToInputSignal(node, value);
-  } else {
-    node.value = value;
-  }
-}
+import { setSignalInput } from '../../../testing/set-signal-input';
 
 // A minimal views registry — the content doesn't matter; its mere presence
 // makes resolvedStore() return the component's internal signalStateStore.
@@ -61,7 +43,6 @@ describe('ChatComponent — agent state → render store sync', () => {
       setSignalInput(comp.agent, agent);
       setSignalInput(comp.views, testViews);
 
-      // Confirm the store is active before driving state.
       const store = comp.resolvedStore();
       expect(store).toBeTruthy();
 
@@ -71,10 +52,8 @@ describe('ChatComponent — agent state → render store sync', () => {
         messages: [{ role: 'assistant', content: 'hello' }],
       });
 
-      // Flush all pending effects (including the state→store sync effect).
       TestBed.flushEffects();
 
-      // Core assertion: pointer paths under /on_time are present in the store.
       expect(store!.get('/on_time/value')).toBe(94.2);
       expect(store!.get('/on_time/delta')).toBe('+1.1');
 
@@ -113,7 +92,6 @@ describe('ChatComponent — agent state → render store sync', () => {
       const store = comp.resolvedStore()!;
 
       TestBed.flushEffects();
-      // Store must remain empty — no writes from a stateless agent.
       expect(store.getSnapshot()).toEqual({});
     });
   });
@@ -127,7 +105,6 @@ describe('ChatComponent — agent state → render store sync', () => {
       agent.state.set({ on_time: { value: 99 } });
       TestBed.flushEffects();
 
-      // resolvedStore is undefined — no crash, no store to read.
       expect(comp.resolvedStore()).toBeUndefined();
     });
   });

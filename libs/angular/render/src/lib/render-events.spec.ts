@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { Component, input, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { Spec, StateStore } from '@json-render/core';
@@ -156,6 +156,43 @@ describe('element-scope lifecycle events', () => {
 });
 
 describe('stateChange events report the mutated path', () => {
+  it('emits once per write to the current store across replacements and stops on destroy', () => {
+    const fixture = TestBed.createComponent(RenderSpecComponent);
+    const first = signalStateStore({ count: 0 });
+    const second = signalStateStore({ count: 0 });
+    const subscribe = first.subscribe;
+    const unsubscribed = vi.fn();
+    first.subscribe = listener => {
+      const unsubscribe = subscribe(listener);
+      return () => {
+        unsubscribe();
+        unsubscribed();
+      };
+    };
+    const values: unknown[] = [];
+    fixture.componentInstance.events.subscribe(event => {
+      if (event.type === 'stateChange') values.push(event.value);
+    });
+
+    fixture.componentRef.setInput('store', first);
+    fixture.detectChanges();
+    first.set('/count', 1);
+    fixture.componentRef.setInput('store', second);
+    fixture.detectChanges();
+    expect(unsubscribed).toHaveBeenCalledOnce();
+    first.set('/count', 2);
+    second.set('/count', 3);
+    fixture.componentRef.setInput('store', first);
+    fixture.detectChanges();
+    first.set('/count', 4);
+    second.set('/count', 5);
+    fixture.destroy();
+    expect(unsubscribed).toHaveBeenCalledTimes(2);
+    first.set('/count', 6);
+
+    expect(values).toEqual([1, 3, 4]);
+  });
+
   it('reports the real path and value for a signalStateStore', () => {
     TestBed.configureTestingModule({ imports: [EventsHost] });
     const fx = TestBed.createComponent(EventsHost);

@@ -99,5 +99,3 @@ export const release030Scenario = {
   /** What the template receives, as `ChatActivityTemplateContext` names it. */
   context: ['$implicit', 'index', 'toolCalls', 'subagents', 'agent'],
 } as const;
-
-export type RunEnding = (typeof release030Scenario.endings)[number];

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { clippedFigures } from './clipped-figures';
 
 const POST = '/blog/traces-vs-raw-message-history';
 
@@ -7,21 +8,6 @@ const figure = (page: Page, n: number) =>
 
 async function noSidewaysScroll(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
-}
-
-/**
- * Figure numbers whose content is wider than the figure. Figure bodies hide
- * overflow, so the page never scrolls sideways and the extra content is cut off.
- */
-async function clippedFigures(page: Page) {
-  return page.evaluate(() =>
-    Array.from(document.querySelectorAll<HTMLElement>('figure.blog-figure'))
-      .filter((fig) => {
-        const body = fig.querySelector<HTMLElement>('.blog-figure-body');
-        return body !== null && body.scrollWidth > body.clientWidth;
-      })
-      .map((fig) => fig.querySelector('figcaption b')?.textContent ?? '?'),
-  );
 }
 
 /** True when the second box sits below the first rather than beside it. */

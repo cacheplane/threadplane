@@ -15,15 +15,6 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
 export type InterruptAction = 'accept' | 'edit' | 'respond' | 'ignore';
 
 /**
- * Retrieves the current interrupt value from an Agent, or undefined when
- * the runtime does not expose interrupts.
- * Exported for unit testing without DOM rendering.
- */
-export function getInterruptFromAgent(agent: Agent): AgentInterrupt | undefined {
-  return pendingInterrupt(agent);
-}
-
-/**
  * Extracts a human-readable reason from an interrupt value. When the value
  * is an object with a string `reason` field, returns that directly. Falls
  * back to a JSON dump so consumers always see something rather than nothing.
@@ -101,7 +92,7 @@ export class ChatInterruptPanelComponent {
 
   readonly action = output<InterruptAction>();
 
-  readonly interrupt = computed(() => getInterruptFromAgent(this.agent()));
+  readonly interrupt = computed(() => pendingInterrupt(this.agent()));
 
   protected readonly answered = linkedSignal({
     source: computed(() => this.interrupt()?.id),

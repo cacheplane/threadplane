@@ -98,6 +98,7 @@ interface Waiting {
   readonly name: string;
   readonly args: unknown;
   readonly key: string;
+  readonly settled: Set<string>;
   readonly answer: (result: unknown) => boolean;
   callId?: string;
 }
@@ -136,6 +137,7 @@ export function createClientTools<
   const listeners = new Set<() => void>();
   const waiting: Waiting[] = [];
   const claimed = new Map<string, Waiting>();
+  const settledByRun = new WeakMap<AbortSignal, Set<string>>();
   let snapshot: readonly PendingClientToolCall[] = Object.freeze([]);
   function publish() {
     snapshot = Object.freeze(
@@ -150,12 +152,20 @@ export function createClientTools<
           reject(cancelled());
           return;
         }
+        // Overlapping handlers share the transcript even with per-call signals.
+        // A run's signal also keeps its settled IDs across gaps between handlers.
+        const settled =
+          waiting[0]?.settled ?? settledByRun.get(signal) ?? new Set<string>();
+        settledByRun.set(signal, settled);
         let open = true;
         const close = () => {
           open = false;
           signal.removeEventListener('abort', abort);
           waiting.splice(waiting.indexOf(request), 1);
-          if (request.callId !== undefined) claimed.delete(request.callId);
+          if (request.callId !== undefined) {
+            claimed.delete(request.callId);
+            settled.add(request.callId);
+          }
           publish();
         };
         const abort = () => {
@@ -167,6 +177,7 @@ export function createClientTools<
           name,
           args,
           key: argumentsKey(args),
+          settled,
           answer(result) {
             if (!open) return false;
             close();
@@ -209,7 +220,7 @@ export function createClientTools<
       if (call.status !== 'pending' && call.status !== 'running')
         return undefined;
       const definition = owned.get(call.name);
-      if (!definition) return undefined;
+      if (!definition || waiting[0]?.settled.has(call.id)) return undefined;
       let request = claimed.get(call.id);
       if (!request) {
         // Pairing is idempotent, so a repeated or discarded render reaches the same result.

@@ -87,7 +87,7 @@ export function FrameworkDropdown({
                 className="docs-sidebar-lib-item"
                 data-active={active || undefined}
                 onClick={() => {
-                  if (disabled || unavailableTopic) return;
+                  if (unavailableTopic) return;
                   menu.closeMenu(true);
                   onChange(framework);
                 }}

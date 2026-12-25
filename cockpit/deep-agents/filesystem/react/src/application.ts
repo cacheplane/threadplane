@@ -17,7 +17,6 @@ import {
   plainRecord,
   workspaceState,
   type WorkspaceState,
-  type PlainValue,
 } from './workspace-state';
 import {
   approvalState,

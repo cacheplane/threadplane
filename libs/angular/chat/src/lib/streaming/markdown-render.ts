@@ -50,16 +50,3 @@ export function renderMarkdown(content: string, sanitizer: DomSanitizer): SafeHt
   // Fallback: escape HTML and convert newlines to <br>
   return sanitizer.bypassSecurityTrustHtml(plainTextToHtml(content));
 }
-
-/**
- * Renders markdown to a sanitized HTML string (not SafeHtml).
- * Used by the streaming markdown component for direct innerHTML assignment.
- */
-export function renderMarkdownToString(content: string, sanitizer: DomSanitizer): string {
-  ensureMarkedLoaded();
-  if (markedParse) {
-    const html = markedParse(content);
-    return sanitizer.sanitize(SecurityContext.HTML, html) ?? '';
-  }
-  return plainTextToHtml(content);
-}

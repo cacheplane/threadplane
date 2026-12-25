@@ -1,21 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
+import { clippedFigures } from './clipped-figures';
 
 const POST = '/blog/threadplane-0-4-0';
 
 const figure = (page: Page, n: number) =>
   page.locator('figure.blog-figure', { has: page.locator(`figcaption b:text-is("Figure ${n}.")`) });
-
-/** Figure numbers whose content is wider than the figure (figure bodies hide overflow). */
-async function clippedFigures(page: Page) {
-  return page.evaluate(() =>
-    Array.from(document.querySelectorAll<HTMLElement>('figure.blog-figure'))
-      .filter((fig) => {
-        const body = fig.querySelector<HTMLElement>('.blog-figure-body');
-        return body !== null && body.scrollWidth > body.clientWidth;
-      })
-      .map((fig) => fig.querySelector('figcaption b')?.textContent ?? '?'),
-  );
-}
 
 test.describe('0.4.0 release post', () => {
   for (const width of [320, 768, 1440]) {

@@ -103,8 +103,6 @@ const InstallDigestInputSchema = z
     });
   });
 
-export type InstallDigestInput = z.input<typeof InstallDigestInputSchema>;
-
 function block(candidate: z.infer<typeof CandidateSchema>): string {
   const name = candidate.gitDisplayName ? ` (${candidate.gitDisplayName})` : '';
   const lines = [`${candidate.email}${name} — ${candidate.companyDomain}`];

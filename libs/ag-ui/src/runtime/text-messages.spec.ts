@@ -523,14 +523,6 @@ describe('private text and reasoning accumulation', () => {
 });
 
 describe('retained negative controls', () => {
-  it('a naive mutable append rewrites an earlier observation', () => {
-    const messages = [{ id: 'm', role: 'assistant', content: 'before' }];
-    const observation = [...messages];
-    messages[0].content += ' after';
-    expect(observation[0].content).not.toBe('before');
-    expect(observation[0].content).toBe('before after');
-  });
-
   it('a content-only reducer loses an empty-delta metadata event', () => {
     const previous = ownTranscript([
       { id: 'm', role: 'assistant', content: 'text', metadata: { keep: true } },

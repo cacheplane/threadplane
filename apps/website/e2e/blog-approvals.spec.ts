@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { clippedFigures } from './clipped-figures';
 
 // Batch 1 (Approvals): the three posts about asking a person before acting.
 const ASK = '/blog/when-should-an-agent-ask-a-human';
@@ -7,18 +8,6 @@ const BEYOND = '/blog/agent-ui-beyond-chat';
 
 const figure = (page: Page, n: number) =>
   page.locator('figure.blog-figure', { has: page.locator(`figcaption b:text-is("Figure ${n}.")`) });
-
-/** Figure numbers whose content is wider than the figure (figure bodies hide overflow). */
-async function clippedFigures(page: Page) {
-  return page.evaluate(() =>
-    Array.from(document.querySelectorAll<HTMLElement>('figure.blog-figure'))
-      .filter((fig) => {
-        const body = fig.querySelector<HTMLElement>('.blog-figure-body');
-        return body !== null && body.scrollWidth > body.clientWidth;
-      })
-      .map((fig) => fig.querySelector('figcaption b')?.textContent ?? '?'),
-  );
-}
 
 const POSTS = [
   { path: ASK, figures: 3 },

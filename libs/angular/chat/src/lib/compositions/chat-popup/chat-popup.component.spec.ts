@@ -123,11 +123,6 @@ describe('ChatPopupComponent', () => {
     }
   });
 
-  it('class is defined and imports resolve', () => {
-    expect(ChatPopupComponent).toBeDefined();
-    expect(typeof ChatPopupComponent).toBe('function');
-  });
-
   it('toggle/openWindow/closeWindow flip the open model', () => {
     TestBed.configureTestingModule({});
     TestBed.runInInjectionContext(() => {

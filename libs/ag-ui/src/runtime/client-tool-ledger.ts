@@ -111,7 +111,7 @@ function assertEncodable(value: unknown, top = true): void {
   if (value === null || typeof value === 'string' || typeof value === 'boolean')
     return;
   if (typeof value === 'number' && Number.isFinite(value)) return;
-  if (typeof value !== 'object' || value === null)
+  if (typeof value !== 'object')
     throw new TypeError('Result cannot be encoded losslessly');
   if (Object.getOwnPropertySymbols(value).length)
     throw new TypeError('Result contains symbol keys');

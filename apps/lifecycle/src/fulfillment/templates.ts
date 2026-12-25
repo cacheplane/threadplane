@@ -33,10 +33,6 @@ const FulfillmentTemplateInputSchema = z.discriminatedUnion('context', [
     .strict(),
 ]);
 
-export type FulfillmentTemplateInput = z.infer<
-  typeof FulfillmentTemplateInputSchema
->;
-
 /**
  * A file the recipient message carries. `path` is the public URL Resend
  * fetches the bytes from at send time, so the attachment is always the

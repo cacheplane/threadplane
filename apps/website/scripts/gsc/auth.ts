@@ -38,15 +38,6 @@ export function readServiceAccountKey(): ServiceAccountKey {
 let cachedToken: CachedToken | null = null;
 let inFlightExchange: Promise<CachedToken> | null = null;
 
-/**
- * Clears the in-process access-token cache. Exists so tests (and long-lived
- * callers that suspect a revoked/expired token) can force a fresh exchange.
- */
-export function resetAccessTokenCache(): void {
-  cachedToken = null;
-  inFlightExchange = null;
-}
-
 async function exchangeAccessToken(nowSeconds: number): Promise<CachedToken> {
   const key = readServiceAccountKey();
   const signingInput = [

@@ -40,7 +40,6 @@ it('resolves Debug React Docs Code and Run with only authored frontend and canon
 it('distinguishes checkpoint reads from replay, forks and development reporting', () => {
   const path = resolve(import.meta.dirname, '../../content/docs/react/chat/components/chat-debug.mdx');
   expect(existsSync(path)).toBe(true);
-  if (!existsSync(path)) return;
   const guide = readFileSync(path, 'utf8');
   for (const claim of [
     '@threadplane/react/debug', '@threadplane/react/debug/styles.css', 'StateDiff',

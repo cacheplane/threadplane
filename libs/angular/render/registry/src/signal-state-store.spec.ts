@@ -71,6 +71,61 @@ describe('signalStateStore', () => {
 });
 
 describe('signalStateStore — path validation', () => {
+  it.each(['01', '', '1e0', '-1', '1.5', '4294967295'])(
+    'rejects array index "%s" without changing state',
+    (index) => {
+      const store = signalStateStore({ items: ['a', 'b', 'c'] });
+      const listener = vi.fn();
+      store.subscribe(listener);
+
+      expect(store.get(`/items/${index}`)).toBeUndefined();
+      expect(() => store.set(`/items/${index}`, 'z')).toThrow(/array index/i);
+      expect(store.getSnapshot()).toEqual({ items: ['a', 'b', 'c'] });
+      expect(store.lastChange?.()).toBeUndefined();
+      expect(listener).not.toHaveBeenCalled();
+    },
+  );
+
+  it('rejects a batch atomically when an intermediate array index is invalid', () => {
+    const store = signalStateStore({ items: [{ name: 'A' }, { name: 'B' }] });
+    const before = store.getSnapshot();
+    const listener = vi.fn();
+    store.subscribe(listener);
+    expect(() =>
+      store.update({ '/items/0/name': 'X', '/items/01/name': 'Y' }),
+    ).toThrow(/array index/i);
+    expect(store.getSnapshot()).toBe(before);
+    expect(store.lastChange?.()).toBeUndefined();
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('keeps literal object keys inside canonical array paths', () => {
+    const store = signalStateStore({ items: [{ '01': 'a' }] });
+    store.set('/items/0/01', 'b');
+    store.update({ '/items/1': { '01': 'c' } });
+    expect(store.get('/items/0/01')).toBe('b');
+    expect(store.get('/items/1/01')).toBe('c');
+  });
+
+  it('validates the array index before skipping an unchanged set', () => {
+    const store = signalStateStore({ items: ['a'] });
+    expect(() => store.set('/items/01', undefined)).toThrow(/array index/i);
+    store.set('/items/1', undefined);
+    expect(store.lastChange?.()).toBeUndefined();
+  });
+
+  it('rejects an invalid index with an undefined value before publishing the batch', () => {
+    const store = signalStateStore({ count: 0, items: ['a'] });
+    const listener = vi.fn();
+    store.subscribe(listener);
+    expect(() =>
+      store.update({ '/count': 1, '/items/01': undefined }),
+    ).toThrow(/array index/i);
+    expect(store.get('/count')).toBe(0);
+    expect(store.lastChange?.()).toBeUndefined();
+    expect(listener).not.toHaveBeenCalled();
+  });
+
   it('should throw when get() receives a path without a leading slash', () => {
     TestBed.runInInjectionContext(() => {
       const store = signalStateStore({ count: 0 });

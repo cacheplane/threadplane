@@ -151,9 +151,6 @@ export const rlScenario = {
   ],
 } as const;
 
-export type RlScenario = typeof rlScenario;
-export type ExportId = RlScenario['exports'][number]['id'];
-
 /**
  * The post's `score_trip`, in TypeScript, for the figure. `clock` swaps in the
  * two mistakes the post describes: judging both checks by the filing date, or

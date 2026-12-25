@@ -23,10 +23,6 @@ export class ActivityPanelBoundary extends Component<
     return { hasError: true };
   }
 
-  override componentDidCatch(): void {
-    // Keep the fallback fixed and local; operational errors are not rendered.
-  }
-
   override componentDidUpdate(previousProps: ActivityPanelBoundaryProps): void {
     if (this.state.hasError && previousProps.resetKey !== this.props.resetKey) {
       this.setState({ hasError: false });

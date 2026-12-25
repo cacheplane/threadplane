@@ -43,7 +43,6 @@ describe('ParseTreeStore', () => {
 
   it('updates spec incrementally as tokens stream', () => {
     const { store } = setup();
-    const json = '{"root":"el-1","elements":{"el-1":{"type":"card","props":{"title":"Hi"}}}}';
 
     // Feed partial chunks
     store.push('{"root":');
