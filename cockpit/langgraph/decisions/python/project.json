@@ -1,0 +1,43 @@
+{
+  "name": "cockpit-langgraph-decisions-python",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "cockpit/langgraph/decisions/python/src",
+  "projectType": "library",
+  "targets": {
+    "build": {
+      "executor": "@nx/js:tsc",
+      "outputs": [
+        "{workspaceRoot}/dist/cockpit/langgraph/decisions/python"
+      ],
+      "options": {
+        "outputPath": "dist/cockpit/langgraph/decisions/python",
+        "main": "cockpit/langgraph/decisions/python/src/index.ts",
+        "tsConfig": "cockpit/langgraph/decisions/python/tsconfig.json"
+      }
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "cockpit/langgraph/decisions/python",
+        "command": "uv run langgraph dev --port 5309 --no-browser"
+      }
+    },
+    "smoke": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "cwd": "cockpit/langgraph/decisions/python",
+        "parallel": false,
+        "commands": [
+          "npx tsx -e \"import { langgraphDecisionsPythonModule } from './src/index.ts'; const module = langgraphDecisionsPythonModule; if (module.id !== 'langgraph-decisions-python' || module.title !== 'LangGraph Model Decisions (Python)') { throw new Error('Unexpected module shape for ' + module.id); }\"",
+          "uv run --frozen --python 3.12 python -m unittest discover -s tests"
+        ]
+      }
+    }
+  },
+  "tags": [
+    "scope:cockpit-e2e",
+    "scope:cockpit-examples",
+    "scope:cockpit-smoke"
+  ]
+}

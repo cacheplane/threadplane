@@ -45,7 +45,7 @@ const aimockMastra = (example, port) => Object.freeze({
   headers: Object.freeze({ 'x-internal-token': 'dev-local-token' }),
 });
 /** LangGraph examples whose React e2e run on aimock + `langgraph dev`. */
-const AIMOCK_LANGGRAPH_TOPICS = new Set(['streaming', 'interrupts', 'memory', 'persistence', 'subgraphs', 'client-tools', 'deployment-runtime', 'time-travel', 'durable-execution']);
+const AIMOCK_LANGGRAPH_TOPICS = new Set(['streaming', 'interrupts', 'memory', 'persistence', 'subgraphs', 'client-tools', 'deployment-runtime', 'time-travel', 'durable-execution', 'decisions']);
 export function reactCockpitConfiguration(topic = 'streaming') {
   if (topic === 'ag-ui-a2ui')
     return Object.freeze({
@@ -295,6 +295,7 @@ export function reactCockpitConfiguration(topic = 'streaming') {
       'subgraphs',
       'time-travel',
       'deployment-runtime',
+      'decisions',
     ].includes(topic)
   )
     throw new Error(`Unsupported React cockpit topic: ${topic}`);
@@ -308,6 +309,7 @@ export function reactCockpitConfiguration(topic = 'streaming') {
     subgraphs: 4606,
     'time-travel': 4607,
     'deployment-runtime': 4608,
+    decisions: 4633,
   }[topic];
   return Object.freeze({
     topic,

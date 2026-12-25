@@ -1,0 +1,128 @@
+{
+  "fixtures": [
+    {
+      "match": {
+        "userMessage": "Show the status of flight TP100."
+      },
+      "response": {
+        "toolCalls": [
+          {
+            "name": "flight_status",
+            "arguments": {
+              "flight": "TP100",
+              "origin": "SFO",
+              "destination": "JFK",
+              "scheduled": "14:05",
+              "estimated": "14:20",
+              "gate": "B12"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "match": {
+        "userMessage": "What is the weather at SFO right now?",
+        "model": "gpt-6.1-terra",
+        "turnIndex": 0,
+        "hasToolResult": false
+      },
+      "response": {
+        "toolCalls": [
+          {
+            "name": "weather_card",
+            "arguments": "{\"airport\":\"SFO\",\"temperatureC\":16,\"conditions\":\"Partly cloudy\",\"windKts\":12}",
+            "id": "call_85b4f5f986964072b25dd6ed7cff5b2f"
+          }
+        ]
+      },
+      "recordedTimings": {
+        "ttftMs": 860,
+        "interChunkDelaysMs": [
+          0,
+          682,
+          0,
+          0,
+          0,
+          0,
+          1,
+          156,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          51,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          26,
+          0,
+          129
+        ],
+        "totalDurationMs": 1905
+      },
+      "metadata": {
+        "systemHash": "eddb7186",
+        "toolsHash": "76de81a4"
+      }
+    },
+    {
+      "match": {
+        "userMessage": "Tell me a joke about pilots.",
+        "model": "gpt-6.1-terra",
+        "turnIndex": 0,
+        "hasToolResult": false
+      },
+      "response": {
+        "content": "Why did the pilot bring a pencil to the cockpit? In case they needed to draw a flight plan."
+      },
+      "recordedTimings": {
+        "ttftMs": 198,
+        "interChunkDelaysMs": [
+          0,
+          486,
+          0,
+          0,
+          148,
+          0,
+          0,
+          0,
+          106,
+          0,
+          0,
+          0,
+          0,
+          109,
+          0,
+          0,
+          0,
+          110,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          36,
+          0,
+          0,
+          67
+        ],
+        "totalDurationMs": 1261
+      },
+      "metadata": {
+        "systemHash": "eddb7186",
+        "toolsHash": "b108e45c"
+      }
+    }
+  ]
+}

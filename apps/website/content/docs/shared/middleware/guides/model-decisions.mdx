@@ -1,0 +1,334 @@
+---
+title: Model Decisions
+description: Ask a decision model a closed question inside a LangGraph run and keep the answer where your UI can read it.
+---
+
+# Model Decisions
+
+Ask a small decision model a closed question inside a LangGraph run, and keep its answer as a plain record that your UI can read.
+
+## Goals
+
+- Ask a closed question from a node of its own.
+- Turn the answers into an outcome with a policy helper.
+- Store the record in graph state, where the client reads it.
+- Fail open, so a slow or missing decision model never stops the run.
+
+## What a decision is
+
+A decision is a named, versioned set of closed questions.
+Each question has one of three shapes.
+
+| Question | JavaScript | Python | The answer |
+|---|---|---|---|
+| Yes or no | `yesNo(ask)` | `yes_no(ask)` | `probability`, the probability of yes. |
+| One of several options | `choice(ask, options)` | `choice(ask, options)` | `choice`, the chosen option id, and `probabilities` for every option. |
+| A level on a scale | `score(ask, levels)` | `score(ask, levels)` | `score`, the probability-weighted position, and `probabilities` for every level. |
+
+A choice question takes 1 to 255 options, and a score question takes 2 to 10 levels.
+A yes/no question can also describe what yes and no mean, as `yesNo(ask, { yes, no })` in JavaScript and `yes_no(ask, yes=..., no=...)` in Python.
+Give both or neither.
+
+The answers are probabilities, not verdicts.
+Your decision's `resolve` function reads them and returns an outcome.
+The outcome's `status` is one of four values:
+
+- `acted`: the policy was confident and chose something, listed in `selected`.
+- `suggested`: the policy has a candidate but is not confident enough to act on it.
+- `abstained`: nothing fit well enough.
+- `failed`: the decision model did not answer, and `reason` says why.
+
+Without `resolve`, a decision that gets its answers acts.
+
+The JavaScript builders and policy helpers come from `@threadplane/core/decisions`.
+The Python ones come from `threadplane.middleware.decisions`.
+The helpers that ask, store and format the conversation come from `@threadplane/middleware/langgraph` and `threadplane.middleware.langgraph`.
+
+## Ask in a node of its own
+
+Put the decision in its own node, before the node that generates.
+The record then reaches the client in that step's state update, before any generation starts.
+
+The samples below use `TypeSafeClassifier` as the decision model, with its version pinned.
+The model is built inside a function and passed as `model`, so a constructor that fails, for example without an API key, fails open inside `decide` or `adecide` instead of at import.
+`TypeSafeClassifier` reads its key from the `TYPESAFE_API_KEY` environment variable.
+
+<Tabs>
+<Tab label="Python">
+
+```python
+from typing import Annotated
+
+from langchain_core.runnables import RunnableConfig
+from langchain_typesafe import TypeSafeClassifier
+from langgraph.graph import MessagesState, StateGraph
+from threadplane.middleware.decisions import choice, define_decision, pick_one
+from threadplane.middleware.langgraph import (
+    adecide,
+    conversation_state,
+    decisions_reducer,
+)
+
+
+class State(MessagesState):
+    decisions: Annotated[list[dict], decisions_reducer]
+
+
+_classifier: TypeSafeClassifier | None = None
+
+
+def decision_model() -> TypeSafeClassifier:
+    global _classifier
+    if _classifier is None:
+        _classifier = TypeSafeClassifier(model="jev-1.16.0")
+    return _classifier
+
+
+def resolve(answers):
+    picked = pick_one(answers["topic"])
+    return {"status": "acted", "selected": [picked]} if picked else {"status": "abstained"}
+
+
+route = define_decision(
+    name="route",
+    version="1",
+    questions={
+        "topic": choice(
+            "What is the user asking about?",
+            {
+                "billing": "Charges, invoices or refunds",
+                "bug": "Something in the product is not working",
+            },
+        ),
+    },
+    resolve=resolve,
+)
+
+
+async def classify(state: State, config: RunnableConfig):
+    result = await adecide(
+        route,
+        input=conversation_state(state["messages"]),
+        model=decision_model,
+        config=config,
+    )
+    return {"decisions": [result["record"]]}
+
+
+graph = StateGraph(State)
+graph.add_node("classify", classify)  # then your agent node
+```
+
+</Tab>
+<Tab label="TypeScript">
+
+```typescript
+import {
+  Annotation,
+  MessagesAnnotation,
+  StateGraph,
+  type LangGraphRunnableConfig,
+} from '@langchain/langgraph';
+import { TypeSafeClassifier } from '@langchain/typesafe';
+import { choice, defineDecision, pickOne } from '@threadplane/core/decisions';
+import { conversationState, decide, decisionsChannel } from '@threadplane/middleware/langgraph';
+
+const State = Annotation.Root({ ...MessagesAnnotation.spec, ...decisionsChannel() });
+
+let classifier: TypeSafeClassifier | undefined;
+function decisionModel(): TypeSafeClassifier {
+  classifier ??= new TypeSafeClassifier({ model: 'jev-1.16.0' });
+  return classifier;
+}
+
+const route = defineDecision({
+  name: 'route',
+  version: '1',
+  questions: {
+    topic: choice('What is the user asking about?', {
+      billing: 'Charges, invoices or refunds',
+      bug: 'Something in the product is not working',
+    }),
+  },
+  resolve: ({ topic }) => {
+    const picked = pickOne(topic);
+    return picked ? { status: 'acted', selected: [picked] } : { status: 'abstained' };
+  },
+});
+
+async function classify(state: typeof State.State, config: LangGraphRunnableConfig) {
+  const { record } = await decide(route, {
+    input: conversationState(state.messages),
+    model: decisionModel,
+    config,
+  });
+  return { decisions: [record] };
+}
+
+const graph = new StateGraph(State).addNode('classify', classify); // then your agent node
+```
+
+</Tab>
+</Tabs>
+
+Pass the node's `config` whole.
+It keeps the decision model's run nested under the node in traces.
+In JavaScript, its `signal` also cancels the decision when the run is cancelled.
+
+`conversationState(messages)` and `conversation_state(messages)` drop system messages, keep the last 8 of the messages that remain as plain `{ role, content, toolCalls? }` objects, and keep the compact JSON at no more than 16000 characters.
+Both languages produce the same output.
+Change the limits with `{ last, maxChars }` in JavaScript, or `last=` and `max_chars=` in Python.
+
+`decide` writes nothing itself.
+The node returns `{ decisions: [record] }`, and the state channel stores it.
+`decisionsChannel()` in JavaScript and `decisions_reducer` in Python append each record, replace a record whose id already exists, and keep the newest 50.
+Pass `decisionsChannel({ keep })`, or use `decisions_reducer_keeping(keep)` in Python, to change that cap.
+
+In Python, prefer `adecide` in an async node.
+The synchronous `decide` runs the model call in a worker thread to enforce the timeout, and a call that outlives the timeout keeps that thread busy until the model client gives up.
+
+## Choose a policy
+
+The policy is your `resolve` function.
+Three helpers cover the common cases.
+
+| Helper | What it returns | Defaults |
+|---|---|---|
+| `pickOne(answer, { min, lead })` / `pick_one(answer, min=, lead=)` | The chosen option of a choice answer, or nothing when the policy says no option fits. | `min` 0.7, `lead` 0 |
+| `pickMany(answers, { keep, max })` / `pick_many(answers, keep=, max=)` | The ids of the yes/no answers at or above `keep`, most probable first. | `keep` 0.5, no maximum |
+| `band(probability, { act, suggest })` / `band(probability, act=, suggest=)` | `acted` at or above `act`, `suggested` at or above `suggest`, otherwise `abstained`. | `act` 0.7, `suggest` 0.3 |
+
+`pickOne` picks the chosen option only when its probability is at least `min`, and when it leads the next most probable option by at least `lead`.
+Raise `lead` when the app should stay put unless the model is clearly sure.
+
+`pickMany` suits one yes/no question per candidate, such as one question per component the assistant may show:
+
+```python
+from threadplane.middleware.decisions import pick_many
+
+
+def resolve(answers):
+    kept = pick_many(answers, keep=0.5)
+    return {"status": "acted", "selected": kept} if kept else {"status": "abstained"}
+```
+
+`band` turns one probability into a status:
+
+```typescript
+import { band, defineDecision, yesNo } from '@threadplane/core/decisions';
+
+const escalate = defineDecision({
+  name: 'escalate',
+  questions: { urgent: yesNo('Does the user need a person right away?') },
+  resolve: ({ urgent }) => ({ status: band(urgent.probability) }),
+});
+```
+
+All three helpers treat a probability that is not a finite number as absent, so it is never picked, kept or acted on.
+
+The thresholds are uncalibrated starting points.
+Check them against labelled examples from your own traffic before you rely on them.
+
+## When the model does not answer
+
+Decisions fail open by default.
+A model error, a timeout, a missing answer, an option the definition does not declare, or a `resolve` that throws or returns something that is not an outcome does not throw.
+Instead, the result's outcome is `{ status: 'failed', reason: 'error' }`, or `reason: 'timeout'`.
+The result has no answers, and the record's `answers` is empty.
+The record is still written, so the run carries on and the client sees what happened.
+
+The model has 2000 ms to answer by default.
+Change it with `timeoutMs` in JavaScript or `timeout_ms` in Python.
+
+The result's `error` holds what went wrong.
+Log from there, and leave the input out of the log.
+The error is never written to the record or to state.
+
+```python
+import logging
+
+logger = logging.getLogger(__name__)
+
+
+async def classify(state: State, config: RunnableConfig):
+    result = await adecide(
+        route,
+        input=conversation_state(state["messages"]),
+        model=decision_model,
+        config=config,
+    )
+    if result.get("error") is not None:
+        logger.warning("Route decision failed open: %r", result["error"])
+    return {"decisions": [result["record"]]}
+```
+
+A decision that must fail closed passes `onError: 'throw'` in JavaScript or `on_error="throw"` in Python.
+The error is then thrown, and a timeout throws a `TimeoutError`.
+Cancelling the run is different from a failure, whichever setting you choose.
+In JavaScript, an aborted `config.signal` rejects `decide` with the signal's reason.
+In Python, cancelling the task that runs `adecide` raises `asyncio.CancelledError`.
+Neither writes a record.
+
+## Things to know
+
+### Pin the model version
+
+`jev-1.16.0` is a fixed version.
+`jev-latest`, the classifier's default, moves, and the same conversation can be answered differently after it does.
+The record's `model` is the version that answered.
+
+### The input is traced on its own run
+
+Records never hold the input.
+LangChain still traces the decision model's full input on its own run in LangSmith.
+Treat those traces like any other trace that holds conversation text.
+
+### Records are plain data
+
+A record holds the answers, the outcome, the model, the request id, the latency, the input tokens when reported, and the correlation ids you pass as `correlate`.
+It never holds the input.
+The question text is added only with `includeQuestions: true` in JavaScript or `include_questions=True` in Python.
+
+### A decision is not authorization
+
+The decision model reads the conversation, and the conversation can contain anything a user typed.
+**A decision is not authorization.**
+Use a decision to shape what the run offers, such as which components the chat model may call, and never as the check that allows an action.
+
+### Question and option ids may not be whole numbers
+
+Ids such as `"0"` or `"12"` are rejected when the decision is defined, in both languages.
+JavaScript objects reorder such keys, which would make the two languages disagree on order.
+Question ids must also be non-empty and contain no dot.
+
+## Try it
+
+The [model decisions example](https://github.com/cacheplane/threadplane/tree/main/cockpit/langgraph/decisions) asks one yes/no question per view component before the chat model runs.
+It keeps the components with `pick_many(answers, keep=0.5)` and binds only those to the chat model.
+When nothing is kept, or the decision fails, it offers every component.
+The Angular and React apps show the newest record beside the chat.
+The Angular app also shows it in its debug panel, with the rest of the run.
+
+## Conclusion
+
+A model decision is a small, closed question asked inside the run.
+Ask it in a node of its own, turn the probabilities into an outcome with `pickOne`, `pickMany` or `band`, and return the record into the `decisions` state key.
+It fails open by default, so a missing answer leaves the run on its default path instead of stopping it.
+Check the thresholds against your own traffic before you trust them.
+
+## What's Next
+
+<CardGroup cols={2}>
+  <Card title="Model Decisions in Angular" href="/docs/angular/langgraph/concepts/model-decisions">
+    The record, and how `agent.decisions()` reads it.
+  </Card>
+  <Card title="Model Decisions in React" href="/docs/react/langgraph/concepts/model-decisions">
+    The record, and how `useAgent().decisions` reads it.
+  </Card>
+  <Card title="Python LangGraph Middleware" href="/docs/shared/middleware/guides/python-langgraph">
+    Bind browser-declared client tools in a Python graph.
+  </Card>
+  <Card title="LangGraph.js Client Tools" href="/docs/shared/middleware/guides/langgraph-client-tools">
+    Bind client tools and route client-tool turns in TypeScript.
+  </Card>
+</CardGroup>

@@ -392,6 +392,13 @@ const expectedRuntimeWiring: ExpectedRuntimeWiring[] = [
     agentRef: 'CLIENT_TOOLS_AGENT_REF',
   },
   {
+    project: 'cockpit-langgraph-decisions-angular',
+    rootComponent: 'DecisionsComponent',
+    providerSource: 'src/app/app.config.ts',
+    assistantId: 'environment.decisionsAssistantId',
+    agentRef: 'DECISIONS_AGENT_REF',
+  },
+  {
     project: 'cockpit-deep-agents-planning-angular',
     rootComponent: 'PlanningComponent',
     providerSource: 'src/app/app.config.ts',
@@ -549,6 +556,7 @@ const expectedRootImportSourceByProject = new Map<string, string>([
     './app/deployment-runtime.component',
   ],
   ['cockpit-langgraph-client-tools-angular', './app/client-tools.component'],
+  ['cockpit-langgraph-decisions-angular', './app/decisions.component'],
   ['cockpit-deep-agents-planning-angular', './app/planning.component'],
   ['cockpit-deep-agents-filesystem-angular', './app/filesystem.component'],
   ['cockpit-deep-agents-subagents-angular', './app/subagents.component'],
@@ -872,7 +880,7 @@ describe('cockpit capability wiring', () => {
     expect(orphans).toEqual([]);
   });
 
-  it('mirrors explicit runtime adapters for exactly 35 configurable and seven static Angular applications', () => {
+  it('mirrors explicit runtime adapters for exactly 36 configurable and seven static Angular applications', () => {
     const filesystemProjects = readdirSync(cockpitRoot, {
       withFileTypes: true,
     })
@@ -930,7 +938,7 @@ describe('cockpit capability wiring', () => {
     expect(filesystemProjects).toEqual(registryProjects);
     expect(
       registryAdapters.filter((adapter) => adapter !== 'none')
-    ).toHaveLength(35);
+    ).toHaveLength(36);
     expect(
       registryAdapters.filter((adapter) => adapter === 'none')
     ).toHaveLength(7);
@@ -1040,7 +1048,7 @@ describe('cockpit capability wiring', () => {
         : [{ project: capability.angularProject, missing }];
     });
 
-    expect(configurable).toHaveLength(35);
+    expect(configurable).toHaveLength(36);
     expect(unmigrated).toEqual([]);
   });
 
@@ -2281,7 +2289,7 @@ describe('cockpit capability wiring', () => {
   it('reads the session option names and the provider context members from the libraries', () => {
     // The session rules stand on these facts. They are read from the library
     // sources so that a rename is followed, and a removal is named here
-    // rather than surfacing as 35 unexplained application failures.
+    // rather than surfacing as 36 unexplained application failures.
     expect(reporterOptionNames.langgraph).toEqual(['reportOperationFailure']);
     expect(reporterOptionNames['ag-ui']).toEqual(['reportOperationFailure']);
     // Still declared, marked `@deprecated`: read apart so it is rejected.
@@ -3247,17 +3255,17 @@ describe('cockpit capability wiring', () => {
     );
     const mismatches: Array<{ project: string; mismatch: string }> = [];
 
-    expect(expectedRuntimeWiringByProject.size).toBe(35);
-    expect(expectedRootImportSourceByProject.size).toBe(35);
+    expect(expectedRuntimeWiringByProject.size).toBe(36);
+    expect(expectedRootImportSourceByProject.size).toBe(36);
     expect(
       expectedRuntimeWiring.filter(({ assistantId }) => assistantId)
-    ).toHaveLength(25);
+    ).toHaveLength(26);
     expect(
       expectedRuntimeWiring.filter(({ sharedUrl }) => sharedUrl)
     ).toHaveLength(10);
     expect(
       expectedRuntimeWiring.filter(({ agentRef }) => agentRef)
-    ).toHaveLength(4);
+    ).toHaveLength(5);
     expect([...expectedRuntimeWiringByProject.keys()].sort()).toEqual(
       configurable.map(({ angularProject }) => angularProject).sort()
     );

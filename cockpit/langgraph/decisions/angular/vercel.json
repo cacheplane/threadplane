@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npx nx build cockpit-langgraph-decisions-angular",
+  "outputDirectory": "dist/cockpit/langgraph/decisions/angular/browser",
+  "framework": null
+}

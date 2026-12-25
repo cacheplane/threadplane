@@ -1,0 +1,12 @@
+{
+  "name": "@threadplane/cockpit-langgraph-decisions-angular",
+  "private": true,
+  "version": "0.0.1",
+  "peerDependencies": {
+    "@threadplane/angular": "*",
+    "@threadplane/langgraph": "*",
+    "@langchain/langgraph-sdk": "^1.7.4"
+  },
+  "license": "MIT",
+  "sideEffects": false
+}

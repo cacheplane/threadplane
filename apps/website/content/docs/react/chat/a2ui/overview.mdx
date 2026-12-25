@@ -5,7 +5,7 @@ description: "Render a 1.0 message with the React chat callback and keep local e
 
 # How do I render A2UI in chat?
 
-For native A2UI 1.0 in Chat, install the [0.5.0-rc.3 packages](/docs/react/a2ui/getting-started/quickstart). Upgrade the session adapter and producer together. [Regenerate saved 0.9 and 0.9.1 surfaces](/docs/react/a2ui/guides/message-protocol) to keep them interactive.
+For native A2UI 1.0 in Chat, install the [0.5.0-rc.4 packages](/docs/react/a2ui/getting-started/quickstart). Upgrade the session adapter and producer together. [Regenerate saved 0.9 and 0.9.1 surfaces](/docs/react/a2ui/guides/message-protocol) to keep them interactive.
 
 Let's give a traveler a form they can edit right in the conversation.
 If all the A2UI 1.0 updates belong to one assistant message, `A2uiMessageSurfaces` can manage the form for you.
@@ -47,7 +47,7 @@ Use `generativeUi={generativeUi}` on your [chat component](/docs/react/chat/comp
 The example logs each action locally. In your app, replace the log with one submission to the session that owns the message.
 Without `renderA2ui`, the message stays text.
 
-To check the split, open the Network panel on a fresh page and send a plain message, then a form. The renderer should download only for the form. If it loads earlier, check startup imports. Calling `a2uiRendererCapabilities()` from `@threadplane/react/a2ui` at startup in RC.3 also loads the runtime. Keep capability negotiation enabled when your adapter needs it.
+To check the split, open the Network panel on a fresh page and send a plain message, then a form. The renderer should download only for the form. If it loads earlier, check startup imports. Calling `a2uiRendererCapabilities()` from `@threadplane/react/a2ui` at startup in RC.4 also loads the runtime. Keep capability negotiation enabled when your adapter needs it.
 
 For synchronous server rendering, import `A2uiMessageSurfaces` directly from `@threadplane/react/a2ui` and render it without the lazy wrapper.
 

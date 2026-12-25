@@ -30,6 +30,7 @@ const examples = {
   'deep-agents/skills': { panel: 'Skills', hint: 'Explore what the agent loads when it uses a skill.', notice: 'Sample data. Stopping delivery may leave backend work running.' },
   'deep-agents/subagents': { panel: 'Specialists', hint: 'Compare the research and weather specialists’ progress.', notice: 'Sample aviation data.' },
   'langgraph/client-tools': { hint: 'Compare a weather panel with a one-time snapshot.', notice: 'Simulated data. No real booking.' },
+  'langgraph/decisions': { panel: 'Offered', hint: 'Ask about weather, a flight or an airport and see which components are offered.', notice: 'Sample aviation data.' },
   'langgraph/deployment-runtime': { hint: 'Send a message to the connected runtime.' },
   'langgraph/durable-execution': { panel: 'Pipeline', hint: 'Follow a request through Analyze, Plan and Generate.' },
   'langgraph/interrupts': { hint: 'Review a refund and try editing it before approval.', notice: 'Simulation only. No real charge.' },

@@ -1,0 +1,94 @@
+{
+  "decisions": [
+    {
+      "match": {
+        "questionIds": [
+          "airport_info",
+          "departures_board",
+          "flight_status",
+          "weather_card"
+        ],
+        "state": [
+          {
+            "role": "user",
+            "content": "What is the weather at SFO right now?"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "requestId": "req_01a2977bd2787ae9bf037f3fbf0e2e5e",
+        "body": {
+          "model": "jev-1.16.0",
+          "answers": {
+            "weather_card": {
+              "type": "noul",
+              "noul": 0.98
+            },
+            "flight_status": {
+              "type": "noul",
+              "noul": 0.02
+            },
+            "departures_board": {
+              "type": "noul",
+              "noul": 0.06
+            },
+            "airport_info": {
+              "type": "noul",
+              "noul": 0.04
+            }
+          },
+          "usage": {
+            "input_tokens": 441,
+            "output_tokens": 74
+          }
+        }
+      }
+    },
+    {
+      "match": {
+        "questionIds": [
+          "airport_info",
+          "departures_board",
+          "flight_status",
+          "weather_card"
+        ],
+        "state": [
+          {
+            "role": "user",
+            "content": "Tell me a joke about pilots."
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "requestId": "req_01a2977be0a377fd9e6711110ba69d0b",
+        "body": {
+          "model": "jev-1.16.0",
+          "answers": {
+            "weather_card": {
+              "type": "noul",
+              "noul": 0.02
+            },
+            "flight_status": {
+              "type": "noul",
+              "noul": 0.01
+            },
+            "departures_board": {
+              "type": "noul",
+              "noul": 0.02
+            },
+            "airport_info": {
+              "type": "noul",
+              "noul": 0.02
+            }
+          },
+          "usage": {
+            "input_tokens": 438,
+            "output_tokens": 74
+          }
+        }
+      }
+    }
+  ]
+}

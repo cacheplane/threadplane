@@ -1,0 +1,10 @@
+{
+  "graphs": {
+    "decisions": "./src/graph.py:graph"
+  },
+  "dependencies": [
+    "."
+  ],
+  "python_version": "3.12",
+  "env": ".env"
+}

@@ -265,5 +265,5 @@ test('every React build waits for its profile preparation and keeps foundation p
       count++;
     }
   }
-  assert.equal(count, 41);
+  assert.equal(count, 42);
 });
