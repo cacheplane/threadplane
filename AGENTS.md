@@ -70,6 +70,10 @@ This file is for agents working in this repository. It is contributor-facing, no
 
 - Do not claim work is complete without fresh verification evidence from relevant commands.
 - Verify the smallest relevant surface first, then broaden as needed.
+- For a focused Vitest run, pass a project-relative filter, e.g. `npx nx test react --testFile=src/a2ui/`. Check the reported files and test count before broadening the run.
+- Keep Nx caching enabled for ordinary iteration. Use `--skip-nx-cache` for a deliberate cold run or to investigate stale output. A test target can rerun while Nx reuses its build prerequisites.
+- When agents share a machine, coordinate the expensive suites. Run a production website build, a full browser matrix or mutation tests one at a time when they contend for CPU or memory. Use `--maxWorkers=2` for a concurrent Vitest run.
+- For one-off website control-plane checks on Unix, `CI=true WEBSITE_ANGULAR_STARTUP=2 npx nx run website:e2e-control-plane` uses the CI pool of static builds in place of nine Angular development servers. Use the normal target for interactive development.
 - Prefer repo-native commands. Typical examples in this repo include `npx nx test <project>`, `npx nx lint <project>`, `npx nx build <project>`, and doc generation commands when context files change.
 - If a task affects only one project, verify that project first instead of defaulting to the whole workspace.
 - Report what you actually verified, and call out anything you could not run.
