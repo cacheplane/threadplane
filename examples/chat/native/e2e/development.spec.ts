@@ -208,40 +208,63 @@ test('development: authored refresh, native diagnostics, browser abort and owned
     const { startServe } = await import(
       pathToFileURL(join(root, 'examples/chat/native/tooling/serve.mjs')).href
     );
+    const { startProxy }: typeof import('../tooling/proxy.mjs') = await import(
+      pathToFileURL(join(root, 'examples/chat/native/tooling/proxy.mjs')).href
+    );
     const launch = async () => {
       const reservation = http.createServer();
       const port = await listen(reservation);
-      await closeServer(reservation);
-      const started = startServe({
-        root,
-        temporaryParent: generations,
-        options: {
-          configuration: 'development',
-          assistantId: 'owned-development-assistant',
-          port,
-        },
-        env: {
-          ...process.env,
-          NATIVE_LANGGRAPH_URL: target,
-          NATIVE_LANGGRAPH_API_KEY: key,
-          VITE_SECRET: clientSecret,
-        },
-        log: (line: string) => logs.push(line),
-        killProcessGroup: (pid: number, signal: NodeJS.Signals | number) => {
-          groups.add(pid);
-          process.kill(pid, signal);
-        },
-      });
-      supervisor = started;
-      void started.closed.catch((error: Error) =>
-        logs.push(`Supervisor failed: ${error.message}`)
-      );
-      const ready = await started.ready;
-      expect(new URL(ready.url).port).toBe(String(port));
-      expect(
-        lstatSync(join(ready.consumer, 'node_modules')).isSymbolicLink()
-      ).toBe(false);
-      return { started, ...ready };
+      // Keep the requested port out of the ephemeral pool through installation
+      // and the proxy's own bind. Vite starts as soon as createProxy returns.
+      const createProxy: typeof startProxy = async (configuration) => {
+        assert.ok(
+          reservation.listening,
+          'Vite port released before proxy startup'
+        );
+        const proxy = await startProxy(configuration);
+        try {
+          await closeServer(reservation);
+          return proxy;
+        } catch (error) {
+          await proxy.close();
+          throw error;
+        }
+      };
+      try {
+        const started = startServe({
+          root,
+          temporaryParent: generations,
+          options: {
+            configuration: 'development',
+            assistantId: 'owned-development-assistant',
+            port,
+          },
+          env: {
+            ...process.env,
+            NATIVE_LANGGRAPH_URL: target,
+            NATIVE_LANGGRAPH_API_KEY: key,
+            VITE_SECRET: clientSecret,
+          },
+          log: (line: string) => logs.push(line),
+          createProxy,
+          killProcessGroup: (pid: number, signal: NodeJS.Signals | number) => {
+            groups.add(pid);
+            process.kill(pid, signal);
+          },
+        });
+        supervisor = started;
+        void started.closed.catch((error: Error) =>
+          logs.push(`Supervisor failed: ${error.message}`)
+        );
+        const ready = await started.ready;
+        expect(new URL(ready.url).port).toBe(String(port));
+        expect(
+          lstatSync(join(ready.consumer, 'node_modules')).isSymbolicLink()
+        ).toBe(false);
+        return { started, ...ready };
+      } finally {
+        if (reservation.listening) await closeServer(reservation);
+      }
     };
     const assertStopped = async (url: string, temporary: string) => {
       expect(existsSync(temporary)).toBe(false);
