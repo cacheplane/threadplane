@@ -72,8 +72,3 @@ export async function captureEvent(
     return { sent: false, reason: 'failed' };
   }
 }
-
-// @internal — tests only
-export function _resetClientForTesting(): void {
-  // retained for older tests and downstream test helpers
-}
