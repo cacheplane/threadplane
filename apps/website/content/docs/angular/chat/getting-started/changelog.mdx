@@ -4,6 +4,12 @@ description: Follow Angular chat releases from 0.0.19 through the move to @threa
 
 # Changelog
 
+## 0.5.0-rc.5
+
+Mounted Render views follow changes to the store, registry, handlers, functions and loading state. Invalid array indices now reject the whole update. Use `/items/1` instead of `/items/01`. Repeated clicks while the Chat debug panel loads open one panel for the current agent.
+
+See the [prerelease notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.5). Stable installs still use `0.4.0`.
+
 ## 0.5.0-rc.4
 
 Chat keeps rendering when a Markdown code fence opens with a Unicode line or paragraph separator. If you added a parser override for RC.3, [remove it when you upgrade](/docs/angular/chat/migrations/upgrading).
