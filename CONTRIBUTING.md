@@ -72,6 +72,9 @@ suite with `npx nx test <project>` (for example, `npx nx test chat`). CI runs
 `lint`, `test`, and `build` across the publishable libraries on every pull
 request, so changes that break or skip tests are caught before merge.
 
+See [Manual operator tools](docs/operator-tools.md) to compare website styles,
+check a cockpit deployment, or regenerate Angular production environments.
+
 ## Signed commits
 
 `main` requires signed commits. Configure SSH commit signing once:
