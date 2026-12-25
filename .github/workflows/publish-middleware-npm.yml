@@ -80,9 +80,10 @@ jobs:
       - name: Lint, test, build middleware
         run: npx nx run-many -t lint,test,build --projects=middleware --skip-nx-cache
 
+      # npm logs a refused trusted-publisher sign-in only at verbose level.
       - name: Publish to npm (dry run)
         if: ${{ inputs.dry_run == true }}
-        run: npm publish dist/libs/middleware --access public --provenance --dry-run
+        run: npm publish dist/libs/middleware --access public --provenance --dry-run --loglevel verbose
 
       - name: Publish to npm (real release — OIDC trusted publishing)
         if: ${{ inputs.dry_run == false }}
