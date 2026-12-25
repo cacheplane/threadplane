@@ -78,7 +78,7 @@ export function captureData(input: unknown, omitMessages = false): Json {
       spend(stringBytes(value));
       return value;
     }
-    if (typeof value !== 'object' || value === null || seen.has(value))
+    if (typeof value !== 'object' || seen.has(value))
       throw Error('Unsupported data.');
     const isArray = Array.isArray(value);
     if (isArray && Object.getPrototypeOf(value) !== Array.prototype)

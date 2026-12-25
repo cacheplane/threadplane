@@ -30,12 +30,23 @@ function createSpec(elements: Record<string, unknown>, root = 'root'): Spec {
   return { root, elements } as Spec;
 }
 
-/**
- * These tests verify the RenderSpecComponent's context resolution logic.
- * Because this repo's Vitest setup does not include the Angular template
- * compiler plugin, we test context assembly and fallback behavior directly.
- */
 describe('RenderSpecComponent — context resolution', () => {
+  it('renders the selected root with direct inputs and clears it for a null spec', () => {
+    const fixture = TestBed.createComponent(RenderSpecComponent);
+    fixture.componentRef.setInput('registry', defineAngularRegistry({ Text: TestTextComponent }));
+    fixture.componentRef.setInput('store', signalStateStore({ title: 'Selected' }));
+    fixture.componentRef.setInput('spec', createSpec({
+      root: { type: 'Text', props: { label: 'Other' } },
+      chosen: { type: 'Text', props: { label: { $state: '/title' } } },
+    }, 'chosen'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.text')?.textContent).toBe('Selected');
+
+    fixture.componentRef.setInput('spec', null);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('render-element')).toBeNull();
+  });
+
   it('should fall back to RENDER_CONFIG when inputs are not provided', () => {
     const registry = defineAngularRegistry({ Text: TestTextComponent });
     const store = signalStateStore({ name: 'config' });
@@ -108,12 +119,9 @@ class StreamingViewHost {
 
 /**
  * During live-LLM streaming the chat tool-view host mounts and tears down the
- * `render-spec` for a `view` tool repeatedly as tokens arrive. On teardown,
- * RenderSpecComponent's `onDestroy` emits a `destroyed` spec-lifecycle event.
- * If that emit reaches the `events` OutputEmitterRef AFTER Angular has marked
- * it destroyed, dev mode logs NG0953. Aimock fixture-replay e2e renders the
- * view as a single atomic snapshot, so it never exercises this mount/teardown
- * churn — hence this unit-level regression.
+ * `render-spec` for a `view` tool repeatedly as tokens arrive. Emitting through
+ * the destroyed output during teardown would log NG0953. Fixture replay
+ * renders one atomic snapshot and misses this churn.
  *
  * NG0953 is surfaced as a `console.error` (Angular's reactive error reporter),
  * so we spy on BOTH console.error and console.warn to be implementation-robust.
@@ -144,13 +152,10 @@ describe('RenderSpecComponent — NG0953 emit-after-destroy (streaming teardown)
     TestBed.configureTestingModule({ imports: [StreamingViewHost] });
     const fx = TestBed.createComponent(StreamingViewHost);
     fx.detectChanges(); // mounts render-spec → emits spec 'mounted'
-    fx.destroy(); // teardown → spec onDestroy tries to emit 'destroyed'
+    fx.destroy();
     expect(ng0953Reports()).toEqual([]);
 
-    // The spec 'destroyed' lifecycle event is emitted only from onDestroy,
-    // by which point Angular has torn down the `events` output. It was never
-    // deliverable (the emit is what produced NG0953) — so suppressing it is
-    // not a behavioral change. Assert it stays intentionally undelivered.
+    // Spec teardown must stay silent once Angular destroys the output.
     const host = fx.componentInstance;
     expect(
       host.events.filter(

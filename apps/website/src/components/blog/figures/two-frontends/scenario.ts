@@ -38,5 +38,3 @@ export const twoFrontendsScenario = {
     angularReadAlone: 'Angular · read thread 1 → 2 messages',
   },
 } as const;
-
-export type ThreadChoice = (typeof twoFrontendsScenario.react.choices)[number];

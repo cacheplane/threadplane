@@ -98,9 +98,4 @@ export class DebugStateDiffComponent {
       case 'changed': return 'debug-state-diff__entry--changed';
     }
   }
-
-  /** @deprecated Use entryClass instead — kept for backward compat if any template references it */
-  colorClass(type: DiffEntry['type']): string {
-    return this.entryClass(type);
-  }
 }

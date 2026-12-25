@@ -44,10 +44,6 @@ const agUiProxy = ['aimock-ag-ui', 'aimock-mastra'].includes(configuration.backe
   : null;
 
 const root = resolve(repoRoot, 'dist', configuration.appPath);
-const json = (response, value, status = 200) => {
-  response.writeHead(status, { 'content-type': 'application/json' });
-  response.end(JSON.stringify(value));
-};
 const server = createServer(async (request, response) => {
   const pathname = new URL(request.url, 'http://localhost').pathname;
   if (langgraphProxy && (await langgraphProxy(request, response, pathname))) return;

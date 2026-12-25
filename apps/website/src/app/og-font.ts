@@ -2,9 +2,7 @@
  * Font types and helpers shared by the `opengraph-image` routes.
  *
  * The faces themselves are bundled and read by `./card/fonts`, which is
- * colocated with the TTFs so Next's file tracer can resolve them. This module
- * keeps only the types, the Satori guard rails, and the optional Google Fonts
- * fetch for a face we do not bundle.
+ * colocated with the TTFs so Next's file tracer can resolve them.
  */
 /** The CSS weight domain Satori accepts — wider than the weights we ship. */
 export type OgFontWeight = 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900;
@@ -15,28 +13,6 @@ export interface OgFont {
   /** Satori matches the closest available weight. */
   weight: OgFontWeight;
   style: 'normal';
-}
-
-/**
- * Best-effort Google Fonts fetch. Purely decorative: every caller must stay
- * renderable when this returns null, because nothing guarantees the render
- * environment can reach fonts.googleapis.com.
- */
-export async function loadGoogleFont(family: string, weight: number): Promise<ArrayBuffer | null> {
-  try {
-    const css = await fetch(
-      `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@${weight}&display=swap`,
-      { headers: { 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36' } },
-    ).then((res) => res.text());
-    // Grab any url(...) src — the first one is the woff2 the modern UA gets.
-    const match = css.match(/src:\s*url\((https?:\/\/[^)]+)\)/);
-    if (!match) return null;
-    const fontRes = await fetch(match[1]);
-    if (!fontRes.ok) return null;
-    return await fontRes.arrayBuffer();
-  } catch {
-    return null;
-  }
 }
 
 /**
@@ -62,8 +38,7 @@ export function satoriFonts(candidates: (OgFont | null)[]): OgFont[] | undefined
  * Google Fonts on every render, which is a network round trip inside an image
  * render that fails silently: the card simply came out in whichever faces
  * happened to load. A card specified with a mono eyebrow came out in Satori's
- * own fallback face that way. `loadGoogleFont` is kept for callers that want a
- * face we do not bundle, but no card depends on it.
+ * own fallback face that way.
  *
  * Returns `undefined` (not `[]`) when nothing loaded — see `satoriFonts`.
  */

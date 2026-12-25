@@ -16,7 +16,7 @@ export function captureValue(input: unknown): A2uiValue {
     if (value === null || value === undefined || typeof value === 'string' || typeof value === 'boolean')
       return value as A2uiValue;
     if (typeof value === 'number' && Number.isFinite(value)) return value;
-    if (typeof value !== 'object' || value === null)
+    if (typeof value !== 'object')
       throw new TypeError('A2UI values must be finite plain data');
     const array = Array.isArray(value);
     const prototype = Object.getPrototypeOf(value);

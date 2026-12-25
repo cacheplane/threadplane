@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import type { Spec } from '@json-render/core';
 
 import { defineAngularRegistry } from '@threadplane/angular/render/registry';
@@ -25,13 +26,6 @@ function createSpec(elements: Record<string, unknown>, root = 'root'): Spec {
   return { root, elements } as Spec;
 }
 
-/**
- * These tests verify the rendering pipeline logic (element lookup, prop
- * resolution, visibility, repeat) at the unit level. Because this repo's
- * Vitest setup does not include the Angular template compiler plugin,
- * we test the pipeline functions and registry lookups directly rather
- * than rendering templates.
- */
 describe('RenderElementComponent — pipeline logic', () => {
   it('should look up element from spec and resolve component class', () => {
     const registry = defineAngularRegistry({ Text: TestTextComponent });
@@ -55,9 +49,44 @@ describe('RenderElementComponent — pipeline logic', () => {
 
 });
 
+describe('RenderElementComponent — children rendering', () => {
+  it('preserves the selected element across sibling updates and clears a missing key', () => {
+    TestBed.configureTestingModule({
+      providers: [{
+        provide: RENDER_CONTEXT,
+        useValue: { store: signalStateStore({}), registry: defineAngularRegistry({ Text: TestTextComponent }) },
+      }],
+    });
+    const fixture = TestBed.createComponent(RenderElementComponent);
+    const selected = { type: 'Text', props: { label: 'Selected' }, children: ['child'] };
+    const first = createSpec({ selected, child: { type: 'Text', props: { label: 'A' } } }, 'selected');
+    fixture.componentRef.setInput('elementKey', 'selected');
+    fixture.componentRef.setInput('spec', first);
+    fixture.detectChanges();
+    const view: TestTextComponent = fixture.debugElement.query(By.directive(TestTextComponent)).componentInstance;
+    expect(view.childKeys()).toEqual(['child']);
+    expect(view.spec()).toBe(first);
+    expect(fixture.componentInstance.element()).toBe(selected);
+
+    const next = createSpec({ selected, child: { type: 'Text', props: { label: 'B' } } }, 'selected');
+    fixture.componentRef.setInput('spec', next);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.element()).toBe(selected);
+    expect(view.spec()).toBe(next);
+
+    fixture.componentRef.setInput('elementKey', 'child');
+    fixture.detectChanges();
+    expect(view.label()).toBe('B');
+    expect(view.childKeys()).toEqual([]);
+    fixture.componentRef.setInput('elementKey', 'missing');
+    fixture.detectChanges();
+    expect(fixture.componentInstance.element()).toBeUndefined();
+    expect(fixture.nativeElement.querySelector('span')).toBeNull();
+  });
+});
+
 // --- Fallback gate tests (Task 1.3) ---
 
-import { TestBed } from '@angular/core/testing';
 import { Component as Cmp2, Input } from '@angular/core';
 import { RenderElementComponent } from './render-element.component';
 import { RENDER_CONTEXT } from './contexts/render-context';
@@ -286,4 +315,3 @@ describe('RenderSpecComponent — VIEW_REGISTRY token-fallback (Task 2)', () => 
 });
 
 // --- Readiness gate tests — schema-aware (RT3) ---
-

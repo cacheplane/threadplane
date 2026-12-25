@@ -161,7 +161,6 @@ export function createClientToolsApplication(options: {
     const native = read(owner, valid);
     if (!native || !valid()) return;
     const views = projectClientToolViews(native, valid);
-    if (!valid()) return;
     return valid() ? { native, views } : undefined;
   }
   function observe(owner: Primary) {

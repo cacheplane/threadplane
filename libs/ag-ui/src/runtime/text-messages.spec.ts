@@ -521,4 +521,3 @@ describe('private text and reasoning accumulation', () => {
     expect(reads).toEqual({ type: 1, messageId: 1, delta: 1, metadata: 1 });
   });
 });
-

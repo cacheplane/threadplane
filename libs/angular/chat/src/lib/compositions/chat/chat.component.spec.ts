@@ -29,6 +29,7 @@ import {
   type ToolCall,
   type Message,
 } from '../../agent';
+import { setSignalInput } from '../../../testing/set-signal-input';
 
 describe('ChatComponent development collection destination policy', () => {
   it('passes the current adapter policy to descendants and keeps app-owned agents disabled', () => {
@@ -298,7 +299,6 @@ describe('ChatComponent', () => {
     });
     expect(messageContent(msg)).toBe('Hello world');
   });
-
 });
 
 describe('ChatComponent — onA2uiAction', () => {
@@ -388,28 +388,6 @@ describe('ChatComponent — content classification', () => {
   });
 });
 
-// Helper: write into an InputSignal by reaching its underlying SIGNAL node.
-// (See streaming-markdown.component.spec.ts for the same pattern — vitest JIT
-// does not process signal-input metadata so componentRef.setInput throws
-// NG0303 for required signal inputs, and creating the fixture's full template
-// trips required-input checks on child primitives that are bound transitively.)
-function setSignalInput<T>(sig: unknown, value: T): void {
-  const obj = sig as Record<symbol, unknown>;
-  const signalSymbol = Object.getOwnPropertySymbols(obj).find(
-    (s) => s.description === 'SIGNAL',
-  );
-  if (!signalSymbol) throw new Error('Could not find SIGNAL symbol on input');
-  const node = obj[signalSymbol] as {
-    applyValueToInputSignal?: (n: unknown, v: T) => void;
-    value?: T;
-  };
-  if (typeof node.applyValueToInputSignal === 'function') {
-    node.applyValueToInputSignal(node, value);
-  } else {
-    node.value = value;
-  }
-}
-
 describe('ChatComponent welcome branch', () => {
   // We construct the real ChatComponent inside an injection context and
   // directly write its signal inputs using the SIGNAL writer (the same pattern
@@ -485,28 +463,6 @@ describe('ChatComponent — left-flash regression', () => {
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
     expect(host.getAttribute('data-role')).toBe('user');
-  });
-
-  it('messages signal growing from [] -> [user] surfaces the user message first', () => {
-    // This is the core left-flash invariant: when the messages array grows
-    // from empty to a single user message, that message is what the chat
-    // composition sees as the first message. The langgraph fix ensures this
-    // emission is not coalesced with a subsequent AI-partial emission.
-    const agent = mockAgent({ messages: [] });
-    expect(agent.messages().length).toBe(0);
-
-    agent.messages.set([{ id: 'u1', role: 'user', content: 'hi', extra: {} } as never]);
-    expect(agent.messages().length).toBe(1);
-    expect(agent.messages()[0].role).toBe('user');
-
-    // First AI partial arrives — both messages present, in order.
-    agent.messages.set([
-      { id: 'u1', role: 'user', content: 'hi', extra: {} } as never,
-      { id: 'a1', role: 'assistant', content: '', extra: {} } as never,
-    ]);
-    expect(agent.messages().length).toBe(2);
-    expect(agent.messages()[0].role).toBe('user');
-    expect(agent.messages()[1].role).toBe('assistant');
   });
 });
 

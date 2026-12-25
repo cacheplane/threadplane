@@ -165,10 +165,9 @@ export function NavMobile({
       cancelScheduledMobileRestore();
       setOpen(false);
     };
-    const handleChange = (event: MediaQueryListEvent) => closeAtDesktop(event);
-    desktop.addEventListener('change', handleChange);
+    desktop.addEventListener('change', closeAtDesktop);
     closeAtDesktop(desktop);
-    return () => desktop.removeEventListener('change', handleChange);
+    return () => desktop.removeEventListener('change', closeAtDesktop);
   }, [cancelScheduledMobileRestore]);
   useEffect(() => {
     if (open || !restoreMobileFocusRef.current) return undefined;

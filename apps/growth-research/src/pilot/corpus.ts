@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
-import { CorpusSchema, type Corpus, type PilotCase } from '../company/contracts.js';
-export { sourceIds } from '../company/contracts.js';
+import { CorpusSchema, type Corpus } from '../company/contracts.js';
 export const evidenceHash = (page: { facts: string[]; snippets: string[] }) =>
   createHash('sha256')
     .update(JSON.stringify({ facts: page.facts, snippets: page.snippets }))
@@ -28,7 +27,4 @@ export function validateCorpus(value: unknown): Corpus {
     }
   }
   return corpus;
-}
-export function caseEvidence(c: PilotCase) {
-  return c.pages.map((page, i) => ({ sourceId: `source-${i + 1}`, ...page }));
 }

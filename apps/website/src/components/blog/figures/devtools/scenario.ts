@@ -97,5 +97,3 @@ export const devtoolsScenario = {
     after: 'The stream ends with RUN_ERROR. DevTools reports no issues, and the chat offers Retry response.',
   },
 } as const;
-
-export type DevtoolsScenario = typeof devtoolsScenario;

@@ -196,15 +196,13 @@ export function MobileNavOverlay({
       setState('closed');
       onCloseRef.current();
     };
-    const handleChange = (event: MediaQueryListEvent) =>
-      closeOutsideVariant(event);
     for (const query of exitQueries) {
-      query.addEventListener('change', handleChange);
+      query.addEventListener('change', closeOutsideVariant);
       closeOutsideVariant(query);
     }
     return () => {
       for (const query of exitQueries) {
-        query.removeEventListener('change', handleChange);
+        query.removeEventListener('change', closeOutsideVariant);
       }
     };
   }, [cancelScheduledFocus, variant]);

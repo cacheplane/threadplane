@@ -104,6 +104,4 @@ export const validateManifest = (
   return errors;
 };
 
-export const validateCockpitManifest = (
-  manifest: CockpitManifestEntry[]
-): string[] => validateManifest(manifest);
+export { validateManifest as validateCockpitManifest };

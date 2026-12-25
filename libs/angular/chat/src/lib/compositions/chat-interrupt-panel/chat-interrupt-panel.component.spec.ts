@@ -1,25 +1,24 @@
 import { describe, it, expect } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import {
-  getInterruptFromAgent,
   interruptReasonText,
   ChatInterruptPanelComponent,
 } from './chat-interrupt-panel.component';
 import type { InterruptAction } from './chat-interrupt-panel.component';
 import { mockAgent } from '../../testing/mock-agent';
-import type { AgentInterrupt } from '../../agent';
+import { pendingInterrupt, type AgentInterrupt } from '../../agent';
 
-describe('getInterruptFromAgent()', () => {
+describe('pendingInterrupt()', () => {
   it('returns undefined when the agent lists no interrupts at all', () => {
     const agent = mockAgent();
     expect(agent.interrupts()).toBeUndefined();
-    expect(getInterruptFromAgent(agent)).toBeUndefined();
+    expect(pendingInterrupt(agent)).toBeUndefined();
   });
 
   it('returns undefined when agent.interrupts() is empty', () => {
     const agent = mockAgent({ interrupts: [] });
     expect(agent.interrupts()).toEqual([]);
-    expect(getInterruptFromAgent(agent)).toBeUndefined();
+    expect(pendingInterrupt(agent)).toBeUndefined();
   });
 
   it('returns the interrupt value when present', () => {
@@ -27,8 +26,8 @@ describe('getInterruptFromAgent()', () => {
     const mockInterrupt: AgentInterrupt = { id: 'int-1', value: { question: 'Confirm?' }, resumable: true };
     agent.interrupts.set([mockInterrupt]);
     // The agent publishes its own frozen copy: same data, and the very object it lists.
-    expect(getInterruptFromAgent(agent)).toEqual(mockInterrupt);
-    expect(getInterruptFromAgent(agent)).toBe(agent.interrupts()?.[0]);
+    expect(pendingInterrupt(agent)).toEqual(mockInterrupt);
+    expect(pendingInterrupt(agent)).toBe(agent.interrupts()?.[0]);
   });
 
   it('returns the first interrupt when a run paused on several', () => {
@@ -38,7 +37,7 @@ describe('getInterruptFromAgent()', () => {
         { id: 'int-2', value: 'second' },
       ],
     });
-    expect(getInterruptFromAgent(agent)?.id).toBe('int-1');
+    expect(pendingInterrupt(agent)?.id).toBe('int-1');
   });
 
   it('updates reactively when interrupt signal changes', () => {
@@ -47,13 +46,13 @@ describe('getInterruptFromAgent()', () => {
     const interrupt2: AgentInterrupt = { id: 'int-2', value: 'second', resumable: false };
 
     agent.interrupts.set([interrupt1]);
-    expect(getInterruptFromAgent(agent)).toEqual(interrupt1);
+    expect(pendingInterrupt(agent)).toEqual(interrupt1);
 
     agent.interrupts.set([interrupt2]);
-    expect(getInterruptFromAgent(agent)).toEqual(interrupt2);
+    expect(pendingInterrupt(agent)).toEqual(interrupt2);
 
     agent.interrupts.set([]);
-    expect(getInterruptFromAgent(agent)).toBeUndefined();
+    expect(pendingInterrupt(agent)).toBeUndefined();
   });
 });
 

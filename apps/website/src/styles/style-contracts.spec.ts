@@ -222,15 +222,6 @@ const CONTRACTS: StyleContract[] = [
     },
   },
   {
-    file: 'pages.css',
-    selector: '.contact-band',
-    why: 'Heading column and form card are grid siblings; without the grid the card drops below the heading and the page reads as the old single column.',
-    requires: {
-      display: /display:\s*grid/,
-      'grid-template-columns': /grid-template-columns:/,
-    },
-  },
-  {
     file: 'landing.css',
     selector: '.shiki[data-ui="highlighted-code"] > pre.shiki',
     why: 'A code pane that clips is silent: macOS overlay scrollbars draw nothing until a scroll starts (measured — `scrollbar-width` and `::-webkit-scrollbar` both leave 0px of layout gutter there), so the runtime-parity pane shipped ending mid-string at `assistantId: \'agent` (scrollWidth 609 / clientWidth 550 at 1440px) and looked complete. Wrapping is the fix, not the scrollbar: `pre-wrap` folds at existing whitespace and `break-word` catches the run that has none. Losing either leaves a pane that hides its payload with no affordance.',
@@ -360,6 +351,16 @@ function mediaBlock(css: string, query: string): string {
 }
 
 describe('style contracts', () => {
+  it('places the contact form and editorial copy side by side on desktop', () => {
+    const grid = 'contact-editorial-grid';
+    const page = readFileSync(resolve(__dirname, '../app/contact/page.tsx'), 'utf8');
+    expect(page).toContain(`className="${grid}"`);
+    // The mobile rule also declares columns, but collapses the grid to one track.
+    const desktop = baseDeclarationsFor(loadStylesheet('services.css'), `.${grid}`);
+    expect(desktop).toMatch(/display:\s*grid/);
+    expect(desktop).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*1fr\)/);
+  });
+
   for (const contract of CONTRACTS) {
     describe(`${contract.file} ${contract.selector}`, () => {
       const declarations = declarationsFor(loadStylesheet(contract.file), contract.selector);

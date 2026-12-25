@@ -190,6 +190,54 @@ describe('createClientTools', () => {
     expect(tools.render(running('c2', ['Tue']))).toBeDefined();
   });
 
+  it.each([
+    ['answer', 'Tue'],
+    ['answer', 'Mon'],
+    ['abort', 'Mon'],
+  ])(
+    'keeps a stale row from claiming an unrendered request after %s (next day %s)',
+    async (action, day) => {
+      const tools = dayTools();
+      const stop = new AbortController();
+      start(tools, ['Mon'], stop.signal);
+      const next = start(tools, [day]);
+      const stale = () => tools.render(running('c1', ['Mon']));
+      const first = render(<>{stale()}</>);
+      if (action === 'abort') act(() => stop.abort());
+      else fireEvent.click(first.getByRole('button'));
+      await flush();
+
+      expect(stale()).toBeUndefined();
+      expect(stale()).toBeUndefined();
+      expect(next.settled).not.toHaveBeenCalled();
+      first.rerender(<>{tools.render(running('c2', [day]))}</>);
+      fireEvent.click(first.getByRole('button', { name: day }));
+      await flush();
+      expect(next.settled).toHaveBeenCalledWith({ day });
+    }
+  );
+
+  it('remembers answered IDs across a gap in one run and allows reuse in a new run', async () => {
+    const tools = dayTools();
+    const run = new AbortController();
+    start(tools, ['Mon'], run.signal);
+    const row = () => tools.render(running('c1', ['Mon']));
+    const first = render(<>{row()}</>);
+    fireEvent.click(first.getByRole('button'));
+    await flush();
+    expect(tools.getSnapshot()).toHaveLength(0);
+
+    start(tools, ['Tue'], run.signal);
+    expect(row()).toBeUndefined();
+    act(() => run.abort());
+    await flush();
+
+    start(tools, ['Wed']);
+    // A new run may reuse the ID and fall back to the oldest same-name handler.
+    first.rerender(<>{row()}</>);
+    expect(first.getByRole('button', { name: 'Wed' })).toBeDefined();
+  });
+
   it('gives identical calls one waiting handler each', async () => {
     const tools = dayTools();
     const first = start(tools, ['Mon']);

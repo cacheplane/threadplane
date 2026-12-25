@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { Component, signal, computed } from '@angular/core';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ChatInterruptComponent, getInterrupt } from './chat-interrupt.component';
-import { mockAgent, type MockAgent } from '../../testing/mock-agent';
+import { mockAgent } from '../../testing/mock-agent';
 import type { AgentInterrupt } from '../../agent';
 
 describe('getInterrupt()', () => {
@@ -28,31 +28,6 @@ describe('getInterrupt()', () => {
   it('returns the first of several pending interrupts', () => {
     const agent = mockAgent({ interrupts: [{ id: 'a', value: 'first' }, { id: 'b', value: 'second' }] });
     expect(getInterrupt(agent)?.id).toBe('a');
-  });
-});
-
-describe('AgentInterruptComponent — interrupt computed', () => {
-  it('interrupt reflects the pending interrupt when present', () => {
-    const ix: AgentInterrupt = { id: 'ix-1', value: { step: 'confirm' }, resumable: true };
-    const agent = mockAgent();
-    agent.interrupts.set([ix]);
-    const agent$ = signal(agent);
-    const interrupt = computed(() => getInterrupt(agent$()));
-    expect(interrupt()).toEqual(ix);
-  });
-
-  it('interrupt updates reactively when agent changes', () => {
-    const noIx = mockAgent();
-    const withIx = mockAgent();
-    const ix: AgentInterrupt = { id: 'ix-2', value: { type: 'human_review' }, resumable: true };
-    withIx.interrupts.set([ix]);
-
-    const agent$ = signal<MockAgent>(noIx);
-    const interrupt = computed(() => getInterrupt(agent$()));
-
-    expect(interrupt()).toBeUndefined();
-    agent$.set(withIx);
-    expect(interrupt()).toEqual(ix);
   });
 });
 

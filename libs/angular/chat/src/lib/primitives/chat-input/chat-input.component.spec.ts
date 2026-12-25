@@ -1,25 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { Component } from '@angular/core';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { ChatInputComponent, submitMessage } from './chat-input.component';
 import { mockAgent } from '../../testing/mock-agent';
 import { registerClientToolAbort } from '../../client-tools/stop-agent';
-
-function setSignalInput<T>(sig: unknown, value: T): void {
-  const obj = sig as Record<symbol, unknown>;
-  const signalSymbol = Object.getOwnPropertySymbols(obj).find(
-    (s) => s.description === 'SIGNAL',
-  );
-  if (!signalSymbol) throw new Error('Could not find SIGNAL symbol on input');
-  const node = obj[signalSymbol] as {
-    applyValueToInputSignal?: (n: unknown, v: T) => void;
-    value?: T;
-  };
-  if (typeof node.applyValueToInputSignal === 'function') {
-    node.applyValueToInputSignal(node, value);
-  } else {
-    node.value = value;
-  }
-}
+import { setSignalInput } from '../../../testing/set-signal-input';
 
 describe('submitMessage()', () => {
   it('does not dispatch ordinary input when the adapter blocks it', () => {
@@ -80,7 +65,21 @@ describe('ChatInputComponent — isLoading computed', () => {
   it('isLoading is true when the agent is running', () => {
     expect(inputFor(mockAgent({ status: 'running' })).isLoading()).toBe(true);
   });
+});
 
+@Component({
+  standalone: true,
+  imports: [ChatInputComponent],
+  template: `<chat-input [agent]="agent"><select chatInputModelSelect></select></chat-input>`,
+})
+class ModelSelectHost {
+  readonly agent = mockAgent();
+}
+
+it('projects the model selector into the chat input controls', () => {
+  const fixture = TestBed.createComponent(ModelSelectHost);
+  fixture.detectChanges();
+  expect(fixture.nativeElement.querySelector('.chat-input__controls select')).not.toBeNull();
 });
 
 describe('ChatInputComponent', () => {
@@ -91,6 +90,17 @@ describe('ChatInputComponent', () => {
     fixture = TestBed.createComponent(ChatInputComponent);
     setSignalInput(fixture.componentInstance.agent, mockAgent({ status: 'idle' }));
     fixture.detectChanges();
+  });
+
+  it('tracks loading across agent replacement and status changes on the new agent', () => {
+    const running = mockAgent({ status: 'running' });
+    expect(fixture.componentInstance.isLoading()).toBe(false);
+    fixture.componentRef.setInput('agent', running);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.isLoading()).toBe(true);
+    running.status.set('idle');
+    fixture.detectChanges();
+    expect(fixture.componentInstance.isLoading()).toBe(false);
   });
 
   it('keeps a multiline draft scrollable when the layout applies a smaller height cap', () => {
@@ -244,11 +254,6 @@ describe('ChatInputComponent', () => {
     expect(btn).not.toBeNull();
     const cs = getComputedStyle(btn);
     expect(cs.borderRadius).toBe('50%');
-  });
-
-  it('exposes [chatInputModelSelect] slot inside the controls row', () => {
-    const controls = (fixture.nativeElement as HTMLElement).querySelector('.chat-input__controls');
-    expect(controls).not.toBeNull();
   });
 
   it('auto-resizes textarea height when messageText changes — bug #198 regression', () => {

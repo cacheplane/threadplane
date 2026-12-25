@@ -293,7 +293,6 @@ export class ElementRenderingComponent implements OnDestroy {
   protected onToggleDetail(_event: Event): void {
     const current = this.showDetail();
     this.store.set('/showDetail', !current);
-    this.showDetail.set(!current);
   }
   // #endregion
 

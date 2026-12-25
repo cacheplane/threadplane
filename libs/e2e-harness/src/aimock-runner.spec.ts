@@ -4,6 +4,22 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { startAimock, type AimockHandle } from './aimock-runner';
 
+async function replayMessage(handle: AimockHandle, content: string) {
+  const response = await fetch(`${handle.baseUrl}/chat/completions`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      model: 'fixture-model',
+      messages: [{ role: 'user', content }],
+    }),
+  });
+  expect(response.status).toBe(200);
+  const body = await response.json() as {
+    choices: Array<{ message: { content: string } }>;
+  };
+  return body.choices[0]?.message.content;
+}
+
 describe('startAimock', () => {
   let handle: AimockHandle | null = null;
   let workDir = '';
@@ -31,19 +47,7 @@ describe('startAimock', () => {
     expect(handle.port).toBeGreaterThan(0);
     expect(handle.baseUrl).toMatch(/^http:\/\/.+\/v1$/);
 
-    const response = await fetch(`${handle.baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        model: 'fixture-model',
-        messages: [{ role: 'user', content: 'say hi briefly' }],
-      }),
-    });
-    expect(response.status).toBe(200);
-    const body = await response.json() as {
-      choices: Array<{ message: { content: string } }>;
-    };
-    expect(body.choices[0]?.message.content).toBe('Hi!');
+    expect(await replayMessage(handle, 'say hi briefly')).toBe('Hi!');
   });
 
   it('matches a fixture when the user message contains its text matcher', async () => {
@@ -59,16 +63,7 @@ describe('startAimock', () => {
     );
 
     handle = await startAimock({ mode: 'replay', fixturePath });
-    const response = await fetch(`${handle.baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        model: 'fixture-model',
-        messages: [{ role: 'user', content: 'Please render a contact form for support.' }],
-      }),
-    });
-
-    expect(response.status).toBe(200);
+    expect(await replayMessage(handle, 'Please render a contact form for support.')).toBe('Matched!');
   });
 
   it('uses fixture latency as the delay between streamed chunks', async () => {
@@ -109,7 +104,6 @@ describe('startAimock', () => {
     handle = await startAimock({ mode: 'replay', fixturePath });
     await handle.stop();
     await handle.stop();
-    expect(true).toBe(true);
   });
 
   it('loads and merges all .json files in a directory', async () => {
@@ -132,6 +126,8 @@ describe('startAimock', () => {
     handle = await startAimock({ mode: 'replay', fixturePath: workDir });
     expect(handle.port).toBeGreaterThan(0);
     expect(handle.baseUrl).toMatch(/^http:\/\/.+\/v1$/);
+    expect(await replayMessage(handle, 'one')).toBe('A');
+    expect(await replayMessage(handle, 'two')).toBe('B');
   });
 
   it('streams OpenAI-compatible tool calls', async () => {

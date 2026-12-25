@@ -192,14 +192,7 @@ export function projectReads(
         else if (ownedAuthority.rawToolStatuses[call.id] === 'error')
           kind = 'error';
         else if (ownedAuthority.rawToolStatuses[call.id] === 'success') {
-          if (
-            !Number.isSafeInteger(limit) ||
-            (limit as number) <= 0 ||
-            !Number.isSafeInteger(offset) ||
-            result === undefined ||
-            !result ||
-            NO_LINES.test(result)
-          )
+          if ((limit as number) <= 0 || !result || NO_LINES.test(result))
             kind = 'unavailable';
           else {
             kind =

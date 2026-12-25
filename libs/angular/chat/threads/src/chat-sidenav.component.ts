@@ -356,6 +356,7 @@ export class ChatSidenavComponent {
     read: ViewContainerRef,
   });
   private debugRef: ComponentRef<ChatDebugInstance> | null = null;
+  private pendingDebug: Promise<unknown> | null = null;
 
   constructor() {
     this.destroyRef.onDestroy(() => this.destroyDebug());
@@ -424,28 +425,34 @@ export class ChatSidenavComponent {
       this.destroyDebug();
       return;
     }
-    const host = this.debugHost();
-    const agent = this.agent();
-    if (!host || !agent) return;
-
+    if (this.pendingDebug) return;
     if (!this.debugRef) {
-      const { ChatDebugComponent } = await import('@threadplane/angular/chat/debug');
-      if (!this.showDebugButton()) return;
-      this.debugRef = host.createComponent(ChatDebugComponent, {
-        injector: this.injector,
-      });
+      const load = import('@threadplane/angular/chat/debug');
+      this.pendingDebug = load;
+      try {
+        const { ChatDebugComponent } = await load;
+        if (this.pendingDebug !== load || this.debugRef || !this.showDebugButton()) return;
+        const host = this.debugHost();
+        if (!host) return;
+        this.debugRef = host.createComponent(ChatDebugComponent, {
+          injector: this.injector,
+        });
+      } finally {
+        if (this.pendingDebug === load) this.pendingDebug = null;
+      }
       this.debugRef.setInput('launcher', 'none');
       this.debugRef.setInput('closeOnOutsideClick', false);
       this.debugRef.setInput('storageKey', 'chat-sidenav-debug');
       this.debugRef.setInput('dock', this.defaultDebugDock());
     }
 
-    this.debugRef.setInput('agent', agent);
+    this.debugRef.setInput('agent', this.agent());
     this.debugRef.instance.setOpen(true);
     this.debugRef.changeDetectorRef.detectChanges();
   }
 
   private destroyDebug(): void {
+    this.pendingDebug = null;
     this.debugRef?.destroy();
     this.debugRef = null;
   }

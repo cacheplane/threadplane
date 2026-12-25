@@ -1060,11 +1060,6 @@ export class DemoShell {
     this.writeKnobsToUrl();
   }
 
-  protected onNewProjectClicked(): void {
-    // Framework's chat-project-list owns the inline-create flow; this is an
-    // informational event for the consumer.
-  }
-
   protected onSearchSelect(threadId: string): void {
     this.onThreadSelected(threadId);
     this.drawerOpen.set(false);

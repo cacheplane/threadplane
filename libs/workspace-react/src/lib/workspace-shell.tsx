@@ -81,10 +81,6 @@ class WorkspacePanelBoundary extends Component<
     return { hasError: true };
   }
 
-  override componentDidCatch(): void {
-    // Panel failures stay local; applications can add telemetry at the host.
-  }
-
   override componentDidUpdate(previous: WorkspacePanelBoundaryProps): void {
     if (this.state.hasError && previous.resetKey !== this.props.resetKey) {
       this.setState({ hasError: false });

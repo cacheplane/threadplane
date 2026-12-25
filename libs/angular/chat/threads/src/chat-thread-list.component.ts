@@ -323,11 +323,10 @@ export class ChatThreadListComponent {
         items.push({ id: 'move', label: 'Move to project' });
       }
       if (a.archive) items.push({ id: 'archive', label: 'Archive' });
-      if (a.delete) items.push({ id: 'delete', label: 'Delete', tone: 'destructive' });
     } else {
       if (a.unarchive) items.push({ id: 'unarchive', label: 'Unarchive' });
-      if (a.delete) items.push({ id: 'delete', label: 'Delete', tone: 'destructive' });
     }
+    if (a.delete) items.push({ id: 'delete', label: 'Delete', tone: 'destructive' });
     return [...items, ...extras];
   });
 

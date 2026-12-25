@@ -4,7 +4,6 @@ import type { Metadata } from 'next';
 import { type DocsPage, getLibraryConfig, specialDocsPages } from './docs-config';
 import {
   getDocumentVariant,
-  getNarrativeDocuments,
   resolveNarrativeDocument,
   type DocsScope,
   type DocumentVariant,
@@ -252,6 +251,4 @@ function metadataForDocument(doc: ResolvedDoc): ResolvedDocMetadata {
   return createPageMetadata({ title, description, pathname });
 }
 
-export function getAllDocSlugs(scope?: DocsScope): DocumentVariant[] {
-  return getNarrativeDocuments(scope);
-}
+export { getNarrativeDocuments as getAllDocSlugs } from './docs-catalog';

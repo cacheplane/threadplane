@@ -134,4 +134,3 @@ describe('isTyping()', () => {
     expect(isTyping(agent)).toBe(false);
   });
 });
-

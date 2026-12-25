@@ -74,5 +74,3 @@ export const fixtureScenario = {
     threadplane: { end: 'Passes', every: 'Passes' },
   },
 } as const;
-
-export type FixtureScenario = typeof fixtureScenario;

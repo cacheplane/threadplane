@@ -177,5 +177,3 @@ export const subgraphsScenario = {
     },
   ],
 } as const;
-
-export type SubgraphsScenario = typeof subgraphsScenario;

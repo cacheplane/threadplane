@@ -83,10 +83,6 @@ export type CtaId =
   | 'home_coding_agent_prompt'
   | 'home_coding_agent_link'
   | 'home_no_runtime_docs'
-  // retired 2026-09-02, remove after 90 days
-  | 'hero_demo_open_workspace'
-  | 'hero_demo_open_workspace_caption'
-  | 'hero_proof_pill'
   // Whitepaper block on home
   | 'home_whitepaper_direct'
   // Why this exists section

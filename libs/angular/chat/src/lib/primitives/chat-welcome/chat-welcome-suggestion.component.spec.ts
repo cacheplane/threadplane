@@ -1,28 +1,7 @@
-// NOTE: Angular signal-based inputs cannot be exercised via
-// componentRef.setInput() under vitest JIT (NG0303). We follow the established
-// pattern used by streaming-markdown.component.spec.ts and use a
-// SIGNAL-symbol writer for input signals, with TestBed.createComponent to
-// exercise template rendering and DOM event wiring.
 import { describe, it, expect, beforeEach } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ChatWelcomeSuggestionComponent } from './chat-welcome-suggestion.component';
-
-function setSignalInput<T>(sig: unknown, value: T): void {
-  const obj = sig as Record<symbol, unknown>;
-  const signalSymbol = Object.getOwnPropertySymbols(obj).find(
-    (s) => s.description === 'SIGNAL',
-  );
-  if (!signalSymbol) throw new Error('Could not find SIGNAL symbol on input');
-  const node = obj[signalSymbol] as {
-    applyValueToInputSignal?: (n: unknown, v: T) => void;
-    value?: T;
-  };
-  if (typeof node.applyValueToInputSignal === 'function') {
-    node.applyValueToInputSignal(node, value);
-  } else {
-    node.value = value;
-  }
-}
+import { setSignalInput } from '../../../testing/set-signal-input';
 
 describe('ChatWelcomeSuggestionComponent', () => {
   let fixture: ComponentFixture<ChatWelcomeSuggestionComponent>;

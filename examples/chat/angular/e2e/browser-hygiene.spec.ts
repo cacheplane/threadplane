@@ -9,7 +9,19 @@ test('browser hygiene pilot: repeated mode switches do not leak visible chat DOM
 
   const client = await page.context().newCDPSession(page);
   await client.send('Performance.enable');
-  const before = await client.send('Performance.getMetrics');
+  async function retainedHeapBytes() {
+    // Compare live objects at both endpoints, independent of Chromium's GC timing.
+    await client.send('HeapProfiler.collectGarbage');
+    const { metrics } = await client.send('Performance.getMetrics');
+    const bytes = metrics.find((metric) => metric.name === 'JSHeapUsedSize')?.value;
+    if (bytes === undefined || !Number.isFinite(bytes) || bytes <= 0) {
+      throw new Error('Expected a positive JSHeapUsedSize reading from Chromium');
+    }
+    return bytes;
+  }
+
+  await expect(page.locator('embed-mode')).toHaveCount(1);
+  const before = await retainedHeapBytes();
 
   for (let i = 0; i < 10; i++) {
     await page
@@ -26,17 +38,11 @@ test('browser hygiene pilot: repeated mode switches do not leak visible chat DOM
     await expect(page).toHaveURL(/\/embed$/);
   }
 
-  const after = await client.send('Performance.getMetrics');
-  const jsHeapBefore =
-    before.metrics.find((m) => m.name === 'JSHeapUsedSize')?.value ?? 0;
-  const jsHeapAfter =
-    after.metrics.find((m) => m.name === 'JSHeapUsedSize')?.value ?? 0;
-
   await expect(page.locator('embed-mode')).toHaveCount(1);
   await expect(page.locator('popup-mode')).toHaveCount(0);
   await expect(page.locator('sidebar-mode')).toHaveCount(0);
   await expect(page.locator('chat-message')).toHaveCount(0);
-  expect(jsHeapAfter).toBeLessThan(jsHeapBefore + 20_000_000);
+  expect(await retainedHeapBytes()).toBeLessThan(before + 20_000_000);
   expect(hygiene.consoleErrors).toEqual([]);
   expect(hygiene.failedRequests).toEqual([]);
 });

@@ -21,9 +21,7 @@ function ProductSketch({ agent = false }: { agent?: boolean }) {
   }
   return (
     <div
-      className={`pricing-product-sketch ${
-        agent ? 'pricing-product-sketch-agent' : ''
-      }`}
+      className="pricing-product-sketch pricing-product-sketch-agent"
       aria-hidden="true"
     >
       <div className="pricing-sketch-sidebar">
