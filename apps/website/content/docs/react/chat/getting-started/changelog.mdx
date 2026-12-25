@@ -5,6 +5,14 @@ description: Review the React chat APIs for 0.4.0 and follow the examples for se
 
 # React chat changelog
 
+## 0.5.0-rc.4
+
+Chat keeps rendering when a Markdown code fence opens with a Unicode line or paragraph separator. If you added a parser override for RC.3, [remove it when you upgrade](/docs/react/chat/migrations/upgrading).
+
+In development, the console and the debug panel’s A2UI tab explain why a message or surface did not render.
+
+See the [prerelease notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.4). Stable installs still use `0.4.0`.
+
 ## 0.5.0-rc.3
 
 Chat preserves keyboard focus when a selected A2UI tab disappears. Basic forms reject stale choices and malformed values before sending an action. The `useAgentDevtools` hook is deprecated. Pass the session context from `AgentProvider` to your session factory to connect development tools.

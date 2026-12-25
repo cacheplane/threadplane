@@ -7,11 +7,11 @@ description: Move a React app that imports Threadplane from a checkout to matchi
 
 ## Test the 0.5.0 candidate from 0.4.0
 
-Use `0.5.0-rc.3` for this test. Stable installs still use `0.4.0`.
+Use `0.5.0-rc.4` for this test. Stable installs still use `0.4.0`.
 
 If you construct `MessageRow` objects from `@threadplane/content/messages` by hand, add the required `presentation` field. Use `presentMessage` to compute it. `createMessageContent` supplies it automatically.
 
-RC.3 pins `@cacheplane/partial-markdown` to `0.6.1`, which can throw when a backtick fence opens with a Unicode line separator (`U+2028`) or paragraph separator (`U+2029`) in its info string. If you use npm, add `"@cacheplane/partial-markdown": "0.6.2"` to the `overrides` object in your root `package.json` and run `npm install`. Remove the override once your Threadplane packages include the fix.
+RC.4 includes `@cacheplane/partial-markdown` 0.6.2. It fixes a crash when the opening line of a Markdown code fence contains a Unicode line separator (`U+2028`) or paragraph separator (`U+2029`). If you added an npm override for RC.3, remove `@cacheplane/partial-markdown` from `overrides` in your root `package.json` and run `npm install` after upgrading.
 
 Choose one exact candidate version and update all direct `@threadplane/*` dependencies together, including any adapters. Keep your existing session provider and CSS imports. The React package depends on `@json-render/core` 0.24.0. If your app imports that package directly, align its version and check the installed tree with `npm ls @json-render/core`.
 

@@ -4,6 +4,14 @@ description: Follow Angular chat releases from 0.0.19 through the move to @threa
 
 # Changelog
 
+## 0.5.0-rc.4
+
+Chat keeps rendering when a Markdown code fence opens with a Unicode line or paragraph separator. If you added a parser override for RC.3, [remove it when you upgrade](/docs/angular/chat/migrations/upgrading).
+
+In development, the console and the debug panel’s A2UI tab explain why a message or surface did not render.
+
+See the [prerelease notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.4). Stable installs still use `0.4.0`.
+
 ## 0.5.0-rc.3
 
 Chat now renders saved conversations on the server without calling `requestAnimationFrame`. Use [`localEvents`](/docs/angular/chat/a2ui/overview#handle-an-event-locally) for actions that belong in a local handler. Basic controls link to their validation errors.
