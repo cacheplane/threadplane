@@ -1279,6 +1279,7 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
       lastScrollTop.current = el.scrollTop;
     }
   }, [rows, children, approvalRecords, typing]);
+  const scrollControl = renderScrollControl?.(controls);
   return (
     <>
       <div
@@ -1371,8 +1372,13 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
           />
           {children}
         </div>
+        {/* Chat floats its control over the transcript, so showing or removing
+            it never moves the messages. A span, because apps style the div. */}
+        {host && scrollControl ? (
+          <span className="tp-chat-list__scroll-control">{scrollControl}</span>
+        ) : null}
       </div>
-      {renderScrollControl?.(controls)}
+      {host ? null : scrollControl}
     </>
   );
 }

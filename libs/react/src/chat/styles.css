@@ -695,6 +695,25 @@
   font-size: var(--tp-chat-font-size-base);
   line-height: var(--tp-chat-line-height);
 }
+/* Takes no height, so the transcript keeps its size while the control floats. */
+.tp-chat-list__scroll-control {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 2;
+  display: block;
+  block-size: 0;
+  pointer-events: none;
+}
+.tp-chat-list__scroll-control > .tp-scroll-bubble {
+  position: absolute;
+  inset-block-end: 0.5rem;
+  inset-inline: 0;
+  inline-size: fit-content;
+  max-inline-size: calc(100% - 1rem);
+  margin-inline: auto;
+  box-shadow: var(--tplane-chat-elevation-float, 0 0.25rem 1rem #0003);
+  pointer-events: auto;
+}
 .tp-chat-list:focus-visible {
   outline: 2px solid var(--tplane-chat-focus-ring, var(--tp-chat-accent));
   outline-offset: -2px;

@@ -31,14 +31,6 @@ async function send(page: Page, text: string) {
 const status = (page: Page) => page.locator('.tp-chat-input__footer > [role="status"]');
 /** The composer's Stop; the running tool group has its own. */
 const stop = (page: Page) => page.locator('.tp-chat-input__stop');
-/**
- * Scrolls the transcript back to its end. Arriving there removes "Scroll to latest", which moves
- * the content below the pointer, so wait for that before clicking anything in the transcript.
- */
-async function showLatest(page: Page) {
-  await page.getByRole('region', {name:'Conversation'}).evaluate(element => { element.scrollTop = element.scrollHeight; });
-  await expect(page.getByRole('button', {name:/^Scroll to latest/})).toHaveCount(0);
-}
 async function complete(page: Page) { await expect(status(page)).toHaveText('Command complete.'); }
 function causal(wire: WireRecord[], count: number) {
   expect(wire).toHaveLength(count);
@@ -84,7 +76,6 @@ test('a planned trip shows Chat progress with plan steps, waits for the booking,
   await group.locator('.tp-tool-activity-group__details > summary').click();
   await expect(group.locator('.tp-tool-activity-group__details > summary')).toContainText('Working · 1 of 2 done');
   await expect(group.locator('.tp-tool-activity-group__plan-step')).toHaveText(['Summarize the results']);
-  await showLatest(page);
   await page.getByRole('button', {name:'Confirm booking'}).click();
   await expect(conversation.getByText('Approved: Booking', {exact:true})).toBeVisible();
   await complete(page);
@@ -97,6 +88,32 @@ test('a planned trip shows Chat progress with plan steps, waits for the booking,
   expect(wire[1].body.messages.filter(message => message.role === 'tool').map(message => JSON.parse(message.content))).toEqual([
     {location:'Portland',temperatureF:68,conditions:'Sunny',humidity:55,windMph:8}, {confirmed:true},
   ]);
+});
+test('Scroll to latest floats over the transcript and never moves it', async ({page}) => {
+  await page.setViewportSize({width:1280,height:560});
+  await page.goto(base); await send(page, 'Use weather_card'); await complete(page);
+  const region = page.getByRole('region', {name:'Conversation'});
+  const latest = page.getByRole('button', {name:'Scroll to latest'});
+  const layout = () => region.evaluate(element => ({
+    height: element.clientHeight,
+    content: element.scrollHeight,
+    composer: document.querySelector('.tp-chat-input')!.getBoundingClientRect().top,
+  }));
+  await expect(latest).toHaveCount(0);
+  const before = await layout();
+  expect(before.content - before.height).toBeGreaterThan(32);
+  await region.evaluate(element => { element.scrollTop = 0; });
+  await expect(latest).toBeVisible();
+  expect(await layout()).toEqual(before);
+  const [list, button] = await Promise.all([region.boundingBox(), latest.boundingBox()]);
+  expect(button!.y).toBeGreaterThan(list!.y);
+  expect(button!.y + button!.height).toBeLessThan(list!.y + list!.height);
+  expect(Math.abs(button!.x + button!.width / 2 - (list!.x + list!.width / 2))).toBeLessThan(10);
+  await latest.click();
+  await expect(latest).toHaveCount(0);
+  await expect(region).toBeFocused();
+  expect(await layout()).toEqual(before);
+  expect(await region.evaluate(element => element.scrollHeight - element.clientHeight - element.scrollTop)).toBeLessThan(1);
 });
 for (const tool of ['get_weather','weather_card']) {
   test(`${tool} produces one local receipt and one fresh physical continuation`, async ({page,request}) => {
