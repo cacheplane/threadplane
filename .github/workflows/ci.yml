@@ -496,8 +496,8 @@ jobs:
         with:
           python-version: '3.12'
           enable-cache: false
-      - name: Build native conversation prerequisites
-        run: npx nx run-many -t build --projects=core,content,angular,react,langgraph,ag-ui,a2ui,telemetry,middleware --configuration=production --parallel=2
+      # The native fixture builds and packs its own frozen source tree.
+      # It excludes the checkout's dist directory and generated engine.
       - name: Configure bounded Ubuntu package downloads
         run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
       - name: Install Chromium
@@ -697,7 +697,11 @@ jobs:
   cockpit-examples-build:
     name: Cockpit — build all examples (${{ matrix.shard }}/2)
     needs: ci-scope
-    if: needs.ci-scope.outputs.queue_verified != 'true' && (github.event_name == 'push' || needs.ci-scope.outputs.cockpit_examples == 'true')
+    # The required preview builds every example with the same budgets.
+    if: >-
+      needs.ci-scope.outputs.queue_verified != 'true' &&
+      (github.event_name == 'push' || needs.ci-scope.outputs.cockpit_examples == 'true') &&
+      !(github.event_name == 'pull_request' && needs.ci-scope.outputs.website_e2e == 'true' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -712,15 +716,9 @@ jobs:
       - uses: ./.github/actions/setup-workspace
       - name: Build cockpit examples (affected on PR, all on main)
         env:
-          # The preview shards build every example, with the same budgets.
-          PREVIEW_BUILDS_EXAMPLES: ${{ github.event_name == 'pull_request' && needs.ci-scope.outputs.website_e2e == 'true' && github.event.pull_request.head.repo.full_name == github.repository }}
           EXAMPLE_SHARD: ${{ matrix.shard }}
           EXAMPLE_SHARDS: 2
         run: |
-          if [ "$PREVIEW_BUILDS_EXAMPLES" = "true" ]; then
-            echo "Website preview shards build every example on this pull request."
-            exit 0
-          fi
           # List first, so a failed listing fails the job instead of looking
           # like a change that affects no example.
           if [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
@@ -810,20 +808,27 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: ./.github/actions/setup-workspace
+      # Chromium and WebKit only run the static measured-history fixture.
+      # Firefox also exercises the full example against the Python backend.
       - name: Install uv
+        if: matrix.lane != 'chromium' && matrix.lane != 'webkit'
         uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
         with:
           python-version: '3.12'
       - name: Cache examples-chat python venv
+        if: matrix.lane != 'chromium' && matrix.lane != 'webkit'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: examples/chat/python/.venv
           key: uv-venv-${{ github.repository }}-${{ runner.os }}-py3.12-${{ hashFiles('examples/chat/python/uv.lock') }}
       - working-directory: examples/chat/python
+        if: matrix.lane != 'chromium' && matrix.lane != 'webkit'
         run: uv sync
       - name: Configure bounded Ubuntu package downloads
+        if: matrix.lane != 'firefox' && matrix.lane != 'webkit'
         run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
       - name: Install Chromium
+        if: matrix.lane != 'firefox' && matrix.lane != 'webkit'
         timeout-minutes: 10
         uses: ./.github/actions/install-playwright-browser
         with:
@@ -1606,6 +1611,11 @@ jobs:
             "$SCOPE_ANGULAR_COMPATIBILITY"
           require_scoped "website" "Website — lint / test / build" "$RESULT_WEBSITE" "$SCOPE_WEBSITE"
           require_scoped "cockpit" "Workspace libraries — lint / test" "$RESULT_COCKPIT" "$SCOPE_COCKPIT"
+          # require_preview below enforces the replacement build, including
+          # failing the gate if that job was skipped, cancelled or failed.
+          if [[ "$PREVIEW_LANES_ELIGIBLE" == "true" && "$SCOPE_WEBSITE_E2E" == "true" ]]; then
+            SCOPE_COCKPIT_EXAMPLES=false
+          fi
           require_scoped "cockpit_examples" "Cockpit — build all examples" "$RESULT_COCKPIT_EXAMPLES" "$SCOPE_COCKPIT_EXAMPLES"
           require_scoped "cockpit_smoke" "Cockpit — representative capability smoke" "$RESULT_COCKPIT_SMOKE" "$SCOPE_COCKPIT_SMOKE"
           require_scoped "examples_chat" "examples/chat — python smoke" "$RESULT_EXAMPLES_CHAT_SMOKE" "$SCOPE_EXAMPLES_CHAT"
