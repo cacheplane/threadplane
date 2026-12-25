@@ -55,9 +55,18 @@ test.beforeEach(async ({ request, page }) => {
       errors.push('Unexpected URL: ' + request.url());
   });
 });
-test.afterEach(async ({ request, page }) => {
+test.afterEach(async ({ request, page }, testInfo) => {
   expect(browserErrors.get(page)).toEqual([]);
   for (const item of await requests(request)) {
+    // A held stream does not hold the real run behind it. Stop cancels that run
+    // if the server is still working on it, and sends nothing if it finished.
+    if (
+      testInfo.title.startsWith('stop ') &&
+      /^\/api\/threads\/[0-9a-f-]+\/runs\/[0-9a-f-]+\/cancel$/.test(item.path)
+    ) {
+      expect(item.method).toBe('POST');
+      continue;
+    }
     expect(item.path).toMatch(
       /^\/(api|developer-api)\/threads(?:\/[0-9a-f-]+(?:\/history|\/state\/checkpoint|\/runs\/stream|\/runs\/[0-9a-f-]+)?)?$/
     );
