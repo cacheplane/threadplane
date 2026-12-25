@@ -1,0 +1,179 @@
+---
+title: Model Decisions
+description: How a model decision is recorded and how your Angular app reads it from the injected agent.
+---
+
+# Model Decisions
+
+A model decision leaves a plain record in the thread's state, and the agent publishes those records as `agent.decisions()`.
+
+## Goals
+
+- Know what a decision record holds, and what it never holds.
+- Read the records from the injected agent.
+- Find them in the debug panel.
+- Know which backends publish them.
+- Follow the example from the node that asks to the panel that shows the record.
+
+## The record
+
+Each decision a run asks leaves one `AgentDecision`, exported by `@threadplane/core`.
+Keys are camelCase in stored state, in every language.
+
+| Field | Meaning |
+|---|---|
+| `id` | A unique id for the record. |
+| `name`, `version` | The decision's name and its optional version. |
+| `site` | Where it was asked. A decision asked inside a run is `run`. |
+| `answers` | The answers by question id. Empty when the decision failed. |
+| `outcome` | What the policy did: `status` (`acted`, `suggested`, `abstained` or `failed`), optional `selected` ids, and an optional `reason`. |
+| `model`, `requestId` | The model version that answered and the provider's request id, when known. |
+| `latencyMs`, `inputTokens` | How long the model took, and the input tokens when the provider reported them. |
+| `at` | The ISO 8601 time the answer arrived. |
+| `messageId`, `toolCallId` | Optional correlation with the transcript. |
+| `questions` | The question text, present only when the asker opted in for debugging. |
+
+A yes/no answer carries `probability`, the probability of yes.
+A choice answer carries `choice` and `probabilities` for every option.
+A score answer carries `score` and `probabilities` for every level.
+
+This is one record for a `route` decision with one choice question.
+The values are illustrative.
+
+```json
+{
+  "id": "5f0c2a7e-8a43-4c1e-9d55-2b7f6e1d0a91",
+  "name": "route",
+  "version": "1",
+  "site": "run",
+  "answers": {
+    "topic": {
+      "type": "choice",
+      "choice": "billing",
+      "probabilities": { "billing": 0.91, "bug": 0.09 }
+    }
+  },
+  "outcome": { "status": "acted", "selected": ["billing"] },
+  "model": "jev-1.16.0",
+  "requestId": "req_7b2d41",
+  "latencyMs": 412,
+  "at": "2026-12-20T15:04:05.000Z",
+  "messageId": "msg_42"
+}
+```
+
+A record never holds the decision's input, so the conversation the model read is not copied into it.
+It never holds the error from a failed decision either.
+A failed record says only `failed` and a `reason` of `error` or `timeout`.
+
+## Reading decisions
+
+`agent.decisions()` is a signal of the records, oldest first.
+It reads `undefined` while the thread state holds no `decisions` list.
+
+This component shows the newest record:
+
+```typescript
+import { Component, computed } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+
+@Component({
+  selector: 'app-latest-decision',
+  standalone: true,
+  template: `
+    @if (latest(); as decision) {
+      <p>
+        {{ decision.name }}: {{ decision.outcome.status }}
+        @if (decision.outcome.selected?.length) {
+          ({{ decision.outcome.selected?.join(', ') }})
+        }
+      </p>
+    } @else {
+      <p>No decisions yet.</p>
+    }
+  `,
+})
+export class LatestDecisionComponent {
+  private readonly agent = injectAgent();
+
+  protected readonly latest = computed(() => {
+    const decisions = this.agent.decisions() ?? [];
+    return decisions.length > 0 ? decisions[decisions.length - 1] : undefined;
+  });
+}
+```
+
+A thread can hold records from more than one decision.
+Filter by `name` when a view cares about one of them.
+
+## In the debug panel
+
+`ChatDebugComponent` from `@threadplane/angular/chat/debug` adds a Decisions tab when `agent.decisions()` is a list.
+The tab lists the records newest first, with each answer's probabilities, the outcome, the model, the request id, the latency and the time.
+An empty list shows the tab with a message that no decisions were recorded on the thread.
+While `agent.decisions()` is `undefined`, the panel shows no Decisions tab.
+
+```html
+<chat-debug [agent]="agent" />
+```
+
+See [ChatDebugComponent](/docs/angular/chat/components/chat-debug) for the rest of the panel.
+
+## Where records come from
+
+The session reads records from the `decisions` key of the thread's state.
+It skips any entry that lacks a string `id`, a string `name`, an `answers` object or a valid `outcome.status`.
+
+With LangGraph, a node returns `{ decisions: [record] }`, and the `decisions` state channel stores it.
+The [Model Decisions guide](/docs/shared/middleware/guides/model-decisions) shows that node in Python and in TypeScript.
+
+With an AG-UI backend, the session reads the same key from the agent's shared state.
+A backend that writes records of the same shape under `decisions` is shown the same way, with no other change in the app.
+
+## How the example uses it
+
+The [model decisions example](https://github.com/cacheplane/threadplane/tree/main/cockpit/langgraph/decisions) asks one yes/no question per view component before the chat model runs, and shows the record beside the chat.
+
+The first node asks the decision.
+It builds one question per component in the client tool catalog, calls `adecide` with the conversation, and returns the record into `decisions` with the names the chat model may call.
+
+<ExampleCode file="cockpit/langgraph/decisions/python/src/graph.py" region="choose-components" title="graph.py — the node that asks" />
+
+`pick_many(answers, keep=0.5)` keeps every component whose probability of yes is at least 0.5.
+When it keeps nothing, the outcome is `abstained`, and every component is offered.
+When the decision fails, `adecide` still returns a record, with the status `failed`, and every component is offered.
+
+The second node binds the chat model to the offered components only.
+
+<ExampleCode file="cockpit/langgraph/decisions/python/src/graph.py" region="generate" title="graph.py — the node that answers" />
+
+The component declares the four view components as client tools.
+The `@threadplane/langgraph` adapter sends them to the graph as its catalog.
+
+<ExampleCode file="cockpit/langgraph/decisions/angular/src/app/decisions.component.ts" region="tool-registry" title="decisions.component.ts — the view components" />
+
+The template passes `agent.decisions()` to the side panel and adds the debug panel.
+
+<ExampleCode file="cockpit/langgraph/decisions/angular/src/app/decisions.component.ts" region="chat-wiring" title="decisions.component.ts — the panel and the debug panel" />
+
+The panel reads the newest `choose-components` record.
+It lists every component in catalog order, with the probability the decision model gave it and whether it was offered.
+
+<ExampleCode file="cockpit/langgraph/decisions/angular/src/app/offered.ts" />
+
+## Conclusion
+
+A model decision is plain data in the thread's state.
+The agent publishes it as `agent.decisions()`, and the debug panel shows it with the rest of the run.
+Read the outcome to explain what the run did, and remember that the record never holds the input.
+
+## What's Next
+
+<CardGroup cols={2}>
+  <Card title="Model Decisions Guide" href="/docs/shared/middleware/guides/model-decisions">
+    Ask a decision in a LangGraph node, choose a policy and fail open.
+  </Card>
+  <Card title="Agent Contract" href="/docs/angular/langgraph/concepts/agent-contract">
+    The signals and commands the injected agent exposes.
+  </Card>
+</CardGroup>

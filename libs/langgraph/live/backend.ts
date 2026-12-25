@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { Client, type ThreadState } from '@langchain/langgraph-sdk';
 // eslint-disable-next-line @nx/enforce-module-boundaries -- The harness index also loads browser test helpers; this suite needs only the model replay.
 import { startAimock } from '../../e2e-harness/src/aimock-runner';
+// eslint-disable-next-line @nx/enforce-module-boundaries -- Same model environment the e2e harness gives its backends.
+import { backendModelEnv } from '../../e2e-harness/src/aimock-mode';
 import { createSession } from '../src/runtime/create-session';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -18,6 +20,12 @@ export interface LiveBackendOptions {
   readonly graph: string;
   /** Repo-relative fixture files, replayed in the order given. */
   readonly fixtures: readonly string[];
+  /**
+   * Repo-relative folder of decision-model fixture files
+   * (`{ "decisions": [...] }`), replayed at the mock's `/v1/systemone`.
+   * Without it every decision request is answered 404.
+   */
+  readonly decisionFixtures?: string;
 }
 
 export interface LiveBackend {
@@ -72,8 +80,12 @@ async function terminate(child: ChildProcess): Promise<void> {
 export async function startLiveBackend(
   options: LiveBackendOptions
 ): Promise<LiveBackend> {
-  // One fixture file for the replay server, in the order the suite listed.
+  // One fixture folder for the replay server: the chat-model fixtures in one
+  // file, in the order the suite listed, and the decision fixtures in its
+  // `decisions/` folder.
   const temporary = mkdtempSync(join(tmpdir(), 'langgraph-live-'));
+  const replay = join(temporary, 'replay');
+  mkdirSync(replay);
   const fixtures = options.fixtures.flatMap(
     (path) =>
       (
@@ -82,9 +94,12 @@ export async function startLiveBackend(
         }
       ).fixtures
   );
-  const fixturePath = join(temporary, 'fixtures.json');
-  writeFileSync(fixturePath, JSON.stringify({ fixtures }));
-  const model = await startAimock({ mode: 'replay', fixturePath });
+  writeFileSync(join(replay, 'fixtures.json'), JSON.stringify({ fixtures }));
+  if (options.decisionFixtures)
+    cpSync(join(root, options.decisionFixtures), join(replay, 'decisions'), {
+      recursive: true,
+    });
+  const model = await startAimock({ mode: 'replay', fixturePath: replay });
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
   let output = '';
@@ -104,9 +119,12 @@ export async function startLiveBackend(
     {
       cwd: join(root, options.python),
       env: {
-        ...process.env,
-        OPENAI_BASE_URL: model.baseUrl,
-        OPENAI_API_KEY: 'test-not-used',
+        // The chat model and the decision model both target the replay, with
+        // placeholder keys.
+        ...backendModelEnv(model, {
+          openaiApiKey: 'test-not-used',
+          typesafeApiKey: 'test-not-used',
+        }),
         LANGGRAPH_API_URL: url,
         LANGSMITH_TRACING: 'false',
         LANGCHAIN_TRACING_V2: 'false',

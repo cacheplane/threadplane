@@ -1,0 +1,7 @@
+{
+  "name": "@threadplane/cockpit-langgraph-decisions-python",
+  "private": true,
+  "version": "0.0.1",
+  "license": "MIT",
+  "sideEffects": false
+}

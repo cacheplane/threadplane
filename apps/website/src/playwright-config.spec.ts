@@ -491,6 +491,10 @@ describe('Website Playwright configuration', () => {
         url: 'http://127.0.0.1:4608/__ready',
       }),
       expect.objectContaining({
+        command: 'node scripts/react-cockpit/serve.mjs decisions --backend',
+        url: 'http://127.0.0.1:4633/__ready',
+      }),
+      expect.objectContaining({
         command: 'node scripts/react-cockpit/serve.mjs ag-ui-streaming --backend',
         url: 'http://127.0.0.1:4609/__ready',
       }),
