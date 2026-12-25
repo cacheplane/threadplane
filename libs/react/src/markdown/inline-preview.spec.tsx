@@ -494,12 +494,15 @@ it('carries inherited typography and source theme into its owner-document portal
   );
   const trigger = v.getAllByRole('button')[0];
   trigger.style.fontFamily = 'monospace';
+  trigger.style.color = 'rgb(255, 255, 255)';
+  trigger.style.setProperty('--tp-chat-text', 'rgb(245, 245, 245)');
   trigger.style.setProperty('--ds-surface', 'rgb(1, 2, 3)');
   fireEvent.click(trigger);
   expect(v.getByRole('dialog').style.fontFamily).toBe(
     getComputedStyle(trigger).fontFamily
   );
   expect(v.getByRole('dialog').style.background).toBe('rgb(1, 2, 3)');
+  expect(v.getByRole('dialog').style.color).toBe('rgb(245, 245, 245)');
 });
 it('contains card keyup and rejects a composing or repeated Space release', () => {
   const keyup = vi.fn();
