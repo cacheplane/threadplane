@@ -14,7 +14,7 @@
 :where(
     .tp-chat,
     :is(
-      .tp-chat-window, .tp-chat-list, .tp-chat-input, .tp-chat-message, .tp-debug,
+      .tp-chat-window, .tp-chat-list, .tp-chat-input, .tp-chat-message,
       .tp-chat-error, .tp-thread-sidebar, .tp-chat-sidenav-sections,
       .tp-thread-list, .tp-thread-list__container, .tp-thread-rename-form,
       .tp-project-list, .tp-project-list__container, .tp-project-name-form,

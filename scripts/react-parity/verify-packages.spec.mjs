@@ -1396,6 +1396,11 @@ for (const [name, files, diagnostic] of [
  ['missing CSS', { 'src/debug/styles.css': null }, /debug.*missing export target/],
 ]) test(`Debug rejects ${name}`, (t) => assert.ok(validatePackage(fixture(t, { files })).some(error => diagnostic.test(error))));
 
+test('Chat styles leave Debug selectors to the opt-in stylesheet', () => {
+ const css = readFileSync(new URL('../../libs/react/src/chat/styles.css', import.meta.url), 'utf8');
+ postcss.parse(css).walkRules((rule) => assert.doesNotMatch(rule.selector, /\.tp-debug/));
+});
+
 test('Debug CSS uses the established chat theme tokens and scopes every rule', () => {
  const css = readFileSync(new URL('../../libs/react/src/debug/styles.css', import.meta.url), 'utf8');
  const supported = new Set(['text', 'bg', 'surface', 'border', 'accent', 'on-accent', 'muted', 'danger', 'gap']);
