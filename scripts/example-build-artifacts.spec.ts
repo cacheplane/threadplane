@@ -32,7 +32,8 @@ const policy = (preview = 'https://threadplane-pr-1-cacheplane.vercel.app') =>
     [preview]
   );
 const frontends: CockpitFrontendDeployment[] = Array.from(
-  { length: 8 },
+  // Two peers per capability, so every shard has work.
+  { length: EXAMPLE_BUILD_SHARDS * 2 },
   (_, i) => {
     const frontend = i % 2 ? 'react' : 'angular';
     const topic = `topic-${Math.floor(i / 2)}`;
@@ -74,7 +75,7 @@ it('builds every registered frontend exactly once and keeps peer frameworks toge
     }
 });
 
-it.each([0, 5, -1, 1.5, NaN])(
+it.each([0, EXAMPLE_BUILD_SHARDS + 1, -1, 1.5, NaN])(
   'rejects invalid shard %s before building',
   (shard) => {
     expect(() => selectExampleBuildShard(frontends, shard)).toThrow(/shard/i);

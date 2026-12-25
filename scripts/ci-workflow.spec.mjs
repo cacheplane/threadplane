@@ -427,7 +427,10 @@ it('partitions preview builds without weakening provenance or production assembl
   assert.deepEqual(readJobNeeds(build), ['ci-scope']);
   assert.deepEqual(readJobNeeds(preview), ['ci-scope', 'website-preview-build']);
   assert.equal(readJobFieldBlock(build, 'if'), readJobFieldBlock(preview, 'if'));
-  assert.match(build, /shard: \[1, 2, 3, 4\]/);
+  // The builder rejects shards past its own count, so a mismatch would drop examples.
+  const count = Number((await readFile('scripts/example-build-artifacts.ts', 'utf8')).match(/EXAMPLE_BUILD_SHARDS = (\d+);/)[1]);
+  assert.deepEqual(parseYaml(workflow).jobs['website-preview-build'].strategy.matrix.shard, Array.from({ length: count }, (_, index) => index + 1));
+  assert.ok(build.includes(`example builds (\${{ matrix.shard }}/${count})`));
   assert.match(build, /fail-fast: false/);
   for (const name of ['Derive deterministic preview aliases', 'Require preview bypass secrets']) {
     assert.equal(readNamedStep(build, name), readNamedStep(preview, name));
@@ -801,6 +804,13 @@ describe('CI workflow', () => {
     for (const spec of ['**/angular/development.spec.ts', '**/e2e/conversation.spec.ts', '**/e2e/production.spec.ts']) {
       assert.ok(angularConfig.includes(spec), `Angular e2e must include ${spec}`);
     }
+    // Playwright reads --testFiles as a pattern: the Angular parts must split its specs with no gap or overlap.
+    const patterns = parseYaml(workflow).jobs['native-conversation'].strategy.matrix.include
+      .filter(({ framework }) => framework === 'angular')
+      .map(({ specs }) => new RegExp(specs.match(/--testFiles=([^']+)/)[1]));
+    const specs = [...angularConfig.matchAll(/'\*\*\/([\w/-]+\.spec\.ts)'/g)].map(match => `examples/chat/native/${match[1]}`);
+    assert.equal(specs.length, 5);
+    for (const spec of specs) assert.equal(patterns.filter(pattern => pattern.test(spec)).length, 1, `${spec} runs once`);
     assert.match(angularConfig, /metadata:\s*\{\s*framework: 'angular'\s*\}/);
     const angularProject = JSON.parse(await readFile('examples/chat/native/angular/project.json', 'utf8'));
     assert.equal(angularProject.targets.e2e.options.config, 'examples/chat/native/angular/playwright.config.ts');
@@ -2399,9 +2409,9 @@ it('runs Theming configuration and network-free graph tests for its aimock React
 
 it('runs the Angular list wrapper regression in Firefox', async () => {
   const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'examples-chat-e2e');
-  const install = readNamedStep(job, 'Install Firefox for the Angular list layout regression');
+  const install = readNamedStep(job, 'Install Firefox for the Angular layout regressions');
   const regression = readNamedStep(job, 'Verify Angular list wrappers in Firefox');
-  for (const step of [install, regression]) assert.match(step, /if: matrix\.lane == 'layout'/);
+  for (const step of [install, regression]) assert.match(step, /if: matrix\.lane == 'firefox'/);
   assert.match(install, browserInstallPattern('firefox'));
   assert.match(regression, /npx nx e2e examples-chat-angular --skip-nx-cache --skipInstall -- --browser=firefox --grep="ordinary list paragraphs"/);
   assert.ok(job.indexOf(install) < job.indexOf(regression));
@@ -2435,14 +2445,22 @@ it('verifies the React generative UI example', async () => {
 });
 
 it('runs measured history in all three browsers', async () => {
-  const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'examples-chat-e2e');
+  const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
+  const job = readJobBlock(workflow, 'examples-chat-e2e');
   const install = readNamedStep(job, 'Install WebKit for measured history');
-  const regression = readNamedStep(job, 'Verify Angular measured history in Chromium, Firefox and WebKit');
-  for (const step of [install, regression]) assert.match(step, /if: matrix\.lane == 'layout'/);
+  const regression = readNamedStep(job, 'Verify Angular measured history in one browser');
+  assert.match(install, /if: matrix\.lane == 'webkit'/);
   assert.match(install, browserInstallPattern('webkit'));
-  assert.ok(job.indexOf(install) < job.indexOf(regression));
+  for (const step of [install, readNamedStep(job, 'Install Firefox for the Angular layout regressions')]) assert.ok(job.indexOf(step) < job.indexOf(regression));
   assert.match(regression, /npx nx run examples-chat-angular:build-measured-history/);
-  assert.match(regression, /npx playwright test --config examples\/chat\/angular\/measured-history\/playwright.config.ts\s*$/);
+  assert.match(regression, /npx playwright test --config examples\/chat\/angular\/measured-history\/playwright.config.ts --project=\$\{\{ matrix\.lane \}\}\s*$/);
+  // Each lane runs one configured browser, so every configured browser needs a lane.
+  const config = await readFile('examples/chat/angular/measured-history/playwright.config.ts', 'utf8');
+  const browsers = [...config.matchAll(/name: '(\w+)'/g)].map(match => match[1]);
+  assert.deepEqual(browsers, ['chromium', 'firefox', 'webkit']);
+  assert.deepEqual(JSON.parse(regression.match(/if: contains\(fromJson\('(.+?)'\), matrix\.lane\)/)[1]), browsers);
+  const { lane } = parseYaml(workflow).jobs['examples-chat-e2e'].strategy.matrix;
+  for (const browser of browsers) assert.equal(lane.filter(name => name === browser).length, 1, browser);
 });
 
 it('bounds every Playwright dependency install and configures Ubuntu downloads first', async () => {

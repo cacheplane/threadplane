@@ -245,7 +245,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [quality, foundations, native, packages, installed]
+        lane: [quality, foundations, native, packages, installed, renderers]
     env:
       LIBS: langgraph,ag-ui,a2ui,telemetry,middleware
       FOUNDATIONS: core,content,angular,react
@@ -274,7 +274,7 @@ jobs:
         if: matrix.lane == 'quality'
         run: npx nx run-many -t lint test check-package --projects=intelligent-ui --parallel=1 --skip-nx-cache
       - name: Build SDK packages for isolated validation
-        if: contains(fromJson('["native", "packages", "installed"]'), matrix.lane)
+        if: contains(fromJson('["native", "packages", "installed", "renderers"]'), matrix.lane)
         run: npx nx run-many -t build --projects=$FOUNDATIONS --parallel=2 --skip-nx-cache
       - name: Verify isolated backend runtimes and types
         if: matrix.lane == 'native'
@@ -319,7 +319,7 @@ jobs:
       - run: npx nx run-many -t test --projects=ag-ui,a2ui,telemetry,middleware --coverage --parallel=1 --maxWorkers=2
         if: matrix.lane == 'native'
       - run: npx nx run-many -t build --projects=$LIBS --configuration=production
-        if: matrix.lane == 'packages' || matrix.lane == 'installed'
+        if: contains(fromJson('["packages", "installed", "renderers"]'), matrix.lane)
       - name: Verify packed manifests and README install commands
         if: matrix.lane == 'packages'
         run: node scripts/verify-release-versions.mjs --packed
@@ -353,10 +353,10 @@ jobs:
             PYTHONDONTWRITEBYTECODE=1 LANGSMITH_TRACING=false LANGCHAIN_TRACING_V2=false \
             "$node_path" --test --test-concurrency=1 --test-force-exit scripts/react-cockpit/chat-a2ui-configuration.spec.mjs scripts/react-cockpit/chat-a2ui-native-probe.spec.mjs
       - name: Configure bounded Ubuntu package downloads
-        if: matrix.lane == 'packages' || matrix.lane == 'installed'
+        if: contains(fromJson('["packages", "installed", "renderers"]'), matrix.lane)
         run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
       - name: Install Chromium for packed runtime consumers
-        if: matrix.lane == 'packages' || matrix.lane == 'installed'
+        if: contains(fromJson('["packages", "installed", "renderers"]'), matrix.lane)
         timeout-minutes: 10
         uses: ./.github/actions/install-playwright-browser
         with:
@@ -428,21 +428,21 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Verify installed owned Markdown
-        if: matrix.lane == 'installed'
+        if: matrix.lane == 'renderers'
         run: node scripts/react-parity/verify-markdown.mjs
       - name: Verify installed owned A2UI surfaces
-        if: matrix.lane == 'installed'
+        if: matrix.lane == 'renderers'
         run: node scripts/react-parity/verify-a2ui-surfaces.mjs
       - name: Verify A2UI 1.0 transport and installed native renderers
-        if: matrix.lane == 'installed'
+        if: matrix.lane == 'renderers'
         run: |
           node scripts/react-parity/verify-a2ui-v1-transport.mjs
           node scripts/react-parity/verify-a2ui-v1.mjs
       - name: Verify installed owned render state
-        if: matrix.lane == 'installed'
+        if: matrix.lane == 'renderers'
         run: node scripts/react-parity/verify-render-state.mjs
       - name: Verify installed native React readiness
-        if: matrix.lane == 'installed'
+        if: matrix.lane == 'renderers'
         run: node scripts/react-parity/verify-react-readiness.mjs
       - name: Verify emitted boundaries and isolated packages
         if: matrix.lane == 'packages'
@@ -486,7 +486,9 @@ jobs:
         include:
           - { framework: react }
           - { framework: angular, part: development, specs: --testFiles=development.spec.ts }
-          - { framework: angular, part: conversation, specs: --testFiles=e2e/ }
+          # Every shared spec but the slowest one, so a new spec cannot be missed.
+          - { framework: angular, part: conversation, specs: "'--testFiles=e2e/(?!production)'" }
+          - { framework: angular, part: production, specs: --testFiles=e2e/production.spec.ts }
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: ./.github/actions/setup-workspace
@@ -786,7 +788,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: ['1/4', '2/4', '3/4', '4/4', react, layout]
+        lane: ['1/4', '2/4', '3/4', '4/4', react, chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: ./.github/actions/setup-workspace
@@ -820,32 +822,32 @@ jobs:
       - if: contains(matrix.lane, '/')
         run: npx nx e2e examples-chat-angular --skip-nx-cache --skipInstall -- --shard=${{ matrix.lane }}
       - name: Configure bounded Ubuntu package downloads
-        if: matrix.lane == 'layout'
+        if: matrix.lane == 'firefox'
         run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
-      - name: Install Firefox for the Angular list layout regression
-        if: matrix.lane == 'layout'
+      - name: Install Firefox for the Angular layout regressions
+        if: matrix.lane == 'firefox'
         timeout-minutes: 10
         uses: ./.github/actions/install-playwright-browser
         with:
           browser: firefox
       - name: Verify Angular list wrappers in Firefox
-        if: matrix.lane == 'layout'
+        if: matrix.lane == 'firefox'
         run: npx nx e2e examples-chat-angular --skip-nx-cache --skipInstall -- --browser=firefox --grep="ordinary list paragraphs"
       - name: Configure bounded Ubuntu package downloads
-        if: matrix.lane == 'layout'
+        if: matrix.lane == 'webkit'
         run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
       - name: Install WebKit for measured history
-        if: matrix.lane == 'layout'
+        if: matrix.lane == 'webkit'
         timeout-minutes: 10
         uses: ./.github/actions/install-playwright-browser
         with:
           browser: webkit
-      - name: Verify Angular measured history in Chromium, Firefox and WebKit
-        if: matrix.lane == 'layout'
+      - name: Verify Angular measured history in one browser
+        if: contains(fromJson('["chromium", "firefox", "webkit"]'), matrix.lane)
         run: |
           npx tsc -p examples/chat/angular/measured-history/tsconfig.spec.json
           npx nx run examples-chat-angular:build-measured-history
-          npx playwright test --config examples/chat/angular/measured-history/playwright.config.ts
+          npx playwright test --config examples/chat/angular/measured-history/playwright.config.ts --project=${{ matrix.lane }}
       - name: Upload Playwright trace on failure
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -1147,7 +1149,7 @@ jobs:
             --config apps/website/playwright.config.ts --list
 
   website-preview-build:
-    name: 'Website — example builds (${{ matrix.shard }}/4)'
+    name: 'Website — example builds (${{ matrix.shard }}/6)'
     needs: ci-scope
     if: >-
       github.event_name == 'pull_request' &&
@@ -1158,7 +1160,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: ./.github/actions/setup-workspace
