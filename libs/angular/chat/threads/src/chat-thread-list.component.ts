@@ -1,9 +1,11 @@
 // libs/angular/chat/threads/src/chat-thread-list.component.ts
 import { injectFocusAfterDelete } from './focus-after-delete';
+import { inlineEditAction } from './inline-edit';
 import {
   Component,
   ChangeDetectionStrategy,
   ElementRef,
+  afterRenderEffect,
   computed,
   contentChild,
   input,
@@ -116,22 +118,21 @@ const EXTRA_ACTION_PREFIX = 'extra:';
           (dragend)="onDragEnd()"
           (contextmenu)="onRowContextMenu(thread.id, $event)"
         >
-          @if (rowTemplate()) {
-            <ng-container
-              [ngTemplateOutlet]="rowTemplate()!"
-              [ngTemplateOutletContext]="{ $implicit: thread, isActive: thread.id === activeThreadId() }"
-            />
-          } @else if (editingThreadId() === thread.id) {
+          @if (editingThreadId() === thread.id) {
             <input
               #editInput
               class="chat-thread-list__edit"
               type="text"
               [value]="editingValue()"
               (input)="onEditInput($event)"
-              (keydown.enter)="commitRename(thread.id)"
-              (keydown.escape)="cancelRename()"
+              (keydown)="onEditorKeydown($event, thread.id)"
               (blur)="cancelRename()"
               aria-label="Rename conversation"
+            />
+          } @else if (rowTemplate()) {
+            <ng-container
+              [ngTemplateOutlet]="rowTemplate()!"
+              [ngTemplateOutletContext]="{ $implicit: thread, isActive: thread.id === activeThreadId() }"
             />
           } @else {
             <button
@@ -161,7 +162,7 @@ const EXTRA_ACTION_PREFIX = 'extra:';
               }
             </button>
 
-            @if (showKebab()) {
+            @if (showKebab(thread)) {
               <button
                 #kebab
                 type="button"
@@ -332,6 +333,14 @@ export class ChatThreadListComponent {
 
   private readonly editInput = viewChild<ElementRef<HTMLInputElement>>('editInput');
 
+  constructor() {
+    afterRenderEffect(() => {
+      const editor = this.editInput()?.nativeElement;
+      editor?.focus();
+      editor?.select();
+    });
+  }
+
   selectThread(threadId: string): void {
     this.threadSelected.emit(threadId);
   }
@@ -350,14 +359,16 @@ export class ChatThreadListComponent {
     return `${Math.floor(delta / 86_400_000)} day ago`;
   }
 
-  protected showKebab(): boolean {
+  private readonly multiplePinned = computed(() => this.threads().filter((t) => t.pinned).length > 1);
+
+  protected showKebab(thread: Thread): boolean {
     if ((this.extraActions() ?? []).length > 0) return true;
     const a = this.actions();
     if (!a) return false;
     if (this.mode() === 'active') {
       return Boolean(
-        a.rename || a.pin || a.unpin || a.archive || a.delete ||
-        a.reorderPinned ||
+        a.rename || (thread.pinned ? a.unpin : a.pin) || a.archive || a.delete ||
+        (thread.pinned && a.reorderPinned && this.multiplePinned()) ||
         (a.moveToProject && this.projects() !== null)
       );
     }
@@ -377,7 +388,8 @@ export class ChatThreadListComponent {
    *  list). */
   protected onRowContextMenu(threadId: string, event: MouseEvent): void {
     event.preventDefault();
-    if (!this.showKebab()) return;
+    const thread = this.threads().find((t) => t.id === threadId);
+    if (!thread || !this.showKebab(thread)) return;
     if (this.editingThreadId() !== null) return;
     const row = event.currentTarget as HTMLElement;
     this.menuAnchor.set(row.querySelector<HTMLElement>('button'));
@@ -411,7 +423,6 @@ export class ChatThreadListComponent {
       const t = this.threads().find((x) => x.id === threadId);
       this.editingValue.set(typeof t?.title === 'string' ? t.title : '');
       this.editingThreadId.set(threadId);
-      queueMicrotask(() => this.editInput()?.nativeElement.focus());
     } else if (id === 'delete') {
       this.confirmDeleteId.set(threadId);
     } else if (id === 'archive') {
@@ -449,6 +460,12 @@ export class ChatThreadListComponent {
 
   protected onEditInput(e: Event): void {
     this.editingValue.set((e.target as HTMLInputElement).value);
+  }
+
+  protected onEditorKeydown(event: KeyboardEvent, threadId: string): void {
+    const action = inlineEditAction(event);
+    if (action === 'commit') void this.commitRename(threadId);
+    if (action === 'cancel') this.cancelRename();
   }
 
   protected cancelRename(): void {

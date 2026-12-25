@@ -12,7 +12,9 @@ const STRUCTURE_CSS = /* @__PURE__ */ (() =>
 .${CONTAINER_CLASS} {
   position: fixed;
   inset: 0;
-  z-index: var(--tplane-chat-z-overlay-container, 1000);
+  /* The fixed container creates a stacking context. Raise the container
+     itself above the drawer (1001) and below modal scrims (1100). */
+  z-index: var(--tplane-chat-z-overlay-container, 1060);
   pointer-events: none;
 }
 .chat-overlay-pane {

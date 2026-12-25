@@ -19,6 +19,14 @@ describe('ChatScrollBubbleComponent', () => {
     expect(fixture.nativeElement.querySelector('.chat-scroll-bubble__arrow')).toBeNull();
   });
 
+  it('floats by default and can be placed in the document flow', () => {
+    const fixture = render('idle');
+    expect(fixture.nativeElement.dataset.position).toBe('floating');
+    fixture.componentRef.setInput('position', 'inline');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.dataset.position).toBe('inline');
+  });
+
   it('renders a down-arrow in idle mode', () => {
     const fixture = render('idle');
     expect(fixture.nativeElement.querySelector('.chat-scroll-bubble__arrow')).not.toBeNull();

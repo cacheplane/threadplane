@@ -4,7 +4,6 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { JsonPipe } from '@angular/common';
-import { CHAT_DEBUG_TOKENS } from './chat-debug-tokens';
 
 @Component({
   selector: 'chat-debug-state-inspector',
@@ -12,7 +11,6 @@ import { CHAT_DEBUG_TOKENS } from './chat-debug-tokens';
   imports: [JsonPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
-    CHAT_DEBUG_TOKENS,
     `
     .debug-state-inspector {
       overflow: auto;

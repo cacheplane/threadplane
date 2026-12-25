@@ -87,12 +87,11 @@ export function A2uiChoicePicker({
     <div
       className="a2ui-cp"
       role={single && !chips ? 'radiogroup' : 'group'}
-      aria-labelledby={label === '' ? undefined : `${id}-label`}
-      aria-label={label === '' ? 'Choices' : undefined}
+      aria-label={label || 'Choices'}
       {...error.control}
     >
       {label === '' ? null : (
-        <span id={`${id}-label`} className="a2ui-cp__label">
+        <span className="a2ui-cp__label">
           {label}
         </span>
       )}

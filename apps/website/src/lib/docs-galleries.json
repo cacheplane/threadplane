@@ -2,7 +2,7 @@
   "chat": {
     "title": "Chat",
     "description": "Stream a reply, edit a message, and approve a tool call in a simulated conversation.",
-    "count": 46,
+    "count": 52,
     "catalog": "",
     "featured": ["ChatInput", "ApprovalCard", "ToolActivity"],
     "frameTitle": "Angular and React Chat component gallery",
@@ -22,7 +22,7 @@
   "render": {
     "title": "json-render",
     "description": "Explore a sample component registry. Change a trip budget, check off tasks, and copy the JSON behind each view.",
-    "count": 16,
+    "count": 17,
     "catalog": "",
     "featured": ["Card", "BarChart", "Task"],
     "frameTitle": "Angular and React json-render component gallery",

@@ -120,6 +120,7 @@ describe('MarkdownComponent', () => {
     expect(root.querySelector('pre > code')?.textContent).toBe(
       '  const x = 1;\n'
     );
+    expect(root.querySelector('pre')?.dir).toBe('ltr');
     expect(root.querySelector('hr')).not.toBeNull();
     expect(root.querySelectorAll('table > thead > tr > th')).toHaveLength(3);
     expect(

@@ -85,12 +85,6 @@ function withoutVars(value: string): string {
 const COLOR_LITERAL =
   /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|\blight-dark\(|\b(white|black)\b/i;
 
-/* Literal colors that are not chat-token concepts, reviewed one by one. */
-const ALLOWED_LITERALS = new Set([
-  // Glyph color drawn on the web citation icon, not a themeable surface.
-  'chat/styles.css .tp-citation-card__visual--web color: white',
-]);
-
 function selectorBefore(file: string, line: number): string {
   const lines = stripComments(STYLESHEETS[file as keyof typeof STYLESHEETS])
     .split('\n')
@@ -151,8 +145,7 @@ describe('React chat theme tokens', () => {
       .map(
         ({ file, line, property, value }) =>
           `${file} ${selectorBefore(file, line)} ${property}: ${value}`,
-      )
-      .filter((entry) => !ALLOWED_LITERALS.has(entry));
+      );
     expect(offenders).toEqual([]);
   });
 
@@ -189,6 +182,37 @@ describe('React chat theme tokens', () => {
     expect(css).toContain(
       'color-scheme: var(--tp-chat-color-scheme, var(--tp-chat-theme-scheme, light dark));',
     );
+  });
+
+  it('keeps A2UI text typography and color through Markdown wrappers', () => {
+    const css = stripComments(STYLESHEETS['chat/styles.css']);
+    const rule = css.match(/\.a2ui-surface \.tp-markdown,\s*\.a2ui-surface \.tp-markdown :is\(p,[^)]+\)\s*\{([^}]+)\}/);
+    expect(rule?.[1]).toContain('font: inherit');
+    expect(rule?.[1]).toContain('color: inherit');
+    expect(rule?.[1]).toContain('color-scheme: inherit');
+  });
+
+  it('reserves the launcher offsets when positioning and sizing the popup', () => {
+    const css = stripComments(STYLESHEETS['chat/styles.css']);
+    const launcher = css.match(/\.tp-chat-popup \.tp-chat-popup__launcher\s*\{([^}]+)\}/)?.[1];
+    const panel = css.match(/\.tp-chat-popup \.tp-chat-popup__panel\s*\{([^}]+)\}/)?.[1];
+    expect(launcher).toContain('inset-inline-end: var(--tp-popup-inset)');
+    expect(launcher).toContain('inset-block-end: var(--tp-popup-bottom)');
+    expect(panel).toMatch(/inset-block-start:[^;]+- var\(--tp-popup-bottom\)/);
+    expect(panel).toMatch(/height:[^;]+- var\(--tp-popup-bottom\)/);
+    expect(panel).toContain('inset-inline-end: var(--tp-popup-inset)');
+    expect(panel).toMatch(/width:[^;]+- var\(--tp-popup-inset\)/);
+  });
+
+  it.each([
+    ['.tp-typing-indicator__dots', 'CanvasText'],
+    ['.tp-scroll-bubble__dots', 'ButtonText'],
+  ])('keeps %s visible in forced colors', (selector, color) => {
+    const css = stripComments(STYLESHEETS['chat/styles.css']);
+    const media = css.match(/@media \(forced-colors: active\)\s*\{(?:[^{}]|\{[^{}]*\})*\}/g);
+    const rule = media?.find((block) => block.includes(`${selector} > span`));
+    expect(rule).toContain('forced-color-adjust: none');
+    expect(rule).toContain(`background: ${color}`);
   });
 
   it('forces the A2UI surface scheme from the same attributes', () => {

@@ -83,6 +83,25 @@ class ChatHost {
 }
 
 describe('<chat-streaming-md> markdown view registry resolution', () => {
+  it('keeps custom list-item views in control of their own markup', () => {
+    const fixture = TestBed.createComponent(InputHost);
+    fixture.componentInstance.document.set(doc('1. One\n2. Two\n'));
+    fixture.componentInstance.registry.set(
+      overrideViews(cacheplaneMarkdownViews, { 'list-item': LoudParagraphComponent })
+    );
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('ol .loud-paragraph')).toHaveLength(2);
+  });
+
+  it('renders default ordered and task items directly under their lists', () => {
+    const fixture = TestBed.createComponent(PlainHost);
+    fixture.componentInstance.document.set(doc('3. Third\n\n- [x] Ready\n'));
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('ol[start="3"] > li')?.textContent).toContain('Third');
+    expect(root.querySelector('ul > li.chat-md-list-item--task > input:checked')).toBeTruthy();
+  });
+
   it('uses the built-in default when nothing overrides it', () => {
     const fixture = TestBed.createComponent(PlainHost);
     fixture.detectChanges();

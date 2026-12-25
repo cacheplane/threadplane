@@ -5,19 +5,23 @@ import { useId, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { useIsomorphicLayoutEffect } from './internal/isomorphic-layout-effect.js';
 import { CitationSourceSummary } from './internal/citation-source-summary.js';
+import { SourceCard } from './citation-card.js';
 import {
   dialogPresentation,
   availableDialogTarget,
 } from './internal/dialog-presentation.js';
 
-/** Borrowed source metadata and an optional trigger class. */
+/** Borrowed source metadata and an optional trigger or inline card class. */
 export interface CitationPreviewProps {
   readonly citation: Citation;
+  /** Show a compact source card in place, or open full metadata in a dialog (default). */
+  readonly presentation?: 'inline' | 'dialog';
   readonly className?: string;
 }
 
 /** Explicit source details and local source summary with no source fetching. */
 export function CitationPreview(props: CitationPreviewProps) {
+  if (props.presentation === 'inline') return <SourceCard {...props} preview />;
   return <SourcePreview key={props.citation.id} {...props} />;
 }
 
@@ -104,6 +108,7 @@ function SourcePreview({ citation, className }: CitationPreviewProps) {
           .filter(Boolean)
           .join(' ')}
         aria-label={`Preview source ${citation.index}: ${title}`}
+        aria-haspopup="dialog"
         onClick={(event) => {
           event.stopPropagation();
           if (

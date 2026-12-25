@@ -1,5 +1,6 @@
 // libs/angular/chat/src/lib/primitives/chat-message-actions/chat-message-actions.component.ts
-import { Component, ChangeDetectionStrategy, input, output, signal, inject, DOCUMENT } from '@angular/core';
+import { Component, ChangeDetectionStrategy, DestroyRef, input, model, output, signal, inject, DOCUMENT } from '@angular/core';
+import { writeClipboard } from '../../utils/write-clipboard';
 import { controlDisabled } from '../message-control-state';
 import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
 import { CHAT_MESSAGE_ACTIONS_STYLES } from '../../styles/chat-message-actions.styles';
@@ -11,7 +12,7 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
  * `variant="user"` the row sits under a user message and offers Edit alone,
  * when `canEdit` is true.
  *
- * Hidden by default, fades in on `:hover`/`:focus-within` of the parent
+ * Visible standalone. Inside messages, fades in on `:hover`/`:focus-within` of the parent
  * `chat-message`, and stays visible on the current/last assistant message
  * and on mobile.
  */
@@ -21,7 +22,7 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [CHAT_HOST_TOKENS, CHAT_MESSAGE_ACTIONS_STYLES],
   host: {
-    'role': 'toolbar',
+    'role': 'group',
     '[attr.aria-label]': '"Message actions"',
   },
   template: `
@@ -148,51 +149,29 @@ export class ChatMessageActionsComponent {
   readonly edit = output<void>();
   /** Emitted when the user clicks regenerate. Wire this to `agent.regenerate(message.id)`. */
   readonly regenerate = output<void>();
-  /** Emitted with 'up' or 'down' when the user rates the response. */
+  /** Emits the button clicked. Use ratingChange for the resulting selection, including clears. */
   readonly rate = output<'up' | 'down'>();
+  /** Selected rating. Clicking the selected button emits null through ratingChange. */
+  readonly rating = model<'up' | 'down' | null>(null);
   /** Emitted with the copied content after a successful clipboard write. */
   readonly contentCopied = output<string>();
 
   protected readonly copied = signal(false);
-  protected readonly rating = signal<'up' | 'down' | null>(null);
   private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
+  private copyTimer?: ReturnType<typeof setTimeout>;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => clearTimeout(this.copyTimer));
+  }
 
   protected async onCopy(): Promise<void> {
     const text = this.content();
-    if (!text) return;
-    let succeeded = false;
-    const win = this.document.defaultView;
-    // Prefer Async Clipboard API; fall back to execCommand if it rejects
-    // (e.g. permissions, non-secure context, document-not-focused). The
-    // prior impl gated the fallback only on API absence, so a rejecting
-    // API silently failed with no user feedback.
-    if (win?.navigator?.clipboard?.writeText) {
-      try {
-        await win.navigator.clipboard.writeText(text);
-        succeeded = true;
-      } catch {
-        // Async API failed — fall through to legacy path below.
-      }
-    }
-    if (!succeeded) {
-      try {
-        const ta = this.document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        this.document.body.appendChild(ta);
-        ta.select();
-        succeeded = !!this.document.execCommand?.('copy');
-        ta.remove();
-      } catch {
-        // Both paths failed — leave copied state unchanged.
-      }
-    }
-    if (succeeded) {
-      this.copied.set(true);
-      this.contentCopied.emit(text);
-      setTimeout(() => this.copied.set(false), 2000);
-    }
+    if (!text || !(await writeClipboard(this.document, text)) || this.destroyRef.destroyed) return;
+    this.copied.set(true);
+    clearTimeout(this.copyTimer);
+    this.copyTimer = setTimeout(() => this.copied.set(false), 2000);
+    this.contentCopied.emit(text);
   }
 
   protected onRate(value: 'up' | 'down'): void {

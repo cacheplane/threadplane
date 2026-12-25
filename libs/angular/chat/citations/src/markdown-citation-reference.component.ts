@@ -49,7 +49,7 @@ const CLOSE_DELAY_MS = 200;
         (blur)="onBlur($event)"
         (click)="onClick($event, r.citation)"
         (keydown)="onKeydown($event, r.citation)"
-      >{{ node().index }}</a>
+      >{{ r.citation.index }}</a>
       <ng-template
         chatConnectedOverlay
         [chatOverlayOrigin]="origin"

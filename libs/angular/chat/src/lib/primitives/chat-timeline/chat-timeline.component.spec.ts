@@ -21,6 +21,30 @@ class Host {
 }
 
 describe('ChatTimelineComponent', () => {
+  it('provides selectable, named checkpoints without a custom template and leaves selection controlled', () => {
+    const fixture = TestBed.createComponent(ChatTimelineComponent);
+    const first = { id: 'a', label: 'First', values: {} };
+    const latest = { id: 'b', values: {} };
+    fixture.componentRef.setInput('agent', mockAgent({ checkpoints: [first, latest] }));
+    fixture.componentRef.setInput('selectedId', 'a');
+    const selected: AgentCheckpoint[] = [];
+    fixture.componentInstance.checkpointSelected.subscribe(cp => selected.push(cp));
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    const rows = host.querySelectorAll<HTMLButtonElement>('ol[aria-label="Checkpoints"] li button');
+    expect(rows).toHaveLength(2);
+    expect(rows[0].textContent).toContain('Step 1');
+    expect(rows[1].textContent).toContain('First');
+    rows[0].click();
+    fixture.detectChanges();
+    expect(selected).toEqual([latest]);
+    expect(rows[1].getAttribute('aria-current')).toBe('true');
+    fixture.componentRef.setInput('selectedId', 'b');
+    fixture.detectChanges();
+    expect(rows[0].getAttribute('aria-current')).toBe('true');
+    expect(rows[1].hasAttribute('aria-current')).toBe(false);
+  });
+
   const rendered = (el: HTMLElement) => Array.from(el.querySelectorAll('.cp')).map((n) => n.textContent).join('');
 
   it('renders a template for each checkpoint, newest first', () => {

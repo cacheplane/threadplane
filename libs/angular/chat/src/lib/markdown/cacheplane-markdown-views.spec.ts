@@ -4,7 +4,7 @@ import { cacheplaneMarkdownViews } from './cacheplane-markdown-views';
 import { MarkdownMathComponent } from './views/markdown-math.component';
 
 describe('cacheplaneMarkdownViews', () => {
-  it('registers all 26 markdown node types (v0.4 adds math + html nodes)', () => {
+  it('registers all markdown node types including reference links', () => {
     expect(Object.keys(cacheplaneMarkdownViews).sort()).toEqual([
       'autolink',
       'blockquote',
@@ -19,6 +19,7 @@ describe('cacheplaneMarkdownViews', () => {
       'image',
       'inline-code',
       'link',
+      'link-reference',
       'list',
       'list-item',
       'math-display',

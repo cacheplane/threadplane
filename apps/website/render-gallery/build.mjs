@@ -11,5 +11,9 @@ await bundleGallery({
   ),
   outdir,
 });
+copyFileSync(
+  resolve(dir, '../../../dist/libs/react/src/render/render.css'),
+  outdir + '/render.css'
+);
 for (const file of ['index.html', 'examples.css'])
   copyFileSync(dir + '/' + file, outdir + '/' + file);

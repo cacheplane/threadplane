@@ -53,6 +53,7 @@ const request=new EventEmitter();request.destroy=()=>{};request.end=body=>{fs.ap
         './chat/themes/default-light.css',
         './chat/themes/material-dark.css',
         './chat/themes/material-light.css',
+        './chat/themes/threadplane.css',
       ]) {
         assert.equal(pkg.exports[subpath], subpath, `Missing CSS export: ${subpath}`);
         assert(packed.files.some((file) => file.path === subpath.slice(2)), `Missing CSS asset: ${subpath}`);

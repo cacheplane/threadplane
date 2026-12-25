@@ -32,6 +32,7 @@ describe('ChatTimelineSliderComponent', () => {
     expect(Array.from(root.querySelectorAll('.timeline-slider__id')).map((el) => el.textContent)).toEqual(['ck1']);
     const entries = root.querySelectorAll('.timeline-slider__entry');
     expect(entries[0].querySelector('.timeline-slider__id')).toBeNull();
+    expect(entries[0].querySelectorAll('button:disabled')).toHaveLength(2);
     expect(entries[1].querySelector('.timeline-slider__id')?.textContent).toBe('ck1');
 
     const replayed = vi.fn();
@@ -40,6 +41,8 @@ describe('ChatTimelineSliderComponent', () => {
     fixture.componentInstance.forkRequested.subscribe(forked);
     // The second entry is ck1.
     const buttons = entries[1].querySelectorAll<HTMLButtonElement>('.timeline-slider__btn');
+    expect(buttons[0].getAttribute('aria-label')).toBe('Replay from agent');
+    expect(buttons[1].getAttribute('aria-label')).toBe('Fork from agent');
     buttons[0].click();
     buttons[1].click();
     expect(replayed).toHaveBeenCalledWith('ck1');
@@ -80,14 +83,27 @@ describe('ChatTimelineSliderComponent', () => {
     });
   });
 
-  it('fork() updates selectedIndex and emits the id', () => {
-    TestBed.runInInjectionContext(() => {
-      const slider = new ChatTimelineSliderComponent();
-      const spy = vi.fn();
-      slider.forkRequested.subscribe(spy);
-      slider.fork({ id: 'ck2', values: {} } as AgentCheckpoint, 3);
-      expect(slider.selectedIndex()).toBe(3);
-      expect(spy).toHaveBeenCalledWith('ck2');
-    });
+  it('keeps the forked checkpoint selected as history grows and clears it when removed', () => {
+    const first = { id: 'ck1', values: {} };
+    const next = { id: 'ck2', values: {} };
+    const agent = mockAgent({ checkpoints: [first] });
+    const fixture = TestBed.createComponent(ChatTimelineSliderComponent);
+    fixture.componentRef.setInput('agent', agent);
+    fixture.detectChanges();
+    const slider = fixture.componentInstance;
+    const spy = vi.fn();
+    slider.forkRequested.subscribe(spy);
+    slider.fork(first, 0);
+    expect(slider.selectedIndex()).toBe(0);
+    agent.checkpoints.set([{ ...first }, next]);
+    fixture.detectChanges();
+    expect(slider.selectedIndex()).toBe(1);
+    expect(fixture.nativeElement.querySelector('[data-active] .timeline-slider__id')?.textContent).toBe('ck1');
+    agent.checkpoints.set([next]);
+    fixture.detectChanges();
+    expect(slider.selectedIndex()).toBe(-1);
+    expect(fixture.nativeElement.querySelector('[data-active]')).toBeNull();
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith('ck1');
   });
 });

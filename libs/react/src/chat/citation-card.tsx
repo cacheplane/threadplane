@@ -16,6 +16,15 @@ export interface CitationCardProps {
 
 /** Pure source presentation with local decorative visuals and policy-checked navigation. */
 export function CitationCard({ citation, className }: CitationCardProps) {
+  return <SourceCard citation={citation} className={className} />;
+}
+
+/** Shared source summary. A preview uses an explicit link instead of linking the entire card. @internal */
+export function SourceCard({
+  citation,
+  className,
+  preview = false,
+}: CitationCardProps & { readonly preview?: boolean }) {
   const meta = citationTypeMeta(citation);
   const domain = deriveDomain(citation.url);
   const published = formatPublished(citation.publishedAt);
@@ -23,10 +32,20 @@ export function CitationCard({ citation, className }: CitationCardProps) {
   const href =
     citation.url === undefined ? undefined : markdownUrl(citation.url, 'link');
   return (
-    <div className={['tp-citation-card', className].filter(Boolean).join(' ')}>
-      <span className="tp-citations__index tp-citation-card__index">
-        {citation.index}
-      </span>
+    <div
+      className={[
+        'tp-citation-card',
+        preview && 'tp-citation-preview',
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
+      {!preview && (
+        <span className="tp-citations__index tp-citation-card__index">
+          {citation.index}
+        </span>
+      )}
       <div className="tp-citation-card__body">
         <div className="tp-citation-card__metadata">
           <CitationSourceMarker
@@ -46,7 +65,7 @@ export function CitationCard({ citation, className }: CitationCardProps) {
           )}
         </div>
         <div className="tp-citation-card__heading">
-          {href === undefined ? (
+          {preview || href === undefined ? (
             <span className="tp-citations__title">{title}</span>
           ) : (
             <a
@@ -63,6 +82,16 @@ export function CitationCard({ citation, className }: CitationCardProps) {
           <p className="tp-citations__snippet tp-citation-card__snippet">
             {citation.snippet}
           </p>
+        )}
+        {preview && href !== undefined && (
+          <a
+            className="tp-citation-preview__link"
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span aria-hidden="true">↗</span> Open source
+          </a>
         )}
       </div>
     </div>

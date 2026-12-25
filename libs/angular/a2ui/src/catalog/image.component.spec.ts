@@ -6,6 +6,7 @@ it.each(['contain', 'cover', 'fill', 'none', 'scaleDown', 'unknown'])(
   'maps the %s fit to the image and preserves the description',
   (fit) => {
     const fixture = TestBed.createComponent(A2uiImageComponent);
+    fixture.componentRef.setInput('url', 'lisbon.webp');
     fixture.componentRef.setInput('description', 'Lisbon');
     fixture.componentRef.setInput('fit', fit);
     fixture.detectChanges();
@@ -27,6 +28,7 @@ it.each([
   'header',
 ])('sets the %s sizing class', (variant) => {
   const fixture = TestBed.createComponent(A2uiImageComponent);
+  fixture.componentRef.setInput('url', 'lisbon.webp');
   fixture.componentRef.setInput('variant', variant);
   fixture.detectChanges();
   expect(

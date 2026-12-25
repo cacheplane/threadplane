@@ -11,10 +11,11 @@ import {
 export function Slider({ node }: ViewProps) {
   const { props, accessibility } = node;
   const min = Number(props['min'] ?? 0);
-  const max = Number(props['max'] ?? 100);
+  const max = Math.max(min, Number(props['max'] ?? 100));
+  const clamp = (value: number) => Math.max(min, Math.min(max, value));
   const step = Number(props['step']) > 0 ? Number(props['step']) : 1;
-  const start = Number(props['value'] ?? min);
-  const end = Number(props['endValue'] ?? max);
+  const start = clamp(Number(props['value'] ?? min));
+  const end = clamp(Number(props['endValue'] ?? max));
   const range = props['variant'] === 'range';
   const centered = props['variant'] === 'centered';
   const discrete = props['variant'] === 'discrete';

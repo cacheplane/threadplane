@@ -1,6 +1,6 @@
 // libs/angular/chat/src/lib/compositions/chat/chat.component.ts
 import {
-  Component, ChangeDetectionStrategy, input, model, output, computed, contentChild, contentChildren, effect, signal, untracked, viewChild,
+  Component, ChangeDetectionStrategy, input, model, output, computed, contentChild, contentChildren, effect, signal, linkedSignal, untracked, viewChild,
   ElementRef, DestroyRef, inject, Injector, runInInjectionContext, DOCUMENT, ChangeDetectorRef, afterNextRender, type EffectRef, type Signal,
 } from '@angular/core';
 import { onAgentStateUpdate, ɵsameMessageHistory } from '@threadplane/core';
@@ -60,7 +60,8 @@ import { ChatActivityTemplateDirective, type ChatActivityTemplateContext } from 
 import { ChatRunActivityTemplateDirective, type ChatRunActivityTemplateContext } from './chat-run-activity-template.directive';
 import { ChatInterruptTemplateDirective, type ChatInterruptTemplateContext } from './chat-interrupt-template.directive';
 import { CHAT_LIFECYCLE, type ChatLifecycle } from '../../lifecycle';
-import { CHAT_APPROVAL_RECORDS, ChatApprovalRecords, approvalRecordText, type ChatApprovalRecord } from '../chat-approval-card/approval-records';
+import { CHAT_APPROVAL_RECORDS, ChatApprovalRecords, type ChatApprovalRecord } from '../chat-approval-card/approval-records';
+import { ChatApprovalRecordComponent } from '../chat-approval-card/chat-approval-record.component';
 import { injectChatRuntime } from '../../styles/chat-runtime';
 
 /** Application code loaded for json-render messages, independently of tool views. */
@@ -161,7 +162,7 @@ export function isPinned(
   selector: 'chat',
   standalone: true,
   imports: [
-    NgTemplateOutlet, ChatWindowComponent, ChatTranscriptComponent,
+    NgTemplateOutlet, ChatWindowComponent, ChatTranscriptComponent, ChatApprovalRecordComponent,
     ChatInputComponent, ChatTypingIndicatorComponent, ChatErrorComponent,
     ChatThreadListComponent, ChatWelcomeComponent, ChatSelectComponent, ChatScrollBubbleComponent,
   ],
@@ -220,12 +221,11 @@ export function isPinned(
       gap: var(--tplane-chat-space-2);
     }
     .chat-stopped-notice svg { width: 12px; height: 12px; flex: none; }
-    .chat-stopped-notice, .chat-approval-record {
+    .chat-stopped-notice {
       color: var(--tplane-chat-text-muted);
       font-size: var(--tplane-chat-font-size-sm);
       line-height: var(--tplane-chat-line-height-tight);
     }
-    .chat-approval-record[data-verdict='approved']::before { content: '✓ ' / ''; }
     /* Keep notices and approvals aligned with the transcript column. */
     .chat-interrupt-region, .chat-stopped-notice, .chat-approval-record--floor {
       box-sizing: border-box;
@@ -236,7 +236,7 @@ export function isPinned(
     }
     .chat-approval-record--floor {
       /* Match the extra inset of the assistant reply text. */
-      padding-left: calc(var(--tplane-chat-space-6) + 4px);
+      padding-inline-start: calc(var(--tplane-chat-space-6) + 4px);
     }
     .chat-sr-only {
       position: absolute;
@@ -297,7 +297,7 @@ export function isPinned(
           <!-- A named region the keyboard can focus and scroll: a long reply
                with no links holds no other tab stop to scroll it into view. -->
           <div chatBody class="chat-scroll" #scrollContainer (scroll)="onScroll($event)"
-               role="region" aria-label="Conversation" tabindex="0">
+               role="region" [attr.aria-label]="conversationLabel()" tabindex="0">
             @let currentActivityTemplate = activityTemplate();
             @if (currentMessages.length === 0) {
               <ng-container [ngTemplateOutlet]="welcomeSuggestions" />
@@ -339,7 +339,7 @@ export function isPinned(
 
             <!-- Answered approvals with no assistant message to follow. -->
             @for (record of approvalRecordsAfter(undefined); track record.id) {
-              <p class="chat-approval-record chat-approval-record--floor" [attr.data-verdict]="record.verdict">{{ recordText(record) }}</p>
+              <chat-approval-record class="chat-approval-record--floor" [verdict]="record.verdict" [label]="record.label" />
             }
 
             <!-- A projected chatInterruptTemplate renders the pending
@@ -449,6 +449,8 @@ export class ChatComponent {
   readonly threads = input<Thread[]>([]);
   readonly activeThreadId = input<string>('');
   readonly welcomeDisabled = input<boolean>(false);
+  /** Accessible name of the transcript region when a page contains multiple chats. */
+  readonly conversationLabel = input('Conversation');
   /** Placeholder shared by welcome and transcript composers. */
   readonly placeholder = input('Type a message...');
 
@@ -502,6 +504,8 @@ export class ChatComponent {
   readonly regenerate = output<void>();
   /** Emitted when the user rates an assistant message. */
   readonly rate = output<{ messageIndex: number; rating: 'up' | 'down' }>();
+  /** Resulting selection for an assistant message. Selecting the same rating again clears it. */
+  readonly ratingChange = output<{ messageIndex: number; rating: 'up' | 'down' | null }>();
   /** Emitted when the user copies an assistant message. */
   readonly messageCopy = output<{ messageIndex: number; content: string }>();
   /**
@@ -526,26 +530,46 @@ export class ChatComponent {
   protected readonly pendingEdit = signal<{ messageId: string; content: string; position: number } | null>(null);
   /** The id of the user message at the pending edit's position when focus last went there. */
   private pendingEditRowId: string | undefined;
-  private readonly _internalStore = signalStateStore({});
+  // Like measured history, retain the conversation when its first server ID
+  // arrives. A replacement session can reuse both thread and message IDs.
+  private readonly conversation = linkedSignal<{ agent: Agent; epoch: number; thread: string | null }, number>({
+    source: () => {
+      const agent = this.agent();
+      return { agent, epoch: agent.sessionEpoch(), thread: agent.threadId() };
+    },
+    computation: (next, previous) => {
+      if (!previous) return 0;
+      const old = previous.source;
+      return old.agent !== next.agent || old.epoch !== next.epoch || (old.thread !== null && old.thread !== next.thread)
+        ? previous.value + 1 : previous.value;
+    },
+  });
+  private readonly internalStore = computed(() => {
+    this.conversation();
+    return signalStateStore({});
+  });
   readonly resolvedStore = computed(() => {
     const explicit = this.store();
     if (explicit) return explicit;
     // A render store is needed whenever there's any view registry to render
     // through — user-supplied `views()` OR client-tool view/ask components.
-    if (this.effectiveViews()) return this._internalStore;
+    if (this.effectiveViews()) return this.internalStore();
     return undefined;
   });
 
   /**
-   * Lazily-built client-tools coordinator, memoized on the `clientTools`
-   * registry input. Undefined when no client tools are declared. The
+   * Lazily-built client-tools coordinator, scoped to one agent and registry.
+   * Undefined when no client tools are declared. The
    * coordinator owns the catalog/executor wiring and the view/ask render
    * registry; the composition merges and connects it below.
    */
   private readonly coordinator = computed(() => {
     const reg = this.clientTools();
+    if (!reg) return undefined;
+    // A replacement agent may reuse call IDs and user-turn IDs.
+    this.agent();
     const policy = this.clientToolContinuationPolicy();
-    return reg ? createClientToolsCoordinator(reg, {
+    return createClientToolsCoordinator(reg, {
       executionGuard: this.clientToolExecutionGuard(),
       continuationPolicy: {
         ...policy,
@@ -554,7 +578,7 @@ export class ChatComponent {
           this.clientToolContinuationLimit.emit(event);
         },
       },
-    }) : undefined;
+    });
   });
 
   /**
@@ -787,7 +811,6 @@ export class ChatComponent {
   protected approvalRecordsAfter(messageId: string | undefined): readonly ChatApprovalRecord[] {
     return this.approvalRecordsByMessage().get(messageId) ?? ChatComponent.NO_RECORDS;
   }
-  protected readonly recordText = approvalRecordText;
 
   private readonly runActivityRegion = viewChild<ElementRef<HTMLElement>>('runActivityRegion');
   private readonly interruptRegion = viewChild<ElementRef<HTMLElement>>('interruptRegion');
@@ -942,7 +965,6 @@ export class ChatComponent {
   // is for tests that construct ChatComponent via `new` inside a bare injection
   // context (no element injector, so component-level providers are skipped).
   private readonly lifecycle = (inject(CHAT_LIFECYCLE, { optional: true }) ?? createChatLifecycle()) as ChatLifecycleInternal;
-  private eventsSubscribed = false;
 
   private readonly scrollContainer = viewChild<ElementRef<HTMLElement>>('scrollContainer');
   private readonly composer = viewChild<ChatInputComponent>('composer');
@@ -1081,20 +1103,24 @@ export class ChatComponent {
       branch = next;
     });
     this.destroyRef.onDestroy(() => this.clearClassifiers());
+    let previousConversation: number | undefined;
     effect(() => {
-      if (this.eventsSubscribed) return;
+      const current = this.conversation();
+      if (previousConversation !== undefined && previousConversation !== current) this.approvalRecords?.clear();
+      previousConversation = current;
+    });
+    effect((onCleanup) => {
       let agent: ReturnType<typeof this.agent>;
       try { agent = this.agent(); } catch { return; }
-      this.eventsSubscribed = true;
       this.lifecycle._internal.componentReady.set(true);
       // Render-store updates arrive as `state_update` custom events. The
       // agent's listener outlives a thread switch.
       const release = onAgentStateUpdate(agent, (update) => {
-        const store = untracked(() => this.resolvedStore());
+        const store = untracked(() => this.agent() === agent ? this.resolvedStore() : undefined);
         if (!store) return;
         store.update({ ...update });
       });
-      this.destroyRef.onDestroy(release);
+      onCleanup(release);
     });
 
     // Sync the agent STATE signal into the render store. Every backend
@@ -1294,26 +1320,22 @@ export class ChatComponent {
     });
 
 
-    // Connect the client-tools coordinator to the agent. connect() ships the
-    // tool catalog, starts the function-tool executor, and installs the view
-    // auto-ack effect. Those installs create effect()s of their own, which
-    // Angular forbids from *within* a running effect (NG0602). So this effect
-    // only detects readiness (both coordinator + agent present) and defers the
-    // actual connect() to a microtask that runs OUTSIDE the reactive context,
-    // re-entering the component's injection context so the coordinator's
-    // effects bind to this component's lifecycle. `connected` guards against
-    // re-running per coordinator identity (a new clientTools registry yields a
-    // new coordinator and re-connects; the old one's effects are abandoned).
-    let connected: unknown;
-    effect(() => {
+    // connect() installs effects, so run it outside the reactive context.
+    // One child injector owns the effects, stop listeners and active handlers
+    // until either input changes or this chat is destroyed.
+    effect((onCleanup) => {
       const coord = this.coordinator();
-      let agentRef: ReturnType<typeof this.agent>;
-      try { agentRef = this.agent(); } catch { return; }
-      if (!coord || !agentRef) return;
-      if (connected === coord) return;
-      connected = coord;
+      if (!coord) return;
+      const agent = this.agent();
+      const scope = Injector.create({ providers: [], parent: this.injector });
+      let active = true;
+      onCleanup(() => {
+        active = false;
+        scope.destroy();
+      });
       queueMicrotask(() => {
-        runInInjectionContext(this.injector, () => coord.connect(agentRef));
+        if (!active || this.coordinator() !== coord) return;
+        runInInjectionContext(scope, () => coord.connect(agent));
       });
     });
 
@@ -1501,6 +1523,7 @@ export class ChatComponent {
    */
   clearThread(): void {
     this.clearClassifiers();
+    this.conversation.update(value => value + 1);
     this.lifecycle._internal.messageCount.set(0);
     this.lifecycle._internal.inputSubmittedAt.set(null);
   }
@@ -1872,12 +1895,12 @@ export class ChatComponent {
    * coordinator. The coordinator resolves the matching pending `ask` tool call
    * when the event is a `result`. No-op when no client tools are wired.
    */
-  protected onClientToolEvent(event: RenderEvent): void {
+  protected onClientToolEvent(event: RenderEvent, toolCallId?: string): void {
     const coord = this.coordinator();
     if (!coord) return;
     let agentRef: ReturnType<typeof this.agent>;
     try { agentRef = this.agent(); } catch { return; }
-    coord.handleRenderEvent(agentRef, event);
+    coord.handleRenderEvent(agentRef, event, toolCallId);
   }
 
   private readonly pendingA2ui = signal<{ agent: Agent; threadId: string | null } | undefined>(undefined);
@@ -2106,6 +2129,10 @@ export class ChatComponent {
     this.rate.emit({ messageIndex: idx, rating: value });
   }
 
+  onRatingChange(message: Message, rating: 'up' | 'down' | null): void {
+    this.ratingChange.emit({ messageIndex: this.agent().messages().indexOf(message), rating });
+  }
+
   onCopy(message: unknown, content: string): void {
     const idx = this.agent().messages().indexOf(message as never);
     this.messageCopy.emit({ messageIndex: idx, content });
@@ -2124,7 +2151,6 @@ export class ChatComponent {
     submitA2uiAction: this.submitA2uiAction,
     emitA2uiEvent: this.emitA2uiEvent,
     hasApprovalRecords: this.hasApprovalRecords,
-    recordText: this.recordText,
     editingMessageId: this.editingMessageId,
     editDraft: this.editDraft,
     pendingEdit: this.pendingEdit,

@@ -70,7 +70,18 @@ export function Reasoning({
         aria-controls={`${id}-body`}
         onClick={() => setChoice({ ...current, expanded: !expanded })}
       >
-        <span aria-hidden="true">{expanded ? '▾' : '▸'}</span> {text}
+        <svg
+          width="10"
+          height="10"
+          viewBox="0 0 12 12"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
+          <path d="M4 2l4 4-4 4" />
+        </svg>
+        {text}
       </button>
       <div
         id={`${id}-body`}

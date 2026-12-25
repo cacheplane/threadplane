@@ -2,8 +2,9 @@
   @case ('Chat') {
     <chat
       [agent]="agent"
+      conversationLabel="Angular conversation"
       placeholder="Write a message…"
-      (rate)="action.emit('Rated ' + $event.rating)"
+      (ratingChange)="action.emit($event.rating ? 'Rated ' + $event.rating : 'Rating cleared')"
     />
   }
   @case ('ChatInput') {
@@ -65,6 +66,9 @@
       </chat-approval-card>
     }
   }
+  @case ('ApprovalRecord') {
+    <chat-approval-record verdict="approved" label="Save itinerary" />
+  }
   @case ('Interrupt') {
     <chat-interrupt [agent]="agent" />
   }
@@ -82,7 +86,22 @@
     }
   }
   @case ('ToolCalls') {
-    <chat-tool-calls [agent]="agent" [toolLabel]="data.toolLabel" />
+    <chat-tool-calls [agent]="agent" [toolLabel]="data.toolLabel" [toolOutcome]="data.toolOutcome" />
+  }
+  @case ('ToolViews') {
+    <chat-tool-views [agent]="agent" [views]="views" />
+  }
+  @case ('GenerativeUi') {
+    <chat-generative-ui [spec]="spec" [registry]="registry" />
+  }
+  @case ('Markdown') {
+    <chat-streaming-md [document]="markdown" />
+  }
+  @case ('A2uiMessageSurfaces') {
+    <a2ui-message-surfaces
+      [source]="data.messageSource"
+      [submitAction]="selectTrain"
+    />
   }
   @case ('Subagents') {
     <chat-subagents [agent]="agent" />
@@ -144,14 +163,18 @@
   @case ('OverflowMenu') {
     <button
       #trigger
-      class="demo-button"
+      type="button"
+      class="menu-trigger"
+      aria-label="Thread actions"
+      title="Thread actions"
       aria-haspopup="menu"
       [attr.aria-expanded]="open()"
       (click)="open.set(!open())"
     >
-      Thread actions
+      <span aria-hidden="true">⋯</span>
     </button>
     <chat-overflow-menu
+      label="Thread actions"
       [open]="open()"
       [anchor]="trigger"
       [items]="data.menu"
@@ -161,20 +184,10 @@
   }
   @case ('Timeline') {
     <chat-timeline
-      #timeline
       [agent]="agent"
+      [selectedId]="decision()"
       (checkpointSelected)="decision.set($event.id ?? '')"
-    >
-      <ng-template let-checkpoint>
-        <button
-          class="demo-button"
-          [attr.aria-pressed]="decision() === checkpoint.id"
-          (click)="timeline.selectCheckpoint(checkpoint)"
-        >
-          {{ checkpoint.label }}
-        </button>
-      </ng-template>
-    </chat-timeline>
+    />
   }
   @case ('TimelineSlider') {
     <chat-timeline-slider
@@ -182,6 +195,29 @@
       (replayRequested)="action.emit('Replay ' + $event)"
       (forkRequested)="action.emit('Fork ' + $event)"
     />
+  }
+  @case ('ChatDebug') {
+    <button
+      #panelTrigger
+      type="button"
+      class="demo-button"
+      [attr.aria-expanded]="open()"
+      (click)="open.set(!open())"
+    >
+      Inspect conversation
+    </button>
+    @if (open()) {
+      <chat-debug
+        [agent]="agent"
+        launcher="none"
+        storageKey=""
+        dock="bottom"
+        [defaultOpen]="true"
+        (openChange)="setPanelOpen($event)"
+        (replayRequested)="action.emit('Replay ' + $event)"
+        (forkRequested)="action.emit('Fork ' + $event)"
+      />
+    }
   }
   @case ('ToolCallCard') {
     <chat-tool-call-card [toolCall]="data.toolCall" />
@@ -241,7 +277,7 @@
       [content]="data.childReply"
       [canRegenerate]="false"
       (contentCopied)="action.emit('Copied')"
-      (rate)="action.emit('Rated ' + $event)"
+      (ratingChange)="action.emit($event ? 'Rated ' + $event : 'Rating cleared')"
     />
   }
   @case ('MessageVersions') {
@@ -253,7 +289,7 @@
     />
   }
   @case ('TextTranscript') {
-    <threadplane-text-transcript [messages]="data.messages" />
+    <threadplane-text-transcript label="Angular transcript" [messages]="data.messages" />
   }
   @case ('Reasoning') {
     <chat-reasoning
@@ -277,6 +313,7 @@
   }
   @case ('ToolObservation') {
     <threadplane-tool-observation
+      label="Angular tool observation"
       [name]="data.activity.name"
       [argumentsText]="data.activity.argumentsText"
       [resultText]="data.activity.resultText"
@@ -311,6 +348,7 @@
   }
   @case ('ScrollBubble') {
     <chat-scroll-bubble
+      position="inline"
       mode="idle"
       (clicked)="action.emit('Jump to latest message')"
     />
@@ -325,7 +363,8 @@
   }
   @case ('ThreadList') {
     <chat-thread-list
-      [threads]="data.threads"
+      [threads]="threads()"
+      [actions]="threadActions"
       [activeThreadId]="activeThread()"
       [showNewThreadButton]="false"
       (threadSelected)="activeThread.set($event)"
@@ -333,7 +372,8 @@
   }
   @case ('ProjectList') {
     <chat-project-list
-      [projects]="data.projects"
+      [projects]="projects()"
+      [actions]="projectActions"
       [activeProjectId]="activeProject()"
       [showNewProjectButton]="false"
       (projectSelected)="activeProject.set($event)"
@@ -351,24 +391,26 @@
     />
   }
   @case ('LauncherButton') {
-    <chat-launcher-button (clicked)="open.set(true)" /> @if (open()) {
+    <chat-launcher-button #panelTrigger (clicked)="open.set(true)" />
+    @if (open()) {
       <chat-popup
-        [(open)]="open"
+        [open]="open()"
+        (openChange)="setPanelOpen($event)"
         [agent]="agent"
         [shortcut]="null"
       />
     }
   }
   @case ('ChatPopup') {
-    <button class="demo-button" (click)="open.set(true)">Open popup</button>
+    <button #panelTrigger class="demo-button" (click)="open.set(true)">Open popup</button>
     @if (open()) {
-      <chat-popup [(open)]="open" [agent]="agent" [shortcut]="null" />
+      <chat-popup [open]="open()" (openChange)="setPanelOpen($event)" [agent]="agent" [shortcut]="null" />
     }
   }
   @case ('ChatSidebar') {
-    <button class="demo-button" (click)="open.set(true)">Open sidebar</button>
+    <button #panelTrigger class="demo-button" (click)="open.set(true)">Open sidebar</button>
     @if (open()) {
-      <chat-sidebar [(open)]="open" [agent]="agent" />
+      <chat-sidebar [open]="open()" (openChange)="setPanelOpen($event)" [agent]="agent" />
     }
   }
 }

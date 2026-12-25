@@ -97,7 +97,7 @@ export function A2uiModal({ children }: RenderViewProps) {
             >
               Close
             </button>
-            {content}
+            <div className="a2ui-modal__body">{content}</div>
           </div>
         </dialog>
       ) : null}

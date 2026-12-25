@@ -24,6 +24,10 @@ export class ChatApprovalRecords {
     this.list.update((all) => [...all, { ...record, id: this.nextId++ }]);
   }
 
+  clear(): void {
+    this.list.update((records) => records.length ? [] : records);
+  }
+
   private readonly open = signal<ReadonlySet<object>>(new Set());
   /** True while an inline approval card in this chat waits for an answer. */
   readonly waiting = computed(() => this.open().size > 0);

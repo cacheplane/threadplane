@@ -19,7 +19,7 @@ type MathNode = MarkdownMathInlineNode | MarkdownMathDisplayNode;
 /** Opener/closer source text per delimiter, used for the raw fallback. */
 const DELIMITERS: Record<MathNode['delimiter'], readonly [string, string]> = {
   $: ['$', '$'],
-  '$$': ['$$', '$$'],
+  '$$': ['$$\n', '\n$$'],
   '\\(\\)': ['\\(', '\\)'],
   '\\[\\]': ['\\[', '\\]'],
 };
@@ -42,6 +42,8 @@ const DELIMITERS: Record<MathNode['delimiter'], readonly [string, string]> = {
         [class.chat-md-math--display]="display()"
         [innerHTML]="h"
       ></span>
+    } @else if (display()) {
+      <pre class="chat-md-math chat-md-math--raw">{{ raw() }}</pre>
     } @else {
       <span class="chat-md-math chat-md-math--raw">{{ raw() }}</span>
     }

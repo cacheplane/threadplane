@@ -17,6 +17,7 @@ import {
   Type,
   Rows2,
   Minus,
+  LoaderCircle,
 } from 'lucide-react';
 
 export const symbols = {
@@ -36,6 +37,7 @@ export const symbols = {
   Text: Type,
   Stack: Rows2,
   Divider: Minus,
+  PendingFallback: LoaderCircle,
 };
 export type Name = keyof typeof symbols;
 type Props = Record<string, RenderValue>;
@@ -239,6 +241,30 @@ const examples: Example[] = [
     { funded: 72 }
   ),
   single('Heading', 'Content & layout', { text: 'A weekend in Lisbon' }),
+  // Use a real unresolved binding to exercise the renderer's default placeholder.
+  {
+    name: 'PendingFallback',
+    group: 'Content & layout',
+    spec: {
+      root: 'quote',
+      elements: {
+        quote: { type: 'Stack', props: {}, children: ['price', 'load'] },
+        price: { type: 'StatCard', props: { label: 'Fare', value: read('fare') } },
+        load: {
+          type: 'Button',
+          props: { label: 'Load fare' },
+          visible: { $state: '/loaded', eq: false },
+          on: {
+            press: {
+              action: 'loadFare',
+              onSuccess: { set: { '/fare': '€32', '/loaded': true } },
+            },
+          },
+        },
+      },
+      state: { loaded: false },
+    },
+  },
   single('Text', 'Content & layout', {
     text: 'Take tram 28 through Alfama and walk down to the river.',
   }),

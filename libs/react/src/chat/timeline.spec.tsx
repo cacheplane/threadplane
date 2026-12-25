@@ -13,6 +13,17 @@ afterEach(() => {
 });
 
 describe('Timeline', () => {
+  it('shows the optional heading and supplied checkpoint count', () => {
+    const item = { id: 'a', label: 'At the station' };
+    const view = render(
+      <Timeline heading="Timeline" items={[item]} onSelect={vi.fn()} />
+    );
+    expect(view.getByRole('heading', { name: 'Timeline' })).toBeTruthy();
+    expect(view.getByText('1 checkpoint')).toBeTruthy();
+    view.rerender(<Timeline heading="Timeline" items={[]} onSelect={vi.fn()} />);
+    expect(view.getByText('0 checkpoints')).toBeTruthy();
+  });
+
   it('retains frozen order, literal text and exact raw selection IDs', () => {
     const items = Object.freeze([
       Object.freeze({

@@ -40,12 +40,14 @@ export class Icon extends FoundationView {
   styles: [
     commonStyles,
     `
+    @layer tplane-a2ui {
       img {
         display: block;
         max-width: 100%;
         height: auto;
         object-fit: contain;
       }
+    }
     `,
   ],
   template: `@if(url(); as source) {
@@ -90,24 +92,34 @@ export class ImageView extends FoundationView {
   styles: [
     commonStyles,
     `
+    @layer tplane-a2ui {
+      threadplane-markdown {
+        --tplane-chat-font-size: 1em;
+        --tplane-chat-line-height: var(--a2ui-typography-body-line-height);
+        --tplane-chat-text: currentColor;
+      }
       .text {
         white-space: pre-line;
       }
       [data-style='sys-typescale-headline'] {
         font-size: var(--a2ui-typography-h2-size);
-        font-weight: 600;
+        font-weight: var(--a2ui-typography-h2-weight);
+        line-height: var(--a2ui-typography-h2-line-height);
       }
       [data-style='sys-typescale-title'] {
         font-size: var(--a2ui-typography-h4-size);
-        font-weight: 600;
+        font-weight: var(--a2ui-typography-h4-weight);
+        line-height: var(--a2ui-typography-h4-line-height);
       }
       [data-style='sys-typescale-label'] {
         font-size: var(--a2ui-typography-label-size);
         font-weight: var(--a2ui-typography-label-weight);
       }
       [data-style='sys-typescale-caption'] {
+        color: var(--a2ui-caption);
         font-size: var(--a2ui-typography-caption-size);
       }
+    }
     `,
   ],
   template: `<div
@@ -145,6 +157,7 @@ export class TextView extends FoundationView {
   styles: [
     commonStyles,
     `
+    @layer tplane-a2ui {
       :host {
         height: 100%;
       }
@@ -170,6 +183,7 @@ export class TextView extends FoundationView {
       .vertical.inset {
         height: calc(100% - var(--a2ui-spacing-4));
       }
+    }
     `,
   ],
   template: `<div
@@ -191,10 +205,12 @@ export class Divider extends FoundationView {}
   styles: [
     commonStyles,
     `
+    @layer tplane-a2ui {
       .anchor {
         position: relative;
-        display: inline-flex;
-        gap: var(--a2ui-spacing-2);
+        display: flex;
+        width: fit-content;
+        gap: var(--a2ui-spacing-1);
         align-items: center;
       }
       .badge {
@@ -202,10 +218,13 @@ export class Divider extends FoundationView {}
         align-items: center;
         gap: var(--a2ui-spacing-1);
         border-radius: 999px;
-        color: var(--a2ui-on-error);
-        background-color: var(--a2ui-error);
+        color: var(--a2ui-danger-foreground, #fff);
+        background-color: var(--a2ui-danger, #b91c1c);
         font-size: var(--a2ui-typography-caption-size);
-        padding: 0 6px;
+        justify-content: center;
+        min-width: 1.5em;
+        padding-inline: var(--a2ui-spacing-1);
+        box-sizing: border-box;
         font-weight: 600;
       }
       .label {
@@ -215,6 +234,7 @@ export class Divider extends FoundationView {}
         padding: 2px 6px;
       }
       .dot {
+        min-width: 0;
         width: 8px;
         height: 8px;
         padding: 0;
@@ -222,9 +242,10 @@ export class Divider extends FoundationView {}
       .overlay {
         position: absolute;
         inset-block-start: -0.25em;
-        inset-inline-end: -0.25em;
+        inset-inline-start: 75%;
         pointer-events: none;
       }
+    }
     `,
   ],
   template: ` <span class="anchor">
@@ -270,6 +291,7 @@ export class Badge extends FoundationView {
   styles: [
     commonStyles,
     `
+    @layer tplane-a2ui {
       aside {
         display: flex;
         align-items: flex-start;
@@ -279,8 +301,8 @@ export class Badge extends FoundationView {
         background-color: var(--a2ui-surface-variant);
       }
       img {
-        width: 3rem;
-        height: 3rem;
+        width: 40px;
+        height: 40px;
         object-fit: cover;
         border-radius: var(--a2ui-shape-small);
       }
@@ -292,7 +314,14 @@ export class Badge extends FoundationView {
       }
       button {
         font-weight: 600;
+        min-height: 36px;
+        padding: var(--a2ui-spacing-1) var(--a2ui-spacing-2);
       }
+      div button {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+    }
     `,
   ],
   template: `@if(!dismissed()){
@@ -325,7 +354,7 @@ export class Badge extends FoundationView {
         aria-label="Close"
         (click)="dismiss()"
       >
-        ×</button
+        <a2ui-foundation-glyph name="sys-icon-close" /></button
       >}
     </aside>
     }`,
@@ -351,11 +380,12 @@ export class Banner extends FoundationView {
   styles: [
     commonStyles,
     `
+    @layer tplane-a2ui {
       [role='progressbar'] {
         overflow: hidden;
         border-radius: 999px;
-        background-color: var(--a2ui-surface-variant);
-        height: 5px;
+        background-color: var(--a2ui-outline);
+        height: var(--a2ui-progress-height, 4px);
       }
       .bar {
         background-color: currentColor;
@@ -374,7 +404,7 @@ export class Banner extends FoundationView {
         animation: spin 1s linear infinite;
       }
       .busy .bar {
-        animation: travel 1s ease-in-out infinite alternate;
+        animation: travel 1.2s ease-in-out infinite alternate;
       }
       @keyframes spin {
         to {
@@ -383,7 +413,7 @@ export class Banner extends FoundationView {
       }
       @keyframes travel {
         to {
-          transform: translateX(200%);
+          margin-inline-start: 65%;
         }
       }
       @media (prefers-reduced-motion: reduce) {
@@ -392,6 +422,7 @@ export class Banner extends FoundationView {
           animation: none;
         }
       }
+    }
     `,
   ],
   template: `<div
@@ -408,18 +439,18 @@ export class Banner extends FoundationView {
   >
     @if(variant()==='circular'){
     <svg viewBox="0 0 40 40" fill="none" stroke-width="4" aria-hidden="true">
-      <circle cx="20" cy="20" r="17" stroke="currentColor" opacity=".15" />
+      <circle cx="20" cy="20" r="17" stroke="var(--a2ui-outline)" />
       <circle
         cx="20"
         cy="20"
         r="17"
         stroke="currentColor"
         pathLength="100"
-        [attr.stroke-dasharray]="(busy() ? 30 : value()) + ' 100'"
+        [attr.stroke-dasharray]="(busy() ? 25 : value()) + ' 100'"
       />
     </svg>
     }@else {
-    <div class="bar" [style.width.%]="busy() ? 33 : value()"></div>
+    <div class="bar" [style.width.%]="busy() ? 35 : value()"></div>
     }
   </div>`,
 })

@@ -494,6 +494,39 @@ describe('ChatComponent — state_update event routing', () => {
     expect(store.getSnapshot()).toMatchObject({ counter: 7 });
   });
 
+  it('follows a replacement agent and ignores late updates from the previous one', () => {
+    const fixture = TestBed.createComponent(ChatComponent);
+    const first = mockAgent();
+    const second = mockAgent();
+    fixture.componentRef.setInput('views', views({}));
+    fixture.componentRef.setInput('agent', first);
+    fixture.detectChanges();
+    first.emitCustomEvent('state_update', { '/previous': 1 });
+    fixture.componentRef.setInput('agent', second);
+    fixture.detectChanges();
+    second.emitCustomEvent('state_update', { '/current': 2 });
+    first.emitCustomEvent('state_update', { '/late': 3 });
+    expect(fixture.componentInstance.resolvedStore()!.getSnapshot()).toEqual({ current: 2 });
+  });
+
+  it('scopes internal render state to a thread, including updates before the next render', () => {
+    const fixture = TestBed.createComponent(ChatComponent);
+    const agent = mockAgent();
+    fixture.componentRef.setInput('views', views({}));
+    fixture.componentRef.setInput('agent', agent);
+    fixture.detectChanges();
+    agent.emitCustomEvent('state_update', { '/previous': 1 });
+    agent.threadId.set('one');
+    fixture.detectChanges();
+    expect(fixture.componentInstance.resolvedStore()!.getSnapshot()).toEqual({ previous: 1 });
+    agent.threadId.set('two');
+    agent.emitCustomEvent('state_update', { '/current': 2 });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.resolvedStore()!.getSnapshot()).toEqual({ current: 2 });
+    fixture.componentInstance.clearThread();
+    expect(fixture.componentInstance.resolvedStore()!.getSnapshot()).toEqual({});
+  });
+
   it('ignores non-state_update events', () => {
     const agent = mockAgent();
     const store = mount(agent);

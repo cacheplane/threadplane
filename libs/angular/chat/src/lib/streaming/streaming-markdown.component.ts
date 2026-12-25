@@ -121,6 +121,7 @@ function parserText(source: string, prior = ''): string {
  */
 @Component({
   selector: 'chat-streaming-md',
+  host: { dir: 'auto' },
   standalone: true,
   imports: [MarkdownChildrenComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -132,6 +133,13 @@ function parserText(source: string, prior = ''): string {
     }
   `,
   providers: [
+    {
+      provide: CitationsResolverService,
+      // Reuse message metadata when nested. Standalone documents own their definitions.
+      useFactory: () =>
+        inject(CitationsResolverService, { optional: true, skipSelf: true }) ??
+        new CitationsResolverService(),
+    },
     {
       provide: MARKDOWN_VIEW_REGISTRY,
       useFactory: (host: ChatStreamingMdComponent) => host.resolvedRegistry(),
@@ -166,9 +174,7 @@ export class ChatStreamingMdComponent {
       this.viewRegistry() ?? this.ancestorRegistry ?? cacheplaneMarkdownViews
   );
 
-  private readonly resolver = inject(CitationsResolverService, {
-    optional: true,
-  });
+  private readonly resolver = inject(CitationsResolverService);
   private readonly violationPolicy = inject(
     STREAMING_MARKDOWN_CONTRACT_VIOLATION_POLICY
   );
@@ -186,9 +192,7 @@ export class ChatStreamingMdComponent {
   constructor() {
     effect(() => {
       const root = this.root();
-      if (this.resolver) {
-        this.resolver.markdownDefs.set(root?.citations ?? new Map());
-      }
+      this.resolver.markdownDefs.set(root?.citations ?? new Map());
     });
   }
 

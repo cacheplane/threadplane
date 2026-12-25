@@ -64,6 +64,7 @@ describe('Markdown', () => {
       />
     );
     expect(view.container.querySelector('pre')?.dir).toBe('ltr');
+    expect(view.getByRole('group', { name: 'Code block' }).tabIndex).toBe(0);
     expect(view.container.querySelector('code')?.textContent).toBe(
       'const answer = 42;'
     );

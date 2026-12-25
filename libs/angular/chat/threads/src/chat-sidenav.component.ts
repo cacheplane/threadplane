@@ -1,9 +1,11 @@
 // libs/angular/chat/threads/src/chat-sidenav.component.ts
 import {
+  afterRenderEffect,
   Component,
   ChangeDetectionStrategy,
   ComponentRef,
   DestroyRef,
+  ElementRef,
   effect,
   Injector,
   computed,
@@ -34,6 +36,8 @@ import { ɵinjectChatRootStyles as injectChatRuntime } from '@threadplane/angula
 
 /** Display modes for the conversation sidebar, including a dismissible drawer. */
 export type ChatSidenavMode = 'expanded' | 'collapsed' | 'drawer';
+
+let nextSidenavId = 0;
 type ChatDebugDock = 'right' | 'bottom' | 'left';
 
 interface ChatDebugInstance {
@@ -83,7 +87,9 @@ interface ChatDebugInstance {
   styles: [CHAT_HOST_TOKENS, CHAT_SIDENAV_STYLES],
   template: `
     <nav
+      #navigation
       class="chat-sidenav"
+      [attr.inert]="mode() === 'drawer' && !open() ? '' : null"
       aria-label="Sidebar navigation"
       tabindex="-1"
       (keydown.escape)="onEscape($event)"
@@ -170,6 +176,7 @@ interface ChatDebugInstance {
         <ng-content select="[sidenavPrimary]" />
       </div>
 
+      <div class="chat-sidenav__lists">
       @if (projects() !== null) {
       <div class="chat-sidenav__projects">
         <div class="chat-sidenav__threads-heading">Projects</div>
@@ -202,7 +209,7 @@ interface ChatDebugInstance {
           type="button"
           class="chat-sidenav__archived-heading"
           [attr.aria-expanded]="archivedOpen() ? 'true' : 'false'"
-          aria-controls="chat-sidenav__archived-list"
+          [attr.aria-controls]="archivedOpen() ? archivedListId : null"
           (click)="archivedOpen.set(!archivedOpen())"
         >
           <svg
@@ -220,7 +227,7 @@ interface ChatDebugInstance {
           <span>Archived</span>
         </button>
         @if (archivedOpen()) {
-        <div id="chat-sidenav__archived-list">
+        <div [id]="archivedListId">
           @if (archivedThreads()!.length === 0) {
           <div class="chat-sidenav__archived-empty">
             No archived conversations.
@@ -242,6 +249,7 @@ interface ChatDebugInstance {
 
       <div class="chat-sidenav__sections">
         <ng-content select="[sidenavSections]" />
+      </div>
       </div>
 
       <div class="chat-sidenav__footer">
@@ -343,6 +351,8 @@ export class ChatSidenavComponent {
   readonly newProjectRequested = output<void>();
 
   protected readonly archivedOpen = signal<boolean>(false);
+  protected readonly archivedListId = `chat-sidenav-archived-${nextSidenavId++}`;
+  private readonly navigation = viewChild.required<ElementRef<HTMLElement>>('navigation');
   protected readonly showDebugButton = computed(
     () => CHAT_DEBUG_INCLUDED && this.debug() && this.agent() !== null
   );
@@ -371,10 +381,26 @@ export class ChatSidenavComponent {
       this.debugRef?.setInput('agent', agent);
     });
 
+    afterRenderEffect((onCleanup) => {
+      if (this.mode() !== 'drawer' || !this.open()) return;
+      const nav = this.navigation().nativeElement;
+      const doc = nav.ownerDocument;
+      const opener = doc.activeElement;
+      if (nav.contains(opener)) return;
+      nav.querySelector<HTMLElement>('.chat-sidenav__action--close')?.focus();
+      onCleanup(() => {
+        if (opener instanceof HTMLElement && opener.isConnected &&
+            (doc.activeElement === doc.body || nav.contains(doc.activeElement))) {
+          opener.focus();
+        }
+      });
+    });
+
+    if (typeof window === 'undefined') return;
     fromEvent<KeyboardEvent>(window, 'keydown')
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((e) => {
-        if (!(e.metaKey || e.ctrlKey)) return;
+        if (e.defaultPrevented || e.isComposing || !(e.metaKey || e.ctrlKey)) return;
         const key = e.key.toLowerCase();
         if (key !== 'k' && key !== 'b') return;
         const t = e.target as HTMLElement | null;

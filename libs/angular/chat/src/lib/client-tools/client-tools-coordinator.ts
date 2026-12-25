@@ -1,4 +1,4 @@
-import { effect, untracked } from '@angular/core';
+import { DestroyRef, effect, inject, untracked } from '@angular/core';
 import { views, type ViewRegistry } from '@threadplane/angular/render/registry';
 import type { RenderEvent, RenderViewEntry } from '@threadplane/angular/render';
 import type { Agent, ToolCall } from '../agent';
@@ -24,7 +24,7 @@ export interface ClientToolsCoordinator {
    *  the clientTools capability. */
   connect(agent: Agent): void;
   /** Handle a render event bubbled up from a mounted view/ask component (resolves `ask` results). */
-  handleRenderEvent(agent: Agent, event: RenderEvent): void;
+  handleRenderEvent(agent: Agent, event: RenderEvent, toolCallId?: string): void;
 }
 
 /** Options for creating a client-tools coordinator. */
@@ -41,6 +41,11 @@ interface PendingToolGroup {
 }
 
 const DEFAULT_MAX_CONTINUATION_TURNS = 10;
+
+// A shared agent advertises a single catalog. The latest mounted chat owns
+// automatic dispatch, and closing it restores the previous chat's catalog.
+type ClientToolCatalog = ReturnType<typeof toSessionCatalog>;
+const catalogs = new WeakMap<AgentClientTools, ClientToolCatalog[]>();
 
 /** Build the catalog spec list shipped to the model. */
 export function toClientToolSpecs(registry: ClientToolRegistry): ClientToolSpec[] {
@@ -243,20 +248,42 @@ export function createClientToolsCoordinator(
       // whenever the capability object is not the one that last received it.
       // The first catalog is sent at once, so a run submitted right after
       // connect() carries it.
-      let cataloged: AgentClientTools | undefined = agent.clientTools;
-      cataloged.setCatalog(catalog);
+      let cataloged: AgentClientTools = agent.clientTools;
+      const ownsCatalog = () => catalogs.get(cataloged)?.at(-1) === catalog;
+      const withdraw = () => {
+        const stack = catalogs.get(cataloged);
+        if (!stack) return;
+        const index = stack.indexOf(catalog);
+        if (index === -1) return;
+        const restore = ownsCatalog() && agent.clientTools === cataloged;
+        stack.splice(index, 1);
+        if (!stack.length) catalogs.delete(cataloged);
+        if (restore) cataloged.setCatalog(stack.at(-1) ?? []);
+      };
+      const publish = (cap: AgentClientTools) => {
+        cataloged = cap;
+        const stack = catalogs.get(cap) ?? [];
+        stack.push(catalog);
+        catalogs.set(cap, stack);
+        cap.setCatalog(catalog);
+      };
+      publish(cataloged);
+      inject(DestroyRef).onDestroy(withdraw);
       effect(() => {
         agent.threadId();
         agent.messages();
         agent.status();
         const cap = agent.clientTools;
         if (!cap || cap === cataloged) return;
-        cataloged = cap;
-        untracked(() => cap.setCatalog(catalog));
+        untracked(() => {
+          withdraw();
+          publish(cap);
+        });
       });
       startClientToolExecutor(agent, registry, {
         executionGuard: options.executionGuard,
         shouldExecuteToolCall: (tc) => {
+          if (!ownsCatalog()) return false;
           if (shouldHandleClientToolCall(agent, tc)) return true;
           // Blocked before executing: record why, so the model sees a reason
           // instead of an unanswered tool call.
@@ -275,6 +302,7 @@ export function createClientToolsCoordinator(
       // Auto-ack `view` tools: they render but produce no user value.
       effect(() => {
         for (const tc of agent.pendingClientTools() ?? []) {
+          if (!ownsCatalog()) return;
           const def: ClientToolDef | undefined = registry[tc.name];
           if (!def || def.kind !== 'view') continue;
           if (ackedViews.has(tc.id)) continue;
@@ -283,16 +311,17 @@ export function createClientToolsCoordinator(
         }
       });
     },
-    handleRenderEvent(agent: Agent, event: RenderEvent): void {
+    handleRenderEvent(agent: Agent, event: RenderEvent, toolCallId?: string): void {
       if (event.type !== 'result') return;
       if (!agent.clientTools) return;
-      // elementKey is the tool NAME in the tool-view spec; resolve the pending `ask`
-      // call for that name with the component's emitted value.
+      // The element key is the tool name. A stale answer must never resolve
+      // a sibling card. Name-only events are safe only for a unique match.
       const name = event.elementKey;
-      const pending = (agent.pendingClientTools() ?? []).find(
-        (tc: ToolCall) => tc.name === name && registry[tc.name]?.kind === 'ask',
+      const pending = (agent.pendingClientTools() ?? []).filter(
+        (tc) => tc.name === name && registry[tc.name]?.kind === 'ask' &&
+          (toolCallId === undefined || toolCallId === tc.id),
       );
-      if (pending) settleClientToolCall(agent, pending, { ok: true, value: event.value });
+      if (pending.length === 1) settleClientToolCall(agent, pending[0], { ok: true, value: event.value });
     },
   };
 }

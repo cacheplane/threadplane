@@ -38,6 +38,22 @@ describe('ChatToolCallCardComponent — status pill', () => {
     expect(pill.getAttribute('aria-label')).toBe('Running');
   });
 
+  it('labels pending calls and renders a visible icon', () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.componentInstance.tc.set({ id: '1', name: 'search', args: {}, status: 'pending' });
+    fixture.detectChanges();
+    const pill = getStatusPill(fixture);
+    expect(pill.getAttribute('aria-label')).toBe('Pending');
+    expect(pill.querySelector('svg')).not.toBeNull();
+  });
+
+  it('recognizes an error without an explicit status', () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.componentInstance.tc.set({ id: '1', name: 'search', args: {}, error: 'Timeout' });
+    fixture.detectChanges();
+    expect(getStatusPill(fixture).getAttribute('aria-label')).toBe('Failed');
+  });
+
   it('renders a "complete" pill when complete', () => {
     const fixture = TestBed.createComponent(HostComponent);
     fixture.componentInstance.tc.set({ id: '1', name: 'search', args: {}, status: 'complete', result: 'r' });

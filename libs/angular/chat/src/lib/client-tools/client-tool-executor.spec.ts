@@ -124,6 +124,26 @@ const failingRegistry = tools({
 // ── tests ─────────────────────────────────────────────────────────────────────
 
 describe('startClientToolExecutor()', () => {
+  it('does not continue if Stop arrives during a durable result write', async () => {
+    const { pending, resolve, settle, capability } = makeFakeCapability();
+    const agent = makeFakeAgent(capability);
+    const store = makeGuardStore('claimed');
+    let finish!: () => void;
+    store.record.mockReturnValue(new Promise<void>(done => { finish = done; }));
+    TestBed.runInInjectionContext(() => {
+      startClientToolExecutor(agent, weatherRegistry, { executionGuard: makeGuard(store) });
+    });
+    pending.set([{ id: 'call', name: 'get_weather', args: { city: 'SF' }, status: 'pending' }]);
+    TestBed.flushEffects();
+    await drainMicrotasks();
+    expect(store.record).toHaveBeenCalledOnce();
+    await stopAgent(agent);
+    finish();
+    await drainMicrotasks();
+    expect(resolve).not.toHaveBeenCalled();
+    expect(settle).toHaveBeenCalledWith('call', store.record.mock.calls[0][1]);
+  });
+
   beforeEach(() => {
     TestBed.configureTestingModule({});
   });

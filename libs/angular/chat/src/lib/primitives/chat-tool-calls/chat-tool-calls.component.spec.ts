@@ -310,16 +310,20 @@ describe('ChatToolCallsComponent — excludeToolNames filter', () => {
 });
 
 describe('ChatToolCallsComponent — breathing room before downstream content', () => {
-  it('host has bottom margin >= 16px so the next sibling gets clear separation', () => {
+  it('uses the spacing token with a 20px fallback and leaves no gap when empty', () => {
     TestBed.configureTestingModule({ imports: [FilterHost] });
     const fx = TestBed.createComponent(FilterHost);
     fx.detectChanges();
     const host = fx.nativeElement.querySelector('chat-tool-calls') as HTMLElement;
-    document.body.appendChild(host);
-    const computed = getComputedStyle(host);
-    const marginBottom = parseFloat(computed.marginBottom || '0');
-    expect(marginBottom).toBeGreaterThanOrEqual(16);
-    document.body.removeChild(host);
+    // jsdom preserves custom properties in computed styles instead of resolving lengths.
+    expect(getComputedStyle(host).marginBottom).toBe('var(--tplane-chat-space-5, 20px)');
+    expect(getComputedStyle(host).display).toBe('block');
+    const empty = TestBed.createComponent(FilterHost);
+    empty.componentInstance.agent = mockAgent();
+    empty.detectChanges();
+    const emptyHost = empty.nativeElement.querySelector('chat-tool-calls') as HTMLElement;
+    expect(emptyHost.childElementCount).toBe(0);
+    expect(getComputedStyle(emptyHost).display).toBe('none');
   });
 });
 
@@ -759,12 +763,10 @@ describe('ChatToolCallsComponent — readable activity evidence', () => {
     );
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
-    // The failed member also renders its own <p role="alert">; the group
-    // alert is the sole block-level alert outside Details.
-    const alerts = Array.from(
-      root.querySelectorAll<HTMLElement>('[role="alert"]')
-    ).filter((el) => el.closest('details') === null && el.tagName === 'DIV');
+    const alerts = root.querySelectorAll<HTMLElement>('[role="alert"]');
     expect(alerts).toHaveLength(1);
+    expect(alerts[0].tagName).toBe('DIV');
+    expect(alerts[0].closest('.ctc__group-body')).toBeNull();
     expect(alerts[0].classList.contains('tp-tool-activity__error')).toBe(true);
     expect(
       Array.from(alerts[0].querySelectorAll('p')).map((p) => p.textContent!.trim())

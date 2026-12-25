@@ -53,7 +53,7 @@ let nextCitationsId = 0;
           type="button"
           class="chat-citations__header"
           [attr.aria-expanded]="expanded()"
-          [attr.aria-controls]="listId"
+          [attr.aria-controls]="expanded() ? listId : null"
           (click)="expanded.set(!expanded())"
         >
           <span class="chat-citations__heading">{{ heading() }}</span>

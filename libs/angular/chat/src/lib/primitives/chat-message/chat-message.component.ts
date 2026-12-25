@@ -23,6 +23,8 @@ const DEFAULT_SPEAKERS: Partial<Record<ChatMessageRole, string>> = { user: 'You'
   styles: [CHAT_HOST_TOKENS, CHAT_MESSAGE_STYLES],
   providers: [CitationsResolverService],
   host: {
+    // A static role="user" sets the component input, but is not an ARIA role.
+    '[attr.role]': 'null',
     '[attr.data-role]': 'hostValue(role)',
     '[attr.data-current]': 'hostValue(currentStr)',
     '[attr.data-streaming]': 'hostValue(streamingStr)',

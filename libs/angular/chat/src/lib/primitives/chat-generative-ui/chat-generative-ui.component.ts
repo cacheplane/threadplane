@@ -78,11 +78,11 @@ export class ChatGenerativeUiComponent {
   readonly loading = input<boolean>(false);
   readonly events = output<RenderEvent>();
 
-  /** Last value this component seeded per state path. Lets the seeding
+  /** Last value this component seeded per store and state path. Lets the seeding
    * effect distinguish "still the value we wrote (possibly a partial
    * chunk from streaming — safe to overwrite with the newer one)" from
    * "user edited it via a bound control — leave it alone". */
-  private readonly seeded = new Map<string, unknown>();
+  private readonly seedsByStore = new WeakMap<StateStore, Map<string, unknown>>();
 
   constructor() {
     // Seed `spec.state` (the schema's "initial state model") into an
@@ -103,15 +103,20 @@ export class ChatGenerativeUiComponent {
       // effect re-runs on spec/store-identity changes only, not on every
       // write to the (possibly shared) store.
       untracked(() => {
+        let seeded = this.seedsByStore.get(store);
+        if (!seeded) {
+          seeded = new Map();
+          this.seedsByStore.set(store, seeded);
+        }
         for (const [key, value] of Object.entries(state)) {
           const path = key.startsWith('/') ? key : `/${key}`;
           const current = store.get(path);
           const untouched =
             current === undefined ||
-            (this.seeded.has(path) && current === this.seeded.get(path));
+            (seeded.has(path) && current === seeded.get(path));
           if (untouched) {
             if (current !== value) store.set(path, value);
-            this.seeded.set(path, value);
+            seeded.set(path, value);
           }
         }
       });

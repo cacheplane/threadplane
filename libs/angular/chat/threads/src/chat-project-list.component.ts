@@ -1,11 +1,12 @@
 // libs/angular/chat/threads/src/chat-project-list.component.ts
 import { injectFocusAfterDelete } from './focus-after-delete';
+import { inlineEditAction } from './inline-edit';
 import {
   Component,
   ChangeDetectionStrategy,
   ElementRef,
   computed,
-  effect,
+  afterRenderEffect,
   input,
   output,
   signal,
@@ -64,8 +65,7 @@ export interface ProjectActionAdapter {
             placeholder="New project name"
             [value]="creatingValue()"
             (input)="onCreateInput($event)"
-            (keydown.enter)="commitCreate()"
-            (keydown.escape)="cancelCreate()"
+            (keydown)="onEditorKeydown($event)"
             (blur)="cancelCreate()"
             aria-label="New project name"
           />
@@ -80,8 +80,7 @@ export interface ProjectActionAdapter {
               type="text"
               [value]="editingValue()"
               (input)="onEditInput($event)"
-              (keydown.enter)="commitRename(project.id)"
-              (keydown.escape)="cancelRename()"
+              (keydown)="onEditorKeydown($event, project.id)"
               (blur)="cancelRename()"
               aria-label="Rename project"
             />
@@ -176,10 +175,10 @@ export class ChatProjectListComponent {
   private readonly editInput = viewChild<ElementRef<HTMLInputElement>>('editInput');
 
   constructor() {
-    effect(() => {
-      if (this.creatingProject()) {
-        queueMicrotask(() => this.createInput()?.nativeElement.focus());
-      }
+    afterRenderEffect(() => {
+      const editor = (this.editInput() ?? this.createInput())?.nativeElement;
+      editor?.focus();
+      editor?.select();
     });
   }
 
@@ -207,7 +206,6 @@ export class ChatProjectListComponent {
       const p = this.projects().find((x) => x.id === projectId);
       this.editingValue.set(p?.name ?? '');
       this.editingProjectId.set(projectId);
-      queueMicrotask(() => this.editInput()?.nativeElement.focus());
     } else if (id === 'delete') {
       this.confirmDeleteId.set(projectId);
     }
@@ -221,6 +219,17 @@ export class ChatProjectListComponent {
 
   protected onCreateInput(e: Event): void {
     this.creatingValue.set((e.target as HTMLInputElement).value);
+  }
+
+  protected onEditorKeydown(event: KeyboardEvent, projectId?: string): void {
+    const action = inlineEditAction(event);
+    if (action === 'commit') {
+      if (projectId === undefined) void this.commitCreate();
+      else void this.commitRename(projectId);
+    } else if (action === 'cancel') {
+      if (projectId === undefined) this.cancelCreate();
+      else this.cancelRename();
+    }
   }
 
   protected cancelCreate(): void {

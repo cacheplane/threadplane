@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from 'vitest';
 import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { Spec } from '@json-render/core';
+import { createStateStore, type Spec } from '@json-render/core';
 import type { RenderEvent } from './render-event';
 
 import { defineAngularRegistry, signalStateStore, views } from '@threadplane/angular/render/registry';
@@ -26,6 +26,61 @@ const titleSpec: Spec = {
 };
 
 describe('RenderSpecComponent — context resolution', () => {
+  it('waits for initial state when the spec arrives after the host mounts', () => {
+    const fixture = TestBed.createComponent(RenderSpecComponent);
+    fixture.componentRef.setInput('registry', defineAngularRegistry({ Text: TestTextComponent }));
+    fixture.detectChanges();
+    fixture.componentRef.setInput('spec', { ...titleSpec, state: undefined });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="status"]')).toBeTruthy();
+
+    fixture.componentRef.setInput('spec', titleSpec);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.text')?.textContent).toBe('From spec');
+  });
+
+  it('keeps edits made before the first spec state arrives', () => {
+    const fixture = TestBed.createComponent(RenderSpecComponent);
+    fixture.componentRef.setInput('registry', defineAngularRegistry({ Text: TestTextComponent }));
+    fixture.componentRef.setInput('spec', { ...titleSpec, state: undefined });
+    fixture.detectChanges();
+    fixture.componentInstance._context().store.set('/title', 'Edited');
+    fixture.componentRef.setInput('spec', titleSpec);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.text')?.textContent).toBe('Edited');
+  });
+
+  it('seeds unrelated bindings even after an early edit', () => {
+    const fixture = TestBed.createComponent(RenderSpecComponent);
+    fixture.componentRef.setInput('registry', defineAngularRegistry({ Text: TestTextComponent }));
+    fixture.componentRef.setInput('spec', { ...titleSpec, state: undefined });
+    fixture.detectChanges();
+    fixture.componentInstance._context().store.set('/draft', 'Edited');
+    fixture.componentRef.setInput('spec', titleSpec);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.text')?.textContent).toBe('From spec');
+    expect(fixture.componentInstance._context().store.get('/draft')).toBe('Edited');
+  });
+
+  it('refreshes bound props and repeated rows on core store notifications', () => {
+    const fixture = TestBed.createComponent(RenderSpecComponent);
+    const store = createStateStore({ rows: [{}] });
+    fixture.componentRef.setInput('registry', defineAngularRegistry({ Text: TestTextComponent }));
+    fixture.componentRef.setInput('store', store);
+    fixture.componentRef.setInput('spec', {
+      root: 'rows',
+      elements: {
+        rows: { type: 'Text', repeat: { statePath: '/rows' }, props: { label: { $item: 'name' } } },
+      },
+    });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="status"]')).toBeTruthy();
+    store.set('/rows', [{ name: 'Ada' }, { name: 'Grace' }]);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(Array.from(root.querySelectorAll('.text'), node => node.textContent)).toEqual(['Ada', 'Grace']);
+  });
+
   it('renders the selected root with direct inputs and clears it for a null spec', () => {
     const fixture = TestBed.createComponent(RenderSpecComponent);
     fixture.componentRef.setInput('registry', defineAngularRegistry({ Text: TestTextComponent }));

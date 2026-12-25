@@ -32,7 +32,7 @@ const summary = ({ row, toolCalls }: MessageActivityContext) => (
 );
 const builtIn = (view: ReturnType<typeof render>) => ({
   reasoning: view.container.querySelector('.tp-reasoning'),
-  tools: view.container.querySelector('.tp-tool-activity, .tp-tool-group'),
+  tools: view.container.querySelector('.tp-tool-activity, .tp-tool-activity-group'),
 });
 
 describe('Chat message activity', () => {
@@ -72,6 +72,11 @@ describe('Chat message activity', () => {
       />
     );
     expect(view.queryByText('custom call')).toBeNull();
+    expect(renderToolCall).not.toHaveBeenCalled();
+    view.rerender(
+      <Chat session={session} renderMessageActivity={() => null} renderToolCall={renderToolCall} />
+    );
+    expect(renderToolCall).not.toHaveBeenCalled();
   });
 
   it('keeps the built-in area for a message when it returns undefined', () => {

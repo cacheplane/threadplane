@@ -269,6 +269,7 @@ describe('declared retry and receipts in the primitives', () => {
     fixture.detectChanges();
     const [button] = retryButton(el);
     expect(button.previousElementSibling?.getAttribute('role')).toBe('alert');
+    expect(getComputedStyle(button).minHeight).toBe('32px');
     button.click();
     expect(fixture.componentInstance.retried).toEqual(['a']);
   });
@@ -424,6 +425,17 @@ describe('ChatToolCallsComponent — declared retry and receipts', () => {
     ]);
     fixture.detectChanges();
     expect(retries(el)).toHaveLength(1);
+  });
+  it('withdraws a retry when the same arguments arrive in a different key order', () => {
+    const first = { ...failedRead, args: { id: 'sorted', page: 1 } };
+    const { fixture, agent, el } = setup([first], false, false);
+    expect(retries(el)).toHaveLength(1);
+    agent.toolCalls.set([
+      first,
+      { ...first, id: 'c1', args: { page: 1, id: 'sorted' }, result: { title: 'ok' } },
+    ]);
+    fixture.detectChanges();
+    expect(retries(el)).toHaveLength(0);
   });
   it('offers the retry on an ungrouped row', () => {
     const { fixture, el } = setup([failedRead], false, false);

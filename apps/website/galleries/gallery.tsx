@@ -28,6 +28,7 @@ import { ExampleRow, type Usage } from './usage';
 import galleries from '../src/lib/docs-galleries.json';
 
 const embedded = new URLSearchParams(location.search).has('embed');
+const drawer = window.matchMedia('(max-width: 920px)');
 interface Entry {
   name: string;
   group: string;
@@ -78,9 +79,26 @@ export function Gallery<
   const [menu, setMenu] = useState(false);
   const [query, search] = useState('');
   const [active, highlight] = useState(initial.examples[0].name);
+  const jumpY = useRef<number | null>(null);
+  function showSection(name: string) {
+    const section = document.getElementById(name);
+    if (!section || section.hidden) return;
+    window.scrollTo(
+      0,
+      section.getBoundingClientRect().top +
+        window.scrollY -
+        parseFloat(getComputedStyle(section).scrollMarginTop)
+    );
+    // Several short rows can share the same clamped scroll position.
+    jumpY.current = window.scrollY;
+    highlight(name);
+    return section;
+  }
 
   const [dark, toggle] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const navigation = useRef<HTMLElement>(null);
   const [message, announce] = useState('');
   const timer = useRef<number | undefined>(undefined);
   const toast = useCallback((value: string) => {
@@ -128,56 +146,91 @@ export function Gallery<
     };
   }, [selected, retry, initial, loadCatalog]);
   useEffect(() => {
+    function closeDrawer() {
+      setMenu(false);
+    }
     function shortcut(event: KeyboardEvent) {
-      if (document.querySelector('dialog[open]')) return;
-      if (event.key === 'Escape') setMenu(false);
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        document.querySelector(
+          'dialog[open], [aria-modal="true"]:not(dialog, [hidden])'
+        )
+      )
+        return;
+      if (event.key === 'Escape' && menu) {
+        closeDrawer();
+        trigger.current?.focus();
+      }
       if (
         event.key === '/' &&
         !event.metaKey &&
         !event.ctrlKey &&
         !(
           event.target instanceof HTMLElement &&
-          event.target.matches('input,textarea,[contenteditable]')
+          (event.target.isContentEditable ||
+            event.target.matches('input,textarea,select'))
         )
       ) {
         event.preventDefault();
-        setMenu(true);
+        setMenu(drawer.matches);
         requestAnimationFrame(() => input.current?.focus());
       }
     }
     document.addEventListener('keydown', shortcut);
-    return () => document.removeEventListener('keydown', shortcut);
-  }, []);
+    drawer.addEventListener('change', closeDrawer);
+    return () => {
+      document.removeEventListener('keydown', shortcut);
+      drawer.removeEventListener('change', closeDrawer);
+    };
+  }, [menu]);
   useEffect(() => {
+    jumpY.current = null;
     const sections = [
       ...document.querySelectorAll<HTMLElement>(
         '#list > section:not([hidden])'
       ),
     ];
     function update() {
+      if (jumpY.current === window.scrollY) return;
+      jumpY.current = null;
       const top =
-        document.querySelector('.labels')?.getBoundingClientRect().bottom ||
-        document.querySelector('header')?.getBoundingClientRect().bottom ||
+        document
+          .querySelector('.shell > main > .labels')
+          ?.getBoundingClientRect().bottom ||
+        document.querySelector('#app > header')?.getBoundingClientRect()
+          .bottom ||
         0;
       let current = sections[0];
-      for (const el of sections)
-        if (el.getBoundingClientRect().top < top + 40) current = el;
+      if (
+        window.scrollY > 0 &&
+        window.scrollY + window.innerHeight >=
+          document.documentElement.scrollHeight - 1
+      ) {
+        current = sections[sections.length - 1];
+      } else {
+        for (const el of sections)
+          if (el.getBoundingClientRect().top < top + 40) current = el;
+      }
       if (current) highlight(current.id);
     }
     update();
     window.addEventListener('scroll', update);
-    return () => window.removeEventListener('scroll', update);
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
   }, [session, query]);
   useEffect(() => {
-    const link = document.querySelector<HTMLElement>('nav a[aria-current]');
-    if (!link) return;
-    const nav = link.closest('nav');
-    if (!nav) return;
+    const nav = navigation.current;
+    const link = nav?.querySelector('a[aria-current]');
+    if (!nav || !link) return;
     const box = link.getBoundingClientRect(),
       bounds = nav.getBoundingClientRect();
     if (box.top < bounds.top || box.bottom > bounds.bottom)
       nav.scrollTop += box.top - bounds.top - 50;
-  }, [active]);
+  }, [active, menu]);
   // Following a link never opts the visitor into an optional catalog.
   const [fragment, setFragment] = useState(embedded ? '' : location.hash);
   useEffect(() => {
@@ -199,9 +252,7 @@ export function Gallery<
       !session.catalog.examples.some((example) => example.name === target)
     )
       return;
-    const frame = requestAnimationFrame(() =>
-      document.getElementById(target)?.scrollIntoView({ block: 'start' })
-    );
+    const frame = requestAnimationFrame(() => showSection(target));
     return () => cancelAnimationFrame(frame);
   }, [session, selected, requested, target]);
   function address(hash: string) {
@@ -241,11 +292,16 @@ export function Gallery<
     <>
       <header>
         <button
+          ref={trigger}
           className="tool"
           aria-label="Browse components"
           id="menu"
           aria-expanded={menu}
-          onClick={() => setMenu(!menu)}
+          aria-controls="gallery-navigation"
+          onClick={() => {
+            setMenu(!menu);
+            if (!menu) requestAnimationFrame(() => input.current?.focus());
+          }}
         >
           <Menu size={18} />
         </button>
@@ -303,7 +359,7 @@ export function Gallery<
       </header>
       <div className={'shell' + (menu ? ' menu-open' : '')}>
         {menu && <div id="shade" onClick={() => setMenu(false)} />}
-        <aside>
+        <aside id="gallery-navigation">
           <label id="find">
             <Search size={16} />
             <input
@@ -320,12 +376,12 @@ export function Gallery<
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter')
-                  document.querySelector<HTMLAnchorElement>('nav a')?.click();
+                  navigation.current?.querySelector('a')?.click();
               }}
             />
             <kbd>/</kbd>
           </label>
-          <nav aria-label="Components">
+          <nav ref={navigation} aria-label="Components">
             {[...new Set(visible.map((ex) => ex.group))].map((group) => (
               <div key={group}>
                 <h3>{group}</h3>
@@ -349,17 +405,10 @@ export function Gallery<
                           event.preventDefault();
                           address(fragmentFor(name));
                           setMenu(false);
-                          const section = document.getElementById(name);
-                          if (section)
-                            window.scrollTo(
-                              0,
-                              section.getBoundingClientRect().top +
-                                window.scrollY -
-                                parseFloat(
-                                  getComputedStyle(section).scrollMarginTop
-                                )
-                            );
-                          highlight(name);
+                          const section = showSection(name);
+                          requestAnimationFrame(() =>
+                            section?.focus({ preventScroll: true })
+                          );
                         }}
                       >
                         <Icon size={16} strokeWidth={1.75} />
@@ -371,7 +420,7 @@ export function Gallery<
             ))}
           </nav>
         </aside>
-        <main>
+        <main inert={menu}>
           {!embedded && (
             <div className="heading">
               <h1>Component gallery</h1>

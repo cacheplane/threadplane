@@ -96,3 +96,20 @@ describe('ChatMessageListComponent — computed messages', () => {
   });
 });
 
+describe('ChatMessageListComponent — findTemplate logic', () => {
+  it('findTemplate returns matching directive by type', () => {
+    const fixture = TestBed.createComponent(ListHost);
+    fixture.detectChanges();
+    const list = fixture.componentInstance.list();
+    expect(list.findTemplate('human')?.chatMessageTemplate()).toBe('human');
+    expect(list.findTemplate('ai')?.chatMessageTemplate()).toBe('ai');
+    expect(list.findTemplate('tool')).toBeUndefined();
+  });
+
+  it('findTemplate returns undefined when no templates registered', () => {
+    const fixture = TestBed.createComponent(ChatMessageListComponent);
+    fixture.componentRef.setInput('agent', mockAgent());
+    fixture.detectChanges();
+    expect(fixture.componentInstance.findTemplate('human')).toBeUndefined();
+  });
+});

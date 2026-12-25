@@ -15,6 +15,7 @@ import { RenderElementComponent } from '@threadplane/angular/render';
     </div>
   `,
   styles: [`
+  @layer tplane-a2ui {
     .a2ui-card {
       display: flex;
       flex-direction: column;
@@ -25,6 +26,7 @@ import { RenderElementComponent } from '@threadplane/angular/render';
       padding: var(--a2ui-spacing-4);
       box-shadow: var(--a2ui-elevation-1);
     }
+  }
   `],
 })
 export class A2uiCardComponent {

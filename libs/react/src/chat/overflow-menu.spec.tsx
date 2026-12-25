@@ -171,7 +171,7 @@ it('preserves an open menu and focused item across label and unrelated ancestor 
   expect(document.activeElement).toBe(focused);
 });
 
-it.each(['token', 'font', 'theme', 'direction'])(
+it.each(['token', 'font', 'theme', 'chat theme', 'direction'])(
   'still dismisses actual %s presentation changes',
   async (kind) => {
     const change = vi.fn();
@@ -193,6 +193,8 @@ it.each(['token', 'font', 'theme', 'direction'])(
         parent.style.setProperty('--tp-chat-surface', 'rgb(1, 2, 3)');
       if (kind === 'font') parent.style.fontFamily = 'monospace';
       if (kind === 'theme') parent.setAttribute('data-theme', 'dark');
+      if (kind === 'chat theme')
+        parent.setAttribute('data-threadplane-chat-theme', 'dark');
       if (kind === 'direction') parent.setAttribute('dir', 'rtl');
     });
     expect(change.mock.calls).toEqual([[false]]);

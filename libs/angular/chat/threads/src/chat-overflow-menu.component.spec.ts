@@ -14,6 +14,20 @@ function render(opts: { open?: boolean; items?: OverflowMenuItem[] } = {}) {
 describe('ChatOverflowMenuComponent', () => {
   afterEach(() => { vi.restoreAllMocks(); });
 
+  it('navigates to the first and last available action without selecting disabled items', () => {
+    render({ items: [
+      { id: 'a', label: 'Rename' },
+      { id: 'b', label: 'Archive' },
+      { id: 'c', label: 'Delete', disabled: true },
+    ] });
+    const menu = document.querySelector('[role="menu"][aria-label="Actions"]')!;
+    const items = menu.querySelectorAll('[role="menuitem"]');
+    menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    expect(document.activeElement).toBe(items[1]);
+    menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    expect(document.activeElement).toBe(items[0]);
+  });
+
   it('measures the active menu and flips above the trigger, returning focus on Escape', () => {
     render({ items: [{ id: 'other', label: 'Other' }] });
     const fixture = render({ open: false, items: [

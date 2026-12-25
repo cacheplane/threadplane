@@ -85,6 +85,7 @@ export function A2uiTabs({ props, children }: RenderViewProps) {
       <div
         className="a2ui-tabs__panel"
         role="tabpanel"
+        tabIndex={0}
         id={`${id}panel`}
         aria-labelledby={`${id}tab${active}`}
       >

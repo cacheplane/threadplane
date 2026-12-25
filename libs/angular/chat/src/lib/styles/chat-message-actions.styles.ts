@@ -1,16 +1,17 @@
 // libs/angular/chat/src/lib/styles/chat-message-actions.styles.ts
 //
 // Action-button row underneath assistant messages, and the Edit row under
-// user messages. Hidden by default, fades
-// in on hover/focus of the parent chat-message, always visible on narrow or
-// hover-less (touch) devices.
+// user messages. Standalone rows are always visible. Inside chat-message
+// reveal on hover/focus, or immediately on narrow or touch devices.
 export const CHAT_MESSAGE_ACTIONS_STYLES = `
   :host {
     display: flex;
     gap: 0.5rem;
+    transition: opacity var(--tplane-chat-motion-duration-slow) var(--tplane-chat-motion-ease);
+  }
+  :host-context(chat-message) {
     padding: 16px 0 12px 0;
     opacity: 0;
-    transition: opacity var(--tplane-chat-motion-duration-slow) var(--tplane-chat-motion-ease);
     pointer-events: none;
   }
   /* Earlier answers keep a compact row. It stays in the layout so revealing
@@ -35,6 +36,7 @@ export const CHAT_MESSAGE_ACTIONS_STYLES = `
     /* Hide while the message is actively streaming. */
     opacity: 0 !important;
     pointer-events: none !important;
+    visibility: hidden;
   }
   /* Touch-first devices of any width have no hover to reveal the row. */
   @media (max-width: 768px), (hover: none) {

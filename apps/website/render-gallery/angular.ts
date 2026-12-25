@@ -226,4 +226,4 @@ export const registry = defineAngularRegistry({
   Text,
   Stack,
   Divider,
-} satisfies Record<Name, unknown>);
+} satisfies Record<Exclude<Name, 'PendingFallback'>, unknown>);

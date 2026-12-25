@@ -299,15 +299,15 @@ export function InlinePreview({
   };
   return (
     <>
-      <sup>
+      <sup className="tp-markdown__citation">
         <button
+          className="tp-markdown__citation-trigger"
           ref={trigger}
           type="button"
           aria-label={label}
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-controls={open ? id : undefined}
-          style={{ font: 'inherit', color: 'inherit', cursor: 'pointer' }}
           onFocus={() => {
             cancel();
             if (!suppressed.current) setOpen(true);

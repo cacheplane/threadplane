@@ -10,6 +10,7 @@ import {
 } from '@cacheplane/partial-markdown';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CitationsResolverService } from '@threadplane/angular/chat/shared';
+import { staticDelivery } from '@threadplane/core';
 import {
   ChatStreamingMdComponent,
   STREAMING_MARKDOWN_CONTRACT_VIOLATION_POLICY,
@@ -133,6 +134,29 @@ const policies: StreamingMarkdownContractViolationPolicy[] = [
   'throw',
   'rebuild',
 ];
+
+it('keeps the source panel number on a citation inside a link', () => {
+  const { fixture, resolver, transition } = setup('throw');
+  resolver.message.set({
+    id: 'm', role: 'assistant', content: 'x', delivery: staticDelivery('m'),
+    citations: [{ id: 'src', index: 4, title: 'Fourth source' }],
+  });
+  transition(complete('[See [^src]](/guide)\n\n[^src]: Source\n'));
+  const marker = fixture.nativeElement.querySelector('a sup');
+  expect(marker.textContent).toBe('[4]');
+  expect(marker.getAttribute('aria-label')).toBe('Citation 4');
+});
+
+it('resolves inline citations in a standalone document without a chat message', async () => {
+  const fixture = TestBed.createComponent(HostComponent);
+  fixture.componentInstance.document.set(
+    complete('Answer[^source].\n\n[^source]: Source https://example.com\n')
+  );
+  fixture.detectChanges();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  expect(fixture.nativeElement.querySelector('a.chat-citation-marker')?.href).toBe('https://example.com/');
+});
 
 describe.each(['streaming', 'complete'] as const)(
   'citation lifecycle for an empty %s document',

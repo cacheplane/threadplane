@@ -26,6 +26,10 @@ describe('extractErrorMessage()', () => {
   it('converts unknown values to string', () => {
     expect(extractErrorMessage(42)).toBe('42');
   });
+
+  it('keeps falsy values other than null and undefined', () => {
+    expect([false, 0, ''].map(extractErrorMessage)).toEqual(['false', '0', '']);
+  });
 });
 
 @Component({
@@ -65,6 +69,13 @@ describe('ChatErrorComponent — rendering', () => {
     const btn = el.querySelector<HTMLButtonElement>('button.chat-error__retry');
     expect(btn).not.toBeNull();
     expect(btn?.textContent?.trim().toLowerCase()).toMatch(/retry/i);
+  });
+
+  it('reserves enough message width for Retry to wrap on narrow screens', () => {
+    host.agent = mockAgent({ status: 'error', error: { kind: 'server', message: 'Request failed', retryable: true } });
+    fixture.detectChanges();
+    const message = fixture.nativeElement.querySelector('.chat-error__msg');
+    expect(getComputedStyle(message).flexBasis).toBe('9rem');
   });
 
   it('hides the Retry button when retryable is false', () => {

@@ -211,10 +211,16 @@ export const CHAT_SIDENAV_STYLES = `
   .chat-sidenav__sections {
     flex-shrink: 0;
   }
-  .chat-sidenav__threads {
+  .chat-sidenav__lists {
+    display: flex;
+    flex-direction: column;
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .chat-sidenav__threads {
+    flex: 1 0 auto;
   }
   .chat-sidenav__threads-heading {
     padding: 8px 12px 4px;

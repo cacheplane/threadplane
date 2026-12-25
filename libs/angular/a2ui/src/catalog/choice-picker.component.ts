@@ -15,7 +15,7 @@ interface ResolvedOption {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="a2ui-cp" [attr.role]="displayStyle() === 'chips' || !isSingleSelect() ? 'group' : 'radiogroup'" [attr.aria-label]="label() || null"
+    <div class="a2ui-cp" [attr.role]="displayStyle() === 'chips' || !isSingleSelect() ? 'group' : 'radiogroup'" [attr.aria-label]="label() || 'Choices'"
       [attr.aria-describedby]="errorText() ? _groupName + '-error' : null">
       @if (label()) {
         <span class="a2ui-cp__label">{{ label() }}</span>
@@ -26,12 +26,15 @@ interface ResolvedOption {
           type="text"
           class="a2ui-cp__filter"
           placeholder="Filter options"
+          [attr.aria-label]="label() ? 'Filter ' + label() : 'Filter options'"
           [value]="filterText()"
           (input)="onFilterInput($event)"
         />
       }
 
-      @if (displayStyle() === 'chips') {
+      @if (!visibleOptions().length && options().length) {
+        <span class="a2ui-cp__empty" role="status">No options match</span>
+      } @else if (displayStyle() === 'chips') {
         <!-- Chips: toggle buttons. -->
         <div class="a2ui-cp__chips">
           @for (opt of visibleOptions(); track opt.value) {
@@ -68,6 +71,7 @@ interface ResolvedOption {
     </div>
   `,
   styles: [`
+@layer tplane-a2ui {
     .a2ui-cp { display: flex; flex-direction: column; gap: var(--a2ui-spacing-1); }
     .a2ui-cp__label {
       font-size: var(--a2ui-typography-label-size);
@@ -75,6 +79,9 @@ interface ResolvedOption {
       color: var(--a2ui-label);
     }
     .a2ui-cp__filter {
+      box-sizing: border-box;
+      min-width: 0;
+      font: inherit;
       padding: var(--a2ui-spacing-1) var(--a2ui-spacing-2);
       font-size: var(--a2ui-typography-caption-size);
       border-radius: var(--a2ui-shape-small);
@@ -98,6 +105,8 @@ interface ResolvedOption {
       cursor: pointer;
     }
     .a2ui-cp__checkbox {
+      flex: none;
+      margin: 0;
       width: 16px;
       height: 16px;
       border-radius: var(--a2ui-shape-extra-small);
@@ -110,6 +119,10 @@ interface ResolvedOption {
       gap: var(--a2ui-spacing-2);
     }
     .a2ui-cp__chip {
+      font: inherit;
+      min-height: 32px;
+      max-width: 100%;
+      overflow-wrap: anywhere;
       padding: var(--a2ui-spacing-1) var(--a2ui-spacing-3);
       font-size: var(--a2ui-typography-body-size);
       border-radius: var(--a2ui-shape-large);
@@ -125,10 +138,21 @@ interface ResolvedOption {
       color: var(--a2ui-on-primary);
       border-color: var(--a2ui-primary);
     }
-      .a2ui-check-error {
+    .a2ui-cp__chip:disabled { opacity: .5; cursor: not-allowed; }
+    .a2ui-cp__check-row:has(:disabled), .a2ui-cp__checkbox:disabled { cursor: default; }
+    .a2ui-cp__chip:focus-visible, .a2ui-cp__checkbox:focus-visible {
+      outline: var(--a2ui-focus-ring-width) solid var(--a2ui-focus-ring-color);
+      outline-offset: 2px;
+    }
+    .a2ui-cp__empty {
+      color: var(--a2ui-caption);
+      font-size: var(--a2ui-typography-caption-size);
+    }
+    .a2ui-check-error {
       font-size: var(--a2ui-typography-label-size);
       color: var(--a2ui-error);
     }
+}
 `],
 })
 export class A2uiChoicePickerComponent {
@@ -178,11 +202,14 @@ export class A2uiChoicePickerComponent {
   // Match React's first occurrence for duplicate values, including chip keys.
   private readonly distinctOptions = computed(() => {
     const seen = new Set<string>();
-    return this.options().filter(({ value }) => {
-      if (seen.has(value)) return false;
+    const result: ResolvedOption[] = [];
+    for (const option of this.options()) {
+      if (typeof option?.value !== 'string' || seen.has(option.value)) continue;
+      const { label, value } = option;
       seen.add(value);
-      return true;
-    });
+      result.push({ label: typeof label === 'string' && label ? label : value, value });
+    }
+    return result;
   });
 
   protected readonly visibleOptions = computed<ResolvedOption[]>(() => {
@@ -225,8 +252,10 @@ export class A2uiChoicePickerComponent {
     if (checked) selected.add(value);
     else selected.delete(value);
     // Include selections hidden by a local search, in declared option order.
-    return this.distinctOptions()
-      .filter(option => selected.has(option.value))
+    const declared = this.distinctOptions()
+      .filter(option => selected.delete(option.value))
       .map(option => option.value);
+    // Keep model values whose options have not arrived yet.
+    return [...declared, ...selected];
   }
 }

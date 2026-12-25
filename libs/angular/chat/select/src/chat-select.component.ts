@@ -7,7 +7,7 @@ import {
   inject,
   input,
   model,
-  signal,
+  linkedSignal,
   DOCUMENT,
 } from '@angular/core';
 import { ChatConnectedOverlayDirective, ChatOverlayOriginDirective, type ConnectedPosition } from '@threadplane/angular/chat/overlay';
@@ -49,6 +49,7 @@ let nextChatSelectId = 0;
       [class.is-open]="open()"
       [disabled]="disabled()"
       [attr.aria-haspopup]="'listbox'"
+      [attr.aria-description]="menuLabel()"
       [attr.aria-expanded]="open()"
       [attr.aria-controls]="open() ? menuId : null"
       (click)="toggle()"
@@ -111,7 +112,10 @@ export class ChatSelectComponent {
   readonly menuLabel = input<string | undefined>(undefined);
   readonly panelClass = input<string | string[]>('');
 
-  protected readonly open = signal(false);
+  protected readonly open = linkedSignal({
+    source: this.disabled,
+    computation: () => false,
+  });
   protected readonly menuId = `chat-select-menu-${nextChatSelectId++}`;
 
   // Above-right preferred (input pill sits at the bottom), then below, then the
@@ -139,21 +143,25 @@ export class ChatSelectComponent {
   // The overlay primitive emits the pane element on attach; options live there
   // (portaled out of the host), so option queries go through it.
   private menuPane: HTMLElement | null = null;
+  private openAtEnd = false;
 
   protected onAttached(pane: HTMLElement): void {
     this.menuPane = pane;
     const enabled = this.queryOptions().filter((b) => !b.disabled);
     const selected = enabled.find((b) => b.getAttribute('aria-selected') === 'true');
-    (selected ?? enabled[0] ?? pane.querySelector<HTMLElement>('[role="listbox"]'))?.focus();
+    const initial = this.openAtEnd ? enabled.at(-1) : selected ?? enabled[0];
+    this.openAtEnd = false;
+    (initial ?? pane.querySelector<HTMLElement>('[role="listbox"]'))?.focus();
   }
 
   protected toggle(): void {
     if (this.disabled()) return;
+    this.openAtEnd = false;
     this.open.update((v) => !v);
   }
 
   protected selectOption(opt: ChatSelectOption): void {
-    if (opt.disabled) return;
+    if (this.disabled() || opt.disabled) return;
     this.value.set(opt.value);
     this.open.set(false);
     this.queryTrigger()?.focus();
@@ -167,14 +175,21 @@ export class ChatSelectComponent {
       this.open.set(false);
       return;
     }
-    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
+      this.openAtEnd = e.key === 'ArrowUp';
       this.open.set(true);
       // focus happens in onAttached once the pane is live
     }
   }
 
   protected onMenuKeydown(e: KeyboardEvent): void {
+    if (e.key === 'Home' || e.key === 'End') {
+      e.preventDefault();
+      const enabled = this.queryOptions().filter(button => !button.disabled);
+      enabled.at(e.key === 'Home' ? 0 : -1)?.focus();
+      return;
+    }
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();

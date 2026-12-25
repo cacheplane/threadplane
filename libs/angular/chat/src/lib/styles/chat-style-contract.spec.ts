@@ -238,7 +238,7 @@ describe('layers', () => {
   });
 });
 
-describe('forced colors on status panels', () => {
+describe('forced colors on status panels and activity indicators', () => {
   /** Concatenated bodies of every `@media (forced-colors: active)` block. */
   function forcedColorsCss(source: string): string {
     const out: string[] = [];
@@ -255,6 +255,17 @@ describe('forced colors on status panels', () => {
     }
     return out.join('\n');
   }
+  it.each([
+    ['chat-typing-indicator.styles.ts', '.chat-typing__dot', 'CanvasText'],
+    ['chat-scroll-bubble.styles.ts', '.chat-scroll-bubble__dot', 'ButtonText'],
+  ])('preserves visible activity dots in %s', (file, selector, color) => {
+    const css = forcedColorsCss(sourceOf(file));
+    const rule = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(
+      ([, sel]) => sel.trim() === selector,
+    );
+    expect(rule?.[2]).toContain('forced-color-adjust: none');
+    expect(rule?.[2]).toContain(`background: ${color}`);
+  });
   const PANELS: [string, string, string][] = [
     ['chat-error.styles.ts', '.chat-error', 'chat-error banner'],
     ['chat-interrupt.styles.ts', '.chat-interrupt', 'interrupt panel'],

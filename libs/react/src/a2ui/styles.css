@@ -1,5 +1,7 @@
 /* A2UI surface tokens and the static basic-catalog components. Opt in by importing this file. */
+@layer tplane-a2ui {
 .a2ui-surface {
+  color-scheme: light;
   --a2ui-surface: #ffffff;
   --a2ui-on-surface: #0a0a0a;
   --a2ui-on-surface-variant: #464646;
@@ -50,9 +52,13 @@
   --a2ui-typography-caption-line-height: 1.4;
   min-width: 0;
   color: var(--a2ui-on-surface);
+  font-size: var(--a2ui-typography-body-size);
+  line-height: var(--a2ui-typography-body-line-height);
+  overflow-wrap: anywhere;
 }
 @media (prefers-color-scheme: dark) {
   .a2ui-surface {
+    color-scheme: dark;
     --a2ui-surface: #1c1c1c;
     --a2ui-on-surface: #f5f5f5;
     --a2ui-on-surface-variant: #c8c8c8;
@@ -73,6 +79,7 @@
    (:root .a2ui-surface) still outranks these. */
 :where([data-theme="light"], [data-threadplane-chat-theme="light"]) .a2ui-surface,
 .a2ui-surface:where([data-theme="light"], [data-threadplane-chat-theme="light"]) {
+  color-scheme: light;
   --a2ui-surface: #ffffff;
   --a2ui-on-surface: #0a0a0a;
   --a2ui-on-surface-variant: #464646;
@@ -89,6 +96,7 @@
 }
 :where([data-theme="dark"], [data-threadplane-chat-theme="dark"]) .a2ui-surface,
 .a2ui-surface:where([data-theme="dark"], [data-threadplane-chat-theme="dark"]) {
+  color-scheme: dark;
   --a2ui-surface: #1c1c1c;
   --a2ui-on-surface: #f5f5f5;
   --a2ui-on-surface-variant: #c8c8c8;
@@ -102,6 +110,13 @@
   --a2ui-on-primary: #0a0a0a;
   --a2ui-primary-hover: #ffc233;
   --a2ui-surface-variant: #2c2c2c;
+}
+.a2ui-surface .tp-markdown > p {
+  margin-block: 0;
+  white-space: pre-line;
+}
+.a2ui-surface .tp-markdown > p + p {
+  margin-block-start: var(--a2ui-spacing-2);
 }
 .a2ui-text-h1,
 .a2ui-text-h2,
@@ -197,6 +212,7 @@
 .a2ui-divider--vertical {
   display: inline-block;
   align-self: stretch;
+  min-height: 1em;
   width: 1px;
   background: var(--a2ui-outline);
   margin: 0 var(--a2ui-spacing-2);
@@ -319,6 +335,7 @@
   border-bottom-color: var(--a2ui-primary);
   color: var(--a2ui-on-surface);
 }
+.a2ui-tabs__panel:focus-visible,
 .a2ui-tabs__tab:focus-visible,
 .a2ui-modal__trigger:focus-visible,
 .a2ui-modal__close:focus-visible {
@@ -356,15 +373,20 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  gap: var(--a2ui-spacing-3);
-  padding: var(--a2ui-spacing-5);
+  max-height: calc(100dvh - 34px);
+}
+.a2ui-modal__body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--a2ui-spacing-5) var(--a2ui-spacing-5);
 }
 .a2ui-modal__close {
   min-width: 44px;
   min-height: 44px;
   align-self: flex-end;
-  padding: var(--a2ui-spacing-1) var(--a2ui-spacing-2);
-  border: 1px solid var(--a2ui-outline);
+  margin-inline-end: var(--a2ui-spacing-2);
+  flex: none;
+  border: 0;
   border-radius: var(--a2ui-shape-small);
   background: transparent;
   color: inherit;
@@ -395,9 +417,10 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
+  min-height: var(--a2ui-control-height, 40px);
   padding: var(--a2ui-spacing-2) var(--a2ui-spacing-3);
-  border: 1px solid var(--a2ui-outline);
-  border-radius: var(--a2ui-shape-small);
+  border: 1px solid var(--a2ui-control-border, var(--a2ui-outline));
+  border-radius: var(--a2ui-control-radius, var(--a2ui-shape-small));
   background: var(--a2ui-input-bg);
   color: var(--a2ui-on-surface);
   font: inherit;
@@ -439,6 +462,7 @@
   gap: var(--a2ui-spacing-2);
 }
 .a2ui-cp__chip {
+  min-height: 32px;
   max-width: 100%;
   padding: var(--a2ui-spacing-1) var(--a2ui-spacing-3);
   border: 1px solid var(--a2ui-outline);
@@ -498,8 +522,13 @@
 }
 .a2ui-slider__input {
   width: 100%;
+  min-height: 24px;
+  cursor: pointer;
   margin: 0;
   accent-color: var(--a2ui-primary);
+}
+.a2ui-slider__input:disabled {
+  cursor: not-allowed;
 }
 .a2ui-btn {
   display: inline-flex;
@@ -510,8 +539,8 @@
   gap: var(--a2ui-spacing-2);
   padding: var(--a2ui-spacing-2) var(--a2ui-spacing-4);
   border: 1px solid transparent;
-  min-height: 40px;
-  border-radius: var(--a2ui-shape-extra-large);
+  min-height: var(--a2ui-control-height, 40px);
+  border-radius: var(--a2ui-button-radius, var(--a2ui-shape-extra-large));
   font: inherit;
   font-size: var(--a2ui-typography-body-size);
   font-weight: 600;
@@ -542,9 +571,11 @@
   background: transparent;
   color: var(--a2ui-on-surface);
 }
-.a2ui-btn--default:hover:not(:disabled),
-.a2ui-btn--borderless:hover:not(:disabled) {
+.a2ui-btn--default:hover:not(:disabled) {
   background: var(--a2ui-outline);
+}
+.a2ui-btn--borderless:hover:not(:disabled) {
+  background: var(--a2ui-surface-variant);
 }
 .a2ui-cb-field {
   display: flex;
@@ -595,4 +626,5 @@
   .a2ui-btn {
     border-color: ButtonText;
   }
+}
 }

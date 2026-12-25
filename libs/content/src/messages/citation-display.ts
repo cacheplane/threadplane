@@ -91,7 +91,8 @@ export function formatPublished(value?: string | number | Date): string | null {
 /** Deterministic monogram-chip background color (stable per source). */
 export function monogramColor(c: Citation): string {
   const seed = deriveDomain(c.url) ?? c.title ?? '?';
-  return `hsl(${monogramHue(seed)} 60% 45%)`;
+  // At 29% lightness even the brightest hue (yellow) keeps white initials above 4.5:1.
+  return `hsl(${monogramHue(seed)} 60% 29%)`;
 }
 
 function isKnownType(type: string): type is CitationTypeIcon {

@@ -260,6 +260,31 @@ it('updates checked and indeterminate together and routes nested selections once
   ui.runtime.dispose();
 });
 
+it('shows a check mark for selected filters and segments without a font', () => {
+  const ui = example(
+    [
+      { id: 'root', component: 'Column', children: ['filter', 'type'] },
+      {
+        id: 'filter',
+        component: 'Chips',
+        variant: 'filter-multiple',
+        options: [{ label: 'Pool', selected: path('pool'), action: action('filter') }],
+      },
+      {
+        id: 'type',
+        component: 'SegmentedButton',
+        options: [{ labelText: 'Suite', value: 'suite' }],
+        selectedValues: path('room'),
+      },
+    ],
+    { pool: true, room: ['suite'] }
+  );
+  expect(ui.container.querySelectorAll('button[aria-pressed=true] svg')).toHaveLength(2);
+  fireEvent.click(ui.getByRole('button', { name: 'Pool' }));
+  expect(ui.container.querySelectorAll('button[aria-pressed=true] svg')).toHaveLength(1);
+  ui.runtime.dispose();
+});
+
 it('isolates radio groups and retains array wire values for dynamic options and segments', () => {
   const options = [
     { value: 'a', label: 'A' },
@@ -303,9 +328,17 @@ it('isolates radio groups and retains array wire values for dynamic options and 
   expect(select.disabled).toBe(true);
   ui.set('options', options);
   fireEvent.change(select, { target: { value: 'b' } });
-  fireEvent.click(
-    within(ui.getByRole('group', { name: 'one' })).getByLabelText('B')
-  );
+  const first = within(ui.getByRole('radiogroup', { name: 'one' }));
+  const a = first.getByLabelText('A');
+  const b = first.getByLabelText('B');
+  fireEvent.click(b);
+  fireEvent.keyDown(b, { key: 'ArrowRight', altKey: true });
+  expect(ui.model()).toMatchObject({ one: 'b' });
+  fireEvent.keyDown(b, { key: 'ArrowRight' });
+  expect(document.activeElement).toBe(a);
+  expect(ui.model()).toMatchObject({ one: 'a' });
+  fireEvent.keyDown(a, { key: 'End' });
+  expect(document.activeElement).toBe(b);
   fireEvent.click(ui.getByRole('button', { name: 'Bigger' }));
   expect(ui.model()).toMatchObject({
     one: 'b',
@@ -315,7 +348,7 @@ it('isolates radio groups and retains array wire values for dynamic options and 
   });
   expect(
     (
-      within(ui.getByRole('group', { name: 'two' })).getByLabelText(
+      within(ui.getByRole('radiogroup', { name: 'two' })).getByLabelText(
         'A'
       ) as HTMLInputElement
     ).checked

@@ -28,11 +28,18 @@ describe('ChatWindowComponent', () => {
     expect(win.querySelector('.chat-window__footer')!.textContent).toContain('input here');
   });
 
+  it('removes the footer gap and fade when no footer is supplied', () => {
+    const fx = TestBed.createComponent(ChatWindowComponent);
+    fx.detectChanges();
+    expect(getComputedStyle(fx.nativeElement.querySelector('.chat-window__footer')).display).toBe('none');
+  });
+
   it('renders a scroll-fade overlay as the first child of the footer', () => {
     TestBed.configureTestingModule({});
     const fx = TestBed.createComponent(Host);
     fx.detectChanges();
     const footer = fx.nativeElement.querySelector('.chat-window__footer') as HTMLElement;
+    expect(getComputedStyle(footer).display).not.toBe('none');
     const fade = footer.firstElementChild as HTMLElement;
     expect(fade).toBeTruthy();
     expect(fade.classList.contains('chat-window__scroll-fade')).toBe(true);

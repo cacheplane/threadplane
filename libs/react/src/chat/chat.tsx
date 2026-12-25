@@ -62,6 +62,8 @@ export interface ChatProps
    * Leave it out inside an `AgentProvider` to use the provider's session.
    */
   readonly session?: AgentSession;
+  /** Accessible name of the transcript region when a page contains multiple chats. */
+  readonly conversationLabel?: string;
   /** App-owned projection; reused across remounts and never disposed by Chat. */
   readonly content?: MessageContent;
   /** Must be referentially stable; see `MessageListProps.renderMessage`. */
@@ -270,6 +272,7 @@ function ModelPicker({
 /** Transcript, error and composer wired to an app-owned `AgentSession`, or to the nearest `AgentProvider`'s. */
 export function Chat({
   session: ownSession,
+  conversationLabel = 'Conversation',
   content,
   renderMessage,
   className,
@@ -643,6 +646,7 @@ export function Chat({
       <TranscriptHostContext.Provider value={transcriptHost}>
         <MessageList
           rows={rows}
+          label={conversationLabel}
           renderMessage={renderMessage}
           groupRelatedTools={groupRelatedTools}
           genuiToolNames={genuiToolNames}

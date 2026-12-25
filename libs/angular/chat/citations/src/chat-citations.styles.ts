@@ -154,7 +154,7 @@ export const CHAT_CITATION_PREVIEW_STYLES = `
   :host { display: block; }
   .chat-citation-preview {
     width: 320px;
-    max-width: var(--chat-overlay-width, calc(100vw - 16px));
+    max-width: min(100%, var(--chat-overlay-width, calc(100vw - 16px)));
     max-height: var(--chat-overlay-height, calc(100dvh - 16px));
     overflow: auto;
     overflow-wrap: anywhere;
@@ -182,7 +182,7 @@ export const CHAT_CITATION_PREVIEW_STYLES = `
   }
   .chat-citation-preview__fav--mono {
     display: flex; align-items: center; justify-content: center;
-    color: var(--a2ui-on-primary); font-size: 10px; font-weight: 700;
+    color: var(--tplane-chat-citation-monogram-fg); font-size: 10px; font-weight: 700;
   }
   .chat-citation-preview__domain {
     font-size: 12px;
@@ -229,23 +229,20 @@ export const CHAT_CITATIONS_PANEL_STYLES = `
   }
   .chat-citations__header {
     display: flex; align-items: center; gap: var(--tplane-chat-space-2);
-    /* Padded hit area pulled back by the same amount, so the label stays on the
-       text column and the focus ring has room around it. */
     box-sizing: border-box;
-    width: calc(100% + 2 * var(--tplane-chat-space-1));
-    margin: calc(-1 * var(--tplane-chat-space-1));
-    margin-bottom: var(--tplane-chat-space-2);
+    width: 100%;
+    margin: 0 0 var(--tplane-chat-space-2);
     padding: var(--tplane-chat-space-1);
     background: none; border: 0;
     border-radius: var(--tplane-chat-radius-button);
     font: inherit; color: inherit;
-    cursor: pointer; text-align: left;
+    cursor: pointer; text-align: start;
   }
   .chat-citations__header:focus-visible {
     outline: 2px solid var(--tplane-chat-focus-ring);
-    outline-offset: 0;
+    outline-offset: -2px;
   }
-  .chat-citations__heading { font-size: var(--tplane-chat-font-size-sm); font-weight: 600; }
+  .chat-citations__heading { font-size: var(--tplane-chat-font-size-sm); font-weight: 600; overflow-wrap: anywhere; }
   .chat-citations__count {
     font-size: var(--tplane-chat-font-size-xs); font-weight: 600;
     color: var(--tplane-chat-text-muted);
@@ -265,7 +262,7 @@ export const CHAT_CITATIONS_PANEL_STYLES = `
   .chat-citations__fav:first-child { margin-left: 0; }
   .chat-citations__fav--mono {
     display: flex; align-items: center; justify-content: center;
-    color: var(--a2ui-on-primary); font-size: 9px; font-weight: 700;
+    color: var(--tplane-chat-citation-monogram-fg); font-size: 9px; font-weight: 700;
   }
   .chat-citations__source-icon {
     width: 16px; height: 16px;
@@ -327,11 +324,18 @@ export const CHAT_CITATIONS_PANEL_STYLES = `
   }
   .chat-citations-card__fav--mono {
     display: flex; align-items: center; justify-content: center;
-    color: var(--a2ui-on-primary); font-size: 8px; font-weight: 700;
+    color: var(--tplane-chat-citation-monogram-fg); font-size: 8px; font-weight: 700;
   }
-  .chat-citations-card__domain { font-size: 11.5px; color: var(--tplane-chat-text-muted); }
+  .chat-citations-card__domain {
+    font-size: 11.5px;
+    color: var(--tplane-chat-text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .chat-citations-card__type { margin-left: auto; font-size: 10.5px; }
   .chat-citations-card__title {
+    display: block;
     font-size: 13.5px; font-weight: 600; line-height: 1.35;
     margin: 0 0 2px;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;

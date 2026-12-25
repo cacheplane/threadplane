@@ -28,6 +28,19 @@ const options = [
 ];
 const defaults = { options, value: ['eng'], _bindings: { value: '/team' } };
 
+it('uses the option value as a missing label for display and filtering', () => {
+  const { fixture, host } = mount({
+    ...defaults,
+    options: [{ label: '', value: 'Engineering' }, options[1]],
+    filterable: true,
+  });
+  const filter = host.querySelector<HTMLInputElement>('input[type=text]')!;
+  filter.value = 'eng';
+  filter.dispatchEvent(new Event('input'));
+  fixture.detectChanges();
+  expect(host.querySelector('label')?.textContent?.trim()).toBe('Engineering');
+});
+
 it('shows every option after a stream turns filtering off', () => {
   const { fixture, host } = mount({ ...defaults, filterable: true });
   const filter = host.querySelector<HTMLInputElement>('input[type=text]')!;
@@ -35,6 +48,8 @@ it('shows every option after a stream turns filtering off', () => {
   filter.dispatchEvent(new Event('input'));
   fixture.detectChanges();
   expect(host.querySelectorAll('input[type=radio]')).toHaveLength(0);
+  expect(filter.getAttribute('aria-label')).toBe('Filter options');
+  expect(host.querySelector('[role=status]')?.textContent).toContain('No options match');
   fixture.componentRef.setInput('filterable', false);
   fixture.detectChanges();
   expect(host.querySelector('input[type=text]')).toBeNull();
@@ -62,6 +77,17 @@ it.each(['checkbox', 'chips'])(
     expect(set).toHaveBeenCalledExactlyOnceWith('/team', ['eng', 'dsn']);
   }
 );
+
+it('keeps an existing selection while its option is still streaming', () => {
+  const { host, set } = mount({
+    ...defaults,
+    variant: 'multipleSelection',
+    value: ['pending'],
+    displayStyle: 'chips',
+  });
+  host.querySelector('button')!.click();
+  expect(set).toHaveBeenCalledExactlyOnceWith('/team', ['eng', 'pending']);
+});
 
 it('replaces the single selection with an array', () => {
   const { host, set } = mount(defaults);

@@ -24,6 +24,7 @@ export type ExactPropsContract = Assert<
     TimelineProps,
     {
       readonly items: readonly TimelineItem[];
+      readonly heading?: string;
       readonly onSelect: (id: string) => void;
       readonly selectedId?: string | null;
       readonly label?: string;

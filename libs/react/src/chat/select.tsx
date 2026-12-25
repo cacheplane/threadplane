@@ -81,6 +81,7 @@ export function Select({
         className={['tp-select__trigger', className].filter(Boolean).join(' ')}
         disabled={disabled === true}
         aria-haspopup="listbox"
+        aria-description={label}
         aria-expanded={effective}
         aria-controls={effective ? `${id}-menu` : undefined}
         data-open={effective ? '' : undefined}

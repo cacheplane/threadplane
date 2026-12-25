@@ -124,6 +124,7 @@ export { ChatTimelineSliderComponent } from './lib/compositions/chat-timeline-sl
 export { ChatInterruptPanelComponent } from './lib/compositions/chat-interrupt-panel/chat-interrupt-panel.component';
 export type { InterruptAction } from './lib/compositions/chat-interrupt-panel/chat-interrupt-panel.component';
 export { ChatApprovalCardComponent } from './lib/compositions/chat-approval-card/chat-approval-card.component';
+export { ChatApprovalRecordComponent } from './lib/compositions/chat-approval-card/chat-approval-record.component';
 export type { ChatApprovalAction, ChatApprovalPresentation } from './lib/compositions/chat-approval-card/chat-approval-card.component';
 export { ChatToolCallCardComponent } from './lib/compositions/chat-tool-call-card/chat-tool-call-card.component';
 export type { ToolCallInfo } from './lib/compositions/chat-tool-call-card/chat-tool-call-card.component';

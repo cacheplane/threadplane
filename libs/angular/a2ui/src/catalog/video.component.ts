@@ -6,18 +6,23 @@ import type { Spec } from '@json-render/core';
   selector: 'a2ui-video',
   standalone: true,
   template: `
-    <video
-      class="a2ui-video"
-      [src]="url()"
-      controls
-    ></video>
+    @if (url()?.trim(); as source) {
+      <video
+        class="a2ui-video"
+        [src]="source"
+        controls
+        preload="metadata"
+      ></video>
+    }
   `,
   styles: [`
+  @layer tplane-a2ui {
     .a2ui-video {
       display: block;
       width: 100%;
       border-radius: var(--a2ui-shape-small);
     }
+  }
   `],
 })
 export class A2uiVideoComponent {

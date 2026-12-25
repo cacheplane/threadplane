@@ -37,7 +37,7 @@ export const CHAT_WINDOW_STYLES = `
     flex-shrink: 0;
     margin-top: var(--tplane-chat-input-gap);
   }
-  .chat-window__footer:empty { display: none; }
+  .chat-window__footer:has(> .chat-window__scroll-fade:only-child) { display: none; }
   .chat-window__scroll-fade {
     position: absolute;
     left: 0;

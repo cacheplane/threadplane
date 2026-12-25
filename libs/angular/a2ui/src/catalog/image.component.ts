@@ -20,14 +20,17 @@ const FIT_MAP: Record<ImageFit, string> = {
   selector: 'a2ui-image',
   standalone: true,
   template: `
-    <img
-      [class]="cssClass()"
-      [src]="url()"
-      [alt]="description()"
-      [style.object-fit]="objectFit()"
-    />
+    @if (url()?.trim(); as source) {
+      <img
+        [class]="cssClass()"
+        [src]="source"
+        [alt]="description()"
+        [style.object-fit]="objectFit()"
+      />
+    }
   `,
   styles: [`
+  @layer tplane-a2ui {
     .a2ui-img {
       display: block;
       max-width: 100%;
@@ -55,6 +58,7 @@ const FIT_MAP: Record<ImageFit, string> = {
       width: 100%;
       aspect-ratio: 16 / 5;
     }
+  }
   `],
 })
 export class A2uiImageComponent {

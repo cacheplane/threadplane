@@ -69,6 +69,13 @@ describe('ChatApprovalCardComponent', () => {
     expect(customer).toBe('cus_a8x2k');
   });
 
+  it('shows the interrupt message instead of invoking a payload template without a value', () => {
+    host.agent.interrupts.set([{ id: 'i1', message: 'Save it?' }]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('dialog .chat-approval-card__body').textContent).toContain('Save it?');
+    expect(fixture.nativeElement.querySelector('.amount')).toBeNull();
+  });
+
   it('renders body when matchKind matches the interrupt kind', () => {
     host.matchKind = 'refund_approval';
     host.agent.interrupts.set([{
@@ -379,6 +386,14 @@ class DefaultHost {
 }
 
 describe('ChatApprovalCardComponent — default presentation', () => {
+  it('offers a decision for an interrupt without a value', () => {
+    const fixture = TestBed.createComponent(DefaultHost);
+    fixture.componentInstance.agent.interrupts.set([{ id: 'i1', message: 'Save it?' }]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.chat-approval-card--inline button')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.chat-approval-card--inline').textContent).toContain('Save it?');
+  });
+
   it('renders inline and never opens the dialog unless asked', () => {
     const fixture = TestBed.createComponent(DefaultHost);
     fixture.componentInstance.agent.interrupts.set([{ id: 'i1', value: {}, resumable: true }]);
@@ -435,6 +450,13 @@ describe('ChatApprovalCardComponent — a request that is not an interrupt', () 
     expect(panel.querySelector('.summary')!.textContent).toBe('Fictional trip to Portland');
     expect(panel.querySelector('button')?.textContent?.trim()).toBe('Confirm booking');
     expect(document.activeElement).toBe(panel.querySelector('button'));
+  });
+
+  it.each([false, 0, ''])('shows and records a request of %j', (request) => {
+    const { fixture, root } = render(request);
+    expect(fixture.componentInstance.records.waiting()).toBe(true);
+    root.querySelector<HTMLButtonElement>('.chat-approval-card--inline button')!.click();
+    expect(fixture.componentInstance.records.records()).toHaveLength(1);
   });
 
   it('records the answer after the latest assistant message', () => {

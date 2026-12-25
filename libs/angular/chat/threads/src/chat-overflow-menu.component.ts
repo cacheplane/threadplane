@@ -52,6 +52,7 @@ export interface OverflowMenuItem {
       <ul
         class="chat-overflow-menu"
         role="menu"
+        [attr.aria-label]="label()"
         tabindex="-1"
         (keydown)="onMenuKeydown($event)"
       >
@@ -65,7 +66,7 @@ export interface OverflowMenuItem {
             [attr.tabindex]="item.disabled ? -1 : 0"
             (click)="onItemClick(item)"
             (keydown.enter)="onItemClick(item)"
-            (keydown.space)="onItemClick(item)"
+            (keydown.space)="$event.preventDefault(); onItemClick(item)"
           >
             {{ item.label }}
           </li>
@@ -77,6 +78,8 @@ export interface OverflowMenuItem {
 export class ChatOverflowMenuComponent {
   protected readonly chatRuntime = injectChatRuntime();
   readonly open = input<boolean>(false);
+  /** Accessible name of the open menu. */
+  readonly label = input('Actions');
   readonly items = input<OverflowMenuItem[]>([]);
   /** Element the menu anchors against (positions just below its bottom-right corner). */
   readonly anchor = input<HTMLElement | null>(null);
@@ -123,11 +126,15 @@ export class ChatOverflowMenuComponent {
       this.closed.emit();
       return;
     }
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
       e.preventDefault();
       const root = (e.currentTarget as HTMLElement);
       const items = Array.from(root.querySelectorAll<HTMLElement>('.chat-overflow-menu__item:not(.chat-overflow-menu__item--disabled)'));
       if (items.length === 0) return;
+      if (e.key === 'Home' || e.key === 'End') {
+        items.at(e.key === 'Home' ? 0 : -1)?.focus();
+        return;
+      }
       const current = root.ownerDocument.activeElement as HTMLElement | null;
       const idx = current ? items.indexOf(current) : -1;
       const next = e.key === 'ArrowDown'

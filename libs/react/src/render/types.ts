@@ -50,8 +50,8 @@ export interface RenderViewProps {
     source?: { preventDefault(): void }
   ) => void;
   /**
-   * Writes a value at a state path, usually one from `bindings`. Present only when `RenderSpec`
-   * was given a `store`; without one, the tree is read-only.
+   * Writes a value at a state path, usually one from `bindings`. Available with
+   * a supplied store or a store seeded by the spec. An explicit state is read-only.
    */
   readonly set?: (path: string, value: RenderValue) => void;
   /** Reports a value this view produced, such as a choice, as a `result` event for this element. */

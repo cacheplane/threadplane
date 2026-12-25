@@ -31,6 +31,7 @@
   ],
   "exports": {
     "./chat/styles.css": "./chat/styles.css",
+    "./chat/themes/threadplane.css": "./chat/themes/threadplane.css",
     "./chat/themes/default-dark.css": "./chat/themes/default-dark.css",
     "./chat/themes/default-light.css": "./chat/themes/default-light.css",
     "./chat/themes/material-dark.css": "./chat/themes/material-dark.css",

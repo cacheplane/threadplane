@@ -19,7 +19,7 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
  * ```
  */
 export function extractErrorMessage(error: unknown): string | null {
-  if (!error) return null;
+  if (error === null || error === undefined) return null;
   if (error instanceof Error) return error.message;
   if (typeof error === 'string') return error;
   return String(error);

@@ -10,7 +10,7 @@ import { emitBinding } from './emit-binding';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <label class="a2ui-cb">
-      <input type="checkbox" [checked]="value()" (change)="onChange($event)"
+      <input [attr.aria-label]="label() ? null : 'Option'" type="checkbox" [checked]="value()" (change)="onChange($event)"
         [attr.aria-describedby]="errorText() ? errorId : null" class="a2ui-cb__input" />
       {{ label() }}
     </label>
@@ -19,6 +19,7 @@ import { emitBinding } from './emit-binding';
     }
   `,
   styles: [`
+@layer tplane-a2ui {
     .a2ui-cb {
       display: flex;
       align-items: center;
@@ -27,16 +28,24 @@ import { emitBinding } from './emit-binding';
       cursor: pointer;
     }
     .a2ui-cb__input {
+      flex: none;
+      margin: 0;
       width: 16px;
       height: 16px;
       border-radius: var(--a2ui-shape-extra-small);
       cursor: pointer;
       accent-color: var(--a2ui-primary);
     }
-      .a2ui-check-error {
+    .a2ui-cb:has(:disabled), .a2ui-cb__input:disabled { cursor: default; }
+    .a2ui-cb__input:focus-visible {
+      outline: var(--a2ui-focus-ring-width) solid var(--a2ui-focus-ring-color);
+      outline-offset: 2px;
+    }
+    .a2ui-check-error {
       font-size: var(--a2ui-typography-label-size);
       color: var(--a2ui-error);
     }
+}
 `],
 })
 export class A2uiCheckBoxComponent {

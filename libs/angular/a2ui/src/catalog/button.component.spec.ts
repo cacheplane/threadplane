@@ -13,6 +13,8 @@ it.each(['primary', 'default', 'borderless', 'unknown'])(
     fixture.detectChanges();
     const button: HTMLButtonElement =
       fixture.nativeElement.querySelector('button');
+    expect(button.hasAttribute('aria-haspopup')).toBe(false);
+    expect(button.hasAttribute('aria-expanded')).toBe(false);
     expect(
       button.classList.contains(
         'a2ui-btn--' + (variant === 'unknown' ? 'default' : variant)

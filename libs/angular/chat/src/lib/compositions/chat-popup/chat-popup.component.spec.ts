@@ -17,11 +17,15 @@ import { ChatPopupComponent } from './chat-popup.component';
 class PopupTestChatComponent {
   readonly agent = input<unknown>();
   readonly views = input<unknown>();
+  readonly a2ui = input<unknown>();
+  readonly intelligentUi = input<unknown>();
+  readonly intelligentUiLabels = input<unknown>();
   readonly clientTools = input<unknown>();
   readonly modelOptions = input<unknown>();
   readonly showModelPicker = input<unknown>();
   readonly selectedModel = input<unknown>();
   readonly rate = output<{ messageIndex: number; rating: 'up' | 'down' }>();
+  readonly ratingChange = output<{ messageIndex: number; rating: 'up' | 'down' | null }>();
   readonly regenerate = output<void>();
   readonly edit = output<{ messageId: string; content: string }>();
   readonly branchChange = output<string | undefined>();
@@ -144,6 +148,10 @@ describe('ChatPopupComponent', () => {
     const rateEvents: Array<{ messageIndex: number; rating: 'up' | 'down' }> = [];
     fixture.componentInstance.rate.subscribe((event) => rateEvents.push(event));
     innerChat.rate.emit({ messageIndex: 2, rating: 'down' });
+    const selections: unknown[] = [];
+    fixture.componentInstance.ratingChange.subscribe(event => selections.push(event));
+    innerChat.ratingChange.emit({ messageIndex: 2, rating: null });
+    expect(selections).toEqual([{ messageIndex: 2, rating: null }]);
 
     expect(rateEvents).toEqual([{ messageIndex: 2, rating: 'down' }]);
   });

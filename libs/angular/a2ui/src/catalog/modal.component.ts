@@ -1,20 +1,25 @@
 import { Component, computed, input, signal } from '@angular/core';
 import type { Spec } from '@json-render/core';
 import { RenderElementComponent } from '@threadplane/angular/render';
+import { ModalTriggerDirective } from './modal-trigger.directive';
 
 /** Renders an A2UI trigger that opens its associated child content in a modal overlay. */
 @Component({
   selector: 'a2ui-modal',
   standalone: true,
-  imports: [RenderElementComponent],
+  imports: [RenderElementComponent, ModalTriggerDirective],
   template: `
     <!-- Entry point (trigger): always rendered inline, e.g. a button. -->
     @if (entryPointKey(); as epKey) {
       <div
         class="a2ui-modal__trigger"
+        [a2uiModalTrigger]="isButton() ? open() : undefined"
+        [id]="triggerId"
+        [attr.aria-haspopup]="isButton() ? null : 'dialog'"
+        [attr.aria-expanded]="isButton() ? null : open()"
         [attr.role]="isButton() ? null : 'button'"
         [attr.tabindex]="isButton() ? null : 0"
-        (click)="show(dialog)"
+        (click)="show(dialog, $event)"
         (keydown.enter)="activateTrigger(dialog, $event)"
         (keydown.space)="activateTrigger(dialog, $event)"
       >
@@ -27,13 +32,14 @@ import { RenderElementComponent } from '@threadplane/angular/render';
       role="dialog"
       class="a2ui-modal__overlay"
       aria-label="Dialog details"
+      [attr.aria-labelledby]="triggerId"
       (click)="$event.target === dialog && dismiss(dialog)"
       (cancel)="dismiss(dialog, $event)"
       (keydown)="onDialogKeydown(dialog, $event)"
     >
       <div class="a2ui-modal__panel">
         <button class="a2ui-modal__close" type="button" autofocus
-          aria-label="Close dialog" (click)="dismiss(dialog)">×</button>
+          aria-label="Close dialog" (click)="dismiss(dialog)">Close</button>
         @if (open() && contentKey(); as cKey) {
           <div class="a2ui-modal__body">
             <render-element [elementKey]="cKey" [spec]="spec()" />
@@ -43,11 +49,11 @@ import { RenderElementComponent } from '@threadplane/angular/render';
     </dialog>
   `,
   styles: [`
+  @layer tplane-a2ui {
     .a2ui-modal__trigger:not([role]) { display: contents; }
     .a2ui-modal__trigger[role] { cursor: pointer; }
     .a2ui-modal__overlay::backdrop {
       background: var(--a2ui-scrim);
-      backdrop-filter: blur(4px);
     }
     .a2ui-modal__overlay {
       box-sizing: border-box;
@@ -58,7 +64,7 @@ import { RenderElementComponent } from '@threadplane/angular/render';
       color: inherit;
       background: var(--a2ui-surface);
       border: 1px solid var(--a2ui-outline);
-      border-radius: var(--a2ui-shape-medium);
+      border-radius: var(--a2ui-shape-large);
       box-shadow: var(--a2ui-elevation-4);
     }
     .a2ui-modal__panel {
@@ -69,9 +75,11 @@ import { RenderElementComponent } from '@threadplane/angular/render';
     .a2ui-modal__close {
       align-self: flex-end;
       flex: none;
-      width: 44px;
-      height: 44px;
-      font-size: 24px;
+      min-width: 44px;
+      min-height: 44px;
+      margin-inline-end: var(--a2ui-spacing-2);
+      font: inherit;
+      font-size: var(--a2ui-typography-caption-size);
       color: inherit;
       background: transparent;
       border: 0;
@@ -84,6 +92,7 @@ import { RenderElementComponent } from '@threadplane/angular/render';
       overflow-wrap: anywhere;
       padding: 0 var(--a2ui-spacing-5) var(--a2ui-spacing-5);
     }
+  }
   `],
 })
 export class A2uiModalComponent {
@@ -100,6 +109,8 @@ export class A2uiModalComponent {
   readonly emit = input<(event: string) => void>(() => { /* noop */ });
   readonly loading = input<boolean>(false);
 
+  private static nextId = 0;
+  protected readonly triggerId = 'a2ui-modal-trigger-' + ++A2uiModalComponent.nextId;
   protected readonly open = signal(false);
 
   protected readonly isButton = computed(() => {
@@ -113,7 +124,9 @@ export class A2uiModalComponent {
     if (!(event as KeyboardEvent).repeat) this.show(dialog);
   }
 
-  protected show(dialog: HTMLDialogElement): void {
+  protected show(dialog: HTMLDialogElement, event?: Event): void {
+    // Some browsers bubble clicks on descendants past the disabled button.
+    if (event?.target instanceof Element && event.target.closest('button:disabled')) return;
     this.open.set(true);
     dialog.showModal();
   }

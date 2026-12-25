@@ -15,6 +15,20 @@ const citation = Object.freeze({
   url: 'https://example.com/raw',
   iconUrl: 'https://images.invalid/icon',
 });
+it('shows an inline source with a checked link and no dialog trigger', () => {
+  const view = render(<CitationPreview presentation="inline" citation={citation} />);
+  expect(view.getByText(citation.title)).toBeTruthy();
+  expect(view.getByText('example.com')).toBeTruthy();
+  expect(view.getByRole('link', { name: 'Open source' }).getAttribute('href')).toBe(citation.url);
+  expect(view.queryByRole('button')).toBeNull();
+  view.rerender(
+    <CitationPreview
+      presentation="inline"
+      citation={{ ...citation, url: 'javascript:alert(1)' }}
+    />
+  );
+  expect(view.queryByRole('link')).toBeNull();
+});
 beforeEach(() => {
   Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
     configurable: true,

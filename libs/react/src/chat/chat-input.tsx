@@ -108,12 +108,12 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
     }, []);
     const [own, setOwn] = useState(defaultValue);
     const draft = value ?? own;
+    const hasDraft = draft.trim().length > 0;
     const [blocked, setBlocked] = useState(false);
     useEffect(() => {
-      if (!busy) setBlocked(false);
-    }, [busy]);
+      if (!busy || !hasDraft) setBlocked(false);
+    }, [busy, hasDraft]);
     const setDraft = (next: string) => {
-      if (next.trim().length === 0) setBlocked(false);
       if (value === undefined) setOwn(next);
       onValueChange?.(next);
     };
@@ -137,6 +137,8 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       const viewport = el.ownerDocument.defaultView?.visualViewport;
       const height = viewport?.scale === 1 ? viewport.height : window.innerHeight;
       const cap = Math.min(height * 0.4, 320);
+      const lineHeight = Number.parseFloat(getComputedStyle(el).lineHeight);
+      el.toggleAttribute('data-multiline', el.scrollHeight > lineHeight + 1);
       el.style.height = `${Math.min(el.scrollHeight, cap)}px`;
       if (el.ownerDocument.activeElement === el && el.selectionStart === el.value.length) {
         el.scrollTop = el.scrollHeight;
@@ -180,11 +182,11 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
         viewport?.removeEventListener('resize', scheduleResize);
       };
     }, [resize]);
-    const canSend = !busy && !disabled && draft.trim().length > 0;
+    const canSend = !busy && !disabled && hasDraft;
     const send = () => {
       if (!canSend) {
         // The draft stays put; say why nothing was sent.
-        if (busy && !disabled && draft.trim().length > 0) setBlocked(true);
+        if (busy && !disabled && hasDraft) setBlocked(true);
         return;
       }
       const input = textarea.current;
@@ -308,11 +310,13 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
         {runningHint !== false && (
           // Always mounted, so the sentence is announced when it appears.
           <div className="tp-chat-input__running-hint" role="status">
-            {blocked && busy && (
+            {blocked && busy && hasDraft && (
               <span>
-                {runningHint === true
-                  ? 'A response is still running. Stop it to send now, or send when it finishes.'
-                  : runningHint}
+                {runningHint !== true
+                  ? runningHint
+                  : onStop
+                    ? 'A response is still running. Stop it to send now, or send when it finishes.'
+                    : 'A response is still running. Send when it finishes.'}
               </span>
             )}
           </div>

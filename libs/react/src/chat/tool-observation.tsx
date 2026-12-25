@@ -4,6 +4,7 @@ export interface ToolObservationProps {
   readonly argumentsText: string;
   readonly resultText?: string;
   readonly label?: string;
+  readonly className?: string;
 }
 /** Display supplied tool text without interpreting execution status. */
 export function ToolObservation({
@@ -11,16 +12,13 @@ export function ToolObservation({
   argumentsText,
   resultText,
   label = 'Tool observation',
+  className,
 }: ToolObservationProps) {
   return (
     <section
-      className="tp-tool-observation"
+      className={['tp-tool-observation', className].filter(Boolean).join(' ')}
       aria-label={label}
-      style={{
-        color: 'var(--tp-chat-text, var(--ds-text-primary, CanvasText))',
-        fontFamily: 'inherit',
-        overflowWrap: 'anywhere',
-      }}
+      style={{ overflowWrap: 'anywhere' }}
     >
       <h3>{name}</h3>
       <dl style={{ margin: 0 }}>

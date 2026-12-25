@@ -47,6 +47,7 @@ export class FieldValueDirective implements OnChanges {
       @if (variant() === 'longText') {
         <textarea
           [id]="_inputId"
+          [attr.aria-label]="label() ? null : 'Text'"
           [attr.aria-describedby]="errorText() ? _inputId + '-error' : null"
           [value]="value()"
           [placeholder]="placeholder()"
@@ -57,6 +58,7 @@ export class FieldValueDirective implements OnChanges {
       } @else {
         <input
           [id]="_inputId"
+          [attr.aria-label]="label() ? null : 'Text'"
           [attr.aria-describedby]="errorText() ? _inputId + '-error' : null"
           [type]="htmlInputType()"
           [a2uiFieldValue]="value()"
@@ -72,6 +74,8 @@ export class FieldValueDirective implements OnChanges {
     </div>
   `,
   styles: [`
+  @layer tplane-a2ui {
+    :host { --a2ui-shape-control: var(--a2ui-control-radius, var(--a2ui-shape-small)); }
     .a2ui-tf { display: flex; flex-direction: column; gap: var(--a2ui-spacing-1); }
     .a2ui-tf__label {
       font-size: var(--a2ui-typography-label-size);
@@ -79,12 +83,17 @@ export class FieldValueDirective implements OnChanges {
       color: var(--a2ui-label);
     }
     .a2ui-tf__input {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      min-height: var(--a2ui-control-height, 40px);
+      font: inherit;
       padding: var(--a2ui-spacing-2) var(--a2ui-spacing-3);
       font-size: var(--a2ui-typography-body-size);
-      border-radius: var(--a2ui-shape-small);
+      border-radius: var(--a2ui-shape-control);
       background: var(--a2ui-input-bg);
       color: var(--a2ui-on-surface);
-      border: 1px solid var(--a2ui-outline);
+      border: 1px solid var(--a2ui-control-border, var(--a2ui-outline));
       outline: none;
       transition: border-color var(--a2ui-motion-duration-short) var(--a2ui-motion-easing-standard);
       resize: vertical;
@@ -94,11 +103,14 @@ export class FieldValueDirective implements OnChanges {
       outline-offset: 2px;
       border-color: var(--a2ui-primary);
     }
-      .a2ui-check-error {
+    [aria-invalid=true] { border-color: var(--a2ui-error); }
+    :disabled { color: var(--a2ui-on-surface-variant); }
+    .a2ui-check-error {
       font-size: var(--a2ui-typography-label-size);
       color: var(--a2ui-error);
     }
-`],
+  }
+  `],
 })
 export class A2uiTextFieldComponent {
   private static _idCounter = 0;

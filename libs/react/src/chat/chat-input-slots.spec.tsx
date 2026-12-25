@@ -148,7 +148,7 @@ describe('ChatInput slots', () => {
     expect(pressed).toHaveBeenCalledOnce();
   });
 
-  it('keeps slot state across drafts, submission and the Stop and Send swap', () => {
+  it('keeps slot state across drafts, submission and changes to the busy controls', () => {
     function Counter() {
       const [count, setCount] = useState(0);
       return (

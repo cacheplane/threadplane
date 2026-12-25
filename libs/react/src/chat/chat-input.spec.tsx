@@ -427,7 +427,20 @@ describe('ChatInput', () => {
 describe('ChatInput running hint', () => {
   const region = (view: ReturnType<typeof render>) =>
     view.container.querySelector('.tp-chat-input__running-hint');
-  const sentence = 'A response is still running. Stop it to send now, or send when it finishes.';
+  const sentence = 'A response is still running. Send when it finishes.';
+
+  it('only suggests Stop when available and clears on a controlled reset', () => {
+    const props = { runningHint: true, busy: true, onStop: vi.fn(), onSubmit: vi.fn() };
+    const view = render(<ChatInput {...props} value="Next" />);
+    fireEvent.keyDown(box(view), { key: 'Enter' });
+    expect(region(view)?.textContent).toBe(
+      'A response is still running. Stop it to send now, or send when it finishes.'
+    );
+    view.rerender(<ChatInput {...props} value=" " />);
+    expect(region(view)?.textContent).toBe('');
+    view.rerender(<ChatInput {...props} value="New draft" />);
+    expect(region(view)?.textContent).toBe('');
+  });
 
   it('renders no region unless asked', () => {
     const view = render(<ChatInput busy defaultValue="Next" onSubmit={() => undefined} />);

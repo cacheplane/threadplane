@@ -1,9 +1,7 @@
 // libs/angular/chat/src/lib/styles/chat-markdown.styles.ts
 //
 // Scoped to the `chat-streaming-md` element selector (not `:host`) because
-// the component renders markdown via innerHTML and uses
-// `ViewEncapsulation.None` — emulated encapsulation would skip these rules
-// since innerHTML-injected nodes don't carry `_ngcontent-xxx` attributes.
+// the component renders its nodes through a registry of child views.
 // Keeping selectors prefixed with the element name preserves locality so
 // these rules don't leak to other markup on the page.
 //
@@ -16,11 +14,25 @@
 export const CHAT_MARKDOWN_STYLES = `
   chat-streaming-md {
     display: block;
+    min-width: 0;
+    overflow-wrap: anywhere;
     color: var(--tplane-chat-text);
+    font-size: var(--tplane-chat-font-size);
     line-height: var(--tplane-chat-line-height);
     /* Code fill, leaning toward the separator: a visible grey on light themes; in dark themes,
        where the separator already matches surface-alt, the plain surface-alt it always was. */
     --chat-md-code-fill: color-mix(in srgb, var(--tplane-chat-surface-alt) 55%, var(--tplane-chat-separator));
+  }
+
+  /* Projected Markdown in a message bubble sits on the primary color. */
+  .chat-message__bubble chat-streaming-md {
+    --tplane-chat-text: var(--tplane-chat-on-primary);
+    --tplane-chat-bg: var(--tplane-chat-primary);
+    --tplane-chat-surface: var(--tplane-chat-primary);
+    --tplane-chat-surface-alt: color-mix(in srgb, var(--tplane-chat-text) 10%, var(--tplane-chat-bg));
+    --tplane-chat-text-muted: color-mix(in srgb, var(--tplane-chat-text) 75%, var(--tplane-chat-bg));
+    --tplane-chat-separator: color-mix(in srgb, var(--tplane-chat-text) 20%, var(--tplane-chat-bg));
+    --tplane-chat-focus-ring: var(--tplane-chat-text);
   }
 
   /* Headings */
@@ -48,10 +60,11 @@ export const CHAT_MARKDOWN_STYLES = `
 
   /* Links */
   chat-streaming-md a { color: var(--tplane-chat-primary); text-decoration: underline; text-underline-offset: 2px; }
+  .chat-message__bubble chat-streaming-md a { color: inherit; }
   chat-streaming-md a:hover { text-decoration-thickness: 2px; }
 
   /* Lists (CommonMark + GFM task lists) */
-  chat-streaming-md ul, chat-streaming-md ol { margin: 0 0 0.75rem; padding-left: 1.5rem; }
+  chat-streaming-md ul, chat-streaming-md ol { margin: 0 0 0.75rem; padding-inline-start: 1.5rem; }
   chat-streaming-md ul { list-style: disc outside; }
   chat-streaming-md ol { list-style: decimal outside; }
   chat-streaming-md ul ul { list-style: circle outside; }
@@ -62,10 +75,7 @@ export const CHAT_MARKDOWN_STYLES = `
   chat-streaming-md li > chat-md-children { display: block; }
   chat-streaming-md li::marker { color: var(--tplane-chat-text-muted); }
   chat-streaming-md li chat-md-paragraph:not(:last-child) > p { margin-bottom: 0.25rem; }
-  chat-streaming-md li > ul, chat-streaming-md li > ol { margin: 0.25rem 0 0; }
-  /* GFM task lists: marked emits <li><input type="checkbox" disabled> ... */
-  chat-streaming-md li:has(> input[type="checkbox"]) { list-style: none; margin-left: -1.25rem; }
-  chat-streaming-md li > input[type="checkbox"] { margin-right: 0.5rem; vertical-align: middle; }
+  chat-streaming-md li chat-md-list > :is(ul, ol) { margin: 0.25rem 0 0; }
 
   /* Code (inline + fenced) */
   chat-streaming-md code {
@@ -90,6 +100,15 @@ export const CHAT_MARKDOWN_STYLES = `
     margin: 0 0 0.75rem;
   }
   chat-streaming-md pre code { background: transparent; border: 0; padding: 0; border-radius: 0; font-size: inherit; }
+  chat-streaming-md chat-md-inline-code code { white-space: pre-wrap; }
+  chat-streaming-md pre:focus-visible {
+    outline: 2px solid var(--tplane-chat-focus-ring);
+    outline-offset: -3px;
+  }
+  chat-streaming-md :is(chat-md-html, chat-md-math) pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
   /* The code block is one framed card in the code fill. The frame is an overlay, so it takes no
      layout space and paints over the pre and title fills. */
   chat-streaming-md .chat-md-code {
@@ -160,8 +179,9 @@ export const CHAT_MARKDOWN_STYLES = `
 
   /* Blockquote */
   chat-streaming-md blockquote {
-    border-left: 3px solid var(--tplane-chat-separator);
-    padding: 0.25rem 0 0.25rem 12px;
+    border-inline-start: 3px solid var(--tplane-chat-separator);
+    padding-block: 0.25rem;
+    padding-inline: 0.75rem 0;
     margin: 0 0 0.75rem;
     color: var(--tplane-chat-text-muted);
   }
@@ -187,7 +207,7 @@ export const CHAT_MARKDOWN_STYLES = `
   chat-streaming-md th, chat-streaming-md td {
     border: 1px solid var(--tplane-chat-separator);
     padding: 6px 10px;
-    text-align: left;
+    text-align: start;
     vertical-align: top;
   }
   chat-streaming-md th { font-weight: 600; }
@@ -209,6 +229,10 @@ export const CHAT_MARKDOWN_STYLES = `
       radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--tplane-chat-text) 22%, transparent), transparent) left center / 12px 100% no-repeat scroll,
       radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--tplane-chat-text) 22%, transparent), transparent) right center / 12px 100% no-repeat scroll;
   }
+  chat-streaming-md chat-md-table:focus-visible {
+    outline: 2px solid var(--tplane-chat-focus-ring);
+    outline-offset: -2px;
+  }
   chat-streaming-md chat-md-table-row { display: contents; }
   chat-streaming-md chat-md-table-cell { display: contents; }
   chat-streaming-md chat-md-table > table { margin: 0; }
@@ -216,9 +240,8 @@ export const CHAT_MARKDOWN_STYLES = `
      blocks (sub-lists, multi-paragraph items) flow normally below. */
   chat-streaming-md li.chat-md-list-item--task {
     list-style: none;
-    margin-left: -1.25rem;
+    margin-inline-start: -1.25rem;
     display: flex;
-    flex-wrap: wrap;
     align-items: baseline;
     gap: 0.5rem;
   }

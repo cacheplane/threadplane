@@ -52,6 +52,6 @@ describe('MarkdownMathComponent without provideChatMath', () => {
   it('shows the raw source with its delimiters', () => {
     const el = render(display('x^2'));
     expect(el.querySelector('.katex')).toBeFalsy();
-    expect(el.textContent).toContain('$$x^2$$');
+    expect(el.querySelector('pre')?.textContent).toBe('$$\nx^2\n$$');
   });
 });

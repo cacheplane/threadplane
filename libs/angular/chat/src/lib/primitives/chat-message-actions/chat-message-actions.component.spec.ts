@@ -13,6 +13,12 @@ describe('ChatMessageActionsComponent — Regenerate', () => {
     return { fixture, regenerate, labels };
   }
 
+  it('groups independent tab stops under a shared name', () => {
+    const { fixture } = render();
+    expect(fixture.nativeElement.getAttribute('role')).toBe('group');
+    expect(fixture.nativeElement.getAttribute('aria-label')).toBe('Message actions');
+  });
+
   it('offers Regenerate by default and emits when it is activated', () => {
     const { fixture, regenerate, labels } = render();
     let emitted = 0;
@@ -20,6 +26,43 @@ describe('ChatMessageActionsComponent — Regenerate', () => {
     expect(labels()).toEqual(['Regenerate response', 'Copy to clipboard', 'Thumbs up', 'Thumbs down']);
     regenerate()!.click();
     expect(emitted).toBe(1);
+  });
+
+  it('reports the resulting rating, including clears, without changing the clicked-button event', () => {
+    const { fixture } = render();
+    const clicks: string[] = [];
+    const ratings: (string | null)[] = [];
+    fixture.componentInstance.rate.subscribe(value => clicks.push(value));
+    fixture.componentInstance.rating.subscribe(value => ratings.push(value));
+    const up = fixture.nativeElement.querySelector('[aria-label="Thumbs up"]');
+    up.click();
+    up.click();
+    fixture.detectChanges();
+    expect(clicks).toEqual(['up', 'up']);
+    expect(ratings).toEqual(['up', null]);
+    expect(up.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('removes the temporary textarea and restores focus when the selection copy throws', async () => {
+    const { fixture } = render();
+    const copy = fixture.nativeElement.querySelector('[aria-label="Copy to clipboard"]');
+    const original = Object.getOwnPropertyDescriptor(document, 'execCommand');
+    const textareas = document.querySelectorAll('textarea').length;
+    Object.defineProperty(document, 'execCommand', {
+      configurable: true,
+      value: () => { throw new Error('Copy unavailable'); },
+    });
+    try {
+      copy.focus();
+      copy.click();
+      await fixture.whenStable();
+      expect(document.querySelectorAll('textarea')).toHaveLength(textareas);
+      expect(document.activeElement).toBe(copy);
+      expect(copy.getAttribute('aria-label')).toBe('Copy to clipboard');
+    } finally {
+      if (original) Object.defineProperty(document, 'execCommand', original);
+      else Reflect.deleteProperty(document, 'execCommand');
+    }
   });
 
   it('disables Regenerate, and nothing else, while disabled', () => {

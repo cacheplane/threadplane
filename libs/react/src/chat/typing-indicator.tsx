@@ -1,7 +1,7 @@
 'use client';
 import type { AgentSnapshot } from '@threadplane/core';
 
-/** Whether a borrowed text-only snapshot is waiting for its first assistant text. */
+/** Whether the running session is waiting for its first assistant text or content block. */
 export function isTyping(
   snapshot: Pick<AgentSnapshot, 'status' | 'messages'>
 ): boolean {
@@ -10,7 +10,7 @@ export function isTyping(
   return (
     !last ||
     last.role === 'user' ||
-    (last.role === 'assistant' && last.content.length === 0)
+    (last.role === 'assistant' && last.content.length === 0 && !last.blocks?.length)
   );
 }
 
@@ -25,7 +25,7 @@ export interface TypingIndicatorProps {
 /** Readable waiting label with decorative dots and optional polite announcement. */
 export function TypingIndicator({
   active,
-  label = 'Assistant is typing',
+  label,
   announce = true,
   className,
 }: TypingIndicatorProps) {
@@ -37,7 +37,15 @@ export function TypingIndicator({
       aria-live={announce ? 'polite' : undefined}
       aria-atomic={announce ? true : undefined}
     >
-      <span className="tp-typing-indicator__label">{label}</span>
+      <span
+        className={
+          label === undefined
+            ? 'tp-typing-indicator__label tp-chat-sr-only'
+            : 'tp-typing-indicator__label'
+        }
+      >
+        {label ?? 'Assistant is typing'}
+      </span>
       <span className="tp-typing-indicator__dots">
         <span aria-hidden="true">·</span>
         <span aria-hidden="true">·</span>

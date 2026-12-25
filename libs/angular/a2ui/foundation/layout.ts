@@ -3,8 +3,10 @@ import { RenderElementComponent } from '@threadplane/angular/render';
 import { commonStyles, FoundationView, size } from './shared';
 
 const flowStyles = `
+@layer tplane-a2ui {
   .flow { display:flex; flex-direction:column; min-width:0; }
   .flow > render-element { display:block; min-width:0 }
+}
 `;
 abstract class Container extends FoundationView {
   readonly padding = computed(
@@ -53,6 +55,7 @@ abstract class Container extends FoundationView {
     commonStyles,
     flowStyles,
     `
+    @layer tplane-a2ui {
       .row {
         flex-direction: row;
       }
@@ -82,6 +85,7 @@ abstract class Container extends FoundationView {
       .connected > render-element:last-child {
         --button-end: 999px;
       }
+    }
     `,
   ],
   template: `
@@ -139,11 +143,12 @@ export class Flow extends Container {
     commonStyles,
     flowStyles,
     `
+    @layer tplane-a2ui {
       .flow {
         position: relative;
         background: var(--a2ui-card-bg);
         border-radius: var(--a2ui-shape-large);
-        box-shadow: var(--a2ui-elevation-2);
+        box-shadow: var(--a2ui-elevation-1);
       }
       .outlined {
         border: 1px solid var(--a2ui-outline);
@@ -160,12 +165,15 @@ export class Flow extends Container {
         width: 100%;
         height: 100%;
       }
-      render-element {
+      /* Keep the action clickable through static content while nested
+         controls receive their own pointer events. */
+      button ~ render-element:has(button, input, textarea, select, a, [tabindex]) {
         position: relative;
       }
       header {
         display: grid;
       }
+    }
     `,
   ],
   template: `

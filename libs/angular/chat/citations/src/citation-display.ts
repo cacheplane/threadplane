@@ -1,7 +1,20 @@
-// Pure, DOM-free display helpers over Citation. Shared by the inline marker,
-// the preview card, and the sources panel so provenance rendering stays DRY.
 import type { Citation } from '@threadplane/core';
+import {
+  citationSourceVisual as sourceVisual,
+  citationTypeMeta as typeMeta,
+} from '@threadplane/content/messages';
 
+export {
+  citationTypeLabel,
+  deriveDomain,
+  deriveMonogram,
+  deriveSourceType,
+  formatPublished,
+  monogramColor,
+  monogramHue,
+} from '@threadplane/content/messages';
+
+// Keep the mutable Angular return types for consumers of the citations entry point.
 /** Supported source categories used for citation icons and visual tones. */
 export type CitationTypeIcon = 'web' | 'file' | 'app' | 'memory' | 'generic';
 
@@ -41,122 +54,12 @@ export type CitationSourceVisual =
   | CitationTypeIconVisual
   | CitationMonogramVisual;
 
-const KNOWN_TYPE_LABELS: Record<CitationTypeIcon, string> = {
-  web: 'Web',
-  file: 'File',
-  app: 'App',
-  memory: 'Memory',
-  generic: 'Generic',
-};
-
-/** Hostname of `url` with a leading `www.` removed; null if absent/malformed. */
-export function deriveDomain(url?: string): string | null {
-  if (!url) return null;
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return null;
-  }
-}
-
-/** Explicit `sourceType`, else 'web' inferred from a url, else 'unknown'. */
-export function deriveSourceType(c: Citation): string {
-  const explicit = c.sourceType?.trim();
-  if (explicit) return explicit;
-  return c.url ? 'web' : 'unknown';
-}
-
-/** Uppercased first letter of the domain (or title) for the monogram chip. */
-export function deriveMonogram(c: Citation): string {
-  const seed = deriveDomain(c.url) ?? c.title ?? '';
-  const ch = seed.trim().charAt(0);
-  return ch ? ch.toUpperCase() : '?';
-}
-
-/** Deterministic hue in [0,360) from a seed string (stable monogram color). */
-export function monogramHue(seed: string): number {
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) {
-    h = (h * 31 + seed.charCodeAt(i)) % 360;
-  }
-  return h;
-}
-
-/** Short freshness label (e.g. "Apr 2024"); null when absent or unparseable. */
-export function formatPublished(value?: string | number | Date): string | null {
-  if (value == null) return null;
-  const d = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short' });
-}
-
-/** Deterministic monogram-chip background color (stable per source). */
-export function monogramColor(c: Citation): string {
-  const seed = deriveDomain(c.url) ?? c.title ?? '?';
-  return `hsl(${monogramHue(seed)} 60% 45%)`;
-}
-
-function isKnownType(type: string): type is CitationTypeIcon {
-  return Object.prototype.hasOwnProperty.call(KNOWN_TYPE_LABELS, type);
-}
-
-function readableSourceTypeLabel(type: string): string | null {
-  const words = type.replace(/[-_\s]+/g, ' ').trim();
-  return words ? words.charAt(0).toUpperCase() + words.slice(1) : null;
-}
-
-/**
- * Derive normalized source-type metadata for badges, icons, and tone tokens.
- */
+/** Derive the label, icon, and tone for a citation. */
 export function citationTypeMeta(c: Citation): CitationTypeMeta {
-  const type = deriveSourceType(c);
-  const canonicalType = type.toLowerCase();
-  if (isKnownType(canonicalType)) {
-    return {
-      type: canonicalType,
-      label: KNOWN_TYPE_LABELS[canonicalType],
-      icon: canonicalType,
-      tone: canonicalType,
-      isKnown: true,
-    };
-  }
-
-  return {
-    type,
-    label: type === 'unknown' ? null : readableSourceTypeLabel(type),
-    icon: 'generic',
-    tone: 'generic',
-    isKnown: false,
-  };
+  return typeMeta(c);
 }
 
-/**
- * Choose the visual source marker for a citation: provider image, type icon, or monogram.
- */
+/** Choose the provider image, type icon, or monogram for a citation. */
 export function citationSourceVisual(c: Citation): CitationSourceVisual {
-  const iconUrl = c.iconUrl?.trim();
-  if (iconUrl) {
-    return { kind: 'image', iconUrl };
-  }
-
-  const meta = citationTypeMeta(c);
-  if (meta.icon !== 'web') {
-    return {
-      kind: 'type-icon',
-      icon: meta.icon,
-      tone: meta.tone,
-      label: meta.label,
-    };
-  }
-
-  return {
-    kind: 'monogram',
-    monogram: deriveMonogram(c),
-    color: monogramColor(c),
-  };
-}
-
-/** Human label for the source-type badge; null when type is 'unknown'. */
-export function citationTypeLabel(c: Citation): string | null {
-  return citationTypeMeta(c).label;
+  return sourceVisual(c);
 }

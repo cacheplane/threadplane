@@ -1,4 +1,5 @@
 // libs/angular/chat/threads/src/chat-thread-list.component.spec.ts
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -328,17 +329,17 @@ describe('ChatThreadListComponent', () => {
       expect(labels).not.toContain('Unpin');
     });
 
-    it('Pin: action provided + row pinned → menu does NOT include "Pin" (and no Unpin since unpin not provided)', () => {
+    it('shows a pin-only menu on unpinned rows and no empty menu on pinned rows', () => {
       const fixture = render({
         threads: [{ id: 't1', title: 'First', pinned: true }, { id: 't2', title: 'Second' }],
         actions: { pin: noop },
       });
-      (fixture.nativeElement.querySelector('.chat-thread-list__kebab') as HTMLElement).click();
+      const rows = fixture.nativeElement.querySelectorAll('.chat-thread-list__item-wrap');
+      expect(rows[0].querySelector('.chat-thread-list__kebab')).toBeNull();
+      rows[0].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
       fixture.detectChanges();
-      const labels = Array.from(document.querySelectorAll('.chat-overflow-menu__item'))
-        .map((el) => (el as HTMLElement).textContent?.trim());
-      expect(labels).not.toContain('Pin');
-      expect(labels).not.toContain('Unpin');
+      expect(document.querySelector('[role="menu"]')).toBeNull();
+      expect(rows[1].querySelector('.chat-thread-list__kebab')).not.toBeNull();
     });
 
     it('Unpin: action provided + row pinned → menu includes "Unpin"', () => {
@@ -553,17 +554,12 @@ describe('ChatThreadListComponent', () => {
       expect(labels).not.toContain('Move up');
     });
 
-    it('singleton pinned thread → menu has neither Move up nor Move down', () => {
+    it('hides reorder-only menus on a singleton pinned thread and unpinned rows', () => {
       const fixture = TestBed.createComponent(ChatThreadListComponent);
-      fixture.componentRef.setInput('threads', [{ id: 'p1', title: 'P1', pinned: true }]);
+      fixture.componentRef.setInput('threads', [{ id: 'p1', pinned: true }, { id: 't1' }]);
       fixture.componentRef.setInput('actions', { reorderPinned: vi.fn().mockResolvedValue(undefined) });
       fixture.detectChanges();
-      (fixture.nativeElement.querySelector('.chat-thread-list__kebab') as HTMLElement).click();
-      fixture.detectChanges();
-      const labels = Array.from(document.querySelectorAll('.chat-overflow-menu__item'))
-        .map((el) => (el as HTMLElement).textContent?.trim());
-      expect(labels).not.toContain('Move up');
-      expect(labels).not.toContain('Move down');
+      expect(fixture.nativeElement.querySelector('.chat-thread-list__kebab')).toBeNull();
     });
 
     it('Click Move up → calls reorderPinned with previous-pinned id', async () => {
@@ -719,6 +715,38 @@ describe('ChatThreadListComponent', () => {
   });
 
   describe('row context menu', () => {
+    it('edits a custom row and restores it after committing, ignoring IME confirmation', () => {
+      @Component({
+        imports: [ChatThreadListComponent],
+        template: `<chat-thread-list [threads]="threads" [actions]="actions">
+          <ng-template let-thread><span class="custom">{{ thread.title }}</span></ng-template>
+        </chat-thread-list>`,
+      })
+      class Host {
+        readonly threads = [{ id: 't1', title: 'First' }];
+        readonly actions = { rename: vi.fn().mockResolvedValue(undefined) };
+      }
+      const fixture = TestBed.createComponent(Host);
+      fixture.detectChanges();
+      const row = fixture.nativeElement.querySelector('.custom');
+      row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+      fixture.detectChanges();
+      document.querySelector<HTMLElement>('[role="menuitem"]')!.click();
+      fixture.detectChanges();
+      const input = fixture.nativeElement.querySelector('input');
+      expect(input.value).toBe('First');
+      input.value = '東京';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.actions.rename).not.toHaveBeenCalled();
+      expect(input.isConnected).toBe(true);
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.actions.rename).toHaveBeenCalledWith('t1', '東京');
+      expect(fixture.nativeElement.querySelector('.custom').textContent).toBe('東京');
+    });
+
     it('right-click on a row opens the overflow menu and suppresses the native menu', () => {
       const fixture = render({ actions: { rename: noop, delete: noop } });
       const wrap = fixture.nativeElement.querySelector('.chat-thread-list__item-wrap') as HTMLElement;

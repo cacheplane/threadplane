@@ -91,9 +91,7 @@ function isEventLike(value: unknown): value is { preventDefault: () => void } {
   );
 }
 
-/** Honors `ActionBinding.preventDefault`. The payload a component passes to
- * `emit(event, payload)` is typed as a record, but in practice it is either
- * the DOM event itself or a record carrying it under `event`. */
+/** Accept an explicit source or a legacy payload carrying the event directly or under `event`. */
 function preventDefaultOn(payload: unknown): void {
   if (isEventLike(payload)) {
     payload.preventDefault();
@@ -223,11 +221,11 @@ export class RenderElementComponent implements OnInit {
     // inside computed — they're for derivation only. Effects are the
     // idiomatic place for "signal change → signal write" side effects.
     effect(() => {
-      if (this.mountedReal()) return;
       const el = this.element();
-      if (!el || el.repeat) return;
-      // Only latch when notReady is false AND a real component is registered.
-      if (!this.notReady() && this.entry()?.component) {
+      // Hiding an outlet destroys it. Its next mount needs a fresh readiness check.
+      if (!el || el.repeat || !this.visible()) {
+        this.mountedReal.set(false);
+      } else if (!this.mountedReal() && !this.notReady() && this.entry()?.component) {
         this.mountedReal.set(true);
       }
     });
@@ -236,10 +234,14 @@ export class RenderElementComponent implements OnInit {
     // `@for` block tracks, so a component instance and its latch line up.
     effect(() => {
       const el = this.element();
-      if (!el?.repeat || !this.entry()?.component) return;
+      if (!el?.repeat || !this.entry()?.component) {
+        if (this.repeatMountedReal().length) this.repeatMountedReal.set([]);
+        return;
+      }
       const raw = this.repeatRawNotReady();
       const latched = this.repeatMountedReal();
-      const next = raw.map((notReady, index) => (latched[index] ?? false) || !notReady);
+      const visible = this.repeatVisible();
+      const next = raw.map((notReady, index) => visible[index] && (latched[index] || !notReady));
       if (next.length !== latched.length || next.some((v, i) => v !== latched[i])) {
         this.repeatMountedReal.set(next);
       }
@@ -339,10 +341,12 @@ export class RenderElementComponent implements OnInit {
   private invokeHandlers(
     event: string,
     payload?: Record<string, unknown>,
+    source?: { preventDefault(): void },
     repeatIndex?: number,
   ): void {
+    if (this.destroyed) return;
     const el = this.element();
-    if (this.destroyed || !el?.on) return;
+    if (!el?.on) return;
     const binding = el.on[event];
     if (!binding) return;
     const bindings = Array.isArray(binding) ? binding : [binding];
@@ -350,7 +354,7 @@ export class RenderElementComponent implements OnInit {
     for (const b of bindings) {
       if (this.destroyed) return;
       if (typeof b?.action !== 'string') continue;
-      if (b.preventDefault) preventDefaultOn(payload);
+      if (b.preventDefault) preventDefaultOn(source ?? payload);
       if (b.confirm && !this.askForConfirmation(b.confirm)) continue;
 
       if (!Object.hasOwn(this.ctx.handlers ?? {}, b.action)) continue;
@@ -453,7 +457,7 @@ export class RenderElementComponent implements OnInit {
    * handlers; `result` surfaces a RenderResultEvent for this element. */
   readonly host: RenderHost = {
     set: (path: string, value: unknown) => { if (this.destroyed) return; this.ctx.store?.set(path, value); },
-    emit: (event: string, payload?: Record<string, unknown>) => { if (this.destroyed) return; this.invokeHandlers(event, payload); },
+    emit: (event, payload, source) => this.invokeHandlers(event, payload, source),
     result: (value: unknown) => { if (this.destroyed) return; this.ctx.emitEvent?.({ type: 'result', value, elementKey: this.elementKey() }); },
   };
 
@@ -463,18 +467,9 @@ export class RenderElementComponent implements OnInit {
     return {
       set: this.host.set,
       result: this.host.result,
-      emit: (event: string, payload?: Record<string, unknown>) => {
-        if (this.destroyed) return;
-        this.invokeHandlers(event, payload, index);
-      },
+      emit: (event, payload, source) => this.invokeHandlers(event, payload, source, index),
     };
   }
-
-  /** Emit function passed to mounted view components as the `emit` framework
-   * input. Delegates to the element's `on[event]` handler bindings. */
-  private readonly emitFn = (event: string) => {
-    this.invokeHandlers(event);
-  };
 
   /** Keep slotKeys defined when a patch removes slots. NgComponentOutlet
    * resets omitted inputs to undefined. Preserve legacy props of that name. */
@@ -500,7 +495,7 @@ export class RenderElementComponent implements OnInit {
     return {
       ...resolved,
       bindings,
-      emit: this.emitFn,
+      emit: this.host.emit,
       loading: this.ctx.loading ?? false,
       childKeys: el.children ?? [],
       ...this.slotInputs(),
@@ -615,7 +610,7 @@ export class RenderElementComponent implements OnInit {
       return {
         ...resolved,
         bindings,
-        emit: (event: string) => this.invokeHandlers(event, undefined, index),
+        emit: this.hostForRepeatIndex(index).emit,
         loading: this.ctx.loading ?? false,
         childKeys: el.children ?? [],
         ...this.slotInputs(),

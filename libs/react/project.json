@@ -18,6 +18,8 @@
       ],
       "inputs": [
         "production",
+        "{workspaceRoot}/libs/angular/chat/src/themes/threadplane.css",
+        "{workspaceRoot}/libs/design-tokens/src/lib/render.css",
         "^production"
       ],
       "outputs": [
@@ -32,6 +34,16 @@
           "libs/react/package.json",
           "libs/react/LICENSE.md",
           "libs/react/README.md",
+          {
+            "input": "libs/design-tokens/src/lib",
+            "glob": "render.css",
+            "output": "src/render"
+          },
+          {
+            "input": "libs/angular/chat/src/themes",
+            "glob": "threadplane.css",
+            "output": "src/chat/themes"
+          },
           {
             "input": "libs/react/src/chat",
             "glob": "styles.css",

@@ -1,7 +1,127 @@
 import { expect, test } from '@playwright/test';
 
-// The gallery gives each renderer the same Basic frames and an isolated model.
+test('both galleries use the WebM demo when H.264 is unavailable', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const canPlayType = HTMLMediaElement.prototype.canPlayType;
+    HTMLMediaElement.prototype.canPlayType = function (type) {
+      return type.startsWith('video/mp4') ? '' : canPlayType.call(this, type);
+    };
+  });
+  await page.goto('/a2ui-gallery/index.html');
+  for (const framework of ['Angular', 'React']) {
+    await expect(
+      page.getByRole('group', { name: framework + ' Video' }).locator('video')
+    ).toHaveAttribute('src', '/media/docs/ui-angular.webm');
+  }
+});
+
+// The gallery gives each renderer the same frames and an isolated model.
 for (const framework of ['Angular', 'React']) {
+  test(`${framework} Foundation gallery controls update their own model`, async ({
+    page,
+  }) => {
+    await page.goto('/a2ui-gallery/index.html');
+    await page.getByRole('button', { name: /Foundation/ }).click();
+    const group = (name: string) =>
+      page.getByRole('group', { name: framework + ' ' + name, exact: true });
+    const field = group('TextField').getByRole('textbox');
+    await field.fill('Ada');
+    await expect(field).toHaveValue('Ada');
+    const budget = group('Slider').getByRole('slider');
+    await budget.first().press('ArrowRight');
+    await expect(budget.first()).toHaveValue('130');
+    await expect(budget.last()).toHaveValue('310');
+    for (const toggle of [
+      group('Checkbox').getByRole('checkbox'),
+      group('Switch').getByRole('switch'),
+    ]) {
+      await expect(toggle).toBeChecked();
+      await toggle.press('Space');
+      await expect(toggle).not.toBeChecked();
+    }
+    for (const [name, label] of [
+      ['Chips', 'Parking'],
+      ['SegmentedButton', 'Suite'],
+      ['List', 'Alfama'],
+    ]) {
+      const button = group(name).getByRole('button', { name: label });
+      await button.press('Space');
+      await expect(button).toHaveAttribute('aria-pressed', 'true');
+    }
+    const radios = group('RadioButton');
+    await radios.getByRole('radio', { checked: true }).press('ArrowRight');
+    const standard = radios.getByRole('radio', { name: 'Standard' });
+    await expect(standard).toBeChecked();
+    await expect(standard).toBeFocused();
+    const room = group('OptionSelector').getByRole('combobox');
+    await room.selectOption({ label: 'Suite' });
+    await expect(room.locator('option:checked')).toHaveText('Suite');
+    for (const [name, value] of [
+      ['Datepicker', '2027-05-15'],
+      ['Timepicker', '18:45'],
+    ]) {
+      const input = group(name).getByRole('textbox').first();
+      await input.fill(value);
+      await input.press('Tab');
+      await expect(input).toHaveValue(value);
+    }
+    const search = group('Search').getByRole('searchbox');
+    await search.fill('Porto');
+    await search.press('Enter');
+    await expect(page.locator('#toast')).toContainText(
+      framework + ' · search action received'
+    );
+    await group('ButtonGroup')
+      .getByRole('button', { name: 'Map' })
+      .press('Enter');
+    await expect(page.locator('#toast')).toContainText(
+      framework + ' · map action received'
+    );
+    const banner = group('Banner');
+    await banner.getByRole('button', { name: 'View flight' }).press('Enter');
+    await expect(page.locator('#toast')).toContainText(
+      framework + ' · flight action received'
+    );
+    await banner.getByRole('button', { name: 'Close' }).press('Enter');
+    await expect(banner.getByText('Fare update')).toBeHidden();
+  });
+
+  test(`${framework} Basic media stays paused until requested and plays locally`, async ({
+    page,
+  }) => {
+    await page.goto('/a2ui-gallery/index.html');
+    const media = (name: string, tag: string) =>
+      page
+        .getByRole('group', { name: framework + ' ' + name, exact: true })
+        .locator(tag);
+    const video = media('Video', 'video');
+    const audio = media('AudioPlayer', 'audio');
+    await expect(video).toHaveAccessibleName('Threadplane demo');
+    await expect(video).toHaveAttribute(
+      'poster',
+      '/media/docs/ui-angular-poster.png'
+    );
+    await expect(audio).toHaveAccessibleName('Boarding chime');
+    for (const player of [audio, video]) {
+      await player.scrollIntoViewIfNeeded();
+      await expect(player).toHaveJSProperty('paused', true);
+      await expect(player).toHaveJSProperty('controls', true);
+      await player.evaluate(async (element: HTMLMediaElement) => {
+        element.muted = true;
+        await element.play();
+      });
+      await expect
+        .poll(() =>
+          player.evaluate((element: HTMLMediaElement) => element.currentTime)
+        )
+        .toBeGreaterThan(0);
+      await player.evaluate((element: HTMLMediaElement) => element.pause());
+      await expect(player).toHaveJSProperty('paused', true);
+    }
+  });
+
   test(`${framework} Basic controls support keyboard editing and restore focus`, async ({
     page,
   }) => {

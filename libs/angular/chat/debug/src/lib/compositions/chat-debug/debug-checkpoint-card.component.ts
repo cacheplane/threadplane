@@ -4,7 +4,6 @@ import {
   output,
   ChangeDetectionStrategy,
 } from '@angular/core';
-import { CHAT_DEBUG_TOKENS } from './chat-debug-tokens';
 
 export interface DebugCheckpoint {
   node?: string;
@@ -18,7 +17,6 @@ export interface DebugCheckpoint {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
-    CHAT_DEBUG_TOKENS,
     `
     .debug-checkpoint-card {
       width: 100%;
@@ -62,7 +60,10 @@ export interface DebugCheckpoint {
   ],
   template: `
     <button
+      type="button"
       class="debug-checkpoint-card"
+      [tabIndex]="tabStop() ? 0 : -1"
+      [attr.aria-pressed]="isSelected()"
       [class.debug-checkpoint-card--selected]="isSelected()"
       (click)="selected.emit()"
     >
@@ -81,5 +82,6 @@ export interface DebugCheckpoint {
 export class DebugCheckpointCardComponent {
   readonly checkpoint = input.required<DebugCheckpoint>();
   readonly isSelected = input<boolean>(false);
+  readonly tabStop = input(true);
   readonly selected = output<void>();
 }

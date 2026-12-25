@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { Component } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { ChatComponent } from './chat.component';
+import { ChatApprovalRecordComponent } from '../chat-approval-card/chat-approval-record.component';
 import { ChatInterruptTemplateDirective } from './chat-interrupt-template.directive';
 import { ChatApprovalCardComponent, type ChatApprovalAction, type ChatApprovalPresentation } from '../chat-approval-card/chat-approval-card.component';
 import { mockAgent, type MockAgent } from '../../testing/mock-agent';
@@ -55,6 +56,19 @@ const click = (fixture: ComponentFixture<HostComponent>, text: string) => {
 };
 const records = (fixture: ComponentFixture<HostComponent>) =>
   Array.from(el(fixture).querySelectorAll<HTMLElement>('.chat-approval-record')).map((r) => r.textContent!.trim());
+
+it('renders an independent approval record and updates its verdict and optional label', () => {
+  const fixture = TestBed.createComponent(ChatApprovalRecordComponent);
+  fixture.componentRef.setInput('verdict', 'approved');
+  fixture.componentRef.setInput('label', '  Save note  ');
+  fixture.detectChanges();
+  expect(fixture.nativeElement.textContent).toBe('Approved: Save note');
+  fixture.componentRef.setInput('verdict', 'declined');
+  fixture.componentRef.setInput('label', '  ');
+  fixture.detectChanges();
+  expect(fixture.nativeElement.textContent).toBe('Declined');
+  expect(fixture.nativeElement.dataset.verdict).toBe('declined');
+});
 
 describe('ChatComponent — answered approval record', () => {
   beforeEach(() => {
@@ -123,6 +137,28 @@ describe('ChatComponent — answered approval record', () => {
     click(fixture, 'Edit');
     expect(records(fixture)).toEqual([]);
     expect(el(fixture).querySelector('.chat-approval-card--inline')).not.toBeNull();
+  });
+
+  it('clears floor records on a thread switch, but keeps them when an anonymous thread gets its ID', () => {
+    const fixture = create(h => h.agent.messages.set([user('u1')]));
+    click(fixture, 'Save note');
+    const agent = fixture.componentInstance.agent;
+    agent.threadId.set('first');
+    fixture.detectChanges();
+    expect(records(fixture)).toEqual(['Approved: Save note']);
+    agent.threadId.set('second');
+    agent.messages.set([user('u2')]);
+    fixture.detectChanges();
+    expect(records(fixture)).toEqual([]);
+  });
+
+  it('drops approvals when a replacement agent reuses the same message IDs', () => {
+    const fixture = create();
+    click(fixture, 'Save note');
+    fixture.componentInstance.agent = mockAgent({ messages: [user('u1'), assistant('a1')] });
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(records(fixture)).toEqual([]);
   });
 
   it('leaves no record for the dialog presentation', () => {

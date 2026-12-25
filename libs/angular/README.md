@@ -17,6 +17,15 @@ to [send your first message](https://threadplane.ai/docs/angular/getting-started
 Follow the [version matrix](https://threadplane.ai/docs/angular/chat/getting-started/installation)
 to install the matching adapter or keep an existing 0.3.7 integration.
 
+## Chat theme
+
+Chat injects its defaults on first use. For the gallery palette, import
+`@threadplane/angular/chat/themes/threadplane.css` once in your global styles.
+Set `data-theme="light"` or `data-theme="dark"` on a container to pin the scheme.
+Override `--tplane-chat-primary`, `--tplane-chat-on-primary` and
+`--tplane-chat-font-family` in an unlayered rule on that container.
+The preset uses Archivo when available and downloads no fonts.
+
 ## Session API
 
 The Angular binding for agent sessions, published to npm. It provides the one

@@ -220,6 +220,7 @@ export class ChatToolReceiptsComponent {
     activityStyles,
     errorStyles,
     ACTIVITY_SUMMARY_STYLES,
+    STATUS_PANEL_CONTENT_STYLES,
   ],
   template: ` <section
     class="tp-tool-activity"

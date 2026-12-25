@@ -8,7 +8,7 @@ import {
   type StreamingMarkdownDocument,
 } from '../../streaming/streaming-markdown.component';
 import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
-import { toolCallResult, type AgentSubagent, type AgentSubagentStatus, type Message, type ToolCall } from '../../agent';
+import { toolCallError, toolCallResult, type AgentSubagent, type AgentSubagentStatus, type Message, type ToolCall } from '../../agent';
 import type { ToolActivityInfo } from '../../primitives/chat-tool-activity/chat-tool-activity.component';
 import { outcomeSources, type ToolActivityOutcome, type ToolActivitySource } from '../../primitives/chat-tool-activity/tool-outcome';
 import { CitationsResolverService } from '@threadplane/angular/chat/shared';
@@ -111,6 +111,7 @@ function statusToTraceState(s: AgentSubagentStatus): TraceState {
       .sac__pill { grid-column: 2; }
     }
     .sac__msg { padding: 6px 0; }
+    .sac__empty { margin: 0; color: var(--tplane-chat-text-muted); }
     .sac__msg + .sac__msg { border-top: 1px solid var(--tplane-chat-separator); }
     .sac__reasoning {
       font-size: var(--tplane-chat-font-size-xs);
@@ -120,7 +121,7 @@ function statusToTraceState(s: AgentSubagentStatus): TraceState {
     }
   `],
   template: `
-    <chat-trace class="subagent" [state]="state()">
+    <chat-trace class="subagent" [state]="state()" [autoExpand]="hasDetails()">
       <span traceLabel class="sac__summary">
         <svg class="sac__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
           <path d="M6 8v8m0-3c0-5 12 0 12-5M9 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0M9 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0" />
@@ -141,6 +142,9 @@ function statusToTraceState(s: AgentSubagentStatus): TraceState {
       </span>
       @if (subagent().status === 'error' && subagent().error) {
         <div class="sac__error" role="alert">{{ subagent().error }}</div>
+      }
+      @if (!hasDetails()) {
+        <p class="sac__empty">No messages yet.</p>
       }
       @for (m of subagent().messages; track m.id) {
         <div class="sac__msg" [attr.data-role]="m.role">
@@ -176,6 +180,10 @@ export class ChatSubagentCardComponent {
   });
   protected readonly statusLabel = computed(() => STATUS_LABELS[this.subagent().status]);
   readonly state = computed<TraceState>(() => statusToTraceState(this.subagent().status));
+  protected readonly hasDetails = computed(() => {
+    const child = this.subagent();
+    return child.messages.length > 0 || (child.status === 'error' && !!child.error);
+  });
   /** Sources declared for the subagent's completed calls; empty without `toolOutcome`. */
   private readonly sources = computed<readonly ToolActivitySource[]>(() => {
     const decode = this.toolOutcome();
@@ -271,6 +279,7 @@ export class ChatSubagentCardComponent {
       label: this.toolLabel()?.(tc.name),
       args: tc.args,
       result: toolCallResult(tc),
+      error: toolCallError(tc),
       status: tc.status,
     };
   }

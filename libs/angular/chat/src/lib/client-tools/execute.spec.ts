@@ -25,6 +25,29 @@ describe('validateArgs()', () => {
 // ── executeFunctionTool ───────────────────────────────────────────────────────
 
 describe('executeFunctionTool()', () => {
+  it('does not start a handler after cancellation during validation', async () => {
+    const controller = new AbortController();
+    const handler = vi.fn();
+    const pending = executeFunctionTool(action('slow', z.object({}), handler), {}, { signal: controller.signal });
+    controller.abort();
+    expect((await pending).ok).toBe(false);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('settles a validator rejection as an error without invoking the handler', async () => {
+    const handler = vi.fn();
+    const schema = {
+      '~standard': {
+        version: 1,
+        vendor: 'test',
+        validate: async () => { throw new Error('Validation unavailable'); },
+      },
+    } as const;
+    const result = await executeFunctionTool(action('slow', schema, handler), {});
+    expect(result).toEqual({ ok: false, error: 'Validation unavailable' });
+    expect(handler).not.toHaveBeenCalled();
+  });
+
   it('resolves ok:true with the handler return value on valid args', async () => {
     const def = action('get temp', z.object({ city: z.string() }), async (a) => ({
       temp: 72,

@@ -209,6 +209,7 @@ describe('inline previews', () => {
     const trigger = v.getAllByRole('button', {
       name: 'Citation 3: <b>Literal</b>',
     })[0];
+    expect(trigger.classList.contains('tp-markdown__citation-trigger')).toBe(true);
     fireEvent.click(trigger);
     const dialog = v.getByRole('dialog', { name: 'Source 3' });
     expect(dialog.parentElement).toBe(document.body);

@@ -4,7 +4,7 @@ import type { RenderViewProps } from './types.js';
 /**
  * The placeholder `RenderSpec` shows in place of a registered element while any
  * of its resolved props is still undefined. It uses the `GenerativeUiSkeleton`
- * markup and classes, so the chat and A2UI stylesheets style it. Pass your own
+ * markup and classes. Import the render or chat stylesheet. Pass your own
  * component as `RenderSpec`'s `pendingFallback` to replace it.
  */
 export const RenderPendingFallback: ComponentType<RenderViewProps> = () => (

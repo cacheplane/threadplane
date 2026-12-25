@@ -6,11 +6,14 @@ import {
   ElementRef,
   HostListener,
   afterNextRender,
+  afterRenderEffect,
   inject,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
+import { ɵinjectChatRootStyles as injectChatRootStyles } from '@threadplane/angular/chat/shared';
 import { CHAT_DEBUG_TOKENS } from './chat-debug-tokens';
 import type { DebugAgent, DebugAgentWithHistory, DockPosition } from './debug-agent';
 // The package boundary lets Angular emit a dynamic import for the panel.
@@ -67,6 +70,10 @@ export type { DockPosition } from './debug-agent';
         background: var(--tplane-chat-debug-surface);
         border-color: var(--tplane-chat-debug-border-strong);
       }
+      .launcher:focus-visible { outline: 2px solid var(--tplane-chat-focus-ring); outline-offset: 2px; }
+      @media (pointer: coarse) {
+        .launcher:not(.loading) { width: 44px; height: 44px; }
+      }
       .launcher__dot {
         width: 8px;
         height: 8px;
@@ -80,6 +87,9 @@ export type { DockPosition } from './debug-agent';
         box-shadow: 0 0 8px
           color-mix(in srgb, var(--tplane-chat-debug-accent) 70%, transparent);
         animation: chat-debug-pill-pulse 1.2s ease-in-out infinite;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .launcher__dot--streaming { animation: none; }
       }
       @keyframes chat-debug-pill-pulse {
         0%,
@@ -98,12 +108,13 @@ export type { DockPosition } from './debug-agent';
   template: `
     @if (!open() && launcher() === 'floating') {
     <button
+      #launchButton
       type="button"
       class="launcher"
       title="Open chat devtools"
       aria-label="Open chat devtools"
-      [attr.aria-pressed]="false"
-      (click)="setOpen(true)"
+      [disabled]="!agent()"
+      (click)="launch()"
     >
       <span
         class="launcher__dot"
@@ -114,6 +125,7 @@ export type { DockPosition } from './debug-agent';
     } @else if (open() && agent(); as currentAgent) {
       @defer (on immediate) {
         <chat-debug-panel
+          #panelHost
           [agent]="currentAgent"
           [dockState]="dockState()"
           [(activeTabId)]="activeTabId"
@@ -138,12 +150,14 @@ export type { DockPosition } from './debug-agent';
   `,
 })
 export class ChatDebugComponent {
+  protected readonly chatRuntime = injectChatRootStyles();
   readonly agent = input<DebugAgent | DebugAgentWithHistory | null>(null);
   readonly dock = input<DockPosition>('right');
   readonly defaultOpen = input<boolean>(false);
   /** Disable when the surrounding layout reserves room for the panel. */
   readonly closeOnOutsideClick = input(true);
   readonly launcher = input<'floating' | 'none'>('floating');
+  /** Prefix for local panel preferences. Use an empty string to disable persistence. */
   readonly storageKey = input<string>('chat-debug');
 
   readonly replayRequested = output<string>();
@@ -167,10 +181,29 @@ export class ChatDebugComponent {
   });
 
   private readonly hostEl: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly launchButton = viewChild<ElementRef<HTMLButtonElement>>('launchButton');
+  private readonly panelHost = viewChild<unknown, ElementRef<HTMLElement>>('panelHost', { read: ElementRef });
+  private focusPanel = false;
+  private restoreFocus = false;
   protected readonly width = signal<number | undefined>(undefined);
   protected readonly height = signal<number | undefined>(undefined);
 
   constructor() {
+    // Only transfer focus for a deliberate launch, never on preference restore.
+    afterRenderEffect(() => {
+      const panel = this.panelHost()?.nativeElement;
+      const launcher = this.launchButton()?.nativeElement;
+      const host = this.hostEl.nativeElement;
+      const doc = host.ownerDocument;
+      const stillHere = doc.activeElement === doc.body || host.contains(doc.activeElement);
+      if (panel && this.focusPanel) {
+        this.focusPanel = false;
+        if (stillHere) panel.querySelector<HTMLButtonElement>('.panel__close')?.focus();
+      } else if (launcher && this.restoreFocus) {
+        this.restoreFocus = false;
+        if (stillHere) launcher.focus();
+      }
+    });
     // Restore once after Angular has assigned bound input values. Doing this
     // synchronously in the constructor reads input defaults, then immediately
     // writes those defaults to storage and masks a consumer-provided
@@ -212,7 +245,17 @@ export class ChatDebugComponent {
     });
   }
 
+  protected launch(): void {
+    this.focusPanel = true;
+    this.setOpen(true);
+  }
+
   setOpen(value: boolean): void {
+    if (!value) {
+      const host = this.hostEl.nativeElement;
+      this.restoreFocus = host.contains(host.ownerDocument.activeElement);
+      this.focusPanel = false;
+    }
     this.open.set(value);
     this.openChange.emit(value);
   }

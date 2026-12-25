@@ -22,6 +22,7 @@ function Pair({
     () => ({
       saveTrip: ({ city }: Record<string, unknown>) =>
         onAction(String(city) + ' trip saved in this demo'),
+      loadFare: () => onAction('Fare loaded'),
     }),
     [onAction]
   );
@@ -66,12 +67,13 @@ function usage({ name, spec }: Example) {
   const binding = name[0].toLowerCase() + name.slice(1) + 'Spec';
   const computed =
     name === 'Card' ? 'totalPrice' : name === 'TextField' ? 'greeting' : null;
-  const action = name === 'Button';
+  const action =
+    name === 'Button' ? 'saveTrip' : name === 'PendingFallback' ? 'loadFare' : null;
   const option = computed ? 'functions' : action ? 'handlers' : null;
   const needs = computed
     ? ' and provide ' + computed + ' in functions'
     : action
-    ? ' and handle saveTrip in handlers'
+    ? ' and handle ' + action + ' in handlers'
     : '';
   return {
     angular: `<render-spec
@@ -84,7 +86,10 @@ function usage({ name, spec }: Example) {
 />`,
     json: {
       value: spec,
-      hint: `Use this spec as ${binding}. Register its views${needs}.`,
+      hint: `Use this spec as ${binding}. Register its views${needs}.` +
+        (name === 'PendingFallback'
+          ? ' The renderer shows its default placeholder until /fare is defined.'
+          : ''),
     },
   };
 }

@@ -30,6 +30,7 @@ describe('A2uiTabsComponent', () => {
   it('links tabs and the active panel and resets removed selections', () => {
     const { fixture, tabs, panel } = render();
     expect(Array.from(tabs, tab => tab.tabIndex)).toEqual([0, -1, -1]);
+    tabs[2].focus();
     tabs[2].click();
     fixture.detectChanges();
     expect(panel.textContent).toBe('news');
@@ -41,6 +42,38 @@ describe('A2uiTabsComponent', () => {
     fixture.detectChanges();
     expect(panel.textContent).toBe('stay');
     expect(tabs[0].tabIndex).toBe(0);
+    expect(document.activeElement).toBe(tabs[0]);
+  });
+
+  it('does not pull focus out of the panel when tabs disappear', () => {
+    const { fixture, tabs, panel } = render();
+    tabs[2].click();
+    fixture.detectChanges();
+    panel.focus();
+    fixture.componentRef.setInput('childKeys', ['stay']);
+    fixture.componentRef.setInput('tabTitles', ['Stay']);
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(panel);
+  });
+
+  it('removes the focusable panel when the last tab disappears', () => {
+    const { fixture } = render();
+    fixture.componentRef.setInput('childKeys', []);
+    fixture.componentRef.setInput('tabTitles', []);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="tabpanel"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[role="tablist"]')).toBeNull();
+  });
+
+  it.each(['childKeys', 'tabTitles'])('keeps only paired tabs when %s arrives first', (input) => {
+    const { fixture, tabs, list, panel } = render();
+    tabs[2].click();
+    fixture.detectChanges();
+    fixture.componentRef.setInput(input, input === 'childKeys' ? ['stay'] : ['Stay']);
+    fixture.detectChanges();
+    expect(list.querySelectorAll('[role="tab"]')).toHaveLength(1);
+    expect(panel.textContent).toBe('stay');
+    expect(panel.getAttribute('aria-labelledby')).toBe(tabs[0].id);
   });
 
   it('moves focus in reading order and leaves modified keys alone', () => {

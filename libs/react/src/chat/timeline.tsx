@@ -13,6 +13,8 @@ export interface TimelineItem {
 /** Supplies ordered checkpoints, controlled selection, and an optional complete-row rendering override. */
 export interface TimelineProps {
   readonly items: readonly TimelineItem[];
+  /** Show a heading and checkpoint count above the list. */
+  readonly heading?: string;
   readonly onSelect: (id: string) => void;
   readonly selectedId?: string | null;
   readonly label?: string;
@@ -39,6 +41,7 @@ export interface TimelineProps {
  */
 export function Timeline({
   items,
+  heading,
   onSelect,
   selectedId,
   label = 'Checkpoints',
@@ -51,7 +54,7 @@ export function Timeline({
     { name: 'Replay', request: onReplay },
     { name: 'Fork', request: onFork },
   ].filter((action) => action.request !== undefined);
-  return (
+  const list = (
     <ol
       className={`tp-timeline${className ? ` ${className}` : ''}`}
       aria-label={label}
@@ -107,5 +110,17 @@ export function Timeline({
         );
       })}
     </ol>
+  );
+  if (!heading) return list;
+  return (
+    <div className="tp-timeline-panel">
+      <div className="tp-timeline-panel__header">
+        <h3>{heading}</h3>
+        <span>
+          {items.length} {items.length === 1 ? 'checkpoint' : 'checkpoints'}
+        </span>
+      </div>
+      {list}
+    </div>
   );
 }

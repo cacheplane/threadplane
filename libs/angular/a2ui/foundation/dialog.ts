@@ -15,6 +15,7 @@ import { commonStyles, FoundationView, Glyph } from './shared';
   styles: [
     commonStyles,
     `
+    @layer tplane-a2ui {
       .a2ui-foundation-dialog {
         box-sizing: border-box;
         margin: auto;
@@ -66,6 +67,7 @@ import { commonStyles, FoundationView, Glyph } from './shared';
       .a2ui-foundation-dialog p {
         margin: 0 0 var(--a2ui-spacing-3);
       }
+    }
     `,
   ],
   standalone: true,
@@ -90,7 +92,7 @@ import { commonStyles, FoundationView, Glyph } from './shared';
       [attr.aria-label]="label() || text('title') || 'Dialog'"
       [attr.aria-description]="description()"
       [attr.aria-describedby]="
-        text('supportingText') ? node().key + '-supporting' : null
+        text('supportingText') ? supportingId : null
       "
       [open]="open() && !editable()"
       (keydown.escape)="$event.stopPropagation()"
@@ -100,7 +102,7 @@ import { commonStyles, FoundationView, Glyph } from './shared';
       @if(text('title')){
       <h2>{{ text('title') }}</h2>
       } @if(text('supportingText')){
-      <p [id]="node().key + '-supporting'">{{ text('supportingText') }}</p>
+      <p [id]="supportingId">{{ text('supportingText') }}</p>
       } @for (child of node().slots['children']; track child.key) {
       <render-element [elementKey]="child.key" [spec]="spec()" />
       }
@@ -117,6 +119,8 @@ import { commonStyles, FoundationView, Glyph } from './shared';
   `,
 })
 export class Dialog extends FoundationView {
+  private static nextId = 0;
+  readonly supportingId = 'a2ui-dialog-supporting-' + ++Dialog.nextId;
   readonly open = computed(
     () => this.flag('open') && this.prop('visible') !== false
   );

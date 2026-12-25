@@ -8,7 +8,7 @@ import { RenderElementComponent } from './render-element.component';
 import { RENDER_CONTEXT } from './contexts/render-context';
 import { defineAngularRegistry } from '@threadplane/angular/render/registry';
 import { signalStateStore } from '@threadplane/angular/render/registry';
-import { injectRenderHost } from '@threadplane/angular/render/registry';
+import { injectRenderHost, type AngularComponentInputs } from '@threadplane/angular/render/registry';
 import { REPEAT_SCOPE } from './contexts/repeat-scope';
 
 /** Fires `emit('click')` with no payload when its button is clicked. */
@@ -19,6 +19,20 @@ import { REPEAT_SCOPE } from './contexts/repeat-scope';
 })
 class ClickerComponent {
   readonly emit = input<(event: string) => void>(() => undefined);
+}
+
+@Component({
+  template: `<button (click)="emit()('click', { seats: 2 }, $event)">Book</button>`,
+})
+class InputPayloadClicker {
+  readonly emit = input.required<AngularComponentInputs['emit']>();
+}
+
+@Component({
+  template: `<button (click)="host.emit('click', { seats: 2 }, $event)">Book</button>`,
+})
+class HostPayloadClicker {
+  readonly host = injectRenderHost();
 }
 
 /** Fires `host.emit('click', payload)` with a caller-supplied payload. */
@@ -118,6 +132,14 @@ function clickSpec(on: unknown): Spec {
 // --- (e) params resolution ---
 
 describe('RenderElementComponent — action params resolution', () => {
+  it.each([false, true])('merges the emit input payload with resolved params (repeat=%s)', (repeat) => {
+    const spec = clickSpec({ click: { action: 'noop', params: { seats: 1, city: repeat ? { $item: 'city' } : 'Porto' } } });
+    if (repeat) spec.elements['btn'].repeat = { statePath: '/trips' };
+    const h = mount(spec, { component: InputPayloadClicker, initialState: { trips: [{ city: 'Porto' }] } });
+    h.click();
+    expect(h.calls).toEqual([{ action: 'noop', params: { seats: 2, city: 'Porto' } }]);
+  });
+
   it('runs the click handler in the element injection context', () => {
     const h = mount(clickSpec({ click: { action: 'save' } }), {
       handlers: { save: () => inject(RENDER_CONTEXT).store.set('/saved', true) },
@@ -168,6 +190,22 @@ describe('RenderElementComponent — ActionBinding.confirm', () => {
 });
 
 describe('RenderElementComponent — ActionBinding.preventDefault', () => {
+  it.each([
+    { component: InputPayloadClicker, repeat: false },
+    { component: InputPayloadClicker, repeat: true },
+    { component: HostPayloadClicker, repeat: false },
+    { component: HostPayloadClicker, repeat: true },
+  ])('keeps the source event out of action params in $component.name (repeat=$repeat)', ({ component, repeat }) => {
+    const spec = clickSpec({ click: { action: 'noop', preventDefault: true } });
+    if (repeat) spec.elements['btn'].repeat = { statePath: '/trips' };
+    const h = mount(spec, { component, initialState: { trips: [{}] } });
+    const button = (h.fixture.nativeElement as HTMLElement).querySelector('button')!;
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    button.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(h.calls).toEqual([{ action: 'noop', params: { seats: 2 } }]);
+  });
+
   it('calls preventDefault() on an Event payload', () => {
     const h = mount(clickSpec({ click: { action: 'nav', params: {}, preventDefault: true } }), {
       handlers: { nav: () => undefined },

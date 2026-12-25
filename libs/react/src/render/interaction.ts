@@ -141,20 +141,21 @@ function invoke(
   report(result);
 }
 
-function followUpParams(
+/** An earlier binding or step may have written state before React renders again. */
+function resolveParams(
   interaction: Interaction,
   context: PropResolutionContext,
-  params: ActionBinding['params']
+  params: ActionBinding['params'],
+  payload: Params = NO_PARAMS
 ): Params {
-  if (!params) return NO_PARAMS;
+  if (!params) return payload;
   const stateModel = interaction.stateModel();
   const repeatItem =
     context.repeatBasePath === undefined
       ? undefined
       : getByPath(stateModel, context.repeatBasePath);
-  return ownRenderValue(
-    resolveElementProps(params, { ...context, stateModel, repeatItem })
-  ) as Params;
+  const resolved = resolveElementProps(params, { ...context, stateModel, repeatItem });
+  return ownRenderValue({ ...resolved, ...payload }) as Params;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -194,7 +195,7 @@ function run(
           if (step.params !== undefined && !isRecord(step.params)) continue;
           const named = interaction.handler(step.action);
           if (!named) continue;
-          const values = followUpParams(interaction, context, step.params);
+          const values = resolveParams(interaction, context, step.params);
           const pending = invoke(interaction, step.action, named, values);
           if (pending) return pending.then(next);
         }
@@ -248,11 +249,7 @@ export function dispatchElementEvent(
     if (binding.confirm && !confirmed(binding.confirm.message)) continue;
     const handler = interaction.handler(binding.action);
     if (!handler) continue;
-    const resolved = resolveElementProps(
-      (binding.params ?? {}) as Record<string, unknown>,
-      context
-    );
-    const params = ownRenderValue({ ...resolved, ...supplied }) as Params;
+    const params = resolveParams(interaction, context, binding.params, supplied);
     run(interaction, binding, handler, params, context);
   }
 }

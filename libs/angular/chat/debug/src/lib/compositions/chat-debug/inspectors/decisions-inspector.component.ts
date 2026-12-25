@@ -5,7 +5,6 @@ import {
   computed,
 } from '@angular/core';
 import type { AgentDecision } from '@threadplane/core';
-import { CHAT_DEBUG_TOKENS } from '../chat-debug-tokens';
 
 interface AnswerLine {
   readonly id: string;
@@ -112,7 +111,6 @@ function toRow(record: AgentDecision, index: number): DecisionRow {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
-    CHAT_DEBUG_TOKENS,
     `
       :host {
         display: block;

@@ -24,6 +24,19 @@ class HostComponent {
 }
 
 describe('MarkdownCitationReferenceComponent', () => {
+  it('uses the resolved source number even when the first reference is to a later source', () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    const resolver = fixture.debugElement.injector.get(CitationsResolverService);
+    resolver.message.set({
+      id: 'm1', role: 'assistant', content: 'x', delivery: staticDelivery('m1'),
+      citations: [{ id: 'src1', index: 4, title: 'Fourth source' }],
+    });
+    fixture.detectChanges();
+    const marker = fixture.nativeElement.querySelector('.chat-citation-marker');
+    expect(marker.textContent.trim()).toBe('4');
+    expect(marker.getAttribute('aria-label')).toContain('Source 4');
+  });
+
   it('renders a non-interactive unresolved pill when no citation is found', () => {
     const fixture = TestBed.createComponent(HostComponent);
     fixture.detectChanges();
