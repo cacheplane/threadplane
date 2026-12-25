@@ -204,7 +204,10 @@ it('runs the production copy gate through its minimal target while retaining the
 it('groups the complete Website suite by runtime dependencies and runs production checks independently', async () => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
   const suite = readJobBlock(workflow, 'website-e2e');
-  assert.match(suite, /suite: \[control-plane, agents, ag-ui, chat, render\]/);
+  // Every group but the sharded one needs a matrix entry, or its previews go unrun.
+  const suiteSource = await readFile('apps/website/e2e-suites.ts', 'utf8');
+  const websiteSuites = [...suiteSource.match(/websiteSuites = \[([\s\S]*?)\]/)[1].matchAll(/'([\w-]+)'/g)].map(match => match[1]);
+  assert.deepEqual(parseYaml(workflow).jobs['website-e2e'].strategy.matrix.suite, websiteSuites.filter(name => name !== 'site'));
   // site is split across shards; the divisor in the job name and the
   // run step must equal the number of shard entries, or tests go unrun.
   const shards = [...suite.matchAll(/^ {10}- \{ suite: site, shard: (\d+) \}$/gm)].map(match => Number(match[1]));

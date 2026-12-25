@@ -317,12 +317,6 @@
           "projects": ["website"]
         },
         {
-          "target": "fixture-test",
-          "projects": [
-            "cockpit-chat-a2ui-react"
-          ]
-        },
-        {
           "target": "test",
           "projects": [
             "cockpit-chat-theming-python",
@@ -332,22 +326,47 @@
         {
           "target": "build",
           "projects": [
-            "cockpit-chat-a2ui-react",
             "cockpit-chat-messages-react",
             "cockpit-chat-theming-react",
             "cockpit-chat-debug-react",
             "cockpit-chat-input-react",
-            "cockpit-chat-interrupts-react",
-            "cockpit-chat-tool-calls-react",
-            "cockpit-chat-subagents-react",
             "cockpit-chat-threads-react",
-            "cockpit-chat-timeline-react",
-            "cockpit-chat-generative-ui-react"
+            "cockpit-chat-timeline-react"
           ]
         }
       ],
       "options": {
         "config": "apps/website/e2e-chat.playwright.config.ts",
+        "skipInstall": true
+      }
+    },
+    "e2e-chat-tools": {
+      "executor": "@nx/playwright:playwright",
+      "cache": false,
+      "dependsOn": [
+        {
+          "target": "generate-api-docs",
+          "projects": ["website"]
+        },
+        {
+          "target": "fixture-test",
+          "projects": [
+            "cockpit-chat-a2ui-react"
+          ]
+        },
+        {
+          "target": "build",
+          "projects": [
+            "cockpit-chat-a2ui-react",
+            "cockpit-chat-interrupts-react",
+            "cockpit-chat-tool-calls-react",
+            "cockpit-chat-subagents-react",
+            "cockpit-chat-generative-ui-react"
+          ]
+        }
+      ],
+      "options": {
+        "config": "apps/website/e2e-chat-tools.playwright.config.ts",
         "skipInstall": true
       }
     },

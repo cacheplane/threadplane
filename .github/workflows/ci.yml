@@ -1025,7 +1025,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [control-plane, agents, ag-ui, chat, render]
+        suite: [control-plane, agents, ag-ui, chat, chat-tools, render]
         # site has the most tests and builds no example, so it is cheap to
         # split. Keep the divisor in the job name and the run step equal to
         # the number of entries here.
@@ -1358,7 +1358,7 @@ jobs:
           vercel alias set "$url" "${{ steps.aliases.outputs.examples }}" --scope=${{ secrets.VERCEL_ORG_ID }} --token=${{ secrets.VERCEL_TOKEN }}
 
   website-preview-e2e:
-    name: Website — e2e (deployed preview ${{ matrix.shard }}/3)
+    name: Website — e2e (deployed preview ${{ matrix.shard }}/5)
     timeout-minutes: 40
     needs: [ci-scope, website-preview-examples, website-preview-deploy]
     # PR-side twin of the deploy job's post-promotion verification. The
@@ -1380,7 +1380,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -1420,7 +1420,7 @@ jobs:
           VERCEL_EXAMPLES_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_EXAMPLES_AUTOMATION_BYPASS_SECRET }}
       - name: Run the Website suite against the aliased preview
         # Use all four CPUs for the remote PR suite; no local runtimes run here.
-        run: npx nx run website:deployed-e2e --skip-nx-cache --workers=4 --shard=${{ matrix.shard }}/3
+        run: npx nx run website:deployed-e2e --skip-nx-cache --workers=4 --shard=${{ matrix.shard }}/5
         env:
           BASE_URL: https://${{ steps.aliases.outputs.website }}
           RUNTIME_BYPASS_ORIGIN: https://${{ steps.aliases.outputs.examples }}

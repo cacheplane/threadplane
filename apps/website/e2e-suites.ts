@@ -9,6 +9,7 @@ export const websiteSuites = [
   'agents',
   'ag-ui',
   'chat',
+  'chat-tools',
   'render',
 ] as const;
 export type WebsiteSuite = (typeof websiteSuites)[number];
@@ -51,6 +52,16 @@ const controlPlaneProjects = new Set([
   'cockpit-render-state-management-react',
 ]);
 
+// Chat has the most examples, and each one is built and started before its
+// tests run, so these share a second runner. Other chat examples stay in 'chat'.
+const chatToolsProjects = new Set([
+  'cockpit-chat-a2ui-react',
+  'cockpit-chat-generative-ui-react',
+  'cockpit-chat-interrupts-react',
+  'cockpit-chat-subagents-react',
+  'cockpit-chat-tool-calls-react',
+]);
+
 // Specs that drive a live example inside the docs workspace. The other generic
 // specs need only the Website server, so the site suite builds no example.
 // A spec missing here fails there: its example never loads.
@@ -77,7 +88,9 @@ export function suiteFrontends(suite: WebsiteSuite) {
         ? ['langgraph', 'deep-agents'].includes(f.product)
         : suite === 'render'
         ? ['render', 'runtimes'].includes(f.product)
-        : f.product === suite)
+        : suite === 'chat-tools'
+        ? chatToolsProjects.has(f.project)
+        : f.product === suite && !chatToolsProjects.has(f.project))
   );
 }
 
