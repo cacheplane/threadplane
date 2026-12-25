@@ -466,6 +466,20 @@ export function createLanggraphProxy({ upstream, ready = async () => {} }) {
     return [latest, ...states.slice(1), ...copies];
   }
 
+  // Register a hold before asking the real server. The page can leave, or the
+  // test can release the hold, while the server is still answering.
+  function holdResponse(response, current, assign) {
+    if (response.destroyed) return undefined;
+    return new Promise((resolve) => {
+      const held = { response, finish: resolve };
+      assign(held);
+      response.once('close', () => {
+        if (current() === held) assign(undefined);
+        resolve();
+      });
+    });
+  }
+
   async function proxyHistory(request, response, path, body) {
     const holdThis = holdNextHistory || historyMode === 'hold';
     holdNextHistory = false;
@@ -477,6 +491,9 @@ export function createLanggraphProxy({ upstream, ready = async () => {} }) {
       json(response, { error: 'PRIVATE history' }, 500);
       return;
     }
+    const released = holdThis
+      ? holdResponse(response, () => heldHistory, (held) => { heldHistory = held; })
+      : undefined;
     const upstreamResponse = await send(request.method, path, request.headers, body);
     const raw = await readAll(upstreamResponse);
     const finish = () => {
@@ -488,12 +505,8 @@ export function createLanggraphProxy({ upstream, ready = async () => {} }) {
       }
       json(response, transformHistory(JSON.parse(raw.toString('utf8')), rewrite, copyRequests));
     };
-    if (!holdThis) return finish();
-    const held = { response, finish };
-    heldHistory = held;
-    response.on('close', () => {
-      if (heldHistory === held) heldHistory = undefined;
-    });
+    await released;
+    finish();
   }
 
   async function proxyTitle(request, response, path, body) {
@@ -504,6 +517,9 @@ export function createLanggraphProxy({ upstream, ready = async () => {} }) {
       json(response, { error: 'PRIVATE title' }, 500);
       return;
     }
+    const released = hold
+      ? holdResponse(response, () => heldTitle, (held) => { heldTitle = held; })
+      : undefined;
     const upstreamResponse = await send(request.method, path, request.headers, body);
     const raw = await readAll(upstreamResponse);
     const finish = () => {
@@ -521,12 +537,8 @@ export function createLanggraphProxy({ upstream, ready = async () => {} }) {
         ...(mode === 'wrong-thread' ? { thread_id: randomUUID() } : {}),
       });
     };
-    if (!hold) return finish();
-    const held = { response, finish };
-    heldTitle = held;
-    response.on('close', () => {
-      if (heldTitle === held) heldTitle = undefined;
-    });
+    await released;
+    finish();
   }
 
   async function proxyState(request, response, path, body) {
@@ -537,6 +549,9 @@ export function createLanggraphProxy({ upstream, ready = async () => {} }) {
       json(response, { error: 'PRIVATE state' }, 500);
       return;
     }
+    const released = hold
+      ? holdResponse(response, () => heldState, (held) => { heldState = held; })
+      : undefined;
     const upstreamResponse = await send(request.method, path, request.headers, body);
     const raw = await readAll(upstreamResponse);
     const finish = () => {
@@ -572,12 +587,8 @@ export function createLanggraphProxy({ upstream, ready = async () => {} }) {
       for (const op of stateEdits?.ops ?? []) applyStateOp(op, state.values, stateEdits.humanId);
       json(response, state);
     };
-    if (!hold) return finish();
-    const held = { response, finish };
-    heldState = held;
-    response.on('close', () => {
-      if (heldState === held) heldState = undefined;
-    });
+    await released;
+    finish();
   }
 
   async function upstreamJson(path) {
@@ -667,6 +678,8 @@ export function createLanggraphProxy({ upstream, ready = async () => {} }) {
     const threadId = /\/threads\/([^/]+)\/runs\/stream/.exec(path)?.[1];
     const titleBefore = threadId ? await threadTitle(threadId) : null;
     const upstreamResponse = await send(request.method, path, request.headers, body);
+    // The page left while the server was answering: its close event has passed.
+    if (response.destroyed) return void upstreamResponse.destroy();
     const headers = forwardedHeaders(upstreamResponse.headers);
     if (anonymous)
       for (const name of Object.keys(headers)) if (name.toLowerCase() === 'content-location') delete headers[name];
@@ -1067,20 +1080,15 @@ export function createLanggraphProxy({ upstream, ready = async () => {} }) {
         } else {
           const hold = holdNextStateWrite;
           holdNextStateWrite = false;
+          const released = hold
+            ? holdResponse(response, () => heldStateWrite, (held) => { heldStateWrite = held; })
+            : undefined;
           const upstreamResponse = await send(request.method, path, request.headers, body);
           const raw = await readAll(upstreamResponse);
-          const finish = () => {
-            if (response.destroyed) return;
+          await released;
+          if (!response.destroyed) {
             response.writeHead(upstreamResponse.statusCode, forwardedHeaders(upstreamResponse.headers));
             response.end(raw);
-          };
-          if (!hold) finish();
-          else {
-            const held = { response, finish };
-            heldStateWrite = held;
-            response.on('close', () => {
-              if (heldStateWrite === held) heldStateWrite = undefined;
-            });
           }
         }
       }

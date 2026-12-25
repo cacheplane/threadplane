@@ -4,10 +4,12 @@ import {
 } from '@threadplane/cockpit-registry';
 
 export const websiteSuites = [
+  'site',
   'control-plane',
   'agents',
   'ag-ui',
   'chat',
+  'chat-tools',
   'render',
 ] as const;
 export type WebsiteSuite = (typeof websiteSuites)[number];
@@ -50,7 +52,33 @@ const controlPlaneProjects = new Set([
   'cockpit-render-state-management-react',
 ]);
 
+// Chat has the most examples, and each one is built and started before its
+// tests run, so these share a second runner. Other chat examples stay in 'chat'.
+const chatToolsProjects = new Set([
+  'cockpit-chat-a2ui-react',
+  'cockpit-chat-generative-ui-react',
+  'cockpit-chat-interrupts-react',
+  'cockpit-chat-subagents-react',
+  'cockpit-chat-tool-calls-react',
+]);
+
+// Specs that drive a live example inside the docs workspace. The other generic
+// specs need only the Website server, so the site suite builds no example.
+// A spec missing here fails there: its example never loads.
+export const runtimeSpecs = [
+  'custom-runtime-targets.spec.ts',
+  'docs-run-api.spec.ts',
+  'learning-guided-replay.spec.ts',
+  'learning-workbench.spec.ts',
+  'static-browser-runtime-label.spec.ts',
+  'workspace-mode-history.spec.ts',
+  'workspace-run-announcement.spec.ts',
+  'workspace-search-modes.spec.ts',
+  'workspace-shell.spec.ts',
+] as const;
+
 export function suiteFrontends(suite: WebsiteSuite) {
+  if (suite === 'site') return [];
   return getCockpitFrontends().filter(
     (f) =>
       f.frontend === 'react' &&
@@ -60,7 +88,9 @@ export function suiteFrontends(suite: WebsiteSuite) {
         ? ['langgraph', 'deep-agents'].includes(f.product)
         : suite === 'render'
         ? ['render', 'runtimes'].includes(f.product)
-        : f.product === suite)
+        : suite === 'chat-tools'
+        ? chatToolsProjects.has(f.project)
+        : f.product === suite && !chatToolsProjects.has(f.project))
   );
 }
 

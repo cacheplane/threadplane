@@ -13,7 +13,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import type { CockpitFrontendDeployment } from '@threadplane/cockpit-registry';
 import type { RuntimeParentOriginPolicy } from './generate-runtime-parent-origins';
 
-export const EXAMPLE_BUILD_SHARDS = 4;
+export const EXAMPLE_BUILD_SHARDS = 6;
 
 function assertShard(shard: number) {
   assert.ok(

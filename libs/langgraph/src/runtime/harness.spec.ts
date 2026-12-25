@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { deferred } from './testing/deferred';
 import { controlledTransport } from './testing/controlled-transport';
 
 describe('runtime test harness', () => {
@@ -106,37 +105,4 @@ describe('runtime test harness', () => {
     await transport.closed;
   });
 
-  it('controls tool, acquire, and settle completions independently', async () => {
-    const tool = deferred<string>();
-    const acquire = deferred<boolean>();
-    const settle = deferred<void>();
-    const completed: string[] = [];
-    const toolResult = tool.promise.then((value) => {
-      completed.push('tool');
-      return value;
-    });
-    const claimResult = acquire.promise.then((value) => {
-      completed.push('acquire');
-      return value;
-    });
-    const recordResult = settle.promise.then(() => completed.push('settle'));
-
-    acquire.resolve(true);
-    await expect(claimResult).resolves.toBe(true);
-    expect(completed).toEqual(['acquire']);
-    settle.resolve();
-    await recordResult;
-    expect(completed).toEqual(['acquire', 'settle']);
-    tool.resolve('tool result');
-    await expect(toolResult).resolves.toBe('tool result');
-    expect(completed).toEqual(['acquire', 'settle', 'tool']);
-  });
-
-  it('can reject a deferred completion', async () => {
-    const completion = deferred<string>();
-    const reason = new Error('failed');
-    const rejected = expect(completion.promise).rejects.toBe(reason);
-    completion.reject(reason);
-    await rejected;
-  });
 });

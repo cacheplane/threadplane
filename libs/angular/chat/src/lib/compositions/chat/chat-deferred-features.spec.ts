@@ -89,6 +89,10 @@ describe('ChatComponent deferred features', () => {
     fixture.detectChanges();
     // Projected into the composer pill, as before the deferral.
     expect(root.querySelector('chat-input chat-select')).not.toBeNull();
+
+    fixture.componentRef.setInput('showModelPicker', false);
+    fixture.detectChanges();
+    expect(root.querySelector('chat-select')).toBeNull();
   });
 });
 

@@ -26,24 +26,6 @@ test('c-generative-ui: New conversation clears retained dashboards and draft bef
   expect(new Set(runThreads).size).toBe(2);
 });
 
-test('c-generative-ui: dashboard prompt renders chat-generative-ui surface', async ({
-  page,
-}) => {
-  await submitAndWaitForResponse(
-    page,
-    'Show me a dashboard of airline operations.'
-  );
-
-  // The render_spec tool call returns a dashboard JSON spec which the
-  // content-classifier in @threadplane/angular/chat mounts as a tree of
-  // <chat-generative-ui> hosts (one per node in the dashboard view).
-  // Multiple matches expected (≥5 for the standard dashboard layout);
-  // assert the count proves the GenUI tree wired up. .first() unblocks
-  // toBeVisible's strict-mode requirement.
-  await expect(page.locator('chat-generative-ui').first()).toBeVisible();
-  await expect(page.locator('chat-generative-ui')).not.toHaveCount(0);
-});
-
 test('c-generative-ui: filter prompt produces assistant turn', async ({
   page,
 }) => {

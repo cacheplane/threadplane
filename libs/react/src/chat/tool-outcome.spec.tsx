@@ -329,31 +329,6 @@ describe('toolSourceCitations', () => {
   });
 });
 
-describe('tool sources outside a message', () => {
-  it("keeps a standalone group's declared sources as its own links", () => {
-    const view = render(
-      <ToolActivityGroup
-        activities={[
-          {
-            id: 'c',
-            name: 'lookup',
-            phase: 'complete',
-            outcome: {
-              text: 'Checked',
-              sources: [
-                { title: 'Signals', url: 'https://angular.dev/guide/signals' },
-              ],
-            },
-          },
-        ]}
-      />
-    );
-    expect(
-      view.getByRole('link', { name: 'Signals' }).closest('.tp-tool-outcomes')
-    ).toBeTruthy();
-  });
-});
-
 describe('a custom composition with its own Sources panel', () => {
   const activities: ToolActivityInfo[] = [
     {

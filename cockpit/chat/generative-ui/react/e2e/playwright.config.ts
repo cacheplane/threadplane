@@ -11,7 +11,7 @@ export default defineConfig({
   globalTeardown: '../../../../../libs/e2e-harness/src/global-teardown.ts',
   webServer: {
     command:
-      'node scripts/react-cockpit/serve.mjs chat-generative-ui --no-parent',
+      'node scripts/react-cockpit/serve.mjs chat-generative-ui',
     cwd: '../../../../..',
     url: 'http://127.0.0.1:4627',
     reuseExistingServer: false,

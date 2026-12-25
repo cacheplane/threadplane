@@ -9,12 +9,6 @@ import pytest
 
 
 @pytest.mark.smoke
-def test_graph_imports():
-    from src.graph import graph
-    assert graph is not None
-
-
-@pytest.mark.smoke
 def test_state_shape_includes_required_channels():
     from src.graph import State
     annotations = State.__annotations__
@@ -61,14 +55,6 @@ def test_request_approval_tool_exists():
 
 
 @pytest.mark.smoke
-def test_state_graph_still_includes_attach_citations_node():
-    from src.graph import graph
-    nodes = set(graph.get_graph().nodes.keys())
-    assert "tools" in nodes
-    assert "attach_citations" in nodes
-
-
-@pytest.mark.smoke
 def test_research_tool_exists():
     from src.graph import research, research_subgraph
     assert research is not None
@@ -79,24 +65,6 @@ def test_research_tool_exists():
     # A compiled LangGraph exposes get_graph() with at least one node
     nodes = set(research_subgraph.get_graph().nodes.keys())
     assert "research_node" in nodes
-
-
-@pytest.mark.smoke
-def test_state_graph_topology_unchanged_after_research():
-    # Regression check: Phase 3B must not break Phase 2B / 3A topology.
-    from src.graph import graph
-    nodes = set(graph.get_graph().nodes.keys())
-    assert "generate" in nodes
-    assert "tools" in nodes
-    assert "attach_citations" in nodes
-
-
-
-@pytest.mark.smoke
-def test_genui_tools_exist():
-    from src.graph import render_a2ui_surface, generate_json_render_spec
-    assert render_a2ui_surface.name == "render_a2ui_surface"
-    assert generate_json_render_spec.name == "generate_json_render_spec"
 
 
 @pytest.mark.smoke
@@ -114,19 +82,6 @@ def test_state_includes_gen_ui_mode_channel():
     annotations = State.__annotations__
     assert "gen_ui_mode" in annotations, \
         "State must have a gen_ui_mode channel (Phase 5)"
-
-
-@pytest.mark.smoke
-def test_phase4_artifacts_removed():
-    """Phase 5 removes Phase 4's hardcoded path entirely."""
-    import importlib
-    mod = importlib.import_module("src.graph")
-    assert not hasattr(mod, "render_demo_form"), \
-        "render_demo_form tool should be removed in Phase 5"
-    assert not hasattr(mod, "FEEDBACK_FORM_JSONL"), \
-        "FEEDBACK_FORM_JSONL constant should be removed in Phase 5"
-    assert not hasattr(mod, "emit_a2ui_surface"), \
-        "emit_a2ui_surface node should be replaced by emit_generated_surface"
 
 
 import asyncio
@@ -282,14 +237,6 @@ class TestParentEmitsEnvelopes:
         # ToolNode keeps a `.tools_by_name` dict
         tool_names = list(tool_node.tools_by_name.keys())
         assert "render_a2ui_surface" in tool_names
-
-    def test_generate_a2ui_schema_tool_is_removed(self):
-        """The old sub-LLM-dispatching tool must be removed from the graph."""
-        from src.graph import _builder
-        tool_node = _builder.nodes["tools"].runnable
-        tool_names = list(tool_node.tools_by_name.keys())
-        assert "generate_a2ui_schema" not in tool_names
-
 
 import json
 from uuid import uuid4

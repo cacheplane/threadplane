@@ -47,10 +47,6 @@ describe('chat debug secondary entrypoint', () => {
     expect(fixture.nativeElement.querySelector('.panel')).toBeNull();
   });
 
-  it('exports ChatDebugComponent from @threadplane/angular/chat/debug', () => {
-    expect(typeof ChatDebugComponent).toBe('function');
-  });
-
   it('accepts a base Agent without checkpoint history for state inspection', () => {
     const fixture = TestBed.createComponent(StateInspectorComponent);
     fixture.componentRef.setInput('agent', mockAgent({ state: { count: 2 } }));

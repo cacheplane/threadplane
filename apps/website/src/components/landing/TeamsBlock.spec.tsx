@@ -56,13 +56,6 @@ describe('TeamsBlock', () => {
     expect(buttons[0].closest('form')).toBeTruthy();
   });
 
-  it('no longer repeats the pilot programme the dedicated page owns', () => {
-    const { container } = render(<TeamsBlock formPolicy={formPolicy} />);
-    expect(container.querySelectorAll('.pilot-step')).toHaveLength(0);
-    expect(container.querySelectorAll('.pilot-row')).toHaveLength(0);
-    expect(screen.queryByRole('link', { name: 'See the pilot program' })).toBeNull();
-  });
-
   it('never advertises topics the document does not contain', () => {
     // "Error boundaries", "fallbacks" and "observability" each return zero
     // matches in whitepaper.pdf. They were on this page for months.

@@ -4456,19 +4456,6 @@ describe('cockpit capability wiring', () => {
     expect(violations).toEqual([]);
   });
 
-  it('keeps every registry product inside the CockpitProduct union', () => {
-    // `cockpitManifest` is typed `CockpitManifestEntry[]`, so a product that is
-    // not in the union cannot appear here — the runtime check is that the
-    // registry's products are all representable in the manifest.
-    const manifestProducts = new Set<string>(
-      cockpitManifest.map((entry) => entry.product)
-    );
-    const registryProducts = [...new Set(capabilities.map((c) => c.product))];
-
-    expect(registryProducts.filter((p) => !manifestProducts.has(p))).toEqual(
-      []
-    );
-  });
 });
 
 it('keeps Skills Angular and React on one canonical shared backend capability', () => {

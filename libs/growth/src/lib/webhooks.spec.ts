@@ -7,7 +7,6 @@ import {
   vi,
   type Mock,
 } from 'vitest';
-import type { WebhookEventPayload } from 'resend';
 
 import type {
   SqlExecutor,
@@ -48,66 +47,6 @@ it('rejects another product in the shared Resend account before database access'
 afterEach(() => {
   vi.unstubAllEnvs();
 });
-
-const sdkBaseEmailData = {
-  created_at: now.toISOString(),
-  email_id: providerEmailId,
-  from: 'Brian at Threadplane <brian@threadplane.ai>',
-  to: ['developer@example.com'],
-  subject: 'A note',
-};
-
-const supportedSdkFixtures = [
-  { type: 'email.sent', created_at: now.toISOString(), data: sdkBaseEmailData },
-  {
-    type: 'email.delivered',
-    created_at: now.toISOString(),
-    data: sdkBaseEmailData,
-  },
-  {
-    type: 'email.delivery_delayed',
-    created_at: now.toISOString(),
-    data: sdkBaseEmailData,
-  },
-  {
-    type: 'email.complained',
-    created_at: now.toISOString(),
-    data: sdkBaseEmailData,
-  },
-  {
-    type: 'email.bounced',
-    created_at: now.toISOString(),
-    data: {
-      ...sdkBaseEmailData,
-      bounce: { type: 'Permanent', subType: 'General', message: 'bounced' },
-    },
-  },
-  {
-    type: 'email.failed',
-    created_at: now.toISOString(),
-    data: { ...sdkBaseEmailData, failed: { reason: 'provider_rejected' } },
-  },
-  {
-    type: 'email.suppressed',
-    created_at: now.toISOString(),
-    data: {
-      ...sdkBaseEmailData,
-      suppressed: { type: 'Suppressed', message: 'suppressed' },
-    },
-  },
-] satisfies readonly Extract<
-  WebhookEventPayload,
-  {
-    type:
-      | 'email.sent'
-      | 'email.delivered'
-      | 'email.delivery_delayed'
-      | 'email.complained'
-      | 'email.bounced'
-      | 'email.failed'
-      | 'email.suppressed';
-  }
->[];
 
 function jobRow(overrides: TestRow = {}): TestRow {
   return {
@@ -362,9 +301,6 @@ describe('processVerifiedResendWebhook', () => {
       )
     ).rejects.toThrow(/Provider Message-ID binding conflict/u);
     expect(h.calls).not.toContain('inspect-resend-terminal-rfc-binding');
-  });
-  it('keeps supported parser fixtures assignable to the pinned Resend webhook union', () => {
-    expect(supportedSdkFixtures).toHaveLength(7);
   });
 
   it.each([undefined, 'Preview', 'production '])(

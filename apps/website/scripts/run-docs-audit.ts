@@ -425,9 +425,12 @@ async function main() {
       server.once('error', (error) => {
         startupError = error;
       });
+      let listening = false;
       for (const stream of [server.stdout, server.stderr])
         stream?.on('data', (data) => {
           serverLog = clean(serverLog + String(data)).slice(-30000);
+          // The log is a tail: later output can push this line out of it.
+          listening ||= serverLog.includes('Ready in');
         });
       let ready = false;
       // The serve target rebuilds its uncached dependencies (the libraries,
@@ -439,10 +442,11 @@ async function main() {
           throw new Error(
             `Production server failed: ${startupError?.message ?? serverLog}`
           );
-        if (serverLog.includes('Ready in')) {
+        if (listening) {
           try {
             const response = await fetch(`${origin}/api/docs-revision`, {
-              signal: AbortSignal.timeout(1000),
+              // A cold first response takes over a second on a busy runner.
+              signal: AbortSignal.timeout(10000),
               redirect: 'error',
             });
             if (response.ok) {
@@ -455,7 +459,9 @@ async function main() {
         }
         await delay(250);
       }
-      if (!ready) throw new Error('Production server readiness timed out');
+      if (!ready) throw new Error(
+          `Production server readiness timed out: ${serverLog.slice(-2000)}`
+        );
     }
     const auditedOrigin = origin;
     browser = await chromium.launch();

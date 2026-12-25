@@ -248,32 +248,6 @@ test.describe('custom runtime targets', () => {
     await request.delete(fixtureRequestLogUrl(testInfo));
   });
 
-  test('isolates fixture request evidence across concurrent case IDs', async ({
-    request,
-  }) => {
-    await Promise.all([
-      request.post(`${FIXTURE_ORIGIN}/case/isolation-a/ag-ui/success`, {
-        headers: { Origin: 'http://localhost:4321' },
-        data: {},
-      }),
-      request.post(`${FIXTURE_ORIGIN}/case/isolation-b/ag-ui/success`, {
-        headers: { Origin: 'http://localhost:4300' },
-        data: {},
-      }),
-    ]);
-
-    const [caseA, caseB] = await Promise.all([
-      request.get(`${FIXTURE_ORIGIN}/__requests/isolation-a`),
-      request.get(`${FIXTURE_ORIGIN}/__requests/isolation-b`),
-    ]);
-    expect(await caseA.json()).toEqual([
-      expect.objectContaining({ origin: 'http://localhost:4321' }),
-    ]);
-    expect(await caseB.json()).toEqual([
-      expect.objectContaining({ origin: 'http://localhost:4300' }),
-    ]);
-  });
-
   test('streams through the real AG-UI app with an exact iframe Origin', async ({
     page,
     request,

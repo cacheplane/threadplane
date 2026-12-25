@@ -19,8 +19,7 @@ test('shared dependency setup changes qualify every existing cockpit browser tar
     .flatMap(entry => ['package.json', 'install/postinstall.cjs', 'binding.gyp'].map(file => `${entry.resolved}/${file}`));
   for (const path of [
     '.github/workflows/ci.yml', 'package.json', 'package-lock.json', '.npmrc', 'binding.gyp',
-    'scripts/cockpit-dependencies.mjs', 'scripts/cockpit-dependencies-archive.py',
-    'scripts/cockpit-dependencies.spec.mjs', 'scripts/cockpit-matrix.mjs', 'scripts/cockpit-matrix.spec.mjs',
+    '.github/actions/setup-workspace/action.yml', 'scripts/cockpit-matrix.mjs', 'scripts/cockpit-matrix.spec.mjs',
     ...workspaceInputs,
   ]) {
     assert.equal(matrixPolicy.requiresFullCockpitFleet?.([path]), true, path);
@@ -29,7 +28,7 @@ test('shared dependency setup changes qualify every existing cockpit browser tar
       fullFleet: matrixPolicy.requiresFullCockpitFleet([path]),
     }), caps);
   }
-  for (const paths of [[], ['scripts/cockpit-dependencies-other.mjs'], ['cockpit/chat/messages/react/src/app.tsx'],
+  for (const paths of [[], ['cockpit/chat/messages/react/src/app.tsx'],
     ['fixtures/react-parity/native-ag-ui/package.json'], ['libs/angular/chat/src/package.json']]) {
     assert.equal(matrixPolicy.requiresFullCockpitFleet(paths), false);
   }
@@ -51,40 +50,22 @@ test('actual CLI expands shared setup diffs without Nx and keeps ordinary discov
   git(['commit', '--allow-empty', '--quiet', '-m', 'base']);
   const base = git(['rev-parse', 'HEAD']);
   mkdirSync(join(root, 'scripts'));
-  writeFileSync(join(root, 'scripts/cockpit-dependencies.mjs'), '// changed shared setup\n');
+  writeFileSync(join(root, 'scripts/cockpit-matrix.mjs'), '// changed shared setup\n');
   git(['add', 'scripts']);
   git(['commit', '--quiet', '-m', 'shared setup']);
   const head = git(['rev-parse', 'HEAD']);
   const script = fileURLToPath(new URL('./cockpit-matrix.mjs', import.meta.url));
   const output = join(root, 'outputs');
   const run = args => spawnSync(process.execPath, [script, ...args], { cwd: root, env: { ...env, GITHUB_OUTPUT: output }, encoding: 'utf8', timeout: 10000 });
-  for (const args of [
-    ['--base', base, '--head', head],
-    ['--full-fleet', 'true'],
-  ]) {
-    const recipe = run([...args, '--dependency-recipe']);
-    assert.equal(recipe.status, 0, recipe.stderr);
-    assert.equal(readFileSync(output, 'utf8'), 'dependency_reuse=true\n');
-    assert.equal(existsSync(marker), false, 'recipe selection must precede Nx discovery');
-    rmSync(output);
-  }
   const selected = run(['--base', base, '--head', head]);
   assert.equal(selected.status, 0, selected.stderr);
-  assert.deepEqual(JSON.parse(readFileSync(output, 'utf8').trim().slice('caps='.length)),
-    deriveCockpitCaps().map(({ angular, python }) => ({ angular, python })));
+  const fleet = JSON.stringify(matrixPolicy.planCockpitShards(deriveCockpitCaps()));
+  assert.equal(readFileSync(output, 'utf8'), `shards=${fleet}\n`);
   assert.equal(existsSync(marker), false);
   rmSync(output);
   writeFileSync(join(root, 'ordinary.txt'), 'ordinary diff');
   git(['add', 'ordinary.txt']);
   git(['commit', '--quiet', '-m', 'ordinary']);
-  const ordinaryRecipe = run(['--base', head, '--head', git(['rev-parse', 'HEAD']), '--dependency-recipe']);
-  assert.equal(ordinaryRecipe.status, 0, ordinaryRecipe.stderr);
-  assert.equal(readFileSync(output, 'utf8'), 'dependency_reuse=false\n', 'ordinary PRs retain npm ci without packaging');
-  assert.equal(existsSync(marker), false);
-  rmSync(output);
-  const invalidRecipe = run(['--base', 'missing-ref', '--head', head, '--dependency-recipe']);
-  assert.notEqual(invalidRecipe.status, 0);
-  assert.equal(existsSync(output), false, 'invalid provenance cannot select a recipe');
   const ordinary = run(['--base', head, '--head', git(['rev-parse', 'HEAD'])]);
   assert.equal(ordinary.status, 1);
   assert.equal(existsSync(marker), true);
@@ -96,14 +77,36 @@ test('actual CLI expands shared setup diffs without Nx and keeps ordinary discov
   git(['add', 'libs']);
   git(['commit', '--quiet', '-m', 'lifecycle input']);
   const hook = git(['rev-parse', 'HEAD']);
-  const hookRecipe = run(['--base', beforeHook, '--head', hook, '--dependency-recipe']);
-  assert.equal(hookRecipe.status, 0, hookRecipe.stderr);
-  assert.equal(readFileSync(output, 'utf8'), 'dependency_reuse=true\n');
-  rmSync(output);
   const hookFleet = run(['--base', beforeHook, '--head', hook]);
   assert.equal(hookFleet.status, 0, hookFleet.stderr);
-  assert.equal(JSON.parse(readFileSync(output, 'utf8').slice('caps='.length)).length, deriveCockpitCaps().length);
-  assert.equal(existsSync(marker), false, 'lifecycle-only changes must qualify reuse before Nx');
+  assert.equal(readFileSync(output, 'utf8'), `shards=${fleet}\n`);
+  assert.equal(existsSync(marker), false, 'lifecycle-only changes select the fleet before Nx');
+});
+
+describe('planCockpitShards', () => {
+  const backend = name => name.replace(/-(?:angular|react)$/, '');
+  const names = shards => shards.flatMap(({ caps }) => caps.split(','));
+
+  test('runs every cap once and never puts two owners of one backend on a runner', () => {
+    const caps = deriveCockpitCaps();
+    const shards = matrixPolicy.planCockpitShards(caps);
+    assert.deepEqual(names(shards).sort(), caps.map(cap => cap.angular).sort());
+    for (const shard of shards) {
+      const backends = shard.caps.split(',').map(backend);
+      assert.equal(new Set(backends).size, backends.length, `shard ${shard.index} binds a backend port twice`);
+      assert.deepEqual(shard.react.split(','), shard.caps.split(',').filter(name => name.endsWith('-react')));
+      assert.equal(shard.python, caps.filter(cap => cap.python && shard.caps.split(',').includes(cap.angular))
+        .map(cap => cap.python).sort((a, b) => shard.python.indexOf(a) - shard.python.indexOf(b)).join(' '));
+    }
+  });
+
+  test('uses one runner for one cap, two for a pair that shares a backend, and none for nothing', () => {
+    const cap = angular => ({ angular, python: 'cockpit/chat/x/python' });
+    assert.deepEqual(matrixPolicy.planCockpitShards([]), []);
+    assert.deepEqual(matrixPolicy.planCockpitShards([cap('cockpit-chat-x-angular')]),
+      [{ index: 1, caps: 'cockpit-chat-x-angular', react: '', python: 'cockpit/chat/x/python' }]);
+    assert.equal(matrixPolicy.planCockpitShards([cap('cockpit-chat-x-angular'), cap('cockpit-chat-x-react')]).length, 2);
+  });
 });
 
 describe('runtime React e2e on shared aimock fixtures', () => {

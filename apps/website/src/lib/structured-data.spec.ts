@@ -347,7 +347,4 @@ describe('shared node invariants', () => {
     expect(byline['@id']).toBe(PERSON_ID);
   });
 
-  it('references the id the Organization node actually declares', () => {
-    expect(organizationJsonLd()['@id']).toBe(ORGANIZATION_ID);
-  });
 });

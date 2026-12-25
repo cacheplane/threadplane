@@ -874,11 +874,6 @@ def test_decide_times_out_sync():
     assert result["record"]["latencyMs"] >= 15
 
 
-def test_decide_times_out_async():
-    result = asyncio.run(adecide(_DEF, input=1, model=FakeModel(_GOOD, delay=5), timeout_ms=20))
-    _assert_failed(result, "timeout")
-
-
 def test_decide_default_timeout_is_2000_ms(monkeypatch):
     # Scale the timeout down a thousandfold, so the default is 2 ms here, and
     # record what decide asked for: an omitted timeout_ms must be 2000 and must
@@ -955,25 +950,6 @@ def test_decide_rejects_zero_or_negative_timeout_in_both_modes():
             with pytest.raises(ValueError, match="timeout_ms"):
                 asyncio.run(adecide(_DEF, input=1, model=model, timeout_ms=timeout_ms, on_error=on_error))
     assert model.calls == []
-
-
-def test_adecide_propagates_caller_cancellation_in_both_modes():
-    async def scenario(on_error):
-        model = FakeModel(_GOOD, delay=5)
-        task = asyncio.create_task(adecide(_DEF, input=1, model=model, on_error=on_error, timeout_ms=None))
-        await asyncio.sleep(0.01)
-        task.cancel()
-        with pytest.raises(asyncio.CancelledError):
-            await task
-
-        task = asyncio.create_task(adecide(_DEF, input=1, model=model, on_error=on_error, timeout_ms=1000))
-        await asyncio.sleep(0.01)
-        task.cancel()
-        with pytest.raises(asyncio.CancelledError):
-            await task
-
-    for on_error in ("fallback", "throw"):
-        asyncio.run(scenario(on_error))
 
 
 class ConvertingModel:

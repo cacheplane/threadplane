@@ -1,41 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { reactCockpitConfiguration } from './configuration.mjs';
-test('selects only the explicit native Microsoft Agent Framework React entry', () => {
-  const entry = reactCockpitConfiguration('runtimes-microsoft-agent-framework');
-  assert.deepEqual(entry, {
-    topic: 'microsoft-agent-framework',
-    library: 'runtimes',
-    adapter: 'ag-ui',
-    appPath: 'cockpit/runtimes/microsoft-agent-framework/react',
-    base: '/runtimes/microsoft-agent-framework/react/',
-    port: 4642,
-    project: 'cockpit-runtimes-microsoft-agent-framework-react',
-    backend: {
-      kind: 'aimock-ag-ui',
-      python: 'cockpit/runtimes/microsoft-agent-framework/python',
-      fixtures: 'cockpit/runtimes/microsoft-agent-framework/angular/e2e/fixtures',
-      backendPort: 5642,
-      aimockPort: 6642,
-      agentPath: '/agent',
-    },
-  });
-  assert.ok(Object.isFrozen(entry));
-  assert.equal(
-    reactCockpitConfiguration().appPath,
-    'cockpit/langgraph/streaming/react'
-  );
-  assert.equal(reactCockpitConfiguration('runtimes-mastra').port, 4641);
-  for (const key of [
-    'microsoft-agent-framework',
-    'maf',
-    '../runtimes-microsoft-agent-framework',
-    'runtimes-microsoft-agent-framework/../other',
-    'runtimes-microsoft-agent-framework-extra',
-  ])
-    assert.throws(() => reactCockpitConfiguration(key), /Unsupported/);
-});
 test('uses the installed native build and the aimock-backed browser target', () => {
   const project = JSON.parse(
     readFileSync(

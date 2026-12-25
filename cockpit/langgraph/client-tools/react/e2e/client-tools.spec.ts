@@ -1,4 +1,6 @@
 import { test, expect, type Page, type APIRequestContext } from '@playwright/test';
+// eslint-disable-next-line @nx/enforce-module-boundaries -- Shared browser checks are never bundled.
+import { openParentPage } from '../../../../shared/react-parent-page';
 // Backend: aimock replays cockpit/langgraph/client-tools/angular/e2e/fixtures
 // (shared with the Angular example) into a real `langgraph dev`, which binds the
 // browser's client_tools and ends each turn on a browser tool call. The React
@@ -194,7 +196,7 @@ test('successful weather turns reuse the thread with distinct server tool invoca
 });
 
 test('an embedded developer target sends credentials only in SDK headers', async ({ page, request }) => {
-  await page.goto('http://127.0.0.1:3000/');
+  await openParentPage(page);
   await page.setContent(`<!doctype html><html><body><p id="state">Waiting</p>
     <script>
     addEventListener('message', (event) => {
@@ -237,6 +239,9 @@ test('a planned trip shows Chat progress with plan steps, waits for the booking,
   await group.locator('.tp-tool-activity-group__details > summary').click();
   await expect(group.locator('.tp-tool-activity-group__details > summary')).toContainText('Working · 1 of 2 done');
   await expect(group.locator('.tp-tool-activity-group__plan-step')).toHaveText(['Summarize the results']);
+  // Arriving at the end removes "Scroll to latest", which moves the content below the pointer.
+  await conversation.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+  await expect(page.getByRole('button', { name: /^Scroll to latest/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Confirm booking' }).click();
   await expect(conversation.getByText('Approved: Booking', { exact: true })).toBeVisible();
   await expect(status(page)).toHaveText('Response complete.');

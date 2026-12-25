@@ -302,44 +302,6 @@ describe('DemoShell — toolbar layout', () => {
     }
   });
 
-  it('no longer renders the "New conversation" button (removed for tightness)', () => {
-    TestBed.configureTestingModule({
-      providers: [
-        threadsAdapterProvider,
-        ItineraryStore,
-        provideRouter([
-          { path: 'embed', component: DemoShell },
-          { path: '', pathMatch: 'full', redirectTo: 'embed' },
-          { path: '**', redirectTo: 'embed' },
-        ]),
-      ],
-    });
-    const fx = TestBed.createComponent(DemoShell);
-    fx.detectChanges();
-    expect(fx.nativeElement.querySelector('.demo-shell__toolbar-action')).toBeNull();
-  });
-
-  it('renders fields without visible per-field labels (tighter toolbar)', () => {
-    TestBed.configureTestingModule({
-      providers: [
-        threadsAdapterProvider,
-        ItineraryStore,
-        provideRouter([
-          { path: 'embed', component: DemoShell },
-          { path: '', pathMatch: 'full', redirectTo: 'embed' },
-          { path: '**', redirectTo: 'embed' },
-        ]),
-      ],
-    });
-    const fx = TestBed.createComponent(DemoShell);
-    fx.detectChanges();
-    const fields = fx.nativeElement.querySelectorAll('.demo-shell__field');
-    expect(fields.length).toBe(4);
-    for (const field of Array.from(fields) as HTMLElement[]) {
-      // No <span> sibling labels remain inside fields.
-      expect(field.querySelector(':scope > span')).toBeNull();
-    }
-  });
 });
 
 describe('DemoShell — toolbar dropdowns use chat-select', () => {

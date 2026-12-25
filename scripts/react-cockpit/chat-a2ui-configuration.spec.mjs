@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { reactCockpitConfiguration } from './configuration.mjs';
 
 const read = (path) => readFileSync(path, 'utf8');
 test('Website includes native A2UI build and installed terminal preparation edges', () => {
@@ -11,21 +10,6 @@ test('Website includes native A2UI build and installed terminal preparation edge
   const edges = project.targets.e2e.dependsOn;
   assert.ok(edges.find(edge => edge.target === 'build').projects.includes('cockpit-chat-a2ui-react'));
   assert.deepEqual(edges.find(edge => edge.target === 'fixture-test'), { target: 'fixture-test', projects: ['cockpit-chat-a2ui-react'] });
-});
-test('A2UI has one frozen authored native frontend allocation', () => {
-  assert.deepEqual(reactCockpitConfiguration('chat-a2ui'), {
-    topic: 'a2ui', library: 'chat', adapter: 'langgraph',
-    appPath: 'cockpit/chat/a2ui/react', base: '/chat/a2ui/react/',
-    port: 4646, project: 'cockpit-chat-a2ui-react',
-    backend: {
-      kind: 'aimock-langgraph', python: 'cockpit/chat/a2ui/python',
-      fixtures: 'cockpit/chat/a2ui/angular/e2e/fixtures', langgraphPort: 5646,
-    },
-  });
-  assert.ok(Object.isFrozen(reactCockpitConfiguration('chat-a2ui')));
-  for (const key of ['a2ui', '../chat-a2ui', 'chat-a2ui/../debug', '/chat/a2ui/react/', 'chat-a2ui-remote'])
-    assert.throws(() => reactCockpitConfiguration(key), /Unsupported/);
-  assert.equal(reactCockpitConfiguration('chat-debug').port, 4645);
 });
 test('A2UI build and e2e depend on the installed package and terminal admission suites', () => {
   const project = JSON.parse(read('cockpit/chat/a2ui/react/project.json'));

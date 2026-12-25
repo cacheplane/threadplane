@@ -18,7 +18,7 @@ export default defineConfig({
   globalTeardown: '../../../../../libs/e2e-harness/src/global-teardown.ts',
   webServer: {
     command:
-      'node scripts/react-cockpit/serve.mjs runtimes-aws-strands --no-parent',
+      'node scripts/react-cockpit/serve.mjs runtimes-aws-strands',
     cwd: '../../../../..',
     url: 'http://127.0.0.1:4643',
     reuseExistingServer: false,

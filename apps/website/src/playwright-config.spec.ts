@@ -85,7 +85,7 @@ it('scopes Chat Theming Website to two owned servers with zero retries and focus
   const servers = Array.isArray(config.webServer) ? config.webServer : [];
   expect(servers.map(server => server.url)).toEqual(['http://127.0.0.1:4308', 'http://127.0.0.1:4644/__ready']);
   expect(servers.every(server => server.reuseExistingServer === false)).toBe(true);
-  expect(servers[1]).toMatchObject({ command: 'node scripts/react-cockpit/serve.mjs chat-theming --no-parent --backend', gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 } });
+  expect(servers[1]).toMatchObject({ command: 'node scripts/react-cockpit/serve.mjs chat-theming --backend', gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 } });
   const project = JSON.parse(readFileSync(resolve(import.meta.dirname, '../project.json'), 'utf8'));
   expect(project.implicitDependencies).toContain('cockpit-chat-theming-react');
   expect(project.targets.e2e.dependsOn.find((dependency: { target?: string }) => dependency.target === 'build').projects).toContain('cockpit-chat-theming-react');
@@ -97,7 +97,7 @@ it('scopes native MAF Website checks to the aimock-backed preview after its buil
   expect(config.testMatch).toBe('**/react-maf-preview.spec.ts');
   const servers = Array.isArray(config.webServer) ? config.webServer : [];
   expect(servers.map(server => server.url)).toEqual(['http://127.0.0.1:4390', 'http://127.0.0.1:4642/__ready']);
-  expect(servers[1]).toMatchObject({ command: 'node scripts/react-cockpit/serve.mjs runtimes-microsoft-agent-framework --no-parent --backend', reuseExistingServer: false });
+  expect(servers[1]).toMatchObject({ command: 'node scripts/react-cockpit/serve.mjs runtimes-microsoft-agent-framework --backend', reuseExistingServer: false });
   const project = JSON.parse(readFileSync(resolve(import.meta.dirname, '../project.json'), 'utf8'));
   const name = 'cockpit-runtimes-microsoft-agent-framework-react';
   expect(project.implicitDependencies).toContain(name);
@@ -113,7 +113,7 @@ it('scopes native Strands Website checks to the aimock-backed preview after its 
   expect(config.testMatch).toBe('**/react-strands-preview.spec.ts');
   const servers = Array.isArray(config.webServer) ? config.webServer : [];
   expect(servers.map(server => server.url)).toEqual(['http://127.0.0.1:4390', 'http://127.0.0.1:4643/__ready']);
-  expect(servers[1]).toMatchObject({ command: 'node scripts/react-cockpit/serve.mjs runtimes-aws-strands --no-parent --backend', reuseExistingServer: false });
+  expect(servers[1]).toMatchObject({ command: 'node scripts/react-cockpit/serve.mjs runtimes-aws-strands --backend', reuseExistingServer: false });
   const project = JSON.parse(readFileSync(resolve(import.meta.dirname, '../project.json'), 'utf8'));
   const name = 'cockpit-runtimes-aws-strands-react';
   expect(project.implicitDependencies).toContain(name);
@@ -126,7 +126,7 @@ it('scopes native Mastra Website checks to the aimock-backed preview', () => {
   expect(config.testMatch).toBe('**/react-mastra-preview.spec.ts');
   const servers = Array.isArray(config.webServer) ? config.webServer : [];
   expect(servers.map(server => server.url)).toEqual(['http://127.0.0.1:4390', 'http://127.0.0.1:4641/__ready']);
-  expect(servers[1]).toMatchObject({ command: 'node scripts/react-cockpit/serve.mjs runtimes-mastra --no-parent --backend', reuseExistingServer: false });
+  expect(servers[1]).toMatchObject({ command: 'node scripts/react-cockpit/serve.mjs runtimes-mastra --backend', reuseExistingServer: false });
 });
 
 describe('Website Playwright configuration', () => {
@@ -158,14 +158,7 @@ describe('Website Playwright configuration', () => {
     const servers = Array.isArray(config.webServer) ? config.webServer : [];
     const project = JSON.parse(readFileSync(resolve(import.meta.dirname, '../project.json'), 'utf8'));
     expect(project.targets.e2e.dependsOn.find((dependency: { target?: string }) => dependency.target === 'build').projects).toContain('cockpit-render-element-rendering-react');
-    expect(servers.find(server => server.url === 'http://127.0.0.1:4618')?.command).toBe('node scripts/react-cockpit/serve.mjs render-element-rendering --no-parent');
-  });
-  it('builds Computed Functions in fresh Nx prerequisites and uses its own static server', () => {
-    const config = createWebsitePlaywrightConfig({ CI: 'true' });
-    const servers = Array.isArray(config.webServer) ? config.webServer : [];
-    const project = JSON.parse(readFileSync(resolve(import.meta.dirname, '../project.json'), 'utf8'));
-    expect(project.targets.e2e.dependsOn.find((dependency: { target?: string }) => dependency.target === 'build').projects).toContain('cockpit-render-computed-functions-react');
-    expect(servers.find(server => server.url === 'http://127.0.0.1:4619')?.command).toBe('node scripts/react-cockpit/serve.mjs render-computed-functions --no-parent');
+    expect(servers.find(server => server.url === 'http://127.0.0.1:4618')?.command).toBe('node scripts/react-cockpit/serve.mjs render-element-rendering');
   });
   it('owns the static Computed Functions Angular counterpart', () => {
     const config = createWebsitePlaywrightConfig({CI:'true'});
@@ -179,7 +172,7 @@ describe('Website Playwright configuration', () => {
     const config = createWebsitePlaywrightConfig({CI:'true'});
     const servers = Array.isArray(config.webServer) ? config.webServer : [];
     expect(servers.find(server => server.url === 'http://localhost:4322')?.command).toBe('npx nx run cockpit-ag-ui-tool-views-angular:serve:cockpit --port 4322');
-    expect(servers.find(server => server.url === 'http://127.0.0.1:4611/__ready')?.command).toBe('node scripts/react-cockpit/serve.mjs ag-ui-tool-views --no-parent --backend');
+    expect(servers.find(server => server.url === 'http://127.0.0.1:4611/__ready')?.command).toBe('node scripts/react-cockpit/serve.mjs ag-ui-tool-views --backend');
     const project = JSON.parse(readFileSync(resolve(import.meta.dirname,'../project.json'),'utf8'));
     expect(project.implicitDependencies).toContain('cockpit-ag-ui-tool-views-angular');
   });
@@ -192,7 +185,7 @@ describe('Website Playwright configuration', () => {
     const reactServers = servers.filter(server => expectedUrls.includes(origin(server.url)));
     expect(reactServers.map(server => origin(server.url)).sort()).toEqual(expectedUrls);
     expect(reactServers.every(server => server.reuseExistingServer === false)).toBe(true);
-    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4610/__ready')?.command).toBe('node scripts/react-cockpit/serve.mjs ag-ui-interrupts --no-parent --backend');
+    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4610/__ready')?.command).toBe('node scripts/react-cockpit/serve.mjs ag-ui-interrupts --backend');
     const project = JSON.parse(readFileSync(resolve(import.meta.dirname, '../project.json'), 'utf8'));
     const projects = project.targets.e2e.dependsOn.find(
       (dependency: { target?: string }) => dependency.target === 'build'
@@ -202,9 +195,9 @@ describe('Website Playwright configuration', () => {
     expect(projects).toContain('cockpit-render-state-management-react');
     expect(projects).toContain('cockpit-render-repeat-loops-react');
     expect(projects).toContain('cockpit-render-registry-react');
-    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4617')?.command).toBe('node scripts/react-cockpit/serve.mjs render-registry --no-parent');
-    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4616')?.command).toBe('node scripts/react-cockpit/serve.mjs render-repeat-loops --no-parent');
-    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4615')?.command).toBe('node scripts/react-cockpit/serve.mjs render-state-management --no-parent');
+    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4617')?.command).toBe('node scripts/react-cockpit/serve.mjs render-registry');
+    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4616')?.command).toBe('node scripts/react-cockpit/serve.mjs render-repeat-loops');
+    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4615')?.command).toBe('node scripts/react-cockpit/serve.mjs render-state-management');
     expect(projects).toContain('cockpit-ag-ui-interrupts-react');
     expect(projects).toContain('cockpit-ag-ui-tool-views-react');
     expect(projects).toContain('cockpit-ag-ui-json-render-react');
@@ -219,26 +212,26 @@ describe('Website Playwright configuration', () => {
     expect(projects).toContain('cockpit-deep-agents-subagents-react');
     expect(projects).toContain('cockpit-deep-agents-skills-react');
     expect(projects).toContain('cockpit-deep-agents-memory-react');
-    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4632')?.command).toBe('node scripts/react-cockpit/serve.mjs deep-agents-memory --no-parent --backend');
-    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4631')?.command).toBe('node scripts/react-cockpit/serve.mjs deep-agents-skills --no-parent --backend');
-    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4630/__ready')?.command).toBe('node scripts/react-cockpit/serve.mjs deep-agents-subagents --no-parent --backend');
-    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4629')?.command).toBe('node scripts/react-cockpit/serve.mjs deep-agents-filesystem --no-parent --backend');
-    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4628/__ready')?.command).toBe('node scripts/react-cockpit/serve.mjs deep-agents-planning --no-parent --backend');
-    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4627')?.command).toBe('node scripts/react-cockpit/serve.mjs chat-generative-ui --no-parent --backend');
-    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4626')?.command).toBe('npx nx run cockpit-chat-timeline-python:smoke && node scripts/react-cockpit/serve.mjs chat-timeline --no-parent');
-    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4625')?.command).toBe('npx nx run cockpit-chat-threads-python:smoke && node scripts/react-cockpit/serve.mjs chat-threads --no-parent');
+    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4632')?.command).toBe('node scripts/react-cockpit/serve.mjs deep-agents-memory --backend');
+    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4631')?.command).toBe('node scripts/react-cockpit/serve.mjs deep-agents-skills --backend');
+    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4630/__ready')?.command).toBe('node scripts/react-cockpit/serve.mjs deep-agents-subagents --backend');
+    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4629')?.command).toBe('node scripts/react-cockpit/serve.mjs deep-agents-filesystem --backend');
+    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4628/__ready')?.command).toBe('node scripts/react-cockpit/serve.mjs deep-agents-planning --backend');
+    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4627')?.command).toBe('node scripts/react-cockpit/serve.mjs chat-generative-ui --backend');
+    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4626')?.command).toBe('npx nx run cockpit-chat-timeline-python:smoke && node scripts/react-cockpit/serve.mjs chat-timeline');
+    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4625')?.command).toBe('npx nx run cockpit-chat-threads-python:smoke && node scripts/react-cockpit/serve.mjs chat-threads');
     expect(projects).toContain('cockpit-chat-subagents-react');
     expect(projects).toContain('cockpit-chat-tool-calls-react');
-    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4624')?.command).toBe('npx nx run cockpit-chat-subagents-python:smoke && node scripts/react-cockpit/serve.mjs chat-subagents --no-parent');
-    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4623')?.command).toBe('npx nx run cockpit-chat-tool-calls-python:smoke && node scripts/react-cockpit/serve.mjs chat-tool-calls --no-parent');
+    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4624')?.command).toBe('npx nx run cockpit-chat-subagents-python:smoke && node scripts/react-cockpit/serve.mjs chat-subagents');
+    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4623')?.command).toBe('npx nx run cockpit-chat-tool-calls-python:smoke && node scripts/react-cockpit/serve.mjs chat-tool-calls');
     expect(projects).toContain('cockpit-chat-interrupts-react');
-    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4620')?.command).toBe('npx nx run cockpit-chat-messages-python:smoke && node scripts/react-cockpit/serve.mjs chat-messages --no-parent');
-    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4621')?.command).toBe('npx nx run cockpit-chat-input-python:smoke && node scripts/react-cockpit/serve.mjs chat-input --no-parent');
-    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4622')?.command).toBe('npx nx run cockpit-chat-interrupts-python:smoke && node scripts/react-cockpit/serve.mjs chat-interrupts --no-parent');
-    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4619')?.command).toBe('node scripts/react-cockpit/serve.mjs render-computed-functions --no-parent');
-    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4614')?.command).toBe('node scripts/react-cockpit/serve.mjs render-spec-rendering --no-parent');
-    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4613/__ready')?.command).toBe('node scripts/react-cockpit/serve.mjs ag-ui-subagents --no-parent --backend');
-    expect(reactServers.find(server=>server.url==='http://127.0.0.1:4612/__ready')?.command).toBe('node scripts/react-cockpit/serve.mjs ag-ui-json-render --no-parent --backend');
+    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4620')?.command).toBe('npx nx run cockpit-chat-messages-python:smoke && node scripts/react-cockpit/serve.mjs chat-messages');
+    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4621')?.command).toBe('npx nx run cockpit-chat-input-python:smoke && node scripts/react-cockpit/serve.mjs chat-input');
+    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4622')?.command).toBe('npx nx run cockpit-chat-interrupts-python:smoke && node scripts/react-cockpit/serve.mjs chat-interrupts');
+    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4619')?.command).toBe('node scripts/react-cockpit/serve.mjs render-computed-functions');
+    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4614')?.command).toBe('node scripts/react-cockpit/serve.mjs render-spec-rendering');
+    expect(reactServers.find(server => server.url === 'http://127.0.0.1:4613/__ready')?.command).toBe('node scripts/react-cockpit/serve.mjs ag-ui-subagents --backend');
+    expect(reactServers.find(server=>server.url==='http://127.0.0.1:4612/__ready')?.command).toBe('node scripts/react-cockpit/serve.mjs ag-ui-json-render --backend');
   });
   it('sends the Vercel automation bypass only when CI supplies it', () => {
     const withoutSecret = createWebsitePlaywrightConfig({});
@@ -412,7 +405,7 @@ describe('Website Playwright configuration', () => {
         url: 'http://localhost:4300',
       }),
       expect.objectContaining({
-        command: 'node scripts/react-cockpit/serve.mjs ag-ui-a2ui --no-parent --backend',
+        command: 'node scripts/react-cockpit/serve.mjs ag-ui-a2ui --backend',
         url: 'http://127.0.0.1:4647',
         reuseExistingServer: false,
         timeout: 180_000,
@@ -463,85 +456,85 @@ describe('Website Playwright configuration', () => {
         url: 'http://127.0.0.1:4600/__ready',
       }),
       expect.objectContaining({
-        command: 'node scripts/react-cockpit/serve.mjs interrupts --no-parent --backend',
+        command: 'node scripts/react-cockpit/serve.mjs interrupts --backend',
         url: 'http://127.0.0.1:4601/__ready',
       }),
       expect.objectContaining({
-        command: 'node scripts/react-cockpit/serve.mjs memory --no-parent --backend',
+        command: 'node scripts/react-cockpit/serve.mjs memory --backend',
         url: 'http://127.0.0.1:4602/__ready',
       }),
       expect.objectContaining({
         command:
-          'node scripts/react-cockpit/serve.mjs client-tools --no-parent --backend',
+          'node scripts/react-cockpit/serve.mjs client-tools --backend',
         url: 'http://127.0.0.1:4603/__ready',
       }),
       expect.objectContaining({
-        command: 'node scripts/react-cockpit/serve.mjs persistence --no-parent --backend',
+        command: 'node scripts/react-cockpit/serve.mjs persistence --backend',
         url: 'http://127.0.0.1:4604/__ready',
       }),
       expect.objectContaining({
         command:
-          'node scripts/react-cockpit/serve.mjs durable-execution --no-parent --backend',
+          'node scripts/react-cockpit/serve.mjs durable-execution --backend',
         url: 'http://127.0.0.1:4605/__ready',
       }),
       expect.objectContaining({
-        command: 'node scripts/react-cockpit/serve.mjs subgraphs --no-parent --backend',
+        command: 'node scripts/react-cockpit/serve.mjs subgraphs --backend',
         url: 'http://127.0.0.1:4606/__ready',
       }),
       expect.objectContaining({
-        command: 'node scripts/react-cockpit/serve.mjs time-travel --no-parent --backend',
+        command: 'node scripts/react-cockpit/serve.mjs time-travel --backend',
         url: 'http://127.0.0.1:4607/__ready',
       }),
       expect.objectContaining({
         command:
-          'node scripts/react-cockpit/serve.mjs deployment-runtime --no-parent --backend',
+          'node scripts/react-cockpit/serve.mjs deployment-runtime --backend',
         url: 'http://127.0.0.1:4608/__ready',
       }),
       expect.objectContaining({
-        command: 'node scripts/react-cockpit/serve.mjs decisions --no-parent --backend',
+        command: 'node scripts/react-cockpit/serve.mjs decisions --backend',
         url: 'http://127.0.0.1:4633/__ready',
       }),
       expect.objectContaining({
-        command: 'node scripts/react-cockpit/serve.mjs ag-ui-streaming --no-parent --backend',
+        command: 'node scripts/react-cockpit/serve.mjs ag-ui-streaming --backend',
         url: 'http://127.0.0.1:4609/__ready',
       }),
       expect.objectContaining({
-        command: 'node scripts/react-cockpit/serve.mjs ag-ui-interrupts --no-parent --backend',
+        command: 'node scripts/react-cockpit/serve.mjs ag-ui-interrupts --backend',
         url: 'http://127.0.0.1:4610/__ready',
       }),
       expect.objectContaining({
-        command: 'node scripts/react-cockpit/serve.mjs ag-ui-tool-views --no-parent --backend',
+        command: 'node scripts/react-cockpit/serve.mjs ag-ui-tool-views --backend',
         url: 'http://127.0.0.1:4611/__ready',
       }),
-      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs ag-ui-client-tools --no-parent --backend',url:'http://127.0.0.1:4640/__ready'}),
-      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs runtimes-mastra --no-parent --backend',url:'http://127.0.0.1:4641/__ready'}),
-      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs runtimes-microsoft-agent-framework --no-parent --backend',url:'http://127.0.0.1:4642/__ready'}),
-      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs runtimes-aws-strands --no-parent --backend',url:'http://127.0.0.1:4643/__ready'}),
-      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs ag-ui-json-render --no-parent --backend',url:'http://127.0.0.1:4612/__ready'}),
-      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs ag-ui-subagents --no-parent --backend',url:'http://127.0.0.1:4613/__ready'}),
-      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs render-spec-rendering --no-parent',url:'http://127.0.0.1:4614'}),
-      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs render-state-management --no-parent',url:'http://127.0.0.1:4615'}),
-      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs render-repeat-loops --no-parent',url:'http://127.0.0.1:4616'}),
-      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs render-registry --no-parent',url:'http://127.0.0.1:4617'}),
-      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs render-element-rendering --no-parent',url:'http://127.0.0.1:4618'}),
-      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs render-computed-functions --no-parent',url:'http://127.0.0.1:4619'}),
-      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs render-intelligent-ui --no-parent',url:'http://127.0.0.1:4650'}),
-      expect.objectContaining({command:'npx nx run cockpit-chat-messages-python:smoke && node scripts/react-cockpit/serve.mjs chat-messages --no-parent',url:'http://127.0.0.1:4620'}),
-      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs chat-theming --no-parent --backend',url:'http://127.0.0.1:4644/__ready'}),
-      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs chat-debug --no-parent --backend',url:'http://127.0.0.1:4645/__ready'}),
-      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs chat-a2ui --no-parent --backend',url:'http://127.0.0.1:4646'}),
-      expect.objectContaining({command:'npx nx run cockpit-chat-input-python:smoke && node scripts/react-cockpit/serve.mjs chat-input --no-parent',url:'http://127.0.0.1:4621'}),
-      expect.objectContaining({command:'npx nx run cockpit-chat-interrupts-python:smoke && node scripts/react-cockpit/serve.mjs chat-interrupts --no-parent',url:'http://127.0.0.1:4622'}),
-      expect.objectContaining({command:'npx nx run cockpit-chat-tool-calls-python:smoke && node scripts/react-cockpit/serve.mjs chat-tool-calls --no-parent',url:'http://127.0.0.1:4623'}),
-      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs deep-agents-planning --no-parent --backend',url:'http://127.0.0.1:4628/__ready'}),
-      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs deep-agents-filesystem --no-parent --backend',url:'http://127.0.0.1:4629'}),
-      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs deep-agents-subagents --no-parent --backend',url:'http://127.0.0.1:4630/__ready'}),
-      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs deep-agents-skills --no-parent --backend',url:'http://127.0.0.1:4631'}),
-      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs deep-agents-memory --no-parent --backend',url:'http://127.0.0.1:4632'}),
-      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs chat-generative-ui --no-parent --backend',url:'http://127.0.0.1:4627'}),
-      expect.objectContaining({command:'npx nx run cockpit-chat-timeline-python:smoke && node scripts/react-cockpit/serve.mjs chat-timeline --no-parent',url:'http://127.0.0.1:4626'}),
-      expect.objectContaining({command:'npx nx run cockpit-chat-threads-python:smoke && node scripts/react-cockpit/serve.mjs chat-threads --no-parent',url:'http://127.0.0.1:4625'}),
-      expect.objectContaining({command:'npx nx run cockpit-chat-subagents-python:smoke && node scripts/react-cockpit/serve.mjs chat-subagents --no-parent',url:'http://127.0.0.1:4624'}),
+      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs ag-ui-client-tools --backend',url:'http://127.0.0.1:4640/__ready'}),
+      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs runtimes-mastra --backend',url:'http://127.0.0.1:4641/__ready'}),
+      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs runtimes-microsoft-agent-framework --backend',url:'http://127.0.0.1:4642/__ready'}),
+      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs runtimes-aws-strands --backend',url:'http://127.0.0.1:4643/__ready'}),
+      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs ag-ui-json-render --backend',url:'http://127.0.0.1:4612/__ready'}),
+      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs ag-ui-subagents --backend',url:'http://127.0.0.1:4613/__ready'}),
+      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs render-spec-rendering',url:'http://127.0.0.1:4614'}),
+      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs render-state-management',url:'http://127.0.0.1:4615'}),
+      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs render-repeat-loops',url:'http://127.0.0.1:4616'}),
+      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs render-registry',url:'http://127.0.0.1:4617'}),
+      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs render-element-rendering',url:'http://127.0.0.1:4618'}),
+      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs render-computed-functions',url:'http://127.0.0.1:4619'}),
+      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs render-intelligent-ui',url:'http://127.0.0.1:4650'}),
+      expect.objectContaining({command:'npx nx run cockpit-chat-messages-python:smoke && node scripts/react-cockpit/serve.mjs chat-messages',url:'http://127.0.0.1:4620'}),
+      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs chat-theming --backend',url:'http://127.0.0.1:4644/__ready'}),
+      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs chat-debug --backend',url:'http://127.0.0.1:4645/__ready'}),
+      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs chat-a2ui --backend',url:'http://127.0.0.1:4646'}),
+      expect.objectContaining({command:'npx nx run cockpit-chat-input-python:smoke && node scripts/react-cockpit/serve.mjs chat-input',url:'http://127.0.0.1:4621'}),
+      expect.objectContaining({command:'npx nx run cockpit-chat-interrupts-python:smoke && node scripts/react-cockpit/serve.mjs chat-interrupts',url:'http://127.0.0.1:4622'}),
+      expect.objectContaining({command:'npx nx run cockpit-chat-tool-calls-python:smoke && node scripts/react-cockpit/serve.mjs chat-tool-calls',url:'http://127.0.0.1:4623'}),
+      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs deep-agents-planning --backend',url:'http://127.0.0.1:4628/__ready'}),
+      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs deep-agents-filesystem --backend',url:'http://127.0.0.1:4629'}),
+      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs deep-agents-subagents --backend',url:'http://127.0.0.1:4630/__ready'}),
+      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs deep-agents-skills --backend',url:'http://127.0.0.1:4631'}),
+      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs deep-agents-memory --backend',url:'http://127.0.0.1:4632'}),
+      expect.objectContaining({command:'node scripts/react-cockpit/serve.mjs chat-generative-ui --backend',url:'http://127.0.0.1:4627'}),
+      expect.objectContaining({command:'npx nx run cockpit-chat-timeline-python:smoke && node scripts/react-cockpit/serve.mjs chat-timeline',url:'http://127.0.0.1:4626'}),
+      expect.objectContaining({command:'npx nx run cockpit-chat-threads-python:smoke && node scripts/react-cockpit/serve.mjs chat-threads',url:'http://127.0.0.1:4625'}),
+      expect.objectContaining({command:'npx nx run cockpit-chat-subagents-python:smoke && node scripts/react-cockpit/serve.mjs chat-subagents',url:'http://127.0.0.1:4624'}),
     ]);
     expect(config.testIgnore).toEqual([
       '**/platform-production-smoke.spec.ts',
@@ -589,7 +582,7 @@ it('owns the AG-UI Client Tools preview and its aimock backend without reusing a
   const config = createWebsitePlaywrightConfig({ PLAYWRIGHT_REUSE_EXISTING_SERVER: 'true' });
   const servers = Array.isArray(config.webServer) ? config.webServer : [];
   expect(servers.find(server => server.url === 'http://127.0.0.1:4640/__ready')).toMatchObject({
-    command: 'node scripts/react-cockpit/serve.mjs ag-ui-client-tools --no-parent --backend',
+    command: 'node scripts/react-cockpit/serve.mjs ag-ui-client-tools --backend',
     timeout: 180_000, reuseExistingServer: false,
   });
   const project = JSON.parse(readFileSync(resolve(import.meta.dirname, '../project.json'), 'utf8'));
@@ -602,7 +595,7 @@ it('scopes native Chat A2UI checks to Website and the exact owned React server',
   const servers = Array.isArray(config.webServer) ? config.webServer : [];
   expect(servers.map(server => server.url)).toEqual(['http://127.0.0.1:4390', 'http://127.0.0.1:4646']);
   expect(servers.every(server => server.reuseExistingServer === false)).toBe(true);
-  expect(servers[1]?.command).toBe('node scripts/react-cockpit/serve.mjs chat-a2ui --no-parent --backend');
+  expect(servers[1]?.command).toBe('node scripts/react-cockpit/serve.mjs chat-a2ui --backend');
   expect(config.testMatch).toBe('**/react-chat-a2ui-preview.spec.ts');
   expect(config.workers).toBe(1);
   expect(config.retries).toBe(0);
@@ -613,7 +606,7 @@ it('scopes native AG-UI A2UI checks to Website and the prepared owned React serv
   const servers = Array.isArray(config.webServer) ? config.webServer : [];
   expect(servers.map(server => server.url)).toEqual(['http://127.0.0.1:4390', 'http://127.0.0.1:4647']);
   expect(servers.every(server => server.reuseExistingServer === false)).toBe(true);
-  expect(servers[1]?.command).toBe('node scripts/react-cockpit/serve.mjs ag-ui-a2ui --no-parent --backend');
+  expect(servers[1]?.command).toBe('node scripts/react-cockpit/serve.mjs ag-ui-a2ui --backend');
   expect(config.testMatch).toBe('**/react-ag-ui-a2ui-preview.spec.ts');
   expect(config.workers).toBe(1);
   expect(config.retries).toBe(0);

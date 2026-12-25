@@ -53,12 +53,6 @@ const TSX = [
 ].join('\n');
 
 describe('rehypePackedCode', () => {
-  it('is part of the shared compile configuration', () => {
-    expect(withoutPacking.mdxOptions.rehypePlugins).toHaveLength(
-      mdxCompileOptions.mdxOptions.rehypePlugins.length - 1
-    );
-  });
-
   it.each([
     ['tsx', TSX],
     [

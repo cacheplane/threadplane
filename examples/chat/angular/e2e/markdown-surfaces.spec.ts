@@ -8,12 +8,6 @@ import {
   waitForFinalAssistant,
 } from './test-helpers';
 
-test('heading: assistant bubble renders an <h1>', async ({ page }) => {
-  const bubble = await sendPromptAndWait(page, 'respond with a heading');
-  await expect(bubble.locator('h1')).toBeVisible();
-  await expect(bubble.locator('h1')).toContainText(/heading one/i);
-});
-
 test('code fence: assistant bubble renders <pre><code>', async ({ page }) => {
   const bubble = await sendPromptAndWait(page, 'respond with a code fence');
   const codeBlock = bubble.locator('pre code');

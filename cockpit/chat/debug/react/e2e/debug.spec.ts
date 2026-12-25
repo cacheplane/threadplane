@@ -85,7 +85,12 @@ test.beforeEach(async ({ request, page }) => {
   const messages = { errors: [] as string[], warnings: [] as string[] };
   diagnostics.set(page, messages);
   page.on('console', (entry) => {
-    if (entry.type() === 'error') messages.errors.push(entry.text());
+    // A held stream does not hold the real run behind it. The run can finish
+    // before Stop asks to cancel it, and the server then answers 404.
+    const lateCancel =
+      /status of 404/.test(entry.text()) &&
+      /\/runs\/[0-9a-f-]+\/cancel(\?|$)/.test(entry.location().url);
+    if (entry.type() === 'error' && !lateCancel) messages.errors.push(entry.text());
     if (entry.type() === 'warning') messages.warnings.push(entry.text());
   });
   page.on('pageerror', (error) => {

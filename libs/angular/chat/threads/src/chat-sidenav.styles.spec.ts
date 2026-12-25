@@ -90,9 +90,6 @@ describe('CHAT_SIDENAV_STYLES — drawer elevation + z-index token', () => {
       /:host\(\[data-mode="drawer"\]\[data-open="true"\]\)\s*\{[^}]*box-shadow:\s*var\(--tplane-chat-elevation-float\)\s*;/,
     );
   });
-  it('no longer declares the .chat-sidenav__scrim selector', () => {
-    expect(normalized).not.toMatch(/\.chat-sidenav__scrim\s*\{/);
-  });
   it('keeps the closed drawer panel inert until the drawer is open', () => {
     expect(normalized).toMatch(
       /:host\(\[data-mode="drawer"\]\) \.chat-sidenav\s*\{[^}]*pointer-events:\s*none\s*;/,
@@ -127,12 +124,6 @@ describe('CHAT_SIDENAV_STYLES — Archived disclosure', () => {
   it('uses sm font-size — not the 11px label size', () => {
     expect(normalized).toMatch(
       /\.chat-sidenav__archived-heading\s*\{[^}]*font-size:\s*var\(--tplane-chat-font-size-sm\)\s*;/,
-    );
-  });
-
-  it('no longer uppercases the label', () => {
-    expect(normalized).not.toMatch(
-      /\.chat-sidenav__archived-heading\s*\{[^}]*text-transform:\s*uppercase/,
     );
   });
 

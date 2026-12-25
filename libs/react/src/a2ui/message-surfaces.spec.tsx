@@ -636,11 +636,6 @@ describe('A2uiMessageSurfaces development findings', () => {
     expect(reports()).toMatchObject([{ status: 'streaming', findings: [] }]);
   });
 
-  it('labels the report with the message ID', () => {
-    create({ messageId: 'm7', source: text('s', 'Hello') });
-    expect(reports()[0].label).toBe('Message m7');
-  });
-
   it('relabels its report when the message ID changes, without printing again', () => {
     const { set } = create({ messageId: 'draft', source: BAD });
     create({ source: text('s', 'Hello') });

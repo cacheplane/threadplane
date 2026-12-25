@@ -42,7 +42,7 @@ export function parseAgentServers(value) {
     )
       invalid();
     const match =
-      /^node scripts\/react-cockpit\/serve\.mjs deep-agents-(planning|filesystem|subagents|skills|memory) --no-parent --backend$/.exec(
+      /^node scripts\/react-cockpit\/serve\.mjs deep-agents-(planning|filesystem|subagents|skills|memory) --backend$/.exec(
         server.command
       );
     if (!match) invalid();

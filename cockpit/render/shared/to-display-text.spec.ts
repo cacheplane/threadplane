@@ -25,11 +25,6 @@ describe('toDisplayText', () => {
     expect(toDisplayText(undefined)).toBe('');
   });
 
-  it('returns empty string for objects and arrays (not display text)', () => {
-    expect(toDisplayText({ a: 1 })).toBe('');
-    expect(toDisplayText([1, 2])).toBe('');
-  });
-
   it('never leaks "[object Object]" for any object-ish value (the headline bug)', () => {
     for (const v of [{ a: 1 }, [1, 2], new Date(), () => 0, { toString: () => 'x' }]) {
       expect(toDisplayText(v)).not.toContain('[object');

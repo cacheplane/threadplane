@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
+// eslint-disable-next-line @nx/enforce-module-boundaries -- Shared browser checks are never bundled.
+import { openParentPage } from '../../../../shared/react-parent-page';
 // Backend: aimock replays cockpit/chat/tool-calls/angular/e2e/fixtures (shared
 // with the Angular example; React prompts key their tool rounds on
 // toolCallId) into a real `langgraph dev`. The React static server proxies /api
@@ -69,6 +71,10 @@ test('page disposal aborts held history and cannot replay a turn', async ({
   await expect(page.getByRole('status', { name: 'Conversation status' })).toHaveText(
     'Confirming saved conversation…'
   );
+  // Leave only once the history read has reached the server.
+  await expect
+    .poll(async () => (await (await request.get('/__lifetime')).json()).activeHistory)
+    .toBe(true);
   await page.goto('about:blank');
   await expect
     .poll(
@@ -101,7 +107,7 @@ test('authored developer connection routes only to its configured target', async
   page,
   request,
 }) => {
-  await page.goto('http://127.0.0.1:3000/');
+  await openParentPage(page);
   await page.setContent(`<!doctype html><html><body><p id="state">Waiting</p><script>
     addEventListener('message', event => {
       const frame = document.getElementById('pilot');

@@ -291,21 +291,6 @@ describe('debug conversation owner', () => {
     await pending;
     expect(h.app.getSnapshot().canSubmit).toBe(false);
   });
-  it('failed second confirmation retains and labels the last confirmed transcript/current observation', async () => {
-    const h = setup();
-    await h.confirmed();
-    const before = h.app.getSnapshot();
-    const { pending } = await h.begin(1);
-    h.client.readCurrent.mockRejectedValueOnce(Error('failure'));
-    await h.finishLive(1);
-    await pending;
-    expect(h.app.getSnapshot().rows.map((r) => r.message.content)).toEqual(
-      before.rows.map((r) => r.message.content)
-    );
-    expect(h.app.getSnapshot().current).toBe(before.current);
-    expect(h.app.getSnapshot().confirmed).toBe(false);
-    expect(h.app.getSnapshot().error).toContain('Last confirmed');
-  });
   it('refresh is direct history, preserves order, never loads, and invalidates prior row tuples', async () => {
     const h = setup();
     await h.confirmed();

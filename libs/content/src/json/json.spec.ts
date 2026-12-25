@@ -12,9 +12,6 @@ function object(snapshot: JsonSnapshot) {
 }
 
 describe('owned JSON documents', () => {
-  it('exports an owned JSON factory', () => {
-    expect(createJson).toBeTypeOf('function');
-  });
   it('captures input synchronously and preserves snapshots on inert commands', () => {
     const input = doc('{"a":1}');
     const owner = createJson(input);

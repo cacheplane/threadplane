@@ -6,6 +6,7 @@ import { poolAgentServers } from './agents-startup';
 import {
   deployedSurfaceSpecs,
   previewSpec,
+  runtimeSpecs,
   suiteFrontends,
   type WebsiteSuite,
 } from './e2e-suites';
@@ -90,13 +91,17 @@ export function createWebsiteSuitePlaywrightConfig(
   return defineConfig({
     ...config,
     testMatch:
-      suite === 'control-plane'
+      suite === 'site'
         ? undefined
+        : suite === 'control-plane'
+        ? runtimeSpecs.map((file) => `**/${file}`)
         : frontends.map((f) => `**/${previewSpec(f)}`),
     testIgnore: [
       ...(Array.isArray(config.testIgnore) ? config.testIgnore : []),
-      ...(suite === 'control-plane' ? ['**/react-*-preview.spec.ts'] : []),
-      ...(suite === 'control-plane' && environment['WEBSITE_E2E_DEPLOYED_OWNER'] === 'true'
+      ...(suite === 'site'
+        ? ['**/react-*-preview.spec.ts', ...runtimeSpecs.map((file) => `**/${file}`)]
+        : []),
+      ...(['site', 'control-plane'].includes(suite) && environment['WEBSITE_E2E_DEPLOYED_OWNER'] === 'true'
         ? deployedSurfaceSpecs.map(file => `**/${file}`)
         : []),
     ],

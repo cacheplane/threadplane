@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { createSession } from './create-session';
 import { bindingFixture } from './testing/binding-fixture';
 
 type Fixture = ReturnType<typeof bindingFixture>;
@@ -223,11 +222,4 @@ describe('regenerate', () => {
     }
   });
 
-  it('is present on the client-tool session (see client-tools-retry.spec.ts)', () => {
-    const owner = createSession(
-      { threadId: 't', url: 'https://native-fixture.invalid/run' },
-      { f: { description: 'f', handler: () => 'ok' } }
-    );
-    expect(typeof owner.regenerate).toBe('function');
-  });
 });

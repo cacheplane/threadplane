@@ -5,10 +5,6 @@ import { ThreadRenameForm } from './index';
 afterEach(cleanup);
 
 describe('ThreadRenameForm', () => {
-  it('exports the controlled form', () => {
-    expect(typeof ThreadRenameForm).toBe('function');
-  });
-
   it('focuses and selects the title once, preserves input identity and delegates controlled changes', () => {
     const onValueChange = vi.fn();
     const props = {

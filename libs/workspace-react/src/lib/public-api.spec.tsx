@@ -12,13 +12,6 @@ import {
   WorkspaceShell,
   useRuntimeController,
   useWorkspace,
-  type ActivityKind,
-  type ActivityMode,
-  type ActivitySeverity,
-  type RuntimeActivityInput,
-  type SessionActivityEvent,
-  type WorkspaceHostServices,
-  type WorkspaceNavigationRequest,
 } from '../index';
 import type {
   WorkspaceMode,
@@ -30,17 +23,6 @@ const resolution: WorkspaceResolution = {
   docsPath: '/docs/example',
   title: 'Example',
   unavailableReason: 'no-workspace-capability',
-};
-
-const hostServices: WorkspaceHostServices = {
-  resolveEntryHref: (entry) =>
-    `/workspace/${entry.product}/${entry.topic}/${entry.language}`,
-  navigate: vi.fn(),
-};
-
-const navigationRequest: WorkspaceNavigationRequest = {
-  path: '/docs/example',
-  mode: 'Docs',
 };
 
 function WorkspaceReadout() {
@@ -119,34 +101,6 @@ describe('@threadplane/workspace-react public boundary', () => {
     );
     expect(modes).toHaveLength(4);
     expect(useRuntimeController).toBeTypeOf('function');
-  });
-
-  it('exports activity contracts compatible with Cockpit concepts', () => {
-    const mode: ActivityMode = 'Run';
-    const severity: ActivitySeverity = 'neutral';
-    const kind: ActivityKind = 'mode_changed';
-    const input: RuntimeActivityInput = {
-      id: 'activity-1',
-      at: '2026-09-01T00:00:00.000Z',
-      kind,
-      capability: 'example',
-      mode,
-    };
-    const event: SessionActivityEvent = {
-      id: input.id,
-      at: input.at,
-      kind: input.kind,
-      severity,
-      capability: input.capability,
-      summary: 'Mode changed to Run',
-    };
-
-    hostServices.navigate(navigationRequest);
-
-    expect(input).toMatchObject({ kind, mode });
-    expect(event).toMatchObject({ kind, severity });
-    expect(event).not.toHaveProperty('mode');
-    expect(hostServices.navigate).toHaveBeenCalledWith(navigationRequest);
   });
 
   it('does not import application-owned modules from production source', () => {

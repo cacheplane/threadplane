@@ -69,16 +69,6 @@ describe('website next.config redirects', () => {
       }
   });
 
-  it('redirects the exact roots as well as their descendants', async () => {
-    const sources = (await config.redirects!()).map(
-      (r: { source: string }) => r.source
-    );
-
-    for (const base of ['/docs/telemetry', '/api/markdown/telemetry']) {
-      expect(sources).toContain(base);
-      expect(sources).toContain(`${base}/:path*`);
-    }
-  });
 });
 
 /**

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { createSession } from './create-session';
 import { bindingFixture } from './testing/binding-fixture';
 
 /** Calls retry, failing the test instead of passing when the session has none. */
@@ -146,16 +145,4 @@ describe('retry', () => {
     }
   });
 
-  it('is present over the client-tool owner (see client-tools-retry.spec.ts)', () => {
-    const native = createSession(
-      { url: 'https://native-fixture.invalid/run', threadId: 't' },
-      {
-        lookup: {
-          description: 'Look up',
-          handler: () => 'found',
-        },
-      }
-    );
-    expect(typeof native.retry).toBe('function');
-  });
 });

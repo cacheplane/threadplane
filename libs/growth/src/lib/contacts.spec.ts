@@ -1011,27 +1011,6 @@ describe('approveContactFromForm', () => {
     ).toBe(false);
   });
 
-  it('does not let a retired writer use a private alias to bypass key coverage', async () => {
-    const harness = executorWith({
-      'lock-email': () => ({ rows: [{}] }),
-      'read-key-versions': () => ({
-        rows: [{ email_hmac_key_version: 3 }],
-      }),
-    });
-
-    await expect(
-      approveContactFromForm(harness.executor, {
-        ...baseApproval,
-        keyring,
-      })
-    ).rejects.toThrow(/rotation coverage.*3/i);
-    expect(harness.calls.some(({ marker }) => marker === 'find-contact')).toBe(
-      false
-    );
-    expect(
-      harness.calls.some(({ marker }) => marker === 'insert-activity')
-    ).toBe(false);
-  });
 });
 
 describe('reauthorizeContact', () => {

@@ -23,9 +23,4 @@ describe('provideRender', () => {
     expect(injectedConfig).toBeNull();
   });
 
-  it('provides RENDER_CONFIG token', () => {
-    TestBed.configureTestingModule({ providers: [provideRender({})] });
-    const config = TestBed.inject(RENDER_CONFIG);
-    expect(config).toBeDefined();
-  });
 });

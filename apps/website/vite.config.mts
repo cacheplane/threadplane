@@ -9,6 +9,9 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // Guards against a hang. Some cases are CPU-heavy and pass five seconds on
+    // a busy runner.
+    testTimeout: 20_000,
     globals: true,
     // Server pages read the growth form policy at render time, so the unit
     // suite carries the same switch the deployed environment sets.

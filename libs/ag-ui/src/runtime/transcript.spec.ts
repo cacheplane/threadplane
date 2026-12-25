@@ -408,18 +408,6 @@ describe('private transcript ownership', () => {
     expectFrozen(ownTranscript(source));
   });
 
-  it('retains the display-only reconstruction negative control', () => {
-    const source = richMessages();
-    const displayOnly = source.map(({ id, role, content }) => ({
-      id,
-      role,
-      content,
-    }));
-    expect(displayOnly).not.toStrictEqual(source);
-    expect(requestMessages(ownTranscript(source))).toStrictEqual(
-      source.filter((message) => message.role !== 'activity')
-    );
-  });
 });
 
 // Compile-only checks exercise SDK unknown/any metadata through core DeepReadonly.

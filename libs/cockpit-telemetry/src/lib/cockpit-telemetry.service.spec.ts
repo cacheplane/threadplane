@@ -135,35 +135,6 @@ describe('CockpitTelemetryService', () => {
     expect(mocks.capture).not.toHaveBeenCalled();
   });
 
-  test('captures include capability property from config', async () => {
-    svc.init();
-    chat._setFirstMessage();
-    TestBed.tick();
-    await Promise.resolve();
-    const call = mocks.capture.mock.calls.find(([e]) => e === 'cockpit:chat_first_message');
-    expect((call?.[1] as Record<string, unknown>)['capability']).toBe('streaming');
-  });
-
-  test('no AgentLifecycleRegistry provided → no agent events fire', () => {
-    TestBed.resetTestingModule();
-    TestBed.configureTestingModule({
-      providers: [
-        {
-          provide: COCKPIT_TELEMETRY_CONFIG,
-          useValue: { posthogKey: 'phc_test', distinctId: 'd1', capabilitySlug: 'streaming' },
-        },
-        ActivationAggregator,
-        CockpitTelemetryService,
-      ],
-    });
-    const svc2 = TestBed.inject(CockpitTelemetryService);
-    svc2.init();
-    expect(mocks.capture).not.toHaveBeenCalledWith(
-      'cockpit:transport_connected',
-      expect.anything(),
-    );
-  });
-
   test('fires cockpit:transport_connected when a registered agent lifecycle streamStartedAt flips', async () => {
     TestBed.resetTestingModule();
     const registry = new AgentLifecycleRegistry();

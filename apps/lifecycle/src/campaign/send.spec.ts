@@ -204,38 +204,6 @@ describe('prepareCampaignMessage', () => {
     ).toThrow(DeterministicLifecycleJobError);
   });
 
-  it('renders the evidence-flavored final offer for a closed evidence-linked artifact', () => {
-    const cited = artifact({
-      cited_signals: [
-        { signal: 'Bounded source fact', source_ids: ['source-1'] },
-      ],
-      sources: [
-        {
-          id: 'source-1',
-          url: 'https://example.com/about',
-          retrieved_at: '2026-09-01T12:00:00.000Z',
-          content_hash: 'a'.repeat(64),
-        },
-      ],
-      drafts: [
-        { angle_id: 'streaming_foundation', source_id: 'source-1' },
-        { angle_id: 'debugging_layers', source_id: 'source-1' },
-        { angle_id: 'event_state_boundary', source_id: 'source-1' },
-      ],
-    });
-
-    expect(
-      prepareCampaignMessage({
-        context: context({ enrichmentArtifact: cited }),
-        job: job('send_step', { campaign_version: 'v1', step: 3 }),
-        unsubscribeUrl: UNSUBSCRIBE,
-      })
-    ).toMatchObject({
-      status: 'ready',
-      subject: 'One boundary that makes agent UIs testable',
-    });
-  });
-
   it.each([
     'Your funding round means you need this now.',
     'Your customers are demanding agent streaming.',

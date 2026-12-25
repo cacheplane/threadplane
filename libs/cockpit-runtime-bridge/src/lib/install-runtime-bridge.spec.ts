@@ -110,14 +110,6 @@ describe('installRuntimeBridge', () => {
     }
   });
 
-  it('does not emit a ready reply when installed', () => {
-    const { environment, parentPostMessage } = createEnvironment();
-
-    installRuntimeBridge(environment);
-
-    expect(parentPostMessage).not.toHaveBeenCalled();
-  });
-
   it('ignores checks from a non-parent source', () => {
     const { environment, dispatchCheck, parentPostMessage } =
       createEnvironment();

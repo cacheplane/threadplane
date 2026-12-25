@@ -21,7 +21,7 @@ it('wires native Planning build, aimock e2e and website coverage to the shared P
   const website = read('apps/website/project.json');
   expect(websiteBuildProjects(website)).toContain('cockpit-deep-agents-planning-react');
   const config = readFileSync(join(repoRoot, 'apps/website/playwright.config.ts'), 'utf8');
-  expect(config).toContain('node scripts/react-cockpit/serve.mjs deep-agents-planning --no-parent --backend');
+  expect(config).toContain('node scripts/react-cockpit/serve.mjs deep-agents-planning --backend');
   expect(config).toContain("url: 'http://127.0.0.1:4628/__ready'");
 });
 it('wires native Skills build, aimock e2e and website coverage to the shared Python graph', () => {
@@ -33,7 +33,7 @@ it('wires native Skills build, aimock e2e and website coverage to the shared Pyt
   const website = read('apps/website/project.json');
   expect(websiteBuildProjects(website)).toContain('cockpit-deep-agents-skills-react');
   const config = readFileSync(join(repoRoot, 'apps/website/playwright.config.ts'), 'utf8');
-  expect(config).toContain('node scripts/react-cockpit/serve.mjs deep-agents-skills --no-parent --backend');
+  expect(config).toContain('node scripts/react-cockpit/serve.mjs deep-agents-skills --backend');
   expect(config).toContain("url: 'http://127.0.0.1:4631'");
 });
 it('wires native Subagents build, aimock e2e and website coverage to the shared Python graph', () => {
@@ -45,7 +45,7 @@ it('wires native Subagents build, aimock e2e and website coverage to the shared 
   const website = read('apps/website/project.json');
   expect(websiteBuildProjects(website)).toContain('cockpit-deep-agents-subagents-react');
   const config = readFileSync(join(repoRoot, 'apps/website/playwright.config.ts'), 'utf8');
-  expect(config).toContain('node scripts/react-cockpit/serve.mjs deep-agents-subagents --no-parent --backend');
+  expect(config).toContain('node scripts/react-cockpit/serve.mjs deep-agents-subagents --backend');
   expect(config).toContain("url: 'http://127.0.0.1:4630/__ready'");
 });
 it('wires native Filesystem build, aimock e2e and website coverage to the shared Python graph', () => {
@@ -57,7 +57,7 @@ it('wires native Filesystem build, aimock e2e and website coverage to the shared
   const website = read('apps/website/project.json');
   expect(websiteBuildProjects(website)).toContain('cockpit-deep-agents-filesystem-react');
   const config = readFileSync(join(repoRoot, 'apps/website/playwright.config.ts'), 'utf8');
-  expect(config).toContain('node scripts/react-cockpit/serve.mjs deep-agents-filesystem --no-parent --backend');
+  expect(config).toContain('node scripts/react-cockpit/serve.mjs deep-agents-filesystem --backend');
   expect(config).toContain("url: 'http://127.0.0.1:4629'");
 });
 import { basename, dirname, join, relative, resolve } from 'node:path';
@@ -90,7 +90,7 @@ it('wires native Memory build, aimock e2e and website coverage to the shared Pyt
   ).toContain('cockpit-deep-agents-memory-react');
   const config = readRepoFile('apps/website/playwright.config.ts');
   expect(config).toContain(
-    'node scripts/react-cockpit/serve.mjs deep-agents-memory --no-parent --backend'
+    'node scripts/react-cockpit/serve.mjs deep-agents-memory --backend'
   );
   expect(config).toContain("url: 'http://127.0.0.1:4632'");
 });
@@ -390,11 +390,11 @@ describe('cockpit e2e wiring', () => {
         const workflow = readRepoFile(workflowPath);
         // Dispatcher pattern (post-2026-05-23): the cockpit-e2e job's matrix
         // is emitted at runtime by scripts/cockpit-matrix.mjs via
-        // `cap: ${{ fromJson(needs.cockpit-e2e-dispatcher.outputs.caps) }}`.
+        // `shard: ${{ fromJson(needs.ci-scope.outputs.cockpit_shards) }}`.
         // Every cap with an e2e target is covered by definition — no per-cap
         // literal needed in ci.yml.
         const dispatcherCoversAllCaps = workflow.includes(
-          'fromJson(needs.cockpit-e2e-dispatcher.outputs.caps)'
+          'fromJson(needs.ci-scope.outputs.cockpit_shards)'
         );
         if (dispatcherCoversAllCaps) {
           continue;

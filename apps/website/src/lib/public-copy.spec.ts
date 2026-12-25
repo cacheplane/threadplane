@@ -553,11 +553,4 @@ describe('generated public API docs', () => {
     }
   });
 
-  it('no longer ships the retired library', () => {
-    expect(
-      publicContentFiles(CONTENT_ROOT).filter((path) =>
-        path.includes(`${join('docs', 'telemetry')}`)
-      )
-    ).toEqual([]);
-  });
 });

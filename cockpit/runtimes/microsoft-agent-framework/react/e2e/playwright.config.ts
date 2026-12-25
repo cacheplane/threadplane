@@ -15,7 +15,7 @@ export default defineConfig({
   globalTeardown: '../../../../../libs/e2e-harness/src/global-teardown.ts',
   webServer: {
     command:
-      'node scripts/react-cockpit/serve.mjs runtimes-microsoft-agent-framework --no-parent',
+      'node scripts/react-cockpit/serve.mjs runtimes-microsoft-agent-framework',
     cwd: '../../../../..',
     url: 'http://127.0.0.1:4642',
     reuseExistingServer: false,

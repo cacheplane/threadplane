@@ -55,6 +55,7 @@ jobs:
       examples_chat: ${{ steps.scope.outputs.examples_chat }}
       examples_ag_ui: ${{ steps.scope.outputs.examples_ag_ui }}
       cockpit_e2e: ${{ steps.scope.outputs.cockpit_e2e }}
+      cockpit_shards: ${{ steps.cockpit_shards.outputs.shards }}
       website_e2e: ${{ steps.scope.outputs.website_e2e }}
       posthog: ${{ steps.scope.outputs.posthog }}
       scripts_tests: ${{ steps.scope.outputs.scripts_tests }}
@@ -94,10 +95,9 @@ jobs:
             echo "::error::Checkout does not match the event-pinned commit."
             exit 1
           fi
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+      - uses: ./.github/actions/setup-workspace
         with:
-          node-version: 22
-          cache: npm
+          save: 'true'
       # ci-scope.mjs delegates project ownership to `nx show projects --affected`
       # (introduced in PR 2 of the ci-scope thin-shim migration), which requires
       # nx + the workspace's plugins to be installed. npm ci needs ~15-30s with
@@ -106,7 +106,6 @@ jobs:
       # classifier walk.
       # Every other job waits for this job's outputs, so it carries only what
       # scope detection needs. The always-run guard suites live in ci-guards.
-      - run: npm ci
       # The merge queue fast-forwards main to the candidate commit it verified,
       # so a push run would repeat that verification on the same tree with the
       # same workflow file. When the candidate's run passed `CI — required`,
@@ -156,6 +155,15 @@ jobs:
             --base "$base_sha" \
             --head "$head_sha" \
             --output "$GITHUB_OUTPUT"
+      - name: Plan Cockpit e2e shards
+        id: cockpit_shards
+        if: steps.queue.outputs.queue_verified != 'true' && (steps.scope.outputs.main_run == 'true' || steps.scope.outputs.cockpit_e2e == 'true')
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            node scripts/cockpit-matrix.mjs --base "${{ github.event.pull_request.base.sha }}" --head "${{ github.event.pull_request.head.sha }}"
+          else
+            node scripts/cockpit-matrix.mjs --full-fleet true
+          fi
 
   # The always-run guard suites: the scope classifier's own tests, the static
   # configuration specs, and the workflow contract. They run beside the scoped
@@ -170,13 +178,9 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-workspace
       - name: Test CI scope classifier
-        run: node --test scripts/entry-point.spec.mjs scripts/configure-ci-apt.spec.mjs scripts/install-playwright-browser.spec.mjs scripts/commit-staged-via-api.spec.mjs scripts/ci-queue-evidence.spec.mjs scripts/ci-scope.spec.mjs scripts/cockpit-dependencies.spec.mjs scripts/cockpit-matrix.spec.mjs scripts/cockpit-frontend-matrix.spec.mjs scripts/cockpit-ports.spec.mjs scripts/cockpit-runtime-bridge-coverage.spec.mjs scripts/react-cockpit/ag-ui-client-tools-configuration.spec.mjs scripts/react-cockpit/runtimes-microsoft-agent-framework-configuration.spec.mjs scripts/react-cockpit/runtimes-aws-strands-configuration.spec.mjs scripts/react-cockpit/chat-theming-configuration.spec.mjs scripts/react-cockpit/consumer-preparation.spec.mjs scripts/website-angular-startup.spec.mjs scripts/website-agents-startup.spec.mjs scripts/footprint/initial-load.spec.mjs scripts/decisions/verify-deployed-example.spec.mjs cockpit/runtimes/aws-strands/agentcore-proxy/proxy.test.mjs
+        run: node --test scripts/entry-point.spec.mjs scripts/configure-ci-apt.spec.mjs scripts/install-playwright-browser.spec.mjs scripts/commit-staged-via-api.spec.mjs scripts/ci-queue-evidence.spec.mjs scripts/ci-scope.spec.mjs scripts/cockpit-matrix.spec.mjs scripts/cockpit-frontend-matrix.spec.mjs scripts/cockpit-ports.spec.mjs scripts/react-cockpit/proxy-holds.spec.mjs scripts/cockpit-runtime-bridge-coverage.spec.mjs scripts/react-cockpit/ag-ui-client-tools-configuration.spec.mjs scripts/react-cockpit/runtimes-microsoft-agent-framework-configuration.spec.mjs scripts/react-cockpit/runtimes-aws-strands-configuration.spec.mjs scripts/react-cockpit/chat-theming-configuration.spec.mjs scripts/react-cockpit/consumer-preparation.spec.mjs scripts/website-angular-startup.spec.mjs scripts/website-agents-startup.spec.mjs scripts/footprint/initial-load.spec.mjs scripts/decisions/verify-deployed-example.spec.mjs cockpit/runtimes/aws-strands/agentcore-proxy/proxy.test.mjs
       - name: Test Debug static configuration without Python workers
         run: node --test --test-name-pattern='^debug ' scripts/react-cockpit/chat-debug-configuration.spec.mjs
       - name: Validate CI workflow guards
@@ -198,11 +202,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-workspace
       # Vitest suites for the root deployment/proxy generators (drift checks,
       # framework-adapter branching, requirements unions, rate limits). The
       # node:test suites in scripts/ run in ci-guards and library instead —
@@ -226,11 +226,7 @@ jobs:
       FOUNDATIONS: core,content,angular,react
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-workspace
       - name: Build production library artifact
         run: npx nx run-many -t build --projects=$FOUNDATIONS,$LIBS --configuration=production --parallel=2 --skip-nx-cache
       - name: Upload production library artifact
@@ -249,18 +245,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [quality, native, packages]
+        lane: [quality, foundations, native, packages, installed, renderers]
     env:
       LIBS: langgraph,ag-ui,a2ui,telemetry,middleware
       FOUNDATIONS: core,content,angular,react
       THREADPLANE_AG_UI_FIXTURE_ENVIRONMENT: /tmp/threadplane-agui-client-tools-native-fixture-env
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-workspace
       - name: Verify native conversation tooling
         if: matrix.lane == 'quality'
         run: npx nx run native-conversation-react:tooling-test
@@ -276,13 +268,13 @@ jobs:
           node scripts/react-parity/inventory.mjs --check --drift warn
           node scripts/react-parity/verify-boundaries.mjs
       - name: Build and validate Angular and React packages
-        if: matrix.lane == 'quality'
+        if: matrix.lane == 'foundations'
         run: npx nx run-many -t lint test type-tests build --projects=$FOUNDATIONS --parallel=2
       - name: Verify the generative UI engine
         if: matrix.lane == 'quality'
         run: npx nx run-many -t lint test check-package --projects=intelligent-ui --parallel=1 --skip-nx-cache
       - name: Build SDK packages for isolated validation
-        if: matrix.lane == 'native' || matrix.lane == 'packages'
+        if: contains(fromJson('["native", "packages", "installed", "renderers"]'), matrix.lane)
         run: npx nx run-many -t build --projects=$FOUNDATIONS --parallel=2 --skip-nx-cache
       - name: Verify isolated backend runtimes and types
         if: matrix.lane == 'native'
@@ -295,7 +287,7 @@ jobs:
           npx nx run ag-ui:type-tests
           npx nx run middleware:type-tests
       - name: Set up pinned Python for native approval proof
-        if: matrix.lane == 'native' || matrix.lane == 'packages'
+        if: contains(fromJson('["native", "packages", "installed"]'), matrix.lane)
         uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57
         with:
           python-version: '3.12'
@@ -327,7 +319,7 @@ jobs:
       - run: npx nx run-many -t test --projects=ag-ui,a2ui,telemetry,middleware --coverage --parallel=1 --maxWorkers=2
         if: matrix.lane == 'native'
       - run: npx nx run-many -t build --projects=$LIBS --configuration=production
-        if: matrix.lane == 'packages'
+        if: contains(fromJson('["packages", "installed", "renderers"]'), matrix.lane)
       - name: Verify packed manifests and README install commands
         if: matrix.lane == 'packages'
         run: node scripts/verify-release-versions.mjs --packed
@@ -361,10 +353,10 @@ jobs:
             PYTHONDONTWRITEBYTECODE=1 LANGSMITH_TRACING=false LANGCHAIN_TRACING_V2=false \
             "$node_path" --test --test-concurrency=1 --test-force-exit scripts/react-cockpit/chat-a2ui-configuration.spec.mjs scripts/react-cockpit/chat-a2ui-native-probe.spec.mjs
       - name: Configure bounded Ubuntu package downloads
-        if: matrix.lane == 'packages'
+        if: contains(fromJson('["packages", "installed", "renderers"]'), matrix.lane)
         run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
       - name: Install Chromium for packed runtime consumers
-        if: matrix.lane == 'packages'
+        if: contains(fromJson('["packages", "installed", "renderers"]'), matrix.lane)
         timeout-minutes: 10
         uses: ./.github/actions/install-playwright-browser
         with:
@@ -373,19 +365,22 @@ jobs:
         if: matrix.lane == 'packages'
         run: node scripts/react-parity/review-native-ag-ui.mjs --verify
       - name: Verify the installed LangGraph package
-        if: matrix.lane == 'packages'
+        if: matrix.lane == 'installed'
         run: node scripts/react-parity/verify-langgraph-package.mjs
       - name: Prepare canonical AG-UI client-tools fixture
-        if: matrix.lane == 'packages'
+        if: matrix.lane == 'installed'
         run: UV_PYTHON=3.12 UV_PROJECT_ENVIRONMENT="$THREADPLANE_AG_UI_FIXTURE_ENVIRONMENT" uv sync --frozen --no-install-project --project cockpit/ag-ui/client-tools/python
       - name: Verify canonical AG-UI client-tools fixtures
-        if: matrix.lane == 'packages'
+        if: matrix.lane == 'installed'
         run: node --test scripts/react-parity/ag-ui-package.spec.mjs fixtures/react-parity/native-ag-ui-client-tools/server.spec.mjs
+      - name: Install the Mastra service the AG-UI package is verified against
+        if: matrix.lane == 'installed'
+        run: npm ci --prefix deployments/ag-ui-mastra --no-audit --no-fund
       - name: Verify the installed AG-UI package
-        if: matrix.lane == 'packages'
+        if: matrix.lane == 'installed'
         run: node scripts/react-parity/verify-ag-ui-package.mjs
       - name: Verify installed native AG-UI A2UI
-        if: matrix.lane == 'packages'
+        if: matrix.lane == 'installed'
         timeout-minutes: 15
         env:
           AG_UI_A2UI_ROOT: ${{ runner.temp }}/threadplane-agui-a2ui
@@ -424,7 +419,7 @@ jobs:
             --retain "$AG_UI_A2UI_ROOT/proof" --python "$fixture_environment/bin/python" \
             --environment "$fixture_environment" --home "$fixture_home" --tmpdir "$fixture_tmp"
       - name: Upload native AG-UI A2UI proof
-        if: always() && (matrix.lane == 'packages')
+        if: always() && (matrix.lane == 'installed')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: threadplane-native-agui-a2ui-proof
@@ -433,21 +428,21 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Verify installed owned Markdown
-        if: matrix.lane == 'packages'
+        if: matrix.lane == 'renderers'
         run: node scripts/react-parity/verify-markdown.mjs
       - name: Verify installed owned A2UI surfaces
-        if: matrix.lane == 'packages'
+        if: matrix.lane == 'renderers'
         run: node scripts/react-parity/verify-a2ui-surfaces.mjs
       - name: Verify A2UI 1.0 transport and installed native renderers
-        if: matrix.lane == 'packages'
+        if: matrix.lane == 'renderers'
         run: |
           node scripts/react-parity/verify-a2ui-v1-transport.mjs
           node scripts/react-parity/verify-a2ui-v1.mjs
       - name: Verify installed owned render state
-        if: matrix.lane == 'packages'
+        if: matrix.lane == 'renderers'
         run: node scripts/react-parity/verify-render-state.mjs
       - name: Verify installed native React readiness
-        if: matrix.lane == 'packages'
+        if: matrix.lane == 'renderers'
         run: node scripts/react-parity/verify-react-readiness.mjs
       - name: Verify emitted boundaries and isolated packages
         if: matrix.lane == 'packages'
@@ -480,7 +475,7 @@ jobs:
         if: matrix.lane == 'quality'
 
   native-conversation:
-    name: 'Native conversation — ${{ matrix.framework }}'
+    name: "Native conversation — ${{ matrix.framework }}${{ matrix.part && format(' ({0})', matrix.part) || '' }}"
     needs: ci-scope
     if: needs.ci-scope.outputs.queue_verified != 'true' && (github.event_name == 'push' || needs.ci-scope.outputs.library == 'true' || needs.ci-scope.outputs.angular_compatibility == 'true')
     runs-on: ubuntu-24.04
@@ -488,14 +483,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        framework: [react, angular]
+        include:
+          - { framework: react }
+          - { framework: angular, part: development, specs: --testFiles=development.spec.ts }
+          # Every shared spec but the slowest one, so a new spec cannot be missed.
+          - { framework: angular, part: conversation, specs: "'--testFiles=e2e/(?!production)'" }
+          - { framework: angular, part: production, specs: --testFiles=e2e/production.spec.ts }
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-workspace
       - uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
         with:
           python-version: '3.12'
@@ -514,12 +510,12 @@ jobs:
           # React workers reuse verified output with independent fixture ports.
           # The production case runs the full verification CLI once per framework.
           # Keep local defaults and Angular serial.
-          npx nx e2e "native-conversation-${{ matrix.framework }}" --skipInstall --workers=${{ matrix.framework == 'react' && 2 || 1 }}
+          npx nx e2e "native-conversation-${{ matrix.framework }}" --skipInstall --workers=${{ matrix.framework == 'react' && 2 || 1 }} ${{ matrix.specs }}
       - name: Upload native conversation traces on failure
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: native-conversation-${{ matrix.framework }}-e2e-traces
+          name: native-conversation-${{ matrix.framework }}${{ matrix.part && format('-{0}', matrix.part) || '' }}-e2e-traces
           path: /tmp/native-conversation-${{ matrix.framework }}-e2e-results
           retention-days: 7
           if-no-files-found: warn
@@ -536,11 +532,9 @@ jobs:
         angular: [20, 21, 22]
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+      - uses: ./.github/actions/setup-workspace
         with:
           node-version: 22.22.3
-          cache: npm
-      - run: npm ci
       - name: Download production library artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -581,15 +575,9 @@ jobs:
 
   website:
     name: Website — lint / test / build
-    needs: [ci-scope, library-package]
-    if: >-
-      always() && !cancelled() &&
-      needs.ci-scope.result == 'success' &&
-      needs.ci-scope.outputs.queue_verified != 'true' &&
-      (github.event_name == 'push' || needs.ci-scope.outputs.website == 'true')
+    needs: ci-scope
+    if: needs.ci-scope.outputs.queue_verified != 'true' && (github.event_name == 'push' || needs.ci-scope.outputs.website == 'true')
     runs-on: ubuntu-24.04
-    permissions:
-      contents: write
     env:
       # Server pages read the growth form policy while rendering, so the build
       # needs the same switch the deployed environment sets. It is not a secret.
@@ -597,20 +585,17 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || github.sha }}
           # The release posts' specs read the code at their release tags.
           fetch-depth: 0
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-workspace
       # apps/website/content/api is generated, not committed: lint, test and
       # build each depend on website:generate-api-docs, so PRs never commit it
       # and queued PRs never conflict on it.
       - run: npx nx lint website
       - run: npx nx test website
+      # Production copy / stage makes the same production build and tests it.
       - run: npx nx build website
+        if: github.event_name != 'push' && needs.ci-scope.outputs.website_e2e != 'true'
 
   growth-lifecycle:
     name: Growth lifecycle — Node 22
@@ -623,11 +608,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-workspace
       - run: npx nx lint growth
       - run: npx nx test growth
       - run: npx nx run growth:test-operator-cli
@@ -644,11 +625,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+      - uses: ./.github/actions/setup-workspace
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci
+          save: 'true'
       - run: npx nx lint lifecycle
       - run: npx nx lint growth-capture
       - run: npx nx test growth-capture
@@ -690,11 +670,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-workspace
       # cockpit-registry, cockpit-shell and workspace-react carry `test`
       # targets that nothing in CI invoked: `nx test` does not walk `^test`,
       # and the `library` job runs a hardcoded LIBS list that excludes all
@@ -720,29 +696,28 @@ jobs:
       - run: npx nx run design-tokens:type-tests
   cockpit-examples-build:
     name: Cockpit — build all examples
-    needs: [ci-scope, library-package]
-    if: >-
-      always() && !cancelled() &&
-      needs.ci-scope.result == 'success' &&
-      needs.ci-scope.outputs.queue_verified != 'true' &&
-      (github.event_name == 'push' || needs.ci-scope.outputs.cockpit_examples == 'true')
+    needs: ci-scope
+    if: needs.ci-scope.outputs.queue_verified != 'true' && (github.event_name == 'push' || needs.ci-scope.outputs.cockpit_examples == 'true')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-workspace
       - name: Build cockpit examples (affected on PR, all on main)
+        env:
+          # The preview shards build every example, with the same budgets.
+          PREVIEW_BUILDS_EXAMPLES: ${{ github.event_name == 'pull_request' && needs.ci-scope.outputs.website_e2e == 'true' && github.event.pull_request.head.repo.full_name == github.repository }}
         run: |
+          if [ "$PREVIEW_BUILDS_EXAMPLES" = "true" ]; then
+            echo "Website preview shards build every example on this pull request."
+            exit 0
+          fi
           if [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             npx nx run-many -t build --projects='cockpit-*-angular' --skip-nx-cache
           else
-            BASE="${{ github.event.pull_request.base.sha }}"
-            HEAD="${{ github.event.pull_request.head.sha }}"
+            BASE="${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}"
+            HEAD="${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}"
             AFFECTED=$(npx nx show projects --affected --base="$BASE" --head="$HEAD" \
               | grep -E '^cockpit-.*-angular$' | paste -sd, - || true)
             if [ -z "$AFFECTED" ]; then
@@ -764,11 +739,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-workspace
       - name: Set up Python for graph streaming regressions
         uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57
         with:
@@ -787,15 +758,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
-        with:
-          node-version: 22
-          cache: npm
+      - uses: ./.github/actions/setup-workspace
       - name: Install uv
         uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
         with:
           python-version: '3.12'
-      - run: npm ci
       # The venv bakes in the absolute workspace path (/home/runner/work/<repo>/<repo>),
       # so the key carries github.repository: a repository rename must not restore a
       # venv whose launcher shebangs point at the old path.
@@ -809,7 +776,8 @@ jobs:
       - run: npx nx run examples-chat-python:smoke --skip-nx-cache
 
   examples-chat-e2e:
-    name: 'examples/chat — e2e (${{ matrix.shard }}/4)'
+    name: 'examples/chat — e2e (${{ matrix.lane }})'
+    # Not a real dependency: the longer jobs queue for a runner first.
     needs: [ci-scope, library-package]
     if: >-
       always() && !cancelled() &&
@@ -821,18 +789,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        lane: ['1/4', '2/4', '3/4', '4/4', react, chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
-        with:
-          node-version: 22
-          cache: npm
+      - uses: ./.github/actions/setup-workspace
       - name: Install uv
         uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
         with:
           python-version: '3.12'
-      - run: npm ci
       - name: Cache examples-chat python venv
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
@@ -848,69 +812,57 @@ jobs:
         with:
           browser: chromium
       - name: Smoke test React against the local LangGraph agent
-        if: matrix.shard == 1
+        if: matrix.lane == 'react'
         run: npx nx run examples-chat:e2e-react
       - name: Verify the React generative UI example
-        if: matrix.shard == 1
+        if: matrix.lane == 'react'
         run: npx nx run-many -t lint test e2e --projects=examples-chat-react --skip-nx-cache
       - name: Unit test the Angular chat example
-        if: matrix.shard == 1
+        if: matrix.lane == 'react'
         run: npx nx test examples-chat-angular --skip-nx-cache
-      - run: npx nx e2e examples-chat-angular --skip-nx-cache --skipInstall -- --shard=${{ matrix.shard }}/4
+      - if: contains(matrix.lane, '/')
+        run: npx nx e2e examples-chat-angular --skip-nx-cache --skipInstall -- --shard=${{ matrix.lane }}
       - name: Configure bounded Ubuntu package downloads
-        if: matrix.shard == 1
+        if: matrix.lane == 'firefox'
         run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
-      - name: Install Firefox for the Angular list layout regression
-        if: matrix.shard == 1
+      - name: Install Firefox for the Angular layout regressions
+        if: matrix.lane == 'firefox'
         timeout-minutes: 10
         uses: ./.github/actions/install-playwright-browser
         with:
           browser: firefox
       - name: Verify Angular list wrappers in Firefox
-        if: matrix.shard == 1
+        if: matrix.lane == 'firefox'
         run: npx nx e2e examples-chat-angular --skip-nx-cache --skipInstall -- --browser=firefox --grep="ordinary list paragraphs"
       - name: Configure bounded Ubuntu package downloads
-        if: matrix.shard == 1
+        if: matrix.lane == 'webkit'
         run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
       - name: Install WebKit for measured history
-        if: matrix.shard == 1
+        if: matrix.lane == 'webkit'
         timeout-minutes: 10
         uses: ./.github/actions/install-playwright-browser
         with:
           browser: webkit
-      - name: Verify Angular measured history in Chromium, Firefox and WebKit
-        if: matrix.shard == 1
+      - name: Verify Angular measured history in one browser
+        if: contains(fromJson('["chromium", "firefox", "webkit"]'), matrix.lane)
         run: |
           npx tsc -p examples/chat/angular/measured-history/tsconfig.spec.json
           npx nx run examples-chat-angular:build-measured-history
-          npx playwright test --config examples/chat/angular/measured-history/playwright.config.ts
+          npx playwright test --config examples/chat/angular/measured-history/playwright.config.ts --project=${{ matrix.lane }}
       - name: Upload Playwright trace on failure
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: examples-chat-e2e-trace-shard-${{ matrix.shard }}
+          name: examples-chat-e2e-trace-${{ strategy.job-index }}
           path: |
             test-results/
             examples/chat/angular/e2e/test-results/
             examples/chat/react/e2e/test-results/
           retention-days: 7
 
-  examples-chat-e2e-summary:
-    name: 'examples/chat — e2e'
-    needs: [ci-scope, examples-chat-e2e]
-    if: always() && needs.ci-scope.outputs.queue_verified != 'true' && (github.event_name == 'push' || needs.ci-scope.outputs.examples_chat == 'true')
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Aggregate matrix outcome
-        run: |
-          if [[ "${{ needs.examples-chat-e2e.result }}" != "success" ]]; then
-            echo "Matrix outcome: ${{ needs.examples-chat-e2e.result }}"
-            exit 1
-          fi
-          echo "All examples-chat-e2e matrix expansions passed."
-
   examples-ag-ui-e2e:
     name: 'examples/ag-ui — e2e'
+    # Not a real dependency: the longer jobs queue for a runner first.
     needs: [ci-scope, library-package]
     if: >-
       always() && !cancelled() &&
@@ -921,15 +873,11 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
-        with:
-          node-version: 22
-          cache: npm
+      - uses: ./.github/actions/setup-workspace
       - name: Install uv
         uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
         with:
           python-version: '3.12'
-      - run: npm ci
       - name: Cache examples-ag-ui python venv
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
@@ -938,27 +886,7 @@ jobs:
       - working-directory: examples/ag-ui/python
         run: uv sync
       - name: Check requirements.txt matches uv.lock
-        working-directory: examples/ag-ui/python
-        run: |
-          # requirements.txt is what the Dockerfile installs from; uv.lock is what
-          # dependency bumps actually update. Regenerate in place with the very
-          # command the file records in its own header — uv stamps both the flags
-          # and the -o path there, so exporting to a scratch path or dropping
-          # --no-dev can never match a correctly-generated file — and let
-          # `git diff` compare against the committed version.
-          if ! head -1 requirements.txt | grep -q 'autogenerated by uv'; then
-            echo "examples/ag-ui/python/requirements.txt is hand-maintained, not a uv export — skipping drift check."
-            exit 0
-          fi
-          flags="--no-hashes"
-          if sed -n 2p requirements.txt | grep -q -- '--no-dev'; then
-            flags="$flags --no-dev"
-          fi
-          uv export $flags -o requirements.txt
-          if ! git diff --exit-code -- requirements.txt; then
-            echo "::error::examples/ag-ui/python/requirements.txt is stale — the Railway image installs from this file, not uv.lock. Run 'uv export --no-hashes -o requirements.txt' in examples/ag-ui/python and commit the result."
-            exit 1
-          fi
+        run: scripts/check-uv-requirements.sh examples/ag-ui/python
       - name: Configure bounded Ubuntu package downloads
         run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
       - name: Install Chromium
@@ -981,183 +909,48 @@ jobs:
             examples/ag-ui/angular/e2e/test-results/
           retention-days: 7
 
-  cockpit-e2e-dispatcher:
-    name: Cockpit — e2e dispatcher
-    needs: [ci-scope, library-package]
-    if: >-
-      always() && !cancelled() &&
-      needs.ci-scope.result == 'success' &&
-      needs.ci-scope.outputs.queue_verified != 'true' &&
-      (github.event_name == 'push' || needs.ci-scope.outputs.cockpit_e2e == 'true')
-    runs-on: ubuntu-24.04
-    outputs:
-      caps: ${{ steps.matrix.outputs.caps }}
-      dependency_artifact: ${{ steps.dependencies.outputs.artifact }}
-      dependency_attempt: ${{ steps.dependencies.outputs.attempt }}
-      dependency_node: ${{ steps.dependencies.outputs.node }}
-      dependency_reuse: ${{ steps.recipe.outputs.dependency_reuse }}
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: Compute affected base + head
-        id: refs
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            echo "base=${{ github.event.pull_request.base.sha }}" >> "$GITHUB_OUTPUT"
-            echo "head=${{ github.event.pull_request.head.sha }}" >> "$GITHUB_OUTPUT"
-            echo "full=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "base=HEAD~1" >> "$GITHUB_OUTPUT"
-            echo "head=HEAD" >> "$GITHUB_OUTPUT"
-            echo "full=true" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Select Cockpit dependency recipe
-        id: recipe
-        run: |
-          node scripts/cockpit-matrix.mjs --dependency-recipe \
-            --base "${{ steps.refs.outputs.base }}" \
-            --head "${{ steps.refs.outputs.head }}" \
-            --full-fleet "${{ steps.refs.outputs.full }}"
-      - name: Package verified Cockpit dependencies
-        if: steps.recipe.outputs.dependency_reuse == 'true'
-        id: dependencies
-        run: |
-          node scripts/cockpit-dependencies.mjs pack "$RUNNER_TEMP/cockpit-dependencies"
-          echo "artifact=cockpit-dependencies-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
-          echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
-          echo "node=$(node -p 'process.versions.node')" >> "$GITHUB_OUTPUT"
-      - name: Upload same-run Cockpit dependencies
-        if: steps.recipe.outputs.dependency_reuse == 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: ${{ steps.dependencies.outputs.artifact }}
-          path: ${{ runner.temp }}/cockpit-dependencies
-          compression-level: 1
-          retention-days: 1
-          if-no-files-found: error
-      - name: Emit cap matrix
-        id: matrix
-        run: |
-          node scripts/cockpit-matrix.mjs \
-            --base "${{ steps.refs.outputs.base }}" \
-            --head "${{ steps.refs.outputs.head }}" \
-            --full-fleet "${{ steps.refs.outputs.full }}"
-
   cockpit-e2e:
-    name: 'Cockpit — e2e (${{ matrix.cap.angular }})'
-    needs: [ci-scope, cockpit-e2e-dispatcher]
-    if: >-
-      always() && !cancelled() &&
-      needs.ci-scope.result == 'success' &&
-      needs.cockpit-e2e-dispatcher.result == 'success' &&
-      needs.ci-scope.outputs.queue_verified != 'true' &&
-      (github.event_name == 'push' || needs.ci-scope.outputs.cockpit_e2e == 'true')
+    name: 'Cockpit — e2e (${{ matrix.shard.index }})'
+    needs: ci-scope
+    if: needs.ci-scope.outputs.queue_verified != 'true' && (github.event_name == 'push' || needs.ci-scope.outputs.cockpit_e2e == 'true')
     runs-on: ubuntu-24.04
+    timeout-minutes: 25
     strategy:
       fail-fast: false
-      # The fleet is the longest verification chain: 82 caps of ~2.5 min each.
-      # At the former width of 5 it alone took 42-87 minutes and was the last
-      # job to finish. The organization plan allows 20 concurrent hosted jobs;
-      # 12 leaves 8 for the rest of this run (some of it is still queued when
-      # the fleet is dispatched) and for sibling workflows. Replaying recorded
-      # runs, wider than 12 gains under 3 minutes and delays those jobs more.
-      max-parallel: 12
+      # planCockpitShards packs the selected caps onto a few runners and keeps
+      # the two frontends of one backend, which share ports, on different ones.
       matrix:
-        cap: ${{ fromJson(needs.cockpit-e2e-dispatcher.outputs.caps) }}
+        shard: ${{ fromJson(needs.ci-scope.outputs.cockpit_shards) }}
+    env:
+      REACT_CAPS: ${{ matrix.shard.react }}
+      PYTHON_CAPS: ${{ matrix.shard.python }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
-        with:
-          node-version: ${{ needs.cockpit-e2e-dispatcher.outputs.dependency_node || '22' }}
-          cache: npm
+      - uses: ./.github/actions/setup-workspace
       - name: Install uv
         uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
         with:
           python-version: '3.12'
-          # Node-only caps and isolated A2UI preparation do not populate this cache.
-          enable-cache: ${{ matrix.cap.python != '' && matrix.cap.angular != 'cockpit-ag-ui-a2ui-react' }}
-      - name: Download same-run Cockpit dependencies
-        if: needs.cockpit-e2e-dispatcher.outputs.dependency_reuse == 'true'
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: ${{ needs.cockpit-e2e-dispatcher.outputs.dependency_artifact }}
-          path: ${{ runner.temp }}/cockpit-dependencies
-      - name: Prepare isolated Cockpit dependencies
-        env:
-          COCKPIT_DEPENDENCY_PRODUCER_ATTEMPT: ${{ needs.cockpit-e2e-dispatcher.outputs.dependency_attempt }}
-          COCKPIT_DEPENDENCY_REUSE: ${{ needs.cockpit-e2e-dispatcher.outputs.dependency_reuse }}
-          COCKPIT_DEPENDENCY_NODE: ${{ needs.cockpit-e2e-dispatcher.outputs.dependency_node }}
+          enable-cache: ${{ matrix.shard.python != '' }}
+          cache-suffix: cockpit-${{ matrix.shard.index }}
+          ignore-nothing-to-cache: true
+      - name: Prepare cap Python environments
+        if: matrix.shard.python != ''
         run: |
-          case "$COCKPIT_DEPENDENCY_REUSE" in
-            true)
-              if [ -z "$COCKPIT_DEPENDENCY_NODE" ]; then
-                echo "::error::Missing producer Node version"
-                exit 1
-              fi
-              node scripts/cockpit-dependencies.mjs restore "$RUNNER_TEMP/cockpit-dependencies"
-              ;;
-            false) npm ci ;;
-            *) echo "::error::Invalid Cockpit dependency recipe"; exit 1 ;;
-          esac
-      # matrix.cap.python is '' for caps whose backend is not Python (e.g.
-      # cockpit-runtimes-mastra-angular — its backend is the
-      # deployments/ag-ui-mastra Node service, installed by the example's
-      # own e2e global setup). Skip the uv/venv steps for those.
-      - name: Cache cap python venv
-        if: matrix.cap.python != '' && matrix.cap.angular != 'cockpit-ag-ui-a2ui-react'
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ${{ matrix.cap.python }}/.venv
-          key: uv-venv-${{ github.repository }}-${{ runner.os }}-py3.12-${{ matrix.cap.python }}-${{ hashFiles(format('{0}/uv.lock', matrix.cap.python)) }}
-      - name: uv sync per-cap python
-        if: matrix.cap.python != '' && matrix.cap.python != 'cockpit/chat/debug/python' && matrix.cap.angular != 'cockpit-ag-ui-a2ui-react'
-        working-directory: ${{ matrix.cap.python }}
-        run: uv sync
-      - name: Prepare frozen Debug Python fixture
-        if: matrix.cap.python == 'cockpit/chat/debug/python'
-        working-directory: ${{ matrix.cap.python }}
-        run: uv sync --frozen --python 3.12
+          for cap in $PYTHON_CAPS; do
+            case "$cap" in
+              cockpit/chat/debug/python) echo "$cap --frozen --python 3.12" ;;
+              *) echo "$cap" ;;
+            esac
+          done | xargs -P 4 -L 1 sh -c 'cd "$0" && exec uv sync --quiet "$@"'
       - name: Test pinned MAF snapshot compatibility
-        if: matrix.cap.angular == 'cockpit-runtimes-microsoft-agent-framework-angular'
+        if: contains(matrix.shard.caps, 'cockpit-runtimes-microsoft-agent-framework-angular')
         run: |
           git diff --exit-code -- cockpit/runtimes/microsoft-agent-framework/python/uv.lock
           npx nx test cockpit-runtimes-microsoft-agent-framework-python --skip-nx-cache
       - name: Check requirements.txt matches uv.lock
-        if: matrix.cap.python != ''
-        working-directory: ${{ matrix.cap.python }}
-        run: |
-          # Only a handful of caps (the ones deployed via a Railway/Docker
-          # image, e.g. cockpit/ag-ui/*) check in a requirements.txt export
-          # alongside pyproject.toml/uv.lock. Skip caps that don't have one.
-          if [ ! -f requirements.txt ]; then
-            echo "No requirements.txt in ${{ matrix.cap.python }} — skipping drift check."
-            exit 0
-          fi
-          # requirements.txt is what the Dockerfile installs from; uv.lock is what
-          # dependency bumps actually update. Regenerate in place with the very
-          # command the file records in its own header — uv stamps both the flags
-          # and the -o path there, so exporting to a scratch path or dropping
-          # --no-dev can never match a correctly-generated file — and let
-          # `git diff` compare against the committed version.
-          if ! head -1 requirements.txt | grep -q 'autogenerated by uv'; then
-            echo "${{ matrix.cap.python }}/requirements.txt is hand-maintained, not a uv export — skipping drift check."
-            exit 0
-          fi
-          flags="--no-hashes"
-          if sed -n 2p requirements.txt | grep -q -- '--no-dev'; then
-            flags="$flags --no-dev"
-          fi
-          uv export $flags -o requirements.txt
-          if ! git diff --exit-code -- requirements.txt; then
-            echo "::error::${{ matrix.cap.python }}/requirements.txt is stale relative to uv.lock — deployments/ag-ui-dev is generated from this file. Run 'uv export --no-hashes -o requirements.txt' in ${{ matrix.cap.python }} and commit the result."
-            exit 1
-          fi
+        if: matrix.shard.python != ''
+        run: scripts/check-uv-requirements.sh $PYTHON_CAPS
       - name: Configure bounded Ubuntu package downloads
         run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
       - name: Install Chromium
@@ -1166,12 +959,10 @@ jobs:
         with:
           browser: chromium
       - name: Verify React cockpit source
-        if: endsWith(matrix.cap.angular, '-react')
-        run: |
-          npx nx test "${{ matrix.cap.angular }}" --reporters=default --skip-nx-cache
-          npx nx lint "${{ matrix.cap.angular }}" --skip-nx-cache
+        if: matrix.shard.react != ''
+        run: npx nx run-many -t test lint --projects="$REACT_CAPS" --parallel=3 --skip-nx-cache
       - name: Prepare native A2UI proof ownership
-        if: matrix.cap.angular == 'cockpit-ag-ui-a2ui-react'
+        if: contains(matrix.shard.caps, 'cockpit-ag-ui-a2ui-react')
         run: |
           set -euo pipefail
           export THREADPLANE_AGUI_A2UI_APPLICATION_ROOT="$RUNNER_TEMP/threadplane-agui-a2ui-application"
@@ -1191,16 +982,20 @@ jobs:
           NODE
           timeout 1200s node --test --test-concurrency=1 --test-timeout=120000 scripts/react-cockpit/ag-ui-a2ui-configuration.spec.mjs scripts/react-cockpit/ag-ui-a2ui-preparation.spec.mjs scripts/react-cockpit/ag-ui-a2ui-native-probe.spec.mjs
       - name: Verify native Debug fixture and installed session ownership
-        if: matrix.cap.angular == 'cockpit-chat-debug-react'
+        if: contains(matrix.shard.caps, 'cockpit-chat-debug-react')
         run: |
           npx nx run cockpit-chat-debug-python:test --skip-nx-cache
           node --test --test-concurrency=1 scripts/react-cockpit/chat-debug-configuration.spec.mjs
           npx nx build core --skip-nx-cache
           node scripts/react-cockpit/chat-debug-native-session-probe.mjs
-      - name: nx e2e ${{ matrix.cap.angular }}
-        run: npx nx e2e "${{ matrix.cap.angular }}" --skip-nx-cache --skipInstall
+      - name: Run the shard's e2e suites
+        # One Nx invocation builds the shared libraries once for every cap.
+        # Each Playwright run gets its own transform cache; see the preload.
+        run: npx nx run-many -t e2e --projects="${{ matrix.shard.caps }}" --parallel=3 --skip-nx-cache --skipInstall
+        env:
+          NODE_OPTIONS: --require=${{ github.workspace }}/scripts/playwright-cache-dir.cjs
       - name: Retain native A2UI installed application attempts
-        if: always() && matrix.cap.angular == 'cockpit-ag-ui-a2ui-react'
+        if: always() && contains(matrix.shard.caps, 'cockpit-ag-ui-a2ui-react')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: threadplane-agui-a2ui-application-${{ github.run_attempt }}
@@ -1212,7 +1007,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: cockpit-e2e-trace-${{ matrix.cap.angular }}
+          name: cockpit-e2e-trace-${{ matrix.shard.index }}
           path: |
             cockpit/**/angular/e2e/test-results/
             cockpit/**/react/e2e/test-results/
@@ -1223,20 +1018,6 @@ jobs:
             test-results/
           retention-days: 7
 
-  cockpit-e2e-summary:
-    name: 'Cockpit — e2e'
-    needs: [ci-scope, cockpit-e2e]
-    if: always() && needs.ci-scope.outputs.queue_verified != 'true' && (github.event_name == 'push' || needs.ci-scope.outputs.cockpit_e2e == 'true')
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Aggregate matrix outcome
-        run: |
-          if [[ "${{ needs.cockpit-e2e.result }}" != "success" ]]; then
-            echo "Matrix outcome: ${{ needs.cockpit-e2e.result }}"
-            exit 1
-          fi
-          echo "All cockpit-e2e matrix expansions passed."
-
   website-e2e:
     name: "Website — e2e (${{ matrix.suite }}${{ matrix.shard && format(' {0}/3', matrix.shard) || '' }})"
     needs: ci-scope
@@ -1245,29 +1026,27 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [agents, ag-ui, chat, render]
-        # control-plane is the longest Website suite, so its tests are split
-        # across three runners. Each shard builds and starts the same runtimes;
-        # only the test list is divided. Keep the divisor in the job name and
-        # the run step equal to the number of entries here.
+        suite: [control-plane, agents, ag-ui, chat, chat-tools, render]
+        # site has the most tests and builds no example, so it is cheap to
+        # split. Keep the divisor in the job name and the run step equal to
+        # the number of entries here.
         include:
-          - { suite: control-plane, shard: 1 }
-          - { suite: control-plane, shard: 2 }
-          - { suite: control-plane, shard: 3 }
+          - { suite: site, shard: 1 }
+          - { suite: site, shard: 2 }
+          - { suite: site, shard: 3 }
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
-        with:
-          node-version: 22
-          cache: npm
+      - uses: ./.github/actions/setup-workspace
       - name: Record Website runner capacity
         run: |
           node -e 'const os = require("node:os"); console.log("Website runner capacity " + JSON.stringify({node: process.version, cpuModels: [...new Set(os.cpus().map(cpu => cpu.model))], availableParallelism: os.availableParallelism(), totalMemoryBytes: os.totalmem()}))'
-      - run: npm ci
       - name: Prepare frozen dashboard browser producer
         uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57
         with:
           python-version: '3.12'
+          # Site starts no Python example, so it has no packages to cache, and
+          # saving a missing cache fails the job.
+          enable-cache: ${{ matrix.suite != 'site' }}
       - name: Configure bounded Ubuntu package downloads
         run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
       - name: Install Chromium
@@ -1284,7 +1063,7 @@ jobs:
           sampler=$!
           trap 'kill "$sampler" 2>/dev/null; rm -rf "$preparation"' EXIT
           export WEBSITE_RUNTIME_PREPARATION="$preparation"
-          npx nx run website:e2e-${{ matrix.suite }} --skip-nx-cache${{ matrix.shard && format(' -- --shard={0}/3', matrix.shard) || '' }}
+          npx nx run website:e2e-${{ matrix.suite }} --skip-nx-cache${{ matrix.shard && format(' -- --shard={0}/3 --workers=3', matrix.shard) || matrix.suite == 'control-plane' && ' -- --workers=3' || '' }}
         timeout-minutes: 45
         env:
           # Delegate reviewed public surfaces only when the required preview
@@ -1299,21 +1078,13 @@ jobs:
 
   website-production-checks:
     name: Website — production copy / stage
-    needs: [ci-scope, library-package]
-    if: >-
-      always() && !cancelled() &&
-      needs.ci-scope.result == 'success' &&
-      needs.ci-scope.outputs.queue_verified != 'true' &&
-      (github.event_name == 'push' || needs.ci-scope.outputs.website_e2e == 'true')
+    needs: ci-scope
+    if: needs.ci-scope.outputs.queue_verified != 'true' && (github.event_name == 'push' || needs.ci-scope.outputs.website_e2e == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-workspace
       - name: Configure bounded Ubuntu package downloads
         run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
       - name: Install Chromium
@@ -1382,7 +1153,7 @@ jobs:
             --config apps/website/playwright.config.ts --list
 
   website-preview-build:
-    name: 'Website — example builds (${{ matrix.shard }}/4)'
+    name: 'Website — example builds (${{ matrix.shard }}/6)'
     needs: ci-scope
     if: >-
       github.event_name == 'pull_request' &&
@@ -1393,19 +1164,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
-        with:
-          node-version: 22
-          cache: npm
+      - uses: ./.github/actions/setup-workspace
       - uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
         with:
           python-version: '3.12'
           # Build-only shards may never populate the Python package cache.
           enable-cache: false
-      - run: npm ci
       - name: Derive deterministic preview aliases
         id: aliases
         run: |
@@ -1454,11 +1221,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-workspace
       - name: Install Vercel CLI
         run: bash tools/cli/setup.sh vercel >> "$GITHUB_PATH"
       - name: Derive deterministic preview aliases
@@ -1494,6 +1257,9 @@ jobs:
           EOF
           vercel pull --yes --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
           rm -rf .vercel/output
+          # This job already installed the locked dependencies.
+          jq '.installCommand = "true"' vercel.json > "$RUNNER_TEMP/vercel.json"
+          cp "$RUNNER_TEMP/vercel.json" vercel.json
           vercel build --token=${{ secrets.VERCEL_TOKEN }}
           # `vercel deploy` prints the deployment URL as soon as it exists and
           # then waits for readiness. That wait has hung after Vercel already
@@ -1515,22 +1281,11 @@ jobs:
           echo "website deployment: $url"
           vercel alias set "$url" "${{ steps.aliases.outputs.website }}" --scope=${{ secrets.VERCEL_ORG_ID }} --token=${{ secrets.VERCEL_TOKEN }}
 
-  website-preview-e2e:
-    name: Website — e2e (deployed preview)
-    timeout-minutes: 40
-    needs: [ci-scope, website-preview-build, website-preview-deploy]
-    # PR-side twin of the deploy job's post-promotion verification. The
-    # ordinary suite runs against a real, protected Vercel preview of the
-    # Website whose runtime iframe loads from a matching examples preview, so
-    # remote-target assumptions and platform behaviour surface before merge.
-    # Two deterministic aliases break the ordering problem: the examples are
-    # assembled with the Website alias in their parent-origin policy, and the
-    # Website is built with the examples alias as its runtime base. A later
-    # push re-points both aliases; the deployments behind them are kept for
-    # inspection. Needs repository secrets, so same-repo PRs only. Merge-queue
-    # candidates skip it: a preview stuck in the platform's deployment queue
-    # ejected otherwise-green candidates, and the queue's local Website suite
-    # takes the delegated public surfaces back.
+  website-preview-examples:
+    name: Website — deploy example previews
+    timeout-minutes: 30
+    needs: [ci-scope, website-preview-build]
+    # Runs beside the Website deploy, so every suite shard finds both aliases ready.
     if: >-
       github.event_name == 'pull_request' &&
       needs.ci-scope.outputs.website_e2e == 'true' &&
@@ -1538,23 +1293,12 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
-        with:
-          node-version: 22
-          cache: npm
+      - uses: ./.github/actions/setup-workspace
       - name: Set up Python for Website fixture prerequisites
         uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
         with:
           python-version: '3.12'
           enable-cache: false
-      - run: npm ci
-      - name: Configure bounded Ubuntu package downloads
-        run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
-      - name: Install Chromium
-        timeout-minutes: 10
-        uses: ./.github/actions/install-playwright-browser
-        with:
-          browser: chromium
       - name: Install Vercel CLI
         run: bash tools/cli/setup.sh vercel >> "$GITHUB_PATH"
       - name: Derive deterministic preview aliases
@@ -1616,9 +1360,71 @@ jobs:
           url=$(node -e 'const parsed = new URL(process.argv[1]); if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.pathname !== "/" || parsed.search || parsed.hash) throw new Error("Vercel returned a non-origin examples preview URL"); process.stdout.write(parsed.origin)' "$url")
           echo "examples deployment: $url"
           vercel alias set "$url" "${{ steps.aliases.outputs.examples }}" --scope=${{ secrets.VERCEL_ORG_ID }} --token=${{ secrets.VERCEL_TOKEN }}
+
+  website-preview-e2e:
+    name: Website — e2e (deployed preview ${{ matrix.shard }}/5)
+    timeout-minutes: 40
+    needs: [ci-scope, website-preview-examples, website-preview-deploy]
+    # PR-side twin of the deploy job's post-promotion verification. The
+    # ordinary suite runs against a real, protected Vercel preview of the
+    # Website whose runtime iframe loads from a matching examples preview, so
+    # remote-target assumptions and platform behaviour surface before merge.
+    # Two deterministic aliases break the ordering problem: the examples are
+    # assembled with the Website alias in their parent-origin policy, and the
+    # Website is built with the examples alias as its runtime base. A later
+    # push re-points both aliases; the deployments behind them are kept for
+    # inspection. Needs repository secrets, so same-repo PRs only. Merge-queue
+    # candidates skip it: a preview stuck in the platform's deployment queue
+    # ejected otherwise-green candidates, and the queue's local Website suite
+    # takes the delegated public surfaces back.
+    if: >-
+      github.event_name == 'pull_request' &&
+      needs.ci-scope.outputs.website_e2e == 'true' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: ./.github/actions/setup-workspace
+      - name: Set up Python for Website fixture prerequisites
+        uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
+        with:
+          python-version: '3.12'
+          enable-cache: false
+      - name: Configure bounded Ubuntu package downloads
+        run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
+      - name: Install Chromium
+        timeout-minutes: 10
+        uses: ./.github/actions/install-playwright-browser
+        with:
+          browser: chromium
+      - name: Derive deterministic preview aliases
+        id: aliases
+        run: |
+          key="pr-${{ github.event.pull_request.number }}"
+          echo "website=threadplane-${key}-cacheplane.vercel.app" >> "$GITHUB_OUTPUT"
+          echo "examples=threadplane-examples-${key}-cacheplane.vercel.app" >> "$GITHUB_OUTPUT"
+      - name: Require preview bypass secrets
+        # Both previews sit behind deployment protection, and bypass secrets
+        # are issued per Vercel project. Fail before creating anything.
+        run: |
+          if [ -z "${VERCEL_AUTOMATION_BYPASS_SECRET}" ]; then
+            echo "::error::VERCEL_AUTOMATION_BYPASS_SECRET is unset — the protected Website preview cannot be verified. Enable 'Protection Bypass for Automation' on the Vercel threadplane project and store the value as this repository secret."
+            exit 1
+          fi
+          if [ -z "${VERCEL_EXAMPLES_AUTOMATION_BYPASS_SECRET}" ]; then
+            echo "::error::VERCEL_EXAMPLES_AUTOMATION_BYPASS_SECRET is unset — the runtime iframe from the protected examples preview cannot load. Enable 'Protection Bypass for Automation' on the Vercel threadplane-examples project and store the value as this repository secret."
+            exit 1
+          fi
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          VERCEL_EXAMPLES_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_EXAMPLES_AUTOMATION_BYPASS_SECRET }}
       - name: Run the Website suite against the aliased preview
         # Use all four CPUs for the remote PR suite; no local runtimes run here.
-        run: npx nx run website:deployed-e2e --skip-nx-cache --workers=4
+        run: npx nx run website:deployed-e2e --skip-nx-cache --workers=4 --shard=${{ matrix.shard }}/5
         env:
           BASE_URL: https://${{ steps.aliases.outputs.website }}
           RUNTIME_BYPASS_ORIGIN: https://${{ steps.aliases.outputs.examples }}
@@ -1641,10 +1447,11 @@ jobs:
       - examples-chat-smoke
       - examples-chat-e2e
       - examples-ag-ui-e2e
-      - cockpit-e2e-summary
+      - cockpit-e2e
       - website-e2e
       - website-production-checks
       - website-preview-build
+      - website-preview-examples
       - website-preview-deploy
       - website-preview-e2e
       - posthog-sync-plan
@@ -1655,7 +1462,9 @@ jobs:
     # `CI — required` is the only required status context. A merge queue
     # waits on it for each candidate, so it must report on merge_group too —
     # otherwise every queued merge blocks forever on a check that never runs.
-    if: ${{ always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group') }}
+    # A replaced pull request run skips it: the job would otherwise wait for a
+    # runner and hold the new run back.
+    if: ${{ (github.event_name == 'merge_group' && always()) || (github.event_name == 'pull_request' && !cancelled()) }}
     runs-on: ubuntu-24.04
     steps:
       - name: Verify scoped CI jobs
@@ -1673,10 +1482,11 @@ jobs:
           RESULT_EXAMPLES_CHAT_SMOKE: ${{ needs.examples-chat-smoke.result }}
           RESULT_EXAMPLES_CHAT_E2E: ${{ needs.examples-chat-e2e.result }}
           RESULT_EXAMPLES_AG_UI_E2E: ${{ needs.examples-ag-ui-e2e.result }}
-          RESULT_COCKPIT_E2E: ${{ needs.cockpit-e2e-summary.result }}
+          RESULT_COCKPIT_E2E: ${{ needs.cockpit-e2e.result }}
           RESULT_WEBSITE_E2E: ${{ needs.website-e2e.result }}
           RESULT_WEBSITE_PRODUCTION: ${{ needs.website-production-checks.result }}
           RESULT_WEBSITE_PREVIEW_BUILD: ${{ needs.website-preview-build.result }}
+          RESULT_WEBSITE_PREVIEW_EXAMPLES: ${{ needs.website-preview-examples.result }}
           RESULT_WEBSITE_PREVIEW_DEPLOY: ${{ needs.website-preview-deploy.result }}
           RESULT_WEBSITE_PREVIEW_E2E: ${{ needs.website-preview-e2e.result }}
           RESULT_POSTHOG: ${{ needs.posthog-sync-plan.result }}
@@ -1790,6 +1600,7 @@ jobs:
           require_scoped "website_e2e" "Website — e2e" "$RESULT_WEBSITE_E2E" "$SCOPE_WEBSITE_E2E"
           require_scoped "website_e2e" "Website — production copy / stage" "$RESULT_WEBSITE_PRODUCTION" "$SCOPE_WEBSITE_E2E"
           require_preview "website_e2e" "Website preview example builds" "$RESULT_WEBSITE_PREVIEW_BUILD" "$SCOPE_WEBSITE_E2E"
+          require_preview "website_e2e" "Website preview example deployment" "$RESULT_WEBSITE_PREVIEW_EXAMPLES" "$SCOPE_WEBSITE_E2E"
           require_preview "website_e2e" "Website preview deployment" "$RESULT_WEBSITE_PREVIEW_DEPLOY" "$SCOPE_WEBSITE_E2E"
           require_preview "website_e2e" "Website — e2e (deployed preview)" "$RESULT_WEBSITE_PREVIEW_E2E" "$SCOPE_WEBSITE_E2E"
           require_scoped "posthog" "PostHog — dashboards-as-code drift check" "$RESULT_POSTHOG" "$SCOPE_POSTHOG"
@@ -1819,7 +1630,7 @@ jobs:
       - cockpit-smoke
       - examples-chat-smoke
       - examples-chat-e2e
-      - cockpit-e2e-summary
+      - cockpit-e2e
       - website-e2e
       - website-production-checks
       - growth-lifecycle

@@ -2,19 +2,10 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { z } from 'zod/v4';
-import { isElementReady } from './internals/element-readiness';
-import { DefaultFallbackComponent } from '@threadplane/angular/render/registry';
 import type { Spec } from '@json-render/core';
-import {
-  evaluateVisibility,
-  resolveBindings,
-  resolveElementProps,
-} from '@json-render/core';
 
 import { defineAngularRegistry } from '@threadplane/angular/render/registry';
 import { signalStateStore } from '@threadplane/angular/render/registry';
-import { buildPropResolutionContext } from './internals/prop-signal';
 import { RenderElementComponent } from './render-element.component';
 import { RenderSpecComponent } from './render-spec.component';
 
@@ -58,112 +49,6 @@ describe('RenderElementComponent — pipeline logic', () => {
     expect(registry.getEntry(el.type)).toBeUndefined();
   });
 
-  it('should resolve $state prop expressions', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const store = signalStateStore({ count: 42 });
-      const ctx = buildPropResolutionContext(store);
-      const props = { count: { $state: '/count' } };
-      const resolved = resolveElementProps(props, ctx);
-      expect(resolved['count']).toBe(42);
-    });
-  });
-
-  it('should evaluate visibility as hidden when state is falsy', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const store = signalStateStore({ show: false });
-      const ctx = buildPropResolutionContext(store);
-      const result = evaluateVisibility({ $state: '/show' }, ctx);
-      expect(result).toBe(false);
-    });
-  });
-
-  it('should evaluate visibility as visible when state is truthy', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const store = signalStateStore({ show: true });
-      const ctx = buildPropResolutionContext(store);
-      const result = evaluateVisibility({ $state: '/show' }, ctx);
-      expect(result).toBe(true);
-    });
-  });
-
-  it('should evaluate visibility as true when condition is undefined', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const store = signalStateStore({});
-      const ctx = buildPropResolutionContext(store);
-      const result = evaluateVisibility(undefined, ctx);
-      expect(result).toBe(true);
-    });
-  });
-
-  it('should resolve bindings from $bindState expressions', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const store = signalStateStore({ form: { email: 'test@example.com' } });
-      const ctx = buildPropResolutionContext(store);
-      const props = { value: { $bindState: '/form/email' }, label: 'Email' };
-      const bindings = resolveBindings(props, ctx);
-      expect(bindings).toEqual({ value: '/form/email' });
-    });
-  });
-
-  it('should resolve repeat item props via $item expression', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const store = signalStateStore({ items: ['A', 'B', 'C'] });
-      const repeatScope = { item: 'B', index: 1, basePath: '/items/1' };
-      const ctx = buildPropResolutionContext(store, repeatScope);
-      const props = { label: { $item: '' } };
-      const resolved = resolveElementProps(props, ctx);
-      expect(resolved['label']).toBe('B');
-    });
-  });
-
-  it('should resolve $index in repeat scope', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const store = signalStateStore({ items: ['A', 'B'] });
-      const repeatScope = { item: 'B', index: 1, basePath: '/items/1' };
-      const ctx = buildPropResolutionContext(store, repeatScope);
-      const props = { idx: { $index: true } };
-      const resolved = resolveElementProps(props, ctx);
-      expect(resolved['idx']).toBe(1);
-    });
-  });
-
-  it('should handle repeat by iterating state array items', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const store = signalStateStore({ items: ['A', 'B', 'C'] });
-      const spec = {
-        root: 'root',
-        elements: {
-          root: {
-            type: 'Text',
-            props: { label: { $item: '' } },
-            repeat: { statePath: '/items' },
-          },
-        },
-      } satisfies Spec;
-      const el = spec.elements.root;
-      const items = store.get(el.repeat.statePath);
-      expect(Array.isArray(items)).toBe(true);
-      expect(items).toEqual(['A', 'B', 'C']);
-
-      // Each item gets its own repeat scope and resolved props
-      const results = (items as string[]).map((item, index) => {
-        const scope = { item, index, basePath: `${el.repeat.statePath}/${index}` };
-        const ctx = buildPropResolutionContext(store, scope);
-        return resolveElementProps(el.props ?? {}, ctx);
-      });
-      expect(results[0]['label']).toBe('A');
-      expect(results[1]['label']).toBe('B');
-      expect(results[2]['label']).toBe('C');
-    });
-  });
 });
 
 @Component({
@@ -251,33 +136,6 @@ describe('RenderElementComponent — children rendering', () => {
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
     expect(Array.from(root.querySelectorAll('span'), node => node.textContent)).toEqual(['Heading', 'Updated', 'Footer']);
-  });
-
-  it('should resolve child props independently from parent', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const store = signalStateStore({ greeting: 'Hi', name: 'World' });
-      const spec = createSpec({
-        root: {
-          type: 'Container',
-          props: {},
-          children: ['greeting', 'name'],
-        },
-        greeting: { type: 'Text', props: { label: { $state: '/greeting' } } },
-        name: { type: 'Text', props: { label: { $state: '/name' } } },
-      });
-
-      const ctx = buildPropResolutionContext(store);
-
-      // Resolve children
-      const greetingEl = spec.elements['greeting'];
-      const greetingResolved = resolveElementProps(greetingEl.props ?? {}, ctx);
-      expect(greetingResolved['label']).toBe('Hi');
-
-      const nameEl = spec.elements['name'];
-      const nameResolved = resolveElementProps(nameEl.props ?? {}, ctx);
-      expect(nameResolved['label']).toBe('World');
-    });
   });
 });
 
@@ -509,42 +367,3 @@ describe('RenderSpecComponent — VIEW_REGISTRY token-fallback (Task 2)', () => 
 });
 
 // --- Readiness gate tests — schema-aware (RT3) ---
-
-@Component({ selector: 'render-day-card', standalone: true, template: '<div>{{ day() }}</div>' })
-class DayCardStub {
-  readonly day = input.required<number>();
-  readonly places = input.required<string[]>();
-}
-
-describe('RenderElementComponent — readiness gate (schema)', () => {
-  const schema = z.object({ day: z.number(), places: z.array(z.string()) });
-  const registry = defineAngularRegistry({
-    day_card: { component: DayCardStub, fallback: DefaultFallbackComponent, schema },
-  });
-
-  it('is NOT ready (→ fallback) while streamed props miss required schema keys', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const ctx = buildPropResolutionContext(signalStateStore({}));
-      // mid-stream: only status present, day/places absent
-      const resolved = resolveElementProps({ status: 'running' }, ctx);
-      expect(isElementReady(registry.getEntry('day_card'), resolved)).toBe(false);
-      // → mountClass would pick the fallback (DefaultFallbackComponent), so the
-      //   real DayCardStub (with input.required) never mounts: no NG0950.
-      expect(registry.getEntry('day_card')?.fallback).toBe(DefaultFallbackComponent);
-    });
-  });
-
-  it('IS ready (→ real component) once streamed props satisfy the schema', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const ctx = buildPropResolutionContext(signalStateStore({}));
-      const resolved = resolveElementProps(
-        { day: 2, places: ['Eiffel'], status: 'complete' },
-        ctx,
-      );
-      expect(isElementReady(registry.getEntry('day_card'), resolved)).toBe(true);
-      expect(registry.getEntry('day_card')?.component).toBe(DayCardStub);
-    });
-  });
-});

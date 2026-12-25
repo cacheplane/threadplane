@@ -361,12 +361,6 @@ describe('style contracts', () => {
     expect(desktop).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*1fr\)/);
   });
 
-  it('does not restore the retired docs rail beside the workspace navigation', () => {
-    for (const file of ['docs.css', 'docs-reading.css', 'pages.css']) {
-      expect(loadStylesheet(file), file).not.toMatch(/\.docs-control-plane(?![\w-])/);
-    }
-  });
-
   for (const contract of CONTRACTS) {
     describe(`${contract.file} ${contract.selector}`, () => {
       const declarations = declarationsFor(loadStylesheet(contract.file), contract.selector);

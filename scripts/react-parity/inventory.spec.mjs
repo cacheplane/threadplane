@@ -40,8 +40,6 @@ function ownership(inventory) {
   return { schemaVersion: 1, rows: inventory.rows.map(({ id }) => ({ id, taskIds: ['T03'], treatment: 'shared', status: 'planned' })) };
 }
 
-test('inventory API exists', () => assert.equal(typeof collectInventory, 'function'));
-
 test('read-only React render entry resolves its real view and data types', t => {
   const entry = 'libs/react/src/render/index.ts';
   assert.ok(DEFAULT_SCOPE.entryPoints.includes(entry));

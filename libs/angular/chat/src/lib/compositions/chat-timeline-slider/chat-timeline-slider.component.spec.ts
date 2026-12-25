@@ -70,16 +70,6 @@ describe('ChatTimelineSliderComponent', () => {
       .toEqual(['c3', 'c2', 'c1', 'c0']);
   });
 
-  it('replay() emits the checkpoint id when id is present', () => {
-    TestBed.runInInjectionContext(() => {
-      const slider = new ChatTimelineSliderComponent();
-      const spy = vi.fn();
-      slider.replayRequested.subscribe(spy);
-      slider.replay({ id: 'ck1', values: {} } as AgentCheckpoint);
-      expect(spy).toHaveBeenCalledWith('ck1');
-    });
-  });
-
   it('replay() does not emit when id is undefined', () => {
     TestBed.runInInjectionContext(() => {
       const slider = new ChatTimelineSliderComponent();

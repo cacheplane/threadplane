@@ -1,4 +1,6 @@
 import { test, expect, type Page, type APIRequestContext } from '@playwright/test';
+// eslint-disable-next-line @nx/enforce-module-boundaries -- Shared browser checks are never bundled.
+import { openParentPage } from '../../../../shared/react-parent-page';
 // Backend: aimock replays cockpit/ag-ui/json-render/angular/e2e/fixtures (the
 // scripted dashboard model of the Python tests) into the example's real AG-UI
 // server. The recording proxy (scripts/react-cockpit/ag-ui-proxy.mjs) holds,
@@ -502,7 +504,7 @@ test('the authored developer endpoint routes all native requests and stays out o
   page,
   request,
 }) => {
-  await page.goto('http://127.0.0.1:3000/');
+  await openParentPage(page);
   await page.setContent(`<!doctype html><html><body><p id="state">Waiting</p><script>
     addEventListener('message',event=>{
       const frame=document.getElementById('pilot');

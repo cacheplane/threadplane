@@ -10,7 +10,7 @@ export default defineConfig({
   // aimock + the real Mastra service, shared with cockpit/runtimes/mastra/angular.
   globalSetup: './global-setup-impl.ts',
   webServer: {
-    command: 'node scripts/react-cockpit/serve.mjs runtimes-mastra --no-parent',
+    command: 'node scripts/react-cockpit/serve.mjs runtimes-mastra',
     cwd: '../../../../..',
     url: 'http://127.0.0.1:4641',
     reuseExistingServer: false,

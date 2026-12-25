@@ -5,6 +5,8 @@ import {
   type APIRequestContext,
 } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
+// eslint-disable-next-line @nx/enforce-module-boundaries -- Shared browser checks are never bundled.
+import { openParentPage } from '../../../../shared/react-parent-page';
 // Backend: aimock replays cockpit/chat/timeline/angular/e2e/fixtures (shared
 // with the Angular example) into a real `langgraph dev`, whose checkpoints,
 // history and checkpoint state reads are the real server's. The React static
@@ -53,9 +55,18 @@ test.beforeEach(async ({ request, page }) => {
       errors.push('Unexpected URL: ' + request.url());
   });
 });
-test.afterEach(async ({ request, page }) => {
+test.afterEach(async ({ request, page }, testInfo) => {
   expect(browserErrors.get(page)).toEqual([]);
   for (const item of await requests(request)) {
+    // A held stream does not hold the real run behind it. Stop cancels that run
+    // if the server is still working on it, and sends nothing if it finished.
+    if (
+      testInfo.title.startsWith('stop ') &&
+      /^\/api\/threads\/[0-9a-f-]+\/runs\/[0-9a-f-]+\/cancel$/.test(item.path)
+    ) {
+      expect(item.method).toBe('POST');
+      continue;
+    }
     expect(item.path).toMatch(
       /^\/(api|developer-api)\/threads(?:\/[0-9a-f-]+(?:\/history|\/state\/checkpoint|\/runs\/stream|\/runs\/[0-9a-f-]+)?)?$/
     );
@@ -429,7 +440,7 @@ test('developer bridge sends credentials only in headers across checkpoint opera
   page,
   request,
 }) => {
-  await page.goto('http://127.0.0.1:3000/');
+  await openParentPage(page);
   await page.setContent(`<!doctype html><html><body><p id="state">Waiting</p><script>
     addEventListener('message',event=>{
       const frame=document.getElementById('pilot');

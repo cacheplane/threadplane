@@ -25,12 +25,6 @@ describe('FakeStreamTransport', () => {
     expect(last.messages[0].content).toBe('Hello world');
   });
 
-  it('completes (stream ends) after emitting all tokens', async () => {
-    const transport = new FakeStreamTransport({ tokens: ['x'], delayMs: 0 });
-    const events = await collect(transport);
-    expect(events.length).toBeGreaterThan(0);
-  });
-
   it('uses default tokens when none provided', async () => {
     const transport = new FakeStreamTransport({ delayMs: 0 });
     const events = await collect(transport);

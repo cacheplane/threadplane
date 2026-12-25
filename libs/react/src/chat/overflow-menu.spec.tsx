@@ -33,9 +33,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('exports the controlled chat menu as a runtime component', () => {
-  expect('OverflowMenu' in chat && typeof chat.OverflowMenu).toBe('function');
-});
 it('clamps to the visible viewport when zoomed or above a keyboard', () => {
   const viewport = Object.assign(new EventTarget(), {
     width: 300,

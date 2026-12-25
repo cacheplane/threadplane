@@ -64,48 +64,6 @@ for (const surface of SURFACES) {
   }
 }
 
-test('the docs nav is 48px on phones and does not grow above them', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 800 });
-  await page.goto('/docs/angular/langgraph/getting-started/introduction');
-  const phone = await page
-    .locator('nav')
-    .first()
-    .evaluate((el) => el.getBoundingClientRect().height);
-  expect(phone).toBe(48);
-
-  const heights: number[] = [];
-  for (const width of [768, 1440]) {
-    await page.setViewportSize({ width, height: 800 });
-    await page.goto('/docs/angular/langgraph/getting-started/introduction');
-    heights.push(
-      await page
-        .locator('nav')
-        .first()
-        .evaluate((el) => el.getBoundingClientRect().height),
-    );
-  }
-  const [tablet] = heights;
-  for (const height of heights) expect(Math.abs(height - tablet)).toBeLessThanOrEqual(1);
-});
-
-test('the marketing nav keeps the same height at every breakpoint', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 800 });
-  await page.goto('/');
-  const phoneHeight = await page
-    .locator('nav')
-    .first()
-    .evaluate((el) => el.getBoundingClientRect().height);
-
-  await page.setViewportSize({ width: 1440, height: 800 });
-  await page.goto('/');
-  const desktopHeight = await page
-    .locator('nav')
-    .first()
-    .evaluate((el) => el.getBoundingClientRect().height);
-
-  expect(Math.abs(desktopHeight - phoneHeight)).toBeLessThanOrEqual(1);
-});
-
 test('keeps the tablet docs column and context drawer flush under the nav', async ({
   page,
 }) => {

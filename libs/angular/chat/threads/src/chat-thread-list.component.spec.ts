@@ -493,14 +493,6 @@ describe('ChatThreadListComponent', () => {
       expect(fixture.nativeElement.querySelector('.chat-thread-list__grip')).toBeNull();
     });
 
-    it('grip handle does NOT render when reorderPinned absent', () => {
-      const fixture = TestBed.createComponent(ChatThreadListComponent);
-      fixture.componentRef.setInput('threads', [{ id: 'p1', title: 'P1', pinned: true }]);
-      fixture.componentRef.setInput('actions', {});
-      fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('.chat-thread-list__grip')).toBeNull();
-    });
-
     it('pin slot wraps both pin SVG and grip glyph for reorderable pinned row', () => {
       const fixture = TestBed.createComponent(ChatThreadListComponent);
       fixture.componentRef.setInput('threads', [

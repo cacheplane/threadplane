@@ -78,12 +78,6 @@ test('observer sees each chunk BEFORE the consumer receives it', async () => {
   assert.deepEqual(trace, ['obs:a', 'out:a', 'obs:b', 'out:b']);
 });
 
-test('non-fullStream properties of the stream result are preserved', async () => {
-  const proxy = withDelegationTee(fakeAgent(), () => {});
-  const result = await proxy.stream([], {});
-  assert.equal(result.text, 'x');
-});
-
 test('resumeStream is wrapped the same way', async () => {
   const trace = [];
   const proxy = withDelegationTee(fakeAgent(), (c) => trace.push(`obs:${c.type}`));

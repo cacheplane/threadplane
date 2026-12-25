@@ -10,7 +10,6 @@ import {
   getPostsByRoute,
   computeGitTimes,
 } from './sitemap-dates';
-import { getSitemapRoutes } from './site-metadata';
 import { execFileSync } from 'node:child_process';
 import { resolveWebsiteDir } from './website-dir';
 import fs from 'node:fs';
@@ -310,10 +309,6 @@ describe('getPostLastModified', () => {
 });
 
 describe('canonical privacy policy discovery', () => {
-  it('publishes /privacy in the sitemap route inventory', () => {
-    expect(getSitemapRoutes()).toContain('/privacy');
-  });
-
   it('emits /privacy as a real sitemap entry', () => {
     expect(sitemap().map((entry) => new URL(entry.url).pathname)).toContain(
       '/privacy'

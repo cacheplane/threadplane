@@ -1,4 +1,6 @@
 import { test, expect, type Page, type APIRequestContext } from '@playwright/test';
+// eslint-disable-next-line @nx/enforce-module-boundaries -- Shared browser checks are never bundled.
+import { openParentPage } from '../../../../shared/react-parent-page';
 // Backend: aimock replays cockpit/ag-ui/interrupts/angular/e2e/fixtures into
 // the example's real AG-UI server, whose native endpoint (/agent/native)
 // pauses with an AG-UI 1.0 interrupt outcome and resumes from `resume`. The
@@ -276,7 +278,7 @@ test('the authored developer endpoint handles submit and resume without appearin
   page,
   request,
 }) => {
-  await page.goto('http://127.0.0.1:3000/');
+  await openParentPage(page);
   await page.setContent(`<!doctype html><html><body><p id="state">Waiting</p><script>
     addEventListener('message', event => {
       const frame = document.getElementById('pilot');

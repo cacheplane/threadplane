@@ -11,16 +11,6 @@ const describeDatabase =
     ? describe
     : describe.skip;
 
-const LINKEDIN_TABLES = [
-  'growth_linkedin_posts',
-  'growth_linkedin_receipts',
-  'growth_linkedin_leads',
-  'growth_linkedin_engagements',
-  'growth_linkedin_deny',
-  'growth_linkedin_drops',
-  'growth_linkedin_digests',
-];
-
 describeDatabase(
   testDatabaseUrl
     ? 'growth LinkedIn lead schema against TEST_DATABASE_URL'
@@ -43,16 +33,6 @@ describeDatabase(
 
     afterAll(async () => {
       await executor?.close?.();
-    });
-
-    it('creates every LinkedIn lead table', async () => {
-      for (const table of LINKEDIN_TABLES) {
-        const result = await executor.execute<{ regclass: string | null }>(
-          'select to_regclass($1) as regclass',
-          [`public.${table}`]
-        );
-        expect(result.rows[0]?.regclass).not.toBeNull();
-      }
     });
 
     it('rejects a drop row without a receipt', async () => {

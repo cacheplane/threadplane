@@ -7,6 +7,10 @@ on:
       - 'scripts/scan-container-image.sh'
       - '.github/workflows/test-company-scraper.yml'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 

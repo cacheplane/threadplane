@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
+// eslint-disable-next-line @nx/enforce-module-boundaries -- Shared browser checks are never bundled.
+import { openParentPage } from '../../../../shared/react-parent-page';
 // Backend: aimock replays cockpit/langgraph/interrupts/angular/e2e/fixtures
 // (shared with the Angular example) into a real `langgraph dev`, which drafts
 // the refund, raises the real approval interrupt and issues or cancels it on
@@ -267,7 +269,7 @@ test('uses developer bridge headers while keeping credentials out of the body', 
   page,
   request,
 }) => {
-  await page.goto('http://127.0.0.1:3000/');
+  await openParentPage(page);
   await page.setContent(`<!doctype html><html><body><p id="state">Waiting</p><script>
     addEventListener('message', (event) => {
       const frame = document.getElementById('pilot');

@@ -115,7 +115,7 @@ test('template, CI, local verification and instructions agree on scoped npm vers
   assert.equal(JSON.parse(await read('./template/package.json')).packageManager, 'npm@11.21.3');
   const workflow = await read('../../../.github/workflows/ci.yml');
   const job = workflow.match(/^  angular-compatibility:\n[\s\S]*?(?=^  [\w-]+:|$(?![\s\S]))/m)[0];
-  assert.match(job, /- run: npm ci/);
+  assert.match(job, /uses: \.\/\.github\/actions\/setup-workspace/);
   assert.match(job, /bash tools\/cli\/setup\.sh npm node examples\/chat\/smoke\/cli\.mjs/);
   const project = JSON.parse(await read('./project.json'));
   assert.match(project.targets['verify-local'].options.command, /^bash \.\.\/\.\.\/\.\.\/tools\/cli\/setup\.sh npm node cli\.mjs /);

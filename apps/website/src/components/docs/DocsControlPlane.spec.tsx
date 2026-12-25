@@ -157,11 +157,6 @@ describe('DocsContextContent', () => {
     );
   });
 
-  it('does not retain style contracts for the retired Runtime preview or environment rows', () => {
-    expect(docsCss).not.toMatch(/\[data-docs-runtime-preview\]/);
-    expect(docsCss).not.toMatch(/\[data-control-plane-environment-/);
-  });
-
   it('renders the search action icon with the accepted stroke', () => {
     render(<DocsContextContent activeLibrary="langgraph" activeSection="guides" activeSlug="streaming" />);
     expect(screen.getByRole('button', { name: 'Search docs' }).querySelector('svg')?.getAttribute('stroke-width')).toBe('2');

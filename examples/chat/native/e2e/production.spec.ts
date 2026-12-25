@@ -24,7 +24,10 @@ test('one selected production artifact and separate actual view lifecycle entry'
     directory,
   ], {
     cwd: root,
-    env: preparationEnvironment(),
+    env: preparationEnvironment({
+      ...process.env,
+      PWTEST_CACHE_DIR: testInfo.outputPath('transform-cache'),
+    }),
     stdio: 'inherit',
     // Synchronous children cannot be interrupted by Playwright's timer.
     timeout: testInfo.timeout - 10_000,

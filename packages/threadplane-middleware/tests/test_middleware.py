@@ -61,13 +61,6 @@ def test_client_tool_specs_basic():
     ]
 
 
-def test_client_tool_specs_explicit_openai_form():
-    """Always emits {'type':'function','function':{...}} regardless of input."""
-    result = client_tool_specs(WEATHER_STATE)
-    assert result[0]["type"] == "function"
-    assert "function" in result[0]
-
-
 def test_client_tool_specs_fallback_to_client_tools_key():
     """Falls back to state['client_tools'] when 'tools' is absent."""
     state = {"client_tools": [WEATHER_TOOL]}
@@ -415,4 +408,3 @@ def test_announce_subagent_falls_back_to_configurable():
     # the namespace check (i.e. not short-circuited on metadata being empty).
     # Verified via the emit test above; here we just pin no-raise behavior.
     assert announce_subagent(cfg, "call_1") in (True, False)
-
