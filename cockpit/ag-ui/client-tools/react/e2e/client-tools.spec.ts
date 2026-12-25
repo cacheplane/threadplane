@@ -31,6 +31,14 @@ async function send(page: Page, text: string) {
 const status = (page: Page) => page.locator('.tp-chat-input__footer > [role="status"]');
 /** The composer's Stop; the running tool group has its own. */
 const stop = (page: Page) => page.locator('.tp-chat-input__stop');
+/**
+ * Scrolls the transcript back to its end. Arriving there removes "Scroll to latest", which moves
+ * the content below the pointer, so wait for that before clicking anything in the transcript.
+ */
+async function showLatest(page: Page) {
+  await page.getByRole('region', {name:'Conversation'}).evaluate(element => { element.scrollTop = element.scrollHeight; });
+  await expect(page.getByRole('button', {name:/^Scroll to latest/})).toHaveCount(0);
+}
 async function complete(page: Page) { await expect(status(page)).toHaveText('Command complete.'); }
 function causal(wire: WireRecord[], count: number) {
   expect(wire).toHaveLength(count);
@@ -76,6 +84,7 @@ test('a planned trip shows Chat progress with plan steps, waits for the booking,
   await group.locator('.tp-tool-activity-group__details > summary').click();
   await expect(group.locator('.tp-tool-activity-group__details > summary')).toContainText('Working · 1 of 2 done');
   await expect(group.locator('.tp-tool-activity-group__plan-step')).toHaveText(['Summarize the results']);
+  await showLatest(page);
   await page.getByRole('button', {name:'Confirm booking'}).click();
   await expect(conversation.getByText('Approved: Booking', {exact:true})).toBeVisible();
   await complete(page);

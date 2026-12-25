@@ -239,6 +239,9 @@ test('a planned trip shows Chat progress with plan steps, waits for the booking,
   await group.locator('.tp-tool-activity-group__details > summary').click();
   await expect(group.locator('.tp-tool-activity-group__details > summary')).toContainText('Working · 1 of 2 done');
   await expect(group.locator('.tp-tool-activity-group__plan-step')).toHaveText(['Summarize the results']);
+  // Arriving at the end removes "Scroll to latest", which moves the content below the pointer.
+  await conversation.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+  await expect(page.getByRole('button', { name: /^Scroll to latest/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Confirm booking' }).click();
   await expect(conversation.getByText('Approved: Booking', { exact: true })).toBeVisible();
   await expect(status(page)).toHaveText('Response complete.');
