@@ -373,11 +373,12 @@ jobs:
       - name: Verify canonical AG-UI client-tools fixtures
         if: matrix.lane == 'installed'
         run: node --test scripts/react-parity/ag-ui-package.spec.mjs fixtures/react-parity/native-ag-ui-client-tools/server.spec.mjs
+      - name: Install the Mastra service the AG-UI package is verified against
+        if: matrix.lane == 'installed'
+        run: npm ci --prefix deployments/ag-ui-mastra --no-audit --no-fund
       - name: Verify the installed AG-UI package
         if: matrix.lane == 'installed'
-        run: |
-          npm ci --prefix deployments/ag-ui-mastra --no-audit --no-fund
-          node scripts/react-parity/verify-ag-ui-package.mjs
+        run: node scripts/react-parity/verify-ag-ui-package.mjs
       - name: Verify installed native AG-UI A2UI
         if: matrix.lane == 'installed'
         timeout-minutes: 15
