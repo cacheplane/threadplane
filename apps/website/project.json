@@ -522,7 +522,13 @@
       "{workspaceRoot}/libs/langgraph/**/*",
       "{workspaceRoot}/libs/middleware/**/*",
       "{workspaceRoot}/libs/react/**/*",
-      "{workspaceRoot}/libs/telemetry/**/*"
+      "{workspaceRoot}/libs/telemetry/**/*",
+      "!{workspaceRoot}/libs/**/*.spec.ts",
+      "!{workspaceRoot}/libs/**/*.spec.tsx",
+      "!{workspaceRoot}/libs/**/*.test.ts",
+      "!{workspaceRoot}/libs/**/*.test.tsx",
+      "!{workspaceRoot}/libs/**/*.type-test.ts",
+      "!{workspaceRoot}/libs/**/*.type-test.tsx"
     ],
     "deploymentConfig": ["{workspaceRoot}/vercel.json"]
   }
