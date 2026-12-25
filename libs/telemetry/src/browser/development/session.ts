@@ -22,13 +22,18 @@ interface Session {
   seen: string[];
   starts: Record<string, Start>;
 }
-const validKeys = new Set(
-  ['langgraph', 'ag-ui', 'render'].flatMap((integration) =>
-    ['runtime.session_started', ...MILESTONES].map(
-      (kind) => `${integration}:${kind}`
+// Keep this derived lookup out of builds that omit the development collector.
+const validKeys = /* @__PURE__ */ createSessionKeys();
+
+function createSessionKeys() {
+  return new Set(
+    ['langgraph', 'ag-ui', 'render'].flatMap((integration) =>
+      ['runtime.session_started', ...MILESTONES].map(
+        (kind) => `${integration}:${kind}`
+      )
     )
-  )
-);
+  );
+}
 
 /** Browser storage is best-effort; no collector state represents a person or repository. */
 export class DevelopmentSession {

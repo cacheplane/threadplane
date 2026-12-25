@@ -44,7 +44,7 @@ import {
   type TranscriptHost,
 } from './internal/transcript-host.js';
 import { Select, type SelectOption } from './select.js';
-import { ThreadList, type ThreadListItem } from './thread-list.js';
+import { ThreadSelection, type ThreadListItem } from './thread-list.js';
 
 /** Supplies an app-owned agent session, optional transcript projector, and message/composer presentation options. */
 export interface ChatProps
@@ -810,7 +810,7 @@ export function Chat({
       <div className="tp-chat-shell">
         {threads.length > 0 ? (
           <aside className="tp-chat tp-chat-shell__sidebar">
-            <ThreadList
+            <ThreadSelection
               threads={threads}
               activeThreadId={activeThreadId}
               onSelect={onThreadSelect}

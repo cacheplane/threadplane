@@ -27,6 +27,11 @@ async function check(development, browser, exercise) {
     define: { ngDevMode: String(development) },
     logLevel: 'silent',
   });
+  assert.equal(
+    result.outputFiles[0].text.includes('threadplane.growth.session.v1'),
+    development,
+    'Only development builds should ship the collector session code'
+  );
   const counts = { storage: 0, identity: 0, fetch: 0 };
   let validatedBatches = 0;
   const stored = new Map();

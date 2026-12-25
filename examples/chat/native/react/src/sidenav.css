@@ -4,6 +4,12 @@
   gap: 24px;
 }
 
+.native-conversation-sidenav {
+  --tplane-chat-sidenav-width-expanded: 18rem;
+  --tplane-chat-sidenav-width-collapsed: 4rem;
+  --tplane-chat-sidenav-width-drawer: 20rem;
+}
+
 .native-conversation-sidenav:not(.tp-chat-sidenav--drawer)
   .tp-chat-sidenav__panel {
   height: calc(100dvh - 10rem);

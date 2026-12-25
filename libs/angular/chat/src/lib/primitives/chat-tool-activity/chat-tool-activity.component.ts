@@ -13,7 +13,9 @@ import type { AgentPlanStep } from '../../agent';
 import { CitationsResolverService } from '@threadplane/angular/chat/shared';
 import {
   ChatStatusPanelComponent,
-  STATUS_PANEL_CONTENT_STYLES,
+  STATUS_PANEL_ERROR_STYLES,
+  STATUS_PANEL_RETRY_STYLES,
+  STATUS_PANEL_TEXT_STYLES,
 } from '../chat-status-panel/chat-status-panel.component';
 import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
 import {
@@ -25,7 +27,7 @@ import {
   resolveToolOutcome,
 } from './tool-outcome';
 import { activitySummary, formatElapsed, toolActivityHeading, workingLabel } from './activity-summary';
-import { ACTIVITY_SUMMARY_STYLES } from './activity-summary-styles';
+import { ACTIVITY_LABEL_STYLES, ACTIVITY_SUMMARY_STYLES } from './activity-summary-styles';
 import { injectChatRuntime } from '../../styles/chat-runtime';
 export type {
   ToolActivityOutcome,
@@ -198,7 +200,7 @@ export class ChatToolOutcomesComponent {
   standalone: true,
   imports: [ChatStatusPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [STATUS_PANEL_CONTENT_STYLES],
+  styles: STATUS_PANEL_TEXT_STYLES,
   template: `@for (receipt of receipts(); track receipt.id) {
     <div chatStatusPanel tone="success" [lead]="receipt.lead" class="tp-tool-activity__receipt"><p>{{ receipt.text }}</p></div>
     }`,
@@ -219,8 +221,8 @@ export class ChatToolReceiptsComponent {
     disclosureStyles,
     activityStyles,
     errorStyles,
-    ACTIVITY_SUMMARY_STYLES,
-    STATUS_PANEL_CONTENT_STYLES,
+    ACTIVITY_LABEL_STYLES,
+    STATUS_PANEL_RETRY_STYLES,
   ],
   template: ` <section
     class="tp-tool-activity"
@@ -319,8 +321,11 @@ export class ChatToolActivityComponent {
     disclosureStyles,
     groupStyles,
     errorStyles,
+    ACTIVITY_LABEL_STYLES,
     ACTIVITY_SUMMARY_STYLES,
-    STATUS_PANEL_CONTENT_STYLES,
+    STATUS_PANEL_TEXT_STYLES,
+    STATUS_PANEL_ERROR_STYLES,
+    STATUS_PANEL_RETRY_STYLES,
   ],
   template: ` <section
     class="tp-tool-activity-group"

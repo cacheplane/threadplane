@@ -45,9 +45,11 @@ import {
 import { activitySummary, formatElapsed, workingLabel } from '../chat-tool-activity/activity-summary';
 import {
   ChatStatusPanelComponent,
-  STATUS_PANEL_CONTENT_STYLES,
+  STATUS_PANEL_ERROR_STYLES,
+  STATUS_PANEL_RETRY_STYLES,
+  STATUS_PANEL_TEXT_STYLES,
 } from '../chat-status-panel/chat-status-panel.component';
-import { ACTIVITY_SUMMARY_STYLES } from '../chat-tool-activity/activity-summary-styles';
+import { ACTIVITY_LABEL_STYLES, ACTIVITY_SUMMARY_STYLES } from '../chat-tool-activity/activity-summary-styles';
 
 interface Group {
   key: string;
@@ -133,8 +135,11 @@ let nextChatToolCallsId = 0;
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
+    ACTIVITY_LABEL_STYLES,
     ACTIVITY_SUMMARY_STYLES,
-    STATUS_PANEL_CONTENT_STYLES,
+    STATUS_PANEL_TEXT_STYLES,
+    STATUS_PANEL_ERROR_STYLES,
+    STATUS_PANEL_RETRY_STYLES,
     `
       :host {
         display: block;
