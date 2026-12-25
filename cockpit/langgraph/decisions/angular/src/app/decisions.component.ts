@@ -57,6 +57,16 @@ const clientTools = tools({
   selector: 'app-decisions',
   standalone: true,
   imports: [ChatComponent, ChatDebugComponent, ExampleChatLayoutComponent, OfferedPanelComponent],
+  styles: `
+    /* The debug panel publishes its measured size; keep the example clear of it. */
+    example-chat-layout {
+      box-sizing: border-box;
+      padding-left: var(--tplane-chat-debug-claim-left, 0px);
+      padding-right: var(--tplane-chat-debug-claim-right, 0px);
+      padding-bottom: var(--tplane-chat-debug-claim-bottom, 0px);
+    }
+    :host-context([data-threadplane-chat-debug]) .open-debug { display: none; }
+  `,
   template: `
     <example-chat-layout example="langgraph/decisions"
       title="Model decisions"
@@ -64,12 +74,14 @@ const clientTools = tools({
     >
       <button headerActions type="button" [disabled]="agent.status() === 'running'"
         (click)="newConversation(conversation)">New conversation</button>
+      <button headerActions type="button" class="open-debug" aria-label="Open chat devtools"
+        (click)="debug.setOpen(true)">Devtools</button>
       <chat placeholder="Ask about weather, a flight or an airport…" #conversation [welcomeDisabled]="true" main [agent]="agent" [clientTools]="clientTools">
         <p chatFooterStatus role="status" class="example-submission-status">{{ agent.status() === 'running' ? 'Receiving response…' : agent.error() ? 'Response failed. Try again.' : 'Ready.' }}</p>
       </chat>
       <app-offered-panel sidebar [decisions]="agent.decisions()" [catalog]="catalog" />
     </example-chat-layout>
-    <chat-debug [agent]="agent" />
+    <chat-debug #debug [agent]="agent" launcher="none" [closeOnOutsideClick]="false" />
   `,
 })
 export class DecisionsComponent {

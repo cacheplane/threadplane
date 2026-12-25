@@ -179,3 +179,24 @@ test('fails open when the decision model cannot be reached', async ({ page }) =>
   await expect(page.getByRole('alert')).toHaveCount(0);
   await expectToolsSent(FLIGHT, CATALOG);
 });
+
+for (const viewport of [{ width: 1024, height: 768 }, { width: 375, height: 812 }]) {
+  test(`the header buttons are not covered at ${viewport.width}px`, async ({ page }) => {
+    test.skip(RECORDING, 'sends no prompt');
+    await page.setViewportSize(viewport);
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: 'Open chat devtools' })).toBeVisible();
+    // Each visible header button must own its full width, inside the viewport.
+    const covered = await page.locator('.ex-header button:visible').evaluateAll((buttons) =>
+      buttons.flatMap((button) => {
+        const box = button.getBoundingClientRect();
+        const owns = [0.1, 0.5, 0.9].every((at) =>
+          button.contains(document.elementFromPoint(box.left + box.width * at, box.top + box.height / 2)));
+        return owns ? [] : [button.getAttribute('aria-label') ?? button.textContent?.trim()];
+      }));
+    expect(covered).toEqual([]);
+
+    await page.getByRole('button', { name: 'Open chat devtools' }).click();
+    await expect(page.getByRole('region', { name: 'Chat devtools' })).toBeVisible();
+  });
+}

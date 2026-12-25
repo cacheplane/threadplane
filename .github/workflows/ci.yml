@@ -2455,6 +2455,12 @@ jobs:
         run: npx tsx scripts/verify-shared-deployment.ts
         env:
           LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
+      # The graph still answers when its decision model fails, so a generic
+      # "did it reply" smoke cannot see a broken decision key.
+      - name: Verify deployed model decision
+        run: npx tsx scripts/decisions/verify-deployed-example.ts
+        env:
+          LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
       - name: Configure bounded Ubuntu package downloads
         run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
       - name: Install Chromium

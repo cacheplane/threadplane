@@ -7,6 +7,10 @@ description: Ask a decision model a closed question inside a LangGraph run and k
 
 Ask a small decision model a closed question inside a LangGraph run, and keep its answer as a plain record that your UI can read.
 
+<Callout type="info" title="Package versions">
+On the server, decisions need `threadplane-middleware` `0.3.0` or later in Python, or `@threadplane/middleware` `0.1.0` or later with `@threadplane/core` `0.5.0-rc.1` or later in TypeScript. In the browser, reading the records needs the `0.5.0-rc.1` client packages or later. The stable `0.4.0` packages do not include decisions.
+</Callout>
+
 ## Goals
 
 - Ask a closed question from a node of its own.

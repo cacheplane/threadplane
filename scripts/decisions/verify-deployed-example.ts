@@ -1,6 +1,6 @@
 #!/usr/bin/env npx tsx
 /**
- * Hand-run check of the deployed `decisions` cockpit example. Not part of CI.
+ * Checks the deployed `decisions` cockpit example. CI runs it in Production smoke.
  *
  * It creates a thread on the shared LangSmith deployment, runs the `decisions`
  * assistant with the example's four client view tools, waits for the run, and
