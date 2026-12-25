@@ -1,3 +1,20 @@
+## 0.5.0-rc.5 (2026-12-25)
+
+Pin the Threadplane packages you use together at `0.5.0-rc.5` on npm’s `next` channel. Stable remains `0.4.0`.
+
+### Angular and React
+
+- **React client tools.** An answered or cancelled tool call can no longer claim the next request while its old transcript row still appears active. A new run can reuse the call ID.
+- **Angular Render.** Mounted views follow replacement stores, handlers, registries, functions and loading state. Replacing a store removes its old subscription. A different component class must pass its own readiness checks, including in repeated rows.
+- **Array writes.** Angular rejects invalid array indices before applying a batch. Use canonical indices such as `/items/1` instead of `/items/01`. React rejects custom array properties beyond the last valid index.
+- **Angular Chat.** Repeated clicks while the debug panel loads open one panel for the current agent. Disabling or destroying the side navigation cancels a pending open.
+
+See the [fixes and regression tests](https://github.com/cacheplane/threadplane/pull/1946) and [RC.4 Markdown upgrade guidance](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.4).
+
+### Examples
+
+- The [model decisions example](https://github.com/cacheplane/threadplane/pull/1875) demonstrates model decisions in Angular and React, with [follow-up improvements](https://github.com/cacheplane/threadplane/pull/1949).
+
 ## 0.5.0-rc.4 (2026-12-24)
 
 Install the Threadplane packages you use together at `0.5.0-rc.4` from npm’s `next` channel. The stable version remains `0.4.0`.
