@@ -529,7 +529,9 @@ Switching sessions resets the draft. Chat never disposes the session.
 
 `ScrollBubble` is a passive latest-activity button with required readonly
 `mode: 'streaming' | 'idle'` and `onClick: () => void`. `MessageList` optionally
-renders `renderScrollControl` as a sibling of its unchanged region. Its readonly
+renders `renderScrollControl` as a sibling of its unchanged region. Inside `Chat`
+the control floats at the bottom of the region instead and takes no height, so
+showing or removing it never moves the messages. Its readonly
 `pinned`, `scrollToLatest()` and `focus()` controls keep scrolling with the
 existing owner. Attach both methods to an explicit click handler to restore
 following and focus the region with `preventScroll: true` before hiding the

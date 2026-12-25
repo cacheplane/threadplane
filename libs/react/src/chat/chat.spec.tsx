@@ -227,7 +227,10 @@ describe('Chat', () => {
     fireEvent.scroll(region);
     top = 100;
     fireEvent.scroll(region);
-    expect(view.getByRole('button', { name: 'Scroll to latest' })).toBeTruthy();
+    // Inside the region, so showing it takes no space from the transcript.
+    expect(
+      region.contains(view.getByRole('button', { name: 'Scroll to latest' }))
+    ).toBe(true);
     set({ status: 'running', messages: [assistant('a', 'Answer grows')] });
     const button = view.getByRole('button', {
       name: 'Scroll to latest, response in progress',
