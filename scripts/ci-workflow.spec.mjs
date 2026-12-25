@@ -204,18 +204,21 @@ it('runs the production copy gate through its minimal target while retaining the
 it('groups the complete Website suite by runtime dependencies and runs production checks independently', async () => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
   const suite = readJobBlock(workflow, 'website-e2e');
-  // Every group but the sharded one needs a matrix entry, or its previews go unrun.
+  // Every group but the split ones needs a matrix entry, or its previews go unrun.
   const suiteSource = await readFile('apps/website/e2e-suites.ts', 'utf8');
   const websiteSuites = [...suiteSource.match(/websiteSuites = \[([\s\S]*?)\]/)[1].matchAll(/'([\w-]+)'/g)].map(match => match[1]);
-  assert.deepEqual(parseYaml(workflow).jobs['website-e2e'].strategy.matrix.suite, websiteSuites.filter(name => name !== 'site'));
-  // site is split across shards; the divisor in the job name and the
-  // run step must equal the number of shard entries, or tests go unrun.
-  const shards = [...suite.matchAll(/^ {10}- \{ suite: site, shard: (\d+) \}$/gm)].map(match => Number(match[1]));
-  assert.deepEqual(shards, shards.map((_, index) => index + 1));
-  assert.ok(shards.length > 1);
-  assert.equal([...suite.matchAll(/^ {10}- \{/gm)].length, shards.length, 'only site is sharded');
-  assert.ok(suite.includes(`format(' {0}/${shards.length}', matrix.shard)`));
-  assert.ok(suite.includes(`--skip-nx-cache\${{ matrix.shard && format(' -- --shard={0}/${shards.length} --workers=3', matrix.shard) || matrix.suite == 'control-plane' && ' -- --workers=3' || '' }}\n`));
+  const { suite: whole, include } = parseYaml(workflow).jobs['website-e2e'].strategy.matrix;
+  const split = ['control-plane', 'site'];
+  assert.deepEqual(whole, websiteSuites.filter(name => !split.includes(name)));
+  assert.deepEqual([...new Set(include.map(entry => entry.suite))].sort(), split);
+  // Every shard of a split suite needs an entry, or its tests go unrun.
+  for (const name of split) {
+    const entries = include.filter(entry => entry.suite === name);
+    assert.ok(entries.length > 1, name);
+    assert.deepEqual(entries, entries.map((_, index) => ({ suite: name, shard: index + 1, shards: entries.length })));
+  }
+  assert.ok(suite.includes(`format(' {0}/{1}', matrix.shard, matrix.shards)`));
+  assert.ok(suite.includes(`--skip-nx-cache\${{ matrix.shard && format(' -- --shard={0}/{1} --workers=3', matrix.shard, matrix.shards) || '' }}\n`));
   assert.match(suite, /fail-fast: false/);
   assert.match(suite, /npx nx run website:e2e-\$\{\{ matrix.suite \}\} --skip-nx-cache/);
   assert.doesNotMatch(suite, /Public copy boundary|Stage scroll verification|--grep/);
@@ -905,7 +908,7 @@ describe('CI workflow', () => {
     const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
     const job = readJobBlock(workflow, 'website-production-checks');
     const step = readNamedStep(job, 'Homepage layout and interactions (production build)');
-    assert.match(step, /nx serve website --configuration=production --port=4308/);
+    assert.match(step, /nx serve website --configuration=production --port=4308 --excludeTaskDependencies /);
     assert.match(step, /BASE_URL=http:\/\/127\.0\.0\.1:4308/);
     for (const spec of ['home-hero', 'home-capabilities', 'home-airport', 'home-architecture', 'home-no-runtime', 'home-editorial', 'home-stage']) {
       assert.ok(step.includes(`${spec}.spec.ts`), `production homepage gate must run ${spec}`);
@@ -2065,6 +2068,7 @@ async function runRecoveryBlock(jobName, stepName, options = {}) {
       `fs.appendFileSync(process.env.CALLS, JSON.stringify([command, ...args]) + '\\n');\n` +
       `const scenario = JSON.parse(process.env.SCENARIO);\n` +
       `if (command === scenario.commandFailure) process.exit(25);\n` +
+      `if (command === 'npx' && args[1] === 'show') { if (scenario.listFailure) process.exit(27); process.stdout.write(args.includes('--json') ? JSON.stringify(scenario.projects ?? []) : 'expected --json'); }\n` +
       `if (command !== 'git') process.exit(0);\n` +
       `if (args[0] === 'ls-remote') { if (scenario.remoteFailure) process.exit(23); process.stdout.write(scenario.remote ?? process.env.GITHUB_SHA + '\\t' + args.at(-1) + '\\n'); }\n` +
       `else if (args[0] === 'cat-file') process.exit(scenario.missingCommit && !(scenario.fetchMakesCommit && fs.existsSync(process.env.CALLS + '.fetched')) ? 1 : 0);\n` +
@@ -2086,11 +2090,54 @@ async function runRecoveryBlock(jobName, stepName, options = {}) {
     return { result, output: await readFile(output, 'utf8'), calls: (await readFile(callsFile, 'utf8')).trim().split('\n').filter(Boolean).map(JSON.parse) };
   } finally { await rm(directory, { recursive: true, force: true }); }
 }
+const examplesStep = 'Build cockpit examples (affected on PR, all on main)';
+const exampleProjects = ['cockpit-b-angular', 'cockpit-a-angular', 'cockpit-e-angular', 'cockpit-c-angular', 'cockpit-d-angular'];
+/** Run every shard of the example build and collect the projects it builds. */
+async function buildExamples(event, projects, scenario = {}) {
+  const job = parseYaml(await readFile('.github/workflows/ci.yml', 'utf8')).jobs['cockpit-examples-build'];
+  const { shard: shards } = job.strategy.matrix;
+  const { env } = job.steps.find(step => step.name === examplesStep);
+  assert.ok(shards.length > 1);
+  assert.deepEqual(shards, shards.map((_, index) => index + 1));
+  assert.equal(env.EXAMPLE_SHARDS, shards.length);
+  assert.equal(env.EXAMPLE_SHARD, '${{ matrix.shard }}');
+  assert.ok(job.name.endsWith(`/${shards.length})`));
+  const runs = await Promise.all(shards.map(shard => runRecoveryBlock('cockpit-examples-build', examplesStep, {
+    expressions: { 'github.event_name': event }, scenario: { projects, ...scenario },
+    env: { EXAMPLE_SHARD: String(shard), EXAMPLE_SHARDS: String(shards.length), PREVIEW_BUILDS_EXAMPLES: 'false' },
+  })));
+  const built = runs.map(run => run.calls.filter(call => call[2] === 'run-many')
+    .flatMap(call => call.find(arg => arg.startsWith('--projects=')).slice('--projects='.length).split(',')));
+  return { runs, built, calls: runs.flatMap(run => run.calls) };
+}
 function assertBlocked(run) {
   assert.notEqual(run.result.status, 0, run.result.stdout);
   assert.doesNotMatch(run.result.stdout, /NEXT_MUTATION_BOUNDARY/);
   assert.doesNotMatch(run.output, /main_run=true/);
 }
+
+describe('example build shards', () => {
+  for (const event of ['push', 'workflow_dispatch', 'pull_request', 'merge_group']) {
+    it(`builds each example exactly once across the shards on ${event}`, async () => {
+      const others = event === 'push' || event === 'workflow_dispatch' ? [] : ['website', 'cockpit-a-react', 'angular'];
+      const { runs, built } = await buildExamples(event, [...others, ...exampleProjects]);
+      for (const run of runs) assert.equal(run.result.status, 0, run.result.stderr);
+      assert.deepEqual(built.flat().sort(), [...exampleProjects].sort());
+      assert.ok(Math.max(...built.map(list => list.length)) - Math.min(...built.map(list => list.length)) <= 1);
+    });
+    it(`fails when the examples cannot be listed on ${event}`, async () => {
+      const { runs, built } = await buildExamples(event, exampleProjects, { listFailure: true });
+      for (const run of runs) assertBlocked(run);
+      assert.deepEqual(built.flat(), []);
+    });
+  }
+  it('accepts a change that affects no example, but never an empty full build', async () => {
+    const affected = await buildExamples('merge_group', ['website']);
+    for (const run of affected.runs) assert.equal(run.result.status, 0, run.result.stderr);
+    assert.deepEqual(affected.built.flat(), []);
+    for (const run of (await buildExamples('push', [])).runs) assertBlocked(run);
+  });
+});
 
 describe('guarded current-main manual recovery', () => {
   it('requires explicit production confirmation and pins the first validation before checkout', async () => {
@@ -2330,9 +2377,8 @@ describe('guarded current-main manual recovery', () => {
     });
   }
   it('executes all cockpit builds and both PostHog read-only drift gates on manual runs', async () => {
-    const build = await runRecoveryBlock('cockpit-examples-build', 'Build cockpit examples (affected on PR, all on main)');
-    assert.equal(build.result.status, 0, build.result.stderr);
-    assert.deepEqual(build.calls, [['npx', 'nx', 'run-many', '-t', 'build', '--projects=cockpit-*-angular', '--skip-nx-cache']]);
+    const { calls } = await buildExamples('workflow_dispatch', exampleProjects);
+    assert.deepEqual(calls[0], ['npx', 'nx', 'show', 'projects', '--projects=cockpit-*-angular', '--json']);
     for (const [step, output] of [['Detect PostHog-relevant changes', 'relevant=true\n'], ['Detect affected', 'is_affected=yes\n']]) {
       const run = await runRecoveryBlock('posthog-sync-plan', step);
       assert.equal(run.result.status, 0, run.result.stderr); assert.equal(run.output, output); assert.deepEqual(run.calls, []);

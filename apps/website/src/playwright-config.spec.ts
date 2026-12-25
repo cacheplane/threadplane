@@ -29,7 +29,7 @@ it('runs the complete public copy spec against only a fresh production Website',
     'ln -sfn ../../../apps/website/content dist/apps/website/content'
   );
   expect(servers[0]?.command).toContain(
-    'nx serve website --configuration=production --port=4390'
+    'nx serve website --configuration=production --port=4390 --excludeTaskDependencies'
   );
   expect(servers[0]?.env).toEqual({ GROWTH_FORM_POLICY: 'growth_v1' });
   expect(config.retries).toBe(2);
@@ -563,7 +563,7 @@ describe('Website Playwright configuration', () => {
       'nx build website --configuration=production --skip-nx-cache'
     );
     expect(webServers[0]?.command).toContain(
-      'nx serve website --configuration=production'
+      `nx serve website --configuration=production --port=${process.env['WEBSITE_E2E_PORT'] ?? 4308} --excludeTaskDependencies`
     );
     expect(webServers[0]?.timeout).toBe(180_000);
     expect(webServers[1]?.command).toContain(

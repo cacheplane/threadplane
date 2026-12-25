@@ -695,10 +695,16 @@ jobs:
       - run: npx nx run-many -t test --projects=cockpit-registry,cockpit-shell,workspace-react --skip-nx-cache
       - run: npx nx run design-tokens:type-tests
   cockpit-examples-build:
-    name: Cockpit — build all examples
+    name: Cockpit — build all examples (${{ matrix.shard }}/2)
     needs: ci-scope
     if: needs.ci-scope.outputs.queue_verified != 'true' && (github.event_name == 'push' || needs.ci-scope.outputs.cockpit_examples == 'true')
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # Keep the divisor in the job name and EXAMPLE_SHARDS equal to the
+        # number of entries.
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -708,24 +714,35 @@ jobs:
         env:
           # The preview shards build every example, with the same budgets.
           PREVIEW_BUILDS_EXAMPLES: ${{ github.event_name == 'pull_request' && needs.ci-scope.outputs.website_e2e == 'true' && github.event.pull_request.head.repo.full_name == github.repository }}
+          EXAMPLE_SHARD: ${{ matrix.shard }}
+          EXAMPLE_SHARDS: 2
         run: |
           if [ "$PREVIEW_BUILDS_EXAMPLES" = "true" ]; then
             echo "Website preview shards build every example on this pull request."
             exit 0
           fi
+          # List first, so a failed listing fails the job instead of looking
+          # like a change that affects no example.
           if [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            npx nx run-many -t build --projects='cockpit-*-angular' --skip-nx-cache
+            LISTED=$(npx nx show projects --projects='cockpit-*-angular' --json)
+            if [ "$(jq length <<< "$LISTED")" -eq 0 ]; then
+              echo "::error::No cockpit Angular examples found to build."
+              exit 1
+            fi
           else
             BASE="${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}"
             HEAD="${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}"
-            AFFECTED=$(npx nx show projects --affected --base="$BASE" --head="$HEAD" \
-              | grep -E '^cockpit-.*-angular$' | paste -sd, - || true)
-            if [ -z "$AFFECTED" ]; then
-              echo "No affected cockpit angular projects; nothing to build."
-            else
-              echo "Building affected: $AFFECTED"
-              npx nx run-many -t build --projects="$AFFECTED" --skip-nx-cache
-            fi
+            LISTED=$(npx nx show projects --affected --base="$BASE" --head="$HEAD" --json)
+          fi
+          # Deal the sorted examples out in turn: every one lands in one shard.
+          SELECTED=$(jq -r --argjson shard "$EXAMPLE_SHARD" --argjson shards "$EXAMPLE_SHARDS" \
+            '[.[] | select(test("^cockpit-.*-angular$"))] | unique | to_entries
+              | map(select(.key % $shards == $shard - 1).value) | join(",")' <<< "$LISTED")
+          if [ -z "$SELECTED" ]; then
+            echo "No affected cockpit angular projects in this shard; nothing to build."
+          else
+            echo "Building: $SELECTED"
+            npx nx run-many -t build --projects="$SELECTED" --skip-nx-cache
           fi
 
   cockpit-smoke:
@@ -1019,21 +1036,23 @@ jobs:
           retention-days: 7
 
   website-e2e:
-    name: "Website — e2e (${{ matrix.suite }}${{ matrix.shard && format(' {0}/3', matrix.shard) || '' }})"
+    name: "Website — e2e (${{ matrix.suite }}${{ matrix.shard && format(' {0}/{1}', matrix.shard, matrix.shards) || '' }})"
     needs: ci-scope
     if: needs.ci-scope.outputs.queue_verified != 'true' && (github.event_name == 'push' || needs.ci-scope.outputs.website_e2e == 'true')
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        suite: [control-plane, agents, ag-ui, chat, chat-tools, render]
+        suite: [agents, ag-ui, chat, chat-tools, render]
         # site has the most tests and builds no example, so it is cheap to
-        # split. Keep the divisor in the job name and the run step equal to
-        # the number of entries here.
+        # split. control-plane is the slowest suite on a slow runner. Keep
+        # shards equal to the number of entries for that suite.
         include:
-          - { suite: site, shard: 1 }
-          - { suite: site, shard: 2 }
-          - { suite: site, shard: 3 }
+          - { suite: site, shard: 1, shards: 3 }
+          - { suite: site, shard: 2, shards: 3 }
+          - { suite: site, shard: 3, shards: 3 }
+          - { suite: control-plane, shard: 1, shards: 2 }
+          - { suite: control-plane, shard: 2, shards: 2 }
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: ./.github/actions/setup-workspace
@@ -1063,7 +1082,7 @@ jobs:
           sampler=$!
           trap 'kill "$sampler" 2>/dev/null; rm -rf "$preparation"' EXIT
           export WEBSITE_RUNTIME_PREPARATION="$preparation"
-          npx nx run website:e2e-${{ matrix.suite }} --skip-nx-cache${{ matrix.shard && format(' -- --shard={0}/3 --workers=3', matrix.shard) || matrix.suite == 'control-plane' && ' -- --workers=3' || '' }}
+          npx nx run website:e2e-${{ matrix.suite }} --skip-nx-cache${{ matrix.shard && format(' -- --shard={0}/{1} --workers=3', matrix.shard, matrix.shards) || '' }}
         timeout-minutes: 45
         env:
           # Delegate reviewed public surfaces only when the required preview
@@ -1121,7 +1140,7 @@ jobs:
           GROWTH_FORM_POLICY: growth_v1
           PLAYWRIGHT_HTML_REPORT: dist/homepage-report
         run: |
-          (npx nx serve website --configuration=production --port=4308 --skip-nx-cache > /tmp/next-start.log 2>&1 &)
+          (npx nx serve website --configuration=production --port=4308 --excludeTaskDependencies --skip-nx-cache > /tmp/next-start.log 2>&1 &)
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:4308/ > /dev/null && break; sleep 2; done
           curl -sf http://127.0.0.1:4308/ > /dev/null || { cat /tmp/next-start.log; exit 1; }
           BASE_URL=http://127.0.0.1:4308 npx playwright test \
