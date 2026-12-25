@@ -8,6 +8,7 @@ import {
   type StopContactInput,
   type StopContactResult,
 } from './stops.ts';
+import { canonicalJson } from './replay-json.ts';
 
 const PROVIDER_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]*$/u;
 const ISO_TIMESTAMP_PATTERN =
@@ -367,21 +368,6 @@ function activityProjection(event: ParsedResendEvent): {
         incomingStatus: 'failed',
       };
   }
-}
-
-function canonicalJson(value: unknown): string {
-  function normalize(candidate: unknown): unknown {
-    if (Array.isArray(candidate)) return candidate.map(normalize);
-    if (candidate !== null && typeof candidate === 'object') {
-      return Object.fromEntries(
-        Object.entries(candidate as Record<string, unknown>)
-          .sort(([left], [right]) => left.localeCompare(right))
-          .map(([key, item]) => [key, normalize(item)])
-      );
-    }
-    return candidate;
-  }
-  return JSON.stringify(normalize(value));
 }
 
 function validateActivityReplay(

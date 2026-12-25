@@ -38,6 +38,12 @@
         "configFile": "libs/design-tokens/vite.config.mts"
       }
     },
+    "type-tests": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node node_modules/typescript/bin/tsc --noEmit --strict --skipLibCheck --target es2022 --module preserve --allowImportingTsExtensions libs/design-tokens/theme.type-test.ts"
+      }
+    },
     "generate-theme-css": {
       "executor": "nx:run-commands",
       "options": {

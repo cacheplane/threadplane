@@ -1,4 +1,4 @@
-import { copyData, record, text, type Authority } from './authority';
+import { copyData, record, text } from './authority';
 import { validScope } from './browser-scope';
 export const MEMORY_PATH = '/memories/AGENTS.md';
 export const MAX_MEMORY_BYTES = 65536;
@@ -29,17 +29,6 @@ export function captureMemoryMap(input: unknown): MemoryMap | undefined {
   } catch {
     return undefined;
   }
-}
-export interface MemoryProjectionInput {
-  readonly owner: string;
-  readonly currentOwner: string;
-  readonly generation: string;
-  readonly currentGeneration: string;
-  readonly scope: string;
-  readonly source: 'none' | 'unavailable' | 'custom' | 'checkpoint';
-  /** Actual separately observed root custom event, never fabricated native values. */
-  readonly event?: unknown;
-  readonly authority?: Authority;
 }
 export type MemoryProjection =
   | Readonly<{ kind: 'none' | 'unavailable' }>

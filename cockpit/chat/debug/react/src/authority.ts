@@ -244,11 +244,6 @@ export function captureSemanticMessages(
     return undefined;
   }
 }
-export function captureBaseline(
-  messages: unknown
-): readonly SemanticMessage[] | undefined {
-  return captureSemanticMessages(messages);
-}
 export function captureFirstHuman(
   snapshot: DebugSnapshot,
   prefix: readonly SemanticMessage[] | undefined,

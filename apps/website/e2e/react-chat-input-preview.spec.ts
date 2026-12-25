@@ -1,4 +1,5 @@
 import { documentationModes } from './fixtures/workspace-controls';
+import { hydrated, previewChecks, runTitles } from './fixtures/react-preview';
 import { selectFramework, expectFrameworkControl } from './fixtures/framework-controls';
 import { test, expect, type Page } from '@playwright/test';
 import { fromPageOrReactPreview } from './fixtures/react-preview-requests';
@@ -25,16 +26,6 @@ test.afterEach(async ({ page }) => {
   expect(observations.get(page)?.requests).toEqual([]);
   expect(observations.get(page)?.errors).toEqual([]);
 });
-async function hydrated(page: Page, mode: 'docs' | 'code' | 'run') {
-  await expect(page.locator('[data-workspace-shell]')).toHaveAttribute(
-    'data-hydrated',
-    'true'
-  );
-  await expect(page.locator('[data-workspace-shell]')).toHaveAttribute(
-    'data-workspace-mode',
-    { docs: 'Docs', code: 'Code', run: 'Run' }[mode]
-  );
-}
 async function emptyRun(page: Page, draft = '') {
   await hydrated(page, 'run');
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
@@ -114,14 +105,8 @@ test('the canonical input component keeps Angular as its default frontend', asyn
   ).toBeVisible();
   await expect(page).toHaveURL(/\/docs\/react\//);
 });
-test('a direct React run link mounts an empty conversation without creating a thread', async ({
-  page,
-}) => {
-  await page.goto(reactRoute + '?mode=run', {
-    waitUntil: 'domcontentloaded',
-  });
-  await emptyRun(page);
-});
+const checks = previewChecks(reactRoute, emptyRun, observations);
+test(runTitles.directRun, checks.directRun);
 test('history preserves the mounted React owner and unsent draft without runtime requests', async ({
   page,
 }) => {

@@ -10,9 +10,6 @@
  */
 
 /* Hero — components/landing/Hero.tsx */
-.hero-eyebrow {
-  margin-bottom: 16px;
-}
 .hero-heading {
   max-width: 24ch;
   font-family: var(--font-display);
@@ -292,8 +289,6 @@
 }
 .capability-controls button:hover { border-color: var(--color-border-strong); }
 .capability-controls button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.capabilities-end { margin-top: var(--space-14); text-align: center; }
-.capabilities-end p { margin: 0; font-size: 17px; line-height: 1.5; color: var(--color-text-muted); }
 @media (max-width: 1023px) and (min-width: 768px) {
   .capability-card { padding: var(--space-8); gap: var(--space-8); min-height: 384px; }
   .capability-copy h3 { font-size: 40px; }
@@ -307,7 +302,6 @@
   .capability-copy { text-align: center; }
   .capability-copy h3 { font-size: 36px; }
   .capability-copy p { margin-inline: auto; font-size: 17px; }
-  .capabilities-end { margin-top: var(--space-10); }
 }
 
 /* WhitePaperBlock — components/landing/WhitePaperBlock.tsx */
@@ -437,20 +431,6 @@
 
 
 /* RecentArticles — components/landing/RecentArticles.tsx */
-.recent-articles-rail {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-4);
-  margin-bottom: 32px;
-}
-.recent-articles-rail-line {
-  flex: 1;
-  height: 1px;
-  background: var(--color-border);
-}
-.recent-articles-eyebrow {
-  margin-bottom: 0;
-}
 .recent-articles-heading {
   font-family: var(--font-sans);
   font-size: 14px;
@@ -469,11 +449,6 @@
 .recent-articles-footer {
   margin-top: 32px;
   text-align: center;
-}
-.recent-articles-link {
-  color: var(--color-accent);
-  font-weight: 500;
-  text-decoration: none;
 }
 
 /* FinalCTA — components/landing/FinalCTA.tsx */
@@ -550,9 +525,6 @@
 /* HomeFAQ — components/landing/HomeFAQ.tsx */
 .home-faq-intro {
   margin-bottom: 48px;
-}
-.home-faq-eyebrow {
-  margin-bottom: 16px;
 }
 .home-faq-heading {
   font-family: var(--font-display);
@@ -776,17 +748,6 @@
   gap: var(--space-4);
 }
 .show-intro-rail-line {
-  flex: 1;
-  height: 1px;
-  background: var(--color-border);
-}
-
-.home-faq-rail {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-4);
-}
-.home-faq-rail-line {
   flex: 1;
   height: 1px;
   background: var(--color-border);
@@ -1016,33 +977,6 @@
   text-decoration: none;
 }
 
-/* The seam between the yellow hero and the scope band. Full width by virtue of
- * sitting outside the Container, so no calc(50% - 50vw) breakout is needed. */
-.proof-masthead {
-  /* [data-ui="section"] sets padding-top: var(--spacing-section-y), so a first
-   * child would otherwise sit BELOW that padding with a navy gap above it —
-   * which defeats the whole point. Pull it back up to the section's top edge
-   * so it is flush against the hero's yellow.
-   *
-   * The matching bottom margin is not symmetry for its own sake: a negative
-   * margin-top on an in-flow first child drags every following sibling up too,
-   * so without it the band loses its whole top padding and the eyebrow sits
-   * flush against this bar. Give back exactly what the top pulled away.
-   *
-   * Both halves assume this Section is not `tight` — that variant swaps in
-   * --spacing-section-y-tight and the cancellation would no longer balance. */
-  margin: calc(-1 * var(--spacing-section-y)) 0 var(--spacing-section-y);
-  padding: var(--space-3) var(--spacing-container-x);
-  background: var(--color-scope);
-  color: #ffffff;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-align: center;
-}
-
 /* For teams — components/landing/TeamsBlock.tsx.
  * Ask left, briefing right. The cover is a fixed 400px so the form column
  * keeps a comfortable measure rather than stretching across the section. */
@@ -1054,12 +988,6 @@
    * form down by half the difference (measured: 43px) and made the position of
    * the section's primary action depend on how many chapters the document has. */
   align-items: start;
-}
-.teams-eyebrow {
-  margin-bottom: var(--space-5);
-}
-.teams-eyebrow-meta {
-  color: var(--color-text-muted);
 }
 .teams-heading {
   font-family: var(--font-display);

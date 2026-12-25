@@ -9,6 +9,8 @@ export {
   type DecisionRequestInfo,
 } from './decision-mount';
 export {
+  openChatDevtools,
+  closeChatDevtools,
   sendPromptAndWaitForInterrupt,
   clickInterruptActionAndWaitFinal,
   submitAndWaitForResponse,

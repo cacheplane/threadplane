@@ -1,28 +1,17 @@
 import type { RunAgentInput } from '@ag-ui/client';
 import type { ToolExecutionStore } from '@threadplane/core/tools';
-import { once } from 'node:events';
-import { createServer, type ServerResponse } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { describe, expect, it, vi } from 'vitest';
 import { createSession } from './create-session';
 import { ɵcanonicalToolInvocation as canonicalInvocation } from '@threadplane/core/tools';
+import {
+  deadline,
+  serveTools,
+  type ToolExchange as Exchange,
+} from './testing/http-fixture';
 
-async function bounded<T>(promise: Promise<T>): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      promise,
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new Error('HTTP execution store milestone timeout')),
-          2000
-        );
-      }),
-    ]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
+const bounded = deadline(2000, 'HTTP execution store milestone timeout');
+const serve = () => serveTools(bounded);
+
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (error: unknown) => void;
@@ -33,49 +22,7 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 const settleTurn = () => new Promise<void>((resolve) => setImmediate(resolve));
-interface Exchange {
-  body: RunAgentInput;
-  response: ServerResponse;
-  send(...events: unknown[]): void;
-}
-async function serve() {
-  const exchanges: Exchange[] = [];
-  const arrivals = new Map<number, (exchange: Exchange) => void>();
-  const server = createServer(async (request, response) => {
-    const chunks: Buffer[] = [];
-    for await (const chunk of request) chunks.push(Buffer.from(chunk));
-    response.writeHead(200, { 'content-type': 'text/event-stream' });
-    response.flushHeaders();
-    const exchange = {
-      body: JSON.parse(Buffer.concat(chunks).toString()) as RunAgentInput,
-      response,
-      send: (...events: unknown[]) => {
-        for (const event of events)
-          response.write(`data: ${JSON.stringify(event)}\n\n`);
-      },
-    };
-    exchanges.push(exchange);
-    arrivals.get(exchanges.length - 1)?.(exchange);
-  });
-  server.listen(0, '127.0.0.1');
-  await bounded(once(server, 'listening'));
-  return {
-    exchanges,
-    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/tools`,
-    next: (index = 0) =>
-      exchanges[index]
-        ? Promise.resolve(exchanges[index])
-        : bounded(
-            new Promise<Exchange>((resolve) => arrivals.set(index, resolve))
-          ),
-    close: async () => {
-      const closed = once(server, 'close');
-      server.close();
-      server.closeAllConnections();
-      await bounded(closed);
-    },
-  };
-}
+
 function lifecycle(exchange: Exchange, type = 'RUN_STARTED') {
   return { type, threadId: exchange.body.threadId, runId: exchange.body.runId };
 }

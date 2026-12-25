@@ -4,41 +4,39 @@ import { TestBed } from '@angular/core/testing';
 import type { Spec } from '@json-render/core';
 import type { RenderEvent } from './render-event';
 
-import { defineAngularRegistry } from '@threadplane/angular/render/registry';
-import { signalStateStore } from '@threadplane/angular/render/registry';
+import { defineAngularRegistry, signalStateStore, views } from '@threadplane/angular/render/registry';
 import { provideRender, RENDER_CONFIG } from './provide-render';
 import { provideViews, VIEW_REGISTRY } from './provide-views';
-import { views } from '@threadplane/angular/render/registry';
 import { RenderSpecComponent } from './render-spec.component';
 
-// --- Test component ---
-
-@Component({
-  selector: 'render-test-text',
-  standalone: true,
-  template: '<span class="text">{{ label() }}</span>',
-})
+@Component({ template: '<span class="text">{{ label() }}</span>' })
 class TestTextComponent {
   readonly label = input<string>('');
-  readonly childKeys = input<string[]>([]);
-  readonly spec = input<Spec | null>(null);
 }
 
-// --- Helpers ---
-
-function createSpec(elements: Record<string, unknown>, root = 'root'): Spec {
-  return { root, elements } as Spec;
+@Component({ template: '<strong>{{ label() }}</strong>' })
+class OverrideTextComponent {
+  readonly label = input<string>('');
 }
+
+const titleSpec: Spec = {
+  root: 'root',
+  elements: { root: { type: 'Text', props: { label: { $state: '/title' } } } },
+  state: { title: 'From spec' },
+};
 
 describe('RenderSpecComponent — context resolution', () => {
   it('renders the selected root with direct inputs and clears it for a null spec', () => {
     const fixture = TestBed.createComponent(RenderSpecComponent);
     fixture.componentRef.setInput('registry', defineAngularRegistry({ Text: TestTextComponent }));
     fixture.componentRef.setInput('store', signalStateStore({ title: 'Selected' }));
-    fixture.componentRef.setInput('spec', createSpec({
-      root: { type: 'Text', props: { label: 'Other' } },
-      chosen: { type: 'Text', props: { label: { $state: '/title' } } },
-    }, 'chosen'));
+    fixture.componentRef.setInput('spec', {
+      root: 'chosen',
+      elements: {
+        root: { type: 'Text', props: { label: 'Other' } },
+        chosen: { type: 'Text', props: { label: { $state: '/title' } } },
+      },
+    });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.text')?.textContent).toBe('Selected');
 
@@ -47,71 +45,59 @@ describe('RenderSpecComponent — context resolution', () => {
     expect(fixture.nativeElement.querySelector('render-element')).toBeNull();
   });
 
-  it('should fall back to RENDER_CONFIG when inputs are not provided', () => {
+  it('prefers inputs to config, config to views and spec state, and restores config when inputs clear', () => {
     const registry = defineAngularRegistry({ Text: TestTextComponent });
-    const store = signalStateStore({ name: 'config' });
+    const store = signalStateStore({ title: 'From config' });
     TestBed.configureTestingModule({
-      providers: [provideRender({ registry, store })],
+      providers: [provideRender({ registry, store }), provideViews(views({ Text: OverrideTextComponent }))],
     });
-    const config = TestBed.inject(RENDER_CONFIG);
-    expect(config.registry).toBe(registry);
-    expect(config.store).toBe(store);
+    expect(TestBed.inject(RENDER_CONFIG).store).toBe(store);
+    const fixture = TestBed.createComponent(RenderSpecComponent);
+    const root: HTMLElement = fixture.nativeElement;
+    fixture.componentRef.setInput('spec', titleSpec);
+    fixture.detectChanges();
+    const text = root.querySelector('.text')!;
+    expect(text.textContent).toBe('From config');
+
+    fixture.componentRef.setInput('store', signalStateStore({ title: 'From input' }));
+    fixture.detectChanges();
+    expect(text.textContent).toBe('From input');
+
+    fixture.componentRef.setInput('registry', defineAngularRegistry({ Text: OverrideTextComponent }));
+    fixture.detectChanges();
+    expect(root.querySelector('strong')?.textContent).toBe('From input');
+
+    fixture.componentRef.setInput('registry', undefined);
+    fixture.componentRef.setInput('store', undefined);
+    fixture.detectChanges();
+    expect(root.querySelector('.text')?.textContent).toBe('From config');
   });
 
-  it('should create internal store from spec.state when no store provided', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const spec = createSpec(
-        { root: { type: 'Text', props: { label: { $state: '/title' } } } },
-      );
-      (spec as Record<string, unknown>).state = { title: 'From Spec State' };
-      const store = signalStateStore(spec.state as Record<string, unknown>);
-      expect(store.get('/title')).toBe('From Spec State');
-    });
-  });
-
-  it('should prefer input store over config store', () => {
-    const configStore = signalStateStore({ source: 'config' });
-    const inputStore = signalStateStore({ source: 'input' });
-    const registry = defineAngularRegistry({ Text: TestTextComponent });
-
+  it('uses provided views and seeds the internal store once from the first spec', () => {
     TestBed.configureTestingModule({
-      providers: [provideRender({ registry, store: configStore })],
+      providers: [provideRender({}), provideViews(views({ Text: TestTextComponent }))],
     });
-    const config = TestBed.inject(RENDER_CONFIG);
-    // Input store should take precedence
-    expect(inputStore.get('/source')).toBe('input');
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-    expect(config.store!.get('/source')).toBe('config');
-    // In the component, input > config
+    const fixture = TestBed.createComponent(RenderSpecComponent);
+    fixture.componentRef.setInput('spec', titleSpec);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.text')?.textContent).toBe('From spec');
+
+    fixture.componentRef.setInput('spec', { ...titleSpec, state: { title: 'Later' } });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.text')?.textContent).toBe('From spec');
   });
 
-  it('VIEW_REGISTRY token is used as third-priority fallback when config has no registry', () => {
-    // Provide a config with no registry, plus VIEW_REGISTRY token with 'Text' mapped.
-    // The resolved registry should come from the token and be able to look up 'Text'.
-    TestBed.configureTestingModule({
-      providers: [
-        provideRender({}),
-        provideViews(views({ Text: TestTextComponent })),
-      ],
-    });
-    // Verify the VIEW_REGISTRY token is bound and resolves 'Text' → TestTextComponent.
-    const tokenRegistry = TestBed.inject(VIEW_REGISTRY);
-    const angularReg = defineAngularRegistry(tokenRegistry as Record<string, unknown>);
-    expect(angularReg.getEntry('Text')?.component).toBe(TestTextComponent);
-    // Also verify config has no registry (so the token is the only source).
-    const config = TestBed.inject(RENDER_CONFIG);
-    expect(config.registry).toBeUndefined();
-  });
+  it('leaves the selected element empty until a registry is supplied', () => {
+    const fixture = TestBed.createComponent(RenderSpecComponent);
+    expect(TestBed.inject(VIEW_REGISTRY, null)).toBeNull();
+    const root: HTMLElement = fixture.nativeElement;
+    fixture.componentRef.setInput('spec', titleSpec);
+    fixture.detectChanges();
+    expect(root.querySelector('render-element')?.childElementCount).toBe(0);
 
-  it('null-path: no registry provided anywhere yields empty registry (no component for unknown type)', () => {
-    // No providers at all — both RENDER_CONFIG and VIEW_REGISTRY are absent.
-    TestBed.configureTestingModule({});
-    const config = TestBed.inject(RENDER_CONFIG, null);
-    const tokenRegistry = TestBed.inject(VIEW_REGISTRY, null);
-    // Both absent — the fallback registry's get() returns undefined.
-    expect(config).toBeNull();
-    expect(tokenRegistry).toBeNull();
+    fixture.componentRef.setInput('registry', defineAngularRegistry({ Text: TestTextComponent }));
+    fixture.detectChanges();
+    expect(root.querySelector('.text')?.textContent).toBe('From spec');
   });
 });
 

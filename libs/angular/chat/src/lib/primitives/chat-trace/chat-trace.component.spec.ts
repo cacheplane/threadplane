@@ -1,163 +1,103 @@
-// libs/angular/chat/src/lib/primitives/chat-trace/chat-trace.component.spec.ts
-import { describe, it, expect } from 'vitest';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { signal, computed } from '@angular/core';
-import type { TraceState } from './chat-trace.component';
+import { describe, expect, it } from 'vitest';
+import { ROW_DISCLOSURES } from '../disclosure-state';
+import { ChatTraceComponent, type TraceState } from './chat-trace.component';
 
-// Tests verify the signal-computed logic that ChatTraceComponent exposes.
-// We cannot use createComponent + setInput for signal inputs under vitest JIT
-// (Angular's JIT compiler does not process signal-input metadata, so setInput
-// throws NG0303).  Instead we mirror the component's computed logic directly
-// inside runInInjectionContext — the same pattern used by chat-typing-indicator
-// and chat-timeline specs in this library.
+function mountTrace(state?: TraceState, defaultExpanded?: boolean) {
+  const fixture = TestBed.createComponent(ChatTraceComponent);
+  if (state !== undefined) fixture.componentRef.setInput('state', state);
+  if (defaultExpanded !== undefined) fixture.componentRef.setInput('defaultExpanded', defaultExpanded);
+  fixture.detectChanges();
+  const root: HTMLElement = fixture.nativeElement;
+  expect(root.getAttribute('data-state')).toBe(state ?? 'pending');
+  const button = root.querySelector('button')!;
 
-function makeTrace(initialState: TraceState = 'pending', initialDefaultExpanded = false) {
-  const state = signal<TraceState>(initialState);
-  const defaultExpanded = signal<boolean>(initialDefaultExpanded);
-  const expandedOverride = signal<boolean | null>(null);
-
-  const expanded = computed(() => {
-    const override = expandedOverride();
-    if (override !== null) return override;
-    const s = state();
-    if (s === 'running' || s === 'error') return true;
-    return defaultExpanded();
-  });
-
-  const expandedStr = computed(() => String(expanded()));
-
-  function toggle() {
-    expandedOverride.set(!expanded());
-  }
-
-  function setState(s: TraceState) {
-    const prev = state();
-    // Mirror the effect logic: clear override when re-entering running/error from a different state
-    if ((s === 'running' || s === 'error') && prev && prev !== s) {
-      expandedOverride.set(null);
-    }
-    state.set(s);
-  }
-
-  return { state, defaultExpanded, expanded, expandedStr, toggle, setState, expandedOverride };
+  return {
+    expectExpanded(expected: boolean) {
+      expect(root.getAttribute('data-expanded')).toBe(String(expected));
+      expect(button.getAttribute('aria-expanded')).toBe(String(expected));
+      expect(!!root.querySelector('.chat-trace__content')).toBe(expected);
+    },
+    toggle() {
+      button.click();
+      fixture.detectChanges();
+    },
+    setState(next: TraceState) {
+      fixture.componentRef.setInput('state', next);
+      fixture.detectChanges();
+    },
+  };
 }
 
-describe('ChatTraceComponent — expanded computed', () => {
-  it('is false by default (pending state)', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const { expanded } = makeTrace('pending');
-      expect(expanded()).toBe(false);
-    });
+describe('ChatTraceComponent', () => {
+  it.each([
+    [undefined, undefined, false],
+    ['running', undefined, true],
+    ['done', undefined, false],
+    ['error', undefined, true],
+    ['done', true, true],
+    ['done', false, false],
+  ] as const)('state %s and defaultExpanded %s render expanded=%s', (state, initial, expected) => {
+    mountTrace(state, initial).expectExpanded(expected);
   });
 
-  it('auto-expands when state is running', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const { expanded } = makeTrace('running');
-      expect(expanded()).toBe(true);
-    });
+  it('opens a pending trace on click', () => {
+    const trace = mountTrace('pending');
+    trace.expectExpanded(false);
+    trace.toggle();
+    trace.expectExpanded(true);
   });
 
-  it('is false when state is done', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const { expanded } = makeTrace('done');
-      expect(expanded()).toBe(false);
-    });
+  it('closes a running trace on click', () => {
+    const trace = mountTrace('running');
+    trace.expectExpanded(true);
+    trace.toggle();
+    trace.expectExpanded(false);
   });
 
-  it('auto-expands when state is error', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const { expanded } = makeTrace('error');
-      expect(expanded()).toBe(true);
-    });
+  it('clears a manual collapse when returning to running', () => {
+    const trace = mountTrace('running');
+    trace.toggle();
+    trace.expectExpanded(false);
+    trace.setState('pending');
+    trace.expectExpanded(false);
+    trace.setState('running');
+    trace.expectExpanded(true);
   });
 
-  it('honors defaultExpanded=true when done', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const { expanded } = makeTrace('done', true);
-      expect(expanded()).toBe(true);
-    });
+  it('clears a manual collapse when entering error', () => {
+    const trace = mountTrace('running');
+    trace.toggle();
+    trace.expectExpanded(false);
+    trace.setState('error');
+    trace.expectExpanded(true);
   });
 
-  it('defaultExpanded=false keeps done collapsed', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const { expanded } = makeTrace('done', false);
-      expect(expanded()).toBe(false);
-    });
-  });
-});
-
-describe('ChatTraceComponent — toggle', () => {
-  it('flips collapsed to expanded', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const { expanded, toggle } = makeTrace('pending');
-      expect(expanded()).toBe(false);
-      toggle();
-      expect(expanded()).toBe(true);
-    });
+  it('collapses immediately when a run finishes', () => {
+    const trace = mountTrace('running');
+    trace.expectExpanded(true);
+    trace.setState('done');
+    trace.expectExpanded(false);
   });
 
-  it('flips expanded to collapsed', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const { expanded, toggle } = makeTrace('running');
-      expect(expanded()).toBe(true);
-      toggle();
-      expect(expanded()).toBe(false);
-    });
-  });
-});
-
-describe('ChatTraceComponent — state transitions', () => {
-  it('clears manual override and auto-expands when transitioning to running', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const { expanded, toggle, setState } = makeTrace('running');
-      // Manually collapse while running
-      toggle();
-      expect(expanded()).toBe(false);
-      // Transitioning away from running and back resets the override
-      setState('pending');
-      setState('running');
-      expect(expanded()).toBe(true);
-    });
+  it('updates expansion attributes when a pending run starts', () => {
+    const trace = mountTrace('pending');
+    trace.expectExpanded(false);
+    trace.setState('running');
+    trace.expectExpanded(true);
   });
 
-  it('clears manual override and auto-expands when transitioning to error', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const { expanded, toggle, setState } = makeTrace('running');
-      toggle();
-      expect(expanded()).toBe(false);
-      setState('error');
-      expect(expanded()).toBe(true);
-    });
-  });
-
-  it('done state respects defaultExpanded without timeout', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      // With defaultExpanded=false (default), done stays collapsed — no timeout needed
-      const { expanded, setState } = makeTrace('running');
-      expect(expanded()).toBe(true);
-      setState('done');
-      expect(expanded()).toBe(false);
-    });
-  });
-
-  it('expandedStr reflects expanded as string', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const { expandedStr, setState } = makeTrace('pending');
-      expect(expandedStr()).toBe('false');
-      setState('running');
-      expect(expandedStr()).toBe('true');
-    });
+  it('reads and writes the row disclosure and clears it on a new run', () => {
+    const override = signal<boolean | null>(true);
+    TestBed.configureTestingModule({ providers: [{ provide: ROW_DISCLOSURES, useValue: () => override }] });
+    const trace = mountTrace('done');
+    trace.expectExpanded(true);
+    trace.toggle();
+    expect(override()).toBe(false);
+    trace.expectExpanded(false);
+    trace.setState('running');
+    expect(override()).toBeNull();
+    trace.expectExpanded(true);
   });
 });

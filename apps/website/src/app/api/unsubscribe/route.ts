@@ -17,12 +17,17 @@ import {
   type StopContactResult,
 } from '@threadplane-internal/growth';
 
+import {
+  FAILURE_BODY,
+  MAX_REQUEST_BODY_LENGTH,
+  escapeHtmlAttribute,
+  failureResponse,
+  htmlResponse,
+} from '../_internal/growth-action';
 import { readBoundedBody } from '../_internal/read-bounded-body';
 
 const UNSUBSCRIBE_TOKEN_MAX_AGE_SECONDS = 5 * 365 * 24 * 60 * 60;
 const POLICY_VERSION = 'growth-lifecycle-v1';
-const MAX_REQUEST_BODY_LENGTH = 2_048;
-const FAILURE_BODY = 'Unable to process this request.';
 
 interface UnsubscribeRouteDependencies {
   now: () => Date;
@@ -38,48 +43,6 @@ interface UnsubscribeRouteDependencies {
 
 interface PostInput {
   token: string;
-}
-
-function escapeHtmlAttribute(value: string): string {
-  return value.replace(/[&<>"'`]/gu, (character) => {
-    switch (character) {
-      case '&':
-        return '&amp;';
-      case '<':
-        return '&lt;';
-      case '>':
-        return '&gt;';
-      case '"':
-        return '&quot;';
-      case "'":
-        return '&#39;';
-      default:
-        return '&#96;';
-    }
-  });
-}
-
-function htmlResponse(title: string, message: string, form = ''): NextResponse {
-  return new NextResponse(
-    `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body><main><h1>${title}</h1><p>${message}</p>${form}</main></body></html>`,
-    {
-      status: 200,
-      headers: {
-        'Cache-Control': 'no-store',
-        'Content-Type': 'text/html; charset=utf-8',
-      },
-    }
-  );
-}
-
-function failureResponse(): NextResponse {
-  return new NextResponse(FAILURE_BODY, {
-    status: 400,
-    headers: {
-      'Cache-Control': 'no-store',
-      'Content-Type': 'text/plain; charset=utf-8',
-    },
-  });
 }
 
 function confirmationResponse(token: string): NextResponse {

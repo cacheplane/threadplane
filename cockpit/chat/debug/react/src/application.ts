@@ -11,7 +11,6 @@ import type {
   DebugSelection,
 } from '@threadplane/react/debug';
 import {
-  captureBaseline,
   captureFirstHuman,
   captureSemanticMessages,
   confirmLiveTurn,
@@ -538,7 +537,7 @@ export function createDebugApplication(client: DebugClient) {
       if (!valid(op, target)) return;
       const before = captureNative(raw);
       if (!valid(op, target)) return;
-      const prefix = captureBaseline(before.messages);
+      const prefix = captureSemanticMessages(before.messages);
       if (
         !target.safe ||
         before.status !== 'idle' ||

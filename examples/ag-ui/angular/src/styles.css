@@ -106,8 +106,3 @@ html[data-theme='material-light'] {
   --a2ui-elevation-4: 0 8px 16px rgba(0, 0, 0, 0.14);
   --a2ui-elevation-5: 0 16px 32px rgba(0, 0, 0, 0.18);
 }
-
-.ag-ui-demo { display: flex; flex-direction: column; height: 100dvh; }
-.ag-ui-demo__header { padding: 12px 16px; border-bottom: 1px solid var(--tp-border, #e5e7eb); }
-.ag-ui-demo__header h1 { margin: 0; font-size: 1.1rem; }
-.ag-ui-demo__header p { margin: 2px 0 0; font-size: 0.85rem; opacity: 0.7; }.ag-ui-demo__chat { flex: 1 1 auto; min-height: 0; }

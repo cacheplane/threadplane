@@ -400,8 +400,8 @@ function hasHistory(
           type="button"
           role="tab"
           class="panel__tab"
-          [class.is-active]="tab.id === activeTab()?.id"
-          [attr.aria-selected]="tab.id === activeTab()?.id"
+          [class.is-active]="tab.id === activeTab().id"
+          [attr.aria-selected]="tab.id === activeTab().id"
           (click)="activeTabId.set(tab.id)"
         >
           {{ tab.label }}
@@ -411,7 +411,7 @@ function hasHistory(
       }
 
       <div class="panel__body">
-        @switch (activeTab()?.kind) {
+        @switch (activeTab().kind) {
           @case ('builtin-timeline') {
             @if (historyAgent(); as history) {
               <chat-debug-timeline-inspector

@@ -165,17 +165,6 @@ export function projectLangGraphOperationFailure(
   throw createSafeRequestError();
 }
 
-/** @internal Projects a completed SDK client operation at the owned fetch seam. */
-export function sanitizeLangGraphClientOperationFailure(
-  error: unknown,
-  reportOperationFailure: RuntimeOperationFailureReporter | undefined
-): Error {
-  if (isNetworkFailure(error)) {
-    safeReport(reportOperationFailure, 'network_blocked');
-  }
-  return createSafeRequestError();
-}
-
 export function createSafeRequestError(): Error {
   const safe = new Error('The LangGraph request failed.');
   safe.name = 'LangGraphRequestError';
