@@ -468,6 +468,15 @@ for (const jobName of ['deploy', 'ag-ui-demo-deploy', 'website-preview-examples'
   });
 }
 
+it('caches Python packages only for the Website suites that start Python examples', async () => {
+  // Without an earlier cache, setup-uv fails the job when nothing was installed.
+  // Pull requests often restore one, so only the merge queue showed the failure.
+  const { jobs } = parseYaml(await readFile('.github/workflows/ci.yml', 'utf8'));
+  const setup = jobs['website-e2e'].steps.find(step => step.uses?.startsWith('astral-sh/setup-uv@'));
+  assert.equal(setup.with['python-version'], '3.12');
+  assert.equal(setup.with['enable-cache'], "${{ matrix.suite != 'site' }}");
+});
+
 it('does not save an unused uv package cache for Website example build shards', async () => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
   const job = readJobBlock(workflow, 'website-preview-build');

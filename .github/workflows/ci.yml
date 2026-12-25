@@ -1044,6 +1044,9 @@ jobs:
         uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57
         with:
           python-version: '3.12'
+          # Site starts no Python example, so it has no packages to cache, and
+          # saving a missing cache fails the job.
+          enable-cache: ${{ matrix.suite != 'site' }}
       - name: Configure bounded Ubuntu package downloads
         run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
       - name: Install Chromium
