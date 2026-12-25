@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, type Route } from '@playwright/test';
+export { openChatDevtools, closeChatDevtools } from '@threadplane-internal/e2e-harness';
 
 export function attachBrowserHygiene(page: Page): {
   consoleErrors: string[];
@@ -135,56 +136,6 @@ export async function selectToolbarOption(
 
 function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-async function isVisible(locator: Locator): Promise<boolean> {
-  try {
-    return await locator.first().isVisible();
-  } catch {
-    return false;
-  }
-}
-
-export async function openChatDevtools(page: Page): Promise<void> {
-  const region = page.getByRole('region', { name: 'Chat devtools' });
-  const launcher = page.getByRole('button', { name: 'Open chat devtools' });
-
-  await expect
-    .poll(
-      async () => (await isVisible(region)) || (await isVisible(launcher)),
-      {
-        timeout: 5_000,
-      }
-    )
-    .toBe(true);
-
-  if (await isVisible(region)) return;
-
-  await launcher.first().click();
-  await expect(region).toBeVisible();
-}
-
-export async function closeChatDevtools(page: Page): Promise<void> {
-  const region = page.getByRole('region', { name: 'Chat devtools' });
-  const launcher = page.getByRole('button', { name: 'Open chat devtools' });
-
-  await expect
-    .poll(
-      async () => (await isVisible(region)) || (await isVisible(launcher)),
-      {
-        timeout: 5_000,
-      }
-    )
-    .toBe(true);
-
-  if (!(await isVisible(region))) return;
-
-  const close = page
-    .locator('chat-debug')
-    .getByRole('button', { name: 'Close' });
-  await close.first().click();
-  await expect(region).toHaveCount(0);
-  await expect(launcher.first()).toBeVisible();
 }
 
 export async function waitForFinalAssistant(page: Page): Promise<Locator> {

@@ -4,13 +4,12 @@ Internal-only library with a repository-owned OpenAI-compatible fixture server f
 
 NOT published. This lib is tightly coupled to repo-specific orchestration (langgraph + Angular dev server boot) and shouldn't appear in consumer-facing API surfaces.
 
-> The `examples/chat/angular/e2e/` suite currently maintains its own inline harness copy and does not consume this lib. Cockpit per-example e2e suites are the only consumers.
+The Angular chat and AG-UI examples share the fixture server and chat DevTools helpers with this harness. Each example keeps its own startup and navigation logic.
 
 ## API
 
 ```typescript
-// Cockpit consumers import via repo-root-relative path (no published package):
-import { createGlobalSetup, submitAndWaitForResponse } from '../../../../../libs/e2e-harness/src';
+import { createGlobalSetup, submitAndWaitForResponse } from '@threadplane-internal/e2e-harness';
 ```
 
 - `createGlobalSetup(opts)` — returns a Playwright globalSetup function that boots aimock + langgraph + the named Angular dev server.
@@ -18,6 +17,7 @@ import { createGlobalSetup, submitAndWaitForResponse } from '../../../../../libs
 - `submitAndWaitForResponse(page, prompt, opts?)` — Playwright helper. Goes to a path (default `/`), sends the prompt, waits for `chat-message[data-role="assistant"][data-streaming="false"]` to attach, returns the bubble locator. Preferred over polling the "Stop generating" button for aimock-backed e2es where SSE chunks arrive in <100ms.
 - `sendPromptAndWaitForInterrupt(page, prompt, opts?)` — Playwright helper for interrupt-flow specs. Sends the prompt and waits for `chat-interrupt-panel` to appear rather than waiting for the agent to go fully idle.
 - `clickInterruptActionAndWaitFinal(page, label)` — Clicks an action button on the visible interrupt panel and waits for the resume continuation to finalize.
+- `openChatDevtools(page)` and `closeChatDevtools(page)` — Open or close the DevTools panel in shells that mount `chat-debug`.
 
 ## Per-example consumer shape
 

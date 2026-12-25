@@ -11,9 +11,6 @@
  *     with citations, and a GenUI surface render.
  *   - MORE_SUGGESTIONS — the remaining 14 prompts, surfaced behind a
  *     "More prompts" dropdown rendered by WelcomeSuggestionsComponent.
- *
- * The flat WELCOME_SUGGESTIONS export remains for any consumer that
- * imports it (none in-tree today; preserved for back-compat).
  */
 export interface WelcomeSuggestion {
   /**
@@ -154,11 +151,7 @@ export const MORE_SUGGESTIONS: readonly WelcomeSuggestion[] = [
   },
 ];
 
-/**
- * Back-compat: unified array combining featured + more in the original
- * order. Kept so existing imports don't break. Prefer FEATURED_SUGGESTIONS
- * + MORE_SUGGESTIONS for the two-tier UI.
- */
+/** All plain-chat prompts in their original order. */
 export const WELCOME_SUGGESTIONS: readonly WelcomeSuggestion[] = [
   ...FEATURED_SUGGESTIONS,
   ...MORE_SUGGESTIONS,
@@ -207,8 +200,8 @@ export function suggestionsForAppMode(
   readonly more: readonly WelcomeSuggestion[];
 } {
   const pool = appModeOn
-    ? [...ITINERARY_SUGGESTIONS, ...FEATURED_SUGGESTIONS, ...MORE_SUGGESTIONS]
-    : [...FEATURED_SUGGESTIONS, ...MORE_SUGGESTIONS];
+    ? [...ITINERARY_SUGGESTIONS, ...WELCOME_SUGGESTIONS]
+    : WELCOME_SUGGESTIONS;
 
   // `featuredId` arrives from a URL, so it is untrusted input. Treat it as a
   // KEY, never as content: an id we do not recognise falls back to the default
