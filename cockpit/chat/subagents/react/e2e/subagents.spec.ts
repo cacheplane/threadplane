@@ -77,6 +77,10 @@ test('page disposal aborts held history and cannot replay a turn', async ({
   await expect(page.getByRole('status')).toHaveText(
     'Confirming saved conversation…'
   );
+  // Leave only once the history read has reached the server.
+  await expect
+    .poll(async () => (await (await request.get('/__lifetime')).json()).activeHistory)
+    .toBe(true);
   await page.goto('about:blank');
   await expect
     .poll(

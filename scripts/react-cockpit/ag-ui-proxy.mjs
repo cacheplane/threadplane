@@ -223,6 +223,8 @@ export function createAgUiProxy({ upstream, agentPaths, agentPath = '/agent', he
       outgoing.once('error', reject);
       outgoing.end(raw);
     });
+    // The page left while the server was answering: its close event has passed.
+    if (response.destroyed) return void upstreamResponse.destroy();
     response.writeHead(upstreamResponse.statusCode, {
       'content-type': upstreamResponse.headers['content-type'] ?? 'text/event-stream',
       'cache-control': 'no-cache',
