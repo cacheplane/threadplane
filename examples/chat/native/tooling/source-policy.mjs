@@ -3,6 +3,16 @@ import { selectedFramework } from './commands.mjs';
 
 const native = 'examples/chat/native/';
 const tokens = 'libs/design-tokens/src/lib/tokens.css';
+
+// Angular compiles the render styles into its fallback. React packages both
+// stylesheets as assets without depending on the rest of the Angular project.
+export function externalPackageStyles(framework) {
+  const styles = ['libs/design-tokens/src/lib/render.css'];
+  if (selectedFramework(framework) === 'react')
+    styles.push('libs/angular/chat/src/themes/threadplane.css');
+  return styles;
+}
+
 const extensions = new Set([
   '.ts',
   '.tsx',

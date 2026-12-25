@@ -320,8 +320,8 @@ import {
       display: block;
       color: var(--tplane-chat-text, var(--ds-text-primary, CanvasText));
       font-family: var(--tplane-chat-font-family, inherit);
-      font-size: var(--tplane-chat-font-size, 1rem);
-      line-height: var(--tplane-chat-line-height, 1.6);
+      font-size: var(--tplane-chat-font-size, inherit);
+      line-height: var(--tplane-chat-line-height, inherit);
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }

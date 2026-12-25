@@ -24,8 +24,7 @@
       .tp-approval-record, .tp-trace, .tp-timeline, .tp-timeline-panel, .tp-tool-activity,
       .tp-tool-activity-group, .tp-tool-observation, .tp-subagent-card,
       .tp-citation-preview__trigger, .tp-citations, .tp-citation-card,
-      .tp-scroll-bubble, .tp-reasoning, .tp-markdown, .tp-select__trigger,
-      .tp-overflow-menu__trigger, .tp-launcher-button
+      .tp-scroll-bubble, .tp-reasoning, .tp-markdown, .tp-launcher-button
     ):not(.tp-chat *, .tp-chat-window *, .tp-chat-list *, .tp-chat-message *,
           .tp-thread-sidebar *, .tp-chat-sidenav-sections *, .tp-welcome *,
           .tp-thread-list *, .tp-project-list *, .tp-tool-activity-group *,
@@ -223,6 +222,7 @@
   outline: 2px solid var(--tplane-chat-focus-ring, var(--tp-chat-accent));
   outline-offset: 2px;
 }
+/* Portaled menus copy the trigger's inherited theme and typography. */
 .tp-overflow-menu__trigger {
   min-width: 44px;
   min-height: 44px;
@@ -301,7 +301,7 @@
   border: 1px solid transparent;
   border-radius: 9999px;
   font: inherit;
-  font-size: var(--tp-chat-font-size-sm);
+  font-size: var(--tp-chat-font-size-sm, var(--tplane-chat-font-size-sm, inherit));
   color: var(--tp-chat-muted, var(--tplane-chat-text-muted, var(--ds-text-secondary, GrayText)));
   background: transparent;
   cursor: pointer;
@@ -490,6 +490,7 @@
   gap: 0.25rem;
 }
 .tp-thread-list__item--actions > .tp-thread-list__button {
+  align-self: stretch;
   flex: 1 1 0%;
   width: auto;
 }
@@ -807,8 +808,8 @@
 }
 .tp-message-actions__action--icon-only {
   position: relative;
-  min-inline-size: 24px;
-  min-block-size: 24px;
+  min-inline-size: 36px;
+  min-block-size: 36px;
   padding: 0;
   border: 0;
   border-radius: var(--tplane-chat-radius-button, 8px);
@@ -1170,11 +1171,11 @@
   font-size: var(--tp-chat-font-size-base, var(--tplane-chat-font-size, 1rem));
   line-height: inherit;
 }
-.tp-markdown:where(:not(.a2ui-surface *)) p:not(:last-child) {
-  margin-block-end: 0.75rem;
+.tp-markdown:where(:not(.a2ui-surface *)) p + * {
+  margin-block-start: 0.75rem;
 }
-.tp-markdown:where(:not(.a2ui-surface *)) li > p:not(:last-child) {
-  margin-block-end: 0.25rem;
+.tp-markdown:where(:not(.a2ui-surface *)) li > p + * {
+  margin-block-start: 0.25rem;
 }
 .tp-markdown:where(:not(.a2ui-surface *)) :is(h1, h2, h3, h4, h5, h6):not(:first-child) {
   margin-block-start: 1.25rem;
@@ -2677,6 +2678,7 @@
   gap: 0.25rem;
 }
 .tp-project-list__item--actions > .tp-project-list__button {
+  align-self: stretch;
   flex: 1 1 0%;
   width: auto;
 }

@@ -62,7 +62,8 @@ p {
   flex-wrap: wrap;
   gap: 10px;
 }
-button {
+/* Style fixture controls without overriding the installed chat layer. */
+button:where(:not([class])) {
   font: inherit;
   font-weight: 600;
   color: #174361;
@@ -72,14 +73,14 @@ button {
   padding: 9px 16px;
   cursor: pointer;
 }
-button:hover {
+button:where(:not([class])):hover {
   background: #daeaf5;
 }
-button:disabled {
+button:where(:not([class])):disabled {
   opacity: 0.55;
   cursor: default;
 }
-button:focus-visible {
+button:where(:not([class])):focus-visible {
   outline: 3px solid #975100;
   outline-offset: 3px;
 }

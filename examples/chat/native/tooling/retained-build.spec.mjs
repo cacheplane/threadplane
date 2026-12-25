@@ -75,6 +75,13 @@ function fixture(t, framework = 'react') {
   const buildInputs = {
     'package-lock.json': put(buildRoot, 'package-lock.json', '{}'),
   };
+  for (const path of [
+    'libs/design-tokens/src/lib/render.css',
+    'libs/angular/chat/src/themes/threadplane.css',
+  ]) {
+    inputs[path] = put(root, path, 'package stylesheet');
+    buildInputs[path] = put(buildRoot, path, 'package stylesheet');
+  }
   const copied = {
     [entry]: put(consumer, entry, 'authored'),
     'shared/browser-config.json': put(
@@ -509,6 +516,16 @@ for (const library of ['a2ui', 'telemetry'])
       /protocol runtime forbidden/
     );
   });
+
+test('React retention excludes other Angular theme sources', (t) => {
+  const f = fixture(t);
+  const path = 'libs/angular/chat/src/themes/other.css';
+  f.provenance.buildInputs[path] = put(f.buildRoot, path, 'unrelated');
+  assert.throws(
+    () => captureRetainedBuild(f.directory, f),
+    /outside selected source framework/
+  );
+});
 
 for (const framework of ['react', 'angular'])
   test(`${framework} ${

@@ -348,17 +348,15 @@ it('bounds the host list at 32 and recovers after removing every item', () => {
   expect(ids()).toEqual(['item-30']);
 });
 
-it('mounts every actual streaming prefix through the native renderer without publishing false indexes', () => {
-  const { playback } = fixture();
-  for (let sample = 0; sample < REPEAT_SAMPLES.length; sample++) {
-    choose(sample);
-    for (
-      let position = 0;
-      position <= REPEAT_SAMPLES[sample].json.length;
-      position++
-    )
+it.each(REPEAT_SAMPLES.map((sample, index) => ({ ...sample, index })))(
+  'mounts every streaming prefix of $label without publishing false indexes',
+  ({ index, json }) => {
+    const { playback } = fixture();
+    choose(index);
+    for (let position = 0; position <= json.length; position++) {
       act(() => playback.seek(position));
+    }
     expect(playback.getSnapshot().phase).toBe('complete');
+    expect(output().querySelector('script')).toBeNull();
   }
-  expect(output().querySelector('script')).toBeNull();
-});
+);

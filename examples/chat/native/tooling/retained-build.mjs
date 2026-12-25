@@ -11,7 +11,7 @@ import {
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { assertInstalledArtifacts } from '../../../../scripts/react-parity/langgraph-package.mjs';
 import { assertTemplateDiagnostic } from '../../../../scripts/react-parity/markdown-presentation-build.mjs';
-import { mirrorDestination } from './source-policy.mjs';
+import { externalPackageStyles, mirrorDestination } from './source-policy.mjs';
 import { startProxy } from './proxy.mjs';
 
 export const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -132,6 +132,7 @@ function merge(...maps) {
 }
 function selectedInputs(p, selected) {
   const { framework, opposite, entry, configs } = selected;
+  const styles = externalPackageStyles(framework);
   const sourcePath = (path, buildOnly) => {
     localPath(path);
     const foundation =
@@ -147,6 +148,7 @@ function selectedInputs(p, selected) {
         // foundation of the Angular consumer.
         ...(framework === 'angular' ? ['libs/telemetry/'] : []),
       ].some((prefix) => path.startsWith(prefix)) ||
+      styles.includes(path) ||
       path === 'libs/telemetry/project.json' ||
       path === 'scripts/entry-point.mjs' ||
       path === 'fixtures/react-parity/traces/langgraph-text-state.sse';

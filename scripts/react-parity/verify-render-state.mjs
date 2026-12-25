@@ -255,7 +255,7 @@ export async function verifyRenderState({retain,launch}={}) {
     const installation=installPresentationConsumer(consumer,json(join(root,'package-lock.json')),tarballs,{seeds:renderStatePresentationSeeds,profile:'render-state'});
     for (const [name,files] of Object.entries(expected)) assertArtifactFiles(join(consumer,'node_modules',name),files);
     const presentation=buildRenderStatePresentation(consumer,expected);
-    const sourcePaths=execFileSync('git',['ls-files','--cached','--others','--exclude-standard','--','libs/core','libs/content','libs/react','libs/angular','fixtures/react-parity/render-state','scripts/react-parity','package-lock.json','package.json','tsconfig.base.json','nx.json','.github/workflows/ci.yml'],{cwd:root,encoding:'utf8'}).trim().split('\n');
+    const sourcePaths=execFileSync('git',['ls-files','--cached','--others','--exclude-standard','--','libs/core','libs/content','libs/react','libs/angular','libs/design-tokens/src/lib/render.css','fixtures/react-parity/render-state','scripts/react-parity','package-lock.json','package.json','tsconfig.base.json','nx.json','.github/workflows/ci.yml'],{cwd:root,encoding:'utf8'}).trim().split('\n');
     const sources=retainMarkdownSources(root,temporary,[...new Set(sourcePaths)].sort());
     const frozen=[
       ...sources,

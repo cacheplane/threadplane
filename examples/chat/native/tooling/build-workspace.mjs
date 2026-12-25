@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { excludedSourcePath } from './source-policy.mjs';
+import { excludedSourcePath, externalPackageStyles } from './source-policy.mjs';
 import { selectedFramework } from './commands.mjs';
 
 // These are real build inputs, not an Nx workspace clone. For React,
@@ -24,6 +24,7 @@ export function selectedBuildInputRoots(root, framework) {
     'libs/a2ui',
     'libs/content',
     'libs/' + selectedFramework(framework),
+    ...externalPackageStyles(framework),
     'libs/langgraph',
     selectedFramework(framework) === 'angular'
       ? 'libs/telemetry'

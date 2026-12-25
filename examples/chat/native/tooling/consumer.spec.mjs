@@ -319,6 +319,8 @@ function fixture(t) {
     'libs/content/src/index.ts',
     'libs/react/src/index.ts',
     'libs/angular/src/index.ts',
+    'libs/angular/chat/src/themes/threadplane.css',
+    'libs/design-tokens/src/lib/render.css',
     'libs/langgraph/src/runtime/create-session.ts',
     'libs/langgraph/src/runtime/fetch.ts',
     'libs/design-tokens/src/lib/tokens.css',
@@ -393,6 +395,11 @@ for (const outcome of [
         assert.equal(context.framework, 'angular');
         assert.ok(
           existsSync(join(context.buildRoot, 'libs/angular/src/index.ts'))
+        );
+        assert.ok(
+          existsSync(
+            join(context.buildRoot, 'libs/design-tokens/src/lib/render.css')
+          )
         );
         assert.equal(existsSync(join(context.buildRoot, 'libs/react')), false);
         assert.equal(existsSync(join(context.consumer, 'react')), false);
@@ -482,10 +489,16 @@ test('preparation builds and packs byte-identical selected sources in its own wo
       'libs/a2ui/dist',
       'libs/a2ui/src/v1/engine.generated.js',
       'examples/chat/native',
-      'libs/design-tokens',
+      'libs/design-tokens/src/lib/tokens.css',
+      'libs/angular/src/index.ts',
       'libs/telemetry/src',
     ])
       assert.equal(existsSync(join(buildRoot, path)), false, path);
+    for (const path of [
+      'libs/design-tokens/src/lib/render.css',
+      'libs/angular/chat/src/themes/threadplane.css',
+    ])
+      assert.equal(readFileSync(join(buildRoot, path), 'utf8'), 'original');
     assert.equal(
       readFileSync(join(buildRoot, 'libs/core/src/index.ts'), 'utf8'),
       'original'

@@ -810,6 +810,8 @@ export async function verifyReactReadiness({ retain } = {}) {
         'libs/core',
         'libs/content',
         'libs/react',
+        'libs/design-tokens/src/lib/render.css',
+        'libs/angular/chat/src/themes/threadplane.css',
         'fixtures/react-parity/react-readiness',
         'scripts/react-parity',
         'scripts/ci-workflow.spec.mjs',
