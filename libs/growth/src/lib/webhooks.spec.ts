@@ -14,6 +14,7 @@ import type {
   SqlQueryResult,
   SqlTransaction,
 } from './database.ts';
+import type { bindProviderMessageId } from './replies.ts';
 import {
   processVerifiedResendWebhook,
   type ProcessResendWebhookDependencies,
@@ -255,11 +256,13 @@ function webhookHarness(
   const stopContact = vi
     .fn()
     .mockResolvedValue({ applied: true, effective: true });
-  const dependencies: ProcessResendWebhookDependencies = {
+  const dependencies = {
     databaseEnvironment: 'production',
     stopContact,
-    bindProviderMessageId: vi.fn().mockResolvedValue('bound'),
-  };
+    bindProviderMessageId: vi
+      .fn<typeof bindProviderMessageId>()
+      .mockResolvedValue('bound'),
+  } satisfies ProcessResendWebhookDependencies;
   return { ...harness, stopContact, dependencies };
 }
 
@@ -324,7 +327,7 @@ describe('processVerifiedResendWebhook', () => {
       boundRfcMessageId: '<original@resend.dev>',
       job: jobRow({ status: 'pending' }),
     });
-    vi.mocked(h.dependencies.bindProviderMessageId).mockRejectedValueOnce(
+    h.dependencies.bindProviderMessageId.mockRejectedValueOnce(
       new Error('Provider Message-ID binding conflict')
     );
     await expect(
@@ -343,7 +346,7 @@ describe('processVerifiedResendWebhook', () => {
   });
   it('keeps a nonterminal RFC binding conflict retryable', async () => {
     const h = webhookHarness({ boundRfcMessageId: '<original@resend.dev>' });
-    vi.mocked(h.dependencies.bindProviderMessageId).mockRejectedValueOnce(
+    h.dependencies.bindProviderMessageId.mockRejectedValueOnce(
       new Error('Provider Message-ID binding conflict')
     );
     await expect(

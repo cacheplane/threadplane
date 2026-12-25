@@ -1,6 +1,6 @@
 // eslint-disable-next-line @nx/enforce-module-boundaries -- The isolated consumer copies this framework-neutral module.
 import { exampleInfo, type ExampleKey } from '../../libs/example-layouts/src/lib/example-info';
-import React, { Children, isValidElement, useEffect, useId, useRef, useState, type ReactNode, type ComponentPropsWithoutRef } from 'react';
+import React, { isValidElement, useEffect, useId, useRef, useState, type ReactNode, type ComponentPropsWithoutRef } from 'react';
 
 /** Explicit application-owned composer/status region, including nested workspaces. */
 export function ExampleFooter({ children }: { readonly children: ReactNode }) {
@@ -69,11 +69,11 @@ export function ExampleLayout({
       viewport.removeEventListener('scroll', resize);
     };
   }, []);
-  const nodes = Children.toArray(children);
+  const nodes = React.Children.toArray(children);
   const header = nodes.find((node) => isValidElement(node) && node.type === 'header');
   const headerProps = isValidElement<ComponentPropsWithoutRef<'header'>>(header)
     ? header.props : undefined;
-  const [title, ...actions] = Children.toArray(headerProps?.children);
+  const [title, ...actions] = React.Children.toArray(headerProps?.children);
   const description = nodes.find(
     (node) => isValidElement<{ role?: string }>(node) && node.type === 'p' && !node.props.role
   );

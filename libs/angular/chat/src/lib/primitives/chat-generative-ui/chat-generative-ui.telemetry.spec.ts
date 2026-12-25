@@ -20,9 +20,9 @@ const spec: Spec = {
 // UI supplies the bridge, so a spec it renders still reports.
 describe('ChatGenerativeUiComponent telemetry bridge', () => {
   let create: ReturnType<typeof vi.spyOn>;
-  let mounted: ReturnType<typeof vi.fn>;
+  const mounted = vi.fn();
   beforeEach(() => {
-    mounted = vi.fn();
+    mounted.mockClear();
     create = vi.spyOn(telemetry, 'createDevelopmentRuntime').mockImplementation((options) => ({
       touch: vi.fn(),
       dispose: vi.fn(),

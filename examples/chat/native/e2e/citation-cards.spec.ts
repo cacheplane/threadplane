@@ -771,7 +771,7 @@ test('installed custom citation cards retain metadata, preview lifetime and safe
       await page.evaluate((thread) => {
         const next = new URL(location.href);
         next.searchParams.set('thread', thread);
-        history.pushState(null, '', next);
+        window.history.pushState(null, '', next);
         dispatchEvent(new PopStateEvent('popstate'));
       }, thread);
       await backend.steps[count - 1].received;

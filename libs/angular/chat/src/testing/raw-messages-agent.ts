@@ -7,6 +7,11 @@ export type RawMessagesAgent = Omit<MockAgent, 'messages'> & {
   readonly messages: WritableSignal<Message[]>;
 };
 
+/** Mutate a test-owned message in place before the spec republishes it. */
+export function editRawMessage(message: Message, changes: Partial<Message>): void {
+  Object.assign(message, changes);
+}
+
 /**
  * Spec support, not part of the package. `mockAgent()` publishes owned, frozen
  * copies, as a session does. The specs that measure how `<chat>` treats the

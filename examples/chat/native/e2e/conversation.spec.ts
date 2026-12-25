@@ -6,7 +6,11 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-let threadEnvelope: typeof import('../tooling/proof-server.mjs').threadEnvelope;
+type ProofServer = typeof import('../tooling/proof-server.mjs');
+type ProofStep = NonNullable<
+  Parameters<ProofServer['startProofServer']>[0]
+>[number];
+let threadEnvelope: ProofServer['threadEnvelope'];
 
 const search = (body: unknown = [], extra = {}) => ({
   method: 'POST',
@@ -64,7 +68,11 @@ const expectedClientTools = [
     },
   },
 ];
-const run = (text: string, events: unknown[], extra = {}) => ({
+const run = (
+  text: string,
+  events: NonNullable<ProofStep['events']>,
+  extra = {}
+) => ({
   method: 'POST',
   path: '/api/threads/garden/runs/stream',
   events,
@@ -229,7 +237,9 @@ test('basic conversation: loaded views, exact submission, honest outcomes and br
   const port = (reservation.address() as { port: number }).port;
   await new Promise<void>((done) => reservation.close(() => done()));
   const logs: string[] = [];
-  const supervisor = startServe({
+  // The JS launcher's default argument omits the required root and options
+  // from its inferred parameter type.
+  const serveConfiguration = {
     root: resolve(__dirname, '../../../../'),
     options: {
       framework,
@@ -239,7 +249,16 @@ test('basic conversation: loaded views, exact submission, honest outcomes and br
     },
     env: { ...process.env, NATIVE_LANGGRAPH_URL: server.origin + '/api' },
     log: (line: string) => logs.push(line),
-  });
+  } satisfies Parameters<typeof startServe>[0] & {
+    root: string;
+    options: {
+      framework: string;
+      configuration: 'development';
+      assistantId: string;
+      port: number;
+    };
+  };
+  const supervisor = startServe(serveConfiguration);
   void supervisor.closed.catch(() => {});
   const errors: string[] = [];
   const consoleErrors: { text: string; url: string }[] = [];
@@ -641,7 +660,7 @@ test('production configuration required: no owner or network without an assistan
       assistantId: '',
       output: join(owned, 'output'),
       temporaryParent: owned,
-      capture({ bundle, provenance }: any) {
+      capture({ bundle, provenance }) {
         for (const [path, expected] of Object.entries(provenance.outputs)) {
           const bytes = readFileSync(join(bundle.output, path));
           assert.equal(

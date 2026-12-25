@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, test, expect, beforeEach } from 'vitest';
+import { By } from '@angular/platform-browser';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { ChatComponent } from './compositions/chat/chat.component';
 import { CHAT_LIFECYCLE, type ChatLifecycle } from './lifecycle';
@@ -63,9 +64,11 @@ describe('ChatLifecycle integration', () => {
   });
 
   test('onUserSubmitted increments messageCount and flips firstMessageSent to true', () => {
+    fixture.componentRef.setInput('welcomeDisabled', true);
+    fixture.detectChanges();
     expect(lifecycle.messageCount()).toBe(0);
     expect(lifecycle.firstMessageSent()).toBe(false);
-    chatRef.onUserSubmitted();
+    fixture.debugElement.query(By.css('chat-input')).triggerEventHandler('submitted', 'hello');
     expect(lifecycle.messageCount()).toBe(1);
     expect(lifecycle.firstMessageSent()).toBe(true);
   });

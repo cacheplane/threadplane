@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from 'vitest';
 import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { Spec } from '@json-render/core';
@@ -138,8 +138,8 @@ class StreamingViewHost {
  * so we spy on BOTH console.error and console.warn to be implementation-robust.
  */
 describe('RenderSpecComponent — NG0953 emit-after-destroy (streaming teardown)', () => {
-  let errorSpy: ReturnType<typeof vi.spyOn>;
-  let warnSpy: ReturnType<typeof vi.spyOn>;
+  let errorSpy: MockInstance<typeof console.error>;
+  let warnSpy: MockInstance<typeof console.warn>;
 
   beforeEach(() => {
     errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -153,7 +153,7 @@ describe('RenderSpecComponent — NG0953 emit-after-destroy (streaming teardown)
   /** Any NG0953 (`destroyed OutputRef`) report across error/warn channels. */
   function ng0953Reports(): string[] {
     return [...errorSpy.mock.calls, ...warnSpy.mock.calls]
-      .map((call) => call.map((a) => (a instanceof Error ? a.message : String(a))).join(' '))
+      .map((call) => call.map((a: unknown) => (a instanceof Error ? a.message : String(a))).join(' '))
       .filter(
         (msg) => msg.includes('NG0953') || msg.includes('destroyed `OutputRef`'),
       );

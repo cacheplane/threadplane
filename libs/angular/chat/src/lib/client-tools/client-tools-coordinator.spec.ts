@@ -1,18 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { computed, signal, type Signal } from '@angular/core';
+import { computed, signal, type InputSignal, type Signal } from '@angular/core';
 import type { AgentClientTools } from '@threadplane/core';
 import { z } from 'zod/v4';
 import { action, view, ask, tools } from './tools';
 import { toClientToolSpecs, createClientToolsCoordinator } from './client-tools-coordinator';
-import type { ClientToolResult } from './client-tools-capability';
 import { stopAgent } from './stop-agent';
 import { mockAgent } from '../testing/mock-agent';
-import type {
-  ClientToolExecutionGuard,
-  ClientToolExecutionRecord,
-  ClientToolExecutionStore,
-} from './client-tool-execution-guard';
+import { makeGuard, makeGuardStore } from '../../testing/client-tool-guard';
 import type { Agent } from '../agent';
 import type { Message } from '../agent';
 import type { ToolCall } from '../agent';
@@ -31,8 +26,16 @@ async function drainMicrotasks(rounds = 12): Promise<void> {
 }
 
 // Minimal Angular component stand-in (avoids needing full TestBed import)
-class FakeViewComponent {}
-class FakeAskComponent {}
+class FakeViewComponent {
+  declare city: InputSignal<string>;
+  declare day: InputSignal<number>;
+  declare places: InputSignal<string[]>;
+}
+class FakeAskComponent {
+  declare flight: InputSignal<string>;
+  declare q: InputSignal<string>;
+  declare day: InputSignal<number>;
+}
 
 // ── factory helpers ───────────────────────────────────────────────────────────
 
@@ -51,14 +54,18 @@ function pendingView(
 /** The calls each hand-built capability's agent lists in `pendingClientTools`. */
 const pendingByCapability = new WeakMap<AgentClientTools, Signal<readonly ToolCall[]>>();
 
+function userMessage(id: string, content: string): Message {
+  return { id, role: 'user', content, delivery: { generation: id, phase: 'complete', outcome: 'success' } };
+}
+
 function makeFakeCapability() {
   const pending = signal<readonly ToolCall[]>([]);
   const resolvedIds = signal<ReadonlySet<string>>(new Set());
   const drop = (id: string): void => resolvedIds.update((s) => new Set(s).add(id));
-  const settle = vi.fn<[string, ClientToolResult], void>((id) => drop(id));
-  const flush = vi.fn<[], void>();
-  const resolve = vi.fn<[string, ClientToolResult], void>((id) => drop(id));
-  const setCatalog = vi.fn<[readonly unknown[]], void>();
+  const settle = vi.fn<NonNullable<AgentClientTools['settle']>>((id) => drop(id));
+  const flush = vi.fn<NonNullable<AgentClientTools['flush']>>();
+  const resolve = vi.fn<AgentClientTools['resolve']>((id) => drop(id));
+  const setCatalog = vi.fn<AgentClientTools['setCatalog']>();
   const capability: AgentClientTools = {
     setCatalog,
     settle,
@@ -72,10 +79,10 @@ function makeFakeCapability() {
 function makeFakeCapabilityWithoutSettle() {
   const pending = signal<readonly ToolCall[]>([]);
   const resolvedIds = signal<ReadonlySet<string>>(new Set());
-  const resolve = vi.fn<[string, ClientToolResult], void>((id) =>
+  const resolve = vi.fn<AgentClientTools['resolve']>((id) =>
     resolvedIds.update((s) => new Set(s).add(id)),
   );
-  const setCatalog = vi.fn<[readonly unknown[]], void>();
+  const setCatalog = vi.fn<AgentClientTools['setCatalog']>();
   const capability: AgentClientTools = {
     setCatalog,
     resolve,
@@ -99,22 +106,6 @@ function makeFakeAgent(capability: AgentClientTools | undefined) {
   } satisfies Agent;
 }
 
-function makeGuardStore(): ClientToolExecutionStore & {
-  claim: ReturnType<typeof vi.fn<[Parameters<ClientToolExecutionStore['claim']>[0]], Promise<'claimed' | ClientToolExecutionRecord>>>;
-  record: ReturnType<typeof vi.fn<Parameters<ClientToolExecutionStore['record']>, Promise<void>>>;
-  lookup: ReturnType<typeof vi.fn<Parameters<ClientToolExecutionStore['lookup']>, Promise<Record<string, ClientToolExecutionRecord>>>>;
-} {
-  return {
-    claim: vi.fn(async () => 'claimed'),
-    record: vi.fn(async () => undefined),
-    lookup: vi.fn(async () => ({})),
-  };
-}
-
-function makeGuard(store: ClientToolExecutionStore): ClientToolExecutionGuard {
-  return { threadId: 'thread-1', store };
-}
-
 // ── registry ──────────────────────────────────────────────────────────────────
 
 const testRegistry = tools({
@@ -126,12 +117,12 @@ const testRegistry = tools({
   weather_card: view(
     'Show a weather card',
     z.object({ city: z.string() }),
-    FakeViewComponent as never,
+    FakeViewComponent,
   ),
   confirm_booking: ask(
     'Ask user to confirm a booking',
     z.object({ flight: z.string() }),
-    FakeAskComponent as never,
+    FakeAskComponent,
   ),
 });
 
@@ -188,9 +179,9 @@ describe('createClientToolsCoordinator()', () => {
     });
 
     expect(setCatalog).toHaveBeenCalledOnce();
-    const calledWith = setCatalog.mock.calls[0][0] as readonly unknown[];
+    const calledWith = setCatalog.mock.calls[0][0];
     expect(calledWith).toHaveLength(3);
-    const names = (calledWith as Array<{ name: string }>).map((s) => s.name);
+    const names = calledWith.map((s) => s.name);
     expect(names).toContain('get_weather');
     expect(names).toContain('weather_card');
     expect(names).toContain('confirm_booking');
@@ -210,7 +201,7 @@ describe('createClientToolsCoordinator()', () => {
     expect(first.setCatalog).toHaveBeenCalledOnce();
 
     // A snapshot change on the same session sends nothing.
-    messages.set([{ id: 'u1', role: 'user', content: 'hi', delivery: { generation: 'u1', phase: 'complete', outcome: 'success' } }]);
+    messages.set([userMessage('u1', 'hi')]);
     TestBed.flushEffects();
     expect(first.setCatalog).toHaveBeenCalledOnce();
 
@@ -224,7 +215,7 @@ describe('createClientToolsCoordinator()', () => {
     expect(second.setCatalog.mock.calls[0][0]).toEqual(first.setCatalog.mock.calls[0][0]);
 
     // And only once for that session.
-    messages.set([{ id: 'u2', role: 'user', content: 'again', delivery: { generation: 'u2', phase: 'complete', outcome: 'success' } }]);
+    messages.set([userMessage('u2', 'again')]);
     TestBed.flushEffects();
     expect(second.setCatalog).toHaveBeenCalledOnce();
   });
@@ -431,7 +422,7 @@ describe('createClientToolsCoordinator()', () => {
       terminal_card: view(
         'Show terminal card',
         z.object({ city: z.string() }),
-        FakeViewComponent as never,
+        FakeViewComponent,
         { followUp: false },
       ),
       get_weather: action(
@@ -465,7 +456,7 @@ describe('createClientToolsCoordinator()', () => {
       terminal_card: view(
         'Show terminal card',
         z.object({ city: z.string() }),
-        FakeViewComponent as never,
+        FakeViewComponent,
         { followUp: false },
       ),
     });
@@ -489,13 +480,13 @@ describe('createClientToolsCoordinator()', () => {
 
   it('flushes a multi-call terminal group exactly once', () => {
     const registry = tools({
-      card_a: view('Card A', z.object({ city: z.string() }), FakeViewComponent as never, {
+      card_a: view('Card A', z.object({ city: z.string() }), FakeViewComponent, {
         followUp: false,
       }),
-      card_b: view('Card B', z.object({ city: z.string() }), FakeViewComponent as never, {
+      card_b: view('Card B', z.object({ city: z.string() }), FakeViewComponent, {
         followUp: false,
       }),
-      card_c: view('Card C', z.object({ city: z.string() }), FakeViewComponent as never, {
+      card_c: view('Card C', z.object({ city: z.string() }), FakeViewComponent, {
         followUp: false,
       }),
     });
@@ -527,7 +518,7 @@ describe('createClientToolsCoordinator()', () => {
       terminal_card: view(
         'Show terminal card',
         z.object({ city: z.string() }),
-        FakeViewComponent as never,
+        FakeViewComponent,
         { followUp: false },
       ),
     });
@@ -668,7 +659,7 @@ describe('createClientToolsCoordinator()', () => {
       loop: action('Loop', z.object({}), async () => 'again'),
     });
     const { pending, resolve, capability } = makeFakeCapability();
-    const messages = signal<Message[]>([{ id: 'u1', role: 'user', content: 'start' }]);
+    const messages = signal<Message[]>([userMessage('u1', 'start')]);
     const agent: Agent = { ...makeFakeAgent(capability), messages };
     const coordinator = createClientToolsCoordinator(registry, {
       continuationPolicy: { maxTurns: 1 },
@@ -682,7 +673,7 @@ describe('createClientToolsCoordinator()', () => {
     TestBed.flushEffects();
     await drainMicrotasks();
 
-    messages.set([{ id: 'u1', role: 'user', content: 'start' }, { id: 'u2', role: 'user', content: 'next' }]);
+    messages.set([userMessage('u1', 'start'), userMessage('u2', 'next')]);
     pending.set([{ id: 'c2', name: 'loop', args: {}, status: 'pending' }]);
     TestBed.flushEffects();
     await drainMicrotasks();
@@ -698,7 +689,7 @@ describe('createClientToolsCoordinator()', () => {
       loop: action('Loop', z.object({}), async () => 'again'),
     });
     const { pending, resolve, capability } = makeFakeCapability();
-    const messages = signal<Message[]>([{ id: 'u1', role: 'user', content: 'start' }]);
+    const messages = signal<Message[]>([userMessage('u1', 'start')]);
     const agent: Agent = { ...makeFakeAgent(capability), messages };
     const coordinator = createClientToolsCoordinator(registry, {
       continuationPolicy: { maxTurns: 1 },
@@ -728,7 +719,7 @@ describe('createClientToolsCoordinator()', () => {
   it('settles blocked calls with a limit error and preserves real ask results', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const registry = tools({
-      confirm: ask('Confirm', z.object({ q: z.string() }), FakeAskComponent as never),
+      confirm: ask('Confirm', z.object({ q: z.string() }), FakeAskComponent),
     });
     const { pending, settle, resolve, flush, capability } = makeFakeCapability();
     const agent = makeFakeAgent(capability);
@@ -961,7 +952,7 @@ describe('createClientToolsCoordinator()', () => {
       confirm_booking: ask(
         'Ask user to confirm a booking',
         z.object({ flight: z.string() }),
-        FakeAskComponent as never,
+        FakeAskComponent,
       ),
       get_weather: action(
         'Get weather',

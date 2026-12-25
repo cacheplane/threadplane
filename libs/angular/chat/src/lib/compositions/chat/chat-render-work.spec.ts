@@ -6,7 +6,7 @@ import { ChatComponent } from './chat.component';
 import { ChatMessageComponent } from '../../primitives/chat-message/chat-message.component';
 import { ChatStreamingMdComponent } from '../../streaming/streaming-markdown.component';
 import type { ContentClassifier } from '../../streaming/content-classifier';
-import { rawMessagesAgent } from '../../../testing/raw-messages-agent';
+import { editRawMessage, rawMessagesAgent } from '../../../testing/raw-messages-agent';
 import { completeDelivery, staticDelivery, streamingDelivery, type Message } from '../../agent';
 
 const HISTORY_COUNT = 1000;
@@ -172,7 +172,7 @@ describe('ChatComponent historical render work', () => {
     const delivery = tail.delivery;
     const tailElement = row(tail.id).nativeElement;
 
-    tail.content = 'Initial tail mutated in place';
+    editRawMessage(tail, { content: 'Initial tail mutated in place' });
     agent.messages.set([...messages]);
     fixture.detectChanges();
     expect(agent.messages().at(-1)).toBe(tail);

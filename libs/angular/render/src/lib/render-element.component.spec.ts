@@ -138,21 +138,24 @@ describe('RenderElementComponent — pipeline logic', () => {
     TestBed.configureTestingModule({});
     TestBed.runInInjectionContext(() => {
       const store = signalStateStore({ items: ['A', 'B', 'C'] });
-      const spec = createSpec({
-        root: {
-          type: 'Text',
-          props: { label: { $item: '' } },
-          repeat: { statePath: '/items' },
+      const spec = {
+        root: 'root',
+        elements: {
+          root: {
+            type: 'Text',
+            props: { label: { $item: '' } },
+            repeat: { statePath: '/items' },
+          },
         },
-      });
-      const el = spec.elements['root'];
-      const items = store.get(el.repeat!.statePath);
+      } satisfies Spec;
+      const el = spec.elements.root;
+      const items = store.get(el.repeat.statePath);
       expect(Array.isArray(items)).toBe(true);
       expect(items).toEqual(['A', 'B', 'C']);
 
       // Each item gets its own repeat scope and resolved props
       const results = (items as string[]).map((item, index) => {
-        const scope = { item, index, basePath: `${el.repeat!.statePath}/${index}` };
+        const scope = { item, index, basePath: `${el.repeat.statePath}/${index}` };
         const ctx = buildPropResolutionContext(store, scope);
         return resolveElementProps(el.props ?? {}, ctx);
       });
@@ -371,7 +374,7 @@ describe('RenderElementComponent — fallback gate', () => {
 
 // --- RenderHost tests (Task 4) ---
 
-import { Component as HostCmp, inject as hostInject } from '@angular/core';
+import { Component as HostCmp } from '@angular/core';
 import { injectRenderHost } from '@threadplane/angular/render/registry';
 import type { RenderEvent } from './render-event';
 
@@ -442,7 +445,7 @@ describe('RenderElementComponent — RenderHost', () => {
 // --- VIEW_REGISTRY token-fallback tests (Task 2) ---
 
 import { provideRender } from './provide-render';
-import { provideViews, VIEW_REGISTRY } from './provide-views';
+import { provideViews } from './provide-views';
 import { views } from '@threadplane/angular/render/registry';
 
 @Cmp2({ standalone: true, template: '<span data-test="token-comp">TOKEN</span>' })

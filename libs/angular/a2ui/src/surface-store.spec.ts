@@ -18,10 +18,10 @@ it('tracks immutable store state through replacement, deletion and teardown', ()
     state = store.surfaceState(surfaceId);
   store.apply(create);
   const first = state();
-  expect(first?.surface.dataModel.title).toBe('Booking');
+  expect(first?.surface.dataModel['title']).toBe('Booking');
   store.setValue(surfaceId, '/title', 'New');
-  expect(state()?.surface.dataModel.title).toBe('New');
-  expect(first?.surface.dataModel.title).toBe('Booking');
+  expect(state()?.surface.dataModel['title']).toBe('New');
+  expect(first?.surface.dataModel['title']).toBe('Booking');
   store.apply({ version: '1.0', deleteSurface: { surfaceId } });
   expect(state()).toBeUndefined();
   store.apply(create);

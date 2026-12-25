@@ -416,7 +416,7 @@ test('slow downstream bounds upstream progress and resuming delivers every byte'
   let received = 0;
   response.on('data', (data) => {
     received += data.length;
-    assert.ok(data.every((byte) => byte === 97));
+    assert.ok(data.equals(Buffer.alloc(data.length, 97)));
   });
   const finished = deadline(once(response, 'end'));
   response.resume();

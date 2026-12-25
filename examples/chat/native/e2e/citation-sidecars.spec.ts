@@ -289,7 +289,7 @@ test('installed Markdown Sources merge exact metadata, retain streamed cards and
       await page.evaluate((thread) => {
         const next = new URL(location.href);
         next.searchParams.set('thread', thread);
-        history.pushState(null, '', next);
+        window.history.pushState(null, '', next);
         dispatchEvent(new PopStateEvent('popstate'));
       }, id.toLowerCase());
       await backend.steps[count - 1].received;

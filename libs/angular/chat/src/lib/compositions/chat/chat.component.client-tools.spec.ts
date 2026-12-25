@@ -1,57 +1,30 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { Injector, runInInjectionContext, signal, type Signal, type WritableSignal } from '@angular/core';
+import { Injector, runInInjectionContext, signal, type InputSignal, type Signal } from '@angular/core';
 import type { AgentClientTools } from '@threadplane/core';
 import { z } from 'zod/v4';
 import { ChatComponent } from './chat.component';
 import { mockAgent, type MockAgent } from '../../testing/mock-agent';
 import { tools, action, view, ask } from '../../client-tools/tools';
-import type { ClientToolResult } from '../../client-tools/client-tools-capability';
-import type {
-  ClientToolExecutionGuard,
-  ClientToolExecutionRecord,
-  ClientToolExecutionStore,
-} from '../../client-tools/client-tool-execution-guard';
-import type { ClientToolSpec } from '../../client-tools/to-json-schema';
+import { makeGuard, makeGuardStore } from '../../../testing/client-tool-guard';
 import type { ToolCall } from '../../agent';
 import { setSignalInput } from '../../../testing/set-signal-input';
 
 class FakeAskComponent {}
-class FakeViewComponent {}
-
-interface FakeCap {
-  pending: WritableSignal<readonly ToolCall[]>;
-  resolve: ReturnType<typeof vi.fn>;
-  setCatalog: ReturnType<typeof vi.fn>;
-  capability: AgentClientTools;
+class FakeViewComponent {
+  declare city: InputSignal<string>;
 }
 
 /** The calls each hand-built capability's agent lists in `pendingClientTools`. */
 const pendingByCapability = new WeakMap<AgentClientTools, Signal<readonly ToolCall[]>>();
 
-function makeFakeCapability(): FakeCap {
+function makeFakeCapability() {
   const pending = signal<readonly ToolCall[]>([]);
-  const resolve = vi.fn<[string, ClientToolResult], void>();
-  const setCatalog = vi.fn<[readonly ClientToolSpec[]], void>();
+  const resolve = vi.fn<AgentClientTools['resolve']>();
+  const setCatalog = vi.fn<AgentClientTools['setCatalog']>();
   const capability: AgentClientTools = { setCatalog, resolve };
   pendingByCapability.set(capability, pending);
   return { pending, resolve, setCatalog, capability };
-}
-
-function makeGuardStore(): ClientToolExecutionStore & {
-  claim: ReturnType<typeof vi.fn<[Parameters<ClientToolExecutionStore['claim']>[0]], Promise<'claimed' | ClientToolExecutionRecord>>>;
-  record: ReturnType<typeof vi.fn<Parameters<ClientToolExecutionStore['record']>, Promise<void>>>;
-  lookup: ReturnType<typeof vi.fn<Parameters<ClientToolExecutionStore['lookup']>, Promise<Record<string, ClientToolExecutionRecord>>>>;
-} {
-  return {
-    claim: vi.fn(async () => 'claimed'),
-    record: vi.fn(async () => undefined),
-    lookup: vi.fn(async () => ({})),
-  };
-}
-
-function makeGuard(store: ClientToolExecutionStore): ClientToolExecutionGuard {
-  return { threadId: 'thread-1', store };
 }
 
 /**
@@ -66,19 +39,12 @@ function agentWithClientTools(cap: AgentClientTools): MockAgent {
   } as MockAgent;
 }
 
-interface ScriptedAgent {
-  agent: MockAgent;
-  emitPending(call: ToolCall): void;
-  resolve: ReturnType<typeof vi.fn<[string, ClientToolResult], void>>;
-  setCatalog: ReturnType<typeof vi.fn<[readonly ClientToolSpec[]], void>>;
-}
-
-function makeScriptedClientToolAgent(): ScriptedAgent {
+function makeScriptedClientToolAgent() {
   const pending = signal<readonly ToolCall[]>([]);
-  const resolve = vi.fn<[string, ClientToolResult], void>((id) => {
+  const resolve = vi.fn<AgentClientTools['resolve']>((id) => {
     pending.update((calls) => calls.filter((call) => call.id !== id));
   });
-  const setCatalog = vi.fn<[readonly ClientToolSpec[]], void>();
+  const setCatalog = vi.fn<AgentClientTools['setCatalog']>();
   const capability: AgentClientTools = { setCatalog, resolve };
   pendingByCapability.set(capability, pending);
   return {
@@ -100,12 +66,12 @@ const clientToolRegistry = tools({
   weather_card: view(
     'Show weather details',
     z.object({ city: z.string() }),
-    FakeViewComponent as never,
+    FakeViewComponent,
   ),
   confirm: ask(
     'Confirm an action',
     z.object({}),
-    FakeAskComponent as never,
+    FakeAskComponent,
   ),
 });
 
@@ -138,7 +104,7 @@ describe('ChatComponent — client-tools wiring', () => {
     await drainMicrotasks();
 
     expect(cap.setCatalog).toHaveBeenCalledOnce();
-    const names = (cap.setCatalog.mock.calls[0][0] as ClientToolSpec[]).map((s) => s.name);
+    const names = cap.setCatalog.mock.calls[0][0].map((s) => s.name);
     expect(names).toContain('get_weather');
     expect(names).toContain('weather_card');
     expect(names).toContain('confirm');

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { mockSqlExecute } from '../../test/sql-fixtures.ts';
 import type { SqlExecutor, SqlTransaction } from './database.ts';
 import { dispatchGrowthLeasedJob } from './dispatcher.ts';
 import { leaseDueJobs } from './jobs.ts';
@@ -183,14 +184,10 @@ describe('dispatchGrowthLeasedJob', () => {
   });
 
   it('does not settle an already-leased reply reconciliation while mailbox recovery is paused', async () => {
-    const execute: SqlExecutor['execute'] = async <
-      Row extends Record<string, unknown>
-    >(
-      sql: string
-    ) => {
+    const execute = mockSqlExecute((sql) => {
       expect(sql).toMatch(/growth:read-google-mailbox-recovery-pause/u);
-      return { rows: [{ paused: true }] as Row[] };
-    };
+      return { rows: [{ paused: true }] };
+    });
     const executor: SqlExecutor = {
       execute,
       transaction: async () => {

@@ -137,7 +137,9 @@ test('installed React waits for real first text, stays hidden through later toke
     await send('First request', 3);
     await input.fill('Preserved draft');
     await page.setViewportSize({ width: 320, height: 720 });
-    await page.locator('html').evaluate((element) => (element.dir = 'rtl'));
+    await page
+      .locator('html')
+      .evaluate((element) => element.setAttribute('dir', 'rtl'));
     await page.emulateMedia({
       forcedColors: 'active',
       reducedMotion: 'reduce',
@@ -180,7 +182,9 @@ test('installed React waits for real first text, stays hidden through later toke
       reducedMotion: 'no-preference',
     });
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.locator('html').evaluate((element) => (element.dir = 'ltr'));
+    await page
+      .locator('html')
+      .evaluate((element) => element.setAttribute('dir', 'ltr'));
     await expect(input).toBeFocused();
     backend.steps[3].events[0].release();
     await expect(page.getByText('First text', { exact: true })).toBeVisible();

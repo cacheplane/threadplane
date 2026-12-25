@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { availableParallelism } from 'node:os';
 import angular from '@analogjs/vite-plugin-angular';
 import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
 
@@ -10,6 +11,8 @@ export default defineConfig({
   plugins: [angular(), nxViteTsPaths()],
   test: {
     pool: 'forks',
+    // Concurrent TestBed setup and large jsdom transcripts compete for the same CPU budget.
+    maxWorkers: Math.min(2, Math.max(1, availableParallelism() - 1)),
     environment: 'jsdom',
     passWithNoTests: false,
     projects: [
