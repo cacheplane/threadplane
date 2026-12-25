@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Component, inject, input } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { z } from 'zod/v4';
 import type { Spec } from '@json-render/core';

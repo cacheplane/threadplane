@@ -20,7 +20,7 @@ import {
 import { a2uiRenderer } from '@threadplane/angular/chat/a2ui';
 import { ChatStreamingMdComponent, STREAMING_MARKDOWN_CONTRACT_VIOLATION_POLICY, type StreamingMarkdownDocument } from '../../streaming/streaming-markdown.component';
 import { createContentClassifier, type ContentClassifier } from '../../streaming/content-classifier';
-import { rawMessagesAgent } from '../../../testing/raw-messages-agent';
+import { editRawMessage, rawMessagesAgent } from '../../../testing/raw-messages-agent';
 import { staticDelivery, streamingDelivery, type AgentInputBlock, type Message } from '../../agent';
 
 const answer = (id = 'answer', content = 'Original **answer**'): Message => ({
@@ -86,7 +86,7 @@ class RegisteredView {}
 })
 class ProjectionHost {
   readonly agent = rawMessagesAgent({ messages: [{ ...answer(), toolCallIds: ['call'] }],
-    toolCalls: [{ id: 'call', name: 'search', args: {}, status: 'complete' }] });
+    toolCalls: [{ id: 'call', name: 'search', args: {}, status: 'complete', result: null }] });
   readonly activity = signal(false);
   readonly named = signal(false);
   readonly wildcard = signal(false);
@@ -117,7 +117,7 @@ describe('Chat owned markdown compatibility', () => {
     const oldClassifier = view.observed.classifiers.get(raw.id)!.classifier;
     const update = vi.spyOn(oldClassifier, 'update');
     const dispose = vi.spyOn(oldClassifier, 'dispose');
-    raw.content += ' appended';
+    editRawMessage(raw, { content: `${raw.content} appended` });
     view.agent.messages.set([raw]);
     await view.settle();
     expect(view.body().textContent).toContain('Original answer appended');
@@ -146,7 +146,7 @@ describe('Chat owned markdown compatibility', () => {
     const raw = view.agent.messages()[0];
     const markdown = view.md();
     for (const content of ['short', 'other']) {
-      raw.content = content;
+      editRawMessage(raw, { content });
       view.agent.messages.set([raw]);
       await view.settle();
       expect(view.md()).toBe(markdown);
@@ -166,7 +166,7 @@ describe('Chat owned markdown compatibility', () => {
     const update = vi.spyOn(classifier, 'update');
     const before = view.body().textContent;
     if (reason === 'content-divergence') expect(content.length).toBe(String(raw.content).length);
-    raw.content = content;
+    editRawMessage(raw, { content });
     view.agent.messages.set([raw]);
     expect(() => view.fixture.detectChanges()).toThrow(`contract violation: ${reason}`);
     expect(update).toHaveBeenCalledWith(content, raw.delivery.phase);
@@ -181,7 +181,7 @@ describe('Chat owned markdown compatibility', () => {
     const update = vi.spyOn(classifier, 'update');
     const failure = Error('controlled owned-body classifier failure');
     update.mockImplementationOnce(() => { throw failure; });
-    raw.content += ' retried';
+    editRawMessage(raw, { content: `${raw.content} retried` });
     view.agent.messages.set([raw]);
     expect(() => view.fixture.detectChanges()).toThrow(failure);
     expect(update).toHaveBeenCalledTimes(1);
@@ -251,8 +251,8 @@ describe('Chat owned markdown compatibility', () => {
     const view = await mount([preceding, answer()]);
     const raw = view.agent.messages()[1];
     expect(view.row().nativeElement.getAttribute('data-prev-role')).toBe('user');
-    preceding.role = 'system';
-    raw.role = 'user';
+    editRawMessage(preceding, { role: 'system' });
+    editRawMessage(raw, { role: 'user' });
     view.agent.messages.set([preceding, raw]);
     await view.settle();
     expect(view.fixture.nativeElement.querySelectorAll('chat-streaming-md')).toHaveLength(0);
@@ -293,7 +293,7 @@ describe('Chat owned markdown compatibility', () => {
 
   it('updates views, store, handlers, guards and latest raw callbacks without replacing markdown', async () => {
     const view = await mount([{ ...answer(), toolCallIds: ['call'] }]);
-    view.agent.toolCalls.set([{ id: 'call', name: 'search', args: {}, status: 'complete' }]);
+    view.agent.toolCalls.set([{ id: 'call', name: 'search', args: {}, status: 'complete', result: null }]);
     const markdown = view.md(); const document = markdown.document(); const body = view.body();
     const toolView = view.row().query(By.directive(ChatToolViewsComponent)).componentInstance as ChatToolViewsComponent;
     const registry = views({ search: RegisteredView });

@@ -277,7 +277,7 @@ test('installed React ChatMessage preserves roles, direction, controls and readi
     ).toBe(true);
     await expect(sources).toHaveCSS('direction', 'ltr');
     await page.locator('html').evaluate((el) => {
-      el.dir = 'rtl';
+      el.setAttribute('dir', 'rtl');
     });
     expect(await direction(user)).toBe('rtl');
     expect(await direction(answer)).toBe('rtl');
@@ -304,7 +304,7 @@ test('installed React ChatMessage preserves roles, direction, controls and readi
     await expect(preview).toHaveCount(0);
     await sourceToggle.click();
     await page.locator('html').evaluate((el) => {
-      el.dir = 'ltr';
+      el.setAttribute('dir', 'ltr');
     });
     await expect(sources).toHaveCSS('direction', 'ltr');
     expect(backend.requests).toHaveLength(3);
@@ -474,7 +474,7 @@ test('installed React ChatMessage preserves roles, direction, controls and readi
     await expect(input).toHaveValue('Preserved draft');
     await page.setViewportSize({ width: 320, height: 720 });
     await page.locator('html').evaluate((el) => {
-      el.dir = 'rtl';
+      el.setAttribute('dir', 'rtl');
     });
     await page.emulateMedia({
       forcedColors: 'active',

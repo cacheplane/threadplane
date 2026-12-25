@@ -180,7 +180,7 @@ test('installed React latest action preserves a reader through real streaming an
     await expect(input).toHaveValue('Preserved draft');
     await page.setViewportSize({ width: 320, height: 720 });
     await page.locator('html').evaluate((el) => {
-      el.dir = 'rtl';
+      el.setAttribute('dir', 'rtl');
     });
     await page.emulateMedia({
       forcedColors: 'active',

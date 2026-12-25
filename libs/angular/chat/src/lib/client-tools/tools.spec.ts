@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import type { InputSignal } from '@angular/core';
 // Must use zod/v4 z — the root 'zod' package exports a v3 runtime that lacks
 // _zod.def internals required by toJSONSchema. All schema construction goes
 // through the v4 sub-path to keep parity with the declaration API's converter.
@@ -6,7 +7,12 @@ import { z } from 'zod/v4';
 import { action, view, ask, tools } from './tools';
 
 // Minimal Angular Component stand-in for tests (avoids requiring full TestBed).
-class FakeComponent {}
+class FakeComponent {
+  declare label: InputSignal<string>;
+  declare choice: InputSignal<string>;
+  declare q: InputSignal<string>;
+  declare n: InputSignal<number>;
+}
 
 describe('action()', () => {
   it('returns a FunctionToolDef with kind "function"', () => {
@@ -39,19 +45,19 @@ describe('action()', () => {
 describe('view()', () => {
   it('returns a ViewToolDef with kind "view"', () => {
     const schema = z.object({ label: z.string() });
-    const def = view('render a map', schema, FakeComponent as unknown as import('@angular/core').Type<unknown>);
+    const def = view('render a map', schema, FakeComponent);
 
     expect(def.kind).toBe('view');
     expect(def.description).toBe('render a map');
     expect(def.schema).toBe(schema);
-    expect((def as { component: unknown }).component).toBe(FakeComponent);
+    expect(def.component).toBe(FakeComponent);
   });
 
   it('carries followUp:false from options', () => {
     const def = view(
       'terminal view',
       z.object({}),
-      FakeComponent as unknown as import('@angular/core').Type<unknown>,
+      FakeComponent,
       { followUp: false },
     );
     expect(def.followUp).toBe(false);
@@ -61,19 +67,19 @@ describe('view()', () => {
 describe('ask()', () => {
   it('returns an AskToolDef with kind "ask"', () => {
     const schema = z.object({ choice: z.string() });
-    const def = ask('ask user', schema, FakeComponent as unknown as import('@angular/core').Type<unknown>);
+    const def = ask('ask user', schema, FakeComponent);
 
     expect(def.kind).toBe('ask');
     expect(def.description).toBe('ask user');
     expect(def.schema).toBe(schema);
-    expect((def as { component: unknown }).component).toBe(FakeComponent);
+    expect(def.component).toBe(FakeComponent);
   });
 
   it('carries followUp:false from options', () => {
     const def = ask(
       'terminal ask',
       z.object({}),
-      FakeComponent as unknown as import('@angular/core').Type<unknown>,
+      FakeComponent,
       { followUp: false },
     );
     expect(def.followUp).toBe(false);
@@ -86,7 +92,7 @@ describe('tools()', () => {
     const aHandler = vi.fn();
     const registry = tools({
       a: action('tool a', schema, aHandler),
-      b: view('tool b', schema, FakeComponent as unknown as import('@angular/core').Type<unknown>),
+      b: view('tool b', schema, FakeComponent),
     });
 
     expect(Object.isFrozen(registry)).toBe(true);
@@ -99,8 +105,8 @@ describe('tools()', () => {
     const schema = z.object({ n: z.number() });
     const registry = tools({
       foo: action('foo', schema, () => null),
-      bar: ask('bar', schema, FakeComponent as unknown as import('@angular/core').Type<unknown>),
-      baz: view('baz', schema, FakeComponent as unknown as import('@angular/core').Type<unknown>),
+      bar: ask('bar', schema, FakeComponent),
+      baz: view('baz', schema, FakeComponent),
     });
 
     expect(Object.keys(registry).sort()).toEqual(['bar', 'baz', 'foo']);

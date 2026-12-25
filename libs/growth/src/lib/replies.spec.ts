@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto';
 
 import { describe, expect, it, vi } from 'vitest';
 
+import { mockSqlExecute } from '../../test/sql-fixtures.ts';
 import type {
   SqlExecutor,
   SqlQueryResult,
@@ -104,22 +105,19 @@ function executorWith(
 ): { executor: SqlExecutor; calls: string[] } {
   const calls: string[] = [];
   const transaction: SqlTransaction = {
-    async execute<Row extends Record<string, unknown>>(
-      sql: string,
-      parameters: readonly unknown[] = []
-    ): Promise<SqlQueryResult<Row>> {
+    execute: mockSqlExecute((sql, parameters) => {
       const marker = /\/\* growth:([a-z0-9-]+) \*\//u.exec(sql)?.[1];
       const handler = marker ? handlers[marker] : undefined;
       if (marker === 'read-google-mailbox-recovery-pause' && !handler) {
         calls.push(marker);
-        return { rows: [{ paused: false }] } as SqlQueryResult<Row>;
+        return { rows: [{ paused: false }] };
       }
       if (!marker || !handler) {
         throw new Error(`Unexpected SQL marker: ${marker ?? 'missing'}`);
       }
       calls.push(marker);
-      return handler(parameters, sql) as SqlQueryResult<Row>;
-    },
+      return handler(parameters, sql);
+    }),
   };
   return {
     calls,
@@ -866,14 +864,12 @@ describe('processGoogleMailboxEvent', () => {
       .fn()
       .mockRejectedValue(new Error('database unavailable'));
     const executor: SqlExecutor = {
-      async execute<Row extends Record<string, unknown>>(
-        sql: string
-      ): Promise<SqlQueryResult<Row>> {
+      execute: mockSqlExecute((sql) => {
         expect(sql).toMatch(/claim-google-reply-nonce/u);
         if (nonceClaimed) return { rows: [] };
         nonceClaimed = true;
-        return { rows: [{ event_key: 'nonce' }] as Row[] };
-      },
+        return { rows: [{ event_key: 'nonce' }] };
+      }),
       transaction,
     };
     const raw = reply();
@@ -1398,10 +1394,10 @@ describe('processGoogleMailboxEvent', () => {
       },
     };
     const executor: SqlExecutor = {
-      execute: async (sql) => {
+      execute: mockSqlExecute((sql) => {
         expect(sql).toMatch(/growth:claim-google-reply-nonce/u);
         return { rows: [{ event_key: 'nonce' }] };
-      },
+      }),
       async transaction(operation) {
         transactionCount += 1;
         const bindingBefore = bindingCommitted;

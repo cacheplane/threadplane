@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { computed, signal, type Signal } from '@angular/core';
+import { computed, signal, type InputSignal, type Signal } from '@angular/core';
 import type { AgentClientTools } from '@threadplane/core';
 import { z } from 'zod/v4';
 import { action, view, tools } from './tools';
@@ -8,11 +8,7 @@ import { startClientToolExecutor } from './client-tool-executor';
 import type { ClientToolResult } from './client-tools-capability';
 import { stopAgent } from './stop-agent';
 import { mockAgent } from '../testing/mock-agent';
-import type {
-  ClientToolExecutionGuard,
-  ClientToolExecutionRecord,
-  ClientToolExecutionStore,
-} from './client-tool-execution-guard';
+import { makeGuard, makeGuardStore } from '../../testing/client-tool-guard';
 import type { Agent } from '../agent';
 import type { ToolCall } from '../agent';
 
@@ -30,7 +26,9 @@ async function drainMicrotasks(rounds = 12): Promise<void> {
 }
 
 // Minimal Angular component stand-in for view/ask (avoids needing full TestBed import)
-class FakeComponent {}
+class FakeComponent {
+  declare city: InputSignal<string>;
+}
 
 // ── factory helpers ───────────────────────────────────────────────────────────
 
@@ -45,9 +43,9 @@ function makeFakeCapability() {
   const pending = signal<readonly ToolCall[]>([]);
   // `resolve` is "record AND continue": the session starts a new run from it,
   // so a call to `resolve` IS a run submission.
-  const resolve = vi.fn<[string, ClientToolResult], void>();
-  const settle = vi.fn<[string, ClientToolResult], void>();
-  const flush = vi.fn<[], void>();
+  const resolve = vi.fn<AgentClientTools['resolve']>();
+  const settle = vi.fn<NonNullable<AgentClientTools['settle']>>();
+  const flush = vi.fn<NonNullable<AgentClientTools['flush']>>();
   const capability: AgentClientTools = {
     setCatalog: vi.fn(),
     settle,
@@ -70,9 +68,9 @@ function makeResolvingCapability() {
   const markResolved = (id: string): void => {
     resolvedIds.update((s) => new Set(s).add(id));
   };
-  const settle = vi.fn<[string, ClientToolResult], void>((id) => markResolved(id));
-  const flush = vi.fn<[], void>();
-  const resolve = vi.fn<[string, ClientToolResult], void>((id) => markResolved(id));
+  const settle = vi.fn<NonNullable<AgentClientTools['settle']>>((id) => markResolved(id));
+  const flush = vi.fn<NonNullable<AgentClientTools['flush']>>();
+  const resolve = vi.fn<AgentClientTools['resolve']>((id) => markResolved(id));
   const capability: AgentClientTools = {
     setCatalog: vi.fn(),
     settle,
@@ -98,24 +96,6 @@ function makeFakeAgent(capability: AgentClientTools | undefined) {
   } satisfies Agent;
 }
 
-function makeGuardStore(
-  claimResult: 'claimed' | ClientToolExecutionRecord = 'claimed',
-): ClientToolExecutionStore & {
-  claim: ReturnType<typeof vi.fn<[Parameters<ClientToolExecutionStore['claim']>[0]], Promise<'claimed' | ClientToolExecutionRecord>>>;
-  record: ReturnType<typeof vi.fn<Parameters<ClientToolExecutionStore['record']>, Promise<void>>>;
-  lookup: ReturnType<typeof vi.fn<Parameters<ClientToolExecutionStore['lookup']>, Promise<Record<string, ClientToolExecutionRecord>>>>;
-} {
-  return {
-    claim: vi.fn(async () => claimResult),
-    record: vi.fn(async () => undefined),
-    lookup: vi.fn(async () => ({})),
-  };
-}
-
-function makeGuard(store: ClientToolExecutionStore): ClientToolExecutionGuard {
-  return { threadId: 'thread-1', store };
-}
-
 // ── registry ──────────────────────────────────────────────────────────────────
 
 const weatherRegistry = tools({
@@ -127,7 +107,7 @@ const weatherRegistry = tools({
   weather_card: view(
     'Show a weather card',
     z.object({ city: z.string() }),
-    FakeComponent as never,
+    FakeComponent,
   ),
 });
 
@@ -169,7 +149,7 @@ describe('startClientToolExecutor()', () => {
 
   it('uses a custom settlement handler when provided', async () => {
     const { pending, resolve, capability } = makeFakeCapability();
-    const settleToolCall = vi.fn<[ToolCall, ClientToolResult], void>();
+    const settleToolCall = vi.fn<(call: ToolCall, result: ClientToolResult) => void>();
     const agent = makeFakeAgent(capability);
 
     TestBed.runInInjectionContext(() => {

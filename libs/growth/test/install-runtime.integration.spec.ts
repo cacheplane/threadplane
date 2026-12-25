@@ -234,7 +234,7 @@ describe('install-runtime founder activation', () => {
         keyring: evidenceKeys,
       });
       if (reason === 'conflicting') {
-        const other = fixture(now, install.events[0].installationToken).install;
+        const other = fixture(now, runtime.events[0].installationToken).install;
         await acceptObservationBatch(db, 'install', other, {
           now,
           keyring: evidenceKeys,
@@ -381,7 +381,7 @@ describe('install-runtime founder activation', () => {
       now,
       keyring: evidenceKeys,
     });
-    const other = fixture(now, install.events[0].installationToken).install;
+    const other = fixture(now, runtime.events[0].installationToken).install;
     await acceptObservationBatch(db, 'install', other, {
       now,
       keyring: evidenceKeys,

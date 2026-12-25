@@ -92,8 +92,8 @@ describe('empty message-scoped tool groups', () => {
     const counts = Object.fromEntries(['groups', 'scoped', 'exclusions', 'grouping', 'registry'].map(key =>
       [key, spies.reduce((sum, entry) => sum + entry[key as keyof typeof entry].mock.calls.length, 0)]));
     const observedSubagents = subagents.mock.calls.length;
-    expect(counts.groups).toBeGreaterThan(0);
-    expect(counts.scoped).toBeGreaterThanOrEqual(hosts.length);
+    expect(counts['groups']).toBeGreaterThan(0);
+    expect(counts['scoped']).toBeGreaterThanOrEqual(hosts.length);
     expect(globalCalls).toHaveBeenCalled();
     const nextHosts = fixture.debugElement.queryAll(By.directive(ChatToolCallsComponent));
     // The agent owns the published wrappers: each row holds the agent's copy.
@@ -125,9 +125,9 @@ describe('empty message-scoped tool groups', () => {
     process.stdout.write(`${JSON.stringify({ schema: 'empty-scoped-tool-groups-v1', historyCount,
       children: hosts.length, counts, globalToolReads: globalCalls.mock.calls.length,
       subagentReads: observedSubagents, changedTail: true, stableHosts: true, latestRawWrappers: true })}\n`);
-    expect.soft(counts.exclusions, 'empty child exclusion reads').toBe(0);
-    expect.soft(counts.grouping, 'empty child grouping reads').toBe(0);
-    expect.soft(counts.registry, 'empty child template-registry reads').toBe(0);
+    expect.soft(counts['exclusions'], 'empty child exclusion reads').toBe(0);
+    expect.soft(counts['grouping'], 'empty child grouping reads').toBe(0);
+    expect.soft(counts['registry'], 'empty child template-registry reads').toBe(0);
     expect(observedSubagents, 'empty child subagent reads').toBe(0);
   }, 60000);
 

@@ -17,7 +17,7 @@ class HostComponent {
   node = signal<MarkdownListNode>({
     id: 0, type: 'list', status: 'complete',
     parent: null, index: null,
-    ordered: false, start: null, tight: true,
+    ordered: false, start: null, tight: true, markerCol: 0, contentCol: 2,
     children: [],
   });
 }
@@ -45,7 +45,7 @@ describe('MarkdownListComponent', () => {
     fixture.componentInstance.node.set({
       id: 0, type: 'list', status: 'complete',
       parent: null, index: null,
-      ordered: true, start: 1, tight: true,
+      ordered: true, start: 1, tight: true, markerCol: 0, contentCol: 3,
       children: [],
     });
     fixture.detectChanges();
@@ -57,7 +57,7 @@ describe('MarkdownListComponent', () => {
     fixture.componentInstance.node.set({
       id: 0, type: 'list', status: 'complete',
       parent: null, index: null,
-      ordered: true, start: 5, tight: true,
+      ordered: true, start: 5, tight: true, markerCol: 0, contentCol: 3,
       children: [],
     });
     fixture.detectChanges();

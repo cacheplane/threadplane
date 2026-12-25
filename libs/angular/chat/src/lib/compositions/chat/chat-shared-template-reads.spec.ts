@@ -9,7 +9,7 @@ import { ChatToolCallTemplateDirective } from '../../primitives/chat-tool-calls/
 import { ChatToolCallsComponent } from '../../primitives/chat-tool-calls/chat-tool-calls.component';
 import { ChatToolViewsComponent } from '../../primitives/chat-tool-views/chat-tool-views.component';
 import { ChatMessageActionsComponent } from '../../primitives/chat-message-actions/chat-message-actions.component';
-import { rawMessagesAgent } from '../../../testing/raw-messages-agent';
+import { editRawMessage, rawMessagesAgent } from '../../../testing/raw-messages-agent';
 import { staticDelivery, streamingDelivery, type Message } from '../../agent';
 
 @Component({ standalone: true, template: '<span>registered view</span>' })
@@ -35,7 +35,7 @@ class SharedReadViewComponent {}
 class SharedReadProjectionHost {
   readonly agent = rawMessagesAgent({
     messages: [{ id: 'answer', role: 'assistant', content: 'answer', toolCallIds: ['call'], delivery: staticDelivery('answer') }],
-    toolCalls: [{ id: 'call', name: 'search', args: {}, status: 'complete' }],
+    toolCalls: [{ id: 'call', name: 'search', args: {}, status: 'complete', result: null }],
   });
   readonly activity = signal(false);
   readonly named = signal(false);
@@ -165,7 +165,7 @@ describe('Chat shared transcript reads', () => {
       id: 'answer', role: 'assistant', content: 'answer', toolCallIds: ['call'], delivery: staticDelivery('answer'),
     };
     const agent = rawMessagesAgent({
-      messages: [answer], toolCalls: [{ id: 'call', name: 'search', args: {}, status: 'complete' }],
+      messages: [answer], toolCalls: [{ id: 'call', name: 'search', args: {}, status: 'complete', result: null }],
     });
     TestBed.configureTestingModule({});
     const fixture = TestBed.createComponent(ChatComponent);
@@ -388,7 +388,7 @@ describe('Chat shared transcript reads', () => {
 
     // The same message object may change; the outer snapshot must not cache
     // predecessor fields or use message identity as an invalidation policy.
-    preceding.role = 'system';
+    editRawMessage(preceding, { role: 'system' });
     agent.messages.set([preceding, answer]);
     fixture.detectChanges();
     expect(answerRow().getAttribute('data-prev-role')).toBe('system');

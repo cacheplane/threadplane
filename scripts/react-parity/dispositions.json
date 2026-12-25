@@ -11497,6 +11497,13 @@
       "status": "planned"
     },
     {
+      "id": "source:libs/angular/chat/src/testing/client-tool-guard.ts",
+      "taskIds": ["T15"],
+      "treatment": "internal",
+      "status": "complete",
+      "reason": "Shared test store for Angular client tool execution and coordination specs."
+    },
+    {
       "id": "source:libs/angular/chat/src/testing/set-signal-input.ts",
       "taskIds": ["T05", "T31"],
       "treatment": "internal",

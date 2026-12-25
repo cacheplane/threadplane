@@ -201,7 +201,7 @@ test('installed React reasoning borrows snapshots and preserves response disclos
     await page.evaluate(() => {
       const url = new URL(location.href);
       url.searchParams.delete('thread');
-      history.pushState(null, '', url);
+      window.history.pushState(null, '', url);
       dispatchEvent(new PopStateEvent('popstate'));
     });
     await expect(

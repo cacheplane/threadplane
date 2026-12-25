@@ -623,7 +623,7 @@ describe('ChatComponent generative UI review findings', () => {
     const spec = '{"root":"card","elements":{"card":{"type":"Card","props":{}}}}';
     const load = vi.fn(async () => ({ views: { Card: CardComponent } }));
     const accepts = vi.fn(() => true);
-    const other = (id: string, content: string, delivery = completeDelivery(id, 'success')) =>
+    const other = (id: string, content: string, delivery: Message['delivery'] = completeDelivery(id, 'success')) =>
       ({ id, role: 'developer', content, delivery }) as unknown as Message;
     const view = await mount([
       other('d1', marker),

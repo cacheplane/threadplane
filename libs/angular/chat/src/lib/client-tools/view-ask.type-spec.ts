@@ -27,26 +27,26 @@ const daySchema = z.object({ day: z.number(), places: z.array(z.string()) });
 const dayView = view('Show a day', daySchema, DayCardComponent);
 
 // the view tool stays assignable to the registry union and through tools().
-const _u: ClientToolDef = dayView;
-const _reg = tools({ day_card: view('Show a day', daySchema, DayCardComponent) });
+export const _u: ClientToolDef = dayView;
+export const _reg = tools({ day_card: view('Show a day', daySchema, DayCardComponent) });
 
 // the result carries the component type.
-const _carries: ViewToolDef<typeof daySchema, DayCardComponent> = dayView;
+export const _carries: ViewToolDef<typeof daySchema, DayCardComponent> = dayView;
 
 type DayClientToolViewProps = ClientToolViewProps<typeof daySchema>;
-const _status: ToolCallStatus | undefined = ({} as DayClientToolViewProps).status;
-const _clientTool: ClientToolLifecycle | undefined = ({} as DayClientToolViewProps).clientTool;
+export const _status: ToolCallStatus | undefined = ({} as DayClientToolViewProps).status;
+export const _clientTool: ClientToolLifecycle | undefined = ({} as DayClientToolViewProps).clientTool;
 
 // ❌ typo prop the component can't receive.
 const typoSchema = z.object({ dayz: z.number() });
 // @ts-expect-error  `dayz` is not an input of DayCardComponent
-const _bad1 = view('typo', typoSchema, DayCardComponent);
+export const _bad1 = view('typo', typoSchema, DayCardComponent);
 
 // ❌ type mismatch (day: string vs input number).
 const wrongType = z.object({ day: z.string() });
 // @ts-expect-error  day: string not assignable to input day: number
-const _bad2 = view('wrong type', wrongType, DayCardComponent);
+export const _bad2 = view('wrong type', wrongType, DayCardComponent);
 
 // ❌ unrelated component.
 // @ts-expect-error  schema output {day, places} has no matching inputs on UnrelatedComponent
-const _bad3 = ask('unrelated', daySchema, UnrelatedComponent);
+export const _bad3 = ask('unrelated', daySchema, UnrelatedComponent);

@@ -177,7 +177,7 @@ it('literal native write tool arguments/results remain complete and do not estab
     ],
   });
   const v = render(renderMessage(rows[0]));
-  const literal = [...v.container.querySelectorAll('pre')].map(
+  const literal = Array.from(v.container.querySelectorAll('pre')).map(
     (p) => p.textContent
   );
   expect(literal).toContain(JSON.stringify(args, null, 2));

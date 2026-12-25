@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { Spec } from '@json-render/core';
@@ -19,8 +19,8 @@ class MountedComponent {
 class FallbackComponent {}
 
 describe('development generative UI mount evidence', () => {
-  let mounted: ReturnType<typeof vi.fn>;
-  let touched: ReturnType<typeof vi.fn>;
+  let mounted: Mock<telemetry.DevelopmentRuntime['milestone']>;
+  let touched: Mock<telemetry.DevelopmentRuntime['touch']>;
   beforeEach(() => {
     mounted = vi.fn();
     touched = vi.fn();
