@@ -1,6 +1,6 @@
 {
   "name": "@threadplane/content",
-  "version": "0.5.0-rc.4",
+  "version": "0.5.0-rc.5",
   "description": "Framework-neutral content preparation for Threadplane: incremental Markdown and JSON documents and A2UI surface accumulation.",
   "license": "MIT",
   "repository": {
@@ -19,8 +19,8 @@
     "@cacheplane/partial-markdown": "0.6.2"
   },
   "peerDependencies": {
-    "@threadplane/a2ui": "^0.5.0-rc.4",
-    "@threadplane/core": "0.5.0-rc.4"
+    "@threadplane/a2ui": "^0.5.0-rc.5",
+    "@threadplane/core": "0.5.0-rc.5"
   },
   "peerDependenciesMeta": {
     "@threadplane/a2ui": {
