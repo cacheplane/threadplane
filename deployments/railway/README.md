@@ -17,7 +17,8 @@ up to three times on failure. Railway manages variables and generated domains.
 An application deployment uploads the Docker build context. Apply configuration
 changes separately from the project directory.
 
-Only `ag-ui-mastra` uses [Railway Serverless](https://docs.railway.com/deployments/serverless).
+The project file enables [Railway Serverless](https://docs.railway.com/deployments/serverless)
+for `ag-ui-mastra` and `ag-ui-maf`.
 The first request after an idle period wakes the service and may take longer.
 Mastra stores conversation history and pending approvals in `/data/mastra.db`
 on the mounted volume.
@@ -141,6 +142,22 @@ in separate tabs with fresh threads.
    the original conversation.
 4. Repeat with a fresh reservation and choose **Cancel** after the next sleep.
    Verify that nothing was booked.
+
+### Verify Microsoft Agent Framework after sleep
+
+Before enabling sleep for `ag-ui-maf`, check that the deployed bridge can
+resume an expense approval after a process restart. The default approval
+store in `agent-framework-ag-ui` 1.8.2 keeps pending decisions in memory.
+An HTTP 200 can still carry a `RUN_ERROR` with `APPROVAL_RESUME_NOT_FOUND`.
+
+1. Open the [expense demo](https://examples.threadplane.ai/runtimes/microsoft-agent-framework/)
+   and choose **File a team dinner expense**. Check that the approval card
+   and the shared state both show $220 for Blue Finch Bistro.
+2. Wait for Railway to report `SLEEPING`. Choose **Approve** as the first
+   request after sleep. Verify that the original tool call completes once,
+   the confirmation streams and the run ends with `RUN_FINISHED`.
+3. Repeat in a new thread. After another sleep cycle, choose **Cancel**.
+   Verify that the expense stays unsubmitted and the approval card closes.
 
 ### Roll back
 
