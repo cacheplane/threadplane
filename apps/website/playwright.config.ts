@@ -149,9 +149,11 @@ export const createWebsitePlaywrightConfig = (
                 // that read MDX at request time — /blog among them — then serve
                 // an empty list, so the gate would pass against a page no
                 // visitor sees. Link the content in before serving.
-                `NEXT_PUBLIC_COCKPIT_RUNTIME_BASE_URL='' npx nx build website --configuration=production --skip-nx-cache && ln -sfn ../../../apps/website/content dist/apps/website/content && npx nx serve website --configuration=production --port=${localPort} --skip-nx-cache`
+                // Serving only starts the finished build, so skip the target's
+                // prerequisites instead of rebuilding every gallery for it.
+                `NEXT_PUBLIC_COCKPIT_RUNTIME_BASE_URL='' npx nx build website --configuration=production --skip-nx-cache && ln -sfn ../../../apps/website/content dist/apps/website/content && npx nx serve website --configuration=production --port=${localPort} --excludeTaskDependencies --skip-nx-cache`
               : bfcacheRuntimeTest
-              ? `NEXT_PUBLIC_COCKPIT_RUNTIME_BASE_URL='' npx nx build website --configuration=production --skip-nx-cache && npx nx serve website --configuration=production --port=${localPort} --skip-nx-cache`
+              ? `NEXT_PUBLIC_COCKPIT_RUNTIME_BASE_URL='' npx nx build website --configuration=production --skip-nx-cache && npx nx serve website --configuration=production --port=${localPort} --excludeTaskDependencies --skip-nx-cache`
               : `NEXT_PUBLIC_COCKPIT_RUNTIME_BASE_URL='' npx next dev apps/website --hostname ${localHost} --port ${localPort}`,
             cwd: '../..',
             url: localURL,

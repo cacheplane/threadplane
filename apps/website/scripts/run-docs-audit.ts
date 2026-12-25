@@ -407,6 +407,8 @@ async function main() {
           'website:serve:production',
           '--hostname=127.0.0.1',
           `--port=${address.port}`,
+          // The build is finished; rebuilding the galleries changes nothing.
+          '--excludeTaskDependencies',
           '--skip-nx-cache',
         ],
         {
