@@ -9660,6 +9660,13 @@
       "note": "Controlled Fetch API bytes prove native snapshot observation, complete request envelopes, isolated owners and local cancellation across both frameworks. Actual HTTP closure and shared display/tool policy are separate proof boundaries."
     },
     {
+      "id": "source:libs/ag-ui/src/runtime/testing/http-fixture.ts",
+      "taskIds": ["T05", "T06"],
+      "treatment": "internal",
+      "status": "complete",
+      "reason": "Private loopback HTTP servers for AG-UI runtime specs. Each test controls its own event stream and observes reader cancellation."
+    },
+    {
       "id": "source:libs/ag-ui/src/runtime/text-messages.ts",
       "taskIds": [
         "T12",
@@ -10311,14 +10318,6 @@
       "treatment": "shared",
       "status": "planned",
       "reason": "Retain handler execution, cancellation context and outcome normalization. Omit automatic validateArgs validation/transformation; pass arguments to caller-owned handlers. This is future work; current Angular execution remains unchanged."
-    },
-    {
-      "id": "source:libs/angular/chat/src/lib/client-tools/index.ts",
-      "taskIds": [
-        "T15"
-      ],
-      "treatment": "shared",
-      "status": "planned"
     },
     {
       "id": "source:libs/angular/chat/src/lib/client-tools/to-json-schema.ts",
@@ -11103,14 +11102,6 @@
       "status": "planned"
     },
     {
-      "id": "source:libs/angular/chat/src/lib/primitives/chat-tool-calls/group-summary.ts",
-      "taskIds": [
-        "T28"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
       "id": "source:libs/angular/chat/src/lib/primitives/chat-tool-calls/resolve-message-tool-calls.ts",
       "taskIds": [
         "T28"
@@ -11287,14 +11278,6 @@
       "id": "source:libs/angular/chat/src/lib/styles/chat-history-search-palette.styles.ts",
       "taskIds": [
         "T29"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "source:libs/angular/chat/src/lib/styles/chat-icons.ts",
-      "taskIds": [
-        "T22"
       ],
       "treatment": "shared",
       "status": "planned"

@@ -1,10 +1,49 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { Component, input } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { Spec, StateStore } from '@json-render/core';
-import { signalStateStore, toRenderRegistry } from '@threadplane/angular/render';
+import { defineAngularRegistry, signalStateStore, toRenderRegistry } from '@threadplane/angular/render';
 import { a2uiBasicCatalog } from '@threadplane/angular/a2ui';
 import { ChatGenerativeUiComponent } from './chat-generative-ui.component';
 import { ɵNormalizeJsonRenderSpecPipe } from '@threadplane/angular/render/deferred';
+
+@Component({ template: '<button [disabled]="loading()">Save</button>' })
+class SaveView {
+  readonly loading = input.required<boolean>();
+}
+
+describe('ChatGenerativeUiComponent — spec input', () => {
+  it('mounts the deferred view on the first spec, forwards loading changes and clears it on null', async () => {
+    const fixture = TestBed.createComponent(ChatGenerativeUiComponent);
+    const root: HTMLElement = fixture.nativeElement;
+    fixture.componentRef.setInput('registry', defineAngularRegistry({ Save: SaveView }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.spec()).toBeNull();
+    expect(root.querySelector('render-spec')).toBeNull();
+
+    fixture.componentRef.setInput('spec', {
+      root: 'save',
+      elements: { save: { type: 'Save', props: {} } },
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const button = root.querySelector('button')!;
+    expect(button.disabled).toBe(false);
+
+    fixture.componentRef.setInput('loading', true);
+    fixture.detectChanges();
+    expect(button.disabled).toBe(true);
+    fixture.componentRef.setInput('loading', false);
+    fixture.detectChanges();
+    expect(button.disabled).toBe(false);
+
+    fixture.componentRef.setInput('spec', null);
+    fixture.detectChanges();
+    expect(root.querySelector('render-spec')).toBeNull();
+    expect(root.querySelector('button')).toBeNull();
+  });
+});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // F4: json-render specs use the schema-documented `{ statePath: "/x" }` shape

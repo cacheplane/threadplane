@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { captureEvent, _resetClientForTesting } from './client';
+import { captureEvent } from './client';
 import { disableTelemetry, _resetDisableForTesting } from './disable';
 
 describe('node client', () => {
@@ -10,7 +10,6 @@ describe('node client', () => {
     fetchMock.mockReset();
     fetchMock.mockResolvedValue({ ok: true, status: 200 });
     vi.stubGlobal('fetch', fetchMock);
-    _resetClientForTesting();
     _resetDisableForTesting();
     delete process.env.DO_NOT_TRACK;
     delete process.env.TPLANE_TELEMETRY_DISABLED;

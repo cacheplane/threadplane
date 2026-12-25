@@ -693,6 +693,7 @@ jobs:
       - run: npx nx lint workspace-react
       - run: npx nx lint react-example-layouts
       - run: npx nx run-many -t test --projects=cockpit-registry,cockpit-shell,workspace-react --skip-nx-cache
+      - run: npx nx run design-tokens:type-tests
   cockpit-examples-build:
     name: Cockpit — build all examples
     needs: ci-scope

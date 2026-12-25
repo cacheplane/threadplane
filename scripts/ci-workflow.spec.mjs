@@ -1591,7 +1591,7 @@ describe('CI workflow', () => {
 
   it('runs the cockpit sibling libraries that own vitest specs', async () => {
     // `nx test cockpit` does not walk `^test`, and the `library` job runs a
-    // hardcoded LIBS list that excludes both of these. If they are dropped
+    // hardcoded LIBS list that excludes these projects. If they are dropped
     // from this run-many their specs stop executing silently.
     const cockpitJob = readJobBlock(await readWorkflow(), 'cockpit');
     const runMany = cockpitJob.match(
@@ -1611,6 +1611,11 @@ describe('CI workflow', () => {
         `cockpit job should run \`nx test ${project}\``
       );
     }
+  });
+
+  it('type-checks the public Theme union in the cockpit job', async () => {
+    const cockpitJob = readJobBlock(await readWorkflow(), 'cockpit');
+    assert.match(cockpitJob, /^\s*- run: npx nx run design-tokens:type-tests\s*$/m);
   });
 
   it('leaves interactive control-plane e2e ownership with the Website', async () => {

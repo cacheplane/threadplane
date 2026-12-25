@@ -85,23 +85,20 @@ export function suggestionsForAppMode(appModeOn: boolean): {
   readonly featured: WelcomeSuggestion;
   readonly more: readonly WelcomeSuggestion[];
 } {
-  if (appModeOn) {
-    const [featured, ...restItinerary] = ITINERARY_SUGGESTIONS;
-    return { featured, more: [...restItinerary, ...CAPABILITY_SUGGESTIONS] };
-  }
-  const [featured, ...restCapability] = CAPABILITY_SUGGESTIONS;
-  return { featured, more: [...restCapability, ...ITINERARY_SUGGESTIONS] };
+  const [featured, ...more] = appModeOn
+    ? [...ITINERARY_SUGGESTIONS, ...CAPABILITY_SUGGESTIONS]
+    : WELCOME_SUGGESTIONS;
+  return { featured, more };
 }
 
-/**
- * Back-compat: the original two-tier split + unified array, in the plain-chat
- * order. Prefer `suggestionsForAppMode` for context-aware ordering.
- */
+/** Keep the original two tiers for consumers that import them separately. */
 export const FEATURED_SUGGESTIONS: readonly WelcomeSuggestion[] = CAPABILITY_SUGGESTIONS.slice(0, 3);
 export const MORE_SUGGESTIONS: readonly WelcomeSuggestion[] = [
   ...ITINERARY_SUGGESTIONS,
   ...CAPABILITY_SUGGESTIONS.slice(3),
 ];
+
+/** Plain chat lists all capabilities before the itinerary prompts. */
 export const WELCOME_SUGGESTIONS: readonly WelcomeSuggestion[] = [
   ...CAPABILITY_SUGGESTIONS,
   ...ITINERARY_SUGGESTIONS,

@@ -1,4 +1,5 @@
 import { documentationModes } from './fixtures/workspace-controls';
+import { hydrated, previewChecks, runTitles } from './fixtures/react-preview';
 import { selectFramework, expectFrameworkControl } from './fixtures/framework-controls';
 import { test, expect, type Page } from '@playwright/test';
 import { fromPageOrReactPreview } from './fixtures/react-preview-requests';
@@ -26,16 +27,6 @@ test.afterEach(async ({ page }) => {
   expect(observations.get(page)?.requests).toEqual([]);
   expect(observations.get(page)?.errors).toEqual([]);
 });
-async function hydrated(page: Page, mode: 'docs' | 'code' | 'run') {
-  await expect(page.locator('[data-workspace-shell]')).toHaveAttribute(
-    'data-hydrated',
-    'true'
-  );
-  await expect(page.locator('[data-workspace-shell]')).toHaveAttribute(
-    'data-workspace-mode',
-    { docs: 'Docs', code: 'Code', run: 'Run' }[mode]
-  );
-}
 async function emptyRun(page: Page, draft = '') {
   await hydrated(page, 'run');
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
@@ -164,63 +155,10 @@ test('the canonical Filesystem guide keeps Angular as its default frontend', asy
   ).toBeVisible();
   await expect(page).toHaveURL(/\/docs\/react\//);
 });
-test('a direct React run link mounts an empty conversation without creating a thread', async ({
-  page,
-}) => {
-  await page.goto(reactRoute + '?mode=run', {
-    waitUntil: 'domcontentloaded',
-  });
-  await emptyRun(page);
-});
-test('history preserves the mounted React owner and unsent draft without runtime requests', async ({
-  page,
-}) => {
-  await page.goto(reactRoute + '?mode=run', {
-    waitUntil: 'domcontentloaded',
-  });
-  await emptyRun(page);
-  const mountedFrame = await page.locator('iframe').elementHandle();
-  await page
-    .frameLocator('iframe')
-    .getByLabel('Message', { exact: true })
-    .fill('Unsent history draft');
-  await expect(
-    page.frameLocator('iframe').getByLabel('Message', { exact: true })
-  ).toHaveValue('Unsent history draft');
-  const before = [...(observations.get(page)?.requests ?? [])];
-  await documentationModes(page)
-    .getByRole('button', { name: 'Code', exact: true })
-    .click();
-  await hydrated(page, 'code');
-  await expect(page).toHaveURL(/(?:\?|&)mode=code(?:&|$)/);
-  await page.goBack({ waitUntil: 'domcontentloaded' });
-  await emptyRun(page, 'Unsent history draft');
-  expect(
-    await page
-      .locator('iframe')
-      .evaluate((frame, original) => frame === original, mountedFrame)
-  ).toBe(true);
-  expect(observations.get(page)?.requests).toEqual(before);
-});
-test('reload clears an unsent React draft without runtime requests', async ({
-  page,
-}) => {
-  await page.goto(reactRoute + '?mode=run', {
-    waitUntil: 'domcontentloaded',
-  });
-  await emptyRun(page);
-  const before = [...(observations.get(page)?.requests ?? [])];
-  await page
-    .frameLocator('iframe')
-    .getByLabel('Message', { exact: true })
-    .fill('Unsent reload draft');
-  await expect(
-    page.frameLocator('iframe').getByLabel('Message', { exact: true })
-  ).toHaveValue('Unsent reload draft');
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await emptyRun(page);
-  expect(observations.get(page)?.requests).toEqual(before);
-});
+const checks = previewChecks(reactRoute, emptyRun, observations);
+test(runTitles.directRun, checks.directRun);
+test(runTitles.history, checks.history);
+test(runTitles.reload, checks.reload);
 
 test('the aviation suggestion fills an exact inert draft', async ({ page }) => {
   await page.goto(reactRoute + '?mode=run', {

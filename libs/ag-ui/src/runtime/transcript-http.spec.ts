@@ -1,7 +1,4 @@
 import { ok } from 'node:assert/strict';
-import { once } from 'node:events';
-import { createServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import {
   EventType,
   type Message,
@@ -11,79 +8,14 @@ import {
 import { describe, expect, it } from 'vitest';
 import { createRun, type RunHandle } from './create-run';
 import { ownTranscript, requestMessages, type Transcript } from './transcript';
+import {
+  deadline,
+  serveMessages,
+  type MessageExchange as Exchange,
+} from './testing/http-fixture';
 
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((yes) => {
-    resolve = yes;
-  });
-  return { promise, resolve };
-}
-
-async function bounded<T>(promise: Promise<T>): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      promise,
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new Error('Transcript HTTP milestone timed out')),
-          1500
-        );
-      }),
-    ]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-interface Exchange {
-  body: RunAgentInput;
-  closed: Promise<void>;
-  send: (...events: unknown[]) => void;
-}
-
-async function serve() {
-  const exchanges: Exchange[] = [];
-  const arrivals = new Map<number, ReturnType<typeof deferred<Exchange>>>();
-  const server = createServer(async (request, response) => {
-    const closed = deferred<void>();
-    response.on('close', () => closed.resolve());
-    const chunks: Buffer[] = [];
-    for await (const chunk of request) chunks.push(Buffer.from(chunk));
-    const exchange: Exchange = {
-      body: JSON.parse(Buffer.concat(chunks).toString()),
-      closed: closed.promise,
-      send: (...events) => {
-        for (const event of events)
-          response.write(`data: ${JSON.stringify(event)}\n\n`);
-      },
-    };
-    response.writeHead(200, { 'content-type': 'text/event-stream' });
-    response.flushHeaders();
-    exchanges.push(exchange);
-    arrivals.get(exchanges.length - 1)?.resolve(exchange);
-    // Deliberately hold the stream open. The run owner must physically close it.
-  });
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  return {
-    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/events`,
-    exchanges,
-    next: (index = 0) => {
-      if (exchanges[index]) return Promise.resolve(exchanges[index]);
-      const arrival = arrivals.get(index) ?? deferred<Exchange>();
-      arrivals.set(index, arrival);
-      return bounded(arrival.promise);
-    },
-    close: async () => {
-      const closed = once(server, 'close');
-      server.close();
-      server.closeAllConnections();
-      await bounded(closed);
-    },
-  };
-}
+const bounded = deadline(1500, 'Transcript HTTP milestone timed out');
+const serve = () => serveMessages(bounded);
 
 function input(runId: string, messages: Message[] = []): RunAgentInput {
   return {

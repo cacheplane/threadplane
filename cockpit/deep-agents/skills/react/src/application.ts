@@ -644,4 +644,3 @@ export function createSkillsApplication(client: SkillsClient) {
     dispose,
   };
 }
-export type SkillsApplication = ReturnType<typeof createSkillsApplication>;

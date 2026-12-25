@@ -1,89 +1,19 @@
 import { PROTOCOL_VERSION } from '@ag-ui/client';
-import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
-import { createServer, type ServerResponse } from 'node:http';
-import type { AddressInfo } from 'node:net';
-import type { BaseEvent, RunAgentInput } from '@ag-ui/client';
+import type { BaseEvent } from '@ag-ui/client';
 import { describe, expect, it } from 'vitest';
 import { createSession, type Session } from './create-session';
 import { createRun } from './create-run';
 import type { InterruptMode } from './interrupt-mode';
+import {
+  deadline,
+  serveInterrupt,
+  type InterruptExchange as Exchange,
+} from './testing/http-fixture';
 
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
-async function bounded<T>(promise: Promise<T>): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      promise,
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new Error('Interrupt HTTP milestone timed out')),
-          2000
-        );
-      }),
-    ]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-interface Exchange {
-  body: RunAgentInput;
-  response: ServerResponse;
-  closed: Promise<void>;
-  isClosed: boolean;
-  send(...events: unknown[]): void;
-}
-async function serve() {
-  const exchanges: Exchange[] = [];
-  const arrivals = new Map<number, ReturnType<typeof deferred<Exchange>>>();
-  const server = createServer(async (request, response) => {
-    const closed = deferred<void>();
-    const chunks: Buffer[] = [];
-    for await (const chunk of request) chunks.push(Buffer.from(chunk));
-    const exchange: Exchange = {
-      body: JSON.parse(Buffer.concat(chunks).toString()),
-      response,
-      closed: closed.promise,
-      isClosed: false,
-      send(...events) {
-        for (const event of events)
-          response.write(`data: ${JSON.stringify(event)}\n\n`);
-      },
-    };
-    response.once('close', () => {
-      exchange.isClosed = true;
-      closed.resolve();
-    });
-    response.writeHead(200, { 'content-type': 'text/event-stream' });
-    response.flushHeaders();
-    exchanges.push(exchange);
-    arrivals.get(exchanges.length - 1)?.resolve(exchange);
-  });
-  server.listen(0, '127.0.0.1');
-  await bounded(once(server, 'listening'));
-  return {
-    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/interrupt`,
-    exchanges,
-    next(index = 0) {
-      if (exchanges[index]) return Promise.resolve(exchanges[index]);
-      const arrival = arrivals.get(index) ?? deferred<Exchange>();
-      arrivals.set(index, arrival);
-      return bounded(arrival.promise);
-    },
-    async close() {
-      const closed = once(server, 'close');
-      server.close();
-      server.closeAllConnections();
-      await bounded(closed);
-    },
-  };
-}
+const bounded = deadline(2000, 'Interrupt HTTP milestone timed out');
+const serve = () => serveInterrupt(bounded);
+
 const notice = {
   type: 'CUSTOM',
   name: 'on_interrupt',

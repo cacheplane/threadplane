@@ -6,7 +6,6 @@ export const LIMITS = Object.freeze({
   depth: 32,
   nodes: 10000,
   copyText: 4 * 1024 * 1024,
-  displayText: 1024 * 1024,
   fieldText: 65536,
   entries: 100,
 });
@@ -101,16 +100,6 @@ export function sameData(a: unknown, b: unknown): boolean {
   );
 }
 
-export function displayUnits(strings: readonly string[]): number {
-  let total = 0;
-  for (const s of strings) {
-    if (typeof s !== 'string') throw new Error('Unavailable display text');
-    if (s.length > LIMITS.fieldText) throw new Error('Display field limit');
-    total += s.length;
-    if (total > LIMITS.displayText) throw new Error('Display aggregate limit');
-  }
-  return total;
-}
 /** Already-owned optional native metadata stays literal and contract-shaped. */
 export function validMessageMetadata(m: Record<string, unknown>): boolean {
   if (

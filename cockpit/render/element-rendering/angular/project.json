@@ -39,24 +39,12 @@
         "development": {
           "optimization": false,
           "extractLicenses": false,
-          "sourceMap": true,
-          "fileReplacements": [
-            {
-              "replace": "cockpit/render/element-rendering/angular/src/environments/environment.ts",
-              "with": "cockpit/render/element-rendering/angular/src/environments/environment.development.ts"
-            }
-          ]
+          "sourceMap": true
         },
         "cockpit": {
           "optimization": false,
           "extractLicenses": false,
           "sourceMap": true,
-          "fileReplacements": [
-            {
-              "replace": "cockpit/render/element-rendering/angular/src/environments/environment.ts",
-              "with": "cockpit/render/element-rendering/angular/src/environments/environment.development.ts"
-            }
-          ],
           "browser": "cockpit/render/element-rendering/angular/src/main.cockpit.ts"
         }
       },

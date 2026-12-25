@@ -213,16 +213,6 @@
   outline: 2px solid var(--color-accent);
   outline-offset: 4px;
 }
-.docs-entry-note {
-  margin-top: 32px;
-  padding: 24px;
-  border-radius: 20px;
-  background: #fff4d6;
-  max-width: 64ch;
-  font-size: 16px;
-  line-height: 1.6;
-  color: var(--color-text-secondary);
-}
 
 /* Only getting-started reading slots and the standalone adapter article. */
 .docs-entry-reading {

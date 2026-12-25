@@ -228,30 +228,23 @@ describe('ChatToolCallsComponent — grouping + per-tool templates', () => {
   });
 });
 
-describe('summarize-group label registry', () => {
-  let summarize: typeof import('./group-summary').summarizeGroup;
-  beforeEach(async () => {
-    summarize = (await import('./group-summary')).summarizeGroup;
-  });
-
-  it('does not guess resource kinds from search prefixes', () => {
-    expect(summarize('search_web', 5)).toBe('5 tool activities');
-    expect(summarize('search_files', 1)).toBe('1 tool activity');
-  });
-
-  it('uses a truthful count for generate prefixes', () => {
-    expect(summarize('generate_image', 3)).toBe('3 tool activities');
-  });
-
-  it('uses a truthful count for unknown names', () => {
-    expect(summarize('foo', 4)).toBe('4 tool activities');
+describe('ChatToolCallsComponent — group summaries', () => {
+  it.each([
+    ['search_web', 5, 'Used 5 tools'],
+    ['search_files', 1, 'Used 1 tool'],
+    ['generate_image', 3, 'Used 3 tools'],
+    ['foo', 4, 'Used 4 tools'],
+  ] as const)('counts completed %s calls without inferring resource types', (name, count, label) => {
+    const fixture = TestBed.createComponent(ChatToolCallsComponent);
+    const toolCalls = Array.from({ length: count }, (_, index) => mkCall(name, String(index)));
+    fixture.componentRef.setInput('agent', mockAgent({ toolCalls }));
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const headers = root.querySelectorAll('[data-group="true"] .ctc__group-header');
+    expect(headers).toHaveLength(1);
+    expect(headers[0].textContent?.trim()).toBe(label);
   });
 });
-
-import { TestBed } from '@angular/core/testing';
-import { Component } from '@angular/core';
-import type { Agent, ToolCall } from '../../agent';
-import { ChatToolCallsComponent } from './chat-tool-calls.component';
 
 function makeStubAgent(toolCalls: ToolCall[]): Agent {
   return mockAgent({ toolCalls });

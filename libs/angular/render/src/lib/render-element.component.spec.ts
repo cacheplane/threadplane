@@ -6,6 +6,8 @@ import type { Spec } from '@json-render/core';
 
 import { defineAngularRegistry } from '@threadplane/angular/render/registry';
 import { signalStateStore } from '@threadplane/angular/render/registry';
+import { RenderElementComponent } from './render-element.component';
+import { RenderSpecComponent } from './render-spec.component';
 
 // --- Test components ---
 
@@ -49,6 +51,19 @@ describe('RenderElementComponent — pipeline logic', () => {
 
 });
 
+@Component({
+  imports: [RenderElementComponent],
+  template: `
+    @for (key of childKeys(); track key) {
+      <render-element [elementKey]="key" [spec]="spec()" />
+    }
+  `,
+})
+class TestContainerComponent {
+  readonly childKeys = input.required<string[]>();
+  readonly spec = input.required<Spec>();
+}
+
 describe('RenderElementComponent — children rendering', () => {
   it('preserves the selected element across sibling updates and clears a missing key', () => {
     TestBed.configureTestingModule({
@@ -83,12 +98,50 @@ describe('RenderElementComponent — children rendering', () => {
     expect(fixture.componentInstance.element()).toBeUndefined();
     expect(fixture.nativeElement.querySelector('span')).toBeNull();
   });
+
+  it('passes ordered child keys and the same spec through nested containers to live leaves', () => {
+    const registry = defineAngularRegistry({ Container: TestContainerComponent, Text: TestTextComponent });
+    const store = signalStateStore({ title: 'Deep leaf' });
+    const spec: Spec = {
+      root: 'root',
+      elements: {
+        root: { type: 'Container', props: {}, children: ['heading', 'body', 'footer'] },
+        footer: { type: 'Text', props: { label: 'Footer' } },
+        body: { type: 'Container', props: {}, children: ['section'] },
+        section: { type: 'Container', props: {}, children: ['leaf'] },
+        leaf: { type: 'Text', props: { label: { $state: '/title' } } },
+        heading: { type: 'Text', props: { label: 'Heading' } },
+      },
+    };
+    const fixture = TestBed.createComponent(RenderSpecComponent);
+    fixture.componentRef.setInput('registry', registry);
+    fixture.componentRef.setInput('store', store);
+    fixture.componentRef.setInput('spec', spec);
+    fixture.detectChanges();
+
+    const containers: TestContainerComponent[] = fixture.debugElement
+      .queryAll(By.directive(TestContainerComponent))
+      .map(node => node.componentInstance);
+    expect(containers.map(view => view.childKeys())).toEqual([
+      ['heading', 'body', 'footer'], ['section'], ['leaf'],
+    ]);
+    for (const container of containers) expect(container.spec()).toBe(spec);
+    const leaves: TestTextComponent[] = fixture.debugElement
+      .queryAll(By.directive(TestTextComponent))
+      .map(node => node.componentInstance);
+    expect(leaves.map(view => view.label())).toEqual(['Heading', 'Deep leaf', 'Footer']);
+    for (const leaf of leaves) expect(leaf.spec()).toBe(spec);
+
+    store.set('/title', 'Updated');
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(Array.from(root.querySelectorAll('span'), node => node.textContent)).toEqual(['Heading', 'Updated', 'Footer']);
+  });
 });
 
 // --- Fallback gate tests (Task 1.3) ---
 
 import { Component as Cmp2, Input } from '@angular/core';
-import { RenderElementComponent } from './render-element.component';
 import { RENDER_CONTEXT } from './contexts/render-context';
 
 @Cmp2({ standalone: true, template: '<span data-test="real">label={{ label }}</span>' })
@@ -249,7 +302,6 @@ describe('RenderElementComponent — RenderHost', () => {
 
 // --- VIEW_REGISTRY token-fallback tests (Task 2) ---
 
-import { RenderSpecComponent } from './render-spec.component';
 import { provideRender } from './provide-render';
 import { provideViews, VIEW_REGISTRY } from './provide-views';
 import { views } from '@threadplane/angular/render/registry';

@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import fixture from './native-semantic.fixture.json';
 import {
   captureSemanticMessages as normalize,
-  captureBaseline,
   captureFirstHuman,
   confirmLiveTurn,
   confirmReload,
@@ -33,7 +32,7 @@ const make = (index = 0) => {
     status: 'running',
     messages: live.slice(0, prefix.length + 1),
   };
-  const baseline = captureBaseline(prefix),
+  const baseline = normalize(prefix),
     human = captureFirstHuman(running, baseline, t.input);
   return {
     prefix: baseline,
@@ -406,7 +405,7 @@ describe('independent canonical native authority', () => {
       confirmReload({ authority, snapshot: reloaded, threadId: first.threadId })
     ).toBe(true);
     const follow = make(1);
-    follow.prefix = captureBaseline(authority.messages);
+    follow.prefix = normalize(authority.messages);
     follow.snapshot.messages.splice(0, 4, ...reloaded.messages);
     for (const raw of [follow.current, follow.exact])
       raw.values.messages.splice(0, 4, ...copy(first.exact.values.messages));

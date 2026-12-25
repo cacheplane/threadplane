@@ -4,6 +4,12 @@ import { TestBed } from '@angular/core/testing';
 import { ThreadplaneTelemetryService } from './service';
 import { THREADPLANE_TELEMETRY_CONFIG } from './tokens';
 
+const { posthog, loadPostHog } = vi.hoisted(() => {
+  const posthog = { init: vi.fn(), capture: vi.fn() };
+  return { posthog, loadPostHog: vi.fn(() => ({ default: posthog })) };
+});
+vi.mock('posthog-js', loadPostHog);
+
 describe('ThreadplaneTelemetryService', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -172,4 +178,31 @@ describe('ThreadplaneTelemetryService', () => {
     expect(sink).not.toHaveBeenCalled();
   });
 
+  test('loads and initializes PostHog once on first capture', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: THREADPLANE_TELEMETRY_CONFIG, useValue: { enabled: true, posthogKey: 'phc_test' } },
+      ],
+    });
+    const svc = TestBed.inject(ThreadplaneTelemetryService);
+    expect(loadPostHog).not.toHaveBeenCalled();
+    expect(posthog.init).not.toHaveBeenCalled();
+
+    await svc.capture('tplane:browser_provided');
+    await svc.capture('tplane:browser_chat_init', { surface: 'demo' });
+
+    expect(loadPostHog).toHaveBeenCalledTimes(1);
+    expect(posthog.init).toHaveBeenCalledExactlyOnceWith('phc_test', {
+      api_host: 'https://us.i.posthog.com',
+    });
+    expect(posthog.capture.mock.calls).toEqual([
+      ['tplane:browser_provided', { sample_weight: 1 }],
+      ['tplane:browser_chat_init', { surface: 'demo', sample_weight: 1 }],
+    ]);
+  });
+
+  test('resolves a root singleton without explicit providers', () => {
+    const svc = TestBed.inject(ThreadplaneTelemetryService);
+    expect(TestBed.inject(ThreadplaneTelemetryService)).toBe(svc);
+  });
 });

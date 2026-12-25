@@ -14,25 +14,6 @@
   max-width: 760px;
   margin-bottom: 36px;
 }
-.pricing-section-rail {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-4);
-}
-.pricing-section-rail-line {
-  flex: 1;
-  height: 1px;
-  background: var(--color-border);
-}
-.pricing-section-kicker {
-  margin: 0 0 var(--space-3);
-  color: var(--color-accent);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
 .pricing-section-heading {
   margin: 0 0 var(--space-4);
   color: var(--color-text-primary);
@@ -179,9 +160,6 @@
   align-items: center;
   gap: 12px;
 }
-.enterprise-band-eyebrow {
-  margin-bottom: 4px;
-}
 .enterprise-band-heading {
   font-family: var(--font-display);
   font-weight: 600;
@@ -201,9 +179,6 @@
 /* PricingFAQ — components/pricing/PricingFAQ.tsx */
 .pricing-faq-header {
   margin-bottom: 48px;
-}
-.pricing-faq-eyebrow {
-  margin-bottom: 16px;
 }
 .pricing-faq-heading {
   font-family: var(--font-display);
@@ -456,8 +431,4 @@
   overflow: hidden;
   border: 1px solid var(--color-border);
   font-size: 14px;
-}
-
-.sol-code-eyebrow {
-  margin-bottom: 12px;
 }

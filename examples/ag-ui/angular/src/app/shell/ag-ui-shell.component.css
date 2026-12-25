@@ -8,46 +8,15 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  /* Publish the toolbar height as a CSS var so fixed-position overlays
-   * (chat-sidenav, chat-sidebar panel) can clear it. */
   --demo-toolbar-height: 51px;
-}
-
-.ag-ui-shell__hamburger {
-  flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
-  border: 0;
-  background: transparent;
-  color: var(--tplane-chat-text);
-  border-radius: 8px;
-  font-size: 18px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.ag-ui-shell__hamburger:hover {
-  background: var(--tplane-chat-surface-alt);
 }
 
 .ag-ui-shell__main {
   flex: 1;
   min-height: 0;
-  transition: padding-left 200ms ease;
-  padding-left: 0;
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-.ag-ui-shell__main[data-sidenav-mode="expanded"] {
-  padding-left: var(--tplane-chat-sidenav-width-expanded, 280px);
-}
-.ag-ui-shell__main[data-sidenav-mode="collapsed"] {
-  padding-left: var(--tplane-chat-sidenav-width-collapsed, 56px);
-}
-@media (max-width: 767px) {
-  .ag-ui-shell__main[data-sidenav-mode] { padding-left: 0; }
 }
 
 .ag-ui-shell__toolbar {
@@ -93,9 +62,6 @@
 .ag-ui-shell__segmented-button {
   font: inherit;
   color: var(--tplane-chat-text);
-}
-
-.ag-ui-shell__segmented-button {
   border: 0;
   background: transparent;
   border-radius: 6px;
@@ -121,12 +87,6 @@
   background: color-mix(in srgb, var(--tplane-chat-text) 8%, transparent);
 }
 
-/* (Removed the manual toolbar menu-flip workaround: chat-select now portals its
- * menu through the connected-overlay primitive, which auto-flips downward when
- * there's no room above — so top-toolbar selects open downward on their own,
- * and the host-scoped ::ng-deep rule no longer reaches the portaled menu.) */
-
-
 .ag-ui-shell__interrupt-panel {
   position: fixed;
   left: 50%;
@@ -137,18 +97,6 @@
   max-width: min(640px, calc(100vw - 32px));
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
   border-radius: var(--tplane-chat-radius-card, 10px);
-}
-
-.ag-ui-shell__subagents {
-  position: fixed;
-  left: 50%;
-  bottom: 96px;
-  transform: translateX(-50%);
-  z-index: 997;
-  width: min(640px, calc(100vw - 32px));
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }
 
 .ag-ui-shell__theme-toggle {
@@ -168,19 +116,6 @@
   color: var(--tplane-chat-text);
 }
 
-/* The toolbar is full-width at the top of the page. Fixed-position
- * chrome (chat-sidenav, chat-sidebar panel) lives at top:0 by default
- * — push them down by the toolbar height so they don't render
- * underneath. Scoped to .ag-ui-shell so the chat library's own
- * positioning is unchanged for consumers without a top toolbar. */
-.ag-ui-shell ::ng-deep chat-sidenav {
-  top: var(--demo-toolbar-height);
-  /* chat-sidenav has `height: 100%` on :host plus position: fixed + bottom: 0.
-   * With our top override the explicit height "wins" and the sidenav extends
-   * past the viewport (top + 100% > 100vh). Constrain the height to the
-   * viewport minus the toolbar. */
-  height: calc(100% - var(--demo-toolbar-height));
-}
 /* Keep the sidebar panel below the toolbar. The toolbar has the higher z-index
  * for portaled select menus, so a top-aligned panel leaves its close button
  * visually present but intercepted by toolbar controls. */

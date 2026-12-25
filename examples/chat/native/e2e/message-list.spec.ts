@@ -1,4 +1,5 @@
 import { test } from './fixtures';
+import { assertIndexedPayload, historyFor } from './transcript';
 import { expect, type Locator } from '@playwright/test';
 import assert from 'node:assert/strict';
 
@@ -40,26 +41,7 @@ test('installed React transcript follows only while pinned and resets on selecti
     path: `/api/threads/${id}`,
     body: rows[id === 'a' ? 0 : 1],
   });
-  const history = (id: string) => ({
-    method: 'POST',
-    path: `/api/threads/${id}/history`,
-    payload: { limit: 10 },
-    body: [
-      {
-        values: { messages: saved },
-        next: [],
-        tasks: [],
-        checkpoint: {
-          thread_id: id,
-          checkpoint_ns: '',
-          checkpoint_id: 'saved',
-        },
-        parent_checkpoint: null,
-        metadata: { source: 'input', step: 0, parents: {} },
-        created_at: '2026-09-30T00:00:00.000Z',
-      },
-    ],
-  });
+  const history = historyFor(saved);
   const run = (index: number) => ({
     method: 'POST',
     path: '/api/threads/a/runs/stream',
@@ -82,52 +64,7 @@ test('installed React transcript follows only while pinned and resets on selecti
         },
       },
     ],
-    assertPayload(payload: unknown) {
-      const id = (
-        payload as { input: { messages: readonly { id: unknown }[] } }
-      ).input.messages[0].id;
-      assert.ok(typeof id === 'string');
-      assert.match(
-        id,
-        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-      );
-      assert.deepEqual(payload, {
-        assistant_id: 'assistant',
-        input: {
-          messages: [{ type: 'human', id, content: `Request ${index}` }],
-          client_tools: [
-            {
-              name: 'show_trip_summary',
-              description:
-                'Show a supplied trip recap with days and places. This terminal summary needs no follow-up; it does not plan or change an itinerary.',
-              parameters: {
-                type: 'object',
-                properties: {
-                  title: { type: 'string' },
-                  days: {
-                    type: 'array',
-                    items: {
-                      type: 'object',
-                      properties: {
-                        day: { type: 'integer', minimum: 1 },
-                        places: { type: 'array', items: { type: 'string' } },
-                      },
-                      required: ['day', 'places'],
-                    },
-                  },
-                  note: { type: 'string' },
-                },
-                required: ['title', 'days'],
-              },
-            },
-          ],
-        },
-        stream_mode: ['values', 'messages-tuple', 'updates', 'custom', 'checkpoints'],
-        stream_subgraphs: true,
-        stream_resumable: true,
-        on_disconnect: 'continue',
-      });
-    },
+    assertPayload: assertIndexedPayload(index),
   });
   const backend = await startProofServer([
     search(),

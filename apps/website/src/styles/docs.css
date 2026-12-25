@@ -1245,15 +1245,6 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   font-family: var(--font-mono);
   font-size: 0.8rem;
 }
-.docs-sidebar-lib-caret {
-  color: var(--color-text-muted);
-  font-size: 10px;
-  transition: transform 0.2s;
-  transform: rotate(0);
-}
-.docs-sidebar-lib-caret[data-open] {
-  transform: rotate(180deg);
-}
 .docs-sidebar-lib-menu {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -1376,13 +1367,6 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 }
 .docs-sidebar-top-link {
   font-size: 0.825rem;
-  font-weight: 600;
-}
-.docs-sidebar-demo-link {
-  background: var(--color-accent-surface);
-  color: var(--color-accent);
-  border: 1px solid var(--color-border);
-  text-decoration: none;
   font-weight: 600;
 }
 
@@ -1667,7 +1651,6 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 .docs-sidebar-lib-trigger:focus-visible,
 .docs-sidebar-lib-item:focus-visible,
 .docs-sidebar-section-toggle:focus-visible,
-.docs-sidebar-demo-link:focus-visible,
 .docs-search-result:focus-visible,
 .mdx-tab-button:focus-visible,
 .mdx-pre-copy:focus-visible,
@@ -1687,13 +1670,6 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   flex-shrink: 0;
 }
 
-/* Sidebar section glyphs (premium-polish pass): a small consistent-stroke
- * icon per section makes rows scannable as shapes, not just text. */
-.docs-sidebar-section-glyph {
-  display: inline-flex;
-  color: var(--color-text-muted);
-  flex-shrink: 0;
-}
 .docs-sidebar-section-labelrow {
   display: inline-flex;
   align-items: center;

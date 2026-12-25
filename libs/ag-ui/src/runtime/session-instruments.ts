@@ -410,5 +410,3 @@ export function createInstruments(options: InstrumentOptions) {
     },
   };
 }
-
-export type Instruments = ReturnType<typeof createInstruments>;

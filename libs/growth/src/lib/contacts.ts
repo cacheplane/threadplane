@@ -12,6 +12,7 @@ import type {
   FormOutreachApprovedActivityData,
   GrowthEmailClassification,
 } from './models.ts';
+import { canonicalJson } from './replay-json.ts';
 
 export const CONTACT_HARD_STOP_REASONS = [
   'unsubscribe',
@@ -642,24 +643,6 @@ async function validateFormReplayIfPresent(
     throw new Error(`Growth activity event key conflict: ${input.eventKey}`);
   }
   return { approvalGranted };
-}
-
-function canonicalJson(value: unknown): string {
-  function normalizeJson(candidate: unknown): unknown {
-    if (Array.isArray(candidate)) {
-      return candidate.map(normalizeJson);
-    }
-    if (candidate !== null && typeof candidate === 'object') {
-      return Object.fromEntries(
-        Object.entries(candidate as Record<string, unknown>)
-          .sort(([left], [right]) => left.localeCompare(right))
-          .map(([key, entry]) => [key, normalizeJson(entry)])
-      );
-    }
-    return candidate;
-  }
-
-  return JSON.stringify(normalizeJson(value));
 }
 
 interface PreparedFormApproval {
