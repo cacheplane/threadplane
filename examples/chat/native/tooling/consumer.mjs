@@ -79,6 +79,7 @@ export function testInputFingerprint(root, framework = 'react', profile) {
       : ['examples/chat/native/' + graph.config]),
   ]);
 }
+/** @param {string} directory @returns {string[]} */
 function files(directory) {
   assert.equal(
     lstatSync(directory).isSymbolicLink(),
@@ -543,8 +544,26 @@ export async function prepareConsumer({
   };
 }
 
-// All stages run against owned temporary paths. The previous valid publication
-// remains intact through installation, diagnostics and bundle validation.
+/**
+ * All stages run against owned temporary paths. The previous valid publication
+ * remains intact through installation, diagnostics and bundle validation.
+ * @typedef {Awaited<ReturnType<typeof prepareConsumer>>['context']} BuildContext
+ * @typedef {Awaited<ReturnType<typeof productionOperations>>} BuildOperations
+ * @typedef {BuildContext & {
+ *   packages: Awaited<ReturnType<BuildOperations['pack']>>,
+ *   installation: Awaited<ReturnType<BuildOperations['install']>>,
+ *   compilation: Awaited<ReturnType<BuildOperations['compile']>>,
+ *   bundle: Awaited<ReturnType<BuildOperations['bundle']>>,
+ *   provenance: Awaited<ReturnType<typeof buildConsumer>>['provenance']
+ * }} CaptureContext
+ * @typedef {{ discard?: () => void | Promise<void> } | void} CaptureResult
+ * @param {{
+ *   root: string, framework?: string, profile?: string, configuration?: string,
+ *   assistantId?: string, output?: string, temporaryParent?: string,
+ *   operations?: BuildOperations | ((context: BuildContext) => BuildOperations | Promise<BuildOperations>),
+ *   capture?: (context: CaptureContext) => CaptureResult | Promise<CaptureResult>
+ * }} options
+ */
 export async function buildConsumer({
   root,
   framework = 'react',

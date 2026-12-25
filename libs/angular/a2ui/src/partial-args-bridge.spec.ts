@@ -21,10 +21,10 @@ it('commits a completed frame only once while the array is still streaming', () 
   bridge.push('c', args.slice(0, -3));
   expect(store.isPartialLive('c')).toBe(false);
   bridge.push('c', args.slice(0, -2));
-  expect(store.surface(surfaceId)()?.dataModel.title).toBe('Booking');
+  expect(store.surface(surfaceId)()?.dataModel['title']).toBe('Booking');
   store.setValue(surfaceId, '/title', 'Edited');
   bridge.push('c', args);
-  expect(store.surface(surfaceId)()?.dataModel.title).toBe('Edited');
+  expect(store.surface(surfaceId)()?.dataModel['title']).toBe('Edited');
   store.dispose();
 });
 it.each([

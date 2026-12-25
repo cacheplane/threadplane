@@ -19,9 +19,9 @@ it('opts in to all Foundation entries and isolates overrides to one registry', (
   const extension = experimentalFoundation({ Slider: foundationViews.Button });
   const views = extension.catalogs[foundationCatalogId];
   expect(Object.keys(views)).toHaveLength(26);
-  expect(views.Slider).toBe(foundationViews.Button);
-  expect(views.TextField).toBe(foundationViews.TextField);
-  expect(experimentalFoundation().catalogs[foundationCatalogId].Slider).toBe(
+  expect(views['Slider']).toBe(foundationViews.Button);
+  expect(views['TextField']).toBe(foundationViews.TextField);
+  expect(experimentalFoundation().catalogs[foundationCatalogId]['Slider']).toBe(
     foundationViews.Slider
   );
 });

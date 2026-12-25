@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { Component, signal, effect, Injector, runInInjectionContext } from '@angular/core';
+import { Component, signal, Injector, runInInjectionContext } from '@angular/core';
 // eslint-disable-next-line @nx/enforce-module-boundaries -- proves a LangChain BaseMessage is accepted
-import { HumanMessage, AIMessage } from '@langchain/core/messages';
+import { AIMessage } from '@langchain/core/messages';
 import { ChatComponent } from './chat.component';
 import { DEVELOPMENT_COLLECTION_POLICY, registerDevelopmentRuntimePolicy } from '@threadplane/telemetry/browser/development';
 import { messageContent } from '../shared/message-utils';
@@ -26,7 +26,6 @@ import {
   staticDelivery,
   streamingDelivery,
   type CompleteOutcome,
-  type ToolCall,
   type Message,
 } from '../../agent';
 import { setSignalInput } from '../../../testing/set-signal-input';
@@ -218,7 +217,7 @@ describe('ChatComponent', () => {
           { id: 'a', role: 'assistant', content: 'Answer', toolCallIds: ['c'], delivery: completeDelivery('g', 'success') },
           { id: 'b', role: 'assistant', content: '', toolCallIds: ['c2'], delivery: completeDelivery('g2', 'success') },
         ],
-        toolCalls: [failedRead, { ...failedRead, id: 'c2', status: 'running' as const, result: undefined }],
+        toolCalls: [failedRead, { id: 'c2', name: failedRead.name, args: failedRead.args, status: 'running' }],
       });
       agent.status.set('running');
       const fixture = TestBed.createComponent(ChatComponent);
@@ -411,7 +410,7 @@ describe('ChatComponent welcome branch', () => {
     const injector = TestBed.inject(Injector);
     runInInjectionContext(injector, () => {
       const c = new ChatComponent();
-      setSignalInput(c.agent, mockAgent({ messages: [new HumanMessage('hi')] }));
+      setSignalInput(c.agent, mockAgent({ messages: [{ role: 'user', content: 'hi' }] }));
       expect(c.showWelcome()).toBe(false);
     });
   });
@@ -674,7 +673,7 @@ describe('ChatComponent — json-render surface store binding (composition isola
     runInInjectionContext(injector, () => {
       const comp = new ChatComponent();
       setSignalInput(comp.agent, mockAgent({
-        messages: [new AIMessage(contentA), new AIMessage(contentB)],
+        messages: [{ role: 'assistant', content: contentA }, { role: 'assistant', content: contentB }],
       }));
       setSignalInput(comp.views, views({}));
       // Sanity: the internal fallback IS available — the isolation asserted
@@ -746,7 +745,7 @@ describe('ChatComponent — subagent cards render once (no duplicate per-message
           delivery: staticDelivery('a2'),
         } as never,
       ],
-      toolCalls: [{ id: 'call_t', name: 'task', args: {}, status: 'success' } as ToolCall],
+      toolCalls: [{ id: 'call_t', name: 'task', args: {}, status: 'complete', result: 'ok' }],
       
     });
     agent.subagents.set([runningSubagent()]);

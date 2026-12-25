@@ -107,16 +107,16 @@ const functions: Record<FoundationFunctionName, CatalogFunction> = {
   dateEquals: ({ a, b }) => date(a) === date(b),
   dateIsBefore: ({ a, b }) => date(a) < date(b),
   dateIsBeforeOrEqual: ({ a, b }) => date(a) <= date(b),
-  setValue: (args, ctx) => ctx.set(path(args.path), args.value),
+  setValue: (args, ctx) => ctx.set(path(args['path']), args['value']),
   toggleValue: (args, ctx) =>
-    ctx.set(path(args.path), !ctx.get(path(args.path))),
+    ctx.set(path(args['path']), !ctx.get(path(args['path']))),
   adjustValue: (args, ctx) =>
     ctx.set(
-      path(args.path),
+      path(args['path']),
       bound(
-        number(ctx.get(path(args.path)) ?? 0) + number(args.delta),
-        args.min,
-        args.max
+        number(ctx.get(path(args['path'])) ?? 0) + number(args['delta']),
+        args['min'],
+        args['max']
       )
     ),
   add: ({ a, b }) => number(a) + number(b),
@@ -144,7 +144,7 @@ const functions: Record<FoundationFunctionName, CatalogFunction> = {
       }[String(op) as 'eq'] ?? false
     );
   },
-  select: (args) => (args.condition === true ? args.then : args.else),
+  select: (args) => (args['condition'] === true ? args['then'] : args['else']),
 };
 
 const writable: Partial<Record<FoundationComponentName, string[]>> = {

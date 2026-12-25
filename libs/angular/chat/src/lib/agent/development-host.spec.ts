@@ -11,12 +11,12 @@ afterEach(() => {
 });
 
 /** A session that uses the agent context the way a first-party session does. */
-function provide(telemetryOption?: false) {
+async function provide(telemetryOption?: false) {
   const enabled = () => telemetryOption === undefined;
   TestBed.configureTestingModule({
     providers: [
       provideAgent({
-        createSession: (context) => {
+        createSession: async (context) => {
           const { session } = createFakeAgentSession();
           const collector = context.developmentRuntime({
             integration: 'langgraph',
@@ -34,11 +34,14 @@ function provide(telemetryOption?: false) {
       }),
     ],
   });
-  return TestBed.runInInjectionContext(() => injectAgent());
+  const agent = TestBed.runInInjectionContext(() => injectAgent());
+  // Let the agent adopt the session returned by the async factory.
+  await Promise.resolve();
+  return agent;
 }
 
 describe('the development collector host', () => {
-  it('connects an agent to the collector with no provider beyond provideAgent', () => {
+  it('connects an agent to the collector with no provider beyond provideAgent', async () => {
     const calls: unknown[][] = [];
     const create = vi
       .spyOn(telemetry, 'createDevelopmentRuntime')
@@ -47,7 +50,7 @@ describe('the development collector host', () => {
         milestone: (kind) => calls.push([kind]),
         dispose: () => calls.push(['dispose']),
       }));
-    const agent = provide();
+    const agent = await provide();
     // The first chat component sets the chat UI up, which registers the
     // collector; what the session reported before then is delivered to it.
     const view = TestBed.createComponent(ChatComponent);
@@ -68,18 +71,18 @@ describe('the development collector host', () => {
     ).toBe(true);
   });
 
-  it('keeps an agent whose session chose its own telemetry out of collection', () => {
+  it('keeps an agent whose session chose its own telemetry out of collection', async () => {
     const create = vi.spyOn(telemetry, 'createDevelopmentRuntime');
-    const agent = provide(false);
+    const agent = await provide(false);
     TestBed.inject(ɵCHAT_RUNTIME);
     expect(create.mock.calls[0][0].enabled?.()).toBe(false);
     expect(telemetry.isDevelopmentRuntimeEnabled(agent)).toBe(false);
   });
 
-  it('sends nothing from the real collector once the page opted out', () => {
+  it('sends nothing from the real collector once the page opted out', async () => {
     // The package's test setup sets the page opt-out, as an app can.
     const fetched = vi.spyOn(globalThis, 'fetch');
-    provide();
+    await provide();
     TestBed.inject(ɵCHAT_RUNTIME);
     expect(fetched).not.toHaveBeenCalled();
     expect(telemetry.getDevelopmentCollectionDiagnostics().pending).toBe(0);

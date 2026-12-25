@@ -512,7 +512,10 @@ describe('growth database preflight', () => {
 
   it('sets the integration gate itself and reaches an injected runner without connecting', async () => {
     const { runGrowthIntegrationTests } = await preflightModule();
-    const runner = vi.fn(() => ({ status: 0 }));
+    type Runner = NonNullable<
+      Parameters<typeof runGrowthIntegrationTests>[0]['runner']
+    >;
+    const runner = vi.fn<Runner>(() => ({ status: 0 }));
 
     const status = runGrowthIntegrationTests({
       environment: {

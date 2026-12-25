@@ -313,6 +313,7 @@ test('exited worker retains temporary files until its ignored-stdio descendant e
 test('owned descendants ignoring SIGTERM are killed before deletion', async (t) => {
   const controller = new AbortController(),
     delivered = [];
+  let groupGoneBeforeDeletion = false;
   const { lifetime } = launch(
     t,
     {
@@ -327,19 +328,38 @@ test('owned descendants ignoring SIGTERM are killed before deletion', async (t) 
       signal: controller.signal,
       killProcessGroup: (pid, value) => {
         delivered.push(value);
-        return process.kill(pid, value);
+        try {
+          return process.kill(pid, value);
+        } catch (error) {
+          if (error.code === 'ESRCH' && pid < 0)
+            groupGoneBeforeDeletion = existsSync(lifetime.temporary);
+          throw error;
+        }
       },
     }
   );
-  await until(() => existsSync(join(lifetime.temporary, 'descendant-ready')));
-  const pid = Number(
-    readFileSync(join(lifetime.temporary, 'descendant-ready'), 'utf8')
-  );
+  const ready = join(lifetime.temporary, 'descendant-ready');
+  let pid;
+  await until(() => {
+    if (!existsSync(ready)) return false;
+    pid = Number(readFileSync(ready, 'utf8'));
+    return Number.isInteger(pid) && pid > 0;
+  });
   controller.abort();
   await lifetime.closed;
   assert.ok(delivered.includes('SIGKILL'));
-  assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+  assert.ok(groupGoneBeforeDeletion);
   assert.equal(existsSync(lifetime.temporary), false);
+  // The OS can still report the orphan's PID while it waits to be reaped.
+  await until(() => {
+    try {
+      process.kill(pid, 0);
+      return false;
+    } catch (error) {
+      assert.equal(error.code, 'ESRCH');
+      return true;
+    }
+  });
 });
 
 test('persistent EPERM cannot prove group exit and retains owned files', async (t) => {

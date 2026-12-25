@@ -274,7 +274,7 @@ test('installed React message actions copy only explicit answer text without con
     await page.evaluate(() => {
       const url = new URL(location.href);
       url.searchParams.delete('thread');
-      history.pushState(null, '', url);
+      window.history.pushState(null, '', url);
       dispatchEvent(new PopStateEvent('popstate'));
     });
     await expect(copy).toHaveCount(0);

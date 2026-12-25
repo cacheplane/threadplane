@@ -5,7 +5,13 @@
     "declaration": false,
     "declarationMap": false,
     "inlineSources": false,
+    "lib": [
+      "es2022",
+      "dom",
+      "dom.iterable"
+    ],
     "types": [
+      "node",
       "vitest/globals"
     ]
   },

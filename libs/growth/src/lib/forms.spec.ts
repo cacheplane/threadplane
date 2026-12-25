@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { mockSqlExecute } from '../../test/sql-fixtures.ts';
 import type { SqlExecutor, SqlTransaction } from './database.ts';
 import type { EmailHmacKeyring } from './crypto.ts';
 import { acceptFormSubmission } from './forms.ts';
@@ -21,7 +22,7 @@ function createHarness(
   const insertedJobKeys: string[] = [];
   const jobKeys = new Set<string>();
   const transaction: SqlTransaction = {
-    execute: vi.fn(async (sql: string, parameters: readonly unknown[] = []) => {
+    execute: mockSqlExecute((sql, parameters) => {
       queries.push({ sql, parameters });
       if (sql.includes('growth:enqueue-form-jobs') && validJobReplay) {
         const kinds =

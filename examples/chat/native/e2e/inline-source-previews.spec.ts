@@ -428,7 +428,7 @@ test('installed inline previews bridge keyboard focus, transfer hover and retire
       page.evaluate((thread) => {
         const next = new URL(location.href);
         next.searchParams.set('thread', thread);
-        history.pushState(null, '', next);
+        window.history.pushState(null, '', next);
         dispatchEvent(new PopStateEvent('popstate'));
       }, thread);
     await select('b');

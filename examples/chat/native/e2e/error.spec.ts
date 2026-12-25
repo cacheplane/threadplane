@@ -95,7 +95,9 @@ test('installed React error notice observes classified failure and expires with 
     ).toBeVisible();
     await expect(input).toBeFocused();
     await page.setViewportSize({ width: 320, height: 720 });
-    await page.locator('html').evaluate((element) => (element.dir = 'rtl'));
+    await page
+      .locator('html')
+      .evaluate((element) => element.setAttribute('dir', 'rtl'));
     await page.emulateMedia({ forcedColors: 'active' });
     await expect(alert).toBeVisible();
     expect(
@@ -118,7 +120,7 @@ test('installed React error notice observes classified failure and expires with 
     await page.evaluate(() => {
       const url = new URL(location.href);
       url.searchParams.delete('thread');
-      history.pushState(null, '', url);
+      window.history.pushState(null, '', url);
       dispatchEvent(new PopStateEvent('popstate'));
     });
     await expect(

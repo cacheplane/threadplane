@@ -216,7 +216,7 @@ test('installed source previews contain keyboard and pointer interaction without
       page.evaluate((thread) => {
         const next = new URL(location.href);
         next.searchParams.set('thread', thread);
-        history.pushState(null, '', next);
+        window.history.pushState(null, '', next);
         dispatchEvent(new PopStateEvent('popstate'));
       }, thread);
     await select('b');

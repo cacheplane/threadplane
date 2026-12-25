@@ -232,7 +232,7 @@ describe('RenderElementComponent — fallback gate', () => {
 
 // --- RenderHost tests (Task 4) ---
 
-import { Component as HostCmp, inject as hostInject } from '@angular/core';
+import { Component as HostCmp } from '@angular/core';
 import { injectRenderHost } from '@threadplane/angular/render/registry';
 import type { RenderEvent } from './render-event';
 
@@ -303,7 +303,7 @@ describe('RenderElementComponent — RenderHost', () => {
 // --- VIEW_REGISTRY token-fallback tests (Task 2) ---
 
 import { provideRender } from './provide-render';
-import { provideViews, VIEW_REGISTRY } from './provide-views';
+import { provideViews } from './provide-views';
 import { views } from '@threadplane/angular/render/registry';
 
 @Cmp2({ standalone: true, template: '<span data-test="token-comp">TOKEN</span>' })

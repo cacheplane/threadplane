@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 
+import { mockSqlExecute } from '../../test/sql-fixtures.ts';
 import type {
   SqlExecutor,
   SqlQueryResult,
@@ -36,10 +37,7 @@ function executorWith(
   }[] = [];
   const transactions = { count: 0 };
   const transaction: SqlTransaction = {
-    async execute<Row extends Record<string, unknown>>(
-      sql: string,
-      parameters: readonly unknown[] = []
-    ): Promise<SqlQueryResult<Row>> {
+    execute: mockSqlExecute((sql, parameters) => {
       const marker = /\/\* growth:([a-z0-9-]+) \*\//u.exec(sql)?.[1];
       if (
         sql.includes(
@@ -49,17 +47,17 @@ function executorWith(
         return { rows: [] };
       const handler = marker ? handlers[marker] : undefined;
       if (marker === 'acquire-google-reconcile-advisory-lock' && !handler) {
-        return { rows: [{}] } as SqlQueryResult<Row>;
+        return { rows: [{}] };
       }
       if (marker === 'read-google-mailbox-recovery-pause' && !handler) {
-        return { rows: [{ paused: false }] } as SqlQueryResult<Row>;
+        return { rows: [{ paused: false }] };
       }
       if (!marker || !handler) {
         throw new Error(`Unexpected SQL marker: ${marker ?? 'missing'}`);
       }
       calls.push({ marker, parameters, sql });
-      return handler(parameters, sql) as SqlQueryResult<Row>;
-    },
+      return handler(parameters, sql);
+    }),
   };
 
   return {
@@ -753,7 +751,7 @@ describe('stopLegacyEmailUnsubscribe', () => {
       execute: transaction.execute,
       async transaction(operation) {
         const previous = transactionTail;
-        let release = () => undefined;
+        let release: () => void = () => undefined;
         transactionTail = new Promise<void>((resolve) => {
           release = resolve;
         });
