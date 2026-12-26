@@ -1,0 +1,340 @@
+// @vitest-environment jsdom
+import { expect, test } from 'vitest';
+import { describeMeter, drawMeter, type MeterItem } from './meter';
+import { meterStyles } from './meter-styles';
+
+function mount(p: MeterItem) {
+  const el = document.createElement('figure');
+  document.body.replaceChildren(el);
+  drawMeter(el, p);
+  return el;
+}
+const one = <E extends Element = HTMLElement>(el: Element, selector: string) => el.querySelector(selector) as E;
+const all = <E extends Element = HTMLElement>(el: Element, selector: string) => Array.from(el.querySelectorAll<E>(selector));
+const texts = (el: Element, selector: string) => all(el, selector).map((part) => part.textContent);
+/** What assistive technology is told about the meter. */
+const told = (el: Element) => {
+  const meter = one(el, '[role="meter"]');
+  return ['aria-label', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext'].map((name) => meter.getAttribute(name));
+};
+
+const crosswind: MeterItem = {
+  label: 'Crosswind',
+  kind: 'bar',
+  min: 0,
+  max: 25,
+  value: 9,
+  unit: 'kt',
+  zones: [[0, 10, 'good'], [10, 15, 'warn'], [15, 25, 'bad']],
+  marks: [[15, 'Max demonstrated']],
+};
+
+test('a bar is one meter with its name, its range and its value in words', () => {
+  const el = mount(crosswind);
+  expect(el.className).toBe('meter');
+  expect(el.getAttribute('data-kind')).toBe('bar');
+  expect(all(el, '[role="meter"]')).toHaveLength(1);
+  expect(told(el)).toEqual(['Crosswind', '0', '25', '9', '9 kt']);
+  // What the meter says is not read a second time from the picture.
+  expect(one(el, '.meter-head span').textContent).toBe('Crosswind');
+  for (const part of ['.meter-head span', '.meter-value', '.meter-end']) expect(one(el, part).getAttribute('aria-hidden')).toBe('true');
+  expect(texts(el, '.meter-value > *')).toEqual(['9', ' kt']);
+  expect(texts(el, '.meter-end')).toEqual(['0', '25']);
+  // Numbers run from left to right on a page that reads the other way too.
+  expect(one(el, '.meter-scale').dir).toBe('ltr');
+  expect(one(el, '.meter-scale').style.getPropertyValue('--at')).toBe('36');
+  // Nothing in it can be pressed or focused.
+  expect(all(el, 'button, input, a, [tabindex]')).toEqual([]);
+});
+
+test('zones are bands along the scale, in the paint the answer gave', () => {
+  const el = mount({ ...crosswind, zones: [[0, 10, 'good'], [10, 15, '#aa5500'], [15, 25, 'tint']] });
+  const bands = all(el, '.meter-zone');
+  expect(bands.map((band) => [band.style.left, band.style.width, band.getAttribute('data-paint')])).toEqual([
+    ['0%', '40%', 'good'],
+    ['40%', '20%', 'own'],
+    ['60%', '40%', 'tint'],
+  ]);
+  // Only a color of the answer's own is written on the element, and only as a color.
+  expect(bands.map((band) => band.style.backgroundColor)).toEqual(['', 'rgb(170, 85, 0)', '']);
+  expect(el.innerHTML).not.toContain('style="background-color: good');
+  // The value has the color of its zone where that zone means something.
+  expect(one(el, '.meter-value').getAttribute('data-zone')).toBe('good');
+  drawMeter(el, { ...crosswind, value: 20, zones: [[0, 10, 'good'], [15, 25, 'tint']] });
+  expect(one(el, '.meter-value').hasAttribute('data-zone')).toBe(false);
+  drawMeter(el, { ...crosswind, value: 13 });
+  expect(one(el, '.meter-value').getAttribute('data-zone')).toBe('warn');
+});
+
+test('without zones the bar is filled up to the value', () => {
+  const el = mount({ label: 'Battery', kind: 'bar', min: 0, max: 100, value: 23, unit: '%' });
+  const fill = one(el, '.meter-fill');
+  expect([fill.style.left, fill.style.width]).toEqual(['0%', '23%']);
+  expect(all(el, '.meter-zone')).toEqual([]);
+  // A sign stands against its number.
+  expect(texts(el, '.meter-value > *')).toEqual(['23', '%']);
+  expect(told(el)[4]).toBe('23%');
+  expect(describeMeter({ label: 'Battery', kind: 'bar', min: 0, max: 100, value: 23, unit: '%' })).toBe('Battery: 23%. Scale 0 to 100%.');
+});
+
+test('marks are ticks with their name and number under the scale', () => {
+  const el = mount({
+    ...crosswind,
+    marks: [[15, 'Max demonstrated'], [25, 'Limit', 'bad'], [10, ''], [20, 'Gust 20 kt', '#112233']],
+  });
+  expect(all(el, '.meter-tick').map((tick) => tick.style.getPropertyValue('--at'))).toEqual(['60', '100', '40', '80']);
+  expect(all(el, '.meter-tick').map((tick) => tick.getAttribute('data-paint'))).toEqual([null, 'bad', null, 'own']);
+  // The number follows the name. Not at an end of the scale, which says it, nor where the name does.
+  expect(all(el, '.meter-mark').map((mark) => texts(mark, '*'))).toEqual([
+    ['Max demonstrated', '15'],
+    ['Limit', ''],
+    ['', '10'],
+    ['Gust 20 kt', ''],
+  ]);
+});
+
+test('names that would cover each other go on lines of their own, and past four stay ticks', () => {
+  const marks = Array.from({ length: 6 }, (_, i) => [2000 + i * 10, 'A long name for a mark number ' + i] as const);
+  const el = mount({ label: 'Landing', kind: 'bar', min: 0, max: 4000, value: 100, marks });
+  const names = all(el, '.meter-mark');
+  expect(names.map((name) => name.style.getPropertyValue('--lane'))).toEqual(['0', '1', '2', '3', '0', '0']);
+  expect(names.map((name) => name.hasAttribute('data-off'))).toEqual([false, false, false, false, true, true]);
+  expect(all(el, '.meter-tick').map((tick) => tick.hasAttribute('data-off'))).toEqual([false, false, false, false, true, true]);
+  expect(one(el, '.meter-marks').style.getPropertyValue('--lanes')).toBe('4');
+  // Far apart, they share the first line.
+  drawMeter(el, { label: 'Landing', kind: 'bar', min: 0, max: 4000, value: 100, marks: [[500, 'A'], [3500, 'B']] });
+  expect(all(el, '.meter-mark').map((name) => name.style.getPropertyValue('--lane'))).toEqual(['0', '0']);
+  expect(one(el, '.meter-marks').style.getPropertyValue('--lanes')).toBe('1');
+});
+
+test('a value past the scale stays at its end and says which way it went', () => {
+  const el = mount({ ...crosswind, value: 30 });
+  expect(el.getAttribute('data-beyond')).toBe('high');
+  expect(one(el, '.meter-scale').style.getPropertyValue('--at')).toBe('100');
+  expect(told(el)).toEqual(['Crosswind', '0', '25', '25', '30 kt, above the scale']);
+  drawMeter(el, { ...crosswind, value: -4 });
+  expect(el.getAttribute('data-beyond')).toBe('low');
+  expect(one(el, '.meter-scale').style.getPropertyValue('--at')).toBe('0');
+  expect(told(el).slice(3)).toEqual(['0', '-4 kt, below the scale']);
+  drawMeter(el, crosswind);
+  expect(el.hasAttribute('data-beyond')).toBe(false);
+});
+
+test('the answer can say the value in its own words', () => {
+  const el = mount({ ...crosswind, display: '9 kt from the left' });
+  expect(texts(el, '.meter-value > *')).toEqual(['9 kt from the left', '']);
+  expect(told(el)[4]).toBe('9 kt from the left');
+  expect(describeMeter({ ...crosswind, display: '9 kt from the left' })).toMatch(/^Crosswind: 9 kt from the left\. Scale 0 to 25 kt\./);
+});
+
+test('a new frame moves what is there: no element is made again', () => {
+  const el = mount(crosswind);
+  const kept = ['.meter-head', '.meter-scale', '.meter-track', '.meter-pointer', '.meter-value', '.meter-zone', '.meter-tick', '.meter-mark'].map(
+    (selector) => one(el, selector)
+  );
+  const bands = all(el, '.meter-zone');
+  drawMeter(el, { ...crosswind, label: 'Crosswind now', value: 18, zones: [[0, 12, 'good'], [12, 25, 'bad']], marks: [[12, 'Limit'], [20, 'Gust']] });
+  expect(['.meter-head', '.meter-scale', '.meter-track', '.meter-pointer', '.meter-value', '.meter-zone', '.meter-tick', '.meter-mark'].map((selector) => one(el, selector))).toEqual(kept);
+  // One band fewer, one mark more: those that stay are the ones they were.
+  expect(all(el, '.meter-zone')).toEqual(bands.slice(0, 2));
+  expect(all(el, '.meter-zone').map((band) => band.style.width)).toEqual(['48%', '52%']);
+  expect(all(el, '.meter-mark')).toHaveLength(2);
+  expect(one(el, '.meter-scale').style.getPropertyValue('--at')).toBe('72');
+  expect(told(el)).toEqual(['Crosswind now', '0', '25', '18', '18 kt']);
+  expect(one(el, '.meter-head span').textContent).toBe('Crosswind now');
+  // Zones come and go without the scale being made again.
+  drawMeter(el, { ...crosswind, zones: undefined, marks: undefined });
+  expect(one(el, '.meter-scale')).toBe(kept[1]);
+  expect(all(el, '.meter-zone, .meter-tick, .meter-mark')).toEqual([]);
+  expect(one(el, '.meter-fill').style.width).toBe('36%');
+  expect(one(el, '.meter-fill').hasAttribute('data-paint')).toBe(false);
+});
+
+const oil: MeterItem = {
+  label: 'Oil pressure',
+  kind: 'dial',
+  min: 0,
+  max: 115,
+  value: 68,
+  unit: 'psi',
+  zones: [[0, 25, 'bad'], [55, 95, 'good']],
+  marks: [[115, 'Red line', 'bad'], [60, 'Normal']],
+};
+
+test('a dial is the same meter on an arc', () => {
+  const el = mount(oil);
+  expect(el.getAttribute('data-kind')).toBe('dial');
+  const face = one<SVGSVGElement>(el, 'svg.meter-face');
+  expect(face.getAttribute('role')).toBe('meter');
+  expect(told(el)).toEqual(['Oil pressure', '0', '115', '68', '68 psi']);
+  expect(texts(el, '.meter-value > *')).toEqual(['68', ' psi']);
+  expect(one(el, '.meter-value').getAttribute('data-zone')).toBe('good');
+  expect(texts(el, '.meter-end')).toEqual(['0', '115']);
+  // 240 degrees from the lower left to the lower right.
+  expect(one(el, '.meter-arc').getAttribute('d')).toBe('M-69.28 40A80 80 0 1 1 69.28 40');
+  expect(all(el, 'path.meter-zone').map((band) => band.getAttribute('data-paint'))).toEqual(['bad', 'good']);
+  for (const band of all(el, 'path.meter-zone')) expect(band.getAttribute('d')).toMatch(/^M-?[\d.]+ -?[\d.]+A80 80 0 [01] 1 -?[\d.]+ -?[\d.]+$/);
+  // The needle is turned, never drawn again: 68 of 115 is a little right of the top.
+  expect(one(el, '.meter-needle').style.transform).toMatch(/^rotate\(21\.9\d*deg\)$/);
+  expect(all(el, 'line.meter-tick').map((line) => line.getAttribute('data-paint'))).toEqual(['bad', null]);
+  expect(all(el, '.meter-mark').map((mark) => [texts(mark, '*'), mark.getAttribute('data-side')])).toEqual([
+    [['Red line', ''], 'right'],
+    [['Normal', '60'], 'top'],
+  ]);
+  expect(face.getAttribute('viewBox')).toMatch(/^-110 -\d+ 220 \d+$/);
+});
+
+test('a dial takes new values in place, and its hand stops at the end of the arc', () => {
+  const el = mount(oil);
+  const kept = ['svg', '.meter-needle', '.meter-arc', '.meter-value', 'path.meter-zone', 'line.meter-tick', '.meter-mark'].map((selector) => one(el, selector));
+  drawMeter(el, { ...oil, value: 140, zones: undefined });
+  expect(['svg', '.meter-needle', '.meter-arc', '.meter-value', 'path.meter-fill', 'line.meter-tick', '.meter-mark'].map((selector) => one(el, selector))).toEqual(kept);
+  expect(one(el, '.meter-needle').style.transform).toBe('rotate(120deg)');
+  expect(el.getAttribute('data-beyond')).toBe('high');
+  expect(told(el).slice(3)).toEqual(['115', '140 psi, above the scale']);
+  drawMeter(el, { ...oil, value: -5 });
+  expect(one(el, '.meter-needle').style.transform).toBe('rotate(-120deg)');
+  expect(el.getAttribute('data-beyond')).toBe('low');
+});
+
+test('another kind is another picture in the same element', () => {
+  const el = mount(crosswind);
+  drawMeter(el, { ...crosswind, kind: 'dial' });
+  expect(el.getAttribute('data-kind')).toBe('dial');
+  expect(all(el, '.meter-scale')).toEqual([]);
+  expect(all(el, '[role="meter"]')).toHaveLength(1);
+  drawMeter(el, { label: 'Fuel', kind: 'stack', min: 0, parts: [['Trip', 22]] });
+  expect(all(el, 'svg')).toEqual([]);
+  expect(all(el, '[role="meter"]')).toHaveLength(1);
+  expect(all(el, '.meter-head')).toHaveLength(1);
+});
+
+const fuel: MeterItem = {
+  label: 'Fuel',
+  kind: 'stack',
+  min: 0,
+  max: 48,
+  unit: 'gal',
+  parts: [['Taxi', 1.1], ['Trip', 22.4], ['Alternate', 9.4, 'info'], ['Reserve', 6.4, '#884400'], ['Extra', 2], ['Spare', 1]],
+};
+
+test('a stack is parts end to end, their sum and what there is room for', () => {
+  const el = mount(fuel);
+  expect(el.getAttribute('data-kind')).toBe('stack');
+  expect(texts(el, '.meter-sum > *')).toEqual(['42.3', ' of 48 gal']);
+  expect(one(el, '.meter-sum').hasAttribute('data-over')).toBe(false);
+  // The meter is named by all that it shows, so no part is lost to someone who cannot see it.
+  expect(told(el)).toEqual([
+    'Fuel: 42.3 of 48 gal. Taxi 1.1, Trip 22.4, Alternate 9.4, Reserve 6.4, Extra 2, Spare 1.',
+    '0',
+    '48',
+    '42.3',
+    '42.3 of 48 gal',
+  ]);
+  const parts = all(el, '.meter-part');
+  expect(parts).toHaveLength(6);
+  expect(parts.map((part) => Number(parseFloat(part.style.left).toFixed(2)))).toEqual([0, 2.29, 48.96, 68.54, 81.88, 86.04]);
+  expect(Number(parseFloat(parts[1].style.width).toFixed(2))).toBe(46.67);
+  // Parts without a paint take the colors of the charts in turn, paler the second time round.
+  expect(parts.map((part) => [part.getAttribute('data-paint'), part.getAttribute('data-series'), part.getAttribute('data-shade')])).toEqual([
+    [null, '1', null],
+    [null, '2', null],
+    ['info', null, null],
+    ['own', null, null],
+    [null, '2', '1'],
+    [null, '3', '1'],
+  ]);
+  expect(parts[3].style.backgroundColor).toBe('rgb(136, 68, 0)');
+  expect(one(el, '.meter-cap').style.left).toBe('100%');
+  expect(one(el, '.meter-track').hasAttribute('data-over')).toBe(false);
+  expect(all(el, '.meter-name').map((name) => texts(name, '*'))).toEqual([
+    ['Taxi', '1.1'],
+    ['Trip', '22.4'],
+    ['Alternate', '9.4'],
+    ['Reserve', '6.4'],
+    ['Extra', '2'],
+    ['Spare', '1'],
+  ]);
+});
+
+test('a part too narrow for its name is named below, beside its color', () => {
+  const el = mount(fuel);
+  expect(all(el, '.meter-name').map((name) => name.hasAttribute('data-off'))).toEqual([true, false, true, true, true, false]);
+  const entries = all(el, '.meter-entry');
+  expect(entries.map((entry) => texts(entry, 'span, b'))).toEqual([
+    ['Taxi', '1.1'],
+    ['Alternate', '9.4'],
+    ['Reserve', '6.4'],
+    ['Extra', '2'],
+  ]);
+  expect(entries.map((entry) => one(entry, 'i').getAttribute('data-series') ?? one(entry, 'i').getAttribute('data-paint'))).toEqual(['1', 'info', 'own', '2']);
+  expect(one(entries[2], 'i').style.backgroundColor).toBe('rgb(136, 68, 0)');
+  // With room for every name there is no key.
+  drawMeter(el, { ...fuel, parts: [['Trip', 30], ['Reserve', 18]] });
+  expect(all(el, '.meter-entry')).toEqual([]);
+  expect(all(el, '.meter-name').map((name) => name.hasAttribute('data-off'))).toEqual([false, false]);
+});
+
+test('parts past what there is room for show how far, in the color of a fault', () => {
+  const el = mount({ ...fuel, max: 40 });
+  expect(one(el, '.meter-sum').hasAttribute('data-over')).toBe(true);
+  expect(one(el, '.meter-track').hasAttribute('data-over')).toBe(true);
+  // The scale is as long as the parts, and the cap stands where the room ends.
+  expect(Number(parseFloat(one(el, '.meter-cap').style.left).toFixed(2))).toBe(94.56);
+  expect(Number(parseFloat(one(el, '.meter-over').style.width).toFixed(2))).toBe(5.44);
+  expect(told(el).slice(1)).toEqual(['0', '42.3', '42.3', '42.3 of 40 gal']);
+  expect(describeMeter({ ...fuel, max: 40 })).toMatch(/^Fuel: 42\.3 of 40 gal\. Taxi 1\.1, /);
+});
+
+test('a stack without a capacity is its sum, and takes new parts in place', () => {
+  const el = mount({ label: 'Disk', kind: 'stack', min: 0, unit: 'GB', parts: [['Apps', 96.5], ['Photos', 301.7]] });
+  expect(texts(el, '.meter-sum > *')).toEqual(['398.2', ' GB']);
+  expect(told(el).slice(1)).toEqual(['0', '398.2', '398.2', '398.2 GB']);
+  const kept = ['.meter-track', '.meter-part', '.meter-name', '.meter-sum'].map((selector) => one(el, selector));
+  const second = all(el, '.meter-part')[1];
+  drawMeter(el, { label: 'Disk', kind: 'stack', min: 0, unit: 'GB', parts: [['Apps', 100], ['Photos', 300], ['Other', 1600, 'muted']] });
+  expect(['.meter-track', '.meter-part', '.meter-name', '.meter-sum'].map((selector) => one(el, selector))).toEqual(kept);
+  expect(all(el, '.meter-part')[1]).toBe(second);
+  expect(all(el, '.meter-part').map((part) => part.style.width)).toEqual(['5%', '15%', '80%']);
+  // Thousands are kept apart.
+  expect(texts(el, '.meter-sum > *')).toEqual(['2,000', ' GB']);
+});
+
+test('all that a meter shows can be said in words', () => {
+  expect(describeMeter(crosswind)).toBe(
+    'Crosswind: 9 kt. Scale 0 to 25 kt. Bands: 0 to 10 (good), 10 to 15 (warn), 15 to 25 (bad). Marks: Max demonstrated at 15 kt.'
+  );
+  expect(describeMeter({ ...crosswind, value: 30 })).toMatch(/^Crosswind: 30 kt, above the scale\. /);
+  // A band in a color that means nothing is a band all the same. A mark without a name is its number.
+  expect(describeMeter({ ...oil, zones: [[0, 25, 'tint']], marks: [[60, '']] })).toBe(
+    'Oil pressure: 68 psi. Scale 0 to 115 psi. Bands: 0 to 25. Marks: 60 psi.'
+  );
+  expect(describeMeter(fuel)).toBe('Fuel: 42.3 of 48 gal. Taxi 1.1, Trip 22.4, Alternate 9.4, Reserve 6.4, Extra 2, Spare 1.');
+  expect(describeMeter({ label: 'Lift', kind: 'bar', min: 0, max: 1, value: 0.123456 })).toBe('Lift: 0.1235. Scale 0 to 1.');
+});
+
+test('text from an answer is only ever text', () => {
+  const sly = '<img src=x onerror=alert(1)>';
+  const el = mount({ ...crosswind, label: sly, unit: sly, display: sly, marks: [[15, sly]] });
+  expect(all(el, 'img')).toEqual([]);
+  expect(one(el, '.meter-head span').textContent).toBe(sly);
+  drawMeter(el, { label: sly, kind: 'stack', min: 0, unit: sly, parts: [[sly, 1]] });
+  expect(all(el, 'img')).toEqual([]);
+  expect(one(el, '.meter-name span').textContent).toBe(sly);
+});
+
+test('its styles keep to the view, the theme and what a person asked of the page', () => {
+  // Every rule is inside the view, so no page is styled by it.
+  for (const rule of meterStyles.split('}\n')) {
+    const selector = rule.split('{')[0].trim();
+    if (selector && !selector.startsWith('@') && !selector.startsWith('/*')) expect(selector).toContain('.tp-answer-ui-view .meter');
+  }
+  // The four colors with a meaning come from the theme, each with a color for a page that has none yet.
+  for (const name of ['good', 'warn', 'bad', 'info']) expect(meterStyles).toMatch(new RegExp(`var\\(--tp-answer-ui-${name}-used, #[0-9a-f]{6}\\)`));
+  expect(meterStyles).toContain('@media (forced-colors: active)');
+  // Nothing moves for someone who asked for that.
+  const still = meterStyles.split('@media (prefers-reduced-motion: no-preference)')[0];
+  expect(still).not.toMatch(/transition|animation/);
+  expect(meterStyles).toContain('@media (prefers-reduced-motion: no-preference)');
+  expect(meterStyles).not.toMatch(/url\(|@import|expression\(/);
+});
