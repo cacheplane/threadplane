@@ -37,6 +37,14 @@ export const maxArgumentDepth = 128;
  * call itself goes on, but no client tool is run with it. */
 export const deepArguments = 'Arguments nested too deeply';
 const tooDeep = new RangeError(deepArguments);
+/** Marks an unsettled call whose arguments were replaced: a model may also
+ * write the same text as an argument. Copying a call keeps the mark. */
+const deepCall = Symbol('deep arguments');
+
+/** Whether a call's own arguments were left out because they nest too deeply. */
+export function hasDeepArguments(call: ToolCall): boolean {
+  return deepCall in call;
+}
 
 export function ownValue(
   value: PlainValue,
@@ -80,12 +88,13 @@ export function ownValue(
   return result;
 }
 
-/** Owns a call's arguments, which are read once. */
-function ownArguments(args: PlainValue): PlainValue {
+/** Owns a call's arguments, which are read once; undefined if they nest too
+ * deeply. */
+function ownArguments(args: PlainValue): { args: PlainValue } | undefined {
   try {
-    return ownValue(args, new Set(), maxArgumentDepth);
+    return { args: ownValue(args, new Set(), maxArgumentDepth) };
   } catch (error) {
-    if (error === tooDeep) return deepArguments;
+    if (error === tooDeep) return undefined;
     throw error;
   }
 }
@@ -293,6 +302,7 @@ export function sameToolCall(a: ToolCall, b: ToolCall): boolean {
     (a.id === b.id &&
       a.name === b.name &&
       a.status === b.status &&
+      hasDeepArguments(a) === hasDeepArguments(b) &&
       sameOwnedValue(a.args, b.args) &&
       (a.status !== 'complete' ||
         (b.status === 'complete' && sameOwnedValue(a.result, b.result))) &&
@@ -310,10 +320,11 @@ function partsOf(call: ToolCall): readonly PlainValue[] | undefined {
 
 export function ownToolCall(call: ToolCall): ToolCall {
   if (owned.has(call)) return call;
+  const read = ownArguments(call.args);
   const base = {
     id: call.id,
     name: call.name,
-    args: ownArguments(call.args),
+    args: read ? read.args : deepArguments,
   };
   const parts = partsOf(call);
   const structured =
@@ -334,7 +345,11 @@ export function ownToolCall(call: ToolCall): ToolCall {
       error: call.error,
       ...structured,
     });
-  return freeze({ ...base, status: call.status });
+  return freeze({
+    ...base,
+    status: call.status,
+    ...(!read || hasDeepArguments(call) ? { [deepCall]: true } : {}),
+  });
 }
 
 // History and reducer writes already own individual calls. Share the frozen

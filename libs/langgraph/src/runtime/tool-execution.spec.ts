@@ -2,8 +2,10 @@ import { canonicalInvocation } from './tool-provenance';
 /* eslint @typescript-eslint/no-unused-vars: ["warn", { "argsIgnorePattern": "^_" }] */
 import { describe, expect, it, vi } from 'vitest';
 import { createSession } from './create-session';
+import { hasDeepArguments, ownToolCall, sameToolCall } from './ownership';
 import type { AgentTransport, StreamEvent } from './transport.types';
 import { deferred } from './testing/deferred';
+import type { PlainValue } from '@threadplane/core';
 import type { ToolExecutionStore } from '@threadplane/core/tools';
 import type { ThreadState } from '@langchain/langgraph-sdk';
 
@@ -1291,5 +1293,50 @@ describe('arguments nested too deeply', () => {
     ]);
     expect(session.getSnapshot().messages.at(-1)?.content).toBe('Done');
     await session.dispose();
+  });
+
+  it('are not confused with an argument that is the same text', async () => {
+    const handler = vi.fn(async () => 'ran');
+    const transport = fixture([
+      [toolEvent('text', 'weather', 'Arguments nested too deeply')],
+      [finalEvent],
+    ]);
+    const session = createSession({
+      assistantId: 'agent',
+      threadId: 'thread',
+      transport,
+      tools: { weather: { description: 'Weather', parameters: {}, handler } },
+    });
+    expect(await session.submit('one')).toBe('success');
+    expect(handler).toHaveBeenCalledExactlyOnceWith(
+      'Arguments nested too deeply',
+      expect.anything()
+    );
+    expect(session.getSnapshot().toolCalls).toMatchObject([
+      { id: 'text', status: 'complete', result: 'ran' },
+    ]);
+    await session.dispose();
+  });
+
+  it('stay known while a call is copied, and tell it from one with the same text', () => {
+    const deep = ownToolCall({
+      id: 'a',
+      name: 'weather',
+      args: nested(200) as PlainValue,
+      status: 'pending',
+    });
+    const text = ownToolCall({
+      id: 'a',
+      name: 'weather',
+      args: 'Arguments nested too deeply',
+      status: 'pending',
+    });
+    expect(text.args).toBe(deep.args);
+    expect(sameToolCall(deep, text)).toBe(false);
+    expect(hasDeepArguments(text)).toBe(false);
+    const running = ownToolCall({ ...deep, status: 'running' });
+    const again = ownToolCall({ ...running, status: 'pending' });
+    expect(hasDeepArguments(again)).toBe(true);
+    expect(sameToolCall(deep, again)).toBe(true);
   });
 });
