@@ -144,7 +144,9 @@ export function jsxElement(
     let name = attr.name.name;
     // Lists are matched by position here, so a key has nothing to do.
     if (name === 'key') continue;
-    const real = helper ? undefined : renames[tag]?.[name];
+    // Its own names only: every record also has a `constructor` and a `toString`.
+    const habit = !helper && Object.hasOwn(renames, tag) ? renames[tag] : {};
+    const real = Object.hasOwn(habit, name) ? habit[name] : undefined;
     if (real) {
       // The prop itself counts, or the first other name for it.
       if (written(real) || seen.has(real)) continue;

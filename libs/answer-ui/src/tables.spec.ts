@@ -83,6 +83,10 @@ describe('the rows of a table that are pointed out', () => {
   test.each(['highlight', 'highlights', 'selected', 'active'])('takes %s for its mark', (habit) => {
     expect(open(table(`${habit}={[0, 1]}`)).items[0].marks).toEqual([0, 1]);
   });
+  test('a name that every record has is no other name for a prop', () => {
+    for (const name of ['constructor', 'toString', 'valueOf', '__proto__'])
+      expect(refusal(`<note ${name}="bad">a</note>`)).toMatch(new RegExp(`^Invalid note prop ${name} at line \\d+$`));
+  });
   test('the prop itself counts when another name is written too, and the first of two other names', () => {
     expect(open(table('highlight={0} mark={2}')).items[0].marks).toEqual([2]);
     expect(open(table('selected={0} active={2}')).items[0].marks).toEqual([0]);

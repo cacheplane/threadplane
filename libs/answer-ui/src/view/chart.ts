@@ -177,11 +177,13 @@ function legend({ series }: ChartData) {
 /**
  * Let a person move one value. A real range input answers keys and assistive
  * technology. It is out of sight: the bar or the point is what one sees and
- * drags, and only the pointer code knows how to move that.
+ * drags, and only the pointer code knows how to move that. `amount` writes the
+ * values of the chart, and has looked at all of them for that, once.
  */
 function handle(
   holder: HTMLElement,
   chart: ChartData,
+  amount: (value: number) => string,
   edit: ChartEdit,
   handled: Omit<ChartHandle, 'edit' | 'value'>
 ) {
@@ -202,7 +204,7 @@ function handle(
   range.value = String(value);
   range.disabled = edit.disabled;
   range.setAttribute('aria-label', chart.labels[at] + ', ' + chart.title);
-  range.setAttribute('aria-valuetext', writerOf(chart).amount(value));
+  range.setAttribute('aria-valuetext', amount(value));
   // The others change with it. Say what stays.
   if (chart.total === undefined) range.removeAttribute('aria-description');
   else range.setAttribute('aria-description', totalText(chart));
@@ -307,7 +309,7 @@ function bars(host: HTMLElement, chart: ChartData) {
       track.style.setProperty('--zero', zero + '%');
       if (edit && s === 0) {
         track.style.setProperty('--at', percent(value) + '%');
-        handle(track, chart, edit, {
+        handle(track, chart, amount, edit, {
           at: i,
           upright: false,
           measure() {
@@ -426,7 +428,7 @@ function line(host: HTMLElement, chart: ChartData, handles?: HTMLElement) {
       // The axis names few points. Say which one this is while it is in use.
       point.style.setProperty('--across', String(across(i)));
       point.setAttribute('data-tip', labels[i] + ' · ' + amount(value));
-      handle(point, chart, edit, {
+      handle(point, chart, amount, edit, {
         at: i,
         upright: true,
         measure() {

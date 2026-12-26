@@ -334,6 +334,12 @@ export function readFormula(source: string): Mathy[] {
   let rooted = 0;
   /** How many absolute values are open. */
   let bars = 0;
+  /**
+   * What `phrase` read past a word and found to be no word. It is what comes
+   * next, so it is taken from here: read again at every depth of a formula it
+   * would take twice as long for each.
+   */
+  let ahead: { from: number; end: number; parts: Mathy[] } | undefined;
   const peek = () => toks[at] as Token | undefined;
   const is = (t: Token | undefined, signs: string) => t?.k === 'op' && signs.includes(t.v);
   /** Whether an operand can start here. */
@@ -529,6 +535,12 @@ export function readFormula(source: string): Mathy[] {
   }
   /** Things with no space between them: 2x, 2T(n/2), (a+b)(a-b). */
   function tight(): Mathy[] {
+    if (ahead?.from === at) {
+      const { end, parts } = ahead;
+      ahead = undefined;
+      at = end;
+      return parts;
+    }
     const parts = [raisable()];
     for (let t = peek(); t && !t.sp && begins(t) && !big(t); t = peek()) parts.push({ k: 'gap', tight: true }, raisable());
     return parts;
@@ -551,10 +563,11 @@ export function readFormula(source: string): Mathy[] {
   }
   /** Words side by side are a phrase, and no product. */
   function phrase(parts: Mathy[]): Mathy[] {
-    for (let word = parts[0]; parts.length === 1 && isWord(word) && peek()?.k === 'id'; word = parts[0]) {
+    for (let word = parts[0]; parts.length === 1 && isWord(word) && peek()?.k === 'id' && !big(peek()); word = parts[0]) {
       const from = at;
       const next = tight();
       if (next.length !== 1 || !isWord(next[0])) {
+        ahead = { from, end: at, parts: next };
         at = from;
         break;
       }
@@ -653,6 +666,7 @@ const whole = (n: Mathy): boolean =>
 const grouped = (n: Mathy) => (whole(n) ? words(n) : '(' + words(n) + ')');
 /** A product is one thing after `of`. A sum is not. */
 const product = (n: Mathy) => whole(n) || n.k === 'apply' || (n.k === 'row' && !n.c.some((part) => part.k === 'op' && !'×·*'.includes(part.v)));
+/** What a formula says. Each part is said once, or the time would double with every depth. */
 function words(n: Mathy): string {
   switch (n.k) {
     case 'num':
@@ -678,7 +692,8 @@ function words(n: Mathy): string {
     case 'slash':
       return `${grouped(n.a)} over ${grouped(n.b)}`;
     case 'root': {
-      const kind = !n.n ? 'square' : words(n.n) === '3' ? 'cube' : words(n.n) + 'th';
+      const degree = n.n && words(n.n);
+      const kind = degree === undefined ? 'square' : degree === '3' ? 'cube' : degree + 'th';
       return `the ${kind} root of ${grouped(n.a)}`;
     }
     case 'fence': {
@@ -693,7 +708,7 @@ function words(n: Mathy): string {
       if (a.k === 'op' && '∑∏∫'.includes(a.v)) return `${words(a)}${sub ? ' from ' + words(sub) : ''}${sup ? ' to ' + words(sup) : ''} of`;
       const below = !sub ? '' : a.k === 'id' && a.v === 'log' ? ' base ' + grouped(sub) : ' sub ' + grouped(sub);
       const power = !sup ? '' : words(sup);
-      const above = !sup ? '' : power === '2' ? ' squared' : power === '3' ? ' cubed' : power === 'prime' ? ' prime' : ' to the power of ' + grouped(sup);
+      const above = !sup ? '' : power === '2' ? ' squared' : power === '3' ? ' cubed' : power === 'prime' ? ' prime' : ' to the power of ' + (whole(sup) ? power : '(' + power + ')');
       return grouped(a) + below + above;
     }
     case 'apply': {

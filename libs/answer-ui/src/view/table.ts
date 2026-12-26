@@ -24,19 +24,26 @@ export function makeTable() {
 const said = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 /** Show the label of each table above it, unless words before it in the block say the same. */
 export function titleTables(host: Element) {
+  /** Each part of an answer is a view of its own, so this asks the page: a text, or the line that opens details. All are read once, for every table. */
+  const told = new Map<Element, (readonly [el: Element, words: string])[]>();
+  const wordsIn = (block: Element) => {
+    let words = told.get(block);
+    if (!words)
+      told.set(
+        block,
+        (words = Array.from(block.querySelectorAll("[data-primitive='text'], summary")).map((el) => [el, said(el.textContent ?? '')]))
+      );
+    return words;
+  };
   for (const title of Array.from(host.querySelectorAll<HTMLElement>('.table-title'))) {
     const label = said(title.textContent ?? '');
-    // Each part of an answer is a view of its own, so this asks the page: a
-    // text, or the line that opens details.
-    const block = title.closest('.tp-answer-ui-view') ?? host;
     title.hidden =
       !title.textContent ||
-      Array.from(block.querySelectorAll("[data-primitive='text'], summary")).some(
-        (el) =>
-          !!label &&
-          said(el.textContent ?? '') === label &&
-          !!(el.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING)
-      );
+      (!!label &&
+        wordsIn(title.closest('.tp-answer-ui-view') ?? host).some(
+          ([el, words]) =>
+            words === label && !!(el.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING)
+        ));
   }
 }
 

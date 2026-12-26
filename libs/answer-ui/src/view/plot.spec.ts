@@ -971,6 +971,9 @@ describe('the numbers along an axis', () => {
   test('an axis with no length, or a log axis from zero, has one number and does not hang', () => {
     expect(plotTicks(5, 5).values).toEqual([5]);
     expect(plotTicks(9, 2).values).toEqual([9]);
+    // Ends a rounding error apart have no round number between them, and one label for both.
+    expect(plotTicks(0.3, 0.1 + 0.2)).toEqual({ values: [0.3], step: 0 });
+    expect(plotTicks(1e6, 1e6 + 1e-9)).toEqual({ values: [1e6], step: 0 });
     expect(plotTicks(0, 100, true).values).toEqual([0]);
     expect(plotTicks(6, 6.001, true).values).toEqual([6, 6.0002, 6.0004, 6.0006, 6.0008, 6.001]);
   });
@@ -1325,6 +1328,78 @@ describe('where names go', () => {
     const { left, across } = page.frame();
     // 1 / cos is 4 at 75.5 degrees.
     expect(names(page).of('Factor')[0]).toBeCloseTo(left + (75.5 / 90) * across + 7, -1);
+  });
+
+  test('a line that goes far out of the plot is the same on it, and is cut off outside', () => {
+    const curve = (fn: (x: number) => number): PlotItem => ({
+      label: 'Growth',
+      lines: [['Growth', Array.from({ length: 301 }, (_, i): [number, number] => [i / 10, fn(i / 10)])]],
+      areas: [['Under', Array.from({ length: 301 }, (_, i): [number, number] => [i / 10, fn(i / 10)])]],
+      xMin: 0,
+      xMax: 30,
+      yMin: 0,
+      yMax: 100,
+    });
+    const page = draw(curve(Math.exp));
+    const { left, top, across, down } = page.frame();
+    for (const selector of ['.xy-lines polyline', '.xy-areas polygon']) {
+      const points = must(page.q(selector).getAttribute('points')).split(' ').map((at) => at.split(',').map(Number));
+      // A browser counts in seven digits: e to the 30 is 1e11 plots high.
+      for (const [x, y] of points) {
+        expect(Math.abs(x)).toBeLessThanOrEqual(10 * across);
+        expect(Math.abs(y)).toBeLessThanOrEqual(10 * down);
+      }
+      // On the plot every point is where it was: 4.6 is the last below 100.
+      for (let i = 0; i <= 46; i++) {
+        expect(points[i][0]).toBeCloseTo((i / 300) * across, 1);
+        expect(points[i][1]).toBeCloseTo(down * (1 - Math.exp(i / 10) / 100), 1);
+      }
+    }
+    // Its name is where it leaves, at 4.6 of 30.
+    expect(names(page).of('Growth')[0]).toBeCloseTo(left + (4.6 / 30) * across + 7, -1);
+    expect(names(page).of('Growth')[1]).toBeLessThan(top + down / 4);
+    // A line that leaves by less than that has the points it was given.
+    page.again(curve((x) => x * 20));
+    expect(must(page.q('.xy-lines polyline').getAttribute('points')).split(' ')).toHaveLength(301);
+  });
+
+  test('what comes after a point far out of the plot is where it says, to the last digit', () => {
+    // The tangent of 90 degrees is 1.6e16, and an amount of a few has no digits left in a sum with it.
+    for (const far of [Math.tan(Math.PI / 2), 1e20, -1e60, 1e100]) {
+      const page = draw({
+        label: 'Slopes',
+        lines: [
+          ['tan x', [[0, 0], [90, far], [135, -1]]],
+          ['flat', [[0, 1], [135, 1]]],
+        ],
+        xMin: 0,
+        xMax: 135,
+        yMin: -5,
+        yMax: 5,
+        mark: 135,
+        gap: [1, 0, ''],
+      });
+      const { left, top, across, down } = page.frame();
+      const points = must(page.q('.xy-lines polyline').getAttribute('points')).split(' ').map((at) => at.split(',').map(Number));
+      // It comes back straight down at the last point, and not from the place of the point before it.
+      const [before, last] = points.slice(-2);
+      expect(before[0], String(far)).toBeCloseTo(across, 0);
+      expect(before[1]).toBeCloseTo(far > 0 ? -9 * down : 10 * down, 0);
+      expect(last[1]).toBeCloseTo(0.6 * down, 0);
+      // So are its point at the mark, its name and what the bracket says.
+      expect(Number(must(page.q('.xy-at circle').getAttribute('cy')))).toBeCloseTo(top + 0.6 * down, 0);
+      expect(Math.abs(names(page).of('tan x')[1] - (top + 0.6 * down + 4))).toBeLessThan(25);
+      expect(names(page).of('tan x')[0]).toBeGreaterThan(left + across);
+      expect(page.q('.xy-names text[data-kind="gap"]').textContent).toBe('-2');
+    }
+  });
+
+  test('a line from far out on both sides keeps its slope on the plot', () => {
+    const page = draw({ label: 'Slope', lines: [['', [[-1e90, -2e90], [0.5, 0.5]]]], xMin: 0, xMax: 1, yMin: 0, yMax: 1 });
+    const { across, down } = page.frame();
+    const points = must(page.q('.xy-lines polyline').getAttribute('points')).split(' ').map((at) => at.split(',').map(Number));
+    const [[ax, ay], [bx, by]] = points.slice(-2);
+    expect((by - ay) / down / ((bx - ax) / across)).toBeCloseTo(-2, 1);
   });
 
   test('six lines that end close together have their names in the order of the ends', () => {
