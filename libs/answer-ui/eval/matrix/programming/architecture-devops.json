@@ -1,0 +1,2580 @@
+{
+  "domain": "programming",
+  "area": "architecture-devops",
+  "threads": [
+    {
+      "id": "architecture-devops-01",
+      "persona": "platform engineer in the middle of a deploy review",
+      "register": "terse",
+      "need": "Confirm one default value before deciding whether a slow-draining service needs its own setting.",
+      "turns": [
+        {
+          "say": "k8s default terminationGracePeriodSeconds?",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a single number; the person is mid-task and anything beyond the value and the one thing that trips people up is noise.",
+            "layout": "First sentence: '30 seconds.' Second sentence: the kubelet sends SIGTERM, waits up to that long, then sends SIGKILL, and a preStop hook runs inside the same 30 seconds, not in addition to it. Three lines of YAML showing where the field lives (pod spec level, next to containers).",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: the value (30 s), then the SIGTERM, wait, SIGKILL order and the note that preStop time counts against the same budget."
+              },
+              {
+                "kind": "code",
+                "purpose": "Three lines of YAML: spec:, terminationGracePeriodSeconds: 30, containers: ..., so it is clear the field belongs to the pod spec and not to a container. No line marks."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "The default terminationGracePeriodSeconds is 30 seconds.",
+              "On deletion the container gets SIGTERM first and SIGKILL once the grace period has run out.",
+              "Time spent in a preStop hook counts against the grace period: a 20 s preStop sleep leaves 10 s for the process to exit at the default.",
+              "The field is set on the pod spec (spec.terminationGracePeriodSeconds), not per container."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "code"
+      ]
+    },
+    {
+      "id": "architecture-devops-02",
+      "persona": "backend developer whose worker pod will not stay up",
+      "register": "pasted-data",
+      "need": "Find out from a kubectl describe dump why the pod keeps restarting and what to change.",
+      "turns": [
+        {
+          "say": "my pod keeps restarting, whats wrong??\n\nContainers:\n  worker:\n    Image:          registry.internal/acme/report-worker:2.14.1\n    State:          Waiting\n      Reason:       CrashLoopBackOff\n    Last State:     Terminated\n      Reason:       OOMKilled\n      Exit Code:    137\n      Started:      Thu, 24 Dec 2026 09:12:41 +0000\n      Finished:     Thu, 24 Dec 2026 09:14:03 +0000\n    Ready:          False\n    Restart Count:  14\n    Limits:\n      cpu:     500m\n      memory:  512Mi\n    Requests:\n      cpu:     250m\n      memory:  256Mi",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is already in four lines of what they pasted; pointing at those lines teaches them to read the next dump themselves, and the fix is a two-line change best shown as a diff.",
+            "layout": "One sentence first: 'The container is being killed for using more memory than its 512Mi limit; the last run lasted 82 seconds and this has now happened 14 times.' Then their own output with the four telling lines marked and a short note beside each. Then two commands to find out whether it is a sizing problem or a leak. Then the limit change as a diff, with a warning that a bigger limit only postpones a leak.",
+            "elements": [
+              {
+                "kind": "new:annotated-source",
+                "purpose": "The pasted describe output, unchanged, with four lines marked and annotated in the margin: 'Reason: OOMKilled' (the kernel killed it for memory), 'Exit Code: 137' (128 + 9, SIGKILL), 'memory: 512Mi' under Limits (the ceiling it hit), 'Restart Count: 14' (how often). CrashLoopBackOff is marked in a lighter tone as the symptom, not the cause."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "Two commands with a one-line comment each: kubectl logs <pod> -c worker --previous (what it was doing when it died) and kubectl top pod <pod> --containers (how fast memory climbs after a restart)."
+              },
+              {
+                "kind": "diff",
+                "purpose": "The resources block of the Deployment: memory limit 512Mi to 1Gi and memory request 256Mi to 1Gi, two changed lines, the cpu lines untouched."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: if memory climbs steadily until the kill, the job is leaking or loading a whole report into memory, and 1Gi only buys a longer run before the same exit 137."
+              }
+            ],
+            "interactions": [
+              "Hover or tap a marked line in the output: its note expands to one sentence on what that line means.",
+              "Copy button on each command and on the diff."
+            ],
+            "defaults": "Their output as pasted; diff proposes 1Gi for both the memory request and limit.",
+            "mustBeTrue": [
+              "Exit code 137 is 128 + 9: the process was ended with SIGKILL.",
+              "Between 09:12:41 and 09:14:03 the container ran for 82 seconds.",
+              "The container is killed for exceeding its memory limit of 512Mi (536,870,912 bytes, about 537 MB), not its 256Mi request, which is only what the scheduler reserves on the node.",
+              "Going over a CPU limit throttles the container; only going over the memory limit gets it killed.",
+              "CrashLoopBackOff is the restart delay, which starts at 10 seconds, doubles each time and is capped at 5 minutes."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:annotated-source",
+        "terminal",
+        "diff",
+        "callout"
+      ]
+    },
+    {
+      "id": "architecture-devops-03",
+      "persona": "junior developer three months into a first job",
+      "register": "novice",
+      "need": "Understand two deployment words well enough to stop nodding along in stand-up.",
+      "turns": [
+        {
+          "say": "whats the actual difference between blue green and canary deployments? my team lead keeps saying we should \"canary it\" and i just nod",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Both strategies are about where the traffic goes over time; one picture with a switch between the two and a traffic share to drag makes the difference obvious in a way two definitions do not.",
+            "layout": "Two sentences first: 'Blue-green runs the new version as a full second copy and moves everyone over at once; canary sends a small share of real traffic to the new version first and raises it in steps while you watch the error rate. \"Canary it\" means: let 5% of users try it before everyone does.' Then one diagram of a load balancer feeding an old and a new group of servers, a switch for the strategy, a slider for the share on the new version, two small numbers, a 'Bad release' tick box, and a three-row comparison.",
+            "elements": [
+              {
+                "kind": "new:traffic-split-diagram",
+                "purpose": "Users on the left, a load balancer in the middle, two server groups on the right labelled 'v1 (current)' and 'v2 (new)'. The thickness of the two arrows shows the share of 1,000 requests per second going to each; each group shows its instance count."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Blue-green | Canary'. In Blue-green the slider below snaps to 0% or 100% only; in Canary it moves freely."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Traffic on v2', 0 to 100%, with stops at 1, 5, 25, 50 and 100. Default 5% in Canary."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Two numbers: 'Requests per second on v2' (50 of 1,000 at 5%) and 'Instances running' (v1 10 + v2 1 in canary at 5%; 10 + 10 in blue-green during the switch)."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "'Bad release'. When ticked, the users whose requests reach v2 are coloured as affected: 1 in 20 at a 5% canary, all of them after a blue-green switch. Unticked at first."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows 'Extra capacity needed', 'Who sees a bad release', 'How you undo it'; columns Blue-green and Canary. Blue-green: a full second copy (2x) / everyone, all at once / flip the router back. Canary: a few extra instances / only the canary share / set the share to 0%."
+              }
+            ],
+            "interactions": [
+              "Drag 'Traffic on v2': the arrows change thickness and the requests-per-second number follows (5% gives 50, 25% gives 250).",
+              "Switch to Blue-green: v2 grows to a full 10 instances with 0% traffic, and the slider becomes a two-position switch that moves all 1,000 requests per second at once.",
+              "Tick 'Bad release': the affected users are coloured, 1 in 20 at a 5% canary and all of them after a blue-green switch."
+            ],
+            "defaults": "Canary selected, 5% on v2, 1,000 requests per second, 10 instances of v1, 'Bad release' unticked.",
+            "mustBeTrue": [
+              "At a 5% canary with 1,000 requests per second, 50 go to the new version and 950 stay on the old one: 1 user in 20.",
+              "At 25% the new version receives 250 requests per second.",
+              "Blue-green with 10 instances needs 20 running during the cutover, twice the normal capacity.",
+              "Rolling back blue-green is a routing change back to the old copy, which is still running; no redeploy is needed.",
+              "In blue-green a bad release reaches 100% of users at the moment of the switch; in a 5% canary it reaches 5%."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:traffic-split-diagram",
+        "segmented-control",
+        "slider",
+        "metric",
+        "checkbox",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "architecture-devops-04",
+      "persona": "engineering manager reading a vendor contract",
+      "register": "terse",
+      "need": "Turn an uptime percentage in an SLA into minutes they can picture.",
+      "turns": [
+        {
+          "say": "99.95 uptime = how much downtime per month",
+          "intent": "convert",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The number they asked for comes first, but anyone reading an SLA immediately wants the next nine and the yearly figure too, so one small converter saves three follow-up questions.",
+            "layout": "One sentence first: 'About 21.6 minutes in a 30-day month (22.3 in a 31-day month), or 4.38 hours a year.' Then a big number with a control for the percentage and one for the period, and a four-row table of the common tiers with the asked-for row highlighted.",
+            "elements": [
+              {
+                "kind": "metric",
+                "purpose": "'Allowed downtime': 21.6 min, with the caption 'per 30-day month at 99.95%'."
+              },
+              {
+                "kind": "select",
+                "purpose": "'Uptime': 99%, 99.5%, 99.9%, 99.95%, 99.99%, 99.999%. Default 99.95%."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Per': Day | Week | Month (30 d) | Year. Default Month."
+              },
+              {
+                "kind": "table",
+                "purpose": "Columns 'Uptime', 'Per day', 'Per month (30 d)', 'Per year'. Rows 99.9%: 1 min 26 s / 43.2 min / 8.76 h. 99.95%: 43.2 s / 21.6 min / 4.38 h (highlighted). 99.99%: 8.6 s / 4.32 min / 52.6 min. 99.999%: 0.86 s / 25.9 s / 5.26 min."
+              }
+            ],
+            "interactions": [
+              "Change 'Uptime': the big number and the highlighted table row move together.",
+              "Change 'Per': the big number re-computes for a day, week, 30-day month or 365-day year."
+            ],
+            "defaults": "99.95%, per 30-day month.",
+            "mustBeTrue": [
+              "99.95% allows 21.6 minutes of downtime in a 30-day month (0.0005 x 43,200 min) and 22.32 minutes in a 31-day month.",
+              "99.95% allows 4.38 hours (262.8 minutes) in a 365-day year and 43.2 seconds in a day.",
+              "99.9% allows 43.2 minutes per 30-day month, exactly twice the 99.95% figure.",
+              "99.99% allows 4.32 minutes per 30-day month and about 52.6 minutes per year.",
+              "99.999% allows about 5.26 minutes per year."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "metric",
+        "select",
+        "segmented-control",
+        "table"
+      ]
+    },
+    {
+      "id": "architecture-devops-05",
+      "persona": "developer wiring up a nightly job, in a hurry",
+      "register": "terse",
+      "need": "Get a schedule line to paste into a workflow file.",
+      "turns": [
+        {
+          "say": "github actions cron for weekdays at 6:30 utc",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The answer is one line to paste; a builder would be slower than reading five fields.",
+            "layout": "The three-line YAML block first. Then one sentence reading the fields left to right (minute 30, hour 6, any day of month, any month, Monday to Friday). Then one sentence of things that surprise people: the schedule only fires from the workflow file on the default branch, and runs can start late when GitHub is busy.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "YAML: on: / schedule: / - cron: '30 6 * * 1-5'. The cron string is the marked line. Copy button."
+              },
+              {
+                "kind": "text",
+                "purpose": "Two sentences: the five fields in order (minute, hour, day of month, month, day of week; 1-5 is Monday to Friday), and the two caveats (default branch only, start time is not guaranteed to the minute)."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "The expression is '30 6 * * 1-5': minute 30, hour 6, every day of month, every month, days of week 1 to 5.",
+              "In the day-of-week field 0 is Sunday, so 1-5 is Monday to Friday.",
+              "The cron string has five fields; there is no seconds field.",
+              "Scheduled workflows run from the workflow file on the repository's default branch.",
+              "The shortest interval GitHub Actions accepts for a schedule is once every 5 minutes."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "architecture-devops-06",
+      "persona": "self-taught developer containerising a first Node app",
+      "register": "pasted-data",
+      "need": "Stop every image build from reinstalling all dependencies after a one-line code change.",
+      "turns": [
+        {
+          "say": "why does npm install run again every single time i build, even if i only changed one line in a route file?? takes like 6 min\n\nFROM node:22\nWORKDIR /app\nCOPY . .\nRUN npm install\nRUN npm run build\nCMD [\"node\", \"dist/server.js\"]",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The fix is a re-ordering of their own six lines, so a diff of their Dockerfile is the answer; a small layer picture shows why the order matters so the lesson carries to the next Dockerfile.",
+            "layout": "One sentence first: 'Because COPY . . comes before npm install: any changed file makes that layer new, and Docker then re-runs every step after it.' Then the Dockerfile as a diff (copy the two package files, install, then copy the rest). Then a small layer stack showing which layers are reused before and after when only src/routes changes. Then a tip about .dockerignore.",
+            "elements": [
+              {
+                "kind": "diff",
+                "purpose": "Their Dockerfile. Removed: 'COPY . .' followed by 'RUN npm install'. Added: 'COPY package.json package-lock.json ./', 'RUN npm ci', then 'COPY . .'. The other three lines unchanged."
+              },
+              {
+                "kind": "new:layer-stack",
+                "purpose": "Two columns, 'Before' and 'After', each a stack of the Dockerfile steps as layers. Each layer is tagged 'cached' or 'rebuilt' for the selected kind of change. Before, a route-file change rebuilds COPY . ., npm install and npm run build. After, it rebuilds only COPY . . and npm run build; the npm ci layer is reused."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'What changed': A source file | package.json | Nothing. Default 'A source file'. Drives the cached/rebuilt tags in both columns."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: add a .dockerignore with node_modules and dist so a local install does not get copied in and does not change the COPY . . layer."
+              }
+            ],
+            "interactions": [
+              "Switch 'What changed' to package.json: in the After column the npm ci layer flips to 'rebuilt', showing the install still runs when it should.",
+              "Switch to 'Nothing': every layer in both columns reads 'cached'."
+            ],
+            "defaults": "'A source file' selected; diff shown in full.",
+            "mustBeTrue": [
+              "Once one layer's cache is invalid, every later instruction in the Dockerfile is rebuilt.",
+              "A COPY layer is reused only when none of the files it copies have changed, so editing any file in the build context that .dockerignore does not exclude invalidates 'COPY . .'.",
+              "With package.json and package-lock.json copied first, a change to a route file leaves the npm ci layer cached; only the later COPY and the build step run again.",
+              "npm ci needs a package-lock.json and installs exactly what it lists; it fails if the lock file and package.json disagree.",
+              "With the original order a source change re-runs COPY . ., npm install and npm run build; with the new order it re-runs only COPY . . and npm run build, and the install layer is reused."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diff",
+        "new:layer-stack",
+        "segmented-control",
+        "callout"
+      ]
+    },
+    {
+      "id": "architecture-devops-07",
+      "persona": "hobbyist running a small Django app for a local club",
+      "register": "conversational",
+      "need": "Decide whether to spend weekends learning Kubernetes for an app that already works.",
+      "turns": [
+        {
+          "say": "Should I move my side project to kubernetes? It's a Django app + postgres on a single $12/month droplet, about 200 users, deploys are me ssh-ing in and running git pull. Everyone at work uses k8s so I feel like I'm doing it wrong",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a judgement call with a clear answer; a calculator or a comparison grid would dress up 'no' as something more complicated than it is.",
+            "layout": "First sentence: 'No. For 200 users on one machine, Kubernetes adds cost and moving parts and solves problems you do not have.' One short paragraph on why, with the one number that makes it concrete (a managed control plane alone costs several times the droplet). Then a three-item list of what would actually improve the setup this weekend: a deploy script or a GitHub Actions job that does the ssh and git pull, Docker Compose with a restart policy, and automated Postgres backups. A closing sentence on when the answer changes (more than one machine, several services, or wanting to learn it for work, which is a fine reason on its own).",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The 'no' and the reasoning in four or five sentences, naming their own numbers ($12, 200 users, one droplet)."
+              },
+              {
+                "kind": "text",
+                "purpose": "A three-item list, 'Do these instead': scripted deploy; Docker Compose with restart: unless-stopped; nightly pg_dump to object storage. One line each."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "A managed Amazon EKS control plane is billed at $0.10 per hour, about $73 a month over 730 hours, before any worker nodes: roughly six times the $12 droplet.",
+              "A highly available control plane needs at least 3 etcd members; 3 members tolerate the loss of 1.",
+              "Kubernetes does not remove the single point of failure here unless the app also moves to more than one node and Postgres is replicated or managed.",
+              "A Docker Compose service with restart: unless-stopped comes back by itself after a crash or a reboot."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "architecture-devops-08",
+      "persona": "tech lead moving a checkout API onto Kubernetes",
+      "register": "conversational",
+      "need": "Size the deployment for peak traffic, make it survive a zone outage, and know what it costs.",
+      "turns": [
+        {
+          "say": "moving our checkout api to k8s. it does ~40M requests a day, load test says one pod is ok up to about 150 rps, and the lunch peak is maybe 3x the daily average. how many pods do i need?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Every input is an estimate ('roughly', 'maybe 3x'), so the person needs to see how far the answer moves when an estimate is wrong, not just one number.",
+            "layout": "One sentence first: '10 pods at peak: 40 million a day averages 463 requests per second, a 3x peak is about 1,389, and 1,389 / 150 rounds up to 10.' Then three inputs taken from the question, three results, and the two-line working.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Requests per day', default 40,000,000."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Peak vs average', 1x to 10x in steps of 0.5, default 3x."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Requests per second one pod handles', default 150."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Three results in a row: 'Average' 463 rps, 'Peak' 1,389 rps, 'Pods needed at peak' 10."
+              },
+              {
+                "kind": "formula",
+                "purpose": "average = requests per day / 86,400; pods = ceil(average x peak factor / per-pod rps), shown with the current numbers substituted."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 10 pods at a 1,389 rps peak run at 93% of their comfortable load, with nothing spare for a pod restart or a zone outage."
+              }
+            ],
+            "interactions": [
+              "Drag 'Peak vs average' to 4x: peak becomes 1,852 rps and pods needed becomes 13.",
+              "Edit the per-pod figure or the daily total: all three results and the substituted formula update."
+            ],
+            "defaults": "40,000,000 requests per day, 3x peak, 150 rps per pod.",
+            "mustBeTrue": [
+              "40,000,000 requests per day is 463 requests per second on average (40,000,000 / 86,400 = 462.96).",
+              "A 3x peak is about 1,389 rps, which needs ceil(1,388.9 / 150) = 10 pods.",
+              "At a 4x peak the load is about 1,852 rps and 13 pods are needed.",
+              "10 pods can take 1,500 rps, so a 1,389 rps peak is 92.6% of capacity."
+            ]
+          }
+        },
+        {
+          "say": "we're spread across 3 AZs btw. if one goes down at lunch i dont want to fall over",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Zone redundancy is a small geometry problem (what is left when one column disappears); letting the reader knock out a zone shows why the answer is 15 and not 10.",
+            "layout": "One sentence first: '15 pods, 5 in each zone: lose any one zone and the 10 that remain still carry the 1,389 rps peak.' Then three columns of pods, one per zone, that can be switched off, a stepper for the number of zones, and two results. The peak figure is carried over from the block above.",
+            "elements": [
+              {
+                "kind": "new:zone-capacity-diagram",
+                "purpose": "Three columns labelled zone a, b, c with 5 pod dots each. A horizontal load bar above shows 'Peak 1,389 rps' against 'Capacity 2,250 rps'. Clicking a zone header greys out its pods and redraws the bar."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "'Zones', 2 to 4, default 3."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Total pods' 15 (5 per zone) and 'Load at peak, all zones up' 62%. A third figure appears when a zone is switched off: 'Load at peak, one zone down' 93%."
+              },
+              {
+                "kind": "formula",
+                "purpose": "per zone = ceil(pods needed / (zones - 1)); total = per zone x zones. With the numbers: ceil(10 / 2) x 3 = 15."
+              }
+            ],
+            "interactions": [
+              "Click a zone header: its 5 pods grey out, capacity drops to 1,500 rps and the bar shows the peak still fits.",
+              "Set 'Zones' to 2: each zone needs all 10 pods, 20 in total. Set it to 4: 4 per zone, 16 in total.",
+              "Changing the peak factor or per-pod rps in the block above changes 'pods needed' here."
+            ],
+            "defaults": "3 zones, 10 pods needed at peak (from the previous answer), all zones up.",
+            "mustBeTrue": [
+              "With 3 zones and 10 pods needed, each zone needs ceil(10 / 2) = 5 pods: 15 in total.",
+              "With one zone down, 10 pods remain with 1,500 rps of capacity, which covers the 1,389 rps peak.",
+              "With all three zones up, 15 pods give 2,250 rps and the peak uses about 62% of it.",
+              "With 2 zones the total is 20 pods; with 4 zones it is 16."
+            ]
+          }
+        },
+        {
+          "say": "what does that come to a month? nodes are m6i.large, about $0.096/hr on demand, and we fit 4 of these pods on one",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The cost follows from the zone layout they just settled, and node counts round up per zone, which is the part people get wrong when they divide 15 by 4.",
+            "layout": "One sentence first: 'About $420 a month: 5 pods per zone needs 2 nodes per zone, so 6 nodes at $0.096 an hour for 730 hours.' Then two inputs from the question, a per-zone table, and the monthly figure. Pods per zone comes from the block above.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Node price per hour', default $0.096."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "'Pods per node', 1 to 16, default 4."
+              },
+              {
+                "kind": "table",
+                "purpose": "One row per zone: 'Pods' 5, 'Nodes' 2, 'Spare pod slots' 3. Footer: 15 pods, 6 nodes, 9 spare slots."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Nodes' 6 and 'On-demand cost per month' $420.48 (730 hours)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: dividing 15 pods by 4 gives 4 nodes, but 4 nodes cannot be spread 5-5-5 across three zones; rounding up inside each zone is what gives 6."
+              }
+            ],
+            "interactions": [
+              "Set 'Pods per node' to 5: one node per zone is enough, 3 nodes, $210.24 a month.",
+              "Change the hourly price: the monthly figure re-computes as nodes x price x 730.",
+              "Changing zones or peak in the earlier blocks changes pods per zone and the node count here."
+            ],
+            "defaults": "$0.096 per hour, 4 pods per node, 5 pods in each of 3 zones.",
+            "mustBeTrue": [
+              "5 pods per zone at 4 pods per node needs ceil(5 / 4) = 2 nodes per zone, 6 nodes in total.",
+              "6 nodes x $0.096 x 730 hours = $420.48 per month on demand.",
+              "At 5 pods per node the layout needs 3 nodes and costs $210.24 per month.",
+              "6 nodes at 4 pods each give 24 slots for 15 pods, leaving 9 spare."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "slider",
+        "metric",
+        "formula",
+        "callout",
+        "new:zone-capacity-diagram",
+        "stepper",
+        "table"
+      ]
+    },
+    {
+      "id": "architecture-devops-09",
+      "persona": "site reliability engineer writing a post-incident summary",
+      "register": "expert",
+      "need": "State how much error budget an outage consumed and set alerts that would catch the next one sooner.",
+      "turns": [
+        {
+          "say": "SLO is 99.9% availability over a rolling 28d window. we had a full outage tuesday, 25 minutes. how much error budget is left?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is one subtraction, but the post-incident doc needs it as a share of budget, and the window and target are exactly the things a reviewer will ask to vary.",
+            "layout": "One sentence first: '15.3 minutes, 38% of the budget: 99.9% over 28 days allows 40.32 minutes and the outage used 25.' Then a budget bar with the spent part filled, three small inputs, and the three figures.",
+            "elements": [
+              {
+                "kind": "progress",
+                "purpose": "A bar for the whole budget (40.32 min) with 25 min filled as 'Used' (62%) and 15.32 min as 'Left' (38%). It turns to a warning colour past 100%."
+              },
+              {
+                "kind": "select",
+                "purpose": "'SLO target': 99%, 99.5%, 99.9%, 99.95%, 99.99%. Default 99.9%."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Window': 7 d | 28 d | 30 d | 90 d. Default 28 d."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Downtime in the window (min)', default 25."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "'Budget' 40.32 min, 'Used' 25 min (62.0%), 'Left' 15.32 min (38.0%)."
+              }
+            ],
+            "interactions": [
+              "Switch the window to 30 d: the budget becomes 43.2 min and 18.2 min is left.",
+              "Raise the target to 99.95%: the budget halves to 20.16 min and the bar shows it overspent by 4.84 min.",
+              "Edit the downtime: the bar and the three figures follow."
+            ],
+            "defaults": "99.9%, 28-day window, 25 minutes of downtime.",
+            "mustBeTrue": [
+              "A 28-day window is 40,320 minutes; 0.1% of it is 40.32 minutes of error budget.",
+              "After a 25-minute outage 15.32 minutes remain: 62.0% used, 38.0% left.",
+              "Over a 30-day window the budget is 43.2 minutes and 18.2 minutes would remain.",
+              "At 99.95% over 28 days the budget is 20.16 minutes, so a 25-minute outage overspends it by 4.84 minutes."
+            ]
+          }
+        },
+        {
+          "say": "sorry, scratch that. the SLO is request based not time based. about 12M requests in the window and the outage failed roughly 9,000 of them",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They corrected the definition, so the same block should re-state the answer in requests and say plainly that the picture got worse, because the earlier 38% may already be in a draft.",
+            "layout": "One sentence first: 'Then it is tighter: 12 million requests allow 12,000 failures, the outage used 9,000, so 75% of the budget is gone and 3,000 failed requests are left.' Then the same budget bar, now in requests, with two inputs, and one line on why the two methods disagree.",
+            "elements": [
+              {
+                "kind": "progress",
+                "purpose": "Budget bar in requests: 12,000 allowed, 9,000 'Used' (75%), 3,000 'Left' (25%)."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Requests in the window', default 12,000,000, and 'Failed requests', default 9,000."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Two columns, 'Time-based (earlier)' and 'Request-based': budget 40.32 min / 12,000 requests; used 62% / 75%; left 15.32 min / 3,000 requests."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the request-based figure is worse because the outage fell in a busy period. 25 minutes is 0.062% of the window but it held 0.075% of the requests."
+              }
+            ],
+            "interactions": [
+              "Edit 'Failed requests' or 'Requests in the window': the bar and the request-based column update.",
+              "The SLO target select from the block above still applies: at 99.95% the allowance is 6,000 requests and 9,000 failures is 150% of it."
+            ],
+            "defaults": "12,000,000 requests, 9,000 failed, target 99.9% carried over.",
+            "mustBeTrue": [
+              "0.1% of 12,000,000 requests is an allowance of 12,000 failed requests.",
+              "9,000 failures use 75% of that allowance; 3,000 remain.",
+              "The time-based method gave 62% used, so the request-based figure is 13 percentage points worse.",
+              "9,000 of 12,000,000 is 0.075% of requests; 25 of 40,320 minutes is 0.062% of the window."
+            ]
+          }
+        },
+        {
+          "say": "what burn rate alerts should we put on this",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The well-known thresholds (14.4, 6, 1) are derived for a 30-day window; with their 28-day window the numbers shift, so the answer is a small table that re-derives them rather than a quoted rule.",
+            "layout": "One sentence first: 'Use two paging alerts and one ticket: 13.4x over 1 hour, 5.6x over 6 hours, and about 0.93x over 3 days; those are the usual 14.4 / 6 / 1 thresholds re-derived for a 28-day window.' Then a three-row table, the formula, and a note on the short confirmation window. The window and target come from the first block.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Columns 'Alert', 'Long window', 'Budget spent when it fires', 'Burn rate', 'Error rate at 99.9%', 'Budget gone in'. Rows: Page / 1 h / 2% / 13.44x / 1.344% / 50 h. Page / 6 h / 5% / 5.6x / 0.56% / 5 days. Ticket / 3 d / 10% / 0.93x / 0.093% / 30 days."
+              },
+              {
+                "kind": "formula",
+                "purpose": "burn rate = budget share x window length / alert window. With the numbers: 0.02 x 672 h / 1 h = 13.44."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Window': 28 d | 30 d, default 28 d (from the first answer). Switching to 30 d shows the textbook 14.4x, 6x and 1x."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: pair each alert with a short window one twelfth as long (5 min with 1 h, 30 min with 6 h) and require both, so the page clears soon after the errors stop."
+              }
+            ],
+            "interactions": [
+              "Switch the window to 30 d: burn rates become 14.4x, 6x and 1x and the error-rate column follows.",
+              "Change the SLO target in the first block: the 'Error rate' column re-computes as burn rate x (1 - target)."
+            ],
+            "defaults": "28-day window and 99.9% target carried over; budget shares 2%, 5% and 10%.",
+            "mustBeTrue": [
+              "For a 28-day (672 h) window, spending 2% of the budget in 1 hour is a burn rate of 13.44; 5% in 6 hours is 5.6; 10% in 3 days is about 0.93.",
+              "For a 30-day (720 h) window the same budget shares give 14.4, 6 and 1.",
+              "At a 99.9% target a burn rate of 13.44 is an error rate of 1.344%, and 5.6 is 0.56%.",
+              "A steady burn rate of 13.44 uses the whole 28-day budget in 50 hours; a burn rate of 1 uses it in exactly 28 days.",
+              "With 12,000,000 requests in the window (about 17,857 an hour), a 13.44x burn for one hour is about 240 failed requests, 2% of the 12,000 allowance."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "progress",
+        "select",
+        "segmented-control",
+        "number-field",
+        "key-value-list",
+        "comparison-table",
+        "callout",
+        "table",
+        "formula"
+      ]
+    },
+    {
+      "id": "architecture-devops-10",
+      "persona": "backend developer at an online shop adding a first cache",
+      "register": "conversational",
+      "need": "Pick a caching pattern for a slow product page, know what it buys, and avoid the classic failure.",
+      "turns": [
+        {
+          "say": "our product page hits postgres on every request, the query takes about 180ms and we're at ~2,000 reads/sec. going to put redis in front of it. cache-aside or write-through? i keep reading both are \"the standard\"",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The two patterns differ in who talks to whom and in what order, which is a sequence; seeing the two call orders next to each other settles it faster than a paragraph on each.",
+            "layout": "Two sentences first: 'Cache-aside. Your load is almost all reads of a page that changes rarely, and cache-aside only stores what people actually ask for and keeps working if Redis is down.' Then two tabs, each a small sequence diagram, and a four-row comparison with the cache-aside column marked as the pick.",
+            "elements": [
+              {
+                "kind": "tabs",
+                "purpose": "'Cache-aside' and 'Write-through'. Each tab holds one sequence diagram."
+              },
+              {
+                "kind": "sequence-diagram",
+                "purpose": "Lanes App, Redis, Postgres. Cache-aside tab: two requests, one under the other. The first: GET product:42, miss, SELECT (180 ms), SET product:42 with a TTL, return, labelled 'about 181 ms'. The second: GET, hit, return, labelled 'about 1 ms', with the Postgres lane untouched. Write-through tab: an update writes Postgres and Redis together before returning; a read is always a hit."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows 'What ends up in the cache', 'After a price change', 'If Redis is down', 'Extra work on writes'. Cache-aside: only keys that were read / old value until TTL or an explicit delete / reads fall back to Postgres / one DEL per write. Write-through: every written row, read or not / fresh at once / writes fail or need a fallback / every write goes to both stores."
+              }
+            ],
+            "interactions": [
+              "Switch tabs to compare the two call orders.",
+              "Hover a step to see its time; the miss path totals about 181 ms and the hit path about 1 ms."
+            ],
+            "defaults": "Cache-aside tab open, key product:42.",
+            "mustBeTrue": [
+              "In cache-aside a miss costs three steps: a Redis GET that misses, the 180 ms Postgres query, and a Redis SET with a TTL.",
+              "A cache hit skips Postgres completely; at about 1 ms against 180 ms that is roughly 180 times faster.",
+              "Cache-aside stores only keys that have been read; write-through stores every written row whether or not it is ever read.",
+              "With cache-aside and no invalidation on write, a changed price can be served stale for up to one TTL."
+            ]
+          }
+        },
+        {
+          "say": "how much does it actually buy me if only like 80% of requests hit the cache",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Hit ratio is the one number they do not know yet and it changes the answer a lot; dragging it shows both the gain and the uncomfortable fact that the slow tail stays slow.",
+            "layout": "One sentence first: 'At 80% hits the average drops from 180 ms to about 37 ms and Postgres sees 400 queries a second instead of 2,000, but one request in five still takes the full 181 ms.' Then a hit-ratio slider, two results, a curve of average latency against hit ratio, and a note about percentiles.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Cache hit ratio', 0 to 100%, default 80%."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Postgres query (ms)' default 180 and 'Redis lookup (ms)' default 1."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Average response' 37 ms and 'Queries reaching Postgres' 400 per second (of 2,000)."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "x: hit ratio 0 to 100%; y: average latency in ms, a straight line from 181 down to 1, with a marker at the slider position. A second, stepped line shows p95 latency, flat at 181 ms until the hit ratio reaches 95%."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: an average hides the misses. Until 95% of requests hit, the p95 is still a full miss at about 181 ms."
+              }
+            ],
+            "interactions": [
+              "Drag the hit ratio to 90%: average 19 ms, 200 queries per second on Postgres. At 99%: 2.8 ms and 20 per second.",
+              "Edit the query time or the Redis time: the line's end points and both results move."
+            ],
+            "defaults": "80% hit ratio, 180 ms query, 1 ms Redis lookup, 2,000 reads per second.",
+            "mustBeTrue": [
+              "Average latency is hit x 1 ms + (1 - hit) x 181 ms; at 80% that is 37 ms.",
+              "At 80% hits, 20% of 2,000 reads per second reach Postgres: 400 per second.",
+              "At 90% the average is 19 ms with 200 queries per second on Postgres; at 99% it is 2.8 ms with 20.",
+              "A miss costs the Redis lookup plus the query, about 181 ms, so while the hit ratio is below 95% the 95th-percentile request is still a miss."
+            ]
+          }
+        },
+        {
+          "say": "what happens when a hot key expires and like 500 requests come in at the same moment",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A stampede is a timing problem; watching 500 requests pile onto Postgres in the same 180 ms, and then watching a lock let one through, explains it better than the name does.",
+            "layout": "Two sentences first: 'All 500 miss, and all 500 run the same 180 ms query at once; that is a cache stampede. Let one request rebuild the value while the others wait or get the old one.' Then a timeline with a switch for the protection used, a counter of queries that reach Postgres, and the lock in code with the two lines that matter marked.",
+            "elements": [
+              {
+                "kind": "new:request-lane-timeline",
+                "purpose": "Time axis 0 to 400 ms. A row of request dots arriving at t = 0, the key shown as expired. Each request draws a bar for its Postgres query. With no protection 500 bars overlap from 0 to 180 ms; with a lock one bar is drawn and 499 requests wait until the value is set at about 180 ms."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Protection': None | Lock (one rebuilds) | Serve stale while one rebuilds. Default None."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Queries hitting Postgres at once': 500 / 1 / 1, and 'Slowest response': about 181 ms / about 181 ms / about 1 ms, for the three settings."
+              },
+              {
+                "kind": "code",
+                "purpose": "Python with redis-py, about 12 lines: on a miss, try SET lock:product:42 <token> NX EX 10; if it succeeds, query Postgres, SET the value with a jittered TTL and release the lock; otherwise sleep briefly and re-read. The SET ... NX EX line and the jittered TTL line are marked."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: add random jitter to TTLs (300 s plus or minus 10%) so many keys written together do not all expire in the same second."
+              }
+            ],
+            "interactions": [
+              "Switch 'Protection': the bars redraw and the two metrics change.",
+              "Press Play to watch the 180 ms unfold."
+            ],
+            "defaults": "500 concurrent requests, no protection, 180 ms query, TTL 300 s.",
+            "mustBeTrue": [
+              "With no protection, 500 simultaneous misses on one key run 500 identical Postgres queries.",
+              "With a per-key lock exactly one request runs the query; SET key value NX EX 10 succeeds for only one caller and the lock expires by itself after 10 seconds.",
+              "Serving the stale value while one request rebuilds keeps the other 499 responses at cache speed, about 1 ms.",
+              "A jitter of plus or minus 10% on a 300 s TTL spreads expiry between 270 s and 330 s."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "tabs",
+        "sequence-diagram",
+        "comparison-table",
+        "slider",
+        "number-field",
+        "metric",
+        "line-chart",
+        "callout",
+        "new:request-lane-timeline",
+        "segmented-control",
+        "code"
+      ]
+    },
+    {
+      "id": "architecture-devops-11",
+      "persona": "senior engineer on a payments team",
+      "register": "expert",
+      "need": "Choose a queue type for payment webhooks and make the consumer safe against duplicates and slow handlers.",
+      "turns": [
+        {
+          "say": "sqs standard or fifo for payment webhooks? ~800 msg/s at peak, each one is a stripe event",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The decision turns on one number (their 800 a second against FIFO's limits) and two guarantees; a limit bar and a short comparison show both without an essay.",
+            "layout": "Two sentences first: 'Standard, with an idempotent consumer. 800 messages a second is over the 300 calls per second a FIFO queue allows without batching, and Stripe events carry an id you can de-duplicate on yourself.' Then a bar placing their peak against the FIFO limits, and a four-row comparison.",
+            "elements": [
+              {
+                "kind": "band-chart",
+                "purpose": "A horizontal scale of messages per second with three marked limits: 'FIFO, no batching' 300, 'FIFO, batches of 10' 3,000, and 'Standard' shown as open-ended. A marker for 'Your peak' at 800."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows 'Throughput', 'Delivery', 'Ordering', 'Duplicates'. Standard: effectively unlimited / at least once / best effort / possible, consumer must handle. FIFO: 300 calls per second per action, 3,000 messages with batching, more in high-throughput mode / exactly-once processing / strict within a message group / removed within a 5-minute window."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: FIFO would work at 800 a second only if every producer batches (80 calls of 10 messages) or the queue runs in high-throughput mode with many message group ids. Its ordering buys little here anyway: Stripe does not promise to deliver events in the order they happened."
+              }
+            ],
+            "interactions": [
+              "Hover a limit on the scale to see where it comes from: 300 calls per second per API action, and 10 messages per batch call."
+            ],
+            "defaults": "No controls; the 'Your peak' marker sits at 800 messages per second.",
+            "mustBeTrue": [
+              "A FIFO queue supports 300 API calls per second per action without batching, and up to 3,000 messages per second with batches of 10.",
+              "800 messages per second exceeds the unbatched FIFO limit; with batches of 10 it needs 80 send calls per second.",
+              "Standard queues deliver at least once and keep order only on a best-effort basis.",
+              "FIFO de-duplication applies within a 5-minute interval.",
+              "Stripe does not guarantee that events arrive in the order they were generated, so a strictly ordered queue would not make the events ordered."
+            ]
+          }
+        },
+        {
+          "say": "ok standard then. but if it can deliver the same message twice how do i make sure a customer never gets credited twice",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is a specific pattern in code (a unique key written in the same transaction as the effect); the sequence of a second delivery bouncing off the constraint is what makes people trust it.",
+            "layout": "One sentence first: 'Record the Stripe event id in a table with a unique constraint, in the same database transaction that applies the credit; a second delivery inserts nothing, so you skip the credit and just delete the message.' Then the table and handler in code with the key lines marked, and a small sequence diagram of first and second delivery.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "SQL then Python (psycopg 3). SQL: CREATE TABLE processed_events (event_id text PRIMARY KEY, processed_at timestamptz DEFAULT now()). Handler: BEGIN; INSERT INTO processed_events (event_id) VALUES (%s) ON CONFLICT (event_id) DO NOTHING; if the row count is 0, commit and return; otherwise apply the credit; COMMIT; then delete the SQS message. Marked lines: the ON CONFLICT insert, the row-count check, and the delete that comes after the commit."
+              },
+              {
+                "kind": "sequence-diagram",
+                "purpose": "Lanes SQS, Worker, Postgres. Delivery 1 of evt_1Q...: insert succeeds (1 row), credit applied, commit, message deleted. Delivery 2 of the same id: insert affects 0 rows, no credit, message deleted."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Show': First delivery | Duplicate delivery | Crash before commit. Selects which path the diagram draws."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: the insert and the credit must share one transaction. If the marker is written first and the worker crashes before the credit, the retry is skipped and the customer is never credited."
+              }
+            ],
+            "interactions": [
+              "Switch 'Show' to 'Crash before commit': the diagram shows the transaction rolling back, the message becoming visible again and the retry succeeding once.",
+              "Hover a marked code line to see which arrow in the diagram it corresponds to."
+            ],
+            "defaults": "Diagram on 'First delivery'; example event id evt_1QxYz.",
+            "mustBeTrue": [
+              "Stripe event ids start with evt_ and the same id is sent again on a redelivery, so it works as an idempotency key.",
+              "INSERT ... ON CONFLICT (event_id) DO NOTHING (PostgreSQL 9.5 and later) reports 0 rows affected when the id already exists and 1 when it is new.",
+              "The marker insert and the credit must be in the same transaction; a rollback removes both.",
+              "The SQS message is deleted only after the commit, so a crash in between causes a redelivery that the constraint turns into a no-op."
+            ]
+          }
+        },
+        {
+          "say": "visibility timeout is the default and the handler sometimes takes 45s. is that a problem",
+          "intent": "diagnose",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Whether it is a problem depends on two durations and their overlap; two sliders on a timeline make the 15-second window visible and let them find a safe setting themselves.",
+            "layout": "One sentence first: 'Yes: the default is 30 seconds, so at second 30 the message becomes visible again and a second worker picks it up while the first still has 15 seconds to go.' Then a timeline with two sliders, a status badge, and a tip with the usual sizing rules.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "Time axis 0 to 120 s. Bar 'Worker A handles the message' from 0 to 45 s. A vertical line 'Visible again' at 30 s. From there a second bar 'Worker B receives the same message'. The overlap from 30 to 45 s is shaded and labelled '15 s: two workers on one message'."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Visibility timeout', 0 to 300 s, default 30 s."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Handler duration', 1 to 120 s, default 45 s."
+              },
+              {
+                "kind": "badge",
+                "purpose": "'Duplicate delivery' (warning) when the handler runs longer than the timeout, 'Safe' otherwise."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: set the timeout well above the slowest handler (for a Lambda consumer AWS recommends at least 6 times the function timeout), or extend it from the worker with ChangeMessageVisibility while it is still working. The idempotency check from the previous answer makes the duplicate harmless, but the wasted work and the extra receive count remain."
+              }
+            ],
+            "interactions": [
+              "Drag 'Visibility timeout' to 60 s: the overlap disappears and the badge reads 'Safe'.",
+              "Drag 'Handler duration' up or down: the first bar changes length and the overlap is re-computed as duration minus timeout."
+            ],
+            "defaults": "Visibility timeout 30 s, handler 45 s.",
+            "mustBeTrue": [
+              "The default SQS visibility timeout is 30 seconds; the maximum is 12 hours (43,200 seconds).",
+              "With a 30 s timeout and a 45 s handler the message becomes visible again at 30 s, leaving a 15 s overlap in which a second consumer can be processing it.",
+              "With the timeout at 60 s a 45 s handler finishes and deletes the message before it reappears.",
+              "For a Lambda event source AWS recommends a queue visibility timeout of at least six times the function timeout.",
+              "Each redelivery raises the message's receive count, so with a redrive policy of maxReceiveCount 3 a slow but healthy message can land in the dead-letter queue."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "band-chart",
+        "comparison-table",
+        "callout",
+        "code",
+        "sequence-diagram",
+        "segmented-control",
+        "timeline",
+        "slider",
+        "badge"
+      ]
+    },
+    {
+      "id": "architecture-devops-12",
+      "persona": "frontend lead who owns the team's CI pipeline",
+      "register": "messy",
+      "need": "Cut the wait for CI and understand what the faster pipeline costs.",
+      "turns": [
+        {
+          "say": "ok so CI is killing us, people literally go make coffee after every push. rough timigns from the last run: install deps ~4 min, lint ~2, unit tests ~9, e2e (playwright) ~7, build ~2. so 24 min?? its all one job on ubuntu-latest, steps just run one after anohter. whats the fastest this could realistically be w/o rewriting the tests",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Pipeline time is a scheduling picture: bars on a time axis show at once that the wall-clock time becomes install plus the longest job, and that the billed minutes go up.",
+            "layout": "One sentence first: 'About 13 minutes without touching the tests: run lint, unit, e2e and build as four parallel jobs, and the wait becomes install (4) plus the longest job (unit, 9).' Then a job chart with a before/after switch, two results, and a slider for install time because a dependency cache is the next lever.",
+            "elements": [
+              {
+                "kind": "new:pipeline-gantt",
+                "purpose": "Time axis 0 to 25 min. 'One job' view: five segments end to end (install 4, lint 2, unit 9, e2e 7, build 2) finishing at 24. 'Parallel jobs' view: four rows, each starting with its own 4 min install, then lint 2, unit 9, e2e 7, build 2; a finish line at 13 min on the unit row, which is marked as the longest."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Layout': One job | Parallel jobs. Default Parallel jobs."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Install time per job (min)', 0.5 to 6, default 4. Lower it to model a restored dependency cache."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Wait for a green check' 13 min (was 24) and 'Runner minutes billed' 36 (was 24)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: each parallel job starts on a clean machine and repeats the install, which is why billed minutes rise from 24 to 36 while the wait falls."
+              }
+            ],
+            "interactions": [
+              "Switch 'Layout' to One job: the bars line up end to end and both metrics read 24.",
+              "Drag install time to 1 min: the wait becomes 10 min and billed minutes drop to 24.",
+              "Hover a bar to see that job's own total."
+            ],
+            "defaults": "Parallel jobs, install 4 min, lint 2, unit 9, e2e 7, build 2.",
+            "mustBeTrue": [
+              "The sequential total is 4 + 2 + 9 + 7 + 2 = 24 minutes.",
+              "With four parallel jobs that each install first, the wait is 4 + 9 = 13 minutes, set by the unit-test job.",
+              "Billed time for the parallel layout is 4 x 4 minutes of install plus 20 minutes of work: 36 runner minutes.",
+              "If install drops to 1 minute per job the wait is 10 minutes and the billed total is 24 minutes."
+            ]
+          }
+        },
+        {
+          "say": "what if we split the unit tests across 3 runners",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The surprise is that three shards buy no more than two, because a different job becomes the bottleneck; the same chart with a shard stepper makes that visible the moment they click.",
+            "layout": "One sentence first: 'That gets you to 11 minutes, not 7: each shard takes about 3 minutes, so the 7-minute e2e job is now the longest, and 2 shards would give the same 11.' Then the same job chart with a stepper for unit shards and one for e2e shards, and the two results.",
+            "elements": [
+              {
+                "kind": "new:pipeline-gantt",
+                "purpose": "The parallel layout from the previous answer with the unit row split into 3 rows of install 4 + tests 3. The e2e row (4 + 7 = 11) now carries the 'longest' mark and the finish line."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "'Unit test shards', 1 to 6, default 3."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "'E2E shards', 1 to 4, default 1."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Wait for a green check' 11 min and 'Runner minutes billed' 44."
+              }
+            ],
+            "interactions": [
+              "Step unit shards down to 2: the wait stays at 11 min and billed minutes drop to 40.",
+              "Step E2E shards to 2 with unit shards at 3: the wait falls to 7.5 min and billed minutes rise to 48.",
+              "Install time from the block above still applies to every row."
+            ],
+            "defaults": "3 unit shards, 1 e2e shard, install 4 min (carried over).",
+            "mustBeTrue": [
+              "Split evenly across 3 runners the 9 minutes of unit tests take 3 minutes per shard, so each shard job is 4 + 3 = 7 minutes.",
+              "The wait becomes 4 + 7 = 11 minutes because e2e is now the longest job.",
+              "With 2 shards each takes 4.5 minutes, still under the 7-minute e2e job, so the wait is also 11 minutes.",
+              "Billed minutes are 6 (lint) + 3 x 7 (unit) + 11 (e2e) + 6 (build) = 44 with 3 shards and 40 with 2.",
+              "Splitting e2e in two as well gives a wait of 4 + 3.5 = 7.5 minutes for 48 billed minutes."
+            ]
+          }
+        },
+        {
+          "say": "is that worth it though? we pay $0.008 a minute and do around 120 runs a day",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a trade of dollars for waiting time using their own price and volume; a three-column table of the options they just explored answers 'worth it' with numbers they can take to their manager.",
+            "layout": "One sentence first: 'Yes, and take 2 shards rather than 3: it costs about $15 more a day and removes 13 minutes from each of 120 runs, 26 hours of waiting a day, for under 60 cents per hour saved.' Then two inputs from the question, a three-column comparison built from the shard settings above, and a note on rounding.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Price per runner minute' default $0.008, 'Runs per day' default 120, 'Working days per month' default 21."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'Today (one job)', 'Parallel, 2 unit shards', 'Parallel, 3 unit shards'. Rows: Wait 24 / 11 / 11 min. Billed minutes per run 24 / 40 / 44. Cost per run $0.192 / $0.32 / $0.352. Cost per day $23.04 / $38.40 / $42.24. Cost per month $483.84 / $806.40 / $887.04. The 2-shard column is marked as the pick."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Waiting removed per day' 26 hours and 'Extra cost per hour of waiting removed' $0.59 (2 shards)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: billing rounds each job up to a whole minute, so many short jobs cost a little more than this estimate; and not every minute of waiting is a blocked engineer."
+              }
+            ],
+            "interactions": [
+              "Edit the price or the runs per day: every cost row and both metrics re-compute.",
+              "Change the shard steppers in the block above: the second and third columns follow those settings."
+            ],
+            "defaults": "$0.008 per minute, 120 runs per day, 21 working days, shard settings from the previous answer.",
+            "mustBeTrue": [
+              "Today: 24 minutes x $0.008 = $0.192 per run, $23.04 a day at 120 runs.",
+              "With 3 unit shards: 44 minutes, $0.352 per run, $42.24 a day, which is $19.20 a day more (about $403 over 21 working days).",
+              "With 2 unit shards: 40 minutes, $0.32 per run, $38.40 a day, $15.36 a day more, for the same 11-minute wait.",
+              "Cutting the wait from 24 to 11 minutes saves 13 minutes per run: 1,560 minutes, or 26 hours, across 120 runs a day.",
+              "$15.36 a day for 26 hours of waiting removed is about $0.59 per hour."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:pipeline-gantt",
+        "segmented-control",
+        "slider",
+        "metric",
+        "callout",
+        "stepper",
+        "number-field",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "architecture-devops-13",
+      "persona": "second-year computer science student in a distributed systems course",
+      "register": "novice",
+      "need": "Build an intuition for eventual consistency and quorums before a midterm.",
+      "turns": [
+        {
+          "say": "ok dumb question. i changed my profile pic and my roommate sitting right next to me still saw the old one for a few seconds. my prof said thats \"eventual consistency\". what does that actually mean",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They already saw the effect once by accident; a tiny system they can write to and read from, with the delay under their control, lets them cause it on purpose and see it end.",
+            "layout": "Two sentences first: 'Your new picture was saved on one server and copied to the others a moment later; your roommate's phone asked a server that had not received the copy yet. \"Eventual\" means every copy ends up the same once the copying catches up, but for a short time different people can see different answers.' Then three servers that can be written to and read from, a delay slider, and a log of what each reader saw.",
+            "elements": [
+              {
+                "kind": "new:replica-lag-simulator",
+                "purpose": "Three boxes labelled Server A, B, C, each showing the stored picture as 'old' or 'new'. A 'You' icon writes to A; a 'Roommate' icon reads from a chosen server. After a write, A shows 'new' at once and arrows carry the change to B and C, arriving after the replication delay."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Replication delay', 0 to 10 s, default 3 s."
+              },
+              {
+                "kind": "button",
+                "purpose": "'Change my picture' (writes to Server A) and 'Roommate refreshes' (reads from a random server)."
+              },
+              {
+                "kind": "table",
+                "purpose": "A running log: 'Time since change', 'Server asked', 'Picture seen'. Stale reads are marked."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the strong-consistency alternative is to not confirm your upload until every server has it. Nobody sees the old picture, but your upload waits for the slowest server."
+              }
+            ],
+            "interactions": [
+              "Press 'Change my picture', then 'Roommate refreshes' within the delay: two times out of three the read lands on B or C and shows 'old'.",
+              "Wait past the delay and refresh again: every server shows 'new' and no read is stale any more.",
+              "Drag the delay to 0: a stale read becomes impossible."
+            ],
+            "defaults": "Three servers all showing 'old', replication delay 3 s, writes go to Server A.",
+            "mustBeTrue": [
+              "Right after the write only 1 of the 3 servers has the new picture, so a read from a random server is stale with probability 2 in 3 (about 67%).",
+              "Once the replication delay has passed, all 3 servers return the new picture: the copies have converged.",
+              "With a delay of 0 no read can return the old picture.",
+              "Waiting for all 3 servers before confirming removes stale reads but makes the write as slow as the slowest server."
+            ]
+          }
+        },
+        {
+          "say": "the textbook has this R + W > N thing for quorums and i dont get why that inequality",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The inequality is a counting argument about two overlapping groups; drawing the groups on N nodes and letting the student shrink them until they stop overlapping is the proof.",
+            "layout": "Two sentences first: 'If a write must reach W of the N servers and a read must ask R of them, then when R + W is bigger than N the two groups cannot avoid sharing at least one server, and that server has the newest value. If R + W is N or less, a read can land entirely on servers the write missed.' Then a ring of N servers with the write group and read group drawn on it, three sliders, and a verdict.",
+            "elements": [
+              {
+                "kind": "new:quorum-overlap-diagram",
+                "purpose": "N servers in a ring. Servers in the write group are filled, servers in the read group are outlined, and any server in both is ringed and labelled 'has the latest write and was asked'. A 'Worst case' button arranges the two groups to overlap as little as possible."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Three sliders: 'N (servers)' 1 to 7, default 3; 'W (must confirm a write)' 1 to N, default 2; 'R (asked on a read)' 1 to N, default 2."
+              },
+              {
+                "kind": "badge",
+                "purpose": "'Reads always see the latest write' when R + W > N; 'Stale reads possible' otherwise."
+              },
+              {
+                "kind": "formula",
+                "purpose": "smallest possible overlap = R + W - N, shown with the current values: 2 + 2 - 3 = 1."
+              }
+            ],
+            "interactions": [
+              "Set W = 1 and R = 1 with N = 3: 'Worst case' places the two groups on different servers, the overlap reads 0 and the badge changes to 'Stale reads possible'.",
+              "Set W = 3 and R = 1: the badge stays positive, and a note appears that one server being down now blocks every write.",
+              "Press 'Worst case' at any setting to see the least overlap the numbers allow."
+            ],
+            "defaults": "N = 3, W = 2, R = 2.",
+            "mustBeTrue": [
+              "With N = 3, W = 2, R = 2: R + W = 4 > 3, and any read group shares at least 2 + 2 - 3 = 1 server with any write group.",
+              "With N = 3, W = 1, R = 1: R + W = 2, not greater than 3, so a read can miss the only server holding the new value.",
+              "With N = 3, W = 3, R = 1 the condition holds, but writes need all 3 servers and fail if any one is down.",
+              "The guaranteed overlap is R + W - N servers when that number is positive."
+            ]
+          }
+        },
+        {
+          "say": "so with N=5 how many nodes can be down and i can still write",
+          "intent": "what-if",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The honest answer is 'it depends on W', and the student has the sliders on screen already; a five-row table of every valid choice turns it into a pattern they can memorise.",
+            "layout": "One sentence first: 'N minus W: with the usual majority setting for 5 servers (W = 3, R = 3) you can lose 2 and still write, and still read.' Then a table of the five ways to satisfy R + W > 5, with the row matching the sliders above highlighted.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Columns 'W', 'Smallest R that keeps reads fresh', 'Servers that can be down for writes', 'Servers that can be down for reads'. Rows: 1 / 5 / 4 / 0. 2 / 4 / 3 / 1. 3 / 3 / 2 / 2. 4 / 2 / 1 / 3. 5 / 1 / 0 / 4. The W = 3 row is highlighted."
+              },
+              {
+                "kind": "formula",
+                "purpose": "writes survive N - W failures; reads survive N - R failures; fresh reads need R >= N - W + 1."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: W = 3, R = 3 is the balanced choice. Moving W up makes reads cheaper and writes more fragile, and the other way round."
+              }
+            ],
+            "interactions": [
+              "The sliders in the block above move to N = 5, W = 3, R = 3; changing W there moves the highlighted row here.",
+              "Click a row to set the sliders above to that W and R and see the overlap drawn."
+            ],
+            "defaults": "N = 5 with W = 3 and R = 3 highlighted.",
+            "mustBeTrue": [
+              "Writes succeed while at least W servers are up, so they tolerate N - W failures: 2 for N = 5, W = 3.",
+              "With N = 5, W = 3, R = 3: R + W = 6 > 5, and both reads and writes tolerate 2 servers down.",
+              "With N = 5, W = 4, R = 2 writes tolerate 1 failure and reads tolerate 3.",
+              "With N = 5, W = 5 a single server down blocks all writes."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:replica-lag-simulator",
+        "slider",
+        "button",
+        "table",
+        "callout",
+        "new:quorum-overlap-diagram",
+        "badge",
+        "formula"
+      ]
+    },
+    {
+      "id": "architecture-devops-14",
+      "persona": "developer on call whose autoscaler does nothing",
+      "register": "pasted-data",
+      "need": "Get the HorizontalPodAutoscaler working and predict what it will do under load.",
+      "turns": [
+        {
+          "say": "hpa never scales. kubectl get hpa:\n\nNAME   REFERENCE        TARGETS         MINPODS   MAXPODS   REPLICAS   AGE\napi    Deployment/api   <unknown>/70%   4         20        4          3d2h\n\nand describe has this over and over\n\nWarning  FailedGetResourceMetric  2m (x1021 over 3d)  horizontal-pod-autoscaler  failed to get cpu utilization: missing request for cpu in container api of Pod api-6c9d7f5b8-qx2lm",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The event line they pasted names the cause; marking it and showing the three-line fix as a diff is the whole answer, with one command to confirm it worked.",
+            "layout": "One sentence first: 'The api container has no CPU request, and the autoscaler measures CPU as a percentage of the request, so it has nothing to divide by; that is the <unknown>.' Then their output with the two telling pieces marked, the Deployment change as a diff, and the command to watch the target fill in.",
+            "elements": [
+              {
+                "kind": "new:annotated-source",
+                "purpose": "Their pasted output with two marks: '<unknown>/70%' in the TARGETS column (no current value could be computed) and 'missing request for cpu in container api' in the event (the reason)."
+              },
+              {
+                "kind": "diff",
+                "purpose": "The api container in the Deployment: three added lines, resources: / requests: / cpu: 250m. A comment says 250m is a starting point to adjust from real usage."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "kubectl get hpa api --watch, with example output a minute later showing TARGETS as a real percentage such as 48%/70%."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 70% is 70% of the request, not of a core. With a 250m request the autoscaler aims for an average of 175m per pod."
+              }
+            ],
+            "interactions": [
+              "Hover a marked piece of the output for a one-line explanation.",
+              "Copy buttons on the diff and the command."
+            ],
+            "defaults": "Suggested request 250m.",
+            "mustBeTrue": [
+              "CPU utilisation for the autoscaler is the pod's CPU usage divided by its CPU request; without a request it cannot be computed and TARGETS shows <unknown>.",
+              "With a 250m request, a 70% target means an average of 175m of CPU per pod.",
+              "Adding a request changes the pod template, so the Deployment replaces its 4 pods in a rolling update.",
+              "A CPU utilisation target needs a CPU request on every container in the pod; one container without a request, such as an injected sidecar, produces the same error."
+            ]
+          }
+        },
+        {
+          "say": "ok added requests of 250m. pods are sitting around 400m each under load, 4 replicas. what will it go to",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The autoscaler follows one published formula; putting their numbers in it with the usage on a slider lets them predict behaviour at any load instead of asking again.",
+            "layout": "One sentence first: '10 replicas: 400m against a 250m request is 160% utilisation, and 4 x 160 / 70 = 9.14, which rounds up to 10.' Then the formula with their numbers, a usage slider, three small inputs, and the two results, plus a note on what happens after it scales.",
+            "elements": [
+              {
+                "kind": "formula",
+                "purpose": "desired = ceil(current replicas x current utilisation / target utilisation), shown as ceil(4 x 160% / 70%) = 10."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Average CPU per pod', 0 to 1000m, default 400m."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'CPU request' default 250m, 'Target' default 70%, 'Current replicas' default 4."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Utilisation' 160% and 'Desired replicas' 10 (capped at the 20 maximum, floored at the 4 minimum from their HPA)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: at 10 pods the same 1,600m of work is 160m per pod, 64% of the request. That is within 10% of the target, so it settles there. By default it gets there in two steps, 4 to 8, then 10 about 15 seconds later."
+              }
+            ],
+            "interactions": [
+              "Drag usage to 200m: utilisation 80%, desired replicas 5.",
+              "Drag usage to 175m or below: desired stays at 4, the minimum.",
+              "Edit the request or the target: utilisation and the result re-compute."
+            ],
+            "defaults": "400m per pod, 250m request, 70% target, 4 replicas, min 4, max 20.",
+            "mustBeTrue": [
+              "400m of usage against a 250m request is 160% utilisation.",
+              "desired = ceil(4 x 160 / 70) = ceil(9.14) = 10 replicas.",
+              "Spread over 10 pods the load is 160m each, 64% utilisation; 64 / 70 is 0.91, inside the default 10% tolerance, so no further scaling happens.",
+              "At 200m per pod utilisation is 80% and the result is ceil(4 x 80 / 70) = 5.",
+              "The default scale-up policy allows the larger of 4 pods or 100% more per 15 seconds, so 4 goes to 8 first and then to 10."
+            ]
+          }
+        },
+        {
+          "say": "load dropped like 3 min ago and its still at 10, why isnt it scaling down",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Nothing is wrong: it is working as designed and the explanation is one default value; a sentence and the setting's name is all they need at this point in the incident.",
+            "layout": "First sentence: 'That is the scale-down stabilisation window: by default the autoscaler acts on the highest replica count it recommended over the last 300 seconds, so it will not drop until load has been low for a full 5 minutes; give it about 2 more.' Second sentence: scale-up has no such wait, which is why it went up fast. Then the three YAML lines to shorten the window, with a caution that a short window makes replicas flap when traffic is spiky.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: the 300-second window and what it does, and the contrast with scale-up (window of 0)."
+              },
+              {
+                "kind": "code",
+                "purpose": "YAML under the HPA spec (autoscaling/v2): behavior: / scaleDown: / stabilizationWindowSeconds: 120. The value line is marked."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "The default scale-down stabilisation window is 300 seconds; the autoscaler uses the highest recommendation from that window.",
+              "The default scale-up stabilisation window is 0 seconds.",
+              "The setting is spec.behavior.scaleDown.stabilizationWindowSeconds in autoscaling/v2.",
+              "Once the window has passed, the default scale-down policy allows removing up to 100% of the surplus pods in one 15-second period, so 10 can go straight back to the minimum of 4.",
+              "Load fell about 3 minutes ago, so with the default window the scale-down is due roughly 2 minutes later, once the full 300 seconds have passed."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:annotated-source",
+        "diff",
+        "terminal",
+        "callout",
+        "formula",
+        "slider",
+        "number-field",
+        "metric",
+        "text",
+        "code"
+      ]
+    },
+    {
+      "id": "architecture-devops-15",
+      "persona": "founding engineer at a startup who also pays the cloud bill",
+      "register": "pasted-data",
+      "need": "Find what made the AWS bill jump, starting from a line item whose name explains nothing, and stop it.",
+      "turns": [
+        {
+          "say": "aws bill went from $4,100 in october to $6,900 in november and everyone swears nothing changed. cost explorer grouped by service, oct -> nov:\n\nEC2-Instances   2,100 -> 2,160\nRDS               900 ->   910\nEC2-Other         310 -> 2,950\nS3                400 ->   480\nCloudWatch        390 ->   400\n\nwhere do i even start",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Five lines of before-and-after numbers are a chart waiting to happen: a waterfall of the changes makes the one line that matters impossible to miss. That line is EC2-Other, a bucket whose name explains nothing, so the second half of the answer is what is billed under it and what $2,640 would have to mean for each candidate.",
+            "layout": "One sentence first: 'Start with EC2-Other: it grew by $2,640, which is 94% of the $2,800 increase. It is not instances; it is where EBS volumes, NAT gateways and data transfer are billed, and a jump this size is most often NAT gateway traffic: at $0.045 per GB that would be about 59 TB.' Then a waterfall from October to November, a four-row table of what can sit inside EC2-Other with what $2,640 more would mean for each, and three steps to find which one it is and what is sending it.",
+            "elements": [
+              {
+                "kind": "new:waterfall-chart",
+                "purpose": "Starts at 'October $4,100', then one bar per service for its change, each labelled in dollars and percent (EC2-Instances +60, +2.9%; RDS +10, +1.1%; EC2-Other +2,640, +852%; S3 +80, +20%; CloudWatch +10, +2.6%), ending at 'November $6,900'. The EC2-Other bar is highlighted."
+              },
+              {
+                "kind": "table",
+                "purpose": "'What is billed under EC2-Other'. Columns 'Usage type to look for', 'What it is', 'Price (us-east-1)', 'What $2,640 more would mean'. Rows: NatGateway-Bytes / data passing through a NAT gateway / $0.045 per GB / about 58.7 TB of traffic (marked 'most likely'). NatGateway-Hours / NAT gateways existing / $0.045 per hour / about 80 extra gateways all month. DataTransfer-Regional-Bytes / traffic between availability zones / $0.01 per GB / about 264 TB. EBS:VolumeUsage.gp3 / disk volumes / $0.08 per GB-month / about 33 TB of new volumes."
+              },
+              {
+                "kind": "steps",
+                "purpose": "Three steps: 1. In Cost Explorer, filter Service to EC2-Other and group by Usage type; the row that jumped names the cause. 2. If it is NatGateway-Bytes, open the NAT gateway's CloudWatch metrics (BytesOutToDestination, BytesInFromDestination) to find the day the traffic started. 3. Query VPC Flow Logs for that day, grouped by source address, to find the instance or job sending it. S3 also rose 20%, so look first at anything new that reads or writes buckets."
+              }
+            ],
+            "interactions": [
+              "Hover a waterfall bar to see that service's share of the total increase (EC2-Other: 94.3%).",
+              "Hover a table row to see the division behind its last column, for example 2,640 / 0.045 = 58,667 GB."
+            ],
+            "defaults": "No controls. EC2-Other highlighted in the chart; the NatGateway-Bytes row marked in the table.",
+            "mustBeTrue": [
+              "The pasted lines sum to $4,100 for October and $6,900 for November, an increase of $2,800.",
+              "EC2-Other rose by $2,640, 94.3% of the increase, and by about 852% over its October figure; the other four lines together account for $160.",
+              "In Cost Explorer, EC2-Other is not instance hours: it collects EBS volumes and snapshots, NAT gateway charges and EC2 data transfer.",
+              "At the us-east-1 NAT gateway data processing price of $0.045 per GB, $2,640 is about 58,700 GB, roughly 58.7 TB, or about 1,960 GB a day over 30 days.",
+              "A NAT gateway's hourly charge is $0.045, about $33 a month, so gateway hours could explain the rise only with about 80 extra gateways."
+            ]
+          }
+        },
+        {
+          "say": "found it, its NatGateway-Bytes. new image resize job pulls the originals from s3 and all of that goes through the nat, something like 55 TB a month. cheapest way to fix that?",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The fix is one small piece of infrastructure code and one saving figure. They have named the cause and the volume, so a calculator would only stand between them and the resource they need to paste.",
+            "layout": "One sentence first: 'Add an S3 gateway endpoint to the VPC: it is free, S3 traffic stops going through the NAT, and 55 TB at $0.045 per GB is about $2,475 a month saved.' Then the Terraform for the endpoint with the lines that matter marked, the saving and what the bill looks like after it, and one caveat about regions. A closing sentence: pick the Gateway type, not Interface, which bills $0.01 per GB, about $550 a month for the same traffic.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Terraform, one resource of about 8 lines: aws_vpc_endpoint with vpc_id, service_name = \"com.amazonaws.us-east-1.s3\", vpc_endpoint_type = \"Gateway\", route_table_ids = [the private subnets' route tables]. Marked lines: the endpoint type and the route table ids."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Saved per month' $2,475, 'EC2-Other after' about $475 (from $2,950), 'Bill after' about $4,425 (from $6,900)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: a gateway endpoint only covers buckets in the same region as the VPC. If the originals live in another region that traffic still goes out through the NAT."
+              }
+            ],
+            "interactions": [
+              "Copy button on the Terraform.",
+              "Hover a marked line for a one-sentence explanation (Gateway: no charge; route_table_ids: the endpoint only works for subnets whose route table is listed)."
+            ],
+            "defaults": "No controls. 55 TB a month at $0.045 per GB; November figures from the previous answer.",
+            "mustBeTrue": [
+              "Gateway endpoints for S3 have no hourly charge and no data processing charge.",
+              "55 TB taken as 55,000 GB at $0.045 per GB is $2,475 a month.",
+              "Removing $2,475 from the $2,950 EC2-Other line leaves about $475, and takes the $6,900 bill to about $4,425.",
+              "An interface endpoint would charge about $0.01 per GB, about $550 for the same 55 TB, plus about $0.01 per hour per availability zone.",
+              "The endpoint takes effect through route tables: it must be associated with the route tables of the subnets the resize job runs in."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:waterfall-chart",
+        "table",
+        "steps",
+        "code",
+        "metric",
+        "callout"
+      ]
+    },
+    {
+      "id": "architecture-devops-16",
+      "persona": "final-year student preparing for system design interviews",
+      "register": "messy",
+      "need": "Learn to produce the back-of-envelope numbers for a URL shortener quickly and see how they change with scale.",
+      "turns": [
+        {
+          "say": "sys design interview prep, url shortner. 100M new urls a month, read:write is 100 to 1. how do ppl do the back of envelope numbers so fast, i always freeze",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They need the method more than the result; seeing the three numbers fall out of a handful of inputs, with the rounding shortcuts spelled out, is what they can repeat at a whiteboard.",
+            "layout": "One sentence first: 'About 40 writes a second, 4,000 reads a second and 3 TB over 5 years; the trick is to remember that a month is about 2.5 million seconds and round hard.' Then the inputs, the three results with exact and rounded values, and a short list of the shortcuts.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'New URLs', default 100,000,000."
+              },
+              {
+                "kind": "select",
+                "purpose": "'per': day | month, beside the 'New URLs' field. Default month."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Reads per write', 1 to 1,000, default 100."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Bytes per record' default 500 and 'Years kept' default 5."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Three results, each with the exact figure and the whiteboard figure: 'Writes per second' 38.6 (say 40), 'Reads per second' 3,858 (say 4,000), 'Storage after 5 years' 3 TB (6 billion records)."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "'Shortcuts': a day is 86,400 s (call it 100,000); a 30-day month is 2,592,000 s (call it 2.5 million); 1 million a day is about 12 a second; a billion records at 1 KB each is 1 TB."
+              }
+            ],
+            "interactions": [
+              "Drag 'Reads per write' to 200: reads per second double to 7,716; writes and storage do not move.",
+              "Edit bytes per record or years: only the storage figure changes.",
+              "Switch 'per' to day: all three results re-compute (used later in the thread)."
+            ],
+            "defaults": "100,000,000 new URLs per month, 100 reads per write, 500 bytes per record, 5 years.",
+            "mustBeTrue": [
+              "100 million a month over a 30-day month (2,592,000 s) is 38.6 writes per second.",
+              "At 100 reads per write that is about 3,858 reads per second.",
+              "5 years is 60 months, so 6 billion records; at 500 bytes each that is 3 TB.",
+              "At 200 reads per write the read rate is about 7,716 per second.",
+              "A day has 86,400 seconds."
+            ]
+          }
+        },
+        {
+          "say": "how long does the short code have to be",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The length is a threshold on a power of 62; a length slider against the record count from the previous answer shows where 'enough' starts and how much room is left.",
+            "layout": "One sentence first: '6 characters of a-z, A-Z, 0-9 already give 56.8 billion codes, more than your 6 billion, but say 7 in the interview: 3.5 trillion codes leaves room to grow.' Then a length slider, an alphabet choice, the number of codes, and a bar showing how much of the space 5 years of URLs would fill.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Code length', 4 to 10 characters, default 7."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Alphabet': Base62 (a-z A-Z 0-9) | Base36 (a-z 0-9). Default Base62."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Possible codes' 3.52 trillion, and 'Records after 5 years' 6 billion (from the previous block)."
+              },
+              {
+                "kind": "progress",
+                "purpose": "'Share of the code space used after 5 years': 0.17% at length 7. Turns to a warning past 50% and to 'not enough' past 100%."
+              },
+              {
+                "kind": "table",
+                "purpose": "Lengths 5 to 8 with their Base62 counts: 5: 916 million. 6: 56.8 billion. 7: 3.52 trillion. 8: 218 trillion. The first length that fits the record count is marked."
+              }
+            ],
+            "interactions": [
+              "Drag the length to 6: possible codes 56.8 billion, share used 10.6%. Drag to 5: 916 million, marked 'not enough'.",
+              "Switch to Base36: the counts shrink (36^7 is about 78 billion) and the first length that fits moves.",
+              "Changing the volume in the first block changes the record count here."
+            ],
+            "defaults": "Length 7, Base62, 6 billion records.",
+            "mustBeTrue": [
+              "62^6 = 56,800,235,584 (about 56.8 billion) and 62^7 = 3,521,614,606,208 (about 3.52 trillion).",
+              "6 billion records fill about 10.6% of the 6-character space and about 0.17% of the 7-character space.",
+              "62^5 = 916,132,832, which is fewer than 6 billion, so 5 characters are not enough.",
+              "36^7 = 78,364,164,096, about 78 billion."
+            ]
+          }
+        },
+        {
+          "say": "what if two urls get the same code tho",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "An interviewer wants to hear two approaches and the tradeoff in a few sentences; the supporting material is a ten-line function, not a widget.",
+            "layout": "First sentence: 'It depends how you make the code: random codes can collide and need a uniqueness check, counter-based codes cannot.' Then two short paragraphs. Random: put a unique index on the code column and retry on conflict; with 6 billion stored out of 3.52 trillion, about 1 new code in 587 hits an existing one, so retries are rare but must exist. Counter: take a unique integer id and write it in base 62; no collisions by construction, at the cost of guessable, sequential codes. Then the base-62 function.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two short paragraphs, 'Random code + unique index' and 'Counter in base 62', each ending in its one drawback (retries; predictable codes)."
+              },
+              {
+                "kind": "code",
+                "purpose": "Python, about 8 lines: ALPHABET = digits + lowercase + uppercase; def encode(n) building the string by repeated divmod(n, 62). A comment shows encode(125) == '21' and encode(1_000_000) == '4c92'."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "With 6 billion of the 62^7 codes taken, a fresh random 7-character code collides with probability about 0.17%, roughly 1 in 587.",
+              "By the birthday estimate, the first collision among random 7-character Base62 codes is expected after about 2.35 million codes, long before the space is full.",
+              "Encoding a unique integer in base 62 gives a unique code for every id.",
+              "With the alphabet 0-9, a-z, A-Z in that order, 125 encodes to '21' and 1,000,000 encodes to '4c92'."
+            ]
+          }
+        },
+        {
+          "say": "oh no wait. i misread my notes, its 100M per DAY not per month",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One input changed by a factor of thirty and every downstream number moves, including a conclusion from two turns ago; re-running the same block and flagging what flipped is clearer than restating everything in prose.",
+            "layout": "Two sentences first: 'Then everything is about 30 times bigger: roughly 1,160 writes a second, 116,000 reads a second and 91 TB over 5 years. It also changes one earlier answer: 6 characters are no longer enough, 7 is now the minimum.' Then the estimate block from the first answer with 'per' set to day, and a short list of what changed.",
+            "elements": [
+              {
+                "kind": "metric",
+                "purpose": "The three results re-computed: 'Writes per second' 1,157, 'Reads per second' 115,741, 'Storage after 5 years' 91.25 TB (182.5 billion records). Each shows its previous value struck through (38.6, 3,858, 3 TB)."
+              },
+              {
+                "kind": "select",
+                "purpose": "The 'per' control from the first block, now set to 'day'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: 182.5 billion records do not fit in 6 characters (56.8 billion codes). 7 characters hold 3.52 trillion, of which you would use about 5.2%."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "'What this changes in the design': one database no longer holds it (91 TB, plan to shard by code); 116,000 reads a second needs a cache in front; the counter approach needs a distributed id source."
+              }
+            ],
+            "interactions": [
+              "Switch 'per' back to month to see the earlier figures again.",
+              "The reads-per-write slider and record size from the first block still apply."
+            ],
+            "defaults": "100,000,000 per day, 100 reads per write, 500 bytes, 5 years.",
+            "mustBeTrue": [
+              "100 million a day is about 1,157 writes per second (100,000,000 / 86,400).",
+              "At 100 reads per write that is about 115,741 reads per second.",
+              "5 years of 365 days gives 182.5 billion records; at 500 bytes each that is 91.25 TB.",
+              "182.5 billion is more than 62^6 (56.8 billion), so 6 characters are not enough; it is about 5.2% of 62^7.",
+              "Per second the figures are 30 times the per-month ones (a 30-day month); over 5 years the record count is about 30.4 times larger."
+            ]
+          }
+        },
+        {
+          "say": "can you put the two side by side",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            3
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They asked for a form: the same six figures for both scales in two columns, which is a study sheet they can screenshot, and it needs no sentence in front of it.",
+            "layout": "A two-column comparison table with the difference that matters in each row marked. One line under it naming the single thing to remember: the per-day case crosses the line where one machine and 6 characters stop being enough.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns '100M per month' and '100M per day'. Rows: Writes per second 39 / 1,157. Reads per second 3,858 / 115,741. Records after 5 years 6 billion / 182.5 billion. Storage at 500 bytes 3 TB / 91.25 TB. Shortest Base62 code that fits 6 / 7. Storage layout: one database with replicas / sharded by code. Cells that differ in kind (code length, storage layout) are marked."
+              },
+              {
+                "kind": "text",
+                "purpose": "One line: 'Same design questions, but the per-day numbers force sharding, a cache and 7-character codes.'"
+              }
+            ],
+            "interactions": [
+              "The table reads the reads-per-write, record size and years from the first block; changing them there updates both columns."
+            ],
+            "defaults": "100 reads per write, 500 bytes per record, 5 years, in both columns.",
+            "mustBeTrue": [
+              "Per month: about 39 writes and 3,858 reads per second, 6 billion records, 3 TB.",
+              "Per day: about 1,157 writes and 115,741 reads per second, 182.5 billion records, 91.25 TB.",
+              "The shortest Base62 code that fits is 6 characters for 6 billion records and 7 for 182.5 billion.",
+              "The 5-year storage figures differ by a factor of about 30.4 (91.25 / 3)."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "select",
+        "slider",
+        "metric",
+        "key-value-list",
+        "segmented-control",
+        "progress",
+        "table",
+        "text",
+        "code",
+        "callout",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "architecture-devops-17",
+      "persona": "infrastructure engineer tuning Deployment rollout settings",
+      "register": "terse",
+      "need": "Know exactly how a rolling update proceeds under different surge settings, how long it takes and what happens when it goes wrong.",
+      "turns": [
+        {
+          "say": "rolling update, 10 replicas, maxSurge 25% maxUnavailable 25%. what actually happens step by step",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They asked for the steps; a grid of pods that changes state one step at a time, with the two limits drawn as lines, is the explanation, and the rounding rule is the only thing words must add.",
+            "layout": "One sentence first: 'The percentages become 3 and 2 (surge rounds up, unavailable rounds down), so the rollout keeps at least 8 pods available and at most 13 in existence, and moves about 5 pods per wave.' Then a pod grid with a step control, the three settings as controls, and two counters with their limits.",
+            "elements": [
+              {
+                "kind": "new:pod-rollout-grid",
+                "purpose": "Two rows of pod squares, 'Old (v1)' and 'New (v2)'. Each square is Ready, Starting or Terminating. Step 0: 10 old ready. Step 1: 3 new created and 2 old terminated at once, then 2 more new created (8 old ready, 5 new starting). Step 2: the 5 new become ready, 5 old are terminated and 5 more new start. Step 3: those become ready and the last 3 old are terminated."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Back / Next / Play with a caption per step, such as 'Step 1: 8 old available, 5 new starting, 13 pods in total'."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "'Replicas', 1 to 50, default 10."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Two sliders: 'maxSurge' 0 to 100%, default 25%, and 'maxUnavailable' 0 to 100%, default 25%. Each shows the pod count it resolves to (3 and 2)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Two counters for the current step, each shown against its limit: 'Available pods' (floor 8) and 'Total pods' (ceiling 13). At step 0 both read 10; at step 1 they read 8 and 13."
+              }
+            ],
+            "interactions": [
+              "Press Next: pods change state and the two counters move, never crossing the floor of 8 or the ceiling of 13.",
+              "Drag either percentage: the resolved pod count, the floor and ceiling, and the step sequence are re-computed.",
+              "Change 'Replicas' to re-run the same settings at another size."
+            ],
+            "defaults": "10 replicas, maxSurge 25%, maxUnavailable 25%, at step 0.",
+            "mustBeTrue": [
+              "25% of 10 is 2.5; maxSurge rounds up to 3 and maxUnavailable rounds down to 2.",
+              "During the rollout there are never more than 13 pods in total and never fewer than 8 available.",
+              "In the first step 3 new pods are created and 2 old ones terminated, after which 2 more new pods can start: 8 old available and 5 new starting.",
+              "25% and 25% are the defaults for a Deployment's rolling update."
+            ]
+          }
+        },
+        {
+          "say": "and with maxUnavailable 0",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is one slider moved on the picture they already have; the same grid replays with a floor of 10, which is the whole point of the setting.",
+            "layout": "One sentence first: 'Then it never drops below 10 available: it adds 3 new pods, waits for them to be ready, removes 3 old ones, and repeats, so it is safer and slower and needs room for 3 extra pods.' Then the same grid and step control with maxUnavailable at 0.",
+            "elements": [
+              {
+                "kind": "new:pod-rollout-grid",
+                "purpose": "Same grid. Step 1: 10 old ready, 3 new starting (13 total). Step 2: 3 new ready, 3 old terminated, 3 more new starting. Continues 3, 3, 3, then 1."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Back / Next / Play; captions give available and total counts per step."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'maxUnavailable', now at 0% (0 pods); 'maxSurge' still 25% (3 pods)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the cluster must have spare capacity for 3 more pods or the new ones stay Pending and the rollout waits. Setting both values to 0 is rejected."
+              }
+            ],
+            "interactions": [
+              "Step through: the 'Available pods' counter stays at 10 or above for the whole rollout.",
+              "Drag maxSurge to 50%: waves of 5 instead of 3."
+            ],
+            "defaults": "10 replicas, maxSurge 25% (3), maxUnavailable 0.",
+            "mustBeTrue": [
+              "With maxUnavailable 0 and 10 replicas, at least 10 pods are available at every step.",
+              "With maxSurge 25% the total never exceeds 13, so new pods arrive at most 3 at a time: waves of 3, 3, 3 and 1.",
+              "maxSurge and maxUnavailable cannot both be 0.",
+              "With maxSurge 50% the waves are 5 and 5."
+            ]
+          }
+        },
+        {
+          "say": "pods take ~40s to go ready. how long is the full rollout in each case",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Rollout time is waves times readiness time, and both settings they explored are on screen; a small chart of ready pods over time for the two settings gives the answer and the reason.",
+            "layout": "One sentence first: 'Roughly 80 seconds with 25% / 25% (two waves of 5) and roughly 160 seconds with maxUnavailable 0 (four waves: 3, 3, 3, 1), ignoring image pulls and shutdown time.' Then a readiness-time slider, a step chart of new pods ready over time for both settings, and the two totals.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Time for a pod to become ready', 5 to 120 s, default 40 s."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "x: seconds 0 to 180. y: new pods ready, 0 to 10. Two stepped lines: '25% / 25%' reaching 5 at 40 s and 10 at 80 s; '25% / 0' reaching 3, 6, 9, 10 at 40, 80, 120, 160 s. A dashed line on a second axis shows available pods for each: dipping to 8 for the first, flat at 10 for the second."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns '25% surge / 25% unavailable' and '25% surge / 0 unavailable'. Rows: Waves 2 / 4. Rollout time about 80 s / about 160 s. Lowest available 8 / 10. Most pods at once 13 / 13."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: this is a rule of thumb, waves x readiness time. Image pulls on new nodes, minReadySeconds and slow shutdowns add to it."
+              }
+            ],
+            "interactions": [
+              "Drag readiness time to 20 s: totals become about 40 s and 80 s.",
+              "Change surge or unavailable in the blocks above: a third line is drawn for the new setting (for example 50% / 0 gives two waves, about 80 s).",
+              "Hover the chart to read ready and available counts at any second."
+            ],
+            "defaults": "40 s readiness, 10 replicas, the two settings from the previous answers.",
+            "mustBeTrue": [
+              "With 25% / 25% and 10 replicas the new pods become ready in two waves of 5, about 2 x 40 = 80 seconds.",
+              "With maxUnavailable 0 and maxSurge 25% there are four waves (3, 3, 3, 1), about 4 x 40 = 160 seconds.",
+              "With maxSurge 50% and maxUnavailable 0 there are two waves of 5, about 80 seconds, with 15 pods at the peak.",
+              "At 20 s readiness the two estimates are about 40 s and 80 s."
+            ]
+          }
+        },
+        {
+          "say": "what if the new image is broken and never passes readiness",
+          "intent": "explain",
+          "dependsOn": [
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a 'what does the system do' question with a short factual answer and one command; they have the picture already and need the rule and the default.",
+            "layout": "First sentence: 'The rollout stops at the first wave and stays there: with maxUnavailable 0 the 3 new pods sit unready and all 10 old pods keep serving; with 25% you are left on 8 old pods.' Second: after progressDeadlineSeconds, 600 by default, the Deployment is marked as failed to progress, but Kubernetes does not roll back for you. Then the two commands: one to see it, one to undo it. Last sentence: this only protects you if the readiness probe really fails on a broken build.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: where it stalls under each setting, the 600 s progress deadline and its condition (Progressing = False, reason ProgressDeadlineExceeded), and that rollback is manual."
+              },
+              {
+                "kind": "code",
+                "purpose": "Two shell lines: kubectl rollout status deployment/api (exits non-zero once the deadline passes) and kubectl rollout undo deployment/api."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "With maxUnavailable 0 a new pod that never becomes ready blocks the rollout while all 10 old pods stay available.",
+              "With 25% / 25% the rollout stalls with 8 old pods available and 5 new pods not ready.",
+              "progressDeadlineSeconds defaults to 600 seconds; after it the Deployment's Progressing condition becomes False with reason ProgressDeadlineExceeded.",
+              "Kubernetes does not roll back automatically; kubectl rollout undo returns the Deployment to the previous revision."
+            ]
+          }
+        },
+        {
+          "say": "another service only has 3 replicas, same 25/25. does that even do anything",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The rounding rule produces a non-obvious result at small sizes; setting the replicas stepper to 3 on the existing grid shows it, and a tiny table covers the other small sizes they will meet.",
+            "layout": "One sentence first: 'Yes, but not what the percentages suggest: 25% of 3 is 0.75, which rounds to a surge of 1 and an unavailable of 0, so it replaces one pod at a time and never drops below 3.' Then the grid at 3 replicas with the step control, and a small table for 2 to 4 replicas.",
+            "elements": [
+              {
+                "kind": "new:pod-rollout-grid",
+                "purpose": "The same grid with 3 old pods: add 1 new, wait until ready, remove 1 old, three times."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Back / Next / Play, three waves."
+              },
+              {
+                "kind": "table",
+                "purpose": "Columns 'Replicas', 'Surge (pods)', 'Unavailable (pods)', 'Lowest available', 'Most at once'. Rows for 25% / 25%: 2: 1 / 0 / 2 / 3. 3: 1 / 0 / 3 / 4. 4: 1 / 1 / 3 / 5. 10: 3 / 2 / 8 / 13."
+              }
+            ],
+            "interactions": [
+              "Step through the three waves; available never goes below 3.",
+              "Change the replicas stepper in the first block to 4: unavailable becomes 1 and the floor drops to 3 of 4."
+            ],
+            "defaults": "3 replicas, maxSurge 25%, maxUnavailable 25%.",
+            "mustBeTrue": [
+              "25% of 3 is 0.75: maxSurge rounds up to 1 and maxUnavailable rounds down to 0.",
+              "With 3 replicas the rollout runs one pod at a time, with at least 3 available and at most 4 in total.",
+              "At 40 s per pod that is three waves, about 120 seconds.",
+              "With 4 replicas 25% gives surge 1 and unavailable 1: at least 3 available, at most 5 in total."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:pod-rollout-grid",
+        "step-through",
+        "stepper",
+        "slider",
+        "metric",
+        "callout",
+        "line-chart",
+        "comparison-table",
+        "text",
+        "code",
+        "table"
+      ]
+    },
+    {
+      "id": "architecture-devops-18",
+      "persona": "backend developer at a mobile app company, new to owning dashboards",
+      "register": "conversational",
+      "need": "Understand why users feel slowness the average hides, and set up the right measurement and alert.",
+      "turns": [
+        {
+          "say": "our grafana dashboard says average latency is 120ms which seems fine?? but support keeps getting \"the app is slow\" tickets. what should we be looking at instead",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The idea that an average can sit far from what anyone experiences is easiest to believe when you can build a distribution with a 120 ms average yourself and watch the percentiles move.",
+            "layout": "Two sentences first: 'Look at percentiles: p50, p95 and p99. An average of 120 ms is what you get when 9 requests in 10 take 50 ms and 1 in 10 takes 750 ms, and it is that tenth request your users are writing in about.' Then a histogram with the average and percentile markers, one slider for the share of slow requests, which re-computes the slow time so the average stays at 120 ms, and the four numbers.",
+            "elements": [
+              {
+                "kind": "new:histogram",
+                "purpose": "x: response time 0 to 2,000 ms; y: share of requests. A tall bar at 50 ms and a short bar at 750 ms. Vertical markers for 'Average 120 ms', 'p50', 'p95' and 'p99', each labelled with its value."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Share of slow requests', 1 to 20%, default 10%. Fast requests stay at 50 ms; the slow request time is re-computed so the average stays at 120 ms and is shown beside the slider (750 ms)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Four numbers: 'Average' 120 ms, 'p50' 50 ms, 'p95' 750 ms, 'p99' 750 ms."
+              }
+            ],
+            "interactions": [
+              "Drag 'Share of slow requests' to 5%: the slow bar moves out to 1,450 ms, the average marker does not move, p50 stays at 50 ms and p99 jumps to 1,450 ms.",
+              "Drag it to 2%: the slow requests take 3,550 ms and the average still reads 120 ms.",
+              "Hover a marker to read what share of requests are slower than it."
+            ],
+            "defaults": "90% of requests at 50 ms, 10% at 750 ms, average 120 ms.",
+            "mustBeTrue": [
+              "90 requests at 50 ms and 10 at 750 ms average exactly 120 ms; the median is 50 ms and the 95th percentile is 750 ms.",
+              "In that mix 1 request in 10 takes 6.25 times the average.",
+              "95 requests at 50 ms and 5 at 1,450 ms also average exactly 120 ms, with a p99 of 1,450 ms.",
+              "98 requests at 50 ms and 2 at 3,550 ms also average exactly 120 ms."
+            ]
+          }
+        },
+        {
+          "say": "ok pulled them. p50 45ms, p90 210ms, p95 480ms, p99 2300ms. about 1.2M requests a day. is that bad",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Percentiles become meaningful when turned into counts of real requests; a four-bar ladder with the daily count beside each bar answers 'is that bad' in units support can relate to tickets.",
+            "layout": "One sentence first: 'The typical request is fine at 45 ms, but the tail is not: 12,000 requests a day take longer than 2.3 seconds, and the p99 is about 51 times the median, which usually points at one slow dependency rather than general load.' Then a bar per percentile with the daily count of slower requests, and a short list of where a tail like this usually comes from.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "Four horizontal bars on a log scale of milliseconds: p50 45, p90 210, p95 480, p99 2,300. A reference line at 1,000 ms labelled 'feels slow'."
+              },
+              {
+                "kind": "table",
+                "purpose": "Columns 'Slower than', 'Share', 'Requests per day'. Rows: 210 ms / 10% / 120,000. 480 ms / 5% / 60,000. 2,300 ms / 1% / 12,000."
+              },
+              {
+                "kind": "checklist",
+                "purpose": "'Usual causes of a tail this long': a slow database query on some inputs; connection-pool waits; garbage-collection pauses; retries with timeouts near 2 s; cold starts. Tickable as each is ruled out."
+              }
+            ],
+            "interactions": [
+              "Hover a bar to see its ratio to the median (p99 is 51x).",
+              "Tick causes off as they are checked."
+            ],
+            "defaults": "p50 45 ms, p90 210 ms, p95 480 ms, p99 2,300 ms, 1,200,000 requests per day.",
+            "mustBeTrue": [
+              "1% of 1,200,000 is 12,000 requests a day slower than 2,300 ms.",
+              "5% is 60,000 requests a day slower than 480 ms; 10% is 120,000 slower than 210 ms.",
+              "The p99 is about 51 times the p50 (2,300 / 45).",
+              "Half of all requests complete in 45 ms or less."
+            ]
+          }
+        },
+        {
+          "say": "each screen in the app makes around 30 api calls though. does that make it worse",
+          "intent": "what-if",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This is the step that explains the tickets: a 1% tail per call becomes a 1-in-4 chance per screen, and a slider for calls per screen shows how fast that compounds.",
+            "layout": "One sentence first: 'Much worse: with 30 calls, about 26% of screen loads include at least one call slower than your p99 of 2.3 seconds, so what is rare per request is common per screen.' Then a slider for calls per screen, a choice of percentile, the probability, a curve, and the formula with its assumption stated.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'API calls per screen', 1 to 100, default 30."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Slower than': p90 (210 ms) | p95 (480 ms) | p99 (2,300 ms). Default p99. Values come from the previous answer."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Screens with at least one such call' 26.0%, with the caption 'about 1 screen in 4'."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "x: calls per screen 1 to 100; y: probability 0 to 100%. One curve per percentile; a marker at the slider position. A dotted line at 50% crosses the p99 curve at 69 calls."
+              },
+              {
+                "kind": "formula",
+                "purpose": "P(at least one slow call) = 1 - (1 - p)^n, shown as 1 - 0.99^30 = 0.260."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: this assumes the calls are independent and the screen waits for all of them. If slow calls cluster (one bad endpoint), fewer screens are hit but those are hit harder."
+              }
+            ],
+            "interactions": [
+              "Drag calls per screen to 100: 63.4% at p99. To 1: 1%.",
+              "Switch to p95: 78.5% of screens include a call slower than 480 ms at 30 calls. p90: 95.8%.",
+              "Hover the curve for any n."
+            ],
+            "defaults": "30 calls per screen, p99 selected.",
+            "mustBeTrue": [
+              "1 - 0.99^30 = 0.260: about 26% of screens include at least one call slower than the p99.",
+              "At 100 calls per screen the figure is 63.4%; at 1 call it is 1%.",
+              "At 30 calls, 78.5% of screens include a call slower than the p95 (1 - 0.95^30) and 95.8% one slower than the p90.",
+              "The chance passes 50% at 69 calls per screen for the p99.",
+              "The formula assumes independent calls; it is a rule of thumb, not a measurement."
+            ]
+          }
+        },
+        {
+          "say": "we have 6 pods and each one exports its own p99. can i just average the six to get the service p99",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The answer is 'no, and here is the query that is right'; a two-pod counterexample in one sentence and one line of PromQL do the job without a widget.",
+            "layout": "First sentence: 'No: percentiles cannot be averaged, because each one has thrown away the counts you would need to combine them.' Second: a small counterexample (two pods of 100 requests; one has two 1,000 ms requests; the per-pod p99s are 10 ms and 1,000 ms, their average is 505 ms, and the true p99 of all 200 requests is 10 ms). Third: export histogram buckets, add the buckets across pods, then take the quantile. Then the query.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: the 'no', the two-pod counterexample with its numbers, and the rule (sum buckets first, quantile last)."
+              },
+              {
+                "kind": "code",
+                "purpose": "PromQL, one expression: histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket[5m]))). The 'sum by (le)' part is marked as the step that merges the six pods."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "Pod A: 100 requests at 10 ms, p99 = 10 ms. Pod B: 98 requests at 10 ms and 2 at 1,000 ms, p99 = 1,000 ms (nearest-rank). The average of the two p99s is 505 ms.",
+              "Across all 200 requests 198 take 10 ms, so the true p99 (the 198th value) is 10 ms.",
+              "Histogram buckets can be summed across pods because they are counts; quantiles pre-computed per pod (a Prometheus summary) cannot be aggregated.",
+              "In the query, sum by (le) keeps the bucket boundary label and drops the pod label before histogram_quantile runs."
+            ]
+          }
+        },
+        {
+          "say": "nice. write me the alert for p99 over 1s for 5 minutes",
+          "intent": "procedure",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They asked for a rule to paste; the element is the rule itself, with the three lines a reviewer will question marked and explained.",
+            "layout": "One sentence first: 'Here is the rule; it fires once the merged p99 has stayed above 1 second for 5 minutes in a row.' Then the alerting rule as YAML with three marked lines, and one caveat about bucket boundaries.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Prometheus rule file, about 14 lines: groups / name: api-latency / rules / alert: ApiP99LatencyHigh / expr: histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"api\"}[5m]))) > 1 / for: 5m / labels: severity: page / annotations: summary. Marked lines: the '> 1' (seconds, because the metric is in seconds), 'for: 5m' (must hold continuously), and the [5m] rate window."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the quantile is estimated by interpolating inside a bucket, so it is only as precise as the bucket edges. The Go client's default buckets include 1 s and then jump to 2.5 s; add edges around your threshold if you need a finer reading."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "promtool check rules api-latency.rules.yml, with the expected 'SUCCESS: 1 rules found' output."
+              }
+            ],
+            "interactions": [
+              "Hover a marked line for its one-sentence explanation.",
+              "Copy button on the rule and on the command."
+            ],
+            "defaults": "Threshold 1 s, for 5 minutes, job label api.",
+            "mustBeTrue": [
+              "The comparison is '> 1' because http_request_duration_seconds is measured in seconds.",
+              "With 'for: 5m' the alert is pending while the expression is true and fires only after it has been true for 5 minutes without a break.",
+              "The Go client's default histogram buckets are 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5 and 10 seconds: 11 buckets, with an edge at 1 s.",
+              "histogram_quantile interpolates linearly within the bucket that contains the quantile."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:histogram",
+        "slider",
+        "metric",
+        "bar-chart",
+        "table",
+        "checklist",
+        "segmented-control",
+        "line-chart",
+        "formula",
+        "callout",
+        "text",
+        "code",
+        "terminal"
+      ]
+    },
+    {
+      "id": "architecture-devops-19",
+      "persona": "senior developer at a six-person startup, dictating on a walk",
+      "register": "voice",
+      "need": "Work out whether microservices would fix slow deploys, and what to do about the deploy queue either way.",
+      "turns": [
+        {
+          "say": "so we're 6 engineers on a rails monolith and our CTO came back from a conference saying we need to move to micro services because deploys are slow and scary and honestly I'm not sure that's the fix but I don't know how to argue it is it worth it for a team our size",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "They need an argument they can say out loud to their CTO; a clear position with three reasons and the honest exception is more useful than a scored matrix.",
+            "layout": "First sentence: 'Probably not: slow, scary deploys are a pipeline and testing problem, and splitting the app gives you that same problem several times over, plus a network between the pieces.' Then three short reasons, each with one number: six people across five services is about one engineer per service with nobody to cover holidays; the number of service-to-service connections grows much faster than the number of services; and a request that passes through three services that are each up 99.9% of the time is up 99.7%. Then one sentence on what does justify extracting a service (a part with very different scaling or release needs, or a separate team). Close with the question that moves the conversation forward: where do the 'slow' minutes actually go?",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The position in one sentence, then a three-item list of reasons, one line each, with the figures 1.2 engineers per service, 10 possible connections between 5 services, and 99.7% for a three-service chain."
+              },
+              {
+                "kind": "text",
+                "purpose": "Two closing sentences: when extraction is justified, and the follow-up question about where deploy time goes."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "6 engineers spread over 5 services is 1.2 engineers per service.",
+              "n services have n(n-1)/2 possible pairs: 10 for 5 services, 45 for 10.",
+              "A request that depends on 3 services in series, each available 99.9% of the time, succeeds about 99.7% of the time (0.999^3 = 0.997).",
+              "Each separately deployed service needs its own build, deploy pipeline and monitoring, so 5 services means 5 pipelines to keep fast instead of 1."
+            ]
+          }
+        },
+        {
+          "say": "the pain is basically the queue each of us merges about 2 PRs a day and every merge is its own deploy and a deploy takes 45 minutes and they go one at a time",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They have described a queue that mathematically cannot drain; showing demand against the hours in a day, with deploy time and batching on sliders, turns a feeling into the number they can show the CTO.",
+            "layout": "One sentence first: 'That queue cannot empty: 12 deploys at 45 minutes is 9 hours of pipeline time in an 8-hour day, so you fall an hour further behind every day.' Then two sliders and a stepper, a load bar with a line at 100%, and two results.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Deploy time', 5 to 60 min, default 45 min."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Merges per day (whole team)', 1 to 30, default 12 (6 engineers x 2)."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "'Merges per deploy', 1 to 6, default 1. Models batching several merges into one deploy."
+              },
+              {
+                "kind": "progress",
+                "purpose": "'Pipeline load': pipeline minutes needed as a share of a 480-minute working day, drawn as a bar with a line at 100%. Reads 113% at the defaults, with the part past the line in the warning tone and labelled 'queue grows without limit'."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Pipeline time needed per day' 540 min (9 h) and 'Typical wait before your deploy starts', shown as 'never catches up' above 100% and as an estimate in minutes below it."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the wait estimate uses a simple queueing rule of thumb (wait = load / (1 - load) x deploy time). It is a guide to the shape, not a measurement: waits explode as load nears 100%."
+              }
+            ],
+            "interactions": [
+              "Drag deploy time to 15 min: 180 min needed, load 38%, typical wait about 9 min.",
+              "Drag deploy time to 40 min: load is exactly 100%, the break-even point.",
+              "Leave deploy time at 45 and set 'Merges per deploy' to 3: 4 deploys, 180 min, load 38%."
+            ],
+            "defaults": "45-minute deploys, 12 merges a day, 1 merge per deploy, 8-hour day.",
+            "mustBeTrue": [
+              "12 deploys x 45 minutes = 540 minutes, 9 hours, which is 112.5% of a 480-minute day.",
+              "The break-even deploy time for 12 serial deploys in 8 hours is 40 minutes.",
+              "At 15 minutes per deploy the pipeline needs 180 minutes a day, 37.5% of the day.",
+              "Batching 3 merges per deploy at 45 minutes gives 4 deploys and the same 180 minutes.",
+              "By the queueing rule of thumb, at 37.5% load with 15-minute deploys the average wait is about 9 minutes; at 90% load (36-minute deploys) it is about 324 minutes."
+            ]
+          }
+        },
+        {
+          "say": "OK so where the 45 goes it's roughly bundle install 6 minutes assets precompile 11 our spec 19 docker build and push 5 and the roll out itself is 4 what gets that down to 15",
+          "intent": "decide",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a budget with five line items and a target; one bar split by stage, with a tick box per fix, lets them see which combination reaches 15 and which fix alone is not enough.",
+            "layout": "The dictated 'our spec' is rspec; say so in passing and carry on. One sentence first: 'Three changes together get you to about 15: run rspec on 5 parallel runners, cache the gems, and skip asset precompilation when no asset changed; rspec is 42% of the time, so start there.' Then one bar of the five stages against a 15-minute target line, three tick boxes with editable 'after' estimates, a stepper for rspec runners, and the new total.",
+            "elements": [
+              {
+                "kind": "new:time-budget-bar",
+                "purpose": "One horizontal bar, 0 to 45 min, split into five labelled segments: bundle install 6, assets precompile 11, rspec 19, docker build and push 5, rollout 4. A target line at 15 min; everything past it is drawn as overrun (30 min). A second bar below shows the stages after the ticked fixes."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "Three fixes, each with its estimated new time in an editable field: 'Split rspec across parallel runners' (19 becomes 3.8 min at 5 runners), 'Cache installed gems between runs' (6 becomes about 1 min), 'Skip assets:precompile when no asset files changed' (11 becomes about 1 min on those deploys). All unticked at first."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "'rspec runners', 2 to 8, default 5. Sets the rspec time to 19 / runners once the first fix is ticked."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Deploy time after fixes' 45 min with nothing ticked, and 'Pipeline load' carried from the previous block (113%)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the 'after' times are estimates to replace with your own measurements. Parallel rspec assumes the suite splits evenly and each runner has its own database."
+              }
+            ],
+            "interactions": [
+              "Tick 'Split rspec' at 5 runners: total 29.8 min. Add 'Cache gems': 24.8. Add 'Skip assets': 14.8, under the target line.",
+              "Set runners to 4 with all three ticked: 15.75 min, just over the line.",
+              "The new total feeds the deploy-time slider in the previous block, so pipeline load updates (about 37% at 14.8 min)."
+            ],
+            "defaults": "Stages 6, 11, 19, 5, 4 minutes; no fixes ticked; rspec runners 5.",
+            "mustBeTrue": [
+              "The five stages add up to 45 minutes; rspec is 19 of them, 42%.",
+              "Splitting rspec evenly over 5 runners takes 3.8 minutes and brings the total to 29.8 minutes; over 4 runners it takes 4.75 minutes.",
+              "Adding the gem cache (6 to 1 minute) gives 24.8 minutes; adding the asset skip (11 to 1 minute) gives 14.8 minutes.",
+              "With 4 runners and both other fixes the total is 15.75 minutes, so 4 runners is not quite enough for a 15-minute target.",
+              "No single fix reaches 15 minutes: the best one alone (parallel rspec at 5 runners) leaves 29.8."
+            ]
+          }
+        },
+        {
+          "say": "OK and say we still want to peel one thing off to keep the CTO happy candidates are PDF invoice generation which pegs a CPU for like 90 seconds each and we do about 300 a day or notifications or search which one first",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a three-way choice on a few criteria, and the winner is clearer when its shape (a job that goes onto a queue and comes back as a file) is drawn.",
+            "layout": "Two sentences first: 'PDF generation. It is already a background job with one input and one output, it is the only one that hurts the rest of the app (7.5 hours of CPU a day on your web machines), and nothing else needs its result inside a database transaction.' Then a three-column comparison on four criteria, a small flow of the extracted design, and one sizing line.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'PDF invoices', 'Notifications', 'Search'. Rows 'Clean boundary (one input, one output)': yes / mostly / no, needs most of the data model. 'Hurts the rest of the app today': yes, 90 s of full CPU per job / little / somewhat. 'Needs to share a transaction with the monolith': no / no / no, but needs constant syncing. 'Fine if it is a few minutes late': yes / usually / no. The PDF column is marked as the pick."
+              },
+              {
+                "kind": "flow-diagram",
+                "purpose": "Rails app -> queue ('invoice.requested', invoice id) -> PDF worker (its own container, 2 instances) -> object storage (the PDF file) -> queue or webhook back ('invoice.ready', file URL) -> Rails app. The web request returns as soon as the job is queued."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'CPU time per day' 7.5 hours (300 x 90 s) and 'Load on one worker in an 8-hour day' 94%."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: one worker would be busy 94% of the working day, so invoices would queue behind each other; run at least 2."
+              }
+            ],
+            "interactions": [
+              "Hover a step in the flow to see what data crosses it (an invoice id out, a file URL back)."
+            ],
+            "defaults": "No controls. 300 PDFs a day, 90 s each, 8-hour working day.",
+            "mustBeTrue": [
+              "300 PDFs x 90 seconds = 27,000 CPU-seconds, 7.5 CPU-hours a day.",
+              "Spread over an 8-hour day that is one request every 96 seconds against 90 seconds of work, so a single worker would be about 94% busy.",
+              "With 2 workers the same load is about 47% each.",
+              "With the job on a queue, the web request returns without waiting for the 90 seconds of rendering."
+            ]
+          }
+        },
+        {
+          "say": "and should rails call the PDF service over HTTP or drop a job on a queue",
+          "intent": "compare",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The two options differ in who waits for whom; two short sequence diagrams and one availability figure make the case for the queue in a form they can show the team.",
+            "layout": "Two sentences first: 'A queue. A 90-second job is longer than most HTTP timeouts, and a direct call makes every invoice request fail whenever the PDF service is down, while a queued job just finishes late.' Then two tabs with a sequence diagram each, and the availability of each path as two numbers.",
+            "elements": [
+              {
+                "kind": "tabs",
+                "purpose": "'Direct HTTP call' and 'Job on a queue'."
+              },
+              {
+                "kind": "sequence-diagram",
+                "purpose": "Lanes Browser, Rails, PDF service (and Queue in the second tab). HTTP tab: Browser waits on Rails, Rails waits 90 s on the PDF service, with a marker at 60 s 'proxy gives up'. Queue tab: Rails enqueues and answers the browser in milliseconds with 'we will email it'; the worker picks the job up, renders for 90 s, stores the file and notifies Rails."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Invoice requests that succeed' with each service up 99.9% of the time: Direct call 99.8%, Queue 99.9%. Below it 'Failed minutes per 30 days': 86.4 against 43.2."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: with a queue a PDF outage shows up as invoices arriving late, not as errors, and the jobs run when the worker returns. Make the worker safe to run twice for the same invoice id."
+              }
+            ],
+            "interactions": [
+              "Switch tabs to compare who is waiting during the 90 seconds.",
+              "Hover the 60 s marker in the HTTP tab to see what gives up first (a proxy read timeout)."
+            ],
+            "defaults": "'Direct HTTP call' tab open. Each service 99.9% available, 90 s render time.",
+            "mustBeTrue": [
+              "Two services in series at 99.9% each succeed together 99.8% of the time (0.999 x 0.999 = 0.998001).",
+              "99.9% allows 43.2 minutes of failure per 30 days; 99.8% allows 86.4 minutes.",
+              "nginx's default proxy_read_timeout is 60 seconds and Heroku's router ends a request after 30 seconds; both are shorter than a 90-second render.",
+              "With the queue the browser's request needs only Rails and the queue to be up at that moment; a PDF-service outage delays the invoice instead of failing the request."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "slider",
+        "stepper",
+        "progress",
+        "metric",
+        "callout",
+        "new:time-budget-bar",
+        "checkbox",
+        "comparison-table",
+        "flow-diagram",
+        "tabs",
+        "sequence-diagram"
+      ]
+    },
+    {
+      "id": "architecture-devops-20",
+      "persona": "backend developer adding rate limiting to a public API",
+      "register": "conversational",
+      "need": "Understand token-bucket limiting well enough to choose its settings, then implement it per API key.",
+      "turns": [
+        {
+          "say": "how does token bucket rate limiting actually work? need to cap our public api at 100 req/s but let short bursts up to 500 through",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A token bucket is a quantity that fills and drains over time; running traffic through one with their two numbers already set shows both the burst allowance and the steady cap in a way a definition cannot.",
+            "layout": "Two sentences first: 'Picture a bucket that holds 500 tokens and gains 100 a second; each request takes one, and a request that finds the bucket empty is rejected. So a burst of 500 goes straight through, and over any long stretch you can never average more than 100 a second.' Then a bucket you can send traffic at, three sliders, a chart of the token level over time, and the accepted and rejected rates.",
+            "elements": [
+              {
+                "kind": "new:token-bucket-simulator",
+                "purpose": "A bucket drawing with its level (0 to 500 tokens), a tap dripping in at the refill rate and requests leaving from the bottom; rejected requests bounce off the top when the bucket is empty. Runs in simulated time with Play and Pause."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Three sliders: 'Refill rate' 10 to 500 tokens per second, default 100; 'Bucket size' 1 to 2,000, default 500; 'Incoming traffic' 0 to 600 requests per second, default 150."
+              },
+              {
+                "kind": "button",
+                "purpose": "'Send a burst of 500 now' and 'Reset (full bucket)'."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "x: seconds 0 to 30; y: tokens in the bucket, 0 to 500. At the defaults a straight line falling from 500 to 0 over 10 s, then flat at 0. A second panel shows accepted and rejected requests per second."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Accepted' and 'Rejected' per second right now (150 and 0 while tokens last; 100 and 50 once empty) and 'Bucket empty after' 10 s."
+              }
+            ],
+            "interactions": [
+              "Press Play at the defaults: the level falls by 50 a second, reaches 0 at 10 s, and from then on 100 per second are accepted and 50 rejected.",
+              "Drag incoming traffic to 100 or below: the level stops falling and nothing is rejected.",
+              "Press 'Send a burst of 500' on a full bucket: all 500 are accepted and the level drops to 0; press it again at once and all are rejected."
+            ],
+            "defaults": "Refill 100 per second, bucket size 500, incoming 150 requests per second, bucket full.",
+            "mustBeTrue": [
+              "A full bucket of 500 accepts a burst of 500 requests at once; the next request in the same instant is rejected.",
+              "At 150 requests per second against a refill of 100, a full bucket loses 50 tokens a second and is empty after 10 seconds.",
+              "Once the bucket is empty, 100 requests per second are accepted and 50 rejected.",
+              "At 100 requests per second or fewer, nothing is rejected.",
+              "Over a long period the accepted rate cannot exceed the refill rate of 100 per second."
+            ]
+          }
+        },
+        {
+          "say": "after a full burst how long till it can take another one",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is a division of the two settings already on screen, and it changes if traffic keeps arriving during the refill, which is the case that matters in production.",
+            "layout": "One sentence first: '5 seconds with no other traffic: 500 tokens at 100 a second. If requests keep coming while it refills it takes longer, because only the unused part of the refill accumulates.' Then one slider for background traffic, the time to full, and the refill line on the chart from the previous answer.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Traffic during the refill', 0 to 100 requests per second, default 0."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Full again after' 5 s, and 'Tokens after 1 s' 100."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "x: seconds since the burst, 0 to 30; y: tokens, 0 to 500. A straight line rising from 0 to 500, reaching the top at 5 s at the defaults; the slope is refill rate minus background traffic."
+              },
+              {
+                "kind": "formula",
+                "purpose": "time to full = bucket size / (refill rate - traffic), shown as 500 / (100 - 0) = 5 s."
+              }
+            ],
+            "interactions": [
+              "Drag background traffic to 60: the line flattens and 'Full again after' reads 12.5 s. To 50: 10 s.",
+              "Drag it to 100: the bucket never refills, and the metric says so.",
+              "Refill rate and bucket size are read from the sliders in the previous block; changing them there changes this answer."
+            ],
+            "defaults": "Bucket size 500 and refill 100 per second from the previous answer, no traffic during the refill.",
+            "mustBeTrue": [
+              "An empty 500-token bucket refilling at 100 per second is full after 5 seconds; after 1 second it holds 100 tokens.",
+              "With 60 requests per second still arriving, the net gain is 40 per second and the refill takes 12.5 seconds.",
+              "With 50 requests per second arriving it takes 10 seconds.",
+              "With 100 requests per second arriving the bucket never gains tokens."
+            ]
+          }
+        },
+        {
+          "say": "why not just count requests per second and reset the counter every second. seems simpler",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The weakness of a fixed window is a timing trick at the boundary; letting them slide a clump of requests across the one-second line and watch a limiter accept double shows it at once.",
+            "layout": "Two sentences first: 'It is simpler, and it has one hole: a client can send 100 requests at the very end of one second and 100 at the start of the next, and both counters say fine, so 200 get through in a few milliseconds. It also has no notion of a burst allowance, which is the thing you asked for.' Then a timeline with a draggable clump of requests, a switch between three algorithms, and a short comparison.",
+            "elements": [
+              {
+                "kind": "new:window-timeline",
+                "purpose": "A time axis from 0 to 3 s with the one-second window boundaries drawn. Two clumps of 100 request ticks that can be dragged along the axis. Above each window its counter (for example 100 / 100). Accepted ticks and rejected ticks are coloured differently."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Limiter': Fixed window | Sliding window | Token bucket (size 100). Default Fixed window."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Most requests accepted in any 1-second span' 200 for the fixed window at the default positions, against a limit of 100."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows 'State per client', 'Worst case in any one second', 'Allows a deliberate burst'. Fixed window: one counter / up to 2x the limit / no. Sliding window (weighted): two counters / close to the limit / no. Token bucket: a token count and a timestamp / bucket size plus one second of refill / yes, up to the bucket size."
+              }
+            ],
+            "interactions": [
+              "Drag the two clumps to 0.99 s and 1.01 s: with 'Fixed window' all 200 are accepted within about 20 ms.",
+              "Switch to 'Sliding window': most of the second clump is rejected, because the previous window still counts almost fully.",
+              "Drag the clumps a full second apart: every limiter accepts both."
+            ],
+            "defaults": "Limit 100 per second, clumps of 100 at 0.99 s and 1.01 s, fixed window selected.",
+            "mustBeTrue": [
+              "With a fixed one-second window and a limit of 100, 100 requests at 0.99 s and 100 at 1.01 s are all accepted: 200 requests in about 20 milliseconds.",
+              "A fixed window can therefore let through up to twice the limit across a boundary.",
+              "A weighted sliding window estimates the rate as the current count plus the previous window's count times the share of it still inside the last second: 25% into a window with 30 so far and 100 in the previous one gives 30 + 0.75 x 100 = 105, over a limit of 100.",
+              "A token bucket stores two numbers per client: the token count and the time of the last refill."
+            ]
+          }
+        },
+        {
+          "say": "hm actually the limit needs to be per api key not global, my bad. we have about 20k active keys. does keeping a bucket for each one get expensive",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They changed the requirement, so the answer should say what stays the same (the algorithm) and what changes (where state lives), give the memory figure for their 20,000 keys, and show the code, since the atomic update is the part people get wrong.",
+            "layout": "Two sentences first: 'No: a bucket is two numbers, and it only does any work when that key makes a request, so 20,000 keys is a few megabytes in Redis. Nothing refills in the background; you work out how many tokens were earned since the last request at the moment the next one arrives.' Then a memory estimate with two inputs, and the Redis script with the lines that matter marked.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Active API keys' default 20,000 and 'Bytes per bucket in Redis' default 150 (a small hash with two fields plus key overhead; a rule-of-thumb figure)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Memory for all buckets' about 3 MB."
+              },
+              {
+                "kind": "code",
+                "purpose": "A Redis Lua script of about 12 lines, called with the key ratelimit:{api_key}, rate 100, capacity 500 and the current time: read 'tokens' and 'ts' with HMGET (default to a full bucket), add (now - ts) x rate capped at capacity, take one token if there is one, write both fields back, EXPIRE the key after 10 seconds, return 1 or 0. Marked lines: the refill calculation, the take-one check, and the EXPIRE."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: a key that has been idle for 5 seconds has a full bucket again, which is the same as having no stored state, so letting idle keys expire after 10 seconds loses nothing and keeps memory proportional to keys in use."
+              }
+            ],
+            "interactions": [
+              "Edit the number of keys: at 1,000,000 keys the estimate is about 150 MB.",
+              "Hover a marked line in the script for a one-sentence explanation.",
+              "Copy button on the script."
+            ],
+            "defaults": "20,000 keys, 150 bytes per bucket, rate 100 per second, capacity 500.",
+            "mustBeTrue": [
+              "20,000 buckets at about 150 bytes each is about 3 MB; 1,000,000 would be about 150 MB (rule of thumb).",
+              "The refill is computed on demand: tokens = min(capacity, tokens + elapsed seconds x rate); no timer runs per key.",
+              "Redis runs a Lua script atomically, so two requests for the same key cannot both take the last token.",
+              "A bucket of 500 refilling at 100 per second is full after 5 idle seconds, so expiring idle keys after 10 seconds does not change any decision."
+            ]
+          }
+        },
+        {
+          "say": "we're behind nginx already. can it just do this",
+          "intent": "procedure",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is a few lines of configuration and three gotchas that are specific to it; the config with marked lines is the element, and the gotchas belong beside it.",
+            "layout": "One sentence first: 'Mostly yes: nginx's limit_req does a close cousin (a leaky bucket with a burst allowance), keyed on the API key header, as long as you accept that each nginx instance counts on its own.' Then the configuration with marked lines, a three-row list of what each setting means in their numbers, and a warning with the gotchas.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "nginx configuration, about 9 lines. In http: limit_req_zone $http_x_api_key zone=perkey:10m rate=100r/s; In the API location: limit_req zone=perkey burst=500 nodelay; limit_req_status 429; Marked lines: the zone definition (key and rate), the burst with nodelay, and the status line."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "'rate=100r/s': one request every 10 ms on average. 'burst=500 nodelay': up to 500 requests over the rate are served at once instead of being rejected or queued; the allowance comes back at 100 a second, so it is whole again after 5 s, like the bucket. 'zone=perkey:10m': 10 MB of shared memory, room for tens of thousands of keys, so 20,000 fit."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: three things to know. Requests with no X-API-Key header have an empty key and are not limited at all, so reject those separately. Each nginx instance keeps its own counts, so behind 3 instances a key can reach about 300 a second. Without limit_req_status the rejections are returned as 503, not 429."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "nginx -t to check the configuration, then nginx -s reload, with the expected 'syntax is ok' and 'test is successful' lines."
+              }
+            ],
+            "interactions": [
+              "Hover a marked line to highlight the matching entry in the list.",
+              "Copy button on the configuration and on the commands."
+            ],
+            "defaults": "rate 100r/s, burst 500, zone 10m, key from the X-API-Key header.",
+            "mustBeTrue": [
+              "burst counts requests in excess of the rate: with burst=500 nodelay a key can send about 500 requests at once, and the allowance comes back at 100 per second, so it is whole again after 5 seconds.",
+              "Without nodelay, excess requests up to the burst are queued and released at the rate, so 500 queued requests take 5 seconds to drain; with nodelay they are served at once.",
+              "Rejected requests get status 503 unless limit_req_status is set; here it is set to 429.",
+              "nginx does not count requests whose key is empty, so a request without the header bypasses this limit.",
+              "The nginx documentation gives about 8,000 128-byte states per megabyte of zone, so 10m holds up to roughly 80,000 keys (fewer when the key strings are long), still more than 20,000; the limit is enforced per nginx instance, so 3 instances allow up to about 300 requests per second per key."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:token-bucket-simulator",
+        "slider",
+        "button",
+        "line-chart",
+        "metric",
+        "formula",
+        "new:window-timeline",
+        "segmented-control",
+        "comparison-table",
+        "number-field",
+        "code",
+        "callout",
+        "key-value-list",
+        "terminal"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2429 @@
+{
+  "domain": "programming",
+  "area": "javascript-typescript",
+  "threads": [
+    {
+      "id": "javascript-typescript-01",
+      "persona": "backend developer new to JavaScript, in the middle of a code review",
+      "register": "terse",
+      "need": "Confirm that typeof null returning 'object' is a language quirk and learn the correct null check.",
+      "turns": [
+        {
+          "say": "typeof null js why object",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a one-fact lookup; a sentence and the two-line check they will paste into the review is the whole answer.",
+            "layout": "No block. 'It is a bug from the first JavaScript engine in 1995 that can never be fixed without breaking existing sites: typeof null is \"object\", although null is a primitive and not an object.' Then one line: 'Check for null with value === null.' Then a two-line code sample for the usual real question, is this a real object.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The one-sentence answer and the one-line rule for checking null."
+              },
+              {
+                "kind": "code",
+                "purpose": "Two lines of JavaScript: `value === null` and `value !== null && typeof value === 'object'`, the second one commented 'a real object or array'."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "typeof null evaluates to the string 'object'.",
+              "null is a primitive value, not an object; the result is a historical bug kept for compatibility.",
+              "The reliable null check is value === null.",
+              "typeof undefined is 'undefined', typeof [] is 'object' (use Array.isArray for arrays) and typeof a function is 'function'."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "code"
+      ]
+    },
+    {
+      "id": "javascript-typescript-02",
+      "persona": "data analyst cleaning a CSV export in Node",
+      "register": "pasted-data",
+      "need": "Understand why map(parseInt) mangles a row of numeric strings from a CSV and get the correct one-liner.",
+      "turns": [
+        {
+          "say": "> '12,10,10,7,24'.split(',').map(parseInt)\n[ 12, NaN, 2, NaN, 2 ]\n\n??? first one is right and the rest is garbage. its one row of quantities from the csv",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The cause is invisible in the code (a hidden second argument); a table of the five calls that really happen makes it obvious, and a field for another row lets them check their real data.",
+            "layout": "First line: 'map passes each callback three arguments (element, index, array) and parseInt reads the second one as the radix, so every cell is parsed in a different number base: its position in the row.' Then a table of the five calls that actually run. Then the fix as code. Then a field holding their row so they can paste another one. Last, a note on what each fix does with empty cells.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Columns: Index | Call that runs | What that radix means | Result. Rows: 0 | parseInt('12', 0) | 0 = not given, so base 10 | 12. 1 | parseInt('10', 1) | 1 is not a valid base | NaN. 2 | parseInt('10', 2) | binary | 2. 3 | parseInt('7', 3) | base 3 has no digit 7 | NaN. 4 | parseInt('24', 4) | base 4: reads the 2, stops at the 4 | 2."
+              },
+              {
+                "kind": "code",
+                "purpose": "Two fixes, the first marked as preferred: `row.split(',').map(Number)  // [12, 10, 10, 7, 24]` and `row.split(',').map(s => parseInt(s, 10))  // [12, 10, 10, 7, 24]`."
+              },
+              {
+                "kind": "text-field",
+                "purpose": "Label 'Your row', comma separated, default 12,10,10,7,24. The table rows and a 'Result of .map(parseInt)' line update for what they type."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note for CSV data: Number('') is 0 and Number('12 pcs') is NaN, while parseInt('12 pcs', 10) is 12 and parseInt('', 10) is NaN. Decide what an empty cell should become before choosing."
+              }
+            ],
+            "interactions": [
+              "Paste another row into the field: the table gains one row per cell showing the radix each one is parsed with.",
+              "Enter 1,7,11: the result line reads [1, NaN, 3]."
+            ],
+            "defaults": "The row 12,10,10,7,24 as pasted.",
+            "mustBeTrue": [
+              "'12,10,10,7,24'.split(',').map(parseInt) returns [12, NaN, 2, NaN, 2].",
+              "parseInt('12', 0) is 12, parseInt('10', 1) is NaN, parseInt('10', 2) is 2, parseInt('7', 3) is NaN and parseInt('24', 4) is 2.",
+              "A valid radix is 0 (meaning default) or an integer from 2 to 36.",
+              "'12,10,10,7,24'.split(',').map(Number) returns [12, 10, 10, 7, 24].",
+              "Number('') is 0, so an empty CSV cell becomes 0 with map(Number)."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "table",
+        "code",
+        "text-field",
+        "callout"
+      ]
+    },
+    {
+      "id": "javascript-typescript-03",
+      "persona": "complete beginner two weeks into an online JavaScript course",
+      "register": "novice",
+      "need": "Find out why sorting numbers gives a strange order and how to sort them properly.",
+      "turns": [
+        {
+          "say": "i did scores.sort() and got [1, 10, 100, 9]. the scores are [10, 9, 1, 100]. how is that sorted??",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A beginner needs one reassuring sentence, the reason in plain words and the line to type; anything more would bury the fix.",
+            "layout": "No block. 'Nothing is broken. With no arguments, sort() turns everything into text and sorts it like words in a dictionary, so \"10\" comes before \"9\" because \"1\" comes before \"9\".' Then a three-line code sample: the numeric sort, the descending sort, and a note that sort changes the original array.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The reassurance and the dictionary-order explanation, using their own four scores."
+              },
+              {
+                "kind": "code",
+                "purpose": "`scores.sort((a, b) => a - b)  // [1, 9, 10, 100]`, `scores.sort((a, b) => b - a)  // [100, 10, 9, 1]`, and `scores.toSorted((a, b) => a - b)  // new array, original untouched`."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Their array [10, 9, 1, 100].",
+            "mustBeTrue": [
+              "[10, 9, 1, 100].sort() returns [1, 10, 100, 9] because the default sort compares the values as strings.",
+              "[10, 9, 1, 100].sort((a, b) => a - b) returns [1, 9, 10, 100].",
+              "sort() sorts the array in place and returns the same array; toSorted() (ES2023, Node 20 and later) returns a new array.",
+              "The default order is by UTF-16 code units, so ['b', 'a', 'C'].sort() returns ['C', 'a', 'b']."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "code"
+      ]
+    },
+    {
+      "id": "javascript-typescript-04",
+      "persona": "senior engineer writing a reminder scheduler",
+      "register": "expert",
+      "need": "Get the exact upper limit of a setTimeout delay and what happens past it.",
+      "turns": [
+        {
+          "say": "max delay for setTimeout?",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "An expert in a hurry wants the number, the unit and the failure mode in two lines.",
+            "layout": "No block. '2,147,483,647 ms (2^31 - 1), which is about 24.9 days.' Second line: 'A larger delay does not wait longer: it overflows and the callback fires almost at once. Node sets the delay to 1 ms and prints a TimeoutOverflowWarning.' Third line: 'For longer waits, store the target time and re-arm a shorter timer until it is reached.'",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The limit with its unit and its size in days, the overflow behaviour, and the one-line workaround."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "The largest delay is 2,147,483,647 ms, which is 2^31 - 1 (a signed 32-bit integer).",
+              "That is about 24.86 days (596.5 hours).",
+              "In Node, a delay of 2,147,483,648 ms or more is set to 1 ms and a TimeoutOverflowWarning is emitted.",
+              "A 30-day delay (2,592,000,000 ms) is over the limit, so it fires immediately instead of in 30 days."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "javascript-typescript-05",
+      "persona": "product manager who saw a programming meme",
+      "register": "conversational",
+      "need": "Find out whether a strange-looking JavaScript comparison is real and get a feel for why it happens.",
+      "turns": [
+        {
+          "say": "saw a meme that says [] == ![] is true in javascript. is that real?? how",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is a chain of five conversions; stepping through them one at a time is the only way an outsider can follow it, and the grid shows that the meme is one cell of a larger pattern.",
+            "layout": "First line: 'Yes, it is real: [] == ![] is true.' Then a step-through of the five conversions with the expression rewritten at each step. Then a grid of common values compared with each other, with a switch between == and ===. Last, a one-line tip: use === and the surprises go away.",
+            "elements": [
+              {
+                "kind": "step-through",
+                "purpose": "Five states, Next/Back, each showing the expression and one line of reason. 1: [] == ![]. 2: [] == false (an array is truthy, so ![] is false). 3: [] == 0 (false becomes the number 0). 4: \"\" == 0 (the array becomes its text form, an empty string). 5: 0 == 0 (the empty string becomes 0), which is true."
+              },
+              {
+                "kind": "heatmap-table",
+                "purpose": "An 11 by 11 grid. Row and column headers: 0, \"\", \"0\", false, null, undefined, [], NaN, 1, \"1\", true. A filled cell means the comparison is true. Title: 'Which pairs are equal'. Each [] is a separate array, so the [] against [] cell is empty under both operators."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Operator: == (loose) | === (strict). Default ==."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: === never converts types. Most teams ban == with a lint rule, apart from the one idiom `x == null`, which matches both null and undefined."
+              }
+            ],
+            "interactions": [
+              "Press Next: the expression is rewritten with the changed part highlighted and the reason shown beneath.",
+              "Switch the operator to ===: the grid drops from 33 filled cells to 9, all on the diagonal.",
+              "Select any cell in the grid: the step-through replays the conversions for that pair."
+            ],
+            "defaults": "Step 1 of 5 showing [] == ![]; operator ==.",
+            "mustBeTrue": [
+              "[] == ![] evaluates to true.",
+              "![] is false, Number(false) is 0, an empty array converts to the empty string, and Number('') is 0.",
+              "In the 11 by 11 grid, counting each [] as a separate array, 33 of 121 cells are true under == and 9 are true under ===.",
+              "null == undefined is true, but null == 0 is false.",
+              "'' == 0 and '0' == 0 are both true, but '' == '0' is false; NaN == NaN is false."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "step-through",
+        "heatmap-table",
+        "segmented-control",
+        "callout"
+      ]
+    },
+    {
+      "id": "javascript-typescript-06",
+      "persona": "frontend developer moving a fetch wrapper to TypeScript",
+      "register": "pasted-data",
+      "need": "Get past a type error that looks wrong and understand why a string literal stopped being a literal.",
+      "turns": [
+        {
+          "say": "type Method = 'GET' | 'POST';\nfunction request(opts: { url: string; method: Method }) {}\n\nconst opts = { url: '/api/users', method: 'GET' };\nrequest(opts);\n\nsrc/api.ts:5:9 - error TS2345: Argument of type '{ url: string; method: string; }' is not assignable to parameter of type '{ url: string; method: Method; }'.\n  Types of property 'method' are incompatible.\n    Type 'string' is not assignable to type 'Method'.\n\nbut it IS 'GET'??",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The misunderstanding is about what type the compiler inferred on line 4; showing that type next to the line, then the changed line for each fix with the type it produces, repairs both the error and the mental model.",
+            "layout": "First line: 'The value is \"GET\", but the type TypeScript gave opts.method is string: an object property can be reassigned later, so the literal is widened.' Then their five lines with the inferred type of opts shown beside line 4. Then three fixes in tabs, each showing the one changed line and the type of opts.method it produces.",
+            "elements": [
+              {
+                "kind": "new:type-inspector",
+                "purpose": "Their code with inferred types as margin notes that appear when a name is selected. Line 4 `opts` shows `{ url: string; method: string }`, with `method: string` marked as the cause. Line 5 is marked as where the error is reported."
+              },
+              {
+                "kind": "tabs",
+                "purpose": "Three fixes, each a one-line change to line 4: 'as const' (default; `const opts = { url: '/api/users', method: 'GET' } as const;`) | 'Annotate the variable' (`const opts: { url: string; method: Method } = ...`) | 'satisfies' (`... } satisfies { url: string; method: Method }`, TypeScript 4.9 and later). Each tab shows the line and the resulting type of opts.method: 'GET', Method, 'GET'."
+              }
+            ],
+            "interactions": [
+              "Select `opts` on line 4: the margin shows its inferred type before and after the fix.",
+              "Switch tabs: the code line and the type of opts.method change ('GET' with as const, Method when annotated, 'GET' with satisfies)."
+            ],
+            "defaults": "The pasted code, with the 'as const' tab open.",
+            "mustBeTrue": [
+              "Without a fix the inferred type of opts is { url: string; method: string }.",
+              "With `as const` the type becomes { readonly url: '/api/users'; readonly method: 'GET' } and the call compiles.",
+              "Passing the object literal straight into request({ url: '/api/users', method: 'GET' }) compiles with no change, because the literal is checked against the parameter type.",
+              "With `satisfies { url: string; method: Method }` (TypeScript 4.9 or later) the type of opts is { url: string; method: 'GET' } and the call compiles."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:type-inspector",
+        "tabs"
+      ]
+    },
+    {
+      "id": "javascript-typescript-07",
+      "persona": "hobbyist building a weather dashboard, dictating into the phone",
+      "register": "voice",
+      "need": "Turn the number an API returns into the right date.",
+      "turns": [
+        {
+          "say": "ok so i'm getting a number back from this weather api it's 1752676245 and when i do new date on it i get like january 1970 something which is obviously wrong what am i doing wrong",
+          "intent": "convert",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They will meet more of these numbers; a small converter that says seconds or milliseconds and shows the date in their own zone settles this one and the next. Their own zone is the only one they need, so there is no zone picker.",
+            "layout": "First line: 'The API is giving you seconds and JavaScript dates count milliseconds, so multiply by 1000: new Date(1752676245 * 1000) is 16 July 2025, 14:30:45 UTC.' Then a small converter: the number, a seconds or milliseconds switch, and the result in three forms. Then the one-line fix as code.",
+            "elements": [
+              {
+                "kind": "text-field",
+                "purpose": "Label 'Timestamp', default 1752676245."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Unit: seconds | milliseconds. Preselected from the digit count (10 digits = seconds, 13 = milliseconds), default seconds."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "UTC: 2025-07-16T14:30:45.000Z. Your local time: for example 'Jul 16, 2025, 7:30:45 AM PDT' for a reader in America/Los_Angeles. Read as milliseconds by mistake: 1970-01-21T06:51:16.245Z."
+              },
+              {
+                "kind": "code",
+                "purpose": "`const date = new Date(data.dt * 1000);` with `* 1000` marked."
+              }
+            ],
+            "interactions": [
+              "Switch the unit to milliseconds: the result jumps to 21 January 1970, the wrong date they saw.",
+              "Paste another timestamp: the unit is guessed from its length and all three result rows update."
+            ],
+            "defaults": "Timestamp 1752676245, unit seconds, local time in the reader's own time zone.",
+            "mustBeTrue": [
+              "new Date(1752676245) is 1970-01-21T06:51:16.245Z.",
+              "new Date(1752676245 * 1000) is 2025-07-16T14:30:45.000Z.",
+              "Unix timestamps in seconds currently have 10 digits and in milliseconds 13 digits; Date.now() returns milliseconds.",
+              "In America/Los_Angeles that instant is shown as Jul 16, 2025, 7:30:45 AM PDT."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text-field",
+        "segmented-control",
+        "key-value-list",
+        "code"
+      ]
+    },
+    {
+      "id": "javascript-typescript-08",
+      "persona": "computer science student revising for a JavaScript quiz",
+      "register": "pasted-data",
+      "need": "Understand why a loop of timers prints the same number three times, well enough to explain it in an exam.",
+      "turns": [
+        {
+          "say": "for (var i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 100);\n}\n\nprints 3 3 3. i expected 0 1 2. why",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The explanation is about one variable shared by three functions over time; a picture of the variable with three arrows into it, stepped through the loop, shows what words keep failing to.",
+            "layout": "First line: 'All three callbacks share the same variable i, and they run after the loop has finished, when i is already 3.' Then their code with the current line marked, beside a diagram of the variable and the callbacks that point at it, driven by Next/Play. A console strip under it fills in as the timers fire.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Their three lines with a marker on the line that is executing at the current step."
+              },
+              {
+                "kind": "memory-diagram",
+                "purpose": "One box labelled 'function scope' holding i and its current value. Each time setTimeout runs, a callback box appears (callback 1, 2, 3) with an arrow to that single i. Nothing is copied."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Eight states with Next, Back and Play: i = 0 schedule callback 1; i = 1 schedule callback 2; i = 2 schedule callback 3; i = 3 loop ends; 100 ms later callback 1 reads i and logs 3; callback 2 logs 3; callback 3 logs 3; done. A console strip shows the output so far."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Declaration: var | let. Default var. Switching redraws the diagram for the other keyword."
+              }
+            ],
+            "interactions": [
+              "Press Next: the marker moves, i changes in its box and callbacks appear with arrows to the same box.",
+              "Switch to let: the diagram shows three separate boxes i = 0, i = 1, i = 2, one per callback, and the console ends with 0 1 2."
+            ],
+            "defaults": "Their code, declaration var, step 1 of 8.",
+            "mustBeTrue": [
+              "The var version prints 3, 3, 3.",
+              "With var there is one binding of i for the whole loop, and its value after the loop is 3.",
+              "The callbacks run only after the loop has finished, even if the delay is 0.",
+              "Changing var to let makes it print 0, 1, 2."
+            ]
+          }
+        },
+        {
+          "say": "ok but how does let fix it, its literally the same loop",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They already have the picture from the previous answer; showing the same picture with one word changed, side by side, is the proof.",
+            "layout": "One line: 'With let, each pass of the loop gets its own fresh i, so each callback keeps the value from its own pass.' Then the one-word diff. Then the two diagrams side by side, var on the left and let on the right, stepping together.",
+            "elements": [
+              {
+                "kind": "diff",
+                "purpose": "Line 1 only: `for (var i = 0; ...` becomes `for (let i = 0; ...`."
+              },
+              {
+                "kind": "memory-diagram",
+                "purpose": "Two panels sharing one step control. Left 'var': one box i, three arrows in. Right 'let': three boxes labelled 'iteration 0: i = 0', 'iteration 1: i = 1', 'iteration 2: i = 2', one arrow each. At the start of each pass the new box is created with a copy of the previous value, then incremented."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "The same eight states as before driving both panels, with a console strip under each: 3 3 3 on the left, 0 1 2 on the right."
+              }
+            ],
+            "interactions": [
+              "Press Next: on the right a new box appears for each pass while on the left the single box changes value.",
+              "Select a callback: the box it reads from is highlighted in each panel."
+            ],
+            "defaults": "Both panels at step 1, using the loop from the previous turn.",
+            "mustBeTrue": [
+              "A for loop with let creates a new binding of i for every iteration.",
+              "The let version prints 0, 1, 2.",
+              "There are three separate bindings holding 0, 1 and 2 when the timers fire.",
+              "After a let loop, i is not accessible outside it: reading it throws ReferenceError: i is not defined."
+            ]
+          }
+        },
+        {
+          "say": "what did people do before let existed",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a history question with a three-item answer; three short code samples are the answer and nothing needs to move.",
+            "layout": "No block. 'let arrived in ES2015 (ES6). Before that you made a new scope by hand:' then a list of three, each with a short code sample: wrap the body in a function called at once (an IIFE), pass the value to setTimeout as a third argument, or use forEach so each callback gets its own parameter.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The sentence with the year and the list of three techniques."
+              },
+              {
+                "kind": "code",
+                "purpose": "Three samples: `(function (j) { setTimeout(function () { console.log(j); }, 100); })(i);` inside the loop; `setTimeout(console.log, 100, i);`; `[0, 1, 2].forEach(function (i) { setTimeout(function () { console.log(i); }, 100); });`."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "let and const were added in ES2015 (ES6).",
+              "Each IIFE call creates a new function scope with its own j, so the loop prints 0, 1, 2.",
+              "setTimeout passes any arguments after the delay to the callback, so setTimeout(console.log, 100, i) prints 0, 1, 2.",
+              "var is function-scoped, not block-scoped, which is why the loop body alone does not create a new variable."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "memory-diagram",
+        "step-through",
+        "segmented-control",
+        "diff",
+        "text"
+      ]
+    },
+    {
+      "id": "javascript-typescript-09",
+      "persona": "Java developer three months into a Node and Express job",
+      "register": "pasted-data",
+      "need": "Fix a route handler whose `this` is undefined and choose a pattern the team can standardise on.",
+      "turns": [
+        {
+          "say": "class UserController {\n  constructor(db) { this.db = db; }\n  async list(req, res) {\n    res.json(await this.db.users.findAll());\n  }\n}\nconst controller = new UserController(db);\napp.get('/users', controller.list);\n\nTypeError: Cannot read properties of undefined (reading 'db')\n\nthe constructor definitely ran, i logged it. how is this undefined",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The rule (this is set by how a function is called) only lands when they can switch the call form and watch the value of this change; that also carries over from the Java model they have.",
+            "layout": "First line: 'controller.list hands Express the bare function. When Express calls it later there is no object in front of the dot, so this is undefined.' Then their code with line 8 marked. Then a switch between five ways of calling the method with a badge showing what this is for each. Then the fix as a one-line diff.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Their eight lines, line 8 `app.get('/users', controller.list);` marked 'the method is detached here', line 4 marked 'fails here'."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "How it is called, five short labels: Direct call | Detached | Passed to Express (default, their line) | Arrow wrapper | bind. The full line for the selected form is shown as code under the control: `controller.list(req, res)`; `const fn = controller.list; fn(req, res)`; `app.get('/users', controller.list)`; `app.get('/users', (req, res) => controller.list(req, res))`; `app.get('/users', controller.list.bind(controller))`."
+              },
+              {
+                "kind": "badge",
+                "purpose": "'this = undefined' in red or 'this = controller' in green for the selected call form."
+              },
+              {
+                "kind": "diff",
+                "purpose": "Line 8 becomes `app.get('/users', (req, res) => controller.list(req, res));`."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note for Java readers: unlike a Java method reference (controller::list), a JavaScript method does not remember the object it came from."
+              }
+            ],
+            "interactions": [
+              "Choose a call form: the badge shows what this is, and line 4 shows either the result or the TypeError.",
+              "Choose the arrow wrapper or bind: the badge turns green and the diff shows that line."
+            ],
+            "defaults": "Their code with 'Passed to Express' selected: this = undefined.",
+            "mustBeTrue": [
+              "this is decided by how a function is called, not by where it is defined.",
+              "Class bodies always run in strict mode, so a detached method gets this = undefined, not the global object.",
+              "Calling the detached method throws TypeError: Cannot read properties of undefined (reading 'db').",
+              "Both (req, res) => controller.list(req, res) and controller.list.bind(controller) call it with this = controller."
+            ]
+          }
+        },
+        {
+          "say": "we have like 30 routes, i really dont want to wrap every one. cant i fix it once inside the class?",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a choice among three patterns on five criteria; a small comparison with a stated pick is faster than three paragraphs.",
+            "layout": "First line: 'Yes, two ways: make the handler an arrow-function class field, or bind it in the constructor. For a handful of controllers the arrow field is the least code; bind in the constructor if you want the method to stay on the prototype for tests and subclasses.' Then a three-column comparison, with the wrapper from before as the baseline. Then each pattern as code.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: Wrap at the call site | bind in the constructor | Arrow class field. Rows: Code needed (one wrapper per route / one line per method / none beyond the method); Where the function lives (prototype / prototype plus a bound copy on each instance / only on each instance); Can a subclass call super.list() (yes / yes / no); Can a test spy on UserController.prototype.list (yes / only if the spy is installed before the controller is built / no); Safe to pass as a callback (only where wrapped / yes / yes)."
+              },
+              {
+                "kind": "tabs",
+                "purpose": "The three patterns as code, one per tab, with the changed lines marked: the wrapper on line 8; `this.list = this.list.bind(this);` in the constructor; `list = async (req, res) => { ... };` as a class field."
+              }
+            ],
+            "interactions": [
+              "Select a column heading: the matching code tab opens.",
+              "Select a row: a one-line explanation of that criterion appears under the table."
+            ],
+            "defaults": "Arrow class field tab open; the controller from the previous turn.",
+            "mustBeTrue": [
+              "An arrow-function class field creates a new function on every instance and nothing on the prototype.",
+              "bind in the constructor leaves the original method on the prototype and adds a bound copy as an own property of each instance.",
+              "An arrow function has no this of its own and cannot be rebound with bind, call or apply.",
+              "Public class fields are part of ES2022 and work in Node 12 and later."
+            ]
+          }
+        },
+        {
+          "say": "does that cost memory? we create one controller per request in some places, maybe 10k alive at peak",
+          "intent": "calculate",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The honest answer is 'yes, and too little to matter'; one sentence of arithmetic on their 10k says that. A calculator built around a rough per-closure size would only add false precision.",
+            "layout": "No block. 'A little: with an arrow field every controller carries its own function object, so 10,000 controllers means 10,000 small closures instead of 1 shared method. That is on the order of 100 bytes each, about 1 MB in all, which is noise for a Node process.' Then: 'bind in the constructor costs about the same, because it also makes one function per instance. The compiled code is shared either way.' Last line: 'If memory or speed matters here, the thing to look at is building a controller per request at all.'",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The yes, the count (10,000 closures against 1 method), the rough size with its unit, and the pointer to the real cost: one controller per request."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set; the figures use their 10,000 instances.",
+            "mustBeTrue": [
+              "10,000 instances with 1 arrow field each hold 10,000 function objects, against 1 when the method stays on the prototype.",
+              "At roughly 100 bytes per instance (about 104 bytes measured on Node 24, x64; it varies with the V8 version) 10,000 instances add about 1 MB.",
+              "bind in the constructor also creates one bound function per instance (about 56 bytes each measured on Node 24, x64), so it does not avoid the cost.",
+              "The function's compiled code is shared between instances; only the closure object and its context are per instance."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "segmented-control",
+        "badge",
+        "diff",
+        "callout",
+        "comparison-table",
+        "tabs",
+        "text"
+      ]
+    },
+    {
+      "id": "javascript-typescript-10",
+      "persona": "full-stack developer tuning a slow dashboard endpoint",
+      "register": "conversational",
+      "need": "Know how much time running three independent calls together saves, and what happens when one fails.",
+      "turns": [
+        {
+          "say": "our /dashboard endpoint takes ~870ms. it awaits profile (120ms), orders (300) and recommendations (450) one after the other. how much would Promise.all actually save",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The saving is the difference between a sum and a maximum; two rows of bars on one time axis show that at a glance, and the durations are theirs to change.",
+            "layout": "First line: 'About 420 ms: you go from roughly 870 ms to roughly 450 ms, because together the total is the slowest call, not the sum.' Then a timeline with the three calls laid end to end and, below, started together. Three duration fields and three results. Then the change as a diff.",
+            "elements": [
+              {
+                "kind": "new:concurrency-timeline",
+                "purpose": "A horizontal axis in ms from 0 to 900. Row group 'One after another': profile 0 to 120, orders 120 to 420, recommendations 420 to 870. Row group 'Promise.all': three bars starting at 0, ending at 120, 300 and 450. A vertical marker where each group finishes."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Three fields in ms: profile 120, orders 300, recommendations 450."
+              },
+              {
+                "kind": "metric",
+                "purpose": "One after another: 870 ms. Together: 450 ms. Saved: 420 ms (48%)."
+              },
+              {
+                "kind": "diff",
+                "purpose": "Three `const x = await getX()` lines become `const [profile, orders, recs] = await Promise.all([getProfile(id), getOrders(id), getRecommendations(id)]);`."
+              }
+            ],
+            "interactions": [
+              "Edit a duration: the bars resize and the three metrics recompute.",
+              "Set recommendations to 200: Together reads 300 ms and One after another reads 620 ms."
+            ],
+            "defaults": "profile 120 ms, orders 300 ms, recommendations 450 ms.",
+            "mustBeTrue": [
+              "One after another the calls take 120 + 300 + 450 = 870 ms.",
+              "With Promise.all the total is the longest call, 450 ms.",
+              "The saving is 420 ms, about 48%.",
+              "This only applies if the calls do not depend on each other's results.",
+              "If recommendations took 200 ms, the totals would be 620 ms one after another and 300 ms together."
+            ]
+          }
+        },
+        {
+          "say": "what if recommendations throws at 200ms instead of finishing",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The four combinators differ only in when and how they settle given the same three bars; one marker moving on the timeline already on screen shows all four.",
+            "layout": "One line: 'Promise.all rejects at 200 ms and you get nothing, even though profile had finished and orders is still running.' Then the same timeline with recommendations ending in a failure mark at 200 ms, a switch between the four combinators, and a result line for the selected one.",
+            "elements": [
+              {
+                "kind": "new:concurrency-timeline",
+                "purpose": "The three bars from before, started together: profile ends at 120 (fulfilled), orders ends at 300 (fulfilled), recommendations ends at 200 with a red failure mark. A 'settles here' marker for the selected combinator."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Combinator: Promise.all | Promise.allSettled | Promise.race | Promise.any. Default Promise.all."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Recommendations fails at, 0 to 450 ms, default 200 ms."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Settles at: 200 ms. Outcome: rejected with the recommendations error. You receive: nothing from profile or orders. For the other options: allSettled 300 ms, fulfilled, three status objects; race 120 ms, fulfilled with profile; any 120 ms, fulfilled with profile."
+              }
+            ],
+            "interactions": [
+              "Choose allSettled: the marker moves to 300 ms and the outcome lists fulfilled, fulfilled, rejected.",
+              "Drag the failure to 50 ms: race now rejects at 50 ms, while any still fulfils at 120 ms with profile."
+            ],
+            "defaults": "Durations carried over (120, 300, 450 ms); recommendations fails at 200 ms; Promise.all selected.",
+            "mustBeTrue": [
+              "Promise.all rejects at 200 ms, as soon as the first input rejects.",
+              "Promise.allSettled fulfils at 300 ms with statuses fulfilled, fulfilled, rejected.",
+              "Promise.race and Promise.any both fulfil at 120 ms with the profile result.",
+              "If the failure happens at 50 ms, Promise.race rejects at 50 ms but Promise.any still fulfils at 120 ms.",
+              "The orders request is not cancelled when Promise.all rejects; it runs to 300 ms and its result is ignored."
+            ]
+          }
+        },
+        {
+          "say": "wait so orders keeps running even though all already rejected? how do i stop it",
+          "intent": "procedure",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The answer is a yes and a ten-line pattern; the code with three lines marked is the whole deliverable.",
+            "layout": "No interactive block. 'Yes. A promise cannot be cancelled; Promise.all only stops waiting. To stop the work itself, give every call the same AbortSignal and abort it when one fails.' Then one code sample with three lines marked: creating the controller, passing the signal, aborting in the catch.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The confirmation and the one-sentence technique."
+              },
+              {
+                "kind": "code",
+                "purpose": "About ten lines of JavaScript: `const controller = new AbortController();` (marked); each call given `{ signal: controller.signal }` (marked); `try { return await Promise.all([...]); } catch (err) { controller.abort(); throw err; }` (abort line marked). A last comment: the functions must pass the signal on to fetch for it to have any effect."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The three calls from the earlier turns.",
+            "mustBeTrue": [
+              "Promise.all does not cancel the other operations when it rejects.",
+              "fetch accepts a signal option and an aborted fetch rejects with an error whose name is 'AbortError'.",
+              "One AbortController can cancel several requests that share its signal.",
+              "AbortController is a global in browsers and in Node 15 and later."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:concurrency-timeline",
+        "number-field",
+        "metric",
+        "diff",
+        "segmented-control",
+        "slider",
+        "key-value-list",
+        "text",
+        "code"
+      ]
+    },
+    {
+      "id": "javascript-typescript-11",
+      "persona": "hobbyist scraping prices for a board-game collection",
+      "register": "messy",
+      "need": "Make a slow loop of 40 requests fast without getting blocked by the API.",
+      "turns": [
+        {
+          "say": "why is this so slow?? 40 urls takes like 10+ secnds\n\nfor (const id of ids) {\n  const res = await fetch(`https://api.bgprices.example/item/${id}`)\n  results.push(await res.json())\n}\n\neach one is only like 250ms when i time it alone",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Their two numbers (40 and 250 ms) multiply to exactly the 10 seconds they see; letting them move a 'how many at once' control shows where the time goes and what the fix buys.",
+            "layout": "First line: 'Because each await waits for the previous request to finish: 40 x 250 ms = 10 s. Started together they would take about 250 ms.' Then three controls and a total, with a compact lane picture of the requests. Then the Promise.all version as code, and a warning that 40 at once can trip a rate limit.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Requests, 1 to 200, default 40."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Time per request, 50 to 2,000 ms, default 250 ms."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Running at once, 1 to 40, default 1 (their loop)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Total time: 10.0 s. Speed-up against one at a time: 1x."
+              },
+              {
+                "kind": "new:concurrency-timeline",
+                "purpose": "Lanes equal to 'Running at once', each filled with 250 ms request bars along a seconds axis; with 1 lane the 40 bars sit end to end out to 10 s."
+              },
+              {
+                "kind": "code",
+                "purpose": "`const results = await Promise.all(ids.map(async (id) => { const res = await fetch(url(id)); return res.json(); }));` with the `Promise.all(ids.map(` part marked."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: starting all 40 at once may get you rate limited (HTTP 429). If so, limit how many run together."
+              }
+            ],
+            "interactions": [
+              "Drag 'Running at once' to 40: the lanes stack up and Total time reads 0.25 s.",
+              "Drag it to 10: Total time reads 1.0 s.",
+              "Change the request count or time per request: the total follows."
+            ],
+            "defaults": "40 requests, 250 ms each, 1 at a time.",
+            "mustBeTrue": [
+              "One at a time, 40 requests of 250 ms take 10,000 ms.",
+              "All 40 started together take about 250 ms, the time of one request.",
+              "With 10 at a time the total is 1,000 ms.",
+              "The estimate used is ceil(requests / at once) x time per request, which assumes every request takes the same time."
+            ]
+          }
+        },
+        {
+          "say": "ok promise.all is way faster but now a bunch come back 429. docs say max 5 concurrent i think",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "It is one control moved on the block they already have, plus the few lines that impose the limit.",
+            "layout": "One line: 'At 5 at a time the 40 requests take about 2 s, still 5 times faster than your loop.' Then the same block with 'Running at once' at 5 and a limit marker, and the code that enforces it.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Running at once, 1 to 40, now 5, with a marker 'API limit' at 5."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Total time: 2.0 s. Speed-up: 5x. Waves: 8."
+              },
+              {
+                "kind": "new:concurrency-timeline",
+                "purpose": "Five lanes, eight 250 ms bars in each, ending at 2 s."
+              },
+              {
+                "kind": "code",
+                "purpose": "Using the p-limit package: `import pLimit from 'p-limit';`, `const limit = pLimit(5);` (marked), `const results = await Promise.all(ids.map((id) => limit(() => fetchItem(id))));`."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 429 means Too Many Requests. If the response has a Retry-After header, wait that long before retrying."
+              }
+            ],
+            "interactions": [
+              "Move the slider to 4: Total time reads 2.5 s.",
+              "Move it past the limit marker: the lanes beyond 5 turn red."
+            ],
+            "defaults": "40 requests and 250 ms carried over; 5 at once.",
+            "mustBeTrue": [
+              "40 requests at 5 at a time is 8 waves of 250 ms, 2,000 ms in total.",
+              "That is 5 times faster than the 10 s loop.",
+              "At 4 at a time the total is 2,500 ms.",
+              "HTTP status 429 means Too Many Requests.",
+              "pLimit(5) returns a function that runs at most 5 of the wrapped calls at the same time."
+            ]
+          }
+        },
+        {
+          "say": "can you chart that, like time vs how many at once",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They asked for the chart; the curve also makes the point that most of the gain is already won by 5.",
+            "layout": "One line: 'Most of the gain comes early: going from 1 to 5 at once saves 8 s, going from 5 to 40 saves under 2 s more.' Then the chart.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "Stepped line. X axis: running at once, 1 to 40. Y axis: total time in seconds, 0 to 10. Points labelled at 1 (10 s), 2 (5 s), 5 (2 s, marked 'API limit'), 10 (1 s), 20 (0.5 s), 40 (0.25 s). The region to the right of 5 is shaded and labelled '429 errors'."
+              }
+            ],
+            "interactions": [
+              "Hover or tap a point: a tooltip gives the exact total, for example '8 at once: 1.25 s'."
+            ],
+            "defaults": "40 requests of 250 ms, as set in the earlier turns; marker at 5.",
+            "mustBeTrue": [
+              "The plotted totals are 10 s at 1, 5 s at 2, 2.5 s at 4, 2 s at 5, 1.25 s at 8, 1 s at 10, 0.5 s at 20 and 0.25 s at 40.",
+              "Going from 1 to 5 at once saves 8 s; going from 5 to 40 saves a further 1.75 s.",
+              "The line is stepped because the number of waves, ceil(40 / n), is a whole number."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "metric",
+        "new:concurrency-timeline",
+        "code",
+        "callout",
+        "line-chart"
+      ]
+    },
+    {
+      "id": "javascript-typescript-12",
+      "persona": "bootcamp graduate in a first TypeScript job",
+      "register": "pasted-data",
+      "need": "Understand a union type error and learn the checks that make TypeScript accept the code.",
+      "turns": [
+        {
+          "say": "interface Circle { kind: 'circle'; radius: number }\ninterface Square { kind: 'square'; side: number }\ntype Shape = Circle | Square;\n\nfunction area(shape: Shape): number {\n  return Math.PI * shape.radius ** 2;\n}\n\nerror TS2339: Property 'radius' does not exist on type 'Shape'.\n  Property 'radius' does not exist on type 'Square'.\n\nit does exist tho, its right there on Circle",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Narrowing is about what type a variable has on each line; code that shows that type line by line turns a rule into something they can see.",
+            "layout": "First line: 'shape might be a Square, and a Square has no radius. Until you check which one you have, TypeScript only lets you use what every member has, which here is kind.' Then the corrected function with the type of shape shown beside each line. Then a tip on reading the second line of the error.",
+            "elements": [
+              {
+                "kind": "new:type-inspector",
+                "purpose": "The corrected function using `switch (shape.kind)`. Selecting a line shows the type of `shape` at that point in the margin: at the top of the function 'Circle | Square'; inside case 'circle' 'Circle'; inside case 'square' 'Square'. The two case lines are marked."
+              },
+              {
+                "kind": "diff",
+                "purpose": "Their single return line replaced by: `switch (shape.kind) { case 'circle': return Math.PI * shape.radius ** 2; case 'square': return shape.side ** 2; }`."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: the indented second line of a TypeScript error is the specific reason. Here it names Square as the member that lacks radius."
+              }
+            ],
+            "interactions": [
+              "Select a line: the margin shows the type of shape there, and the properties that are allowed (kind only, then kind and radius, then kind and side).",
+              "Select `shape.radius` in the original line: the error is shown with Square highlighted as the cause."
+            ],
+            "defaults": "Their two interfaces and the corrected area function; the first line of the function selected.",
+            "mustBeTrue": [
+              "On a union, only properties present on every member can be read without a check; here that is kind.",
+              "After checking shape.kind === 'circle', the type of shape is Circle and shape.radius is allowed.",
+              "The second line of the error names Square as the member without radius.",
+              "The corrected function returns about 12.566 for a circle of radius 2 and 9 for a square of side 3."
+            ]
+          }
+        },
+        {
+          "say": "what if someone adds Triangle later, will it warn me that area doesnt handle it",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They can see the guarantee work by ticking a box that adds the new member and watching the error appear on the exact line.",
+            "layout": "First line: 'With strict on you would get an indirect error (the function no longer always returns). Add a never check in a default branch and you get a direct one that names Triangle.' Then the function with the default branch, and a checkbox that adds Triangle to the union so the error shows up.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "The switch from before plus `default: { const _exhaustive: never = shape; return _exhaustive; }`, with the never line marked."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "'Add Triangle to Shape' (adds `interface Triangle { kind: 'triangle'; base: number; height: number }` to the union). Default unticked."
+              },
+              {
+                "kind": "new:type-inspector",
+                "purpose": "On the never line, shows the type of shape in the default branch: 'never' when unticked, 'Triangle' when ticked, with the compiler error under the line."
+              }
+            ],
+            "interactions": [
+              "Tick the checkbox: the never line is underlined and shows 'error TS2322: Type 'Triangle' is not assignable to type 'never'.'",
+              "Untick it: the error clears and the type in the default branch reads never."
+            ],
+            "defaults": "The area function from the previous turn with the default branch added; Triangle not yet in the union.",
+            "mustBeTrue": [
+              "When every member is handled, the type of shape in the default branch is never.",
+              "After adding Triangle, the never assignment fails with error TS2322: Type 'Triangle' is not assignable to type 'never'.",
+              "Without the default branch and with strict on, adding Triangle gives error TS2366: Function lacks ending return statement and return type does not include 'undefined'.",
+              "The check costs nothing at run time beyond an unreachable assignment."
+            ]
+          }
+        },
+        {
+          "say": "do i need the kind field or can i just check if radius is there",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "They asked a yes-or-no question about one alternative; the answer is a sentence, the three-line version of their function and the reason to keep kind. A table of every narrowing technique would answer questions they have not asked.",
+            "layout": "No block. 'You can: `if (\"radius\" in shape)` narrows shape to Circle, and after it TypeScript knows the rest is Square.' Then the `in` version of area as code. Then: 'Keep kind anyway. It still works when two shapes share a property name (add an Ellipse with a radius and the in check no longer picks out Circle), and it is what the switch and the never check from before rely on.' One last line: typeof and instanceof are no help here, because both shapes are plain objects described by interfaces.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The yes, the reason to keep kind anyway (shared property names, the exhaustiveness check from the previous turn), and one line ruling out typeof and instanceof."
+              },
+              {
+                "kind": "code",
+                "purpose": "`function area(shape: Shape): number { if ('radius' in shape) return Math.PI * shape.radius ** 2; return shape.side ** 2; }` with the `in` line marked."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The Circle and Square types from the first turn.",
+            "mustBeTrue": [
+              "`'radius' in shape` narrows shape to Circle, and the rest of the function sees Square.",
+              "typeof shape is 'object' for both members, so typeof cannot tell them apart.",
+              "`shape instanceof Circle` does not compile when Circle is an interface: error TS2693: 'Circle' only refers to a type, but is being used as a value here.",
+              "A discriminant must have a literal type on each member, such as kind: 'circle', not kind: string."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:type-inspector",
+        "diff",
+        "callout",
+        "code",
+        "checkbox",
+        "text"
+      ]
+    },
+    {
+      "id": "javascript-typescript-13",
+      "persona": "backend lead bumping dependencies the day before a release",
+      "register": "expert",
+      "need": "Get a service running again after a dependency became ESM-only, with the least risk.",
+      "turns": [
+        {
+          "say": "Error [ERR_REQUIRE_ESM]: require() of ES Module /app/node_modules/chalk/source/index.js from /app/src/logger.js not supported.\nInstead change the require of index.js in /app/src/logger.js to a dynamic import() which is available in all CommonJS modules.\n\nnode 18.19, bumped chalk 4 -> 5. fastest way out?",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They asked for the fastest way out, so the recommendation and its command come first; the other three routes sit in a small table for after the release.",
+            "layout": "First line: 'Pin chalk back to version 4. chalk 5 is ESM-only and Node 18 cannot require() it.' Then the command. Then a four-row table of the options with effort and what changes.",
+            "elements": [
+              {
+                "kind": "terminal",
+                "purpose": "`npm install chalk@4`, then `npm ls chalk` showing `chalk@4.1.2`."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows: Pin chalk@4 | Load it with await import('chalk') | Convert the package to ESM | Upgrade Node. Columns: Effort (minutes / under an hour / hours to days / depends on your platform); Code change (none / logger becomes async / every file / none); Catch (stays on an older major / every caller must await / see the next question / needs Node 22.12 or later, or 20.19 or later, where require() of ESM is on by default)."
+              }
+            ],
+            "interactions": [
+              "Select a row: a short code sample for that route appears under the table.",
+              "Copy the command from the terminal block."
+            ],
+            "defaults": "The 'Pin chalk@4' row selected.",
+            "mustBeTrue": [
+              "chalk 5 is published as ESM only; chalk 4.1.2 is the last CommonJS release.",
+              "Node 18.19 cannot load an ES module with require(); it throws ERR_REQUIRE_ESM.",
+              "require() of ES modules is enabled by default from Node 22.12.0 and Node 20.19.0.",
+              "A dynamic import() works from a CommonJS file and returns a promise."
+            ]
+          }
+        },
+        {
+          "say": "if i just add \"type\": \"module\" what breaks",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The honest answer is a list of mechanical changes; a tickable list lets them use it as the migration plan and a diff shows what one file looks like after.",
+            "layout": "First line: 'Every .js file in the package is then treated as an ES module, so anything that uses require, module.exports or __dirname stops working until you change it.' Then a tickable list of the six changes. Then a before and after diff of logger.js.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "Six items: 1 Replace require() with import and module.exports with export. 2 Add the file extension to every relative import ('./utils' becomes './utils.js'). 3 Replace __dirname and __filename (on Node 18 use fileURLToPath(import.meta.url); import.meta.dirname needs Node 20.11 or later). 4 Change how JSON is loaded: on Node 18.19 read it with JSON.parse(readFileSync(...)); `import data from './data.json' with { type: 'json' }` needs Node 18.20 or later. 5 Rename config files that must stay CommonJS to .cjs. 6 Where you still need require, create one with createRequire(import.meta.url)."
+              },
+              {
+                "kind": "diff",
+                "purpose": "logger.js: `const chalk = require('chalk');` becomes `import chalk from 'chalk';`; `const { format } = require('./format');` becomes `import { format } from './format.js';`; `module.exports = { log };` becomes `export { log };`."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: this is not a day-before-release change. Pin chalk now and do this afterwards."
+              }
+            ],
+            "interactions": [
+              "Tick items as they are done; a count shows '0 of 6'.",
+              "Select a checklist item: the matching line in the diff is highlighted."
+            ],
+            "defaults": "Nothing ticked; the diff shows logger.js from the error message.",
+            "mustBeTrue": [
+              "With \"type\": \"module\", .js files are ES modules and calling require throws 'ReferenceError: require is not defined in ES module scope'.",
+              "__dirname and __filename are not defined in ES modules.",
+              "import.meta.dirname was added in Node 20.11.0 (and 21.2.0), so it is not available on Node 18.19.",
+              "Files with the .cjs extension stay CommonJS regardless of the type field.",
+              "Relative import specifiers in Node ES modules must include the file extension."
+            ]
+          }
+        },
+        {
+          "say": "sorry, should've said, this is typescript. tsc with module commonjs, the require in the trace is compiled output. does the dynamic import trick still work",
+          "intent": "diagnose",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The correction changes the answer in one specific way (what tsc emits); showing source next to compiled output is the proof, and one tsconfig line is the fix.",
+            "layout": "First line: 'No. With \"module\": \"commonjs\", tsc rewrites import() into require(), so you get the same error.' Then source and emitted JavaScript side by side for both settings. Then the tsconfig change. Last line: pinning chalk@4 is still the quickest fix and needs no tsconfig change.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "tsconfig \"module\": commonjs | node16. Default commonjs, their setting."
+              },
+              {
+                "kind": "diff",
+                "purpose": "Left 'logger.ts': `const { default: chalk } = await import('chalk');`. Right 'logger.js (emitted)': with commonjs `const { default: chalk } = await Promise.resolve().then(() => require('chalk'));` with require marked (it reads `__importStar(require('chalk'))` when esModuleInterop is on); with node16 the line is unchanged, `await import('chalk')`."
+              },
+              {
+                "kind": "code",
+                "purpose": "tsconfig.json fragment: `\"module\": \"node16\"` (marked), `\"moduleResolution\": \"node16\"`."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: node16 also makes tsc check this for you. A static `import chalk from 'chalk'` in a CommonJS file then fails at compile time with error TS1479 (the current file is a CommonJS module and the referenced file is an ECMAScript module that cannot be imported with require), so the problem shows up in the build and not in production."
+              }
+            ],
+            "interactions": [
+              "Switch the module setting to node16: the emitted line keeps import() and the require mark disappears."
+            ],
+            "defaults": "module commonjs, as they said; the dynamic import line from the first turn.",
+            "mustBeTrue": [
+              "With \"module\": \"commonjs\", tsc emits `Promise.resolve().then(() => require('chalk'))` for `import('chalk')`; with esModuleInterop on, the require call is wrapped in `__importStar(...)`.",
+              "With \"module\": \"node16\" or \"nodenext\", a dynamic import() in a CommonJS file is emitted unchanged.",
+              "A static `import chalk from 'chalk'` under module commonjs also compiles to require('chalk'), which is why the trace showed require.",
+              "Under \"module\": \"node16\", a static import of an ESM-only package from a CommonJS file is a compile error, TS1479.",
+              "Pinning chalk@4 works without any tsconfig change."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "terminal",
+        "comparison-table",
+        "checklist",
+        "diff",
+        "callout",
+        "segmented-control",
+        "code"
+      ]
+    },
+    {
+      "id": "javascript-typescript-14",
+      "persona": "mid-level developer tightening types in an internal admin tool",
+      "register": "conversational",
+      "need": "Write generic helper types once instead of repeating the User shape and losing type safety.",
+      "turns": [
+        {
+          "say": "how do i type this so it doesn't return any\n\nfunction getProp(obj, key) {\n  return obj[key];\n}\n\ni call it like getProp(user, 'email') and want string back, and Date for createdAt. user is { id: number, email: string, name: string, createdAt: Date }",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The signature is one line, but what convinces is seeing the return type change as the key changes, and seeing a misspelt key rejected.",
+            "layout": "First line: 'Give it two type parameters, one for the object and one for the key: function getProp<T, K extends keyof T>(obj: T, key: K): T[K].' Then the function with the signature marked. Then a key picker and the type that comes back for that key.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "`function getProp<T, K extends keyof T>(obj: T, key: K): T[K] { return obj[key]; }` with `K extends keyof T` and `T[K]` marked and labelled 'key must be a property name of obj' and 'the type of that property'."
+              },
+              {
+                "kind": "select",
+                "purpose": "Key passed to getProp(user, ...): 'id' | 'email' | 'name' | 'createdAt', plus a free-text option. Default 'email'."
+              },
+              {
+                "kind": "new:type-inspector",
+                "purpose": "Shows the call `const value = getProp(user, 'email')` with the inferred type of value beside it: string. For 'id' number, for 'name' string, for 'createdAt' Date."
+              }
+            ],
+            "interactions": [
+              "Pick another key: the inferred type of value changes (number for id, Date for createdAt).",
+              "Type a misspelt key such as emial: the call is underlined with 'error TS2345: Argument of type '\"emial\"' is not assignable to parameter of type 'keyof User'.'"
+            ],
+            "defaults": "The User shape they gave; key 'email', so the result type is string.",
+            "mustBeTrue": [
+              "getProp(user, 'email') has type string and getProp(user, 'createdAt') has type Date.",
+              "keyof User is 'id' | 'email' | 'name' | 'createdAt'.",
+              "With user declared as User, getProp(user, 'emial') fails with error TS2345: Argument of type '\"emial\"' is not assignable to parameter of type 'keyof User'.",
+              "T[K] is an indexed access type: the type of property K on T."
+            ]
+          }
+        },
+        {
+          "say": "what does extends mean there? K isn't a class",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a vocabulary question with a short, exact answer; two contrasting lines of code carry it better than any diagram.",
+            "layout": "No block. 'In angle brackets, extends is a constraint, not inheritance: K extends keyof T means K must be one of the property names of T.' Then two labelled lines of code, one for each meaning, and a sentence on what happens without the constraint.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The one-sentence answer, then: 'Without the constraint the compiler rejects obj[key] with error TS2536: Type 'K' cannot be used to index type 'T'.' A last line mentions the third use, conditional types: T extends string ? A : B."
+              },
+              {
+                "kind": "code",
+                "purpose": "Two lines with comments: `class Admin extends User {}  // inheritance: Admin gets User's members` and `function getProp<T, K extends keyof T>(...)  // constraint: K is limited to keys of T`."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The getProp signature from the previous turn.",
+            "mustBeTrue": [
+              "In a type parameter list, extends states a constraint: the type argument must be assignable to the type on the right.",
+              "Without `extends keyof T`, `obj[key]` fails with error TS2536: Type 'K' cannot be used to index type 'T'.",
+              "For User, K can only be 'id', 'email', 'name' or 'createdAt', or a union of them.",
+              "The same keyword is also used for class inheritance and in conditional types (T extends U ? X : Y)."
+            ]
+          }
+        },
+        {
+          "say": "now for the PATCH endpoint i want the same User but everything optional except id. do i have to write it all out again",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Utility types are easiest to learn by seeing the shape they produce; a viewer that writes the result out in full, with a few presets, answers this endpoint and the next one.",
+            "layout": "First line: 'No. Build it from User: type UserPatch = Pick<User, \"id\"> & Partial<Omit<User, \"id\">>.' Then a viewer: User's four fields on the left, a row of presets, and the resulting type written out on the right. Then the type with two example objects, one that compiles and one that does not.",
+            "elements": [
+              {
+                "kind": "new:type-shape-viewer",
+                "purpose": "Left: `interface User { id: number; email: string; name: string; createdAt: Date }`. Right, 'Result': the expanded shape of the composed type, `{ id: number; email?: string; name?: string; createdAt?: Date }`, with changed fields highlighted."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Preset: UserPatch (default) | Partial<User> | Omit<User, 'id' | 'createdAt'> | Required<User> | Readonly<User>."
+              },
+              {
+                "kind": "code",
+                "purpose": "`type UserPatch = Pick<User, 'id'> & Partial<Omit<User, 'id'>>;` followed by `const ok: UserPatch = { id: 7, name: 'Ada' };  // compiles` and `const bad: UserPatch = { name: 'Ada' };  // error: Property 'id' is missing`, the last line marked as an error."
+              }
+            ],
+            "interactions": [
+              "Choose the Partial<User> preset: id gains a question mark, and the note under the code says { name: 'Ada' } would now compile.",
+              "Choose Omit<User, 'id' | 'createdAt'>: the result shows only email and name."
+            ],
+            "defaults": "Preset UserPatch: id required, the other three fields optional.",
+            "mustBeTrue": [
+              "UserPatch accepts { id: 7, name: 'Ada' }.",
+              "{ name: 'Ada' } fails with: Property 'id' is missing in type '{ name: string; }' but required in type 'Pick<User, \"id\">'.",
+              "Partial<User> on its own makes id optional as well.",
+              "Omit<User, 'id' | 'createdAt'> leaves only email and name.",
+              "These types are erased at run time, so the request body still has to be validated."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "select",
+        "new:type-inspector",
+        "text",
+        "new:type-shape-viewer",
+        "segmented-control"
+      ]
+    },
+    {
+      "id": "javascript-typescript-15",
+      "persona": "frontend developer building a product search box",
+      "register": "conversational",
+      "need": "Stop a search field from calling the API on every keystroke without making it feel slow or showing stale results.",
+      "turns": [
+        {
+          "say": "my search box hits the api on every keystroke. should i debounce or throttle it, i never remember which is which",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The two are only ever confused in words; three lanes of ticks on one time axis make the difference unforgettable, and the wait is the number they will tune next.",
+            "layout": "First line: 'Debounce. It waits until you pause typing and then sends one request; throttle keeps sending at a steady rate while you type.' Then a timeline with three lanes (keystrokes, debounced calls, throttled calls), a text field for what is typed and two sliders. Then request counts for each.",
+            "elements": [
+              {
+                "kind": "new:call-timeline",
+                "purpose": "A time axis in ms. Lane 'Keystrokes': one tick per character, labelled t, y, p, e and so on. Lane 'Debounce': a dot where the request is sent, with a faint bar showing the wait being restarted by each key. Lane 'Throttle': a dot for each request let through."
+              },
+              {
+                "kind": "text-field",
+                "purpose": "Label 'Typed', default typescript (10 keystrokes)."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Gap between keystrokes, 50 to 400 ms, default 120 ms."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Wait, 0 to 1,000 ms, default 300 ms."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Requests sent. No limit: 10. Debounce: 1. Throttle: 4."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: throttle here means the simple leading-edge kind: let a call through, then ignore calls for the wait period. Throttle suits scroll and resize handlers, where you want regular updates during the activity."
+              }
+            ],
+            "interactions": [
+              "Drag Wait: the debounce dot slides and the throttle dots thin out or multiply; the counts update.",
+              "Set Wait to 500 ms: debounce still sends 1 request, at 1,580 ms; throttle sends 2, at 0 and 600 ms.",
+              "Type a longer word: more ticks appear and the counts follow."
+            ],
+            "defaults": "Typed 'typescript', 120 ms between keys, wait 300 ms.",
+            "mustBeTrue": [
+              "Typing 10 characters 120 ms apart puts keystrokes at 0, 120, ... 1,080 ms.",
+              "With a 300 ms debounce exactly 1 request is sent, at 1,380 ms.",
+              "With a 300 ms leading-edge throttle 4 requests are sent, at 0, 360, 720 and 1,080 ms.",
+              "With no limiting, 10 requests are sent.",
+              "With the wait at 500 ms, debounce sends 1 request at 1,580 ms and throttle sends 2, at 0 and 600 ms."
+            ]
+          }
+        },
+        {
+          "say": "at 300 it feels laggy. how low can i go before it stops helping",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The answer is a threshold tied to a value already on screen (the gap between keys); dragging the wait across a marker at that threshold shows it, and a separate chart of a two-level step would add nothing.",
+            "layout": "One line: 'Down to just above the gap between your keystrokes. At 150 ms you still send one request and it leaves 150 ms after the last key; below your 120 ms typing gap every keystroke fires.' Then the same timeline with the wait at 150 ms, the wait slider with a marker at the typing gap, and two results.",
+            "elements": [
+              {
+                "kind": "new:call-timeline",
+                "purpose": "The same three lanes with wait 150 ms: one debounce dot at 1,230 ms."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Wait, 0 to 1,000 ms, now 150 ms, with a marker at 120 ms labelled 'your typing gap'."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Debounced requests: 1. Delay after the last key: 150 ms."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: people type with gaps of roughly 100 to 300 ms, so 150 to 250 ms is the usual range (a rule of thumb). Measure your own users if it matters."
+              }
+            ],
+            "interactions": [
+              "Drag the wait to 100 ms: ten debounce dots appear, one after each keystroke, and the count reads 10.",
+              "Drag the keystroke gap from the first turn up to 200 ms: the threshold marker moves to 200 ms."
+            ],
+            "defaults": "'typescript' at 120 ms per key carried over; wait set to 150 ms.",
+            "mustBeTrue": [
+              "At a 150 ms wait there is 1 request, sent at 1,230 ms.",
+              "At a 100 ms wait, shorter than the 120 ms gap, all 10 keystrokes send a request.",
+              "The delay between the last keystroke and the request equals the wait.",
+              "Debounce only merges keystrokes whose gap is shorter than the wait."
+            ]
+          }
+        },
+        {
+          "say": "sometimes results for 'type' show up after results for 'typescript' and overwrite them. how do i stop that",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This is an ordering bug between two parties over time, which is exactly what a sequence diagram shows; the fix is a few marked lines.",
+            "layout": "First line: 'That is a race: the slower response for the older query arrives last and wins. Cancel the previous request whenever you send a new one.' Then a sequence diagram of the two requests crossing. Then the fix as code with the abort lines marked.",
+            "elements": [
+              {
+                "kind": "sequence-diagram",
+                "purpose": "Lifelines: Search box, API. Messages: 'GET /search?q=type' sent first; 'GET /search?q=typescript' sent second; the response for 'typescript' returns first (after 80 ms); the response for 'type' returns later (after 400 ms) and is marked in red 'overwrites newer results'."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Without cancel | With AbortController. Default Without cancel."
+              },
+              {
+                "kind": "code",
+                "purpose": "`let controller;` then inside the debounced handler: `controller?.abort();` (marked), `controller = new AbortController();` (marked), `const res = await fetch(url, { signal: controller.signal });` (marked), and a catch that ignores errors whose name is 'AbortError'."
+              }
+            ],
+            "interactions": [
+              "Switch to With AbortController: the first request is shown cancelled when the second is sent, and only the 'typescript' response reaches the search box.",
+              "Drag the two response times: whenever the older one is slower, the red overwrite mark appears in the Without cancel view."
+            ],
+            "defaults": "Queries 'type' then 'typescript', responses after 400 ms and 80 ms; Without cancel.",
+            "mustBeTrue": [
+              "Debouncing reduces the number of requests but does not guarantee responses arrive in the order they were sent.",
+              "Calling abort() on the controller makes the pending fetch reject with an error named 'AbortError'.",
+              "The AbortError should be ignored, not shown to the user as a failure.",
+              "With the cancel in place only the most recent request can update the results."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:call-timeline",
+        "text-field",
+        "slider",
+        "metric",
+        "callout",
+        "sequence-diagram",
+        "segmented-control",
+        "code"
+      ]
+    },
+    {
+      "id": "javascript-typescript-16",
+      "persona": "new graduate preparing for a frontend interview",
+      "register": "pasted-data",
+      "need": "Be able to predict the output order of timer and promise code, and explain why the page freezes during long work.",
+      "turns": [
+        {
+          "say": "console.log('1');\nsetTimeout(() => console.log('2'), 0);\nPromise.resolve().then(() => console.log('3'));\nqueueMicrotask(() => console.log('4'));\nconsole.log('5');\n\nwhat order does this print and WHY. i keep guessing wrong",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The order comes from three queues being emptied by a fixed rule; watching callbacks move between lanes one step at a time is how the rule sticks for an interview.",
+            "layout": "First line: '1 5 3 4 2. Synchronous code runs first, then every queued microtask (promise callbacks, queueMicrotask), and only then the next timer.' Then their code with the running line marked, beside four lanes (call stack, microtask queue, task queue, console) driven by Next/Play. Then the three-line rule.",
+            "elements": [
+              {
+                "kind": "new:event-loop-lanes",
+                "purpose": "Four lanes. 'Call stack': what is running now. 'Microtask queue': the callbacks that log 3 and 4, in order. 'Task queue (timers)': the callback that logs 2. 'Console': output so far. Their five lines sit at the left with a marker on the current line."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Nine states with Next, Back and Play: log 1; timer callback queued as a task; then-callback queued as a microtask; queueMicrotask callback queued; log 5; script ends, stack empty; microtask logs 3; microtask logs 4; task logs 2. Each state has a one-line caption."
+              },
+              {
+                "kind": "steps",
+                "purpose": "The rule in three numbered lines: 1 Run the current script or task to the end. 2 Run every microtask, including ones added while doing so. 3 Take one task from the task queue and repeat."
+              }
+            ],
+            "interactions": [
+              "Press Next: one callback moves from a queue to the call stack, or one line is logged, and the caption says why.",
+              "Select a line of code: the lanes jump to the state where that line runs."
+            ],
+            "defaults": "Their five lines, state 1 of 9.",
+            "mustBeTrue": [
+              "The output is 1, 5, 3, 4, 2.",
+              "All synchronous code finishes before any callback runs.",
+              "Microtasks run in the order they were queued, so 3 comes before 4.",
+              "A setTimeout of 0 ms still runs after all pending microtasks."
+            ]
+          }
+        },
+        {
+          "say": "ok what if its inside an async function with await on the promise line, like\n\nasync function main() {\n  console.log('1');\n  setTimeout(() => console.log('2'), 0);\n  await Promise.resolve();\n  console.log('3');\n  queueMicrotask(() => console.log('4'));\n  console.log('5');\n}\nmain();\nconsole.log('6');",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "Same machine, new program; replaying it in the lanes they just learned shows the one new idea, that everything after await is itself a microtask.",
+            "layout": "One line: '1 6 3 5 4 2. main() runs until the await and then returns to the caller; the rest of the function is queued as a microtask.' Then the same lanes with the new code, the lines after await shaded as 'continuation'.",
+            "elements": [
+              {
+                "kind": "new:event-loop-lanes",
+                "purpose": "The same four lanes. Lines 5 to 7 of main (after the await) are shaded and labelled 'continuation of main'; it appears as one item in the microtask queue when the await is reached."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Eleven states: call main; log 1; timer queued; await reached, continuation queued, main returns; log 6; script ends; continuation runs, log 3; microtask for 4 queued; log 5; microtask logs 4; task logs 2."
+              }
+            ],
+            "interactions": [
+              "Press Next past the await: the marker jumps out of main to `console.log('6')` while the continuation waits in the microtask queue.",
+              "Select the shaded lines: the lanes jump to the state where the continuation runs."
+            ],
+            "defaults": "The pasted async version, state 1.",
+            "mustBeTrue": [
+              "The output is 1, 6, 3, 5, 4, 2.",
+              "An async function runs synchronously up to its first await.",
+              "6 is logged before 3 because the code after the await is queued as a microtask.",
+              "5 is logged before 4 because the microtask for 4 is only queued while the continuation is running.",
+              "2 is still last: the timer waits until the microtask queue is empty."
+            ]
+          }
+        },
+        {
+          "say": "and in node where do process.nextTick and setImmediate fit",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Node adds two more queues and a loop of phases; extending the lanes they already know, with a switch for the one case where the order differs, avoids a wall of rules.",
+            "layout": "First line: 'In a CommonJS script, process.nextTick callbacks run before promise callbacks, and setImmediate runs in its own phase after I/O.' Then the lanes extended with a nextTick queue and an immediate queue, running the first snippet with two lines added. Then a diagram of the loop's phases. Then a note on the one order that is not guaranteed.",
+            "elements": [
+              {
+                "kind": "new:event-loop-lanes",
+                "purpose": "Six lanes: Call stack, nextTick queue, Microtask queue, Timers, Immediates (check phase), Console. Runs the first snippet with `setImmediate(() => console.log('immediate'))` and `process.nextTick(() => console.log('tick'))` added after the setTimeout line."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "States for the extended snippet, ending with the console reading 1, 5, tick, 3, 4, then 2 and immediate."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Module type: CommonJS (.cjs) | ES module (.mjs). Default CommonJS."
+              },
+              {
+                "kind": "flow-diagram",
+                "purpose": "The loop as a ring of phases: timers, pending callbacks, poll (I/O), check (setImmediate), close callbacks. A label between every two callbacks reads 'drain nextTick queue, then microtasks'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: when both are scheduled from the main script, the order of setTimeout(fn, 0) and setImmediate(fn) is not guaranteed. Inside an I/O callback setImmediate always runs first."
+              }
+            ],
+            "interactions": [
+              "Switch to ES module: the console order becomes 1, 5, 3, 4, tick, because the module body itself runs inside a microtask.",
+              "Press Next: the caption names the phase the loop is in."
+            ],
+            "defaults": "CommonJS, the first snippet plus the two added lines.",
+            "mustBeTrue": [
+              "Run as a CommonJS script in Node (checked on Node 24), the output starts 1, 5, tick, 3, 4.",
+              "process.nextTick callbacks run before promise microtasks in CommonJS.",
+              "In an ES module the same code logs 1, 5, 3, 4, tick.",
+              "The relative order of setTimeout(fn, 0) and setImmediate(fn) called from the main module is not guaranteed.",
+              "Inside an I/O callback such as fs.readFile's, setImmediate runs before setTimeout(fn, 0)."
+            ]
+          }
+        },
+        {
+          "say": "so if i have a loop that takes 5 seconds, literally nothing else runs? thats why my spinner freezes?",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They have the model; a main-thread bar with the frames that could not be drawn turns it into the thing they see on screen, and one control shows the fix.",
+            "layout": "First line: 'Yes. While your loop is on the call stack, no timer, click handler or repaint can run, so about 300 frames are skipped.' Then a timeline of the main thread with a frames lane. A switch between blocking, chunking and a worker, with a chunk-size slider. Then two results.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "A 0 to 5,000 ms axis. Lane 'Main thread': one solid 5,000 ms block labelled 'your loop'. Lane 'Frames (60 per second)': ticks every 16.7 ms, greyed out where the thread is busy. Lane 'Clicks': a click at 1,200 ms shown waiting until 5,000 ms."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Strategy: Block (default) | Split into chunks | Web Worker."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Chunk length, 5 to 500 ms, default 50 ms. Enabled for 'Split into chunks'."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Longest block: 5,000 ms. Frames skipped: about 300."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: anything over 50 ms is reported by browsers as a long task. A spinner animated with CSS transform or opacity may keep turning during the block; one driven by JavaScript or a GIF repaint will not."
+              }
+            ],
+            "interactions": [
+              "Choose 'Split into chunks': the block breaks into 100 pieces of 50 ms with gaps where frames and the click get through; Longest block reads 50 ms.",
+              "Choose 'Web Worker': the work moves to a second lane 'Worker thread' and the main thread lane is empty.",
+              "Drag the chunk length to 16 ms: the frame ticks are all drawn."
+            ],
+            "defaults": "A 5,000 ms loop, strategy Block.",
+            "mustBeTrue": [
+              "At 60 frames per second a frame is due every 16.7 ms.",
+              "A 5,000 ms block covers about 300 frames.",
+              "Split into 50 ms chunks, the same work is 100 chunks.",
+              "Browsers treat a task longer than 50 ms as a long task.",
+              "A Web Worker runs on a separate thread, so the main thread stays free."
+            ]
+          }
+        },
+        {
+          "say": "would making the function async fix it?",
+          "intent": "explain",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a common wrong assumption that needs a clear no, one sentence of why and the two lines that do work.",
+            "layout": "No block. 'No. async does not move work to another thread; the function still runs on the main thread, straight through, until its first await. A loop with no await inside blocks exactly as before.' Then: 'It only helps if you await something that really gives the browser a turn between chunks:' and a short code sample.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The no, the reason, and a last line: awaiting an already resolved promise is not enough, because microtasks run before the browser paints."
+              },
+              {
+                "kind": "code",
+                "purpose": "`for (let i = 0; i < items.length; i++) { work(items[i]); if (i % 500 === 0) await new Promise((r) => setTimeout(r)); }` with the await line marked, and a comment: in browsers that have it, `await scheduler.yield()` does the same job."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The 5-second loop from the previous turn.",
+            "mustBeTrue": [
+              "An async function runs synchronously on the calling thread until its first await.",
+              "Marking a function async does not make its body run in parallel or on another thread.",
+              "Awaiting an already resolved promise only yields to the microtask queue, which is drained before rendering.",
+              "Awaiting a setTimeout-based promise lets the browser handle events and paint before the loop continues."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:event-loop-lanes",
+        "step-through",
+        "steps",
+        "segmented-control",
+        "flow-diagram",
+        "callout",
+        "timeline",
+        "slider",
+        "metric",
+        "text",
+        "code"
+      ]
+    },
+    {
+      "id": "javascript-typescript-17",
+      "persona": "developer at a small online shop with a Node backend",
+      "register": "messy",
+      "need": "Stop money amounts and order ids from being silently changed by JavaScript numbers.",
+      "turns": [
+        {
+          "say": "cart total is showing 24.939999999999998 on the chekout page lol. thats just 19.99 + 4.95 shipping. is node broken?? were on v20",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Saying 'floating point' explains nothing; showing the exact value the machine stores for 19.99 does, and a field lets them try the other prices they care about.",
+            "layout": "First line: 'Node is fine. 19.99 and 4.95 cannot be stored exactly in binary, and the two tiny errors add up to 24.939999999999998 instead of 24.94. It is the same effect as the famous 0.1 + 0.2 = 0.30000000000000004.' Then a number field and, for the number in it, the 64 bits and the exact value they stand for. Then their sum set against what 24.94 is stored as.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Label 'Number', default 19.99."
+              },
+              {
+                "kind": "new:float-bits",
+                "purpose": "The 64-bit pattern of the number in three coloured groups: sign (1 bit: 0), exponent (11 bits: 10000000011, meaning 2^4), fraction (52 bits). Under it: 'Stored exactly as 19.989999999999998436805981327779591...'."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "19.99 is stored as 19.989999999999998437 (a little under). 4.95 is stored as 4.950000000000000178 (a little over). Their sum is stored as 24.939999999999997726. 24.94 is stored as 24.940000000000001279. Equal: no."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: this is the same in Python, Java, C# and every language that uses 64-bit doubles. It is not a Node 20 bug."
+              }
+            ],
+            "interactions": [
+              "Type 0.5 or 0.25: the stored value is exact, because they are sums of powers of two.",
+              "Type 0.1: the stored value reads 0.1000000000000000055511151231257827..."
+            ],
+            "defaults": "Number 19.99; the sum shown is their 19.99 + 4.95.",
+            "mustBeTrue": [
+              "19.99 + 4.95 evaluates to 24.939999999999998, and 19.99 + 4.95 === 24.94 is false.",
+              "19.99 is stored as approximately 19.989999999999998437, slightly below 19.99.",
+              "0.1 + 0.2 evaluates to 0.30000000000000004, the same effect.",
+              "0.5 + 0.25 is exactly 0.75.",
+              "A double has 1 sign bit, 11 exponent bits and 52 fraction bits."
+            ]
+          }
+        },
+        {
+          "say": "ok so how are we supposed to do prices then. theres also a price * 100 somewhere and 19.99 * 100 gives 1998.9999999999998",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They need a rule and a reason to choose it over the alternatives; a short comparison plus their own failing example fixed is the decision.",
+            "layout": "First line: 'Keep money as whole cents (integers) everywhere and convert only at the edges. Math.round(19.99 * 100) is 1999, and from then on adding is exact: 1999 + 495 = 2494, shown as $24.94.' Then a price field showing the raw and rounded conversion. Then a four-column comparison of the options.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Label 'Price', default 19.99."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "price * 100: 1998.9999999999998. Math.round(price * 100): 1999. Shown to the customer: $19.99."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: Integer cents (number) | Decimal library (decimal.js, big.js, dinero.js) | BigInt cents | Floats plus toFixed. Rows: Exact addition (yes / yes / yes / no); Handles tax and percentages (round once, by your own rule / yes, with rounding modes / division truncates, round by hand / no); Extra dependency (no / yes / no / no); Works with JSON (yes / as strings / needs custom serialising / yes); Verdict (use this / use when you need many decimal places or currencies / only for huge amounts / avoid)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: toFixed does not rescue float maths. (1.005).toFixed(2) gives '1.00', not '1.01'."
+              }
+            ],
+            "interactions": [
+              "Type another price such as 0.07 or 4.35: the raw product shows 7.000000000000001 or 434.99999999999994 and the rounded value 7 or 435.",
+              "Select a column heading: a three-line code sample for that approach appears."
+            ],
+            "defaults": "Price 19.99.",
+            "mustBeTrue": [
+              "19.99 * 100 evaluates to 1998.9999999999998 and Math.round of it is 1999.",
+              "In cents the cart is 1999 + 495 = 2494 exactly, which is $24.94.",
+              "(1.005).toFixed(2) returns '1.00', because 1.005 is stored as 1.00499999999999989...",
+              "0.07 * 100 evaluates to 7.000000000000001 and 4.35 * 100 to 434.99999999999994."
+            ]
+          }
+        },
+        {
+          "say": "how big can a cents number get before that breaks too",
+          "intent": "lookup",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a single limit; the number, what it means in dollars and the built-in check fit in two sentences.",
+            "layout": "No block. '9,007,199,254,740,991 cents (Number.MAX_SAFE_INTEGER, which is 2^53 - 1). That is a little over 90 trillion dollars, so a shop will not reach it.' Then: 'Past that, whole numbers start to be skipped. Number.isSafeInteger(n) tells you whether a value is still exact.'",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The limit in cents and in dollars ($90,071,992,547,409.91), and the one-line check."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "Number.MAX_SAFE_INTEGER is 9,007,199,254,740,991, which is 2^53 - 1.",
+              "As cents, that is $90,071,992,547,409.91.",
+              "2 ** 53 === 2 ** 53 + 1 evaluates to true.",
+              "Number.isSafeInteger(2 ** 53) is false."
+            ]
+          }
+        },
+        {
+          "say": "different problem same vibe. order ids from the warehouse api look like 10482917365500213 and after JSON.parse i get 10482917365500212. is that the same thing",
+          "intent": "diagnose",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The id is past the limit they just learned; a number line with the values a double can hold shows the id landing between two of them and snapping to one.",
+            "layout": "First line: 'Yes, same cause. That id is above the largest safe integer (9,007,199,254,740,991); up there a number can only hold every second whole number, so 10482917365500213 becomes 10482917365500212.' Then a number line of the representable values around the id. Then the fix as code.",
+            "elements": [
+              {
+                "kind": "text-field",
+                "purpose": "Label 'Id from the API', default 10482917365500213. A text field, not a number field, so the digits are kept as typed."
+              },
+              {
+                "kind": "new:number-line",
+                "purpose": "A zoomed number line from 10482917365500208 to 10482917365500218. Solid ticks only on the values a double can hold: ...208, ...210, ...212, ...214, ...216, ...218. A dashed marker at the typed id ...213 with an arrow to the tick it becomes, ...212."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Gap between neighbouring values here: 2. Value after JSON.parse: 10482917365500212. Error: -1."
+              },
+              {
+                "kind": "code",
+                "purpose": "Two fixes: ask the warehouse API to send ids as strings (`\"id\": \"10482917365500213\"`), marked as preferred; or keep them exact with BigInt: `BigInt('10482917365500213')`. A comment: ids are labels, not quantities, so a string is the right type."
+              }
+            ],
+            "interactions": [
+              "Type another id: the line re-centres and shows which stored value it becomes.",
+              "Type 9007199254740991: every whole number has a tick, the marker sits on one and the error reads 0."
+            ],
+            "defaults": "Id 10482917365500213.",
+            "mustBeTrue": [
+              "JSON.parse('{\"id\":10482917365500213}').id is 10482917365500212.",
+              "Between 2^53 (9,007,199,254,740,992) and 2^54 (18,014,398,509,481,984) doubles are spaced 2 apart, so odd integers cannot be stored.",
+              "BigInt('10482917365500213') holds the value exactly.",
+              "JSON.stringify throws 'TypeError: Do not know how to serialize a BigInt' for a BigInt value."
+            ]
+          }
+        },
+        {
+          "say": "wait i misread the log, the real ids are 19 digits, like 1048291736550021347. does that change anything",
+          "intent": "what-if",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "It is a new value in the block from the previous answer; the gap widening from 2 to 128 on the same picture is the whole point.",
+            "layout": "One line: 'It makes it worse. At that size the values a number can hold are 128 apart, so about 128 different ids collapse into one.' Then the same number line with the new id, and the same results plus what the log prints.",
+            "elements": [
+              {
+                "kind": "text-field",
+                "purpose": "Label 'Id from the API', now 1048291736550021347."
+              },
+              {
+                "kind": "new:number-line",
+                "purpose": "Re-centred on the new id, ticks every 128: ...021248, ...021376 and ...021504. The typed id ...021347 is a dashed marker between the first two with an arrow to ...021376."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Gap between neighbouring values here: 128. Value actually stored: 1048291736550021376. Error: +29. Printed by console.log: 1048291736550021400."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: the printed number ends in 00 because JavaScript prints the shortest digits that identify the stored value. Do not trust the log to show you the real id. The fix is unchanged: strings, or BigInt."
+              }
+            ],
+            "interactions": [
+              "Type the id one higher or lower: it maps to the same stored value.",
+              "Type the earlier 17-digit id: the gap returns to 2."
+            ],
+            "defaults": "Id 1048291736550021347, replacing the 17-digit one.",
+            "mustBeTrue": [
+              "1048291736550021347 lies between 2^59 (576,460,752,303,423,488) and 2^60 (1,152,921,504,606,846,976).",
+              "Doubles in that range are spaced 128 apart (2^7).",
+              "The id is stored as 1048291736550021376, which is 29 too high.",
+              "console.log prints the parsed value as 1048291736550021400."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "new:float-bits",
+        "key-value-list",
+        "callout",
+        "comparison-table",
+        "text",
+        "text-field",
+        "new:number-line",
+        "metric",
+        "code"
+      ]
+    },
+    {
+      "id": "javascript-typescript-18",
+      "persona": "self-taught beginner working through a JavaScript book",
+      "register": "novice",
+      "need": "Finally understand how objects inherit from each other in JavaScript.",
+      "turns": [
+        {
+          "say": "whats the difference between __proto__ and prototype?? ive read 3 articles and im more confused",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The two words name two different arrows in one picture; drawing the objects and letting them look a property up along the chain replaces three articles.",
+            "layout": "First line: 'prototype is a property that classes and functions have: it is the object their instances will inherit from. __proto__ is the link every object has, pointing at the object it inherits from.' Then a six-line example. Then a diagram of the objects and links, with a picker for a property to look up.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "`class Animal { speak() { return '...'; } }`, `class Dog extends Animal { bark() { return 'woof'; } }`, `const rex = new Dog(); rex.name = 'Rex';`."
+              },
+              {
+                "kind": "memory-diagram",
+                "purpose": "Boxes left to right: rex { name: 'Rex' }; Dog.prototype { bark, constructor }; Animal.prototype { speak, constructor }; Object.prototype { toString, hasOwnProperty, ... }; null. Solid arrows labelled '__proto__' join each box to the next. A separate box 'Dog (the class)' has a dashed arrow labelled '.prototype' to the Dog.prototype box."
+              },
+              {
+                "kind": "select",
+                "purpose": "Look up on rex: name | bark | speak | toString | fly. Default speak."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Found on: Animal.prototype. Hops from rex: 2."
+              }
+            ],
+            "interactions": [
+              "Pick a property: the lookup is animated along the __proto__ arrows, box by box, until it is found.",
+              "Pick fly: the walk reaches null and the result reads undefined.",
+              "Select an arrow: a line of code that proves it appears, for example Object.getPrototypeOf(rex) === Dog.prototype."
+            ],
+            "defaults": "The Animal and Dog example; looking up speak.",
+            "mustBeTrue": [
+              "Object.getPrototypeOf(rex) === Dog.prototype is true, and rex.__proto__ is the same object.",
+              "rex.prototype is undefined: only functions and classes have a prototype property.",
+              "The chain is rex, Dog.prototype, Animal.prototype, Object.prototype, null.",
+              "rex.speak is found on Animal.prototype, 2 hops from rex; rex.fly is undefined.",
+              "Object.getPrototypeOf(obj) is the recommended way to read the link; __proto__ is a legacy accessor."
+            ]
+          }
+        },
+        {
+          "say": "so is class just the same thing with nicer syntax? the book does it the old way with function and .prototype",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They have the old style in the book and the new style in the previous answer; two aligned code panes with matching lines linked show that both build the same objects.",
+            "layout": "One line: 'Nearly. A class builds exactly the same objects and links as the older function style (typeof Dog is still \"function\"); it adds a few safety rules.' Then two aligned code panes. Then a short list of the differences.",
+            "elements": [
+              {
+                "kind": "new:code-compare",
+                "purpose": "Two panes with matching lines joined. Left 'class': `class Animal { speak() { return '...'; } }`, `class Dog extends Animal { bark() { return 'woof'; } }`. Right 'function and prototype': `function Animal() {}`, `Animal.prototype.speak = function () { return '...'; };`, `function Dog() { Animal.call(this); }`, `Dog.prototype = Object.create(Animal.prototype);`, `Dog.prototype.constructor = Dog;`, `Dog.prototype.bark = function () { return 'woof'; };`. Hovering `bark()` on the left highlights the `Dog.prototype.bark = ...` line on the right; `extends Animal` links to the Object.create line. A note under the right pane: Animal is written the old way too, because a class cannot be called with Animal.call(this)."
+              },
+              {
+                "kind": "definition-list",
+                "purpose": "What class adds. Must use new: calling Dog() without it throws. Strict mode: the body always runs in strict mode. Not hoisted: using the class before its declaration throws. Methods are not enumerable: they do not show up in for...in."
+              }
+            ],
+            "interactions": [
+              "Hover a line in either pane: its counterpart in the other pane is highlighted.",
+              "Select a difference: a one-line example and its error message appear."
+            ],
+            "defaults": "The Dog and Animal example from the previous turn.",
+            "mustBeTrue": [
+              "typeof Dog is 'function' for a class.",
+              "In both versions bark lives on Dog.prototype, not on each instance.",
+              "Calling a class without new throws TypeError: Class constructor Dog cannot be invoked without 'new'.",
+              "Using a class before its declaration throws ReferenceError: Cannot access 'Dog' before initialization.",
+              "Animal.call(this) throws a TypeError when Animal is a class, so the function-style Dog needs a function-style Animal."
+            ]
+          }
+        },
+        {
+          "say": "if i add a method to Dog.prototype after i already made rex, does rex get it",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The diagram from the first answer already holds the reason; adding the method to it in three steps shows that rex never held a copy.",
+            "layout": "One line: 'Yes. rex does not hold copies of methods; it looks them up through the link each time, so it finds the new one.' Then the same diagram stepped through three states.",
+            "elements": [
+              {
+                "kind": "memory-diagram",
+                "purpose": "The same boxes. In state 2 a new entry 'fetch' appears inside the Dog.prototype box, highlighted. The rex box does not change."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Three states: 1 `const rex = new Dog();` 2 `Dog.prototype.fetch = function () { return 'fetching'; };` 3 `rex.fetch()` walks one hop to Dog.prototype and returns 'fetching'."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "rex.fetch(): 'fetching'. Object.hasOwn(rex, 'fetch'): false. 'fetch' in rex: true."
+              }
+            ],
+            "interactions": [
+              "Press Next: the method appears in Dog.prototype, then the lookup arrow is drawn from rex.",
+              "Press Back to state 1: rex.fetch reads undefined."
+            ],
+            "defaults": "rex and Dog from the first turn, state 1 of 3.",
+            "mustBeTrue": [
+              "After Dog.prototype.fetch is added, rex.fetch() returns 'fetching'.",
+              "Object.hasOwn(rex, 'fetch') is false and 'fetch' in rex is true.",
+              "Property lookup happens at the time of the call; instances do not copy methods when they are created.",
+              "Every existing and future Dog instance sees the new method."
+            ]
+          }
+        },
+        {
+          "say": "and if i do rex.speak = something else?",
+          "intent": "what-if",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "One more change on the same diagram; seeing the new entry appear on rex and hide the inherited one, then undoing it, is the definition of shadowing.",
+            "layout": "One line: 'Then rex gets its own speak, which hides the inherited one for rex only. Other dogs are not affected.' Then the same diagram with the new entry on rex, a second dog for contrast and a button to delete the entry.",
+            "elements": [
+              {
+                "kind": "memory-diagram",
+                "purpose": "The rex box now holds { name: 'Rex', speak }. The speak entry on Animal.prototype is greyed for lookups from rex. A second instance box 'fido' has no speak of its own and still links up the chain."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "rex.speak(): 'WOOF'. fido.speak(): '...'. Object.hasOwn(rex, 'speak'): true."
+              },
+              {
+                "kind": "button",
+                "purpose": "'delete rex.speak': removes the own entry."
+              }
+            ],
+            "interactions": [
+              "Press the delete button: the entry disappears from rex, rex.speak() reads '...' again and Object.hasOwn reads false.",
+              "Select fido: its lookup still walks to Animal.prototype."
+            ],
+            "defaults": "The state after the previous turn, with `rex.speak = () => 'WOOF'` applied.",
+            "mustBeTrue": [
+              "After the assignment rex.speak() returns the new value and Object.hasOwn(rex, 'speak') is true.",
+              "A new Dog still returns '...' from speak().",
+              "The assignment creates an own property on rex; Animal.prototype.speak is unchanged.",
+              "After delete rex.speak, rex.speak() returns '...' again."
+            ]
+          }
+        },
+        {
+          "say": "how do i check if something is its own or inherited",
+          "intent": "lookup",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a lookup with a two-line answer they will copy.",
+            "layout": "No block. 'Object.hasOwn(rex, \"speak\") is true only for the object's own properties; \"speak\" in rex is true for own and inherited ones.' Then three lines of code with their results, and one sentence on the older spelling.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The answer and a note: older code writes rex.hasOwnProperty('speak'), which does the same but fails on objects made with Object.create(null)."
+              },
+              {
+                "kind": "code",
+                "purpose": "`Object.hasOwn(rex, 'name')   // true`, `Object.hasOwn(rex, 'bark')   // false`, `'bark' in rex                // true`."
+              }
+            ],
+            "interactions": [],
+            "defaults": "rex from the earlier turns.",
+            "mustBeTrue": [
+              "Object.hasOwn(obj, key) is true only for own properties; it is part of ES2022 and available from Node 16.9.",
+              "The in operator is true for own and inherited properties.",
+              "On an object created with Object.create(null), calling obj.hasOwnProperty throws a TypeError, while Object.hasOwn works.",
+              "Object.keys(rex) lists only own enumerable properties."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "memory-diagram",
+        "select",
+        "metric",
+        "new:code-compare",
+        "definition-list",
+        "step-through",
+        "key-value-list",
+        "button",
+        "text"
+      ]
+    },
+    {
+      "id": "javascript-typescript-19",
+      "persona": "developer building a class-booking app for a yoga studio",
+      "register": "conversational",
+      "need": "Get dates, recurring times and time zones right before the booking app goes live.",
+      "turns": [
+        {
+          "say": "so we have a booking app and the date picker gives me a string like \"2026-03-10\" and i do new Date(\"2026-03-10\") and then format it, and for our users in seattle it shows March 9. on my machine too. but our contractor in berlin says it's fine for him?? what is happening",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The bug is one instant seen from three places; three aligned day strips make it obvious why Seattle and Berlin disagree, and a switch shows which way of creating the date fixes it.",
+            "layout": "First line: 'A date-only string is read as midnight UTC. Midnight UTC on March 10 is still 5 pm on March 9 in Seattle, and already 1 am on March 10 in Berlin.' Then three aligned day strips with the instant marked. A switch for how the date is created. Then the fix as code.",
+            "elements": [
+              {
+                "kind": "new:timezone-strip",
+                "purpose": "Three parallel strips, each divided into calendar days, lined up on real time: UTC, Seattle (America/Los_Angeles, UTC-7), Berlin (Europe/Berlin, UTC+1). A vertical line at the instant crosses all three, labelled 'Mar 10, 00:00' on UTC, 'Mar 9, 17:00' on Seattle, 'Mar 10, 01:00' on Berlin."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Created with: new Date(\"2026-03-10\") (default) | new Date(\"2026-03-10T00:00\") | new Date(2026, 2, 10)."
+              },
+              {
+                "kind": "select",
+                "purpose": "Viewer's time zone for the 'what the user sees' line: America/Los_Angeles (default), Europe/Berlin, America/New_York, Asia/Tokyo, others."
+              },
+              {
+                "kind": "metric",
+                "purpose": "User sees: March 9. Instant: 2026-03-10T00:00:00.000Z."
+              },
+              {
+                "kind": "code",
+                "purpose": "`const [y, m, d] = '2026-03-10'.split('-').map(Number);` and `const date = new Date(y, m - 1, d);` with `m - 1` marked: months count from 0."
+              }
+            ],
+            "interactions": [
+              "Choose new Date(2026, 2, 10): the line moves to local midnight and 'User sees' reads March 10 in every zone.",
+              "Choose Asia/Tokyo with the original form: the user sees March 10, 09:00."
+            ],
+            "defaults": "new Date(\"2026-03-10\") viewed from America/Los_Angeles.",
+            "mustBeTrue": [
+              "new Date('2026-03-10') is the instant 2026-03-10T00:00:00.000Z.",
+              "On that date Seattle is on UTC-7, so it shows March 9, 17:00; Berlin is on UTC+1 and shows March 10, 01:00.",
+              "'2026-03-10T00:00' with no Z or offset is read as local time.",
+              "new Date(2026, 2, 10) is local midnight on March 10: the month argument counts from 0.",
+              "Every user west of UTC sees the previous day with the date-only form."
+            ]
+          }
+        },
+        {
+          "say": "ok fixed. next thing, for a recurring class i just add 86400000 to get the next day, thats fine right",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is right 363 days a year; putting the one failing weekend on a timeline, with both ways of adding a day side by side, is what makes them change the code.",
+            "layout": "First line: 'Not when the clocks change. Sunday 8 March 2026 is only 23 hours long in Seattle, so 9:00 am Saturday plus 86,400,000 ms lands on 10:00 am Sunday.' Then a timeline of that weekend with the short day marked. A start field and a days stepper. Then both results.",
+            "elements": [
+              {
+                "kind": "date-time-field",
+                "purpose": "Class starts: Sat 7 Mar 2026, 09:00, zone America/Los_Angeles."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "Days to add, 1 to 14, default 1."
+              },
+              {
+                "kind": "timeline",
+                "purpose": "Saturday 7 and Sunday 8 March on one axis in local time. Sunday is drawn shorter, labelled '23 h', with the missing hour 02:00 to 03:00 hatched. Two arrows from Saturday 09:00: '+ 86,400,000 ms' ending at Sunday 10:00, and 'setDate(getDate() + 1)' ending at Sunday 09:00."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: + 86,400,000 ms | setDate(getDate() + 1). Rows: Result (Sun 8 Mar, 10:00 PDT / Sun 8 Mar, 09:00 PDT); Real time elapsed (24 h / 23 h); Class time stays 9:00 (no / yes)."
+              },
+              {
+                "kind": "code",
+                "purpose": "`const next = new Date(start); next.setDate(next.getDate() + 1);` with the setDate call marked."
+              }
+            ],
+            "interactions": [
+              "Change the start to Sat 31 Oct 2026, 09:00: the millisecond version lands on Sunday 08:00 PST, because that Sunday has 25 hours.",
+              "Change the start to any other week: both results agree."
+            ],
+            "defaults": "Start Sat 7 Mar 2026, 09:00 in America/Los_Angeles, add 1 day.",
+            "mustBeTrue": [
+              "In 2026 US daylight saving time starts on 8 March and ends on 1 November.",
+              "In Seattle 8 March 2026 has 23 hours and 1 November 2026 has 25 hours.",
+              "Sat 7 Mar 09:00 PST plus 86,400,000 ms is Sun 8 Mar 10:00 PDT.",
+              "Sat 31 Oct 09:00 PDT plus 86,400,000 ms is Sun 1 Nov 08:00 PST.",
+              "setDate(getDate() + 1) gives Sun 8 Mar 09:00, which is 23 hours after the start."
+            ]
+          }
+        },
+        {
+          "say": "then how do i count days between two dates, like a pass valid from march 1 to june 15",
+          "intent": "calculate",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They want a number for their dates and a method that will not be off by one; two date fields with the count, and the naive result shown next to it, give both.",
+            "layout": "First line: '106 days (15 weeks and 1 day), taking both as 2026. Do the subtraction in UTC so a clock change cannot shave an hour off.' Then two date fields and the result. Then the code. Then a warning showing what the local-time version returns.",
+            "elements": [
+              {
+                "kind": "date-time-field",
+                "purpose": "From: 1 March 2026 (date only). To: 15 June 2026 (date only)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Days between: 106. Local-midnight subtraction in Seattle: 105.958 days."
+              },
+              {
+                "kind": "code",
+                "purpose": "`const days = (Date.UTC(2026, 5, 15) - Date.UTC(2026, 2, 1)) / 86_400_000;  // 106` with `Date.UTC` marked."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: subtracting two local midnights across 8 March gives 105.958, and Math.floor turns that into 105. If you must use local dates, use Math.round."
+              }
+            ],
+            "interactions": [
+              "Change the To date to 15 November 2026: the count reads 259 and the local result is also exactly 259, because the spring and autumn changes cancel.",
+              "Change either date: both metrics update."
+            ],
+            "defaults": "From 1 March 2026 to 15 June 2026, the year assumed from the earlier turns.",
+            "mustBeTrue": [
+              "From 1 March 2026 to 15 June 2026 is 106 days.",
+              "In Seattle, subtracting local midnights gives 105.958 days, one hour short.",
+              "Math.floor of that is 105; Math.round is 106.",
+              "From 1 March to 15 November 2026 is 259 days, and the local subtraction is exact because both clock changes fall inside the range.",
+              "From 1 October to 25 December 2026 is 85 days; the local subtraction gives 85.04."
+            ]
+          }
+        },
+        {
+          "say": "what should the server store then? instructor picks 9am, studio is in new york actually not seattle, i mixed that up, seattle is just where most of the team is",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The correction moves the studio, and the rule is easiest to accept when they see one 9 am class turn into two different UTC times across the year.",
+            "layout": "First line: 'For a class that repeats in the future, store the wall-clock time and the studio's zone (\"09:00\", \"America/New_York\") and work out UTC for each occurrence. Store a UTC instant only for things that have already happened, such as a booking being made.' A line notes that the earlier examples used Seattle and the same rules hold for New York. Then a table of occurrences, with a studio zone, a class time and a viewer zone.",
+            "elements": [
+              {
+                "kind": "select",
+                "purpose": "Studio time zone, default America/New_York."
+              },
+              {
+                "kind": "date-time-field",
+                "purpose": "Class time (time only), default 09:00."
+              },
+              {
+                "kind": "select",
+                "purpose": "Show for a viewer in: Europe/London (default), America/Los_Angeles, others."
+              },
+              {
+                "kind": "table",
+                "purpose": "Columns: Date | Studio time | Stored as UTC | Viewer in London sees. Rows: 17 Mar 2026 | 9:00 AM EDT | 13:00Z | 1:00 PM GMT. 15 Jun 2026 | 9:00 AM EDT | 13:00Z | 2:00 PM BST. 15 Dec 2026 | 9:00 AM EST | 14:00Z | 2:00 PM GMT."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: if you stored 13:00Z once and reused it, the December class would show as 8:00 AM in New York. Store the zone name, not an offset such as -04:00, because the offset changes twice a year."
+              }
+            ],
+            "interactions": [
+              "Change the viewer zone to America/Los_Angeles: the last column reads 6:00 AM on all three dates.",
+              "Change the class time: the UTC column updates, with the December row always one hour later than June."
+            ],
+            "defaults": "Studio America/New_York, class at 09:00, viewer in Europe/London.",
+            "mustBeTrue": [
+              "9:00 AM in New York is 13:00 UTC on 15 June 2026 (EDT, UTC-4) and 14:00 UTC on 15 December 2026 (EST, UTC-5).",
+              "13:00 UTC on 15 December 2026 is 8:00 AM EST in New York.",
+              "On 17 March 2026 a 9:00 AM New York class is 1:00 PM in London, because the US has changed its clocks (8 March) and the UK has not yet (29 March).",
+              "On 15 June and 15 December 2026 the same class is 2:00 PM in London.",
+              "In New York, new Date('2026-03-10') shows as 9 March, 8:00 PM, so the first bug applies there too."
+            ]
+          }
+        },
+        {
+          "say": "should we just pull in moment for all this",
+          "intent": "decide",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They need a clear no with a named alternative; a small table of the usual candidates lets them check the recommendation against their own constraints.",
+            "layout": "First line: 'No. Moment's own maintainers call it a legacy project in maintenance mode and recommend choosing something else for new work. For this app use Luxon, or date-fns with its time zone add-on.' Then a short comparison of the candidates.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows: Moment | Luxon | date-fns (with @date-fns/tz) | Day.js (with the timezone plugin) | Temporal (the new built-in API) | Built-in Intl.DateTimeFormat. Columns: Status (maintenance mode since 2020 / active / active / active / the future standard, but not switched on by default in Node 24, so it needs a polyfill there / built in); Objects are (mutable / immutable / plain Date values / immutable / immutable / not applicable, formatting only); Time zones (needs moment-timezone and its bundled data / built in, uses the runtime's zone data / add-on / plugin / built in / yes, via the timeZone option); Good for this app (no / yes / yes / yes / later, or now with a polyfill / for display only)."
+              },
+              {
+                "kind": "code",
+                "purpose": "Luxon, four lines: `DateTime.fromObject({ year: 2026, month: 6, day: 15, hour: 9 }, { zone: 'America/New_York' })` then `.toUTC().toISO()  // 2026-06-15T13:00:00.000Z`."
+              }
+            ],
+            "interactions": [
+              "Select a row: the code sample switches to the same 9:00 AM New York conversion written with that library."
+            ],
+            "defaults": "The Luxon row selected, using the 9:00 AM New York class from the previous turn.",
+            "mustBeTrue": [
+              "The Moment project describes itself as a legacy project in maintenance mode (announced in September 2020) and recommends alternatives for new projects.",
+              "Moment objects are mutable: calling add() changes the original.",
+              "Luxon takes its time zone data from the runtime's Intl API and ships none of its own.",
+              "Intl.DateTimeFormat with a timeZone option is built into Node and browsers and can format any instant in a named zone.",
+              "9:00 AM on 15 June 2026 in America/New_York is 2026-06-15T13:00:00.000Z."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:timezone-strip",
+        "segmented-control",
+        "select",
+        "metric",
+        "code",
+        "date-time-field",
+        "stepper",
+        "timeline",
+        "comparison-table",
+        "callout",
+        "table"
+      ]
+    },
+    {
+      "id": "javascript-typescript-20",
+      "persona": "staff engineer reviewing a client retry policy",
+      "register": "terse",
+      "need": "Size a retry policy with backoff and jitter, and justify it to the team.",
+      "turns": [
+        {
+          "say": "exp backoff, base 200ms, factor 2, 5 retries. worst case total wait?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The number comes first; three parameters they will immediately want to change sit under it with a bar per retry so the growth is visible.",
+            "layout": "First line: '6,200 ms of waiting (200 + 400 + 800 + 1,600 + 3,200), plus the time the 6 attempts themselves take.' Then three controls, a bar per retry and the total. Then the formula.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Base delay, 50 to 2,000 ms, default 200 ms."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Factor, 1.5 to 4 in steps of 0.5, default 2."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "Retries, 0 to 12, default 5."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "One bar per retry, height the delay before it in ms: 200, 400, 800, 1,600, 3,200. X axis 'Retry 1 to 5', Y axis 'Delay (ms)'. Values printed on the bars."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Total wait: 6,200 ms (6.2 s). Attempts: 6."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Total = base x (factor^n - 1) / (factor - 1) = 200 x (2^5 - 1) / (2 - 1) = 6,200 ms."
+              }
+            ],
+            "interactions": [
+              "Drag the base to 100 ms: the total reads 3,100 ms.",
+              "Set the factor to 3: the bars read 200, 600, 1,800, 5,400, 16,200 and the total 24,200 ms.",
+              "Step the retries: bars are added or removed and the total follows."
+            ],
+            "defaults": "Base 200 ms, factor 2, 5 retries.",
+            "mustBeTrue": [
+              "The delays are 200, 400, 800, 1,600 and 3,200 ms, a total of 6,200 ms.",
+              "5 retries means 6 attempts in all.",
+              "With a 100 ms base the total is 3,100 ms.",
+              "With a factor of 3 the total is 24,200 ms."
+            ]
+          }
+        },
+        {
+          "say": "cap each delay at 5s, bump to 8 retries",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "Two settings changed on the block already on screen; the cap line across the bars shows where it starts to bite.",
+            "layout": "One line: '21,200 ms. The cap applies from the 6th retry, which would have been 6,400 ms. Without it the total would be 51,000 ms.' Then the same block with a cap slider and a cap line on the chart.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Cap per delay, 1,000 to 60,000 ms, default 5,000 ms, with an 'off' position."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "Retries, now 8."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "Eight bars: 200, 400, 800, 1,600, 3,200, 5,000, 5,000, 5,000 ms. A horizontal line at 5,000 ms labelled 'cap'. The cut-off parts of bars 6 to 8 (to 6,400, 12,800 and 25,600) are shown as faint outlines."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Total wait: 21,200 ms (21.2 s). Without the cap: 51,000 ms. Attempts: 9."
+              }
+            ],
+            "interactions": [
+              "Switch the cap off: the faint outlines fill in and the total reads 51,000 ms.",
+              "Step the retries to 10: two more 5,000 ms bars are added and the total reads 31,200 ms."
+            ],
+            "defaults": "Base 200 ms and factor 2 carried over; cap 5,000 ms; 8 retries.",
+            "mustBeTrue": [
+              "The capped delays are 200, 400, 800, 1,600, 3,200, 5,000, 5,000 and 5,000 ms.",
+              "The total is 21,200 ms.",
+              "Without the cap, 8 retries would wait 51,000 ms.",
+              "The cap first applies at the 6th retry (6,400 ms reduced to 5,000 ms).",
+              "With 10 retries and the cap the total is 31,200 ms."
+            ]
+          }
+        },
+        {
+          "say": "expected total with full jitter?",
+          "intent": "calculate",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "Jitter turns each delay into a range; a band per retry with its mean shows the expected value and the spread in one view.",
+            "layout": "One line: '10,600 ms on average, half the worst case. Each delay becomes a random value between 0 and its ceiling, so the worst case is still 21,200 ms and the best case is 0.' Then a band per retry, a jitter switch and three results.",
+            "elements": [
+              {
+                "kind": "band-chart",
+                "purpose": "One band per retry from 0 up to the ceiling (200, 400, 800, 1,600, 3,200, 5,000, 5,000, 5,000 ms) with a mark at the mean (100, 200, 400, 800, 1,600, 2,500, 2,500, 2,500 ms)."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Jitter: None | Full (random between 0 and the ceiling) | Equal (half fixed, half random). Default Full."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Expected total: 10,600 ms. Worst case: 21,200 ms. Best case: 0 ms."
+              },
+              {
+                "kind": "formula",
+                "purpose": "delay(n) = random(0, min(cap, base x factor^n)); expected delay(n) = min(cap, base x factor^n) / 2."
+              }
+            ],
+            "interactions": [
+              "Choose Equal: the bands start at half the ceiling; expected total reads 15,900 ms and best case 10,600 ms.",
+              "Choose None: the bands collapse to the bars from the previous answer."
+            ],
+            "defaults": "The policy from the previous turn (200 ms, factor 2, cap 5,000 ms, 8 retries) with full jitter.",
+            "mustBeTrue": [
+              "With full jitter each delay is uniformly random between 0 and min(cap, base x 2^n), so its mean is half the ceiling.",
+              "The expected total wait is 10,600 ms.",
+              "The worst case stays 21,200 ms.",
+              "With equal jitter the expected total is 15,900 ms and the minimum is 10,600 ms."
+            ]
+          }
+        },
+        {
+          "say": "give me the ts for that",
+          "intent": "procedure",
+          "dependsOn": [
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "They asked for code; the function with the numbers from this conversation already filled in is the answer.",
+            "layout": "No interactive block. One line: 'Here it is with the values from above as defaults.' Then about 15 lines of TypeScript with the delay line marked. One line after: 'Retry only errors that can succeed later (network failures, 429, 503), not every error.'",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "`async function retry<T>(fn: () => Promise<T>, { retries = 8, baseMs = 200, factor = 2, capMs = 5000 } = {}): Promise<T>` with a loop: try `return await fn()`; on error, rethrow if `attempt >= retries`; otherwise `const ceiling = Math.min(capMs, baseMs * factor ** attempt);` and `await new Promise((r) => setTimeout(r, Math.random() * ceiling));`. The two delay lines are marked."
+              },
+              {
+                "kind": "text",
+                "purpose": "The lead-in line and the note about which errors to retry."
+              }
+            ],
+            "interactions": [],
+            "defaults": "retries 8, baseMs 200, factor 2, capMs 5000, full jitter, as set in the earlier turns.",
+            "mustBeTrue": [
+              "The delay before retry n (counting from 0) is Math.random() * Math.min(capMs, baseMs * factor ** n).",
+              "The ceiling is 200 ms for the first retry and 5,000 ms from the sixth.",
+              "With retries = 8 the function calls fn at most 9 times and then rethrows the last error.",
+              "The return type is Promise<T>, so the caller gets the type fn resolves with."
+            ]
+          }
+        },
+        {
+          "say": "why bother w/ jitter at all? ~2k pods restart together on deploy and all hit the config service",
+          "intent": "explain",
+          "dependsOn": [
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The case for jitter is a picture of load over time: spikes without it, a low plateau with it. Their own pod count sets the height.",
+            "layout": "First line: 'Because without it all 2,000 pods retry at the same instants, so the config service gets 2,000 requests at once, again and again. Backoff spaces the spikes out; only jitter flattens them.' Then a chart of requests over time with a jitter switch and a pod-count slider. Then peak figures.",
+            "elements": [
+              {
+                "kind": "new:histogram",
+                "purpose": "Requests arriving at the config service in 100 ms buckets over the first 22 s after a failed first attempt, taking each attempt as failing at once. X axis: time since the first failure in seconds, 0 to 22. Y axis: requests per bucket. With no jitter: spikes of 2,000 at 200, 600, 1,400, 3,000, 6,200, 11,200, 16,200 and 21,200 ms and nothing between. With full jitter: low bars spread across the whole period."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Jitter: None (default) | Full."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Pods retrying together, 100 to 10,000, default 2,000."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Peak with no jitter: 2,000 requests in the same instant, at every retry. With full jitter: about 10,000 per second averaged over the first 200 ms window, falling to no more than about 400 per second once the 5 s cap is reached."
+              }
+            ],
+            "interactions": [
+              "Switch to Full: the spikes melt into a low spread and the peak metric changes.",
+              "Drag the pod count: the spike height follows it one for one."
+            ],
+            "defaults": "2,000 pods, the 200 ms, factor 2, 5 s cap, 8-retry policy from the earlier turns, no jitter shown first.",
+            "mustBeTrue": [
+              "Without jitter, and counting each attempt as failing at once, the retries land at 200, 600, 1,400, 3,000 and 6,200 ms after the first failure, then every 5,000 ms.",
+              "Without jitter each of those instants receives all 2,000 requests.",
+              "With full jitter the first retry wave is spread over 200 ms, an average of 10,000 requests per second for that window.",
+              "Once the 5,000 ms cap is reached, a wave of 2,000 is spread over at least 5 s, an average of no more than 400 requests per second."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "stepper",
+        "bar-chart",
+        "metric",
+        "formula",
+        "band-chart",
+        "segmented-control",
+        "code",
+        "text",
+        "new:histogram"
+      ]
+    }
+  ]
+}

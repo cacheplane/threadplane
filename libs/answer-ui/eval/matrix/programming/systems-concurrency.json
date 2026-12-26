@@ -1,0 +1,2493 @@
+{
+  "domain": "programming",
+  "area": "systems-concurrency",
+  "threads": [
+    {
+      "id": "systems-concurrency-01",
+      "persona": "backend developer in the middle of a schema review, in a hurry",
+      "register": "terse",
+      "need": "Get the exact limit of a 32-bit id column and know how much room is left before it overflows.",
+      "turns": [
+        {
+          "say": "max value of a signed 32 bit int? our orders.id is at 1.9 billion",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "It is one number plus one subtraction; a sentence gives both faster than any block could, and the person is mid-review.",
+            "layout": "One sentence: 2,147,483,647 (2^31 - 1), so at 1.9 billion you have about 247 million ids left, roughly 11.5% of the range. A second sentence: move the column to a 64-bit type (BIGINT, max 9,223,372,036,854,775,807) before it gets there, because the insert that would take id 2,147,483,648 fails. Nothing else.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: the limit 2,147,483,647 with the headroom worked out from their 1.9 billion (247,483,647 left, about 11.5%), then the advice to widen the column to 64 bits and its limit."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Current id taken as 1,900,000,000 from the question.",
+            "mustBeTrue": [
+              "The largest signed 32-bit integer is 2,147,483,647, which is 2^31 - 1; the smallest is -2,147,483,648.",
+              "2,147,483,647 - 1,900,000,000 = 247,483,647 ids remaining, which is 11.5% of the positive range.",
+              "An unsigned 32-bit integer tops out at 4,294,967,295 (2^32 - 1).",
+              "A signed 64-bit integer tops out at 9,223,372,036,854,775,807 (2^63 - 1)."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "systems-concurrency-02",
+      "persona": "C++ engineer at a trading firm sizing an in-memory tick store",
+      "register": "expert",
+      "need": "Understand where struct padding comes from and get the per-record size down before holding 50 million records in RAM.",
+      "turns": [
+        {
+          "say": "struct Tick { char side; double price; int qty; };\nsizeof gives 24 on x86-64 linux (gcc 13). I count 1+8+4 = 13. where do the other 11 bytes go? we hold about 50 million of these",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Padding is a spatial fact; a byte ruler showing which bytes are field and which are gap answers it at a glance, and letting the fields be reordered answers the next question before it is asked.",
+            "layout": "First sentence: they are padding. The double has to start at an offset that is a multiple of 8, so 7 unused bytes follow side, and the whole struct is rounded up to a multiple of 8, which adds 4 more after qty: 1 + 7 + 8 + 4 + 4 = 24. Then a byte-by-byte layout of the struct with the fields draggable, the size and the total for 50 million, and a one-line tip.",
+            "elements": [
+              {
+                "kind": "new:struct-layout",
+                "purpose": "A ruler of 24 byte cells numbered 0 to 23. side fills byte 0, bytes 1 to 7 are hatched 'padding', price fills 8 to 15, qty fills 16 to 19, bytes 20 to 23 are hatched 'tail padding'. Beside it the member list (side: char, size 1, align 1; price: double, size 8, align 8; qty: int, size 4, align 4) with a drag handle on each row."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'sizeof(Tick)' 24 bytes, with a sub-line '13 bytes of data, 11 bytes of padding (46%)'."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Number of records' 50,000,000, feeding a second metric 'Total memory' 1.2 GB (1.12 GiB)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: declare members from the largest alignment to the smallest and the gaps close up."
+              }
+            ],
+            "interactions": [
+              "Drag the members into another order: the ruler, sizeof and total memory update. price, qty, side gives 16 bytes and 800 MB.",
+              "Hover a hatched cell to read why it is there ('price needs an offset that is a multiple of 8').",
+              "Change the record count: total memory follows."
+            ],
+            "defaults": "Members in the declared order side, price, qty; 50,000,000 records; target x86-64 Linux (System V ABI).",
+            "mustBeTrue": [
+              "On x86-64 Linux the offsets are side 0, price 8, qty 16 and sizeof(Tick) is 24.",
+              "Padding is 7 bytes after side plus 4 bytes after qty, 11 bytes in total.",
+              "50,000,000 x 24 bytes = 1,200,000,000 bytes, which is 1.2 GB or 1.12 GiB.",
+              "Reordered as price, qty, side the offsets are 0, 8, 12 and sizeof is 16; 50 million of those take 800 MB."
+            ]
+          }
+        },
+        {
+          "say": "ok I put price first, then qty, then side and it says 16. can I get it down to the 13 by ordering or is 16 the floor",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person has already used the diagram; they need the rule that ends the search plus the full list of orderings so they can stop trying.",
+            "layout": "First sentence: 16 is the floor without packing. The size of a struct is always a multiple of its strictest member alignment, here the double's 8, and 13 rounds up to 16. Then their own ordering on the ruler with its 3 trailing padding bytes marked, and a six-row table of every ordering with its size.",
+            "elements": [
+              {
+                "kind": "new:struct-layout",
+                "purpose": "The ruler in the order they set: price 0 to 7, qty 8 to 11, side 12, bytes 13 to 15 hatched 'tail padding (rounds 13 up to 16)'."
+              },
+              {
+                "kind": "table",
+                "purpose": "All six member orders with sizeof: side/price/qty 24, side/qty/price 16, price/side/qty 16, price/qty/side 16 (their row, highlighted), qty/side/price 16, qty/price/side 24."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Saved against the original' 8 bytes per record, 400 MB over 50 million records."
+              }
+            ],
+            "interactions": [
+              "Click a table row to load that order into the ruler and see where its padding falls."
+            ],
+            "defaults": "The order from the previous answer as the person left it (price, qty, side); 50,000,000 records.",
+            "mustBeTrue": [
+              "With the order price, qty, side the offsets are 0, 8, 12, there are 3 bytes of tail padding and sizeof is 16.",
+              "Of the six possible orders, four give 16 bytes and two give 24 (side, price, qty and qty, price, side).",
+              "sizeof is always a multiple of the struct's alignment (8 here), so 13 cannot be reached by reordering alone.",
+              "16 bytes instead of 24 saves 400 MB across 50,000,000 records (800 MB against 1.2 GB)."
+            ]
+          }
+        },
+        {
+          "say": "what about __attribute__((packed))? gets me 13 right. any real downside, this runs on x86 but the backtester also builds for arm64 (graviton)",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a three-way trade between bytes, access cost and a correctness trap; a small comparison with the real numbers for 50 million records lets an expert decide in seconds.",
+            "layout": "First sentence: yes, packed gives 13 bytes (650 MB for 50 million), but I would keep the 16-byte ordering unless that last 150 MB matters, because packed fields are misaligned and taking a pointer to one is a trap. Then a three-column comparison, the packed declaration, and one warning.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'Declared order', 'Reordered', 'Packed'. Rows: bytes per record 24 / 16 / 13; total for 50,000,000 records 1.2 GB / 800 MB / 650 MB; records per 64-byte cache line 2.67 / 4 exactly / 4.92 (some records straddle two lines); all fields aligned yes / yes / no; safe to take &t.qty or bind a reference yes / yes / no."
+              },
+              {
+                "kind": "code",
+                "purpose": "struct __attribute__((packed)) Tick { char side; double price; int qty; }; followed by static_assert(sizeof(Tick) == 13, \"layout\"); with the attribute marked."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: int *q = &t.qty; on a packed struct yields a misaligned pointer. GCC 9 and later and Clang warn with -Waddress-of-packed-member, and dereferencing it is undefined behaviour even where the CPU tolerates it."
+              }
+            ],
+            "interactions": [
+              "Hover a table cell to see the arithmetic behind it (64 / 13 = 4.92)."
+            ],
+            "defaults": "50,000,000 records, 64-byte cache lines, targets x86-64 and AArch64 Linux.",
+            "mustBeTrue": [
+              "With __attribute__((packed)) the offsets are side 0, price 1, qty 9 and sizeof is 13.",
+              "50,000,000 x 13 bytes = 650 MB: 150 MB less than the 16-byte layout and 550 MB less than the original 24.",
+              "A 64-byte cache line holds exactly four 16-byte records; 13-byte records do not divide 64 (64 / 13 = 4.92), so some records span two cache lines.",
+              "Plain member access on a packed struct works on both x86-64 and AArch64 Linux because the compiler emits unaligned loads; the hazard is a pointer or reference to a packed member, which GCC 9+ and Clang flag with -Waddress-of-packed-member."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:struct-layout",
+        "metric",
+        "number-field",
+        "callout",
+        "table",
+        "comparison-table",
+        "code"
+      ]
+    },
+    {
+      "id": "systems-concurrency-03",
+      "persona": "second-year CS student doing an operating systems lab",
+      "register": "pasted-data",
+      "need": "Understand why two threads incrementing one counter lose updates, and learn the right fix.",
+      "turns": [
+        {
+          "say": "#include <thread>\n#include <iostream>\n\nint counter = 0;\n\nvoid work() {\n    for (int i = 0; i < 1000000; ++i) counter++;\n}\n\nint main() {\n    std::thread a(work), b(work);\n    a.join(); b.join();\n    std::cout << counter << \"\\n\";\n}\n\nthis should print 2000000 but i get 1183406, then 1247915, then 1090233. different every time. compiled with g++ -O0 -pthread",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A lost update only makes sense once you watch two threads' steps interleave; a timeline the student can reorder turns an abstract warning into something they can cause and prevent themselves.",
+            "layout": "First sentence: counter++ is not one step. It is read, add one, write back, and both threads do that to the same int with nothing coordinating them, so when their steps overlap one increment overwrites the other. That is a data race. Then their code with the line marked, a two-lane timeline of one collision that can be rearranged, and a pointer to the fix.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Their program with the line 'counter++' marked and annotated with the three machine steps it becomes at -O0: load counter into a register, add 1, store the register back."
+              },
+              {
+                "kind": "new:concurrency-timeline",
+                "purpose": "Two lanes, 'thread a' and 'thread b', each holding three blocks (load, add, store), and a third track showing the shared value of counter. It opens on the collision: a loads 41, b loads 41, a adds, b adds, a stores 42, b stores 42. A readout says 'two increments, counter went up by 1'."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Back / Next / Play over the six steps; at each step each thread's private register value and the shared counter are shown."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the fix is one line, std::atomic<int> counter{0};, or a mutex around the increment."
+              }
+            ],
+            "interactions": [
+              "Drag the blocks to change the interleaving (each thread's own three steps keep their order): the final value reads 42 when the two overlap and 43 when one thread finishes before the other starts.",
+              "Press Next to advance one machine step and watch the stale value in the second thread's register get written back."
+            ],
+            "defaults": "The timeline starts with counter at 41 and the overlapping order a.load, b.load, a.add, b.add, a.store, b.store.",
+            "mustBeTrue": [
+              "counter++ on a plain int compiles at -O0 to a load, an add and a store; it is not atomic.",
+              "In the overlapping order shown, both threads read 41 and both write 42, so two increments raise the counter by 1; if thread a's three steps complete before thread b's begin, the result is 43.",
+              "The correct total is 2,000,000; a run that prints 1,183,406 lost 816,594 increments.",
+              "Two threads writing the same non-atomic variable without synchronisation is a data race, which is undefined behaviour in C++ (C++11 and later)."
+            ]
+          }
+        },
+        {
+          "say": "my lab partner says the lowest it could ever print is 1000000 since each thread does at least its own million. is that right?",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The true answer (2) is so surprising that it has to be shown, and it reuses the timeline from the previous turn with a schedule the student can step through.",
+            "layout": "First sentence: no. With the read, add, write steps free to interleave, the lowest possible result is 2. In practice you will nearly always land between one and two million, but nothing guarantees it. Then the schedule that produces 2 as six steps on the same two-lane timeline, the lowest and highest values, and a note about real runs.",
+            "elements": [
+              {
+                "kind": "step-through",
+                "purpose": "Six steps of the worst-case schedule: 1) a loads 0. 2) b runs 999,999 complete increments, counter is 999,999. 3) a stores 1, counter is 1. 4) b loads 1 for its final increment. 5) a runs its remaining 999,999 increments, counter is 1,000,000. 6) b stores 2. Final value 2."
+              },
+              {
+                "kind": "new:concurrency-timeline",
+                "purpose": "The same two lanes as before, with long runs collapsed into a single block labelled 'x 999,999' and the shared counter track underneath."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Increments per thread': 1,000,000 (your program) | 3 (small enough to follow by hand)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Two values: 'Lowest possible' 2 and 'Highest possible' 2,000,000."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: this needs a very unlucky scheduler. Typical runs on a multi-core machine land between 1,000,000 and 2,000,000, and with -O2 the compiler may turn the loop into a single counter += 1000000, which changes the outcomes again. Undefined behaviour promises nothing."
+              }
+            ],
+            "interactions": [
+              "Step through the schedule and watch the shared counter fall from 999,999 to 1 at step 3.",
+              "Switch increments per thread to 3 to see the same trick at a size you can follow by hand: every result from 2 to 6 is reachable, and the highest becomes 6."
+            ],
+            "defaults": "Two threads, 1,000,000 increments each, counter starting at 0.",
+            "mustBeTrue": [
+              "For two threads each doing N non-atomic increments (N of 2 or more), the smallest reachable final value is 2 and the largest is 2N; here 2 and 2,000,000.",
+              "With 3 increments per thread every value from 2 to 6 is reachable; with 1 increment per thread the only outcomes are 1 and 2.",
+              "In the schedule shown, thread a's first store (the value 1) wipes out 999,999 completed increments by thread b, and thread b's last store (the value 2) wipes out 999,999 by thread a.",
+              "Adding a third thread does not lower the minimum: it is still 2."
+            ]
+          }
+        },
+        {
+          "say": "ok so how do i fix it, mutex or std::atomic? which one would you actually use here",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The decision is one sentence; what the student needs is the two-line change against their own code, and one look at the alternative so they recognise it later.",
+            "layout": "First sentence: for a single counter use std::atomic<int>. It makes the increment one indivisible step with no lock, and the rest of your program stays exactly as it is. Second sentence: reach for a mutex when several variables have to change together; it would work here too, it is just more code and slower. Then the atomic change as a diff against their program, and the mutex version of the loop for comparison.",
+            "elements": [
+              {
+                "kind": "diff",
+                "purpose": "Against their original: '#include <atomic>' is added and 'int counter = 0;' becomes 'std::atomic<int> counter{0};'. Nothing else changes; counter++ stays as written."
+              },
+              {
+                "kind": "code",
+                "purpose": "The mutex alternative, for comparison: #include <mutex>, std::mutex m; and the loop body { std::lock_guard<std::mutex> lock(m); counter++; }, with the lock_guard line marked."
+              }
+            ],
+            "interactions": [
+              "Hover the marked lock_guard line to read when the lock is released (at the closing brace, once per iteration)."
+            ],
+            "defaults": "The diff is against the program from the first turn.",
+            "mustBeTrue": [
+              "With std::atomic<int> counter{0}; the unchanged counter++ is an atomic read-modify-write and the program prints 2000000 on every run.",
+              "The mutex version also prints 2000000; std::lock_guard releases the lock at the end of each loop iteration's block.",
+              "std::atomic<int> is lock-free on x86-64 and arm64 (counter.is_lock_free() returns true).",
+              "On x86-64 the atomic increment compiles to a single locked instruction (lock add or lock xadd)."
+            ]
+          }
+        },
+        {
+          "say": "what about just making it volatile int counter? saw that in a stackoverflow answer",
+          "intent": "explain",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a misconception with a two-sentence correction; a block would add nothing to 'no, and here is why that answer exists'.",
+            "layout": "Three sentences. No: in C++ volatile only tells the compiler not to optimise away reads and writes (it exists for memory-mapped hardware); the increment is still read, add, write and still a data race, so you still lose updates. The answer you saw was probably about Java, where volatile does mean something for threads, and even there count++ on a volatile is not atomic. Keep std::atomic<int>.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "A short paragraph: the direct 'no', what volatile actually means in C++, where the confusion comes from (Java's volatile), and the instruction to stay with std::atomic<int>."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Refers to the program from the first turn.",
+            "mustBeTrue": [
+              "In C++ volatile gives no atomicity and no synchronisation between threads; volatile int counter incremented from two threads still loses updates and is still a data race.",
+              "In Java volatile guarantees that writes are visible to other threads, but count++ on a volatile field is still three steps and still loses updates.",
+              "The correct C++ tool for a shared counter is std::atomic<int> (or a mutex), not volatile."
+            ]
+          }
+        },
+        {
+          "say": "last one. the real program only writes from one thread, the other thread just reads counter to draw a progress bar. thats fine without atomic right, worst case the bar is a bit behind?",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A reasonable but wrong assumption that needs a gentle correction and a four-line code sample; nothing here benefits from being manipulated.",
+            "layout": "First sentence: not quite. One writer plus one reader with no synchronisation is still a data race in C++, and the realistic failure is not a slightly stale bar but a bar that never moves, because the compiler is allowed to read counter once and reuse that value in the drawing loop. Second sentence: std::atomic<int> fixes it and costs next to nothing with a single writer. Then four lines of code.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: why read-only access from the second thread is still a race, and what actually goes wrong (the read can be hoisted out of the loop)."
+              },
+              {
+                "kind": "code",
+                "purpose": "std::atomic<int> done{0};  // worker: done.fetch_add(1, std::memory_order_relaxed);  // UI thread: int n = done.load(std::memory_order_relaxed); draw(n / 1000000.0); with the load line marked."
+              }
+            ],
+            "interactions": [],
+            "defaults": "One writer thread and one reader thread, as described.",
+            "mustBeTrue": [
+              "A C++ data race is two threads accessing the same memory location without synchronisation where at least one access is a write; a single writer and a single reader qualifies and is undefined behaviour.",
+              "With a plain int an optimising compiler may read counter once before the reader's loop and never again, so the progress bar can stay frozen.",
+              "With std::atomic<int>, load() always returns a value that was really stored at some point, so the bar can only be slightly behind, never garbage.",
+              "std::memory_order_relaxed is sufficient for a progress counter that nothing else depends on."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "new:concurrency-timeline",
+        "step-through",
+        "callout",
+        "segmented-control",
+        "metric",
+        "diff",
+        "text"
+      ]
+    },
+    {
+      "id": "systems-concurrency-04",
+      "persona": "candidate ten minutes before a backend interview",
+      "register": "terse",
+      "need": "Have a crisp, correct distinction ready to say out loud.",
+      "turns": [
+        {
+          "say": "concurrency vs parallelism, one line each. interview in 10 min",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "They asked for two lines to memorise; two lines and one example are the whole answer, and anything interactive would waste the ten minutes.",
+            "layout": "Two lines, each starting with the bolded term. Concurrency: structuring a program to deal with several tasks whose lifetimes overlap, by switching between them; it works on one core. Parallelism: actually executing several things at the same instant, which needs more than one core. Then one sentence of example to say if asked: a Node.js server handling 1,000 open connections on one thread is concurrent but not parallel; resizing eight images on eight cores at once is parallel.",
+            "elements": [
+              {
+                "kind": "definition-list",
+                "purpose": "Two entries. Concurrency: dealing with many things at once (overlapping in time, possibly by interleaving on one core). Parallelism: doing many things at once (simultaneously, on several cores)."
+              },
+              {
+                "kind": "text",
+                "purpose": "One example sentence contrasting a single-threaded Node.js server with eight images resized on eight cores."
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "Concurrency is possible on a single core through interleaving; parallelism requires at least two cores or processors executing at the same instant.",
+              "A single-threaded event loop such as Node.js running JavaScript is concurrent without being parallel.",
+              "The phrasing 'concurrency is about dealing with lots of things at once, parallelism is about doing lots of things at once' comes from Rob Pike's 2012 talk 'Concurrency is not parallelism'."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "definition-list",
+        "text"
+      ]
+    },
+    {
+      "id": "systems-concurrency-05",
+      "persona": "operations analyst who exports customer lists for the sales team",
+      "register": "pasted-data",
+      "need": "Find out whether customer names are damaged in the database or only displayed wrongly, and fix the right thing.",
+      "turns": [
+        {
+          "say": "exported customers from our mysql to csv and opened it in excel, the names are wrecked:\n\n1042,FranÃ§ois Dubois,Lyon\n1043,JosÃ© Ortega,Sevilla\n1044,Anke MÃ¼ller,KÃ¶ln\n\nis the data corrupted? it looks fine in our web app",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The reassurance has to be backed by showing the same bytes read two ways; once the person sees C3 A7 turn into either one letter or two, the garbage stops looking like damage.",
+            "layout": "First sentence: the data is almost certainly fine. The file is UTF-8 and Excel opened it as Windows-1252, so every accented letter (two bytes in UTF-8) shows up as two characters. Then one of their names as bytes with a switch between the two readings, the three steps that open the file correctly in Excel, and a tip for future exports.",
+            "elements": [
+              {
+                "kind": "new:byte-inspector",
+                "purpose": "The name 'François' laid out as nine byte cells: 46 72 61 6E C3 A7 6F 69 73, with C3 A7 highlighted. Under the bytes, the decoded text for the selected reading: as UTF-8 the pair is one letter, ç; as Windows-1252 it is two, Ã and §, giving FranÃ§ois."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Read these bytes as': UTF-8 | Windows-1252."
+              },
+              {
+                "kind": "text-field",
+                "purpose": "'Name' holding François; any text can be typed to see its bytes and both readings."
+              },
+              {
+                "kind": "steps",
+                "purpose": "1) In Excel choose Data, then From Text/CSV, and pick the file. 2) Set 'File origin' to '65001: Unicode (UTF-8)'. 3) Check the preview shows François, then Load."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: if the export writes a UTF-8 byte order mark (the bytes EF BB BF) at the start of the file, Excel recognises UTF-8 on a plain double-click."
+              }
+            ],
+            "interactions": [
+              "Flip the reading between UTF-8 and Windows-1252: the decoded row changes between François and FranÃ§ois while the bytes stay the same.",
+              "Type another name (José, Müller, Köln) to see which bytes become which pair of characters.",
+              "Click a garbled pair in the Windows-1252 row to highlight the two bytes it came from."
+            ],
+            "defaults": "Name 'François' from row 1042; reading set to Windows-1252 so it matches what they saw.",
+            "mustBeTrue": [
+              "ç is U+00E7 and is encoded in UTF-8 as the two bytes C3 A7; read as Windows-1252 those bytes are Ã and §, giving 'FranÃ§ois'.",
+              "é is C3 A9 in UTF-8 and reads as 'Ã©' in Windows-1252; ü is C3 BC and reads as 'Ã¼'; ö is C3 B6 and reads as 'Ã¶'.",
+              "'François' is 8 characters but 9 bytes in UTF-8.",
+              "The UTF-8 byte order mark is the three bytes EF BB BF, and Excel's name for UTF-8 in the import dialog is code page 65001."
+            ]
+          }
+        },
+        {
+          "say": "ok that fixed excel. but how do I check what's actually in the database, in case some rows got saved wrong back when we migrated in 2019",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The only trustworthy check is to look at stored bytes, so the answer is a query to run plus the two patterns to compare its output against.",
+            "layout": "First sentence: ask MySQL for the raw bytes with HEX(). A correctly stored ç is C3A7; a row that was double-encoded during a migration shows C383C2A7 instead. Then the query with its output for row 1042, a two-row comparison of a good and a damaged value, a query that finds damaged rows, and a caution about repairing.",
+            "elements": [
+              {
+                "kind": "terminal",
+                "purpose": "SELECT id, name, HEX(name), CHAR_LENGTH(name), LENGTH(name) FROM customers WHERE id = 1042; with the result row: 1042 | François | 4672616EC3A76F6973 | 8 | 9, and C3A7 marked in the hex."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'Stored correctly' and 'Double-encoded'. Rows: HEX(name) 4672616EC3A76F6973 / 4672616EC383C2A76F6973; LENGTH (bytes) 9 / 11; CHAR_LENGTH (characters) 8 / 9; what the web app shows François / FranÃ§ois."
+              },
+              {
+                "kind": "code",
+                "purpose": "SELECT id, name FROM customers WHERE name LIKE BINARY '%Ã%'; as the query that lists suspect rows, with a comment that a genuine capital Ã (as in JOÃO) will also match and should be checked by eye."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: if damaged rows turn up, repair them on a copy of the table first. The usual one-pass repair is CONVERT(CAST(CONVERT(name USING latin1) AS BINARY) USING utf8mb4), and running it on rows that were already correct damages them."
+              }
+            ],
+            "interactions": [
+              "Hover the marked C3A7 in the output to see it map to the letter ç.",
+              "Copy either query."
+            ],
+            "defaults": "Row 1042 (François Dubois) from the pasted export; table name customers and column name as implied by the paste.",
+            "mustBeTrue": [
+              "A correctly stored 'François' gives HEX(name) = 4672616EC3A76F6973, LENGTH 9 and CHAR_LENGTH 8.",
+              "A double-encoded 'François' gives 4672616EC383C2A76F6973, LENGTH 11 and CHAR_LENGTH 9.",
+              "Double-encoding turns the bytes C3 A7 into C3 83 C2 A7, because Ã (U+00C3) encodes as C3 83 and § (U+00A7) as C2 A7.",
+              "In MySQL, LENGTH() counts bytes and CHAR_LENGTH() counts characters."
+            ]
+          }
+        },
+        {
+          "say": "the table says DEFAULT CHARSET=utf8 so we're already on utf8, good. but one customer said their name with an emoji wouldn't save, they got\nIncorrect string value: '\\xF0\\x9F\\x98\\x80' for column 'name' at row 1\ndifferent problem?",
+          "intent": "diagnose",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A wrong assumption (MySQL's utf8 is full UTF-8) has to be corrected gently, and showing the four bytes of the emoji against a three-byte limit makes the correction self-evident.",
+            "layout": "First sentence: different problem, and it comes from a naming trap. In MySQL 'utf8' is really utf8mb3, which stores at most 3 bytes per character, and that emoji needs 4. The fix is to convert the table to utf8mb4. Then the four bytes from the error message decoded, a four-row table of how many bytes different characters need, the ALTER statement, and a warning about indexes and the connection setting.",
+            "elements": [
+              {
+                "kind": "new:byte-inspector",
+                "purpose": "The bytes from the error message, F0 9F 98 80, shown as four cells decoding to one character, 😀 (U+1F600), with a bracket over the first three cells labelled 'utf8mb3 limit: 3 bytes' and the fourth cell outside it."
+              },
+              {
+                "kind": "table",
+                "purpose": "Characters and their UTF-8 size: A is 1 byte (41), é is 2 bytes (C3 A9), € is 3 bytes (E2 82 AC), 😀 is 4 bytes (F0 9F 98 80). A last column 'fits in MySQL utf8 (utf8mb3)': yes, yes, yes, no."
+              },
+              {
+                "kind": "text-field",
+                "purpose": "'Character' holding 😀; type or paste any character to check it."
+              },
+              {
+                "kind": "code",
+                "purpose": "ALTER TABLE customers CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; with utf8mb4 marked and a comment that on MySQL 8.0 the newer utf8mb4_0900_ai_ci is the usual choice (it does not exist on 5.7), and a second line for the client side: SET NAMES utf8mb4;"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: on tables still using the old COMPACT row format an indexed VARCHAR(255) column no longer fits the 767-byte index limit once each character can take 4 bytes (255 x 4 = 1,020); with the DYNAMIC row format the limit is 3,072 bytes and it fits. The application's connection must also ask for utf8mb4 or the emoji is lost on the way in."
+              }
+            ],
+            "interactions": [
+              "Type another character: the inspector shows its bytes, how many there are and whether utf8mb3 can hold it (€ fits with 3, any emoji does not)."
+            ],
+            "defaults": "The four bytes quoted in their error message.",
+            "mustBeTrue": [
+              "The bytes F0 9F 98 80 are the UTF-8 encoding of U+1F600, the grinning face emoji, and it is 4 bytes long.",
+              "MySQL's 'utf8' character set is an alias for utf8mb3, which stores at most 3 bytes per character and so cannot hold any character above U+FFFF.",
+              "utf8mb4 was added in MySQL 5.5.3 and is the default character set from MySQL 8.0.",
+              "255 characters x 4 bytes = 1,020 bytes, over the 767-byte index key limit of the COMPACT row format; 191 x 4 = 764 fits, and the DYNAMIC row format allows 3,072 bytes."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:byte-inspector",
+        "segmented-control",
+        "text-field",
+        "steps",
+        "callout",
+        "terminal",
+        "comparison-table",
+        "code",
+        "table"
+      ]
+    },
+    {
+      "id": "systems-concurrency-06",
+      "persona": "hobbyist setting up a web server on a Raspberry Pi from a tutorial",
+      "register": "novice",
+      "need": "Understand what chmod numbers mean well enough to choose permissions instead of copying them.",
+      "turns": [
+        {
+          "say": "tutorial says to run sudo chmod 755 /var/www/html but doesn't say what 755 means. what do the numbers actually do",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The digits are three sets of three on/off switches; letting a beginner flip the switches and watch the number change teaches the encoding in seconds and makes every later chmod readable.",
+            "layout": "First sentence: each digit is one audience (owner, then group, then everyone else) and is the sum of read = 4, write = 2, execute = 1. So 755 means the owner can do everything (4+2+1) and the group and everyone else can read and enter but not change anything (4+1). Then a grid of the nine switches tied to the number, how ls shows it, and a note about what execute means on a folder.",
+            "elements": [
+              {
+                "kind": "new:permission-grid",
+                "purpose": "Nine switches in three groups labelled Owner, Group, Others; inside each group the cells are labelled r (4), w (2), x (1). It opens as 111 101 101. Under each group is its digit (7, 5, 5) and the sum that made it (4+2+1, 4+1, 4+1)."
+              },
+              {
+                "kind": "text-field",
+                "purpose": "'Mode' holding 755; typing another three-digit mode sets the switches."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'ls -l shows' drwxr-xr-x (the leading d marks a directory)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: on a folder, x means 'may enter it and reach the files inside' and r means 'may list the names'. That is why web folders are 755 and not 644."
+              }
+            ],
+            "interactions": [
+              "Click any switch: its group's digit, the three-digit mode and the rwx string all update. Turning off the two x switches for Group and Others gives 744.",
+              "Type 644 into Mode to see the usual setting for a file: rw-r--r--."
+            ],
+            "defaults": "Mode 755, shown as a directory because the question is about /var/www/html.",
+            "mustBeTrue": [
+              "7 = 4 + 2 + 1 (read, write, execute); 5 = 4 + 1 (read, execute); 755 is rwxr-xr-x, shown by ls -ld as drwxr-xr-x for a directory.",
+              "644 is rw-r--r--: the owner can read and write, everyone else can only read.",
+              "Written as bits, 755 is 111 101 101.",
+              "On a directory the execute bit grants permission to enter it and access files inside it; the read bit grants listing its names."
+            ]
+          }
+        },
+        {
+          "say": "what if I want the www-data group to be able to write there too",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One switch changes; showing the same grid with that one bit flipped ties the new number to what the person already understands, and the commands finish the job.",
+            "layout": "First sentence: turn on the group's write switch, which makes the middle digit 5 + 2 = 7, so the mode is 775, and make www-data the folder's group. Then the grid with the changed bit marked, the commands with the listing they produce, and a tip about adding your own user to the group.",
+            "elements": [
+              {
+                "kind": "new:permission-grid",
+                "purpose": "The same nine switches now reading 111 111 101, with the Group w cell marked 'changed' and the digits 7, 7, 5 underneath."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "sudo chgrp www-data /var/www/html, then sudo chmod 775 /var/www/html, then ls -ld /var/www/html printing drwxrwxr-x 2 root www-data 4096 ... /var/www/html."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: to edit files there as yourself, add your user to the group with sudo usermod -aG www-data $USER and log out and back in; group membership is read at login."
+              }
+            ],
+            "interactions": [
+              "Click the Group w switch off and on to see 755 and 775 alternate."
+            ],
+            "defaults": "Starts from the 755 of the previous answer with group write switched on: 775.",
+            "mustBeTrue": [
+              "775 is rwxrwxr-x; it differs from 755 by exactly one bit, the group write bit (octal 020).",
+              "chmod g+w on a folder that is 755 produces 775.",
+              "A new group membership added with usermod -aG takes effect at the next login."
+            ]
+          }
+        },
+        {
+          "say": "why do files i create in there come out as 644 when I never ran chmod on them",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "umask is subtraction on the same switches; stacking 'what the program asked for', 'what the mask removes' and 'what you get' makes a notoriously confusing setting visible.",
+            "layout": "First sentence: because of the umask. Programs ask for 666 when they create a file (777 for a folder) and the system then removes whatever bits are set in your umask, which is 022 on Raspberry Pi OS: 666 with 022 removed is 644. Then three rows of switches stacked (asked for, mask, result), a switch between file and folder, an editable mask, and the rule in one line.",
+            "elements": [
+              {
+                "kind": "new:permission-grid",
+                "purpose": "Three stacked rows of nine cells in the same Owner / Group / Others layout: 'Asked for 666' 110 110 110; 'umask 022 (bits to remove)' 000 010 010; 'Result 644' 110 100 100. The two removed bits are struck through in the top row."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Creating a': File (asks for 666) | Folder (asks for 777)."
+              },
+              {
+                "kind": "text-field",
+                "purpose": "'umask' holding 022."
+              },
+              {
+                "kind": "formula",
+                "purpose": "mode = requested AND NOT umask, with the numbers filled in: 666 AND NOT 022 = 644."
+              }
+            ],
+            "interactions": [
+              "Switch to Folder: the top row becomes 777 and the result becomes 755.",
+              "Type another umask (002, 027, 077) to see what new files and folders would get."
+            ],
+            "defaults": "Creating a file; umask 022, the Debian and Raspberry Pi OS default.",
+            "mustBeTrue": [
+              "With umask 022 a new file is created as 644 (666 with the 022 bits removed) and a new folder as 755 (777 with the 022 bits removed).",
+              "The umask only removes permissions; it cannot add execute to a file that was requested as 666.",
+              "Running umask with no arguments prints the current value, 0022 on a default Raspberry Pi OS login.",
+              "With umask 027 new files are 640 and new folders are 750."
+            ]
+          }
+        },
+        {
+          "say": "so what umask do i need if i want new folders to come out the same as that one, group write and all",
+          "intent": "calculate",
+          "dependsOn": [
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This depends on the 775 the person built two turns ago; running the same stacked rows backwards from that target gives the answer and shows what it does to files as well.",
+            "layout": "First sentence: 002. It removes only the write bit for everyone else, so new folders come out 775 like the one you set and new files come out 664. Then the stacked rows solved for the mask with 775 as the target, the two results, and a note on where to set it and on which group new files get.",
+            "elements": [
+              {
+                "kind": "new:permission-grid",
+                "purpose": "The stacked rows with the target fixed from the earlier grid: 'Asked for 777' 111 111 111; 'umask 002' 000 000 010; 'Result 775' 111 111 101, matching the switches the person set."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Two results: 'New folders' 775 rwxrwxr-x and 'New files' 664 rw-rw-r--."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: umask belongs to your shell session, so put umask 002 in ~/.profile to keep it. New files still get your own primary group, not www-data, unless the folder has the setgid bit: sudo chmod g+s /var/www/html makes it 2775 and new files inherit the group."
+              }
+            ],
+            "interactions": [
+              "Change the target switches: the umask and both results are recomputed (target 750 gives umask 027)."
+            ],
+            "defaults": "Target mode 775, taken from the grid as the person left it; the default umask 022 shown for comparison.",
+            "mustBeTrue": [
+              "With umask 002 new folders are 775 and new files are 664.",
+              "umask 002 removes only the write bit for others; with the default 022 the same folder would be created as 755.",
+              "A folder with the setgid bit and mode 775 is 2775 and ls shows it as drwxrwsr-x; files created inside inherit the folder's group."
+            ]
+          }
+        },
+        {
+          "say": "I saw 4755 on /usr/bin/passwd. whats the 4 in front",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A lookup with a three-item answer; the person already has the mental model from the grid, so a short list is the complete answer.",
+            "layout": "First sentence: a fourth digit in front holds three special switches, and 4 is setuid: the program runs with the permissions of the file's owner (root here), which is how passwd can update the password file for an ordinary user. Then a three-line list: 4 = setuid, 2 = setgid, 1 = sticky (on a shared folder such as /tmp, only a file's owner may delete it). Last line: 4755 shows in ls as -rwsr-xr-x, the s replacing the owner's x.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "One sentence answering what the 4 is and why passwd needs it, and a closing line showing how ls displays 4755 (-rwsr-xr-x)."
+              },
+              {
+                "kind": "definition-list",
+                "purpose": "Three entries: 4 setuid (run as the file's owner); 2 setgid (run as the file's group, or on a folder make new files inherit its group); 1 sticky (in a shared folder only the owner of a file may delete it; /tmp is 1777)."
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "In a four-digit mode the leading digit is setuid = 4, setgid = 2, sticky = 1.",
+              "4755 is displayed by ls as -rwsr-xr-x.",
+              "/tmp is normally mode 1777, displayed as drwxrwxrwt.",
+              "755 and 0755 are the same mode."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:permission-grid",
+        "text-field",
+        "metric",
+        "callout",
+        "terminal",
+        "segmented-control",
+        "formula",
+        "text",
+        "definition-list"
+      ]
+    },
+    {
+      "id": "systems-concurrency-07",
+      "persona": "electronics hobbyist moving from digitalWrite to direct port access on an Arduino Uno",
+      "register": "conversational",
+      "need": "Read bit-manipulation idioms in microcontroller code instead of copying them blind.",
+      "turns": [
+        {
+          "say": "found this in a 'faster blink' example for the uno:\n\nPORTB |= (1 << 5);\ndelay(500);\nPORTB &= ~(1 << 5);\n\nit works but i have no idea what im looking at. what is that doing",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Bit operations are easiest to learn on a register you can see; eight cells, a mask and a result row let the person try set, clear and toggle on any pin and read the idiom forever after.",
+            "layout": "First sentence: PORTB is one byte whose eight bits are eight pins, and bit 5 is pin 13, the built-in LED. The first line switches bit 5 on without touching the other seven, the last line switches it off. Then three rows of eight bits (PORTB before, the mask, PORTB after) with a choice of operation and of which bit, the mask's value, and the two lines next to what they replace.",
+            "elements": [
+              {
+                "kind": "new:bit-field",
+                "purpose": "Three rows of eight cells numbered 7 down to 0, with pin names under bits 5 to 0 (D13, D12, D11, D10, D9, D8). Row 1 'PORTB before' 0000 0001; row 2 'mask (1 << 5)' 0010 0000; row 3 'PORTB after' 0010 0001 with the changed cell marked."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Operation': set with |= mask | clear with &= ~mask | toggle with ^= mask."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "'Shift amount' 0 to 7, default 5: which bit the mask selects."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'1 << 5' shown three ways: binary 0b00100000, hex 0x20, decimal 32."
+              },
+              {
+                "kind": "code",
+                "purpose": "The two lines beside what they stand for: PORTB |= (1 << 5);  // digitalWrite(13, HIGH) and PORTB &= ~(1 << 5);  // digitalWrite(13, LOW)."
+              }
+            ],
+            "interactions": [
+              "Choose 'clear': the mask row shows the inverted mask 1101 1111 and the after row has bit 5 off with every other bit unchanged.",
+              "Step the shift amount: the single 1 in the mask slides to another bit and the pin name under it changes.",
+              "Click cells in 'PORTB before' to try other starting states and confirm only the chosen bit ever changes."
+            ],
+            "defaults": "PORTB before 0000 0001 (pin 8 already on, to show it is left alone), operation 'set', shift amount 5.",
+            "mustBeTrue": [
+              "1 << 5 is 32, which is 0x20 or 0b00100000: a byte with only bit 5 set.",
+              "On an Arduino Uno bit 5 of port B (PB5) is digital pin 13, the built-in LED; PB0 to PB5 are pins 8 to 13.",
+              "~(1 << 5) as an 8-bit value is 0b11011111, which is 0xDF or 223.",
+              "Starting from 0b00000001, |= (1 << 5) gives 0b00100001 (33) and then &= ~(1 << 5) gives back 0b00000001; the other bits never change."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:bit-field",
+        "segmented-control",
+        "stepper",
+        "metric",
+        "code"
+      ]
+    },
+    {
+      "id": "systems-concurrency-08",
+      "persona": "self-taught beginner working through a C course on Ubuntu",
+      "register": "novice",
+      "need": "Build a working mental picture of stack and heap that explains real bugs.",
+      "turns": [
+        {
+          "say": "everyone keeps saying 'that goes on the stack' or 'thats on the heap' and i nod along but i dont actually get it. whats the difference? im learning C",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Stack and heap are places, and what matters is what appears and disappears as code runs; stepping through a dozen lines while watching both regions is how this is taught well.",
+            "layout": "First sentence: they are two areas of your program's memory. The stack holds each function call's local variables and is cleaned up automatically the moment the function returns; the heap is memory you ask for with malloc, and it stays until you call free. Then a 13-line program beside a picture of both areas that you step through line by line, and a four-row comparison.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "#include <stdlib.h> / int square(int n) { int r = n * n; return r; } / int main(void) { int x = 7; int *p = malloc(3 * sizeof(int)); p[0] = square(x); free(p); return 0; } laid out over 13 lines with the current line marked."
+              },
+              {
+                "kind": "memory-diagram",
+                "purpose": "Two columns. 'Stack': a box per active function call, main holding x and p, and square holding n and r while it runs. 'Heap': the block of three ints from malloc. An arrow runs from p to the heap block."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Back / Next over the lines of main: x appears (7); the heap block appears and p points to it; square's box is pushed on top with n = 7 and r = 49, then vanishes on return; 49 lands in the first heap cell; free removes the block and p's arrow turns grey."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Stack against heap: who releases it (automatic on return / you, with free); how long it lives (until the function returns / until freed); typical limit (8 MiB by default on Linux / as much as the machine can give); what goes there (local variables / anything whose size or lifetime is decided at run time)."
+              }
+            ],
+            "interactions": [
+              "Press Next to run one line and watch boxes appear and disappear in the two columns.",
+              "Hover a variable in the code to highlight where it lives in the picture."
+            ],
+            "defaults": "The step-through starts at the first line of main with an empty heap.",
+            "mustBeTrue": [
+              "x, p (the pointer itself), n and r are on the stack; the 12 bytes obtained from malloc (3 ints of 4 bytes) are on the heap.",
+              "When square returns, its n and r are gone, and p[0] holds 49.",
+              "The default stack size limit for a process on Linux is 8 MiB (ulimit -s prints 8192, in KiB).",
+              "Heap memory from malloc stays allocated across function returns until free is called on it."
+            ]
+          }
+        },
+        {
+          "say": "then why does this print garbage half the time\n\nchar *get_name(void) {\n    char name[32];\n    strcpy(name, \"Priya\");\n    return name;\n}\n\ngcc says warning: function returns address of local variable [-Wreturn-local-addr] but the string is right there??",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is the picture from the previous turn one step later: the box holding the string is gone but the arrow to it remains, and seeing a later call write over those bytes explains 'half the time'.",
+            "layout": "First sentence: the string was right there, in get_name's box on the stack, and that box is released the instant the function returns; you are handing back the address of memory the very next function call is free to overwrite. Then the same stack picture in three moments, the fix as a diff, and a tip with the alternative.",
+            "elements": [
+              {
+                "kind": "memory-diagram",
+                "purpose": "The stack column at three moments: 1) inside get_name, its box holds name[32] containing 'Priya'; 2) after the return, the box is gone and the returned pointer is a dashed arrow into unowned memory; 3) printf is called and its own box covers the same bytes, replacing 'Priya'."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Back / Next across the three moments, with their code alongside and the line 'return name;' marked."
+              },
+              {
+                "kind": "diff",
+                "purpose": "char name[32]; becomes char *name = malloc(32); (and #include <stdlib.h> is added), with a comment that the caller must free the result. The string now lives on the heap and survives the return."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: the other common shape is to let the caller own the memory: void get_name(char *out, size_t size), called with a buffer declared in the caller."
+              }
+            ],
+            "interactions": [
+              "Step to moment 3 to see the bytes change under the dangling arrow."
+            ],
+            "defaults": "Moment 1, inside get_name, with the string intact.",
+            "mustBeTrue": [
+              "name is a local array with automatic storage; its lifetime ends when get_name returns, so using the returned pointer is undefined behaviour.",
+              "GCC reports it as -Wreturn-local-addr and Clang as -Wreturn-stack-address; both warn by default.",
+              "With char *name = malloc(32); the 32 bytes are on the heap, remain valid after the return, and must be released by the caller with free.",
+              "return \"Priya\"; would also be valid, because string literals have static storage for the whole run of the program."
+            ]
+          }
+        },
+        {
+          "say": "ok same thing but in rust, would that even compile?",
+          "intent": "compare",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is the compiler's own message; showing the rejected code, the error and the accepted version is the honest and complete comparison.",
+            "layout": "First sentence: no, and that is the point of Rust: returning a reference to a local is refused at compile time. Instead you return the String itself, which hands ownership of its heap memory to the caller. Then the rejected function, the compiler error, the version that compiles, and a note about the second error you meet if you try to force it.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "fn get_name() -> &str { let name = String::from(\"Priya\"); &name } over four lines, with the return type &str marked."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "rustc output: error[E0106]: missing lifetime specifier, pointing at the & in '-> &str', with the help lines 'this function's return type contains a borrowed value, but there is no value for it to be borrowed from' and 'instead, you are more likely to want to return an owned value'."
+              },
+              {
+                "kind": "diff",
+                "purpose": "'-> &str' becomes '-> String' and '&name' becomes 'name'. println!(\"{}\", get_name()); then prints Priya."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: if you add a lifetime to silence the first error, the compiler stops you one line later with error[E0515]: cannot return reference to local variable `name`. There is no free call anywhere: the String's memory is released when its owner goes out of scope."
+              }
+            ],
+            "interactions": [
+              "Hover the marked return type to see the matching line of the compiler error."
+            ],
+            "defaults": "The Rust translation of the function from the previous turn.",
+            "mustBeTrue": [
+              "fn get_name() -> &str { let name = String::from(\"Priya\"); &name } fails to compile with error[E0106]: missing lifetime specifier.",
+              "With an explicit lifetime on the return type it fails with error[E0515]: cannot return reference to local variable `name`.",
+              "fn get_name() -> String { let name = String::from(\"Priya\"); name } compiles: returning the String moves ownership of its heap buffer to the caller, and println!(\"{}\", get_name()) prints Priya.",
+              "A String value is 24 bytes on a 64-bit target (pointer, capacity, length) and its characters are stored on the heap."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "memory-diagram",
+        "step-through",
+        "comparison-table",
+        "diff",
+        "callout",
+        "terminal"
+      ]
+    },
+    {
+      "id": "systems-concurrency-09",
+      "persona": "backend engineer on call for a Java payments service",
+      "register": "expert",
+      "need": "Read G1 logs, estimate how garbage collection behaves at their allocation rate, and decide whether to change heap size or collector.",
+      "turns": [
+        {
+          "say": "[1842.305s][info][gc,heap] GC(412) Eden regions: 1152->0(1152)\n[1842.305s][info][gc     ] GC(412) Pause Young (Normal) (G1 Evacuation Pause) 5936M->1340M(8192M) 187.412ms\n\nseeing lines like this constantly. -Xmx8g, JDK 17. is 187ms bad? what am I actually reading",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The line is dense notation; labelling each token in place and drawing the before and after heap turns it into something the engineer can read unaided next time.",
+            "layout": "First sentence: that is a normal young collection. G1 stopped the application for 187 ms, emptied all 1,152 eden regions and took the heap from 5,936 MB used to 1,340 MB out of 8,192 MB. Second sentence: 187 ms is inside G1's default goal of 200 ms, so G1 considers this a success; whether it is bad depends on your latency target. Then the log line with every token labelled, a before and after heap bar, and the derived figures.",
+            "elements": [
+              {
+                "kind": "new:annotated-string",
+                "purpose": "The second log line with a label under each token: 1842.305s 'seconds since JVM start'; GC(412) 'collection number'; Pause Young (Normal) 'stop-the-world young collection'; (G1 Evacuation Pause) 'cause: eden was full'; 5936M 'heap used before'; 1340M 'heap used after'; (8192M) 'heap capacity'; 187.412ms 'time the application was stopped'."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "Two horizontal bars on a 0 to 8,192 MB scale: 'Before' 5,936 MB with the eden portion (4,608 MB) shaded differently, and 'After' 1,340 MB."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Freed: 4,596 MB. Used after: 1,340 MB (16% of the heap). Eden: 1,152 regions x 4 MB = 4,608 MB. Pause: 187 ms against a 200 ms goal."
+              }
+            ],
+            "interactions": [
+              "Hover a token in the log line to highlight the part of the heap bar or the figure it corresponds to."
+            ],
+            "defaults": "Values from the two pasted lines; heap 8 GB.",
+            "mustBeTrue": [
+              "5,936 MB - 1,340 MB = 4,596 MB freed; 1,340 MB is 16.4% of 8,192 MB.",
+              "With an 8 GB heap G1's region size is 4 MB (2,048 regions), so 1,152 eden regions hold 4,608 MB.",
+              "G1's default pause-time goal is 200 ms (-XX:MaxGCPauseMillis=200), and 187.4 ms is under it.",
+              "A 'Pause Young' is a stop-the-world pause: application threads do not run for its duration."
+            ]
+          }
+        },
+        {
+          "say": "grafana says we allocate around 500 MB/s. so how often should I expect one of these",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A division with inputs that drift through the day; a slider for the allocation rate saves the engineer from redoing it for every dashboard reading.",
+            "layout": "First sentence: about every 9 seconds. Eden holds 4,608 MB and fills at 500 MB/s, so a young collection comes every 9.2 s, and with 187 ms pauses the application is stopped about 2% of the time. Then the allocation-rate slider with eden size and pause length beside it, the two results, and a one-minute strip showing where the pauses fall.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Allocation rate' 50 to 3,000 MB/s, step 50, default 500."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Two fields: 'Eden size' 4,608 MB and 'Pause length' 187 ms, both from the log."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Two results: 'Time between young collections' 9.2 s and 'Share of time paused' 2.0%."
+              },
+              {
+                "kind": "timeline",
+                "purpose": "A 60-second strip with a mark at each pause (six in the first minute), so the rhythm is visible."
+              },
+              {
+                "kind": "formula",
+                "purpose": "interval = eden size / allocation rate = 4,608 MB / 500 MB/s = 9.2 s."
+              }
+            ],
+            "interactions": [
+              "Drag the allocation rate: the interval, the share of time paused and the marks on the strip all move. At 1,000 MB/s it is every 4.6 s and 3.9%.",
+              "Edit eden size or pause length to match a different log line."
+            ],
+            "defaults": "Allocation rate 500 MB/s from the question; eden 4,608 MB and pause 187 ms from the previous answer.",
+            "mustBeTrue": [
+              "4,608 MB / 500 MB/s = 9.2 s between young collections.",
+              "187 ms paused out of each 9.4 s cycle (9.216 s + 0.187 s) is 2.0% of the time, about 6.4 collections per minute.",
+              "At 1,000 MB/s the interval is 4.6 s and the share of time paused is 3.9%."
+            ]
+          }
+        },
+        {
+          "say": "what if I just bump -Xmx to 16g, everything else the same",
+          "intent": "what-if",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person wants the same calculator with one input changed, plus the thing arithmetic alone would hide: more heap makes pauses rarer, not shorter.",
+            "layout": "First sentence: collections get rarer, not shorter. If G1 keeps eden at the same share of the heap it doubles to about 9,216 MB, so at 500 MB/s a young collection comes every 18.4 s instead of 9.2 s, but each pause still depends on how much data survives, not on how big eden is. Then the same calculator with a heap switch, an 8g against 16g comparison, and a warning.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "'Heap (-Xmx)': 8g | 16g, added above the allocation-rate slider from the previous answer; the slider keeps the value the person left it at."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 8g and 16g. Rows: region size 4 MB / 8 MB; eden 4,608 MB / 9,216 MB; time between young collections 9.2 s / 18.4 s; collections per minute 6.4 / 3.2; share of time paused 2.0% / 1.0%; length of each pause 187 ms / about the same."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: G1 sizes eden itself to meet the 200 ms goal, so it may not use all the extra room, and a bigger heap does nothing for the length of a pause. If 187 ms is the problem, this does not solve it."
+              }
+            ],
+            "interactions": [
+              "Flip between 8g and 16g: eden, the interval and the share of time paused switch while pause length stays put.",
+              "The allocation-rate slider still works and drives both columns."
+            ],
+            "defaults": "Allocation rate as left in the previous answer (500 MB/s), pause 187 ms; eden assumed to stay at the same fraction of the heap (4,608 of 8,192 MB).",
+            "mustBeTrue": [
+              "With a 16 GB heap G1's region size is 8 MB (16,384 MB / 2,048 regions).",
+              "Eden at the same share of the heap is 9,216 MB, and 9,216 / 500 = 18.4 s between young collections.",
+              "Share of time paused falls to about 1.0% (0.187 s in each 18.6 s) and collections to about 3.2 per minute.",
+              "Young-collection pause time is driven mainly by the amount of live data copied, not by eden size, so 16g does not shorten the 187 ms pause."
+            ]
+          }
+        },
+        {
+          "say": "sorry, misread the dashboard. 500 was a different service, ours is 1.5 GB/s",
+          "intent": "what-if",
+          "dependsOn": [
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A correction to one input: the right response is the same comparison redone at the new value with the conclusion that changes because of it, not a fresh explanation.",
+            "layout": "First sentence: that changes the picture. At 1.5 GB/s the 8g heap collects every 3.1 s and spends about 5.7% of its time paused; at 16g it is every 6.1 s and about 3.0%. Second sentence: at this rate the allocation itself is the thing to go after. Then the calculator moved to 1,500 MB/s, the 8g against 16g table recomputed, and how to find what is allocating.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Allocation rate' now at 1,500 MB/s on the same 50 to 3,000 scale."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 8g and 16g at 1,500 MB/s. Rows: time between young collections 3.1 s / 6.1 s; collections per minute 18.4 / 9.5; share of time paused 5.7% / 3.0%; length of each pause 187 ms / about the same."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "jcmd <pid> JFR.start duration=60s filename=alloc.jfr, with a line saying to open the recording and sort allocation by class and by stack trace to find the top allocators."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: as a rule of thumb, a service spending more than about 5% of its time in collection pauses is worth tuning or fixing; you are just over that on 8g."
+              }
+            ],
+            "interactions": [
+              "Drag the slider back to 500 to compare with the earlier, mistaken figure."
+            ],
+            "defaults": "Allocation rate 1,500 MB/s (1.5 GB/s as corrected); eden 4,608 MB at 8g and 9,216 MB at 16g; pause 187 ms.",
+            "mustBeTrue": [
+              "4,608 MB / 1,500 MB/s = 3.07 s between young collections on the 8g heap; 9,216 / 1,500 = 6.14 s on 16g.",
+              "Share of time paused: 0.187 / (3.072 + 0.187) = 5.7% on 8g and 0.187 / (6.144 + 0.187) = 3.0% on 16g.",
+              "That is about 18.4 collections per minute on 8g and 9.5 on 16g.",
+              "Tripling the allocation rate from 500 to 1,500 MB/s cuts the interval between collections to a third (9.2 s to 3.1 s)."
+            ]
+          }
+        },
+        {
+          "say": "we need p99 under 10ms on this service. is that a G1 tuning job or do we just move to ZGC? can go to jdk 21 if we have to",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A choice between two collectors over a handful of attributes; a side-by-side with their own 187 ms and 1.5 GB/s in it lets an on-call engineer decide in one read.",
+            "layout": "First sentence: with a 10 ms target and 187 ms young pauses, G1 will not get there by tuning; Generational ZGC on JDK 21 is the one to trial, because its pauses stay under a millisecond whatever the heap size, at the price of more CPU and more memory headroom. Then the comparison table, the flags to try, and one warning tied to their allocation rate.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns G1 and Generational ZGC. Rows: typical pause (tens to hundreds of ms, default goal 200 ms; yours 187 ms / under 1 ms); pause grows with (live data copied in each collection / neither heap size nor live data); where the work happens (mostly while the application is stopped / mostly concurrently, alongside the application); cost (lowest CPU overhead / more CPU for concurrent work and more free heap needed); meets a 10 ms p99 (no, 187 ms is about 19 times over / yes, if it keeps up with allocation); flags (-XX:+UseG1GC, the default / -XX:+UseZGC -XX:+ZGenerational)."
+              },
+              {
+                "kind": "code",
+                "purpose": "java -XX:+UseZGC -XX:+ZGenerational -Xmx16g -Xlog:gc*:file=gc.log ... with the two ZGC flags marked."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: at 1.5 GB/s ZGC must collect concurrently as fast as you allocate. If it falls behind, threads are held up and the log shows 'Allocation Stall'. Trial it with spare heap and spare cores and search the log for that phrase."
+              }
+            ],
+            "interactions": [
+              "Hover the 'meets a 10 ms p99' row to see the arithmetic (187 / 10 = 18.7)."
+            ],
+            "defaults": "Their figures: 187 ms young pauses, 1.5 GB/s allocation, JDK 21, target p99 under 10 ms.",
+            "mustBeTrue": [
+              "ZGC's pause goal is under 1 millisecond and its pause times do not increase with heap size or live-set size (true since JDK 16).",
+              "Generational ZGC shipped in JDK 21 (JEP 439) and is enabled with -XX:+UseZGC -XX:+ZGenerational; on JDK 21, -XX:+UseZGC alone selects the older non-generational mode.",
+              "G1 has been the default collector since JDK 9 and its default pause goal is 200 ms.",
+              "A 187 ms pause is 18.7 times the 10 ms target."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:annotated-string",
+        "bar-chart",
+        "key-value-list",
+        "slider",
+        "number-field",
+        "metric",
+        "timeline",
+        "formula",
+        "segmented-control",
+        "comparison-table",
+        "callout",
+        "terminal",
+        "code"
+      ]
+    },
+    {
+      "id": "systems-concurrency-10",
+      "persona": "Go developer whose service just crashed in staging",
+      "register": "pasted-data",
+      "need": "Understand why the process died despite recover() and make the shared map safe.",
+      "turns": [
+        {
+          "say": "fatal error: concurrent map writes\n\ngoroutine 34 [running]:\nmain.(*Cache).Set(...)\n\t/home/dana/svc/cache.go:21\nmain.handle(0xc000112000)\n\t/home/dana/svc/main.go:48 +0x9c\ncreated by main.main in goroutine 1\n\t/home/dana/svc/main.go:31 +0x80\nexit status 2\n\nthis took down the whole service in staging. I have a recover() in my http middleware, why didnt it catch it? line 21 is literally just c.m[key] = val",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two questions (why it crashed, why recover did not help) get a sentence each, and then the fix is code: the trace with the lines that matter glossed, and a diff.",
+            "layout": "First sentence: two goroutines wrote to the same map at the same moment; Go maps are not safe for that, and the runtime kills the process on purpose rather than let the map be corrupted. Second sentence: it is a fatal error, not a panic, so no recover() anywhere can catch it, and this goroutine was started with go from main (main.go:31), so your HTTP middleware was never on its stack in the first place. Then the trace with the three useful lines glossed, the fix as a diff, the command that finds the other places, and a note.",
+            "elements": [
+              {
+                "kind": "new:traceback-reader",
+                "purpose": "The pasted trace with three lines glossed in plain words and the rest dimmed: 'fatal error: concurrent map writes' = 'two goroutines wrote one map at once; a fatal error, not a panic'; cache.go:21 = 'the write that collided'; 'created by main.main in goroutine 1 ... main.go:31' = 'where this goroutine was started, outside the HTTP handler chain'."
+              },
+              {
+                "kind": "diff",
+                "purpose": "In cache.go: the struct gains 'mu sync.RWMutex'; Set gains 'c.mu.Lock()' and 'defer c.mu.Unlock()' before 'c.m[key] = val'; Get gains 'c.mu.RLock()' and 'defer c.mu.RUnlock()' before the read."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "go test -race ./... (or go run -race .), which reports 'WARNING: DATA RACE' with both stacks for every unsynchronised access it sees while the code runs."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: reads need the lock too. A read during a write dies with the sibling message 'fatal error: concurrent map read and map write'. sync.Map is an alternative mainly for caches that are written once and read many times."
+              }
+            ],
+            "interactions": [
+              "Hover a glossed line in the trace to see which line of the diff it corresponds to."
+            ],
+            "defaults": "Their trace; a Cache type with a map field m and Set and Get methods, as the trace implies.",
+            "mustBeTrue": [
+              "Go's built-in map is not safe for concurrent use when at least one goroutine writes; the runtime detects it on a best-effort basis and stops the program with 'fatal error: concurrent map writes'.",
+              "This is a fatal runtime error, not a panic: a deferred recover() does not catch it and the process exits with status 2.",
+              "A read concurrent with a write produces 'fatal error: concurrent map read and map write'.",
+              "recover() only stops a panic in the goroutine whose deferred function calls it; the trace's 'created by main.main' shows this goroutine was started from main, so a recover in HTTP middleware would not cover it even for an ordinary panic.",
+              "The race detector is enabled with the -race flag on go test, go run or go build."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:traceback-reader",
+        "diff",
+        "terminal",
+        "callout"
+      ]
+    },
+    {
+      "id": "systems-concurrency-11",
+      "persona": "indie game developer building a large open-world map in Unity",
+      "register": "conversational",
+      "need": "Find out why movement breaks down far from the world origin and choose a fix.",
+      "turns": [
+        {
+          "say": "my character starts jittering when I walk far from the middle of the map in unity. like past 100000 units out everything shakes, near 0,0,0 it's perfectly smooth. same code, same scene. what's going on",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The cause is a number that changes with distance; a distance slider with the size of the smallest possible step next to it lets the developer find the point where their own game breaks.",
+            "layout": "First sentence: Unity stores positions as 32-bit floats, and a float gets coarser the larger the number it holds. At 100,000 units the closest two positions a float can tell apart are 0.0078 units apart (about 8 mm if a unit is a metre), so smooth motion gets snapped onto that grid. Then a distance slider with the step size at that distance, a zoomed number line showing the grid, a six-row table, and a pointer to the usual fix.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Distance from origin' on a logarithmic scale from 1 to 10,000,000 units, default 100,000."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Smallest step a float can make here' 0.0078125 units, with a sub-line '7.8 mm at 1 unit = 1 m'."
+              },
+              {
+                "kind": "new:number-line",
+                "purpose": "A magnified stretch of the axis at the chosen distance with a tick at every value a float32 can hold, and a dot for the intended position that snaps to the nearest tick as it moves."
+              },
+              {
+                "kind": "table",
+                "purpose": "Distance against step size: 1 gives 0.00000012; 1,000 gives 0.000061; 10,000 gives 0.00098; 100,000 gives 0.0078; 1,000,000 gives 0.0625; 10,000,000 gives 1."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: the standard cure is a floating origin: every so often shift the whole world so the player is back near 0,0,0."
+              }
+            ],
+            "interactions": [
+              "Drag the distance: the step size updates and the ticks on the number line spread apart. The step doubles each time the distance passes a power of two.",
+              "Drag the dot on the number line to feel it snap between ticks."
+            ],
+            "defaults": "Distance 100,000 units, taken from the question.",
+            "mustBeTrue": [
+              "A 32-bit float has a 24-bit significand, roughly 7 significant decimal digits.",
+              "At 100,000 the spacing between adjacent float32 values is 0.0078125 (2^-7); at 1,000,000 it is 0.0625; at 10,000 it is about 0.00098.",
+              "The spacing doubles at each power of two: just below 131,072 it is 0.0078125 and from 131,072 it is 0.015625.",
+              "From 16,777,216 (2^24) upward a float32 cannot represent every whole number; the spacing there is 2."
+            ]
+          }
+        },
+        {
+          "say": "I dragged it out to 250000 since thats the edge of our map and it says 1.6 cm. the character walks at 1.4 m/s at 60 fps. is that enough to explain what im seeing",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It builds on the value the person set on the slider; putting per-frame movement next to the grid size, and plotting intended against stored position, shows the stutter instead of asserting it.",
+            "layout": "First sentence: yes, that explains it. Each frame the character should move 2.33 cm, but out there a position can only change in 1.56 cm steps, so a frame moves it one step (1.56 cm, a third too slow) or two (3.13 cm, a third too fast) and never the 2.33 cm you asked for; which of the two you get depends on how that frame's time rounds, and the camera and every vertex near the player snap to the same grid. Then speed and frame rate as inputs beside the distance already set, three figures, and a chart of intended against stored position over twenty frames.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Two fields: 'Speed' 1.4 m/s and 'Frame rate' 60 fps. The distance (250,000 units) is carried over from the slider and shown as its current value."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Three figures: 'Intended move per frame' 2.33 cm; 'Grid step at this distance' 1.56 cm; 'Steps per frame' 1.49."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Position against frame number for 20 frames: a straight line for the intended position and a staircase for what the float stores when speed x frame time is added each frame. Every riser is a whole number of steps. With perfectly even 1/60 s frames each add rounds to one step, so the staircase climbs at 67% of the intended slope and falls behind; with uneven frame times some risers are two steps and the speed flickers."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Frame time': even (exactly 1/60 s) | uneven (varies by up to 20%, as in a real game)."
+              }
+            ],
+            "interactions": [
+              "Change speed or frame rate: the per-frame move, steps per frame and the staircase update. At 120 fps the intended move is 1.17 cm, three quarters of a step, so a frame can only move a whole step or not at all.",
+              "Switch frame time to uneven: risers of one and two steps mix and the character visibly speeds up and slows down.",
+              "Drag the distance back to 100,000: the move is almost exactly 3 steps of 0.78 cm and the staircase hugs the line."
+            ],
+            "defaults": "Distance 250,000 units as left on the slider; speed 1.4 m/s; 60 fps; frame time even; 1 unit = 1 m.",
+            "mustBeTrue": [
+              "1.4 m/s at 60 fps is 0.02333 m, 2.33 cm, per frame.",
+              "The float32 spacing at 250,000 is 0.015625 (2^-6), which is 1.5625 cm.",
+              "2.33 / 1.5625 = 1.49 steps, but a stored position can only change by whole steps: one step is 1.5625 cm (67% of the intended move) and two are 3.125 cm (134%).",
+              "Adding 0.02333 to a float32 holding 250,000 changes it by exactly 0.015625, one step, so with perfectly even 60 fps frames the stored position advances at 67% of the intended speed.",
+              "At 100,000 units the same move is 2.99 steps of 0.78125 cm and the stored change is 0.0234375, within half a percent of intended."
+            ]
+          }
+        },
+        {
+          "say": "would switching my position math to doubles fix it or do I have to do that floating origin thing people talk about",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A decision among three approaches with one decisive fact (the engine's transforms stay 32-bit); a compact comparison with the step size each approach leaves at their 250,000 units makes the choice clear.",
+            "layout": "First sentence: doubles fix your arithmetic but not the jitter, because Unity's Transform, physics and rendering still take 32-bit floats and your precise value is rounded when you hand it over. The floating origin is the fix that works with the stock engine, and many games do both: keep the true position in doubles and render everything relative to the player. Then a three-column comparison and the distance to re-centre at.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'Doubles for your own math', 'Floating origin', 'Both'. Rows: step size where the engine sees the position at 250,000 units (1.56 cm, unchanged / under 1 mm if you re-centre within about 16,000 units / under 1 mm); step size in your own calculations (0.00000000003 m / as float near origin / 0.00000000003 m); work involved (change your types / shift all objects and reset physics when re-centring / both); what still jitters (everything drawn or simulated by the engine / nothing nearby / nothing nearby)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Double precision step at 250,000' 0.000000000029 m, against 0.015625 m for a float."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: re-centre whenever the player is more than about 10,000 units from the origin. Below 16,384 units a float's step is under 1 mm."
+              }
+            ],
+            "interactions": [
+              "Hover a step-size cell to see the power of two behind it."
+            ],
+            "defaults": "Their map edge of 250,000 units and 1 unit = 1 m.",
+            "mustBeTrue": [
+              "A double at 250,000 has a spacing of about 2.9 x 10^-11 (2^-35), against 0.015625 for a 32-bit float.",
+              "A float32's spacing is below 1 mm (0.00098) for values under 16,384 and about 0.49 mm under 8,192.",
+              "Unity's Transform.position is a Vector3 of three 32-bit floats, so a double-precision result is rounded to float when assigned to it.",
+              "A double has a 53-bit significand, 15 to 17 significant decimal digits."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "metric",
+        "new:number-line",
+        "table",
+        "callout",
+        "number-field",
+        "line-chart",
+        "segmented-control",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "systems-concurrency-12",
+      "persona": "Java developer debugging a payments batch that hangs",
+      "register": "pasted-data",
+      "need": "Read a thread dump that reports a deadlock and remove the cause.",
+      "turns": [
+        {
+          "say": "batch job hangs every few days. jstack shows this, both threads are in transfer(). what is it telling me\n\nFound one Java-level deadlock:\n=============================\n\"transfer-worker-1\":\n  waiting to lock monitor 0x00007fa758d0faf0 (object 0x000000061fc1b2b8, a com.acme.bank.Account),\n  which is held by \"transfer-worker-2\"\n\n\"transfer-worker-2\":\n  waiting to lock monitor 0x00007fa757f0d150 (object 0x000000061fc1b298, a com.acme.bank.Account),\n  which is held by \"transfer-worker-1\"\n\nJava stack information for the threads listed above:\n===================================================\n\"transfer-worker-1\":\n\tat com.acme.bank.Bank.transfer(Bank.java:7)\n\t- waiting to lock <0x000000061fc1b2b8> (a com.acme.bank.Account)\n\t- locked <0x000000061fc1b298> (a com.acme.bank.Account)\n\"transfer-worker-2\":\n\tat com.acme.bank.Bank.transfer(Bank.java:7)\n\t- waiting to lock <0x000000061fc1b298> (a com.acme.bank.Account)\n\t- locked <0x000000061fc1b2b8> (a com.acme.bank.Account)",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A deadlock is a cycle, and a cycle is a picture; drawing who holds what and who waits for what from their own dump makes the diagnosis obvious and shows why it is intermittent.",
+            "layout": "First sentence: two transfers between the same pair of accounts ran in opposite directions at the same time. worker-1 locked the account ending b298 and is waiting for b2b8; worker-2 locked b2b8 and is waiting for b298; neither can ever continue. Then the wait-for graph drawn from the dump, built up in the four steps that lead there, and the code shape that causes it.",
+            "elements": [
+              {
+                "kind": "node-link-graph",
+                "purpose": "Four nodes: threads 'transfer-worker-1' and 'transfer-worker-2', and locks 'Account ...b298' and 'Account ...b2b8'. Solid 'holds' arrows: worker-1 to b298, worker-2 to b2b8. Dashed 'waits for' arrows: worker-1 to b2b8, worker-2 to b298. The four arrows form a loop, drawn highlighted."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Back / Next over the four steps that build the graph: 1) worker-1 locks b298 (first 'holds' arrow). 2) worker-2 locks b2b8 (second 'holds' arrow). 3) worker-1 asks for b2b8 and blocks (first 'waits for' arrow). 4) worker-2 asks for b298 and blocks: the loop closes."
+              },
+              {
+                "kind": "code",
+                "purpose": "The shape the dump implies at Bank.java:7: synchronized (from) { synchronized (to) { ... } }, with the inner synchronized marked 'both threads are stuck here'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: transfer(a, b) locks a then b, while transfer(b, a) locks b then a. It only hangs when two such calls overlap in time, which is why it takes days to show up."
+              }
+            ],
+            "interactions": [
+              "Hover a node or arrow to highlight the lines of the dump it was read from.",
+              "Step through the four steps to watch the loop form."
+            ],
+            "defaults": "Graph and sequence built from the pasted dump.",
+            "mustBeTrue": [
+              "transfer-worker-1 holds the monitor of object 0x000000061fc1b298 and waits for 0x000000061fc1b2b8; transfer-worker-2 holds 0x000000061fc1b2b8 and waits for 0x000000061fc1b298.",
+              "Both threads are blocked at Bank.java line 7, each already holding one Account lock.",
+              "The wait-for cycle has two threads and two locks; a deadlock requires such a circular wait.",
+              "The JVM detects deadlocks between monitors itself and reports them in a thread dump from jstack or jcmd <pid> Thread.print."
+            ]
+          }
+        },
+        {
+          "say": "ok that makes sense. accounts have a long id. what does the fix look like",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The fix is four changed lines; a diff of their method is the answer, with the graph redrawn so they can see the cycle is gone.",
+            "layout": "First sentence: always lock the account with the smaller id first, whichever way the money is going; with one global order a loop cannot form. Then the diff, the graph from before redrawn under the new rule, and one caution.",
+            "elements": [
+              {
+                "kind": "diff",
+                "purpose": "In transfer(Account from, Account to, long amount): the lines 'synchronized (from) {' and 'synchronized (to) {' are replaced by 'Account first = from.id < to.id ? from : to;', 'Account second = from.id < to.id ? to : from;', 'synchronized (first) {' and 'synchronized (second) {'. The two balance updates inside are unchanged."
+              },
+              {
+                "kind": "node-link-graph",
+                "purpose": "The same four nodes under the new rule: both workers ask for the lower-id account first, one gets it and the other waits for that same lock, so the arrows form a line, not a loop."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: the ids must be unique and never change, and a transfer from an account to itself should be rejected or skipped before locking."
+              }
+            ],
+            "interactions": [
+              "Hover the two new lines to see which account each thread locks first for transfer(1, 2) and transfer(2, 1): account 1 in both cases."
+            ],
+            "defaults": "The transfer method implied by the dump, with Account.id as a long.",
+            "mustBeTrue": [
+              "With every thread acquiring locks in increasing id order, no circular wait can form, which removes one of the four conditions a deadlock needs.",
+              "For transfer(1, 2) and transfer(2, 1) both threads now lock account 1 first and account 2 second.",
+              "Java's synchronized monitors are reentrant: a thread that already holds a monitor can enter it again without blocking.",
+              "The debit and credit lines are unchanged; only the order of lock acquisition differs."
+            ]
+          }
+        },
+        {
+          "say": "a guy on my team says just use tryLock with a timeout instead of all this ordering. is that better?",
+          "intent": "decide",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A judgement call between two legitimate techniques; a short comparison plus the extra code tryLock really needs lets the developer make the argument to their teammate.",
+            "layout": "First sentence: it works, but for this case I would keep the ordering: ordering makes the deadlock impossible, while tryLock lets it happen and then recovers, which means retries, timeouts to tune and a new way to fail. tryLock earns its place when you cannot impose an order. Then a comparison table and what the tryLock version looks like.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'Lock ordering' and 'tryLock with timeout'. Rows: can two transfers block each other (never / yes, until one times out); extra code (2 lines / retry loop, timeouts, unlock in finally); works with synchronized (yes / no, needs a ReentrantLock in each Account); new failure mode (none / threads that keep retrying in step and make no progress); choose it when (you can rank the locks, as with account ids / lock order is not under your control)."
+              },
+              {
+                "kind": "code",
+                "purpose": "The tryLock shape: if (first.lock.tryLock(50, TimeUnit.MILLISECONDS)) { try { if (second.lock.tryLock(50, TimeUnit.MILLISECONDS)) { try { ... } finally { second.lock.unlock(); } } } finally { first.lock.unlock(); } } followed by a marked line: Thread.sleep(ThreadLocalRandom.current().nextInt(10)); // back off before retrying."
+              }
+            ],
+            "interactions": [
+              "Hover the marked back-off line to read why it is random (so two threads do not retry at the same instant forever)."
+            ],
+            "defaults": "The two approaches as applied to the transfer method from the previous turn; 50 ms shown as an example timeout.",
+            "mustBeTrue": [
+              "synchronized blocks have no timeout and no 'try' form; timed acquisition needs java.util.concurrent.locks.ReentrantLock.",
+              "ReentrantLock.tryLock(long, TimeUnit) returns false if the lock is not acquired within the timeout, and a held lock must be released with unlock(), normally in a finally block.",
+              "Without a randomised back-off two threads can time out and retry in step indefinitely (a livelock).",
+              "Lock ordering adds no waiting or retrying at run time, only a comparison of two ids."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "node-link-graph",
+        "step-through",
+        "code",
+        "callout",
+        "diff",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "systems-concurrency-13",
+      "persona": "home-lab tinkerer who just read a headline",
+      "register": "conversational",
+      "need": "Find out whether the year 2038 problem is real and whether their own old devices are affected.",
+      "turns": [
+        {
+          "say": "is the year 2038 problem a real thing or y2k style hype? I have a synology nas from 2012 and a couple of old raspberry pis running stuff, do I need to care",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The problem is one counter hitting its last value; letting the person push it one second past the limit and watch the date jump to 1901 explains it better than a paragraph, and a one-line test tells them about their own machines.",
+            "layout": "First sentence: it is real but narrow. Software that counts time as a signed 32-bit number of seconds since 1970 runs out at 03:14:07 UTC on 19 January 2038 and wraps around to December 1901; anything using 64-bit time is unaffected. Second sentence: your devices are the kind worth checking, because older 32-bit systems are where 32-bit time survives. Then the 32-bit counter with a button to add a second, the date it represents, and a command to test each machine.",
+            "elements": [
+              {
+                "kind": "new:bit-field",
+                "purpose": "A 32-cell counter with the leftmost cell labelled 'sign'. It opens at 0111...1111 (2,147,483,647). Below it the value in decimal."
+              },
+              {
+                "kind": "button",
+                "purpose": "'Add 1 second': the counter becomes 1000...0000, the decimal value becomes -2,147,483,648."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'This counter means' Tuesday 19 January 2038, 03:14:07 UTC; after the button, Friday 13 December 1901, 20:45:52 UTC."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "date -u -d @2147483648 with the two outcomes: 'Tue Jan 19 03:14:08 UTC 2038' (this system counts past the limit) or an error or a 1901 date (it does not), plus getconf LONG_BIT printing 64 or 32."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: a 64-bit operating system is safe. A 32-bit one is safe only if its kernel and its software were built with 64-bit time, which for Linux means kernel 5.6 or later and a matching userland: 32-bit Raspberry Pi OS up to Bookworm (Debian 12) still counts in 32 bits, and Debian 13 moved 32-bit ARM to 64-bit time. A 2012 NAS on its original firmware line is unlikely to be."
+              }
+            ],
+            "interactions": [
+              "Press 'Add 1 second' to tip the counter over and watch the sign bit flip and the date jump back 136 years."
+            ],
+            "defaults": "Counter at its maximum, 2,147,483,647, one second before the wrap.",
+            "mustBeTrue": [
+              "2,147,483,647 seconds after 1970-01-01 00:00:00 UTC is 2038-01-19 03:14:07 UTC, a Tuesday.",
+              "One second later a signed 32-bit counter wraps to -2,147,483,648, which is 1901-12-13 20:45:52 UTC, a Friday.",
+              "The wrap moves the date back by 2^32 seconds, about 136 years; a signed 64-bit count of seconds lasts about 292 billion years, so 64-bit time removes the problem.",
+              "Linux gained 64-bit time support for 32-bit architectures in kernel 5.6 (2020)."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:bit-field",
+        "button",
+        "metric",
+        "terminal",
+        "callout"
+      ]
+    },
+    {
+      "id": "systems-concurrency-14",
+      "persona": "hobbyist writing an image loader in C to learn file formats",
+      "register": "messy",
+      "need": "Read multi-byte fields from a binary file correctly, on any machine.",
+      "turns": [
+        {
+          "say": "writing my own bmp loader for fun. xxd -l 32 photo.bmp gives\n\n00000000: 424d 3610 0e00 0000 0000 3600 0000 2800  BM6.......6...(.\n00000010: 0000 8002 0000 e001 0000 0100 1800 0000  ................\n\nfile is 921654 bytes on disk. but when i read the size field at offset 2 i get 907021824?? im doing (b[2]<<24)|(b[3]<<16)|(b[4]<<8)|b[5]",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The bug is the order in which four bytes are combined; showing their own dump with the field highlighted and a switch between the two byte orders makes both the mistake and the fix visible at once.",
+            "layout": "First sentence: you are putting the bytes together big-endian, and BMP stores numbers little-endian, least significant byte first. Read 36 10 0E 00 from the right and you get 0x000E1036 = 921,654, exactly your file size. Then their 32 bytes with the header fields marked, a byte-order switch showing both readings of the size field, and the corrected line.",
+            "elements": [
+              {
+                "kind": "new:byte-inspector",
+                "purpose": "The 32 bytes from the dump as a grid with offsets, overlaid with labelled spans: 0-1 'BM' signature; 2-5 file size; 6-9 reserved; 10-13 pixel data offset; 14-17 header size; 18-21 width; 22-25 height; 26-27 planes; 28-29 bits per pixel. The file size span is selected and shows its four bytes 36 10 0E 00 and the decoded value."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Byte order': Little-endian | Big-endian."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'File size field' 921,654 as little-endian (0x000E1036), with the big-endian reading 907,021,824 (0x36100E00) shown struck through beside it."
+              },
+              {
+                "kind": "diff",
+                "purpose": "(b[2]<<24)|(b[3]<<16)|(b[4]<<8)|b[5] becomes b[2] | (b[3]<<8) | (b[4]<<16) | ((uint32_t)b[5]<<24)."
+              }
+            ],
+            "interactions": [
+              "Flip the byte order: the selected field's value switches between 921,654 and 907,021,824.",
+              "Click another span (pixel data offset, header size) to see its bytes and value in both orders."
+            ],
+            "defaults": "Their 32 bytes; file size field selected; byte order little-endian.",
+            "mustBeTrue": [
+              "The bytes 36 10 0E 00 read little-endian are 0x000E1036 = 921,654, matching the file size on disk.",
+              "Read big-endian the same bytes are 0x36100E00 = 907,021,824, the value the person got.",
+              "Bytes 10 to 13 (36 00 00 00) give a pixel data offset of 54, and bytes 14 to 17 (28 00 00 00) give a header size of 40.",
+              "All multi-byte fields in a BMP file are little-endian, whatever machine wrote or reads it."
+            ]
+          }
+        },
+        {
+          "say": "ohh. ok so width and height are the 8002 and e001 parts then? what do those come out to",
+          "intent": "convert",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A quick conversion that the same inspector answers in place, plus a cross-check against the file size that proves the reading is right.",
+            "layout": "First sentence: yes. Width is 80 02 00 00 = 0x280 = 640 and height is E0 01 00 00 = 0x1E0 = 480, and the 18 00 after them is 24 bits per pixel. Second sentence, the check: 640 x 480 x 3 bytes + 54 = 921,654, your file size. Then the inspector with those three fields selected, the values as a short list, and a note on two details that bite later.",
+            "elements": [
+              {
+                "kind": "new:byte-inspector",
+                "purpose": "The same grid with width (18-21), height (22-25) and bits per pixel (28-29) selected, each showing bytes, hex value and decimal value."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Width: 640 px (offset 18). Height: 480 px (offset 22). Bits per pixel: 24 (offset 28). Pixel data starts at byte 54."
+              },
+              {
+                "kind": "formula",
+                "purpose": "640 x 480 x 3 + 54 = 921,654 bytes."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: width and height are signed. A positive height means the rows are stored bottom row first. Each row is padded to a multiple of 4 bytes; yours is 640 x 3 = 1,920, already a multiple of 4, so there is no padding in this file."
+              }
+            ],
+            "interactions": [
+              "Click a field in the list to highlight its bytes in the grid."
+            ],
+            "defaults": "Width, height and bits-per-pixel fields selected; little-endian.",
+            "mustBeTrue": [
+              "80 02 00 00 little-endian is 0x00000280 = 640; E0 01 00 00 is 0x000001E0 = 480; 18 00 is 0x0018 = 24.",
+              "640 x 480 x 3 = 921,600 bytes of pixels, plus the 54-byte header = 921,654, equal to the size field and the file size.",
+              "A row of 640 pixels at 3 bytes each is 1,920 bytes, a multiple of 4, so no row padding is needed.",
+              "A positive height in a BMP header means the image is stored bottom-up."
+            ]
+          }
+        },
+        {
+          "say": "gonna run this on my rasberry pi 4 later. arm is big endian right? so do i flip it back there",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A wrong assumption with a short correction and one principle; nothing to show, and a block would only delay the reassurance.",
+            "layout": "Three sentences. No: the Pi 4 runs little-endian, the same as your x86 machine, as does practically every ARM system you will meet. More to the point, it would not matter if it were not: the byte order belongs to the file format, not the processor, so code that builds the number from individual bytes with shifts gives 921,654 everywhere. You only need to care about the machine's byte order if you copy the raw bytes straight into an int.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: the correction (Raspberry Pi is little-endian), the principle (byte order is a property of the format, and shift-based code is correct on any host), and the one case where host order matters (casting or memcpy of raw bytes into an integer)."
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "Raspberry Pi OS on a Pi 4 runs little-endian (lscpu reports 'Byte Order: Little Endian').",
+              "The ARM architecture can run in either byte order, but mainstream operating systems on it, including Raspberry Pi OS, Android, iOS and macOS on Apple silicon, run it little-endian; x86 and x86-64 are little-endian.",
+              "Assembling a value with b[2] | b[3]<<8 | b[4]<<16 | b[5]<<24 gives the same result on little-endian and big-endian hosts.",
+              "Network byte order, used in TCP/IP headers, is big-endian."
+            ]
+          }
+        },
+        {
+          "say": "so whats the clean way to write the read in C so I never have to think abt this again",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is a dozen lines of code; what earns a block is marking the three lines that prevent real bugs, one of which will bite on exactly the x86-to-Pi move they just described.",
+            "layout": "First sentence: write two small helpers that take a pointer to unsigned bytes and build the value with shifts, and never read the header by copying it into a struct. Then the code with three lines marked, the four header reads with the values they should return, and a warning about two traps.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "#include <stdint.h>, then static uint32_t read_u32_le(const uint8_t *p) { return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24; } and static uint16_t read_u16_le(const uint8_t *p) { return (uint16_t)(p[0] | p[1] << 8); }, then four uses: file_size = read_u32_le(hdr + 2); width = (int32_t)read_u32_le(hdr + 18); height = (int32_t)read_u32_le(hdr + 22); bpp = read_u16_le(hdr + 28); with comments 921654, 640, 480, 24. Marked lines: the uint8_t parameter type, the (uint32_t) cast before << 24, and the hdr + 2 offset."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: keep the buffer as uint8_t (unsigned char). Plain char is signed on x86 and unsigned on ARM Linux, so with a char buffer the byte 0x80 in your width becomes -128 on your PC and the width comes out as -128, while the same code appears to work on the Pi."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: do not fread the header into a struct { char magic[2]; uint32_t size; ... }. The compiler puts 2 bytes of padding after magic, so size lands at offset 4 instead of 2."
+              }
+            ],
+            "interactions": [
+              "Hover a marked line to read which bug it prevents.",
+              "Copy the code."
+            ],
+            "defaults": "Their header bytes in a buffer named hdr; C99 or later.",
+            "mustBeTrue": [
+              "read_u32_le(hdr + 2) returns 921654, read_u32_le(hdr + 18) returns 640, read_u32_le(hdr + 22) returns 480 and read_u16_le(hdr + 28) returns 24, on any host byte order.",
+              "With a signed char buffer, the bytes 80 02 00 00 combined with the same shifts give -128, not 640, because 0x80 sign-extends.",
+              "Plain char is signed on x86-64 Linux and unsigned on ARM Linux.",
+              "In struct { char magic[2]; uint32_t size; } the size member is at offset 4, not 2, and the struct is 8 bytes."
+            ]
+          }
+        },
+        {
+          "say": "and same thing in python? want to sanity check my C against it",
+          "intent": "reformat",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A six-line snippet is the whole answer; it is a code sample to copy and run, with nothing to adjust.",
+            "layout": "One sentence: use the struct module with '<' for little-endian. Then six lines of Python that open the file, read 54 bytes and unpack size, width, height and bits per pixel, with the expected values as comments. Closing line: the format letters are I = unsigned 32-bit, i = signed 32-bit, H = unsigned 16-bit, and int.from_bytes(hdr[2:6], 'little') is the one-off alternative.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "One sentence introducing struct with '<', and a closing line decoding the format letters and mentioning int.from_bytes."
+              },
+              {
+                "kind": "code",
+                "purpose": "import struct / with open('photo.bmp', 'rb') as f: hdr = f.read(54) / size, = struct.unpack_from('<I', hdr, 2)  # 921654 / width, height = struct.unpack_from('<ii', hdr, 18)  # 640, 480 / bpp, = struct.unpack_from('<H', hdr, 28)  # 24."
+              }
+            ],
+            "interactions": [],
+            "defaults": "File name photo.bmp from the first turn.",
+            "mustBeTrue": [
+              "struct.unpack_from('<I', hdr, 2) returns (921654,), struct.unpack_from('<ii', hdr, 18) returns (640, 480) and struct.unpack_from('<H', hdr, 28) returns (24,).",
+              "With '>' in place of '<' the size comes out as 907021824.",
+              "int.from_bytes(hdr[2:6], 'little') is 921654.",
+              "In the struct module '<' selects little-endian with standard sizes and no alignment padding."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:byte-inspector",
+        "segmented-control",
+        "metric",
+        "diff",
+        "key-value-list",
+        "formula",
+        "callout",
+        "text",
+        "code"
+      ]
+    },
+    {
+      "id": "systems-concurrency-15",
+      "persona": "full-stack developer on a small SaaS team, dictating while looking at a dashboard",
+      "register": "voice",
+      "need": "Work out why one slow endpoint stalls an entire Node server and how much load the fix can carry.",
+      "turns": [
+        {
+          "say": "so we've got a login endpoint in express and under load the whole api gets slow not just login like even the health check takes two seconds and I thought node was async so it shouldn't block the only thing login does is bcrypt dot hash sync with cost twelve and then a database lookup",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The misconception is that async is automatic; lanes showing one request's hash occupying the only JavaScript thread while a health check waits behind it corrects that in one look, and a toggle shows the fix.",
+            "layout": "First sentence: hashSync is the culprit. Node runs all your JavaScript on one thread, and hashSync holds that thread for the entire hash, a few hundred milliseconds at cost 12, so every other request, health check included, waits in line behind it. Second sentence: the async bcrypt.hash does the same work on a background thread and leaves the main one free. Then the two lanes with a toggle between the sync and async versions, the one-line change, and a note on what cost 12 means.",
+            "elements": [
+              {
+                "kind": "new:concurrency-timeline",
+                "purpose": "Two lanes on a millisecond axis, 'Main thread (your JavaScript)' and 'Thread pool'. A login arrives at 0 ms and its hash fills the main lane from 0 to 250 ms; a GET /health arrives at 20 ms and sits in a 'waiting' queue until 250 ms. A readout says 'health check answered after 230 ms'."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Login uses': bcrypt.hashSync | await bcrypt.hash."
+              },
+              {
+                "kind": "diff",
+                "purpose": "const hash = bcrypt.hashSync(password, 12); becomes const hash = await bcrypt.hash(password, 12); inside an async handler."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: cost 12 means 2^12 = 4,096 rounds of the expensive step, and each extra point doubles the time. Being slow is the point of a password hash; the problem is only which thread pays for it."
+              }
+            ],
+            "interactions": [
+              "Switch to 'await bcrypt.hash': the hash block moves down to the thread pool lane and the health check is answered at 20 ms, when it arrived.",
+              "Drag the health check's arrival time along the axis to see how long it waits in each mode."
+            ],
+            "defaults": "hashSync selected; one hash drawn as 250 ms, a typical order of magnitude for cost 12, to be replaced by their own timing.",
+            "mustBeTrue": [
+              "Node.js runs JavaScript on a single thread; a synchronous call such as bcrypt.hashSync blocks every other request until it returns.",
+              "bcrypt cost 12 means 2^12 = 4,096 iterations; cost 13 doubles that to 8,192.",
+              "In the picture, a health check arriving 20 ms into a 250 ms synchronous hash waits 230 ms; with the async call it is not delayed by the hash.",
+              "The async bcrypt.hash and bcrypt.compare of the native bcrypt package run on libuv's thread pool, off the main thread."
+            ]
+          }
+        },
+        {
+          "say": "I timed it it's about 250 milliseconds per hash on our box and at peak we get maybe 10 logins a second so what does that do",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Their two numbers produce a queue that grows without limit; a small calculator with a chart of the backlog makes the scale of the problem concrete and lets them try their off-peak numbers.",
+            "layout": "First sentence: it cannot keep up. One thread at 250 ms per hash finishes 4 logins a second; 10 arrive, so the backlog grows by 6 every second for as long as the peak lasts. After one minute 360 logins are waiting and a new one would wait about 90 seconds, though in practice clients time out long before. Then the two inputs, three results, and the backlog charted over a minute.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Logins per second' 1 to 50, default 10."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Time per hash' 250 ms."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Three results: 'Capacity' 4 logins/s; 'Load' 250% of one thread; 'Wait for a login arriving after 60 s' 90 s."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Backlog (requests waiting) against time over 60 seconds: a straight line from 0 up to 360."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: even below capacity, every hash in progress freezes all other requests for its full 250 ms."
+              }
+            ],
+            "interactions": [
+              "Drag logins per second: capacity stays at 4, load and the slope of the backlog change. At 3 per second the load is 75% and the backlog no longer grows without limit.",
+              "Change the time per hash to try a lower cost factor (125 ms doubles capacity to 8 per second)."
+            ],
+            "defaults": "10 logins per second and 250 ms per hash, as dictated.",
+            "mustBeTrue": [
+              "At 250 ms per hash one thread completes 1000 / 250 = 4 hashes per second.",
+              "10 logins/s x 0.25 s = 2.5, a load of 250%; the backlog grows by 10 - 4 = 6 requests per second, 360 after 60 seconds.",
+              "A request joining a backlog of 360 waits 360 x 0.25 s = 90 s.",
+              "At 3 logins per second the load is 75%; at 4 per second it is exactly 100%."
+            ]
+          }
+        },
+        {
+          "say": "ok and if I switch to the async one that uses a thread pool right how many can it do then, same numbers",
+          "intent": "what-if",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Same calculator, one new input (pool size): the person sees their 10 per second fit, and can find where it stops fitting.",
+            "layout": "First sentence: right, and by default that pool has 4 threads, so capacity is 4 x 4 = 16 hashes a second (given at least 4 cores) and your 10 a second runs at about 63% with the main thread free the whole time. Then the same calculator with pool size added, the chart now flat, and two cautions.",
+            "elements": [
+              {
+                "kind": "stepper",
+                "purpose": "'Thread pool size (UV_THREADPOOL_SIZE)' 1 to 16, default 4, added to the calculator from the previous answer."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Logins per second' still at the value from before, 10."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Three results: 'Capacity' 16 logins/s; 'Load' 63%; 'Main thread blocked' 0 ms per login."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Backlog over 60 seconds: flat near zero, with the earlier hashSync line (rising to 360) kept in grey for comparison."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: this is true for the native bcrypt package. The pure JavaScript bcryptjs has no thread pool; its async version only slices the work into chunks on the main thread. The pool is also shared with file system calls, dns.lookup and zlib."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: set UV_THREADPOOL_SIZE in the environment before Node starts. Raising it above the number of CPU cores adds no hashing capacity."
+              }
+            ],
+            "interactions": [
+              "Step the pool size down to 2: capacity is 8 per second, load 125%, and the backlog climbs again at 2 per second.",
+              "Drag logins per second up to find the limit: at 16 the load reaches 100%."
+            ],
+            "defaults": "10 logins per second and 250 ms per hash carried over; pool size 4, the default; at least 4 CPU cores assumed.",
+            "mustBeTrue": [
+              "libuv's thread pool has 4 threads by default and is sized with the UV_THREADPOOL_SIZE environment variable (maximum 1024).",
+              "4 threads x 4 hashes per second each = 16 hashes per second; 10 / 16 = 62.5% load.",
+              "With a pool of 2 the capacity is 8 per second, below the 10 arriving, so the backlog grows by 2 per second.",
+              "CPU-bound hashing gains nothing from more pool threads than there are CPU cores."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:concurrency-timeline",
+        "segmented-control",
+        "diff",
+        "callout",
+        "slider",
+        "number-field",
+        "metric",
+        "line-chart",
+        "stepper"
+      ]
+    },
+    {
+      "id": "systems-concurrency-16",
+      "persona": "senior Java developer reviewing a pull request",
+      "register": "expert",
+      "need": "Settle a review disagreement about thread safety with a correct, quotable answer.",
+      "turns": [
+        {
+          "say": "PR has `private volatile int hits;` and the handlers do `hits++` from the tomcat pool (200 threads). author says volatile makes it thread safe. yes or no",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A yes-or-no review question from an expert: the verdict, the one-sentence reason and the replacement line are the entire answer, ready to paste into the review.",
+            "layout": "First word: no. Then one sentence: volatile guarantees that each read and each write is visible to other threads, but hits++ is a read, an add and a write, so two threads can read the same value and one increment is lost. Then the replacement as two lines of code: private final AtomicInteger hits = new AtomicInteger(); and hits.incrementAndGet();. Last sentence: for a counter this hot, LongAdder (increment() and sum()) scales better under contention.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The verdict 'no', the reason in one sentence (visibility is not atomicity; ++ is three steps), and a closing sentence recommending LongAdder for a heavily contended counter."
+              },
+              {
+                "kind": "code",
+                "purpose": "private final AtomicInteger hits = new AtomicInteger(); and, in the handler, hits.incrementAndGet(); with the second line marked."
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "In Java, volatile guarantees visibility and ordering of individual reads and writes, not atomicity of compound operations; hits++ on a volatile int can lose updates.",
+              "AtomicInteger.incrementAndGet() performs the increment atomically.",
+              "LongAdder (java.util.concurrent.atomic, Java 8 and later) is designed for counters updated by many threads and generally outperforms AtomicLong under high contention; its sum() is not an atomic snapshot.",
+              "Tomcat's default maxThreads for a connector is 200."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "code"
+      ]
+    },
+    {
+      "id": "systems-concurrency-17",
+      "persona": "solo developer deploying a Django app to a small VPS",
+      "register": "messy",
+      "need": "Pick gunicorn worker and thread counts that fit the machine's CPU and memory.",
+      "turns": [
+        {
+          "say": "deploying django w/ gunicorn on a 4 vcpu / 2gb droplet. how many workers?? docs say 2n+1 but each worker is like 180mb acording to htop and theres also postgres on the same box using ~400mb",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The formula answers for CPU, but memory is the real limit here; a memory bar that fills as workers are added shows the conflict and lets the person find their own number.",
+            "layout": "First sentence: the formula gives 9, but memory is your limit, not CPU: 9 workers x 180 MB = 1,620 MB, plus 400 MB for Postgres is 2,020 MB on a 2,048 MB machine, which leaves nothing for the operating system. Start with 5 and go no higher than 7. Then a worker stepper driving a memory bar, with the other figures editable, and the two numbers that matter.",
+            "elements": [
+              {
+                "kind": "stepper",
+                "purpose": "'Workers' 1 to 12, opening at 9 (what the formula gives)."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Four fields: 'Memory per worker' 180 MB; 'Other services (Postgres)' 400 MB; 'RAM' 2,048 MB; 'vCPUs' 4."
+              },
+              {
+                "kind": "new:stacked-budget-bar",
+                "purpose": "One horizontal bar scaled to 2,048 MB: a Postgres segment (400 MB), one segment per worker (180 MB each), and the free remainder, with a marker 300 MB from the right end labelled 'keep free for the OS'. At 9 workers the bar is full to 2,020 MB and past the marker, drawn in the warning colour."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Two figures: 'Formula (2 x vCPUs + 1)' 9 workers, and 'Fits with 300 MB to spare' 7 workers."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: the 300 MB reserve is a rule of thumb. Loading the app before forking (--preload) lets workers share memory pages, so real usage is often lower than htop's per-process figure suggests; measure after deploying."
+              }
+            ],
+            "interactions": [
+              "Step the workers down: segments leave the bar and it changes from warning to fine at 7 (1,660 MB used, 388 MB free). At 5 it uses 1,300 MB.",
+              "Edit memory per worker or RAM to match another machine: both figures and the bar update."
+            ],
+            "defaults": "4 vCPUs, 2,048 MB RAM, 180 MB per worker, 400 MB for Postgres, 9 workers.",
+            "mustBeTrue": [
+              "gunicorn's documentation suggests (2 x number of cores) + 1 workers as a starting point: 9 for 4 vCPUs.",
+              "9 x 180 MB = 1,620 MB; with 400 MB for Postgres that is 2,020 MB of 2,048 MB, leaving 28 MB.",
+              "7 workers use 1,260 MB, 1,660 MB with Postgres, leaving 388 MB; 5 workers use 900 MB, 1,300 MB in total, leaving 748 MB.",
+              "Each gunicorn worker is a separate operating-system process with its own memory and its own Python interpreter."
+            ]
+          }
+        },
+        {
+          "say": "what about --threads tho. is 3 workers x 4 threads basically the same thing as 12 workers??",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Same concurrency, very different memory and CPU behaviour; a two-column comparison with their 180 MB plugged in shows what is and is not equivalent.",
+            "layout": "First sentence: the same number of requests in flight (12), but not the same thing. Threads inside a worker share that worker's memory, so 3 x 4 costs roughly what 3 workers cost, about 540 MB instead of 2,160 MB, but they also share one interpreter lock, so only 3 requests can be running Python code at any instant. That suits views that mostly wait on the database and hurts CPU-heavy ones. Then workers and threads as two steppers and a comparison table.",
+            "elements": [
+              {
+                "kind": "stepper",
+                "purpose": "Two steppers: 'Workers' (default 3) and 'Threads per worker' (default 4)."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns '12 workers x 1 thread' and '3 workers x 4 threads'. Rows: requests in flight 12 / 12; memory about 2,160 MB (does not fit in 2,048 MB) / about 540 MB; requests running Python code at the same instant up to 4, limited by the 4 vCPUs / 3; one crashed or leaking worker takes down 1 request / up to 4; worker type sync / gthread."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Concurrent requests' 12 and 'Estimated memory' 540 MB + 400 MB Postgres = 940 MB of 2,048 MB, for the stepper values."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: threads pay off when requests spend most of their time waiting (database, other APIs), because a waiting thread releases the lock. For CPU-heavy views, more processes are the only way to use more cores."
+              }
+            ],
+            "interactions": [
+              "Change workers or threads: concurrent requests and estimated memory update (2 workers x 6 threads is still 12 requests, in about 360 MB)."
+            ],
+            "defaults": "3 workers x 4 threads against 12 single-threaded workers; 180 MB per worker and 400 MB for Postgres from the previous turn.",
+            "mustBeTrue": [
+              "3 workers x 4 threads and 12 workers x 1 thread both allow 12 requests in flight.",
+              "12 x 180 MB = 2,160 MB, more than the 2,048 MB of RAM; 3 x 180 MB = 540 MB.",
+              "Because of CPython's global interpreter lock, only one thread per process executes Python bytecode at a time, so 3 workers run Python code on at most 3 cores at once.",
+              "gunicorn switches from the sync worker to the gthread worker when --threads is greater than 1."
+            ]
+          }
+        },
+        {
+          "say": "ugh wait. the 4 vcpu one is staging. prod is the 2 vcpu / 2gb one. redo it for that",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A self-correction of one input: rerun the same bar and figures at 2 vCPUs and state what changes in the advice, without re-explaining.",
+            "layout": "First sentence: for 2 vCPUs the formula gives 5 workers, and that fits: 5 x 180 MB = 900 MB, 1,300 MB with Postgres, about 750 MB free. Second sentence: with only two cores, extra workers add no CPU capacity, so if your views mostly wait on Postgres, 3 workers x 4 threads gives 12 requests in flight in about 540 MB. Then the same memory bar and figures at 2 vCPUs, and the two options as a small table.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'vCPUs' changed to 2; memory per worker, Postgres and RAM unchanged from before."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "'Workers' 1 to 12, now opening at 5."
+              },
+              {
+                "kind": "new:stacked-budget-bar",
+                "purpose": "The 2,048 MB bar with Postgres (400 MB) and five worker segments (900 MB): 1,300 MB used, 748 MB free, well clear of the 300 MB reserve marker."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns '5 workers' and '3 workers x 4 threads'. Rows: requests in flight 5 / 12; memory with Postgres 1,300 MB / 940 MB; running Python code at once 2 (two vCPUs) / 2; best when views are CPU-heavy / views mostly wait on the database."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Formula (2 x vCPUs + 1)' 5 workers."
+              }
+            ],
+            "interactions": [
+              "Step the workers on the bar to see how many fit before the reserve marker (still 7, since RAM has not changed).",
+              "Set vCPUs back to 4 to compare with the staging machine."
+            ],
+            "defaults": "2 vCPUs, 2,048 MB RAM, 180 MB per worker, 400 MB for Postgres.",
+            "mustBeTrue": [
+              "(2 x 2) + 1 = 5 workers.",
+              "5 x 180 MB = 900 MB; with 400 MB for Postgres that is 1,300 MB, leaving 748 MB of 2,048 MB.",
+              "3 workers x 4 threads allow 12 requests in flight in about 540 MB, 940 MB with Postgres.",
+              "On 2 vCPUs at most 2 threads can be executing at the same instant, however many workers there are."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "stepper",
+        "number-field",
+        "new:stacked-budget-bar",
+        "metric",
+        "callout",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "systems-concurrency-18",
+      "persona": "first-year CS student in an introductory C course",
+      "register": "novice",
+      "need": "Understand pointer arithmetic and array bounds well enough to predict addresses and read the tools' error reports.",
+      "turns": [
+        {
+          "say": "int arr[5] = {10, 20, 30, 40, 50};\nint *p = arr;\nprintf(\"%p %p\\n\", (void *)p, (void *)(p + 1));\n\nprints 0x7ffc3b2a1c40 0x7ffc3b2a1c44. i added 1 so why did it go up by 4",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Pointer arithmetic is counting in elements, not bytes; a row of cells with real addresses and a pointer the student can move makes the scaling visible, and changing the element type shows where the 4 comes from.",
+            "layout": "First sentence: p + 1 means 'the next int', not 'the next byte', and an int takes 4 bytes on your machine, so the address goes up by 4. Then the array drawn as five cells with their addresses and a movable pointer, a choice of element type, and the rule as a formula.",
+            "elements": [
+              {
+                "kind": "memory-diagram",
+                "purpose": "Five cells holding 10, 20, 30, 40, 50, each 4 bytes wide, with the address under each: 0x7ffc3b2a1c40, ...c44, ...c48, ...c4c, ...c50. An arrow labelled p points at the first cell and a second arrow labelled p + 1 at the second."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "'p + n' with n from 0 to 4, default 1: moves the second arrow."
+              },
+              {
+                "kind": "select",
+                "purpose": "'Element type': char (1 byte), short (2 bytes), int (4 bytes), double (8 bytes); default int."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Two readouts for the chosen n: 'Address' 0x7ffc3b2a1c44 and 'Value there, *(p + n)' 20."
+              },
+              {
+                "kind": "formula",
+                "purpose": "address of p + n = p + n x sizeof(element), filled in: 0x7ffc3b2a1c40 + 1 x 4 = 0x7ffc3b2a1c44."
+              }
+            ],
+            "interactions": [
+              "Step n: the arrow moves one cell, the address rises by 4 each time and the value follows (n = 3 gives 0x7ffc3b2a1c4c and 40).",
+              "Change the element type: the cells get narrower or wider and the addresses are recomputed (double makes p + 1 land 8 bytes on, at ...c48)."
+            ],
+            "defaults": "Their array and addresses; element type int; n = 1.",
+            "mustBeTrue": [
+              "sizeof(int) is 4 on x86-64 Linux, so p + 1 is 0x7ffc3b2a1c44, 4 bytes after 0x7ffc3b2a1c40.",
+              "p + 3 is 0x7ffc3b2a1c4c and *(p + 3) is 40.",
+              "With double elements p + 1 would be 8 bytes on (0x7ffc3b2a1c48); with char elements 1 byte on (0x7ffc3b2a1c41).",
+              "In C, arr[i] is defined as *(arr + i)."
+            ]
+          }
+        },
+        {
+          "say": "ok i changed it to double up there and p+1 jumped to ...c48. so with doubles where is arr[3]? and is p[3] the same thing as that",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The question refers to the diagram as the student left it; answering on that same diagram with the arithmetic written out confirms they can now do it themselves.",
+            "layout": "First sentence: with 8-byte doubles, arr[3] lives 3 x 8 = 24 bytes past the start, at 0x7ffc3b2a1c58, and yes, p[3] is exactly the same thing as *(p + 3). Then the diagram in its double setting with the fourth cell highlighted, the sum written out, and the array's total size.",
+            "elements": [
+              {
+                "kind": "memory-diagram",
+                "purpose": "The five cells now 8 bytes wide with addresses ...c40, ...c48, ...c50, ...c58, ...c60, the fourth highlighted, and the arrow at p + 3."
+              },
+              {
+                "kind": "formula",
+                "purpose": "0x7ffc3b2a1c40 + 3 x 8 = 0x7ffc3b2a1c40 + 0x18 = 0x7ffc3b2a1c58."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Offset of arr[3]: 24 bytes (0x18). Whole array: 5 x 8 = 40 bytes, against 20 bytes as ints. Same element three ways: arr[3], p[3], *(p + 3)."
+              }
+            ],
+            "interactions": [
+              "Step n or switch the type back to int to compare: with int, arr[3] is at ...c4c, 12 bytes in."
+            ],
+            "defaults": "Element type double, as the student set it; n = 3; base address 0x7ffc3b2a1c40.",
+            "mustBeTrue": [
+              "0x7ffc3b2a1c40 + 24 = 0x7ffc3b2a1c58; 24 in hexadecimal is 0x18.",
+              "With int elements arr[3] is at 0x7ffc3b2a1c4c, an offset of 12 bytes.",
+              "An array of 5 doubles occupies 40 bytes; an array of 5 ints occupies 20.",
+              "p[3] and *(p + 3) are the same expression by definition."
+            ]
+          }
+        },
+        {
+          "say": "back to the int version. i accidentally printed arr[5] and it gave me 32764, no crash no error. shouldnt that be an error? there are only 5",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The surprise is that nothing stopped them; drawing the sixth 'cell' as memory that belongs to something else shows what was read, and the fix is a compiler flag to copy.",
+            "layout": "First sentence: it should be, but C does not check. arr[5] simply means 'the 4 bytes right after the array', and it read whatever happened to be there. That is undefined behaviour: it can print junk, appear to work, or crash, and it can differ from run to run. Then the array with the out-of-bounds slot drawn, a warning about writing there, and the command that turns the missing check on.",
+            "elements": [
+              {
+                "kind": "memory-diagram",
+                "purpose": "The five int cells at ...c40 to ...c50 plus a sixth, greyed and hatched, at 0x7ffc3b2a1c54, labelled 'not part of arr: other data on the stack', with the arrow for arr[5] pointing at it and the value 32764 inside."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "'Index' 0 to 5, opening at 5, moving the arrow along the cells."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: reading there gives junk; writing there (arr[5] = 0;) silently overwrites another variable or the function's bookkeeping, and the crash comes later, somewhere unrelated."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "gcc -g -fsanitize=address -Wall prog.c -o prog && ./prog, with a line saying AddressSanitizer stops the program at the bad access and names the line."
+              }
+            ],
+            "interactions": [
+              "Step the index from 4 to 5: the arrow leaves the last real cell (50, at ...c50) and lands on the hatched one at ...c54."
+            ],
+            "defaults": "The int array from the first turn; index 5.",
+            "mustBeTrue": [
+              "Valid indexes for int arr[5] are 0 to 4; arr[5] refers to address 0x7ffc3b2a1c54, 20 bytes past the start.",
+              "C performs no bounds checking on array access; reading arr[5] is undefined behaviour and may print any value or crash.",
+              "32764 is 0x7FFC, the upper half of a stack address like the 0x7ffc... ones their program printed, which is the kind of leftover data that sits next to locals on the stack.",
+              "Compiling with -fsanitize=address makes GCC and Clang insert checks that catch this access at run time."
+            ]
+          }
+        },
+        {
+          "say": "did that. now i get a wall of red\n\n==81457==ERROR: AddressSanitizer: stack-buffer-overflow on address 0x7ffd5c1e3a74 at pc 0x55d0c5a4b2f1 bp 0x7ffd5c1e3a30 sp 0x7ffd5c1e3a20\nREAD of size 4 at 0x7ffd5c1e3a74 thread T0\n    #0 0x55d0c5a4b2f0 in main /home/sam/lab3/prog.c:7\n\nAddress 0x7ffd5c1e3a74 is located in stack of thread T0 at offset 52 in frame\n    #0 0x55d0c5a4b1a9 in main /home/sam/lab3/prog.c:3\n\n  This frame has 1 object(s):\n    [32, 52) 'arr' (line 4) <== Memory access at offset 52 overflows this variable\n\nwhich part of this do i actually read",
+          "intent": "diagnose",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A frightening report where three lines carry everything; dimming the rest and glossing those three in plain words teaches the student to read every future one.",
+            "layout": "First sentence: three lines matter. The first says what happened (a read past the end of an array on the stack), the '#0 ... prog.c:7' line says where in your code, and the last line says which variable: arr occupies bytes 32 to 51 of main's frame and you read at byte 52, the first byte past it. That is your arr[5]. Then the report with those lines marked and explained, the frame drawn to scale, and the two source lines it points to.",
+            "elements": [
+              {
+                "kind": "new:traceback-reader",
+                "purpose": "The pasted report with three lines highlighted and a plain-words gloss beside each: 'stack-buffer-overflow ... READ of size 4' = 'you read one int outside an array that lives on the stack'; '#0 ... in main /home/sam/lab3/prog.c:7' = 'the read is on line 7 of prog.c'; '[32, 52) 'arr' (line 4) <== Memory access at offset 52 overflows this variable' = 'the array is arr, declared on line 4; it ends at byte 52 and you read byte 52'. Everything else is dimmed."
+              },
+              {
+                "kind": "memory-diagram",
+                "purpose": "A strip of main's stack frame with byte offsets: 32 to 51 filled and labelled 'arr (20 bytes = 5 ints)', and the four bytes 52 to 55 outlined in the error colour and labelled 'READ of size 4'."
+              },
+              {
+                "kind": "code",
+                "purpose": "prog.c with line 4 (the declaration of arr) and line 7 (the printf of arr[5]) marked."
+              }
+            ],
+            "interactions": [
+              "Click a highlighted line of the report to see the part of the frame or the source line it refers to.",
+              "Expand the dimmed lines to read them in full."
+            ],
+            "defaults": "Their pasted report.",
+            "mustBeTrue": [
+              "'READ of size 4' means 4 bytes were read, the size of one int.",
+              "[32, 52) is a half-open range: arr occupies offsets 32 to 51, which is 20 bytes or 5 ints; offset 52 is the first byte after it, the position of arr[5].",
+              "The '#0' frame under the READ line gives the source location of the bad access, prog.c line 7; line numbers appear because the program was compiled with -g.",
+              "AddressSanitizer stops the program at the first error it detects by default."
+            ]
+          }
+        },
+        {
+          "say": "different thing. is int m[3][4] a pointer to pointers? i passed it to a function that takes int **grid and it segfaults",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two layouts that look alike in code and nothing alike in memory; drawing them side by side is the explanation, and an offset calculator shows how m[r][c] is found with no pointers involved.",
+            "layout": "First sentence: no. int m[3][4] is one solid block of 12 ints, 48 bytes, row after row, with no pointers in it anywhere; int ** means a pointer to a pointer, so the function took your first two ints, treated them as an address and jumped there. Declare the parameter as int grid[][4]. Then the two layouts side by side, a row and column picker showing where an element is, and the corrected signature.",
+            "elements": [
+              {
+                "kind": "memory-diagram",
+                "purpose": "Two panels. 'int m[3][4]': twelve cells in one unbroken strip, drawn as three rows of four, with byte offsets 0 to 44; m[1][2] highlighted at offset 24. 'int **grid': a column of three pointer cells (8 bytes each), each with an arrow to a separate row of four ints somewhere else in memory."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "Two steppers: 'row' 0 to 2 (default 1) and 'column' 0 to 3 (default 2)."
+              },
+              {
+                "kind": "formula",
+                "purpose": "byte offset of m[r][c] = (r x 4 + c) x 4, filled in: (1 x 4 + 2) x 4 = 24."
+              },
+              {
+                "kind": "diff",
+                "purpose": "void print(int **grid) becomes void print(int grid[][4], int rows), with the note that int (*grid)[4] is the same type written another way."
+              }
+            ],
+            "interactions": [
+              "Step row and column: the highlighted cell moves in the left panel and the offset is recomputed (m[2][3] is at 44).",
+              "Hover the first pointer cell in the right panel to read what the function did with your data: it used the first 8 bytes of m, two ints, as an address."
+            ],
+            "defaults": "A 3 x 4 array of 4-byte ints; row 1, column 2.",
+            "mustBeTrue": [
+              "sizeof(m) for int m[3][4] is 48 bytes: 12 ints of 4 bytes in one contiguous block.",
+              "m[1][2] is at byte offset (1 x 4 + 2) x 4 = 24 from the start of m; m[2][3] is at 44.",
+              "On a 64-bit system an int ** dereference reads 8 bytes as an address; applied to m, those 8 bytes are the first two ints of the array.",
+              "The correct parameter type is int grid[][4], equivalently int (*grid)[4]; passing m where int ** is expected draws an incompatible pointer type diagnostic from GCC and Clang."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "memory-diagram",
+        "stepper",
+        "select",
+        "metric",
+        "formula",
+        "key-value-list",
+        "callout",
+        "terminal",
+        "new:traceback-reader",
+        "code",
+        "diff"
+      ]
+    },
+    {
+      "id": "systems-concurrency-19",
+      "persona": "product engineer handling a support ticket about a profile bio field",
+      "register": "conversational",
+      "need": "Work out why a 160-character limit cut off an emoji-heavy bio early, and what 'length' really measures.",
+      "turns": [
+        {
+          "say": "user says our 160 char bio limit cut them off way early. their bio is full of stuff like 👨‍👩‍👧 and 👍🏽. in chrome '👨‍👩‍👧'.length gives me 8?? how long is that thing actually",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "There are four correct lengths for the same text; an inspector that splits whatever is pasted into its parts and shows all four counts is the explanation, and the engineer can paste the user's actual bio into it.",
+            "layout": "First sentence: it depends on what you count. To a person it is 1 character; it is made of 5 Unicode code points (man, joiner, woman, joiner, girl), which take 8 UTF-16 units, the thing JavaScript's .length counts, and 18 bytes in UTF-8. Second sentence: if the limit is enforced with .length, that one emoji uses 8 of the 160. Then a text field feeding a breakdown of the text into code points, four counts, and the code that counts what people see.",
+            "elements": [
+              {
+                "kind": "text-field",
+                "purpose": "'Text' holding 👨‍👩‍👧; anything can be typed or pasted."
+              },
+              {
+                "kind": "new:annotated-string",
+                "purpose": "The text split into its code points as labelled chips: U+1F468 MAN, U+200D ZERO WIDTH JOINER, U+1F469 WOMAN, U+200D ZERO WIDTH JOINER, U+1F467 GIRL. Under each chip its UTF-16 units (2, 1, 2, 1, 2) and UTF-8 bytes (4, 3, 4, 3, 4). A bracket over all five reads '1 character on screen'."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Four counts side by side: 'What people see' 1; 'Code points' 5; 'UTF-16 units (JS .length)' 8; 'UTF-8 bytes' 18."
+              },
+              {
+                "kind": "code",
+                "purpose": "const count = [...new Intl.Segmenter().segment(bio)].length;  // counts what people see, with a second line: [...bio].length  // code points."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: pick the unit to match what the limit protects. For a limit shown to users, count what they see; for a database column, count what the column counts (a MySQL utf8mb4 VARCHAR(160) counts code points, so this emoji takes 5)."
+              }
+            ],
+            "interactions": [
+              "Paste the user's bio: all four counts update and the chips show which characters are expensive.",
+              "Try 👍🏽: 1 on screen, 2 code points (thumbs up plus a skin tone modifier), 4 UTF-16 units, 8 bytes.",
+              "Hover a ZERO WIDTH JOINER chip to read what it does (glues neighbouring emoji into one picture)."
+            ],
+            "defaults": "Text 👨‍👩‍👧, the emoji from the question.",
+            "mustBeTrue": [
+              "In JavaScript '👨‍👩‍👧'.length is 8, [...'👨‍👩‍👧'].length is 5, and Intl.Segmenter counts 1 grapheme.",
+              "The emoji is the code points U+1F468, U+200D, U+1F469, U+200D, U+1F467 and is 18 bytes in UTF-8 (4 + 3 + 4 + 3 + 4).",
+              "👍🏽 is 2 code points (U+1F44D and the modifier U+1F3FD), has .length 4 and is 8 bytes in UTF-8.",
+              "Counted with .length, 20 family emoji like this one fill a 160 limit (20 x 8 = 160)."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text-field",
+        "new:annotated-string",
+        "metric",
+        "code",
+        "callout"
+      ]
+    },
+    {
+      "id": "systems-concurrency-20",
+      "persona": "data engineer taking a performance course, dictating between exercises",
+      "register": "voice",
+      "need": "Understand why memory access order dominates run time and build intuition for cache costs.",
+      "turns": [
+        {
+          "say": "okay so I have a 4096 by 4096 array of ints in C and I'm summing it and if I loop rows on the outside and columns on the inside it takes about 12 milliseconds but if I swap the two loops it takes like 150 and it's the exact same number of additions so why is one over ten times slower",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The difference is the path the loop takes through memory; animating both paths over a small grid grouped into cache lines shows one gliding along and the other jumping, which is the whole explanation.",
+            "layout": "First sentence: the additions are the same, the memory traffic is not. C stores the array row by row, so the row-first loop walks straight through memory and gets 16 ints out of every 64-byte cache line it fetches, while the column-first loop jumps 16,384 bytes between one read and the next, so nearly every read has to fetch a new line. Then a small grid with cache lines marked and the traversal animated for either loop order, the two loops with the swapped lines marked, and three figures.",
+            "elements": [
+              {
+                "kind": "array-visualizer",
+                "purpose": "An 8 x 8 grid standing in for the real array, cells tinted in groups of four to mark which cells share a cache line (4 here, 16 in the real case). The demo cache holds 4 lines, fewer than the 8 one column touches, just as the real L1 cache holds fewer lines than the 4,096 one real column touches. A cursor visits cells in loop order; each cell flashes 'hit' or 'miss' as it is read, and running totals count line fetches."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Loop order': rows outside (for i, for j) | columns outside (for j, for i)."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Play / Pause / Next over the visits, with a speed control."
+              },
+              {
+                "kind": "code",
+                "purpose": "The two versions of the nested loop summing a[i][j], with the two for lines marked as the only difference."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Array size: 4,096 x 4,096 x 4 bytes = 64 MiB. Ints per 64-byte cache line: 16. Distance between consecutive reads: 4 bytes (rows outside) or 16,384 bytes (columns outside)."
+              }
+            ],
+            "interactions": [
+              "Switch loop order and press Play: with rows outside the cursor sweeps along each line group and misses once per group; with columns outside it lands in a different group on every read and misses every time.",
+              "Step one visit at a time to watch which reads are served from a line already fetched."
+            ],
+            "defaults": "Rows outside selected first; timings 12 ms and 150 ms as dictated.",
+            "mustBeTrue": [
+              "4,096 x 4,096 ints of 4 bytes occupy 67,108,864 bytes, 64 MiB, far more than a CPU cache holds.",
+              "A 64-byte cache line holds 16 four-byte ints, so the row-first loop needs about 1,048,576 line fetches for its 16,777,216 reads.",
+              "In the column-first loop consecutive reads are 4,096 x 4 = 16,384 bytes apart, four 4 KiB pages, so each read touches a different cache line and a different page.",
+              "C stores two-dimensional arrays in row-major order: a[i][j] and a[i][j+1] are adjacent in memory.",
+              "150 ms against 12 ms is a factor of 12.5."
+            ]
+          }
+        },
+        {
+          "say": "how slow is a cache miss actually like in real numbers because every list I find is just a bunch of tiny numbers that all look the same to me",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Raw nanoseconds do not register, which is exactly the complaint; a log-scale bar chart plus a 'human scale' where an L1 hit is one second finally makes the ratios felt.",
+            "layout": "First sentence: as rules of thumb, a read served from the L1 cache costs about 0.5 ns, from L2 about 7 ns, and one that has to go to main memory about 100 ns, so a full miss costs roughly 200 times a hit. Then a bar chart of those and a few neighbours with a scale switch, the same figures stretched to human time, and a note on where the numbers come from and how they apply to the loop.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "Horizontal bars on a logarithmic axis in nanoseconds: L1 cache read 0.5; branch mispredict 5; L2 cache read 7; mutex lock and unlock 25; main memory read 100; SSD random read 150,000; disk seek 10,000,000."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Scale': logarithmic | linear | human (L1 read = 1 second)."
+              },
+              {
+                "kind": "table",
+                "purpose": "Human scale, if an L1 read took 1 second: L2 read 14 seconds; main memory read 3 minutes 20 seconds; SSD random read about 3.5 days; disk seek about 231 days."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: these are the classic order-of-magnitude figures ('latency numbers every programmer should know', about 2012). Current CPUs differ in detail (L1 nearer 1 ns, L2 3 to 4 ns, L3 in between at tens of ns) but the ratios hold."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: your slow loop does 16.8 million reads; at a full 100 ns each that would be 1.7 s, and you measured 150 ms, because many of those misses are caught by the L2 and L3 caches or overlap with each other."
+              }
+            ],
+            "interactions": [
+              "Switch to linear: every bar except the last two collapses to nothing, which is why the lists look like 'a bunch of small numbers'.",
+              "Switch to human scale: the bars are relabelled in seconds, minutes and days.",
+              "Hover a bar to see its value and its multiple of an L1 read."
+            ],
+            "defaults": "Logarithmic scale; the classic published figures.",
+            "mustBeTrue": [
+              "Using the classic rule-of-thumb figures (L1 0.5 ns, L2 7 ns, main memory 100 ns), a main memory read costs 200 times an L1 read and about 14 times an L2 read.",
+              "Scaled so that an L1 read is 1 second: L2 is 14 seconds, main memory 200 seconds (3 minutes 20 seconds), a 150,000 ns SSD read about 3.5 days and a 10 ms disk seek about 231 days.",
+              "16,777,216 reads at 100 ns each would take about 1.68 seconds, more than ten times the 150 ms measured.",
+              "These latencies are approximate rules of thumb that vary by processor generation."
+            ]
+          }
+        },
+        {
+          "say": "so is that why people say use a vector instead of a linked list even when you insert in the middle a lot",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The textbook says lists insert in O(1); showing how the two structures actually sit in memory, with the cache-line arithmetic from the previous turn, explains why practice disagrees and when it does not.",
+            "layout": "First sentence: largely, yes. To insert in the middle you first have to get to the middle, and walking a linked list is one likely cache miss per node, while a vector's elements sit side by side, 16 ints to a cache line, and shifting half of them over is one straight copy, which is what caches are best at. A list wins when you already hold a pointer to the spot, when elements are large or expensive to move, or when other code keeps references to elements. Then the two layouts drawn, a comparison table, and a tip.",
+            "elements": [
+              {
+                "kind": "memory-diagram",
+                "purpose": "Two panels. 'std::vector<int>': one strip of adjacent 4-byte cells with a bracket showing 16 of them in one 64-byte cache line. 'std::list<int>': nodes scattered around the heap, each drawn as next (8 bytes), prev (8 bytes), value (4 bytes), padding (4 bytes), joined by arrows that criss-cross."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns std::vector<int> and std::list<int>. Rows: memory per element 4 bytes / 32 bytes (24-byte node in a 32-byte allocation); elements per 64-byte cache line 16 / at most 2; reaching the middle of n elements: index directly / n/2 pointer hops, each a likely miss; the insertion itself: move n/2 elements, one contiguous copy / relink two pointers; references to other elements after the insert: invalidated from the insertion point on / all stay valid."
+              },
+              {
+                "kind": "button",
+                "purpose": "'Insert in the middle', one under each panel."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: measure with your own element type and sizes. For small elements a vector usually stays ahead even at large sizes; the balance shifts toward the list as elements get bigger or more expensive to move."
+              }
+            ],
+            "interactions": [
+              "Hover a list node to see its 24 bytes broken down and the 8 bytes of allocator overhead around it.",
+              "Press 'Insert in the middle' under either panel to watch what moves: half the vector's cells slide by one, or two of the list's arrows are redirected after a walk along the chain."
+            ],
+            "defaults": "int elements, 64-bit Linux with GCC's standard library and glibc malloc.",
+            "mustBeTrue": [
+              "A std::list<int> node in GCC's standard library on a 64-bit system is 24 bytes (two 8-byte pointers, a 4-byte int, 4 bytes of padding), and glibc's malloc serves it from a 32-byte chunk: 8 times the 4 bytes a vector uses per int.",
+              "A 64-byte cache line holds 16 ints of a vector but at most 2 such list nodes.",
+              "Inserting into the middle of a vector of n elements moves n/2 elements on average (linear time); inserting into a list is constant time only once you have an iterator to the position, and finding the middle is itself linear.",
+              "std::vector::insert invalidates iterators and references at and after the insertion point (all of them if it reallocates); std::list::insert invalidates none."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "array-visualizer",
+        "segmented-control",
+        "step-through",
+        "code",
+        "key-value-list",
+        "bar-chart",
+        "table",
+        "callout",
+        "memory-diagram",
+        "comparison-table",
+        "button"
+      ]
+    }
+  ]
+}

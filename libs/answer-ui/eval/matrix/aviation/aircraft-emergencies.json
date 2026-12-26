@@ -1,0 +1,2352 @@
+{
+  "domain": "aviation",
+  "area": "aircraft-emergencies",
+  "threads": [
+    {
+      "id": "aircraft-emergencies-01",
+      "persona": "private pilot who rents a Cessna 172S, thinking through engine-out options on his usual route",
+      "register": "terse",
+      "need": "Know how far the airplane really glides from his cruising altitude so he can judge which fields are reachable.",
+      "turns": [
+        {
+          "say": "172S engine quits at 4500, how far can I glide",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is one number, but the number depends on height above the ground, which the question left open, so a single height control saves the obvious follow-up.",
+            "layout": "First sentence: about 6.75 nm in still air if 4,500 ft is your height above the ground, because the 172S glides roughly 1.5 nm for every 1,000 ft at 68 KIAS with flaps up. Second sentence states the assumption out loud: 4,500 is taken as height above terrain, change it below if that was your altimeter reading. Then one block: a height slider, the distance and time as two large figures, and a side-view profile of the glide path from the airplane down to the ground with a distance axis in nm. A one-line note under it: book figure, zero wind, propeller windmilling, flaps up; plan on less.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Height above ground, 500 to 12,000 ft in steps of 100, opens at 4,500"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Glide distance in nm (still air), 6.75 at the default"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Time aloft in minutes, about 6 at the default"
+              },
+              {
+                "kind": "vertical-profile",
+                "purpose": "Side view: altitude on the vertical axis, nm over the ground on the horizontal, a straight glide line at about 6 degrees from the chosen height to the surface, with the touchdown distance labelled"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: POH maximum glide assumes 68 KIAS, flaps up, zero wind; real results are worse, so pick fields well inside the line"
+              }
+            ],
+            "interactions": [
+              "Drag the height slider: the distance, the time and the glide line all move together",
+              "Hover or tap any point on the glide line to read height remaining at that distance"
+            ],
+            "defaults": "Height above ground 4,500 ft, still air, 68 KIAS, flaps up",
+            "mustBeTrue": [
+              "The C172S POH maximum glide chart gives approximately 18 nm from 12,000 ft above terrain at 68 KIAS, flaps up, zero wind: 1.5 nm per 1,000 ft, a glide ratio of about 9.1 to 1",
+              "At 4,500 ft above the ground the still-air distance is 4,500 x 1.5 / 1,000 = 6.75 nm; at 2,000 ft it is 3.0 nm",
+              "A 9.1 to 1 glide is a path about 6.3 degrees below the horizon",
+              "68 KIAS is the best glide speed at the maximum weight of 2,550 lb"
+            ]
+          }
+        },
+        {
+          "say": "sorry 4500 is what the altimeter says. ground around here is about 1400",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "He corrected his own input, so the best answer restates the corrected number at once and shows the same block with the two values he actually knows: altimeter reading and ground elevation.",
+            "layout": "First sentence: then you have 3,100 ft to work with, which is about 4.6 nm and roughly 4 minutes, a little over 2 nm less than before. Then the same glide block, now with two number fields (altitude MSL and terrain elevation) feeding the height, the two figures, and the profile drawn with the ground line at 1,400 ft so the picture matches his altimeter.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Altitude on the altimeter, ft MSL, opens at 4,500"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Terrain elevation, ft MSL, opens at 1,400"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Height above ground (3,100 ft) and glide distance (4.65 nm), with the change from the previous answer shown as -2.1 nm"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Time aloft, about 4 minutes"
+              },
+              {
+                "kind": "vertical-profile",
+                "purpose": "Same glide profile with the vertical axis in ft MSL and the ground drawn at 1,400 ft"
+              }
+            ],
+            "interactions": [
+              "Edit either field: height above ground, distance, time and the profile recompute",
+              "Raising terrain elevation shortens the line, which shows why rising ground along the route matters"
+            ],
+            "defaults": "Altitude 4,500 ft MSL, terrain 1,400 ft, still air, 68 KIAS",
+            "mustBeTrue": [
+              "4,500 - 1,400 = 3,100 ft above the ground",
+              "3,100 ft x 1.5 nm per 1,000 ft = 4.65 nm in still air, 2.1 nm less than the 6.75 nm from the first answer",
+              "At roughly 70 knots true airspeed the 4.65 nm takes about 4.0 minutes, a sink rate of about 780 ft per minute",
+              "With terrain at 2,400 ft instead, the height is 2,100 ft and the distance 3.15 nm"
+            ]
+          }
+        },
+        {
+          "say": "and into a 20 kt headwind?",
+          "intent": "what-if",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Wind changes reach by direction, so a top-down picture of the reachable area teaches more than a single smaller number.",
+            "layout": "First sentence: about 3.3 nm straight into it, and about 6.0 nm if you turn and put it behind you; your time in the air stays about 4 minutes either way. Then one block: a wind slider and a top-down reach map centred on the airplane, an egg-shaped outline that is short upwind and long downwind, with the upwind, crosswind and downwind distances labelled. One line after: into a strong headwind, flying a few knots faster than 68 gets you slightly further; with a tailwind, 68 or a touch slower.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Wind speed, 0 to 40 kt, opens at 20"
+              },
+              {
+                "kind": "dial",
+                "purpose": "Wind direction relative to the nose, opens at 0 degrees (dead ahead)"
+              },
+              {
+                "kind": "new:range-ring-map",
+                "purpose": "Top-down reach outline around the airplane for 3,100 ft above ground: still-air circle of 4.65 nm drawn faint, wind-shifted outline drawn solid, upwind 3.3 nm and downwind 6.0 nm labelled, wind arrow shown"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Distance on the current heading in nm and groundspeed in kt"
+              }
+            ],
+            "interactions": [
+              "Drag wind speed: the outline slides downwind and the upwind figure shrinks",
+              "Turn the wind dial: the outline rotates so the reader sees which side has the reach",
+              "The height above ground carries over from the previous answer and can still be changed"
+            ],
+            "defaults": "Height 3,100 ft above ground (from the previous answer), wind 20 kt on the nose, about 70 kt true airspeed",
+            "mustBeTrue": [
+              "Wind does not change the sink rate or the time aloft: still about 4.0 minutes from 3,100 ft",
+              "With a 20 kt headwind groundspeed is about 50 kt and the distance about 3.3 nm; with a 20 kt tailwind groundspeed is about 90 kt and the distance about 6.0 nm",
+              "The figures treat 68 KIAS as about 70 knots true at these altitudes, an approximation",
+              "The best-range glide speed is higher than 68 KIAS into a headwind and no higher than 68 with a tailwind; the exact increase is a rule of thumb, not a POH figure"
+            ]
+          }
+        },
+        {
+          "say": "im usually solo w half tanks, like 2000 lbs. do i get further being light?",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This corrects a common wrong assumption; the correction lands best when he can move weight and watch the speed change while the distance stays put.",
+            "layout": "First sentence: no, the distance is the same; what changes is the speed that gets you that distance, about 60 KIAS at 2,000 lb instead of 68, and you stay up about 13 percent longer. One more sentence: flying 68 when light costs a little range, and a lighter, slower airplane loses more of its reach to a headwind. Then a small block: weight slider, best glide speed, and an unchanged distance figure, with the formula underneath.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Weight, 1,700 to 2,550 lb, opens at 2,000"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Best glide speed in KIAS for that weight, 60 at the default"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Still-air glide distance, unchanged at 4.65 nm from 3,100 ft, marked 'same at any weight'"
+              },
+              {
+                "kind": "formula",
+                "purpose": "V = 68 x sqrt(W / 2,550), typeset, with the current weight substituted"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the POH publishes only the 68 KIAS figure for 2,550 lb; scaling by the square root of weight is standard aerodynamics, not a book number"
+              }
+            ],
+            "interactions": [
+              "Drag weight: the speed changes, the distance does not, and time aloft lengthens as weight drops"
+            ],
+            "defaults": "Weight 2,000 lb, height 3,100 ft above ground, still air",
+            "mustBeTrue": [
+              "Glide ratio and glide angle do not depend on weight; only the speed for best glide does",
+              "At 2,000 lb the best glide speed is 68 x sqrt(2,000 / 2,550) = about 60 KIAS; at 2,200 lb about 63 KIAS",
+              "At 60 instead of 68 the same distance takes about 13 percent longer, so the sink rate is lower",
+              "Because groundspeed is lower when light, a given headwind removes a larger share of the distance"
+            ]
+          }
+        },
+        {
+          "say": "what about right after takeoff, say it quits at 600 agl. can i make it back to the runway",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The decision turns on geometry he cannot picture from words: the turn is far more than 180 degrees and has a radius, so a to-scale ground track with bank and height controls shows why 600 ft is not enough.",
+            "layout": "First sentence: at 600 ft, almost certainly not; plan to land ahead, within about 30 degrees either side of the nose. Second sentence: the turn back is not a 180, it is roughly 210 to 270 degrees of heading change with a steep bank near the ground, and a common rule of thumb is not to try it below about 1,000 ft above ground and only at a height you have tested at altitude. Then one block: a top-down runway with the climb-out track and the teardrop turn drawn to scale, a bank selector, a failure-height slider, and four figures: turn radius, seconds in the turn, stall speed in the turn and load factor, with a mark on the diagram for whether the track gets back to the runway. A warning line: most turn-back accidents are stall-spins from pulling in the turn.",
+            "elements": [
+              {
+                "kind": "new:ground-track-diagram",
+                "purpose": "Top-down view to scale: runway, straight climb-out, the turn-back track at the chosen bank and where it meets (or misses) the runway or its centreline"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Bank angle: 30, 45 or 60 degrees, opens at 45"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Height above the runway when the engine quits, 300 to 1,500 ft, opens at 600"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Lowest height at which a turn-back is considered, ft above the runway, opens at 1,000 and is labelled a rule of thumb to replace with a height practised at altitude, not a POH figure"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Turn radius (ft), time for 210 degrees of turn (s), stall speed at that bank in KCAS with the wings-level 53 KCAS (48 KIAS on the dial) beside it, load factor (g)"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: stall speed rises in the turn while the instinct is to pull; land ahead unless you are above your tested height"
+              }
+            ],
+            "interactions": [
+              "Switch bank: the track tightens or widens and the stall speed figure rises with bank",
+              "Drag failure height: below the turn-back floor the diagram is marked 'land ahead'; at or above it, 'only if practised at altitude'",
+              "Tap the track to see heading change so far at that point"
+            ],
+            "defaults": "Failure at 600 ft above the runway, 45 degrees of bank, 65 KIAS in the turn, no wind, turn-back floor 1,000 ft",
+            "mustBeTrue": [
+              "At 65 kt and 45 degrees of bank the turn radius is about 374 ft and the turn rate about 16.8 degrees per second; at 30 degrees of bank the radius is about 648 ft and the rate about 9.7 degrees per second",
+              "A 210 degree turn takes about 12.5 seconds at 45 degrees of bank and about 21.6 seconds at 30 degrees, before any reaction time",
+              "A level-turn load factor of 1.41 g at 45 degrees of bank raises stall speed by 19 percent: the 172S flaps-up stall of 53 KCAS (48 KIAS in the POH) becomes about 63 KCAS; at 60 degrees of bank it is 2 g and about 75 KCAS",
+              "Returning to the departure runway needs more than 180 degrees of turn because the airplane must also get back onto the centreline"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "metric",
+        "vertical-profile",
+        "callout",
+        "number-field",
+        "dial",
+        "new:range-ring-map",
+        "formula",
+        "new:ground-track-diagram",
+        "segmented-control",
+        "key-value-list"
+      ]
+    },
+    {
+      "id": "aircraft-emergencies-02",
+      "persona": "student pilot cramming the night before a stage check",
+      "register": "terse",
+      "need": "Recall the acronym correctly in ten seconds.",
+      "turns": [
+        {
+          "say": "imsafe stands for?",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A six-item acronym is a list to read once; any block would slow down someone who wants to glance and go.",
+            "layout": "A six-line list with the letter in bold: Illness, Medication, Stress, Alcohol, Fatigue, Emotion. One line after: some schools teach the E as Eating; the FAA handbook uses Emotion. One closing line: it is the self-check for the Pilot part of PAVE, and the hard numbers behind the A are 8 hours and under 0.04 percent. Nothing else.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The six words as a short list, then the E variant and the two alcohol figures in one line"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "IMSAFE is Illness, Medication, Stress, Alcohol, Fatigue, Emotion in the FAA Pilot's Handbook of Aeronautical Knowledge and in the personal checklist in AIM 8-1-1",
+              "Some training material uses Eating for the E; the answer should say which is the FAA wording",
+              "14 CFR 91.17: no acting as crew within 8 hours of drinking alcohol or with a blood alcohol concentration of 0.04 percent or more"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "aircraft-emergencies-03",
+      "persona": "club member planning a weekend trip, choosing between the two airplanes he is checked out in",
+      "register": "pasted-data",
+      "need": "Decide which rental is cheaper for a specific trip once speed is taken into account.",
+      "turns": [
+        {
+          "say": "club rates:\nN5207K  C172S   $168/hr wet\nN821CD  SR20    $245/hr wet\n\nwant to take my girlfriend PAO to Santa Barbara for the weekend, about 215 nm. I flight plan 115 kts in the skyhawk and 145 in the cirrus. which one is actually cheaper for the trip, the cirrus is faster so does it even out?",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "He gave every input; the best answer is the verdict in dollars, then the same sums laid side by side with the inputs editable because rates, speeds and distance are exactly what he will change next.",
+            "layout": "First sentence: no, it does not even out; the 172 comes to about $348 each way and the SR20 about $412, so the Cirrus costs about $65 more per leg and saves you 23 minutes. Second sentence: over the round trip that is about $695 against $825. Then one block: a two-column comparison (172S, SR20) with rows for block time, cost one way, cost round trip and cost per nm, fed by editable distance, speed and rate fields and one assumption field (0.2 hr per leg for taxi, run-up and the pattern). Under it one figure: the SR20 rate at which the two cost the same, about $207 per hour.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Distance, nm, opens at 215"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "For each airplane: planned speed in kt (115, 145) and rate in $ per hour (168, 245)"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Ground and pattern time added per leg, hours, opens at 0.2 and is labelled as an assumption"
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns C172S and SR20; rows block time one way, cost one way, cost round trip, cost per nm; the cheaper cell in each row marked"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Break-even SR20 rate in $ per hour, about 207"
+              }
+            ],
+            "interactions": [
+              "Change any rate, speed or the distance: both columns and the break-even figure recompute",
+              "Set the added time per leg to zero to see pure cruise cost"
+            ],
+            "defaults": "215 nm, 172S at 115 kt and $168/hr, SR20 at 145 kt and $245/hr, 0.2 hr added per leg, no wind",
+            "mustBeTrue": [
+              "172S: 215 / 115 + 0.2 = 2.07 hr, about 124 minutes, $347.69 one way",
+              "SR20: 215 / 145 + 0.2 = 1.68 hr, about 101 minutes, $412.28 one way",
+              "The SR20 costs $64.59 more per leg (about $129 more round trip) and saves about 23 minutes per leg",
+              "With these speeds the SR20 would have to rent for about $207 per hour to match the 172S",
+              "The 0.2 hr per leg is a stated assumption, not club data"
+            ]
+          }
+        },
+        {
+          "say": "forecast is 20 kts on the nose going down. does that change it",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A headwind stretches the slower airplane's time more, which is the reason he suspects the answer might flip; one wind control on the existing comparison shows it narrows and does not flip.",
+            "layout": "First sentence: it narrows the gap but the 172 is still cheaper: about $414 against $470 southbound, so $57 apart instead of $65, and the Cirrus now saves 33 minutes instead of 23. Second sentence: if the same wind is behind you coming home, the round trip is about $715 against $839. Then the comparison block from before with one new control, a wind slider for the outbound leg, and a row split into outbound and return.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Wind along the route on the outbound leg, -40 (headwind) to +40 (tailwind) kt, opens at -20; the return leg uses the opposite sign"
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns C172S and SR20; rows time and cost outbound, time and cost return, round-trip total, difference"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Extra cost of the SR20 per minute saved, round trip"
+              }
+            ],
+            "interactions": [
+              "Drag the wind: outbound and return rows change in opposite directions and the round-trip totals update",
+              "All fields from the previous answer stay editable and keep their values"
+            ],
+            "defaults": "Everything as set in the previous answer, plus a 20 kt headwind outbound and 20 kt tailwind on the return",
+            "mustBeTrue": [
+              "Outbound with a 20 kt headwind: 172S 215 / 95 + 0.2 = 2.46 hr, $413.81; SR20 215 / 125 + 0.2 = 1.92 hr, $470.40",
+              "The outbound gap is $56.59, down from $64.59 in still air, and the time saved grows from about 23 to about 33 minutes",
+              "Round trip with the wind reversed on the way home: 172S about $714.97, SR20 about $838.64",
+              "A headwind out and equal tailwind back always costs more in total than still air: 172S $714.97 against $695.37"
+            ]
+          }
+        },
+        {
+          "say": "ugh I misread the sheet, the SR20 is 265 not 245. redo it with the wind",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One input changed; the answer should restate the bottom line with the corrected rate and keep every other value he already set.",
+            "layout": "First sentence: at $265 the Cirrus is about $509 southbound against $414 for the 172, and about $907 against $715 for the round trip. Second sentence: that is about $192 more to save about 50 minutes of flying over the weekend, a little under $4 a minute. Then the same comparison block with the SR20 rate changed to 265 and the changed cells marked.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Same rows as before with the SR20 rate at $265; cells that changed since the last answer carry a small 'was' value"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Round-trip difference in dollars (about 192) and in minutes (about 50)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Cost per minute saved, about $3.84"
+              }
+            ],
+            "interactions": [
+              "The rate field for the SR20 shows 265 and can be edited again; the wind and distance from earlier answers persist"
+            ],
+            "defaults": "215 nm, 172S 115 kt at $168, SR20 145 kt at $265, 0.2 hr per leg, 20 kt headwind out and tailwind back",
+            "mustBeTrue": [
+              "SR20 southbound: 1.92 hr x $265 = $508.80, against $413.81 for the 172S, a gap of $94.99",
+              "Round trip with the wind: SR20 3.42 hr x $265 = about $907.10; 172S 4.26 hr x $168 = about $714.97; difference about $192",
+              "The SR20 saves about 50 minutes over the round trip (4.26 hr against 3.42 hr), so about $3.84 per minute saved",
+              "The 172S figures do not change from the previous answer"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "comparison-table",
+        "metric",
+        "slider"
+      ]
+    },
+    {
+      "id": "aircraft-emergencies-04",
+      "persona": "instrument student drilling memory items between lessons",
+      "register": "terse",
+      "need": "See the exact published order of the checklist to test himself against.",
+      "turns": [
+        {
+          "say": "engine fire in flight 172S memory items",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "A checklist is the answer; the published order and wording matter, and being able to hide and reveal the response side turns it into the drill he is doing.",
+            "layout": "One line: this is the C172S engine fire in flight checklist, in order. Then a seven-row challenge-and-response checklist: Mixture - IDLE CUT OFF; Fuel shutoff valve - OFF (pull full out); Auxiliary fuel pump - OFF; Master switch - OFF; Cabin heat and air - OFF (except overhead vents); Airspeed - 100 KIAS; Forced landing - EXECUTE. Under step 6 the POH note: if the fire is not out, increase glide speed to find a speed that gives an incombustible mixture. A closing note: your own POH is the authority; this is the 172S wording.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "Seven numbered rows, challenge on the left and response on the right in capitals, each row tickable"
+              },
+              {
+                "kind": "button",
+                "purpose": "Hide responses, to recite from memory and reveal row by row"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note under step 6: 100 KIAS, and faster within limits if the fire persists; and a source line naming which C172S POH edition the wording is from"
+              }
+            ],
+            "interactions": [
+              "Tick rows as they are recited",
+              "Hide responses, then tap a row to reveal its response and check recall"
+            ],
+            "defaults": "All rows visible and unticked",
+            "mustBeTrue": [
+              "C172S POH order: mixture idle cut off, fuel shutoff valve off, auxiliary fuel pump off, master switch off, cabin heat and air off except overhead vents, airspeed 100 KIAS, forced landing execute",
+              "100 KIAS is well above the 68 KIAS best glide speed; the POH says to increase glide speed further, within limits, if the fire is not extinguished",
+              "The list ends in a forced landing, not a restart; it has seven items in the original 172S POH, and the answer should say that later G1000 editions word the cabin heat, air and vents step differently, so his own POH decides"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "checklist",
+        "button",
+        "callout"
+      ]
+    },
+    {
+      "id": "aircraft-emergencies-05",
+      "persona": "owner-pilot new to a turbocharged Mooney Acclaim, flying in the mid-teens and planning to go higher",
+      "register": "conversational",
+      "need": "Understand how much margin he really has without oxygen, now and when he starts flying in the flight levels.",
+      "turns": [
+        {
+          "say": "took the acclaim up to 13,500 for about 40 min yesterday crossing the cascades, no O2 because the bottle was empty. had a finger oximeter on, it read 86-87 most of the time. I felt totally fine. is that actually a problem or is the oximeter thing overblown",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "He trusts how he felt over what he measured; a curve of available oxygen against altitude with his point on it makes the measurement believable, and the rule lines show he was also outside the regulation.",
+            "layout": "First sentence: it is a problem, and feeling fine is the classic sign, because the first thing hypoxia takes is your ability to notice it. Second: at 13,500 ft the air gives your lungs about 60 percent of the oxygen pressure you get at sea level, and 86 to 87 is below the 90 percent most guidance says to stay above. Third: it was also not legal; 40 minutes between 12,500 and 14,000 is 10 minutes past the 30 the rule allows for the pilot. Then one block: a line of oxygen pressure against altitude from 0 to 25,000 ft with a movable marker at 13,500, bands at the three FAA thresholds, and two figures for the marker's altitude.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "Oxygen available (percent of sea-level pressure) against altitude 0 to 25,000 ft, with a marker the reader can drag, opening at 13,500 ft"
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "FAA 91.211 bands drawn on the altitude axis: above 12,500 ft (over 30 minutes), above 14,000 ft (crew at all times), above 15,000 ft (provided to passengers)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "At the marker: pressure as percent of sea level (60 percent at 13,500 ft)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "At the marker: inspired oxygen pressure in mmHg (about 86, against about 149 at sea level)"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: 40 minutes above 12,500 ft without oxygen exceeds the 30-minute allowance; refill the bottle before the next crossing"
+              }
+            ],
+            "interactions": [
+              "Drag the marker along the curve: the two figures and the highlighted rule band update",
+              "Tap a band to read the rule it stands for in one line"
+            ],
+            "defaults": "Marker at 13,500 ft, duration 40 minutes",
+            "mustBeTrue": [
+              "Standard-atmosphere pressure at 13,500 ft is about 607 hPa, about 60 percent of the 1,013 hPa at sea level; at 18,000 ft it is about 506 hPa, half",
+              "Inspired oxygen partial pressure (humidified) is about 86 mmHg at 13,500 ft against about 149 mmHg at sea level",
+              "The air is still about 21 percent oxygen at every one of these altitudes; it is the pressure that falls",
+              "14 CFR 91.211: required crew must use oxygen for any time over 30 minutes above 12,500 ft up to and including 14,000 ft cabin pressure altitude, and at all times above 14,000 ft; every occupant must be provided oxygen above 15,000 ft",
+              "40 minutes at 13,500 ft is 10 minutes beyond the 30-minute allowance"
+            ]
+          }
+        },
+        {
+          "say": "ok. so how long would I actually have at FL250 if the oxygen quit and I didn't notice",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The figure for FL250 is the answer, but its meaning comes from how steeply it collapses with altitude, which a short set of range bars shows at a glance.",
+            "layout": "First sentence: about 3 to 5 minutes of useful consciousness at FL250, and less if you are working hard or the loss is sudden. Second: that is time in which you can still recognise the problem and fix it, not time until you pass out. Then one block: horizontal bars for five altitudes showing the published range at each, with FL250 highlighted, on a time axis that makes seconds and minutes both readable.",
+            "elements": [
+              {
+                "kind": "new:range-bar-chart",
+                "purpose": "One horizontal bar per altitude from the low to the high end of the published time of useful consciousness: FL180 20 to 30 min, FL250 3 to 5 min, FL300 1 to 2 min, FL350 30 to 60 s, FL400 15 to 20 s; logarithmic time axis; FL250 highlighted"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: FAA table values for a healthy person at rest; rapid decompression, exertion, fatigue and smoking all shorten them"
+              }
+            ],
+            "interactions": [
+              "Tap a bar to highlight it and read its range in words"
+            ],
+            "defaults": "FL250 highlighted",
+            "mustBeTrue": [
+              "FAA published time of useful consciousness: FL250 3 to 5 minutes; FL180 20 to 30 minutes; FL300 1 to 2 minutes; FL350 30 to 60 seconds; FL400 15 to 20 seconds",
+              "Time of useful consciousness is the time a person can still act effectively, not the time to unconsciousness",
+              "The published values are averages for healthy resting people and a rapid decompression can cut them by up to about half"
+            ]
+          }
+        },
+        {
+          "say": "and how long does it take to get down from 250 to 12,500 at 2000 fpm",
+          "intent": "calculate",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The arithmetic is trivial; the point is the comparison with the 3 to 5 minutes from the last answer, so the descent should be drawn against that window with the rate adjustable.",
+            "layout": "First sentence: 6 minutes 15 seconds, which is longer than the 3 to 5 minutes you have at FL250. Second: at 2,000 fpm you are still at 19,000 ft when the 3-minute mark passes and at 15,000 ft at 5 minutes, so the mask has to go on before the descent, not instead of it. Then one block: a descent-rate slider, the time as a large figure, and an altitude-against-time profile with the 3 to 5 minute window shaded.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Descent rate, 1,000 to 6,000 ft per minute in steps of 500, opens at 2,000"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "From altitude (25,000 ft) and to altitude (12,500 ft)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Time to descend, minutes and seconds, 6:15 at the default"
+              },
+              {
+                "kind": "vertical-profile",
+                "purpose": "Altitude against elapsed time: a straight descent line from 25,000 ft, the 3 to 5 minute useful-consciousness window shaded, and the altitude reached at 3 and at 5 minutes labelled"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Verdict: 'outside the window' or 'inside the window', red or green"
+              }
+            ],
+            "interactions": [
+              "Drag the descent rate: the line steepens, the time drops and the badge flips when the descent ends inside the shaded window",
+              "Edit the from and to altitudes to try FL200 or a 10,000 ft target"
+            ],
+            "defaults": "From 25,000 ft to 12,500 ft at 2,000 ft per minute",
+            "mustBeTrue": [
+              "12,500 ft at 2,000 ft per minute takes 6.25 minutes, 6 minutes 15 seconds",
+              "At 2,000 ft per minute the airplane is at 19,000 ft after 3 minutes and 15,000 ft after 5 minutes",
+              "6.25 minutes exceeds the 3 to 5 minute time of useful consciousness published for FL250",
+              "Useful consciousness lengthens as altitude decreases, so the fixed window is conservative but the conclusion (oxygen first, then descend) stands"
+            ]
+          }
+        },
+        {
+          "say": "what if I chop the power, speed brakes out, gear down and get 4000",
+          "intent": "what-if",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "He changed one input on a block he already has; the answer is the new number against the same window, shown on the same picture.",
+            "layout": "First sentence: 3 minutes 8 seconds, half the time, which lands at the short end of the 3 to 5 minute window, so it helps a lot but still leaves no slack if you are slow to notice. Second: check the gear and speed-brake limit speeds in the POH before planning on that configuration. Then the same descent block with the rate at 4,000 and the earlier 2,000 fpm line left on the chart in grey for comparison.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Descent rate, opens at 4,000 ft per minute"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Time to descend, 3:08, with the change from the last answer (-3:07)"
+              },
+              {
+                "kind": "vertical-profile",
+                "purpose": "Same altitude-against-time chart: the 4,000 fpm line in colour, the 2,000 fpm line from the previous answer in grey, the 3 to 5 minute window shaded"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Verdict: 'ends at 3:08, inside the 3 to 5 minute window'"
+              }
+            ],
+            "interactions": [
+              "Drag the rate further: at 6,000 ft per minute the time falls to about 2:05",
+              "The from and to altitudes carry over from the previous answer"
+            ],
+            "defaults": "25,000 ft to 12,500 ft at 4,000 ft per minute, previous 2,000 fpm line kept for comparison",
+            "mustBeTrue": [
+              "12,500 ft at 4,000 ft per minute takes 3.125 minutes, 3 minutes 8 seconds, exactly half the 6:15 at 2,000 ft per minute",
+              "At 6,000 ft per minute the same descent takes about 2 minutes 5 seconds",
+              "3:08 falls at the lower edge of the 3 to 5 minute FL250 window, so recognition time still decides the outcome",
+              "Gear and speed-brake extension have limiting speeds that come from the airplane's POH, not from this calculation"
+            ]
+          }
+        },
+        {
+          "say": "never done a chamber ride. what would it actually feel like, what should I be watching for",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a description of sensations and a recommendation; a short list in plain words is what he will remember in the cockpit, and nothing here needs to move.",
+            "layout": "First sentence: it rarely feels bad, which is the danger; most people feel relaxed or mildly euphoric while their thinking slows. Then a short list of what to watch for: tingling in fingers or lips, warm or flushed feeling, tunnel or dimmed vision (colours fade first, worst at night), light-headedness, slow or sloppy arithmetic and radio calls, headache, fatigue, blue-tinged fingernails. Then two sentences: your own set of symptoms tends to be the same every time, which is the whole reason for training, and the FAA's Civil Aerospace Medical Institute in Oklahoma City runs a physiology course with a chamber, plus portable reduced-oxygen sessions at events. Last line: on the day, treat the oximeter below 90 or any of your symptoms as the cue to go on oxygen and descend.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "One framing sentence, a list of eight symptoms in plain words, then where to get trained and what to treat as the cue"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Hypoxia symptoms differ between people but each person's own symptoms tend to recur in the same pattern, which is why altitude-chamber or reduced-oxygen training is recommended",
+              "Common early symptoms include euphoria, tingling, impaired judgement, reduced vision (night vision first), headache, fatigue and cyanosis (blue nails or lips)",
+              "The FAA Civil Aerospace Medical Institute in Oklahoma City offers aviation physiology training that includes an altitude chamber",
+              "The FAA recommends supplemental oxygen above 5,000 ft at night because night vision degrades first"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "line-chart",
+        "band-chart",
+        "metric",
+        "callout",
+        "new:range-bar-chart",
+        "slider",
+        "number-field",
+        "vertical-profile",
+        "badge",
+        "text"
+      ]
+    },
+    {
+      "id": "aircraft-emergencies-06",
+      "persona": "parent helping a ten-year-old with a school project on fast airplanes",
+      "register": "conversational",
+      "need": "Get facts about speed records that are right and that a child can repeat.",
+      "turns": [
+        {
+          "say": "whats the fastest plane ever",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The honest answer is two names and two numbers with one distinction between them; that is two sentences, and a chart would add nothing.",
+            "layout": "First sentence: the fastest jet that took off and landed on its own is the SR-71 Blackbird, 2,193 mph (3,530 km/h), set on 28 July 1976 and still the record. Second sentence: the fastest airplane with a pilot of any kind is the rocket-powered X-15, 4,520 mph, about Mach 6.7, on 3 October 1967, but it was carried up under a B-52 and dropped. One closing line a child can use: the Blackbird crossed about a kilometre every second.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences with the two records, their dates and the distinction between a jet and a rocket plane, plus one sense-of-scale line"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "SR-71 absolute speed record for a crewed air-breathing aircraft: 2,193.2 mph (3,529.6 km/h), 28 July 1976",
+              "X-15: 4,520 mph (about 7,274 km/h), Mach 6.7, 3 October 1967, flown by William 'Pete' Knight",
+              "The X-15 was air-launched from a B-52 and rocket powered, so it is not comparable with a jet that takes off from a runway",
+              "3,530 km/h is about 0.98 km per second"
+            ]
+          }
+        },
+        {
+          "say": "how long would new york to london take in that vs a normal plane",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a comparison of a handful of durations spanning under 2 hours to about 7, which reads fastest as bars of different lengths; the Blackbird actually flew this route, so the real time beats a computed one.",
+            "layout": "First sentence: the Blackbird really did it, New York to London in 1 hour 55 minutes in 1974; a normal airliner takes about 7 hours. Then one block: four horizontal bars on a shared hours axis, SR-71 (1 h 55 min, 1974), Concorde's best (2 h 53 min, 1996), the fastest ordinary airliner crossing (4 h 56 min, 2020, with a strong tailwind) and a typical flight today (about 7 h). One line after: at its record speed the whole way, with no slowing to refuel, the SR-71 would need about 94 minutes.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "Horizontal bars, hours on the axis from 0 to 8: SR-71 1:55, Concorde record 2:53, fastest subsonic airliner 4:56, typical airliner about 7:00; each bar labelled with the time and the year"
+              },
+              {
+                "kind": "text",
+                "purpose": "One line with the computed 94 minutes at constant record speed and why the real flight was slower (it slowed down to refuel in the air)"
+              }
+            ],
+            "interactions": [
+              "Tap a bar to read one sentence about that flight"
+            ],
+            "defaults": "Four bars, shortest first",
+            "mustBeTrue": [
+              "An SR-71 flew New York to London in 1 hour 54 minutes 56.4 seconds on 1 September 1974, averaging about 1,807 mph",
+              "Concorde's fastest New York to London crossing was 2 hours 52 minutes 59 seconds on 7 February 1996",
+              "The fastest subsonic airliner crossing New York to London is 4 hours 56 minutes, a British Airways 747 on 9 February 2020, helped by an unusually strong jet stream",
+              "The great-circle distance JFK to Heathrow is about 5,540 km (2,991 nm); at 3,530 km/h that is about 94 minutes"
+            ]
+          }
+        },
+        {
+          "say": "why did we stop flying concorde then if it was that fast",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a short causal story with four reasons; a paragraph carries cause and effect better than any element, and the reader is going to retell it aloud.",
+            "layout": "First sentence: it was fast but never made enough money, and it stopped in 2003. Then four short reasons in plain sentences: it burned a great deal of fuel to carry only about 100 people, so tickets cost many times a normal fare; the sonic boom meant it was not allowed to fly supersonic over land, which left almost only Atlantic routes; only 14 ever flew for airlines, so every spare part and repair was expensive; and after the crash near Paris in July 2000 and the drop in air travel after 2001, passengers did not come back and Airbus stopped supporting the fleet. Closing line: the last passenger flight was on 24 October 2003, after 27 years.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "One answering sentence, four reasons as short sentences, one closing date"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Concorde entered airline service on 21 January 1976 and flew its last commercial flight on 24 October 2003",
+              "20 Concordes were built and 14 entered airline service, with British Airways and Air France only",
+              "Air France flight 4590 crashed on 25 July 2000 near Paris, killing 113 people (109 on board and 4 on the ground)",
+              "Concorde carried about 100 passengers and cruised at about Mach 2",
+              "Supersonic flight over land was restricted because of the sonic boom, which confined it mostly to transatlantic routes"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "bar-chart"
+      ]
+    },
+    {
+      "id": "aircraft-emergencies-07",
+      "persona": "newly solo student pilot, shaken, typing right after landing",
+      "register": "messy",
+      "need": "Find out what the right response was and whether what he did was dangerous.",
+      "turns": [
+        {
+          "say": "so the door popped open on me right after rotation today in the archer (top latch i think?? i swear i checked it). super loud, charts went everywhere, I kind of panicked and yanked the power and landed on what was left of the runway, used ALL of it. instructor wasnt with me. what was i supposed to do",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "He is rattled and needs one clear idea and a short procedure he will remember; calm sentences do that, and an interactive block would make a simple event feel complicated.",
+            "layout": "First sentence: keep flying; an open door on an Archer is loud and startling but it does not change how the airplane flies. Second: once you are airborne with little runway left, the safer choice is to climb out normally, fly a normal pattern and land, then latch it on the ground; the rejected landing was the riskier part of today, and it worked out. Then the POH procedure for closing it in flight as five short lines, for when you have altitude and a free hand: slow to the POH speed, 87 KIAS in the Archer III book; cabin vents closed; storm window open; top latch open, latch it; side latch open, pull on the armrest while moving the latch handle (if both, side latch first, then top). Closing: tell your instructor, add 'door: top and side' to your before-takeoff flow, and brief yourself before every takeoff that a door is not a reason to stop once you have lifted off.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The one idea first (fly the airplane), a plain judgement on what he did, the five-line POH procedure, and what to change next time"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The PA-28-181 POH states that with the door latches open the door trails slightly open and airspeed is slightly reduced; it does not describe a control problem",
+              "POH procedure to close the door in flight: slow to the handbook speed (87 KIAS in the Archer III POH; other PA-28 handbooks give a figure within a few knots, so his own POH decides), cabin vents closed, storm window open, then latch the top latch or the side latch; if both are open, side latch first and then the top latch",
+              "The Archer cabin door has two latches, one on the side and one at the top",
+              "Rejecting a takeoff after liftoff with little runway remaining risks an overrun; the answer should say continuing was the lower-risk choice without scolding"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "aircraft-emergencies-08",
+      "persona": "student pilot about fifteen hours in, sceptical of a number his instructor repeats",
+      "register": "novice",
+      "need": "Understand why flying into cloud without instrument training kills people, in a way he believes.",
+      "turns": [
+        {
+          "say": "my cfi keeps saying 178 seconds like its a magic number. where does that come from, is it a real thing",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a question of provenance: where a number comes from and how far to trust it. Three sentences answer it, and nothing about it needs to be manipulated.",
+            "layout": "First sentence: it is real, from a 1954 University of Illinois study in which 20 pilots with no instrument training flew a Bonanza into simulated cloud; every one of them lost control, on average after 178 seconds. Second: the spread was wide, from 20 seconds to 8 minutes, and 19 of the 20 ended in a spiral dive. Third, the honest caveat: it was a small study in a slippery airplane with pilots who had never been taught to use the instruments, so it is an illustration, not a countdown; the lesson that holds is that nobody in the group kept control by feel.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Source and year, what was measured, the range around the average, and one sentence on how far to trust it"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The figure comes from a 1954 University of Illinois study of 20 pilots with no instrument experience flying a Beechcraft Bonanza in simulated instrument conditions",
+              "All 20 lost control; the time to loss of control ranged from 20 seconds to 480 seconds with an average of 178 seconds",
+              "19 of the 20 entered a graveyard spiral",
+              "178 seconds is just under 3 minutes"
+            ]
+          }
+        },
+        {
+          "say": "but why cant you just feel that youre turning. like id notice if the plane was banked over",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The belief that he would feel it is the thing to dismantle, and a stepped sequence that shows the instruments and the inner ear disagreeing, moment by moment, does that better than a paragraph.",
+            "layout": "First sentence: you would feel the roll going in, but not the turn once it is steady; in a coordinated turn the force still points straight down through your seat, and after about 20 seconds the fluid in your inner ear stops moving, so banked feels level. Then one block: a five-step sequence with play and next. Each step shows two small pictures side by side, 'what the instruments show' (attitude indicator, altimeter, airspeed) and 'what your body reports' (a seated figure and a g reading), with one line of caption: 1 a slow bank goes unnoticed; 2 the sense of turning fades; 3 the nose drops and the altimeter unwinds; 4 you pull back, which tightens the turn and adds g; 5 you roll level and it feels like banking the other way, so you roll back in. One line after: the cure is on the panel, reduce power, level the wings on the attitude indicator, then ease the nose up.",
+            "elements": [
+              {
+                "kind": "step-through",
+                "purpose": "Five captioned states of a graveyard spiral with play, pause, back and next"
+              },
+              {
+                "kind": "instrument-face",
+                "purpose": "Per step: attitude indicator showing the true bank (0, 15, 30, 45 degrees), altimeter and airspeed trend arrows"
+              },
+              {
+                "kind": "shape-drawing",
+                "purpose": "Per step: seated figure with the felt force arrow straight down the spine and a 'feels like' label (level, level, level, heavier, banked left)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Load factor felt at the current step, in g"
+              }
+            ],
+            "interactions": [
+              "Press next or play: the true bank increases on the instrument while the body picture stays level, then the altimeter starts to unwind",
+              "On step 4, a 'pull back' toggle shows the turn tightening and the g rising instead of the descent stopping"
+            ],
+            "defaults": "Step 1 of 5, paused",
+            "mustBeTrue": [
+              "In a coordinated turn the resultant of gravity and centrifugal force acts straight down through the seat, so the body cannot distinguish it from level flight except by extra weight",
+              "Load factor in a level coordinated turn is 1 / cos(bank): 1.15 g at 30 degrees, 1.41 g at 45 degrees, 2.0 g at 60 degrees",
+              "The semicircular canals stop signalling a constant-rate turn after roughly 10 to 20 seconds (the FAA cites about 20 seconds)",
+              "Pulling back while banked tightens the spiral and increases load; recovery is power back, wings level, then pitch",
+              "Rolling level after a long turn produces a false sensation of banking the other way"
+            ]
+          }
+        },
+        {
+          "say": "is that the same thing as the one where it feels like the nose is pitching up when you take off at night? saw a video about it",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a different illusion with a simple piece of geometry behind it: two arrows that add. Letting him change the acceleration and read the false pitch in degrees makes the size of the error concrete.",
+            "layout": "First sentence: no, that one is the somatogravic illusion, and it comes from a different part of the inner ear, the part that senses which way is down. Second: when the airplane accelerates forward, the push in your back adds to gravity and the combined force tilts backwards, which feels exactly like pitching up; with no horizon to check, the instinct is to push the nose down, toward the ground. Then one block: a side view of a seated pilot with a gravity arrow, an acceleration arrow and their resultant, an acceleration slider, and one figure: 'feels like an extra N degrees nose-up'.",
+            "elements": [
+              {
+                "kind": "vector-diagram",
+                "purpose": "Side view: gravity arrow (1 g, down), inertial arrow (rearward, sized by the slider), resultant arrow tilted back, and the angle between resultant and vertical marked"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Forward acceleration, 0 to 0.5 g in steps of 0.05, opens at 0.2 g"
+              },
+              {
+                "kind": "metric",
+                "purpose": "False pitch-up sensation in degrees, 11 at the default"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: on a dark takeoff or go-around, set the pitch on the attitude indicator and hold it; the feeling of pitching up is not information"
+              }
+            ],
+            "interactions": [
+              "Drag acceleration: the resultant arrow tilts further back and the degrees figure rises",
+              "A preset button 'go-around: 40 kt gained in 8 s' sets 0.26 g"
+            ],
+            "defaults": "Acceleration 0.2 g",
+            "mustBeTrue": [
+              "The false pitch angle is arctan(acceleration / g): 0.2 g feels like about 11.3 degrees nose-up, 0.3 g like about 16.7 degrees",
+              "Gaining 40 kt in 8 seconds is about 0.26 g and feels like about 14.7 degrees of extra pitch",
+              "The somatogravic illusion arises in the otolith organs, which sense linear acceleration and gravity; the graveyard spiral involves the semicircular canals, which sense rotation",
+              "The typical error is pushing the nose down in response, on night or instrument departures and go-arounds with no visible horizon"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "step-through",
+        "instrument-face",
+        "shape-drawing",
+        "metric",
+        "vector-diagram",
+        "slider",
+        "callout"
+      ]
+    },
+    {
+      "id": "aircraft-emergencies-09",
+      "persona": "140-hour private pilot dictating into his phone on the drive home, planning a family trip",
+      "register": "voice",
+      "need": "Get an honest go/no-go on a Friday night flight he half knows is a bad idea, and a workable alternative.",
+      "turns": [
+        {
+          "say": "okay so this friday the 18th I get off work around five and the plan is to fly the club 182 from bedford up to bar harbor with my wife and the two kids we'd probably land around nine thirty I've been up since five that morning for an early shift um I've got about 140 hours total maybe six of that at night and my last night landings were back in april so what almost five months ago now forecast is something like four thousand broken and six miles in mist up there and we've already paid for the hotel is this a dumb idea",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "He poured out a dozen facts in one breath; the best answer gives the verdict, pulls out the one fact that is not a judgement call, and sorts the rest into the PAVE groups so he can see the stack, not a lecture. A likelihood-by-severity grid would only restate the same marks with invented precision.",
+            "layout": "First sentence: as planned, it is a no-go, and one part is not a judgement call: with your last night landings in April you are not legal to carry passengers at night. Second: on top of that you would be landing after sixteen and a half hours awake, at night, in mist, at an airport you did not say you know, with a paid hotel pulling you on. Then one block: four cards, Pilot, Aircraft, enVironment, External pressures, each listing the items he mentioned with a red, amber or green mark and a few words why; items he did not mention (fuel and weight with four aboard) appear as open questions. Under the cards, two ways out as short lines: leave Saturday morning, or fly three solo full-stop night landings before Friday, which fixes the legality and nothing else.",
+            "elements": [
+              {
+                "kind": "callout",
+                "purpose": "Warning: night passenger currency lapsed (last night landings in April, almost five months ago; the rule looks back 90 days)"
+              },
+              {
+                "kind": "cards",
+                "purpose": "Four PAVE cards. Pilot: night currency (red), awake 16.5 hr at landing (red), 6 hr night experience (amber). Aircraft: weight and fuel with four aboard (open question). enVironment: night arrival (amber), 4,000 broken and 6 miles in mist (amber), dark coastal terrain (amber). External pressures: prepaid hotel (red), family on board (amber)"
+              },
+              {
+                "kind": "badge",
+                "purpose": "One mark per item: red, amber, green or 'not known yet'; and one overall mark above the cards, 'no-go as planned'"
+              }
+            ],
+            "interactions": [
+              "Tap an item to read the one-line reason and the rule or source behind it",
+              "Change an item's facts (for example set 'last night landings' to a recent date): its mark changes, and the overall mark changes only when no red item is left",
+              "Answer the open questions (fuel on board, total weight) to turn them into marks"
+            ],
+            "defaults": "Friday the 18th, taken as 18 September because April was 'almost five months ago'; depart Bedford (KBED) after 5 pm, land Bar Harbor (KBHB) about 9:30 pm, awake since 5 am, 140 hr total, 6 hr night, last night landings in April, forecast 4,000 broken and 6 sm in mist",
+            "mustBeTrue": [
+              "14 CFR 61.57(b): to carry passengers from 1 hour after sunset to 1 hour before sunrise a pilot needs 3 takeoffs and 3 landings to a full stop in that period within the preceding 90 days, in the same category and class",
+              "His last night landings were in April, almost five months before the flight; even from 30 April to 18 September is 141 days, more than 90, so he may not carry passengers at night",
+              "Awake at 5:00 am and landing at 9:30 pm is 16.5 hours awake",
+              "Research by Dawson and Reid (1997) found that about 17 hours of wakefulness impairs performance about as much as a blood alcohol concentration of 0.05 percent",
+              "Bedford to Bar Harbor is about 174 nm direct"
+            ]
+          }
+        },
+        {
+          "say": "ok what if we just go saturday morning instead, wheels up at 8",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "He changed one condition; the useful answer shows which marks turned green, which stayed, and the one new thing morning brings.",
+            "layout": "First sentence: that fixes the two red items; in daylight the night rule does not apply and you fly rested, so this becomes a reasonable trip. Second: what is left is the weather, because coastal Maine mornings with mist can mean fog until mid-morning, so decide on the actual Bar Harbor observation at 7 and be willing to slide to 10. Then the same four cards with changed items marked 'was red', a new enVironment item (morning fog risk, amber), and the trip time: about 1 hour 20 minutes, landing near 9:20.",
+            "elements": [
+              {
+                "kind": "cards",
+                "purpose": "The four PAVE cards updated: night currency now 'not applicable by day' (green), fatigue green if rested, new item 'morning fog at the coast' amber, prepaid hotel now amber (one night lost)"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Marks per item, with a small 'was red' tag on items that changed"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Depart 8:00 am, distance 174 nm, about 1 hr 20 min at 135 kt, land about 9:20 am"
+              }
+            ],
+            "interactions": [
+              "Toggle between the Friday night and Saturday morning plans to compare the two sets of marks",
+              "Tap the fog item to read what to check in the 7 am Bar Harbor observation: visibility, and how close the temperature is to the dew point"
+            ],
+            "defaults": "Saturday 19 September, wheels up 8:00 am, 135 kt cruise",
+            "mustBeTrue": [
+              "The 61.57(b) night landing requirement applies only from 1 hour after sunset to 1 hour before sunrise, so it does not apply to a morning flight",
+              "The daytime passenger rule, 61.57(a), still requires 3 takeoffs and 3 landings in the preceding 90 days",
+              "174 nm at 135 kt is about 1.29 hours, about 77 minutes, so an 8:00 departure lands at about 9:20",
+              "A small temperature and dew point spread with mist forecast is the condition in which morning fog forms; the answer must say to check the actual observation, not promise it will be clear"
+            ]
+          }
+        },
+        {
+          "say": "theres a going away thing for a coworker friday night. if I have two beers around 7 and we take off at 8 am am I fine",
+          "intent": "decide",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The answer is yes with one caution; the numbers are small enough to say in a sentence each, and a chart for two beers would be overkill.",
+            "layout": "First sentence: yes; that is 13 hours between the last drink and the flight, well past the 8 hours the rule requires, and two beers will be out of your system before midnight. Second: the legal test has three parts, 8 hours, under 0.04 percent, and not under the influence, and you would meet all three. Third: the thing to protect is the sleep, since you were up at five on Friday; the FAA's own advice is 12 to 24 hours, which you also meet.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The yes, the three-part rule in one sentence, a rough clearance time, and the sleep caution"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "14 CFR 91.17 prohibits acting as crew within 8 hours of consuming alcohol, while under the influence, or with a blood alcohol concentration of 0.04 percent or more",
+              "7 pm to 8 am is 13 hours",
+              "A rule-of-thumb estimate for two standard drinks in a 180 lb man is a peak near 0.05 percent, cleared in about 3.5 hours at roughly 0.015 percent per hour",
+              "The Aeronautical Information Manual recommends allowing 12 to 24 hours between drinking and flying"
+            ]
+          }
+        },
+        {
+          "say": "honestly knowing that crowd it'll be more like four and I wont stop till ten",
+          "intent": "what-if",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "He revised his own numbers upward, the margin is now thinner and depends on inputs he can vary, so a small estimate curve against the clock, with the legal line and takeoff time marked, is worth showing.",
+            "layout": "First sentence: still legal on paper, 10 hours is more than 8 and by a rough estimate you would be back to zero before 5 am, but it is no longer a comfortable yes, and it is short of the 12 hours the FAA itself suggests as a floor. Second: four drinks ending at ten, after a 5 am start, means a short, poor night, and hangover effects outlast the alcohol; this is the same fatigue item that made Friday a no-go, arriving by a different door. Then one block: an estimated blood alcohol curve against clock time from 10 pm to 8 am, with a line at 0.04 percent, a marker at the 8-hour point (6 am) and at takeoff, and controls for drinks, body weight and time of last drink. A note that this is an estimate, not a measurement.",
+            "elements": [
+              {
+                "kind": "stepper",
+                "purpose": "Standard drinks, 1 to 8, opens at 4"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Body weight in lb, opens at 180 and is marked as an assumption to correct"
+              },
+              {
+                "kind": "date-time-field",
+                "purpose": "Time of last drink (10:00 pm) and planned takeoff (8:00 am)"
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Estimated blood alcohol percent against clock time, with a horizontal line at 0.04, a vertical marker 8 hours after the last drink and another at takeoff"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Estimated peak, time under 0.04, time at zero, hours from last drink to takeoff"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: a rough estimate that assumes all drinks at the stop time (worst case); people vary; being legal is not the same as being fit, and the AIM advises 12 to 24 hours"
+              }
+            ],
+            "interactions": [
+              "Step the drinks up or down: the curve shifts and the three times update",
+              "Move the last-drink time: the 8-hour marker moves with it and warns when takeoff falls inside 8 hours",
+              "Change body weight to his own"
+            ],
+            "defaults": "4 standard drinks, 180 lb, last drink 10:00 pm, takeoff 8:00 am, elimination 0.015 percent per hour",
+            "mustBeTrue": [
+              "10 pm to 8 am is 10 hours, which satisfies the 8-hour rule in 14 CFR 91.17",
+              "A rule-of-thumb estimate for four standard drinks in a 180 lb man is a peak near 0.10 percent",
+              "At about 0.015 percent per hour that falls below 0.04 percent after about 4 hours (around 2 am) and reaches zero after about 6.7 hours (around 4:45 am)",
+              "With 6 drinks the same estimate gives a peak near 0.15 percent and zero after about 10 hours, at takeoff time",
+              "Ten hours is less than the 12 to 24 hours the Aeronautical Information Manual recommends, and hangover impairment can persist after blood alcohol reaches zero"
+            ]
+          }
+        },
+        {
+          "say": "can you turn all of this into a go/no-go list I can run through saturday morning",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1,
+            3
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "He asked for a list to use at a specific moment; the best form is a short tickable list built from his own facts, with his own limits editable and a single verdict that only turns green when everything is ticked.",
+            "layout": "One line: here is Saturday's list, built from what you told me; it is a go only if every line is ticked. Then one block: a tickable checklist in four PAVE groups. Pilot: slept at least 7 hours; last drink at least 8 hours ago and no hangover; 3 takeoffs and landings in the last 90 days. Aircraft: weight and balance done for four people and bags; fuel for the trip plus reserve; squawks checked. enVironment: Bar Harbor ceiling at or above my minimum (field, opens at 3,000 ft); visibility at or above my minimum (opens at 5 sm); no fog in the 7 am observation; an alternate picked. External pressures: hotel told we may arrive late; family knows we may leave at 10 instead; a turn-back point agreed. A verdict badge at the bottom, and a line that the weather numbers are his personal minimums, to set once and not negotiate on the morning.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "About thirteen tickable lines grouped under Pilot, Aircraft, enVironment, External pressures, each written from the facts in this conversation"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Personal minimum ceiling in ft (opens at 3,000) and visibility in statute miles (opens at 5), used in the wording of the two weather lines"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Verdict: NO-GO until every line is ticked, then GO"
+              },
+              {
+                "kind": "button",
+                "purpose": "Reset all ticks"
+              }
+            ],
+            "interactions": [
+              "Tick lines as each is confirmed; the verdict stays NO-GO until the last one",
+              "Edit the two personal minimums; the wording of the weather lines updates",
+              "Untick any line: the verdict returns to NO-GO at once"
+            ],
+            "defaults": "All lines unticked, verdict NO-GO, ceiling minimum 3,000 ft, visibility minimum 5 sm",
+            "mustBeTrue": [
+              "The alcohol line uses the regulatory 8 hours and adds fitness, consistent with 14 CFR 91.17",
+              "The currency line is the daytime rule: 3 takeoffs and 3 landings in the preceding 90 days (61.57(a))",
+              "Day VFR fuel reserve is 30 minutes at normal cruise (14 CFR 91.151)",
+              "The ceiling and visibility figures are labelled as personal minimums, higher than the basic VFR minimum of 3 statute miles visibility, not as regulations",
+              "The verdict cannot show GO while any line is unticked"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "callout",
+        "cards",
+        "badge",
+        "key-value-list",
+        "text",
+        "stepper",
+        "number-field",
+        "date-time-field",
+        "line-chart",
+        "checklist",
+        "button"
+      ]
+    },
+    {
+      "id": "aircraft-emergencies-10",
+      "persona": "flight instructor prepping a ground lesson, wants the number fast",
+      "register": "terse",
+      "need": "Get the accelerated stall speed for one bank angle, and the curve to show a student.",
+      "turns": [
+        {
+          "say": "stall speed at 60 deg bank if Vs is 52",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "An expert in a hurry wants the number first and nothing explained; the curve with a bank control is the one addition that serves the lesson he is preparing.",
+            "layout": "One line: about 74 kt in a level turn at 60 degrees of bank (2 g). Then one block: bank slider, two figures (stall speed, load factor) and a curve of stall speed against bank from 0 to 75 degrees with the current point marked and the formula beneath. One line of small print: level, coordinated turn holding altitude; the wing stalls at an angle of attack, not a speed.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Wings-level stall speed, kt, opens at 52"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Bank angle, 0 to 75 degrees in steps of 5, opens at 60"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Stall speed in the turn, kt, 73.5 at the default"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Load factor in g, 2.0 at the default"
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Stall speed (kt) against bank angle 0 to 75 degrees, rising slowly then steeply, with the current point marked"
+              },
+              {
+                "kind": "formula",
+                "purpose": "Vs(bank) = Vs x sqrt(1 / cos(bank)), typeset"
+              }
+            ],
+            "interactions": [
+              "Drag bank: the point runs along the curve and both figures update",
+              "Change Vs to another airplane's figure: the curve rescales"
+            ],
+            "defaults": "Vs 52 kt, bank 60 degrees",
+            "mustBeTrue": [
+              "At 60 degrees of bank in a level turn the load factor is 2.0 g and stall speed is 52 x 1.414 = 73.5 kt",
+              "At 45 degrees: 1.41 g and about 61.8 kt; at 30 degrees: 1.15 g and about 55.9 kt, an increase of about 7.5 percent",
+              "At 75 degrees the load factor is about 3.86 g and the stall speed about 102 kt",
+              "The relation holds for a level coordinated turn; a descending turn at less than that load factor stalls at a lower speed"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "slider",
+        "metric",
+        "line-chart",
+        "formula"
+      ]
+    },
+    {
+      "id": "aircraft-emergencies-11",
+      "persona": "nervous flyer the night before a transatlantic flight",
+      "register": "novice",
+      "need": "Stop picturing the airplane falling; understand what really happens if the engines stop.",
+      "turns": [
+        {
+          "say": "flying newark to lisbon tomorrow and I cant stop thinking about it. if both engines just stopped in the middle of the ocean does the plane drop out of the sky or what",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The fear is a picture (a plane dropping), so the cure is a truer picture: one long, shallow line drawn to scale. Everything else should be calm prose, and the block should be nearly still.",
+            "layout": "First sentence: no, it does not drop; an airliner with no engines is a glider, and from cruising height it can fly on for roughly 100 miles while coming down gently. Second: it has happened, and it ended on a runway: in 2001 an Airbus A330 lost both engines over the Atlantic, glided about 75 miles to an island in the Azores and landed with all 306 people safe. Third: losing both engines is extraordinarily rare, because the two are separate machines with separate fuel feeds and controls. Then one quiet block: a side-view profile, to scale, of a glide from 35,000 ft, a line so shallow it barely slopes, with the distance marked. A height control is there for the curious but nothing needs touching.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "Side view to scale: altitude 0 to 40,000 ft against distance 0 to 120 nm, one glide line from 35,000 ft reaching the surface at about 98 nm, with the Air Transat glide (about 65 nm) marked on the same axis"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Cruising altitude, 30,000 to 41,000 ft, opens at 35,000"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Glide distance in nm and statute miles, about 98 nm (about 113 miles) at the default"
+              }
+            ],
+            "interactions": [
+              "Drag the altitude: the line's start moves and the distance changes by about 2.8 nm per 1,000 ft",
+              "Tap the Air Transat marker to read the one-sentence account"
+            ],
+            "defaults": "Cruising altitude 35,000 ft, glide ratio 17 to 1, still air",
+            "mustBeTrue": [
+              "A typical jet airliner glides at roughly 15 to 17 units forward for each unit down; from 35,000 ft that is about 86 to 98 nm (160 to 181 km)",
+              "Air Transat flight 236, an Airbus A330, lost both engines to fuel exhaustion from a leak on 24 August 2001, glided about 65 nm (120 km, 75 miles) and landed at Lajes in the Azores; all 306 people on board survived",
+              "The two engines are independent, so losing both is very rare and nearly always traces to a shared cause such as fuel",
+              "The tone must reassure without claiming the risk is zero"
+            ]
+          }
+        },
+        {
+          "say": "how long would that take, like how many minutes do the pilots get",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "One number with one real example answers it; she wants to hear 'about twenty minutes', not operate a calculator.",
+            "layout": "First sentence: about 20 minutes from cruising height. Second: the Air Transat crew had 19 minutes of gliding, which they used to work the checklists, try restarts, brief the cabin and line up on the runway. Third, for contrast and honesty: the famous Hudson River landing in 2009 had about three and a half minutes because it started at only 2,800 ft just after takeoff; over the ocean at cruise, height is time.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The time, the real example, and the low-altitude contrast in three sentences"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "35,000 ft at an average descent of about 1,750 ft per minute is 20 minutes; a rule-of-thumb range of 1,500 to 2,000 ft per minute gives about 17 to 23 minutes",
+              "Air Transat 236 glided for about 19 minutes after the second engine stopped",
+              "US Airways flight 1549 struck birds at about 2,800 ft on 15 January 2009 and was on the Hudson River about three and a half minutes later; all 155 on board survived"
+            ]
+          }
+        },
+        {
+          "say": "but with no engines how do they even steer, isnt everything electric now",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A reassuring fact (there is a backup, and here is its name) is best delivered as a few plain sentences; a systems diagram would raise more worries than it settles.",
+            "layout": "First sentence: there is a backup built for exactly this; a small propeller called a ram air turbine drops out of the belly and the airflow spins it to power the flight controls and the essential instruments. Second: there are also batteries, and a small extra engine in the tail (the APU) that can supply electricity as long as there is fuel. Third: the pilots keep full ability to steer; what they lose are conveniences, so the landing is faster and uses more runway, which is what happened in the Azores.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: the ram air turbine in plain words, the other backups, and what the crew keeps and loses"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Airliners such as the A330 carry a ram air turbine that deploys automatically when both engines or main electrical power are lost and supplies hydraulic or electrical power for the flight controls and essential instruments",
+              "Batteries supply essential electrical systems for a limited time; the APU can supply power only if it has fuel",
+              "The ram air turbine powered the controls on Air Transat 236 in 2001 and on the Air Canada 767 that glided to Gimli in 1983; both landed with no deaths"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "vertical-profile",
+        "slider",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "aircraft-emergencies-12",
+      "persona": "aircraft owner curious about a friend's home-made glide test, pasting the track data",
+      "register": "pasted-data",
+      "need": "Turn a raw track log into a glide ratio he can compare with the book, and learn what it would have meant in a real failure.",
+      "turns": [
+        {
+          "say": "my hangar neighbor says he did a power off glide test in his archer yesterday to see what it really does vs the book. this is his track log copied off flightaware, what glide ratio did he actually get\n\nTime (PDT)\tLatitude\tLongitude\tCourse\tkts\tmph\tfeet\nFri 15:41:00\t37.8286\t-121.4359\t→ 89°\t118\t136\t6,500\nFri 15:42:00\t37.8289\t-121.3995\t→ 89°\t89\t102\t5,750\nFri 15:43:00\t37.8288\t-121.3684\t→ 90°\t88\t101\t4,950\nFri 15:44:00\t37.8286\t-121.3376\t→ 90°\t87\t100\t4,140\nFri 15:45:00\t37.8287\t-121.3068\t→ 90°\t88\t101\t3,350\nFri 15:46:00\t37.8289\t-121.2762\t→ 89°\t86\t99\t2,540\nFri 15:47:00\t37.8288\t-121.2458\t→ 90°\t87\t100\t1,750\nFri 15:48:00\t37.8279\t-121.2138\t→ 92°\t95\t109\t1,900",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "He pasted a series; the answer is one ratio, but he will trust it only if he can see which rows were used and how steady the descent was, and the profile is the natural picture of a glide.",
+            "layout": "First sentence: about 11 to 1 over the ground, or 1.8 nm per 1,000 ft, from the steady part of the track between 15:42 and 15:47. Second: he lost 4,000 ft in 5 minutes, a steady 800 ft per minute, while covering about 7.3 nm (the positions and the groundspeeds agree on that); the first row is cruise and the last is the recovery, so I left them out. Third, the catch: those are groundspeeds, so any wind is baked in; tell me the wind and I can give the still-air figure. Then one block: the pasted points drawn as altitude against distance with the glide segment highlighted, a five-row table of the minute-by-minute sink, and four figures. A wind field sits ready at zero.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "Altitude (ft) against cumulative ground distance (nm) from the eight pasted fixes; the 15:42 to 15:47 segment highlighted, the cruise and recovery points greyed"
+              },
+              {
+                "kind": "table",
+                "purpose": "One row per minute of the glide: time, altitude, groundspeed, feet lost in that minute (800, 810, 790, 810, 790)"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Height lost 4,000 ft; time 5 min; sink 800 ft per minute; ground distance 7.3 nm; average groundspeed 87 kt; ground glide ratio 11.1 to 1 (1.82 nm per 1,000 ft)"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Wind along his track in kt (tailwind positive), opens at 0 and labelled 'unknown'"
+              }
+            ],
+            "interactions": [
+              "Drag the ends of the highlighted segment to include or exclude rows: every figure recomputes",
+              "Enter a wind: a second, still-air ratio appears beside the ground one",
+              "Hover a point on the profile to highlight its row in the table"
+            ],
+            "defaults": "Glide segment 15:42:00 to 15:47:00, wind 0 (unknown)",
+            "mustBeTrue": [
+              "From 15:42:00 to 15:47:00 the altitude falls from 5,750 ft to 1,750 ft: 4,000 ft in 5 minutes, 800 ft per minute",
+              "The minute-by-minute losses in that segment are 800, 810, 790, 810 and 790 ft, a steady descent",
+              "Average groundspeed over the segment is about 87.4 kt, so the ground distance is about 7.28 nm; the pasted positions at 15:42 and 15:47 are about 7.3 nm apart on a track of about 090, which agrees",
+              "7.28 nm for 4,000 ft is a ground glide ratio of about 11.1 to 1, or 1.82 nm per 1,000 ft",
+              "The 15:41 row (118 kt, cruise) and the 15:48 row (climbing to 1,900 ft) are not part of the glide"
+            ]
+          }
+        },
+        {
+          "say": "he says wind was out of the west around 12 and he was pointed east. book number is 1.7 nm per 1000",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two new facts change the conclusion from 'beat the book' to 'a little under it'; three bars side by side (measured over ground, corrected for wind, book) make that reversal obvious.",
+            "layout": "First sentence: then the tailwind flattered him; take 12 kt off and the still-air figure is about 9.5 to 1, or 1.57 nm per 1,000 ft, about 8 percent short of the book's 1.7. Second: that is a believable result for a real airplane with a windmilling propeller and a pilot holding speed by hand, and his through-the-air speed works out to about 75 kt true. Then one block: the wind field now at 12 kt tailwind, the book field at 1.7, and three bars: over the ground 1.82, still air 1.57, book 1.70 nm per 1,000 ft.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Wind along track, -30 (headwind) to +30 (tailwind) kt, opens at +12"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Book glide, nm per 1,000 ft, opens at 1.7"
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "Three bars in nm per 1,000 ft: measured over the ground (1.82), corrected to still air (1.57), book (1.70), each also labelled as a ratio (11.1, 9.5, 10.3 to 1)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Still-air result as a percent of book, 92 percent at the default"
+              }
+            ],
+            "interactions": [
+              "Drag the wind: the still-air bar moves while the measured bar stays fixed; at zero wind the two are equal",
+              "Edit the book figure to match the exact POH chart"
+            ],
+            "defaults": "Tailwind 12 kt, book 1.7 nm per 1,000 ft, glide segment as selected in the previous answer",
+            "mustBeTrue": [
+              "Removing a 12 kt tailwind from an 87.4 kt average groundspeed gives about 75.4 kt true airspeed",
+              "Still-air distance over the 5 minutes is about 6.28 nm for 4,000 ft: about 9.5 to 1, or 1.57 nm per 1,000 ft",
+              "The stated book figure of 1.7 nm per 1,000 ft is a ratio of about 10.3 to 1",
+              "The still-air result is about 92 percent of the book figure, about 8 percent short",
+              "Wind changes distance over the ground but not the 800 ft per minute sink rate"
+            ]
+          }
+        },
+        {
+          "say": "so if that had been a real failure at 6500 over the same spot could he have made Byron, its 9 nm back to the west",
+          "intent": "decide",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This is a reach question with a direction in it, and the answer is 'just short'; a top-down reach outline with the airport sitting just outside it shows both the verdict and how thin the margin is.",
+            "layout": "First sentence: no, not on those numbers; into a 12 kt wind he reaches about 8.5 nm before running out of height, and Byron is 9. Second: that is with zero left for a pattern; keep 1,000 ft in hand and the reach is about 7 nm. Third: the same glide downwind would cover about 11.7 nm, so a field to the east was the better bet. Then one block: a top-down reach outline around his position, lopsided toward the east, with Byron marked 9 nm west just outside it, and altitude and wind controls.",
+            "elements": [
+              {
+                "kind": "new:range-ring-map",
+                "purpose": "Top-down reach outline using his measured 800 ft per minute sink and about 75 kt true: 8.5 nm upwind (west), 11.7 nm downwind (east), still-air circle of 10.1 nm drawn faint, Byron (C83) plotted 9 nm west with an 'inside' or 'outside' mark"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Wind from the west, 0 to 30 kt, opens at 12"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Height kept in reserve for the pattern, 0 to 1,500 ft, opens at 0"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Height available 6,421 ft; time aloft 8.0 min; reach west 8.5 nm; reach east 11.7 nm; margin to Byron -0.5 nm"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Verdict on Byron: 'short by 0.5 nm'"
+              }
+            ],
+            "interactions": [
+              "Drag the wind down: at about 8 kt or less the outline just reaches Byron with no reserve",
+              "Drag the reserve up: the outline shrinks and the margin worsens",
+              "Tap anywhere on the map to read the reach in that direction"
+            ],
+            "defaults": "6,500 ft MSL over the test location, Byron field elevation about 79 ft, wind from the west at 12 kt, sink 800 ft per minute, 75.4 kt true, no reserve",
+            "mustBeTrue": [
+              "Height available to Byron (field elevation about 79 ft) is about 6,421 ft; at 800 ft per minute that is about 8.0 minutes",
+              "Westbound into 12 kt the groundspeed is about 63 kt and the reach about 8.5 nm, short of 9 nm by about 0.5 nm",
+              "Eastbound with the wind the reach is about 11.7 nm; in still air about 10.1 nm",
+              "Keeping 1,000 ft in reserve cuts the westbound reach to about 7.2 nm",
+              "The estimate uses his measured sink rate and assumes the wind is the same all the way down"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "vertical-profile",
+        "table",
+        "key-value-list",
+        "number-field",
+        "slider",
+        "bar-chart",
+        "metric",
+        "new:range-ring-map",
+        "badge"
+      ]
+    },
+    {
+      "id": "aircraft-emergencies-13",
+      "persona": "spouse of a new student pilot, worried and not a pilot",
+      "register": "conversational",
+      "need": "Find out what actually goes wrong in small airplanes and whether her fear (the engine) is the right one.",
+      "turns": [
+        {
+          "say": "my husband just started flying lessons in those little cessnas. be honest what actually causes most small plane crashes, is it engines failing?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "She asked to be told straight, and the answer is two proportions that fit in one sentence ('seven in ten', 'one in six'). A chart of three numbers would make a worried person study statistics when what she needs is to hear the answer and what it means for her husband.",
+            "layout": "First sentence: mostly no; about seven in ten small-plane accidents trace to the pilot's decisions or handling, and mechanical failures of any kind are roughly one in six. Second: the largest single cause of the fatal ones is losing control in flight, typically flying too slowly in a turn near the airport or pressing on into bad weather, and that is exactly what training drills. Third: the reassuring side of that fact is that most of the risk is the part a careful pilot controls, and during lessons an instructor is sitting next to him. Fourth, for scale and without pretending it is zero: about one fatal accident per 100,000 hours flown. The source is named in passing (the AOPA Air Safety Institute's yearly accident report), with a note that the shares move a few points from year to year. No block.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Four plain sentences: the two shares, the leading fatal cause, why that is the hopeful part, and the overall rate, with the source named in passing"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The AOPA Air Safety Institute's Nall Report attributes roughly 70 percent (about 69 to 75 percent depending on the year) of non-commercial fixed-wing accidents to pilot-related causes",
+              "Mechanical and maintenance causes account for roughly 15 to 20 percent, and the remainder is other or unknown",
+              "Loss of control in flight is the largest category of fatal general aviation accidents according to the NTSB and FAA",
+              "The US general aviation fatal accident rate in recent years has been approximately 1 per 100,000 flight hours",
+              "The answer must not claim that engine failures never happen or are never fatal"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "aircraft-emergencies-14",
+      "persona": "commercial pilot one week into a multi-engine add-on in a Piper Seminole at Centennial, Colorado",
+      "register": "conversational",
+      "need": "Actually understand engine-out behaviour in a light twin, not just memorise the red and blue lines.",
+      "turns": [
+        {
+          "say": "multi training in the seminole started this week. why is vmc such a big deal? my instructor just says 'never below red line on one engine or it'll roll over on you' and moves on",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Vmc is a balance of two turning forces, one fixed and one that fades with speed; a top-view force diagram with an airspeed control lets him watch the rudder run out, which is the idea his instructor skipped.",
+            "layout": "First sentence: with one engine at full power and the other dead, the airplane is being pushed sideways into a yaw, and the only thing holding it straight is the rudder, whose force falls off with the square of airspeed; Vmc is the speed where full rudder is no longer enough. Second: below it the nose swings toward the dead engine, the roll follows, and near the stall that becomes a spin entry too low to recover; the fix is counter-intuitive, reduce power on the good engine and lower the nose. Then one block: a top view of the Seminole with the thrust arrow on the operating engine, the yawing moment it makes and the opposing rudder moment, an airspeed slider with the red line (56) and blue line (88) marked, and a state badge. One line after: on the Seminole the propellers turn in opposite directions, so neither engine is the worse one to lose.",
+            "elements": [
+              {
+                "kind": "vector-diagram",
+                "purpose": "Top view of a twin: thrust arrow on the operating engine with its arm from the centreline, drag on the dead side, the yaw moment they create, and the opposing rudder force arrow at the tail whose length depends on airspeed"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Indicated airspeed, 50 to 100 KIAS, opens at 88, with marks at 56 (Vmc, red line), 82 (Vsse) and 88 (Vyse, blue line)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Rudder force available as a percent of what it is at blue line, 100 at the default"
+              },
+              {
+                "kind": "badge",
+                "purpose": "State: 'rudder holds heading' above 56, 'full rudder, still yawing' below"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Power on the operating engine: full or reduced, to show that reducing power shrinks the yaw moment"
+              }
+            ],
+            "interactions": [
+              "Drag airspeed down: the rudder arrow shortens with the square of speed until it can no longer match the thrust moment at 56, and the badge flips",
+              "Switch power to reduced below 56: the thrust arrow shrinks and control returns, which is the recovery"
+            ],
+            "defaults": "88 KIAS, operating engine at full power, critical conditions as in the certification definition",
+            "mustBeTrue": [
+              "PA-44-180 Seminole: Vmc 56 KIAS (red radial line), Vyse 88 KIAS (blue line), Vsse 82 KIAS",
+              "Rudder force varies with the square of airspeed: at 56 KIAS it is (56 / 88) squared, about 40 percent of its value at 88 KIAS",
+              "Vmc is determined with maximum takeoff power on the operating engine, the other engine windmilling, most unfavourable centre of gravity, and up to 5 degrees of bank toward the operating engine",
+              "Recovery from loss of directional control is to reduce power on the operating engine and lower the nose to regain speed",
+              "The Seminole has counter-rotating propellers, so it has no critical engine"
+            ]
+          }
+        },
+        {
+          "say": "he also said you lose half the power but like 80 percent of the climb. how does that math work",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The surprise is that climb comes from the power left over after level flight, not from total power; two stacked columns, 'both engines' and 'one engine', each split into 'used to stay level' and 'left over', make the leftover visible.",
+            "layout": "First sentence: because climb is paid for out of spare power, not total power; staying level already uses a big share, so when you halve what is available, most of the spare goes. Second: for the Seminole the book says about 1,200 ft per minute on two engines and about 212 on one at sea level and gross weight, a loss of 82 percent. Then one block: two bars for the two climb rates, and beside them two stacked columns of power, both engines and one engine, each split into the part that keeps the airplane level and the part left over for climbing, with the leftover labelled about 138 hp and about 24 hp. One line after: the dead engine's windmilling propeller adds drag as well, which is why feathering it matters.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "Two bars: climb on two engines (about 1,200 ft per minute) and on one (about 212 ft per minute), with the 82 percent drop labelled"
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "Two stacked columns of power, 'both engines' and 'one engine', the second half the height of the first: the lower part of each is the power used just to stay level (about the same in both, a little more on one engine because of the dead engine's drag and the rudder), the upper part is what is left for climbing, labelled about 138 hp and about 24 hp; the split is marked as illustrative, worked back from the book climb rates"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Dead engine's propeller: feathered or windmilling; windmilling raises the stay-level part and the leftover shrinks to nothing"
+              },
+              {
+                "kind": "formula",
+                "purpose": "Climb rate (ft per minute) = 33,000 x excess horsepower / weight (lb), typeset with the Seminole numbers"
+              }
+            ],
+            "interactions": [
+              "Switch the propeller to windmilling: the stay-level part of the one-engine column grows and the leftover disappears",
+              "Tap either leftover segment to see it put through the formula: 24 hp gives 212 ft per minute at 3,800 lb, 138 hp gives 1,200"
+            ],
+            "defaults": "Sea level, 3,800 lb, book climb figures, dead propeller feathered",
+            "mustBeTrue": [
+              "Published Seminole figures are approximately 1,200 ft per minute on two engines and approximately 212 ft per minute on one at sea level and 3,800 lb",
+              "212 / 1,200 is about 18 percent, a loss of about 82 percent of climb for a 50 percent loss of power",
+              "Rate of climb is proportional to excess power: 212 ft per minute at 3,800 lb takes about 24 excess horsepower, 1,200 ft per minute about 138",
+              "A windmilling propeller adds drag and raises the power required, which is why the failed engine's propeller is feathered"
+            ]
+          }
+        },
+        {
+          "say": "we fly out of centennial. on a summer afternoon density altitude is like 8500. so what does that do if one quits right after takeoff",
+          "intent": "what-if",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This is the real decision for his airport, and it comes down to one comparison: where the day's density altitude sits against the airplane's single-engine ceiling. A vertical scale with both on it, driven by temperature, makes the verdict impossible to misread.",
+            "layout": "First sentence: at Centennial on a day like that, plan on the Seminole not climbing on one engine at all; its single-engine service ceiling is about 3,800 ft density altitude and you are starting more than 4,000 ft above that; the ceiling is a gross-weight figure and being lighter helps, but not by 4,000 ft. Second: so an engine failure after takeoff there is flown like a single: if the gear is down or there is runway ahead, close both throttles and land; otherwise fly blue line and accept a controlled descent to the best spot ahead. Then one block: a vertical altitude scale with the single-engine service ceiling marked at 3,800 ft, the field elevation at 5,885 ft and a moving marker for today's density altitude driven by a temperature slider, plus a verdict badge.",
+            "elements": [
+              {
+                "kind": "band-chart",
+                "purpose": "Vertical density-altitude scale 0 to 12,000 ft: green below the 3,800 ft single-engine service ceiling, red above; Centennial field elevation (5,885 ft) and today's density altitude plotted as markers"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Outside air temperature, -10 to 40 degrees C, opens at 25"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Field elevation, ft, opens at 5,885 (KAPA)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Density altitude in ft, about 8,500 at the default"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Verdict: 'no single-engine climb; expect a descent' or 'marginal climb'"
+              }
+            ],
+            "interactions": [
+              "Drag temperature: the density-altitude marker moves; at Centennial it never drops into the green even on a cold day",
+              "Change the field elevation to a sea-level airport to see the marker fall below 3,800 ft and the verdict change"
+            ],
+            "defaults": "Field elevation 5,885 ft, standard pressure, 25 degrees C, gross weight",
+            "mustBeTrue": [
+              "Centennial (KAPA) field elevation is 5,885 ft",
+              "Density altitude by the rule of thumb (pressure altitude plus 120 ft per degree C above standard): at 25 degrees C and standard pressure it is about 8,480 ft; at 35 degrees C about 9,680 ft",
+              "The Seminole's published single-engine service ceiling is approximately 3,800 ft density altitude at gross weight, the altitude where single-engine climb falls to 50 ft per minute",
+              "The field elevation alone (5,885 ft) is already about 2,000 ft above that ceiling, so no climb on one engine should be expected there at gross weight on any day",
+              "Above the single-engine ceiling, blue line speed gives the least rate of descent, not a climb"
+            ]
+          }
+        },
+        {
+          "say": "ok so whats the actual flow when it quits. I keep fumbling the order",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "He needs an order he can rehearse; numbered steps with the reason for each in a few words are what stick, and a hide-and-recite control turns it into practice.",
+            "layout": "First sentence: control, power, drag, identify, verify, feather, in that order every time. Then one block of seven numbered steps: 1 pitch for blue line, 88 KIAS, and hold heading with rudder; 2 mixtures, propellers, throttles full forward; 3 flaps up; 4 gear up; 5 identify: dead foot, dead engine; 6 verify: close the throttle on the engine you think is dead, and nothing should change; 7 feather that propeller. Each step has a short 'why'. Then one line on the finish: two to three degrees of bank toward the good engine with the ball half out, then the checklist to secure the dead engine. A warning: below your briefed altitude with the gear still down and runway ahead, skip all of this, close both throttles and land.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "Seven numbered steps with the action in bold and a short reason after each"
+              },
+              {
+                "kind": "button",
+                "purpose": "Hide the steps and reveal them one at a time, to recite the order from memory"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: gear down and runway remaining means throttles closed and land; and a note that the airplane's POH checklist is the authority"
+              }
+            ],
+            "interactions": [
+              "Press hide, say the next step aloud, tap to reveal and check",
+              "Tap a step to expand its reason"
+            ],
+            "defaults": "All seven steps shown",
+            "mustBeTrue": [
+              "The order is control and airspeed first (blue line, 88 KIAS in the Seminole), then full power on both sets of levers, then drag (flaps and gear up), then identify, verify, feather",
+              "Dead foot, dead engine: the foot that is not pushing rudder is on the side of the failed engine",
+              "Verification is done by retarding the throttle of the suspected engine before feathering, to avoid shutting down the good engine",
+              "Zero sideslip on one engine is about 2 to 3 degrees of bank toward the operating engine with the ball displaced about half its width toward that engine"
+            ]
+          }
+        },
+        {
+          "say": "wait you said neither engine is critical. my buddy flies a baron and swears the left one is the critical engine. whos right",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Both are right about their own airplane; the difference is which way the propellers turn, and a small top view of the two airplanes with the thrust lines drawn shows it faster than a paragraph on P-factor.",
+            "layout": "First sentence: you are both right, because the airplanes differ: the Baron's propellers both turn clockwise as seen from the cockpit, and the Seminole's turn in opposite directions. Second: at a high nose angle the descending blade does more of the pulling, and on a clockwise propeller that blade is on the right side of the disc; so on the Baron the right engine's pull sits further out from the fuselage than the left's, and losing the left engine leaves the bigger twisting force. Third: on the Seminole the right propeller turns the other way, so both pulls sit equally close in. Then one small block: two top-view outlines side by side, Baron and Seminole, with each engine's thrust line and its distance from the centreline drawn.",
+            "elements": [
+              {
+                "kind": "vector-diagram",
+                "purpose": "Two top views side by side. Baron: both propellers clockwise, thrust lines offset to the right of each hub, right engine's arm longer. Seminole: left clockwise, right counter-clockwise, thrust lines both offset inboard, arms equal"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Which engine has failed: left or right; the remaining thrust arrow and its yawing arm are highlighted"
+              },
+              {
+                "kind": "text",
+                "purpose": "Caption under each outline: 'left engine critical' and 'no critical engine'"
+              }
+            ],
+            "interactions": [
+              "Switch the failed engine: on the Baron the yawing arm is visibly longer with the left engine failed; on the Seminole it is the same either way"
+            ],
+            "defaults": "Left engine failed",
+            "mustBeTrue": [
+              "On a conventional twin with both propellers turning clockwise as seen from behind, such as the Beechcraft Baron, the left engine is the critical engine",
+              "P-factor places the centre of thrust on the descending blade, the right side of a clockwise propeller, so the right engine's thrust line is further from the centreline than the left's",
+              "The Piper Seminole has counter-rotating propellers (the right one turns counter-clockwise), so the thrust lines are symmetric and it has no critical engine",
+              "The critical engine is the one whose failure most adversely affects controllability and performance"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "vector-diagram",
+        "slider",
+        "metric",
+        "badge",
+        "segmented-control",
+        "bar-chart",
+        "formula",
+        "band-chart",
+        "number-field",
+        "steps",
+        "button",
+        "callout",
+        "text"
+      ]
+    },
+    {
+      "id": "aircraft-emergencies-15",
+      "persona": "private pilot who had an alternator failure on a night flight home the evening before",
+      "register": "messy",
+      "need": "Learn the right procedure and how much battery time he really had, so next time is calm.",
+      "turns": [
+        {
+          "say": "alt annunciator came on last nite in the archer about 40 miles from home, ammeter showing zero. i just started turning stuff off at random and flew home kinda freaked out. landed fine. whats the right way to handle that",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "He wants the order he should have followed; one reassuring fact up front (the engine does not need the electrical system) and a five-line numbered list is the whole answer. He is reading it once at home, not drilling it, so nothing needs to tick, hide or move.",
+            "layout": "First sentence: you got the important part right, you reduced load and landed; the engine was never at risk, because its magnetos make their own spark and do not use the airplane's electrical system. Then a plain numbered list of five steps in the Archer's order: 1 confirm on the ammeter that the alternator output is zero; 2 reduce electrical load; 3 check the alternator circuit breaker and reset it once if it has popped; 4 ALT switch off for one second, then on, one try; 5 if there is still no output, ALT switch off, keep the load to the minimum you need, and land as soon as practical. One closing paragraph: at night, decide early what you keep (one radio, transponder, a light for the panel) and tell ATC; the flaps on the Archer are manual, so they still work.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The reassurance, a five-item numbered list in POH order with a few words of why on each, and a closing paragraph on what to keep on at night"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "PA-28-181 alternator failure procedure as the POH describes it: confirm zero output on the ammeter, reduce electrical load, check the alternator circuit breaker, turn the ALT switch off for 1 second and back on; if output does not return, ALT switch off, minimum electrical load, land as soon as practical. The printed checklist order differs slightly between Archer editions, so the answer names the POH as the authority",
+              "A piston aircraft engine's magneto ignition is independent of the aircraft electrical system, so the engine keeps running with a dead battery",
+              "The Archer's flaps are operated by a manual lever and do not need electrical power",
+              "With the alternator off line the battery is the only source of electrical power"
+            ]
+          }
+        },
+        {
+          "say": "how long does the battery actually last? its a 35 amp hour battery. what I had on:\ngns 430 + audio panel + transponder  ~9A\nnav lights 4\nstrobes 5\nlanding light 8\npitot heat 8\npanel lights 1",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "He listed his loads; the answer is a time, and the lesson is how much each switch buys, so each load should be a row he can switch off and watch the time grow.",
+            "layout": "First sentence: with all of that on, about 48 minutes; with the pitot heat, landing light and strobes off, about 2 hours. Second: that assumes a healthy battery delivering 80 percent of its 35 amp-hours; an old or cold one gives less, so treat it as a planning figure. Then one block: his six loads as rows, each with its amps and a switch, a running total, the time remaining as the large figure, and two small inputs for battery capacity and the usable fraction.",
+            "elements": [
+              {
+                "kind": "new:toggle-ledger",
+                "purpose": "Six rows from his list (radio stack 9 A, nav lights 4 A, strobes 5 A, landing light 8 A, pitot heat 8 A, panel lights 1 A), each with an on/off switch, an editable amps value and a thin bar for its share of the draw so the two 8 A items stand out, and a total row in amps"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Time remaining in minutes, 48 with everything on"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Battery capacity in amp-hours, opens at 35"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Usable share of capacity, 50 to 100 percent, opens at 80 and is labelled as an assumption"
+              }
+            ],
+            "interactions": [
+              "Switch a load off: the total drops and the time remaining grows at once",
+              "Edit an amps value to match the airplane's actual equipment list",
+              "Lower the usable share to see the effect of an old battery"
+            ],
+            "defaults": "All six loads on (35 A), 35 Ah battery, 80 percent usable",
+            "mustBeTrue": [
+              "The six loads total 9 + 4 + 5 + 8 + 8 + 1 = 35 A",
+              "With 80 percent of 35 Ah usable (28 Ah) and a 35 A draw the battery lasts 0.8 hours, 48 minutes",
+              "Switching off pitot heat, landing light and strobes removes 21 A and leaves 14 A, which lasts 2.0 hours",
+              "At 60 percent usable and 35 A the time is 36 minutes",
+              "The result is an estimate: usable capacity falls with battery age, cold and high discharge rates, and the 80 percent is a planning assumption"
+            ]
+          }
+        },
+        {
+          "say": "home was 40 nm at about 110 kts. so I could have kept the landing light for the last few minutes?",
+          "intent": "what-if",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "He is checking his own decision against the numbers he just set; the answer is a clear yes with the budget shown, drawn from the switches he already chose.",
+            "layout": "First sentence: yes, easily; 40 nm at 110 kt is about 22 minutes, which uses about 5 amp-hours at your reduced 14 A, and five minutes of landing light adds less than 1. Second: that is about a fifth of the usable battery, so you had room for the light on final and a wide margin besides. Then one small block: distance and speed fields, a minutes-of-landing-light field, and a battery bar showing the share used, with the loads from the previous answer still switchable.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Distance to go (40 nm) and groundspeed (110 kt)"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Minutes of landing light at the end, opens at 5"
+              },
+              {
+                "kind": "progress",
+                "purpose": "Battery used for this leg as a share of the 28 Ah usable, 21 percent at the default, with the remaining amp-hours labelled"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Time to home 22 min; base draw 14 A; energy used 5.1 Ah; landing light adds 0.7 Ah; total 5.8 Ah"
+              }
+            ],
+            "interactions": [
+              "Change distance or speed: the time and the battery bar update",
+              "Switch loads back on in the ledger from the previous answer: the bar grows; with everything on it reaches about 45 percent",
+              "Increase the landing-light minutes to see how little it costs"
+            ],
+            "defaults": "40 nm at 110 kt, 14 A base load (pitot heat, landing light and strobes off, as set in the previous answer), 5 minutes of landing light, 28 Ah usable",
+            "mustBeTrue": [
+              "40 nm at 110 kt takes about 21.8 minutes",
+              "14 A for 21.8 minutes uses about 5.1 Ah; the 8 A landing light for 5 minutes adds about 0.67 Ah; total about 5.8 Ah",
+              "5.8 Ah is about 21 percent of the 28 Ah assumed usable",
+              "Even with all six loads on (35 A) the leg would use about 12.7 Ah, about 45 percent of the usable capacity"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "new:toggle-ledger",
+        "metric",
+        "number-field",
+        "slider",
+        "progress",
+        "key-value-list"
+      ]
+    },
+    {
+      "id": "aircraft-emergencies-16",
+      "persona": "safety manager at a charter operator preparing recurrent training",
+      "register": "expert",
+      "need": "A clear way to present a recent in-house event through the Swiss cheese model so line pilots see the layers, not a culprit.",
+      "turns": [
+        {
+          "say": "building the human factors module for recurrent. want to use our own tail strike from last month as the swiss cheese example instead of the usual tenerife slide. what happened: late runway change during taxi, perf got rerun in a hurry and the old V speeds stayed bugged, captain was on day 5 of 5, FO told me afterwards the numbers looked off to him but he didnt say anything. how do I lay that out so it doesnt just read as 'captain screwed up'",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "She wants the event to read as layers, not as a culprit; the model is itself a picture, so the best answer is that picture built from her four facts, with each layer able to be 'closed' to show that any single barrier would have stopped the event.",
+            "layout": "First sentence: lay it out as four slices with her four facts placed as the holes, and let the room close one hole at a time to see the line stop. Second: order the slices from the organisation to the cockpit so the conversation starts with conditions, not with the captain. Then one block: four upright slices in a row with a line passing through a hole in each and ending at 'tail strike'. Slices and suggested placement: Organisational influences (rostering that allows a fifth consecutive duty day; no standard for late runway changes), Supervision (no cross-check required on a recalculation), Preconditions (captain fatigued on day 5 of 5; time pressure from the late change; first officer doubted the numbers and did not say so), Unsafe acts (performance rerun in a hurry; the previous runway's V speeds left set). Each hole is labelled 'latent' or 'active'. Under the block, three discussion prompts for the class.",
+            "elements": [
+              {
+                "kind": "new:barrier-layers-diagram",
+                "purpose": "Four slices in sequence labelled with the HFACS levels, each with one or more labelled holes from her event, an arrow passing through the aligned holes to the outcome 'tail strike'; each hole tagged latent or active"
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "One per hole: 'close this hole' (for example 'independent cross-check of any recalculation'); closing any one blocks the arrow at that slice"
+              },
+              {
+                "kind": "text-field",
+                "purpose": "Editable label on each hole and each fix, so she can use her operator's own wording"
+              },
+              {
+                "kind": "text",
+                "purpose": "Three discussion prompts: which hole was open before that day; which is cheapest to close; which would you have noticed from the right seat"
+              }
+            ],
+            "interactions": [
+              "Tick 'close this hole' on any slice: the arrow stops there and the outcome greys out",
+              "Drag a hole to a different slice if she classifies it differently; its latent or active tag follows the slice",
+              "Edit any label; a 'present' view hides the controls and steps through the slices one at a time"
+            ],
+            "defaults": "Four slices, all holes open, arrow reaching the outcome; her four facts placed as described",
+            "mustBeTrue": [
+              "The Swiss cheese model is James Reason's, set out in Human Error (1990): defences are layers, each with weaknesses, and an accident occurs only when the holes in every layer line up",
+              "Reason distinguishes active failures (unsafe acts by people at the sharp end) from latent conditions (decisions and arrangements made earlier and elsewhere)",
+              "HFACS (Shappell and Wiegmann) names four levels: organisational influences, unsafe supervision, preconditions for unsafe acts, unsafe acts",
+              "Fatigue on day 5 of 5 and a first officer who doubted the numbers but stayed silent are preconditions; the rushed recalculation and taking off on the old speeds are the unsafe acts; the roster and the absence of a cross-check rule are latent conditions",
+              "Closing any one hole in the diagram must stop the trajectory, which is the model's central claim"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:barrier-layers-diagram",
+        "checkbox",
+        "text-field",
+        "text"
+      ]
+    },
+    {
+      "id": "aircraft-emergencies-17",
+      "persona": "private pilot applicant a week before the checkride",
+      "register": "novice",
+      "need": "Get the five hazardous attitudes and their antidotes into memory and be able to apply them to a scenario.",
+      "turns": [
+        {
+          "say": "checkride next week and the examiner supposedly loves asking the hazardous attitudes. what are they and the antidotes, I can never keep them straight",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is five items with two attributes each, which is a small table; adding what each one sounds like in the cockpit is what makes them distinguishable, which is his actual problem.",
+            "layout": "First sentence: there are five, each with a set antidote the examiner expects nearly word for word. Then one table with five rows and three columns: the attitude, what it sounds like, the antidote. Anti-authority: 'Don't tell me' / 'Follow the rules. They are usually right.' Impulsivity: 'Do it quickly' / 'Not so fast. Think first.' Invulnerability: 'It won't happen to me' / 'It could happen to me.' Macho: 'I can do it' / 'Taking chances is foolish.' Resignation: 'What's the use?' / 'I'm not helpless. I can make a difference.' One line after: a way to hold them, two are about rules and speed, two are about ego, one is about giving up.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Five rows, three columns: hazardous attitude, what it sounds like, antidote in the FAA's wording"
+              },
+              {
+                "kind": "button",
+                "purpose": "Hide the antidote column to self-test, revealing one cell at a time"
+              }
+            ],
+            "interactions": [
+              "Hide the antidote column, say each one aloud, tap the cell to check"
+            ],
+            "defaults": "All three columns visible",
+            "mustBeTrue": [
+              "The FAA's five hazardous attitudes are anti-authority, impulsivity, invulnerability, macho and resignation",
+              "FAA antidotes: anti-authority 'Follow the rules. They are usually right.'; impulsivity 'Not so fast. Think first.'; invulnerability 'It could happen to me.'; macho 'Taking chances is foolish.'; resignation 'I'm not helpless. I can make a difference.'",
+              "The FAA's wording for how each sounds: anti-authority 'Don't tell me.'; impulsivity 'Do it quickly.'; invulnerability 'It won't happen to me.'; macho 'I can do it.'; resignation 'What's the use?'; there are exactly five, each with one antidote"
+            ]
+          }
+        },
+        {
+          "say": "quiz me on them",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "He asked to be tested; the best form is one scenario at a time with immediate feedback and a running score, because recall under a question is the skill the examiner checks.",
+            "layout": "One line: ten short scenarios; name the attitude, then the antidote. Then one block showing a single card: a one- or two-sentence cockpit scenario, five answer choices (the five attitudes), feedback on choice (right or wrong, and why in one sentence), then a prompt to recall the antidote before revealing it. A progress line (3 of 10) and a score. Sample cards: 'The tower's pattern altitude is for people who can't fly a tight pattern' (anti-authority); 'The crosswind is past my limit and there's nothing I can do about it now' (resignation); 'I've scud-run this valley a dozen times and nothing has ever happened' (invulnerability); 'The engine sounds rough, I'll pull the mixture and switch tanks right now' (impulsivity); 'My passengers will think I can't fly if I go around' (macho). At the end, the ones he missed are offered again.",
+            "elements": [
+              {
+                "kind": "new:quiz-card",
+                "purpose": "One scenario at a time with five choices (anti-authority, impulsivity, invulnerability, macho, resignation), immediate right or wrong feedback with a one-sentence reason, then a reveal for the antidote"
+              },
+              {
+                "kind": "progress",
+                "purpose": "Question number of 10 and score so far"
+              },
+              {
+                "kind": "button",
+                "purpose": "Next question; at the end, 'retry the ones I missed'"
+              }
+            ],
+            "interactions": [
+              "Pick an attitude: the card marks it right or wrong and explains in one sentence",
+              "Tap 'show antidote' after saying it aloud",
+              "Press next; after ten, review the misses or start a fresh set"
+            ],
+            "defaults": "Question 1 of 10, score 0, order shuffled",
+            "mustBeTrue": [
+              "Every scenario maps to exactly one of the five FAA hazardous attitudes and the feedback names it",
+              "A statement dismissing a rule or instruction is anti-authority; a statement of helplessness is resignation; 'it has never happened to me' is invulnerability; acting before thinking is impulsivity; proving ability to others is macho",
+              "The antidote revealed for each card is the FAA wording from the table in the previous answer"
+            ]
+          }
+        },
+        {
+          "say": "which one is get-there-itis",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The premise is slightly off and the correction is two sentences; that is the form the examiner will want back from him too.",
+            "layout": "First sentence: none of the five; get-there-itis is on a different FAA list, the operational pitfalls, and it describes a situation (fixing on the destination and discounting everything else) more than an attitude. Second: it usually arrives carried by one or more of the five, most often invulnerability ('the weather will hold for me'), macho ('I told them we'd be there') or impulsivity, so on the checkride say that it is an operational pitfall, name the attitude you think is feeding it, and give that antidote. Third: in PAVE terms it lives under External pressures.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The correction, how to answer it on the checkride, and where it sits in PAVE, in three sentences"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Get-there-itis is not one of the FAA's five hazardous attitudes; the FAA lists it among the operational pitfalls in aeronautical decision-making material",
+              "The five hazardous attitudes remain anti-authority, impulsivity, invulnerability, macho and resignation",
+              "In the PAVE checklist, pressure to complete the trip belongs under External pressures"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "table",
+        "button",
+        "new:quiz-card",
+        "progress",
+        "text"
+      ]
+    },
+    {
+      "id": "aircraft-emergencies-18",
+      "persona": "owner-pilot with 1,200 hours stepping up from a piston single to a turboprop, deciding between two types",
+      "register": "expert",
+      "need": "See where the two airplanes differ for his own missions and what the single-engine risk looks like on his route.",
+      "turns": [
+        {
+          "say": "tbm 960 vs pc-12 ngx. owner flown, moving up from an sr22t. usually 2-4 people plus bags, legs mostly 400-700 nm, occasionally 6 people. where do they actually differ",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "He knows both airplanes exist and wants the differences that matter for his loads and legs; a short verdict, then the two side by side with only the rows that separate them.",
+            "layout": "First sentence: the TBM is the faster, smaller airplane, about 40 kt quicker; the PC-12 is the bigger one, with far more cabin, a cargo door and real room for six. Second: on 400 to 700 nm legs with two to four aboard, either does the job and the speed is worth roughly 10 to 20 minutes; the trips with six people and bags are where the PC-12 separates itself. Then one block: a two-column table with about eight rows, the better cell in each row marked, and a two-way switch between his usual load and the six-person trip that moves the rows that matter for that load to the top. Figures labelled approximate, from the manufacturers' published data.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns TBM 960 and PC-12 NGX; rows: maximum cruise (about 330 / 290 KTAS), maximum range (about 1,730 / 1,800 nm), maximum takeoff weight (7,615 / 10,450 lb), seats (6 / up to 10 or 11), certified ceiling (31,000 / 30,000 ft), engine (PT6E-66XT 850 shp / PT6E-67XP 1,200 shp), cabin and loading (airstair door / airstair plus large cargo door); the stronger cell in each row marked"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Mission lens: '2 to 4 people, 500 nm' or '6 people plus bags', which reorders rows by relevance and adds one line of verdict for that mission"
+              }
+            ],
+            "interactions": [
+              "Switch the mission lens: the rows that matter for that load move to the top and the verdict line changes"
+            ],
+            "defaults": "Mission lens '2 to 4 people, 500 nm', all rows shown",
+            "mustBeTrue": [
+              "Published maximum cruise speeds are approximately 330 KTAS for the TBM 960 and approximately 290 KTAS for the PC-12 NGX, a difference of about 40 kt",
+              "Published maximum ranges are approximately 1,730 nm and approximately 1,800 nm, both far beyond a 700 nm leg",
+              "Maximum takeoff weights are 7,615 lb for the TBM 960 and 10,450 lb for the PC-12 NGX",
+              "The TBM 960 seats 6 in total; the PC-12 NGX can be configured for up to about 10 or 11 seats and has a large aft cargo door",
+              "Both are single-engine and use a PT6E-series engine: about 850 shp in the TBM 960 and about 1,200 shp in the PC-12 NGX"
+            ]
+          }
+        },
+        {
+          "say": "most common trip is KAPA to KSDL, call it 500 nm. how much time does the tbm really buy me",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The honest number is small, and he will immediately want it for other legs and winds, so distance and wind controls belong on it.",
+            "layout": "First sentence: about 12 or 13 minutes each way in still air: roughly 1 hour 31 minutes against 1 hour 43 at maximum cruise. Second: that ignores climb and descent, which narrow the gap a little, so call it 10 to 12 minutes in practice. Then one block: a distance slider, a wind slider, the two times and the difference as three figures, and a small line chart of minutes saved against leg length so he can see where the speed starts to matter.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Leg distance, 100 to 1,700 nm, opens at 500"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Wind along the route, -100 (headwind) to +100 (tailwind) kt, opens at 0"
+              },
+              {
+                "kind": "metric",
+                "purpose": "TBM 960 time (1:31), PC-12 NGX time (1:43) and the difference (about 12.5 min)"
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Minutes saved by the TBM against leg distance 100 to 1,700 nm at the current wind, with the current leg marked"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: cruise speeds only (330 and 290 KTAS); climb, descent and routing are not modelled"
+              }
+            ],
+            "interactions": [
+              "Drag distance: both times and the difference grow in proportion; at 1,000 nm the difference is about 25 minutes",
+              "Drag wind: a headwind widens the difference, a tailwind narrows it"
+            ],
+            "defaults": "500 nm, no wind, 330 KTAS and 290 KTAS",
+            "mustBeTrue": [
+              "500 nm at 330 kt is about 90.9 minutes; at 290 kt about 103.4 minutes; the difference is about 12.5 minutes",
+              "At 1,000 nm the same speeds give a difference of about 25 minutes",
+              "The great-circle distance from Centennial (KAPA) to Scottsdale (KSDL) is about 493 nm, so 500 nm is a fair round figure",
+              "Climb and descent at lower speeds reduce the real difference below the cruise-only figure"
+            ]
+          }
+        },
+        {
+          "say": "westbound its usually 50-60 on the nose up there",
+          "intent": "what-if",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One condition changed on a block he already has; the answer is the new difference and the general point that headwinds favour the faster airplane, shown on the same controls.",
+            "layout": "First sentence: with 55 kt on the nose the gap grows to about 19 minutes westbound: about 1 hour 49 for the TBM against 2 hours 8 for the PC-12. Second: coming home with the same wind behind you it shrinks to about 9, so over the round trip the wind adds only two or three minutes to the TBM's advantage, about 28 minutes in total against 25 in still air. Then the same block with the wind slider at -55 and a second row for the return leg.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Wind along the route westbound, opens at -55 kt; the return leg uses the opposite sign"
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows westbound, eastbound, round trip; columns TBM 960 time, PC-12 NGX time, difference in minutes"
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Minutes saved westbound against headwind 0 to 100 kt for the 500 nm leg, with 55 kt marked"
+              }
+            ],
+            "interactions": [
+              "Drag the wind between 50 and 60: the westbound difference moves between about 18 and 19 minutes",
+              "The distance from the previous answer carries over and can still be changed"
+            ],
+            "defaults": "500 nm, 55 kt headwind westbound, 55 kt tailwind eastbound",
+            "mustBeTrue": [
+              "Westbound with a 55 kt headwind: 500 / 275 is about 109.1 minutes for the TBM and 500 / 235 about 127.7 minutes for the PC-12, a difference of about 18.6 minutes",
+              "Eastbound with a 55 kt tailwind: about 77.9 minutes against about 87.0 minutes, a difference of about 9.0 minutes",
+              "Round trip the difference is about 27.6 minutes with the wind against about 25.1 minutes in still air",
+              "A headwind always increases the time advantage of the faster airplane and a tailwind reduces it"
+            ]
+          }
+        },
+        {
+          "say": "my wifes question is what happens when the one engine quits over the san juans at night. pilatus book says about 2.7 nm per 1000 ft. from FL280 with 13,000 ft terrain what do I actually have",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The number matters only against the map: which airports sit inside the circle. A reach ring that shrinks as he lowers the altitude answers his wife's question better than the figure alone.",
+            "layout": "First sentence: about 40 nm in still air before you are down to 13,000 ft, since you have 15,000 ft to use at 2.7 nm per thousand. Second: that is a circle 80 nm across, and from the high twenties over the San Juans it normally contains several paved airports, which is the real answer to her question: the plan is always a runway inside the ring, and altitude is what buys the ring. Third: lower cruise altitudes shrink it fast, 30 nm at FL240. Then one block: a schematic map with the reach ring around the airplane, an altitude slider, a terrain field, and the distance as the large figure, with the airports around the route marked in or out as the airplane is slid along it.",
+            "elements": [
+              {
+                "kind": "new:range-ring-map",
+                "purpose": "Top-down map with a reach ring of radius 40.5 nm around a point on the KAPA to KSDL line; the reader slides the point along the route; paved airports within about 60 nm are dots with identifiers, marked inside or outside the ring (from airport data when the assistant has it, otherwise added by the reader); a wind arrow shifts the ring"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Cruise altitude, FL180 to FL300, opens at FL280"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Terrain or target elevation to clear, ft, opens at 13,000"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Glide performance, nm per 1,000 ft, opens at 2.7"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Reach in nm (40.5) and the equivalent glide ratio (about 16 to 1)"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: still air; the path to a chosen airport must clear the terrain along the way, not only beneath the airplane"
+              }
+            ],
+            "interactions": [
+              "Slide the airplane along the route: airports enter and leave the ring, which shows where on the trip the options are thinnest",
+              "Drag altitude down: the ring shrinks by 2.7 nm per 1,000 ft and airports flip from inside to outside",
+              "Set the target elevation to an airport's field elevation to see the reach to that runway instead of to the ridge height",
+              "Add a wind: the ring shifts downwind"
+            ],
+            "defaults": "FL280, terrain 13,000 ft, 2.7 nm per 1,000 ft, still air",
+            "mustBeTrue": [
+              "Height available is 28,000 - 13,000 = 15,000 ft; at 2.7 nm per 1,000 ft that is 40.5 nm in still air",
+              "2.7 nm per 1,000 ft is a glide ratio of about 16.4 to 1",
+              "From FL240 with the same terrain the reach is 11,000 ft x 2.7 = 29.7 nm",
+              "From FL280 down to sea level the same figure would give about 75.6 nm",
+              "The 2.7 figure is the one he quoted from his book and applies at the published glide speed and configuration with the propeller feathered"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "segmented-control",
+        "slider",
+        "metric",
+        "line-chart",
+        "callout",
+        "new:range-ring-map",
+        "number-field"
+      ]
+    },
+    {
+      "id": "aircraft-emergencies-19",
+      "persona": "curious adult who just booked a helicopter sightseeing tour",
+      "register": "novice",
+      "need": "Find out whether a helicopter with a dead engine falls, in terms a non-pilot can picture.",
+      "turns": [
+        {
+          "say": "what happens if a helicopters engine dies, does it just fall? theres no wings to glide with",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The wrong assumption is that the rotor stops; one picture with two states, air going down through the rotor under power and up through it without, corrects that in a way a sentence cannot.",
+            "layout": "First sentence: no; the rotor blades are the wings, and they keep spinning. Second: when the engine stops, a clutch lets the rotor turn freely, the pilot lowers a lever to flatten the blades, and the air rushing up through the rotor as the helicopter descends keeps it turning, like a maple seed; this is called autorotation and every helicopter pilot practises it. Third: it comes down steeply compared with an airplane, about 4 feet forward for every foot down in a small training helicopter, and just above the ground the pilot uses the energy stored in the spinning rotor to slow down and set it down. Then one block: a side-view cross-section of a rotor with airflow arrows and a two-state switch, and four numbered stages of the descent beneath.",
+            "elements": [
+              {
+                "kind": "cross-section",
+                "purpose": "Side view of a helicopter rotor disc with airflow arrows: in 'engine running' the air is drawn down through the disc; in 'engine out' the air flows up through the disc and the blades are shown at a flatter angle, still turning"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Engine running / engine out, which flips the airflow arrows and the blade angle"
+              },
+              {
+                "kind": "steps",
+                "purpose": "Four stages: lower the lever at once; glide at a steady speed toward a clear spot; flare near the ground to slow down; cushion the touchdown with the rotor's stored energy"
+              },
+              {
+                "kind": "vertical-profile",
+                "purpose": "Small side-view descent path at about 4 to 1, from 1,500 ft to the ground over about 1 nm, with the flare at the bottom"
+              }
+            ],
+            "interactions": [
+              "Switch between engine running and engine out: the arrows reverse direction through the rotor while the blades keep turning",
+              "Tap a stage to highlight where it happens on the descent path"
+            ],
+            "defaults": "Engine out view shown, descent from 1,500 ft",
+            "mustBeTrue": [
+              "In autorotation a freewheeling unit disconnects the rotor from the failed engine and upward airflow through the rotor keeps it turning",
+              "The pilot must lower the collective promptly to keep rotor speed; rotor speed, not engine power, is what keeps the helicopter controllable",
+              "The Robinson R22 handbook gives a glide ratio of about 4 to 1 in autorotation, about 1 nm per 1,500 ft above the ground",
+              "The landing uses the kinetic energy stored in the rotor during a flare close to the ground",
+              "Autorotation is a required part of helicopter pilot training and testing"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "cross-section",
+        "segmented-control",
+        "steps",
+        "vertical-profile"
+      ]
+    },
+    {
+      "id": "aircraft-emergencies-20",
+      "persona": "weekly business traveller, not a pilot, mildly curious and mildly uneasy",
+      "register": "conversational",
+      "need": "Be able to tell the two common airliners apart, and settle a nagging safety worry.",
+      "turns": [
+        {
+          "say": "is there an easy way to tell an a320 from a 737? I fly every week for work and never know which one im on till i read the safety card",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Telling two shapes apart is a visual skill; two labelled outlines with the three or four giveaway features marked do it faster than any description, and a view switch matches the places he actually sees the airplane from.",
+            "layout": "First sentence: look at the nose and the engines; the 737 has a pointed nose and, on most of them, engines that are flattened along the bottom, while the A320 has a rounder nose and perfectly round engines. Second: from the gate window, the quickest check is under the belly: the 737's main wheels sit exposed in the fuselage with no doors over them. Then one block: two side-view outlines, one above the other, with four numbered markers each (nose shape, cockpit side windows, engine shape, main wheels), and a view switch for 'at the gate', 'from the jet bridge' and 'from your seat'. One line for inside: the A320 cabin is a little wider, and if you glimpse the cockpit the Airbus has side-sticks where the Boeing has control yokes.",
+            "elements": [
+              {
+                "kind": "new:annotated-silhouette",
+                "purpose": "Two aircraft outlines (A320 above, 737 below) at the same scale with numbered markers on the giveaway features: nose (rounded / pointed), cockpit side windows (last pane with a clipped corner / lower edge sweeping up in a V), engines (round / flat-bottomed on Classic and NG models), main wheels (covered by doors / exposed in the belly), base of the tail (plain / long fillet running forward)"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "View: at the gate (side view), from the jet bridge (nose and cockpit windows close up), from your seat (wing, engine and winglet)"
+              },
+              {
+                "kind": "definition-list",
+                "purpose": "The numbered features with one line each on what to look for"
+              }
+            ],
+            "interactions": [
+              "Tap a numbered marker: both outlines zoom to that feature side by side with the one-line description",
+              "Switch the view to match where he is standing"
+            ],
+            "defaults": "Side view at the gate, all markers shown",
+            "mustBeTrue": [
+              "The 737's main landing gear has no doors over the wheels; when retracted the wheels remain visible in the belly",
+              "737 Classic and Next Generation engine nacelles are flattened on the underside for ground clearance; A320 nacelles are round (737 MAX nacelles are rounder, with a saw-tooth trailing edge)",
+              "The A320 fuselage is about 3.95 m wide against about 3.76 m for the 737",
+              "A320 pilots fly with side-sticks; 737 pilots use control yokes",
+              "The 737 has a dorsal fin fillet extending forward from the base of the tail"
+            ]
+          }
+        },
+        {
+          "say": "which ones actually bigger",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is 'about the same, and each wins one dimension', which is a five-row table with the larger cell marked.",
+            "layout": "First sentence: they are nearly the same size; the common 737-800 is about 2 metres longer and the A320 is about 16 centimetres wider inside. Second: both seat six across and carry roughly 150 to 190 people depending on the airline. Then one small table: A320 against 737-800, five rows, larger figure marked in each.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns A320 and 737-800; rows: length (37.6 / 39.5 m), wingspan with wingtip devices (35.8 / 35.8 m), fuselage width (3.95 / 3.76 m), cabin width (3.70 / 3.54 m), typical seats (150 to 180 / 160 to 189); larger cell marked"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Units: metric or feet and inches"
+              }
+            ],
+            "interactions": [
+              "Switch units: every row converts",
+              "Tap the cabin width row to see what 16 cm means per seat across six seats and an aisle"
+            ],
+            "defaults": "Metric units, A320 against 737-800",
+            "mustBeTrue": [
+              "A320 length is about 37.57 m; 737-800 length is about 39.47 m, about 1.9 m longer",
+              "A320 cabin width is about 3.70 m against about 3.54 m for the 737, a difference of about 0.16 m (about 6 inches)",
+              "Both have a wingspan of about 35.8 m with sharklets or winglets fitted",
+              "Both are single-aisle aircraft seating six abreast in economy"
+            ]
+          }
+        },
+        {
+          "say": "and which is safer. be honest. the max thing still bugs me",
+          "intent": "decide",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "He asked for honesty about a worry; that calls for a straight verdict, the facts of what happened and what changed, in a few sentences. A chart would look like evasion.",
+            "layout": "First sentence: between an A320 and the ordinary 737 you usually board there is no difference worth choosing a flight by; both have records on the order of one fatal accident in ten million flights. Second, the honest part: the 737 MAX did have a real design flaw; two crashes less than five months apart, Lion Air in October 2018 and Ethiopian in March 2019, killed 346 people, and both traced to a flight-control feature called MCAS acting on one faulty sensor. Third: the whole MAX fleet was grounded for about 20 months, the system was redesigned to use two sensors and to be overridable, pilot training was changed, and regulators cleared it to fly again from November 2020. Fourth: the door panel that blew out of an Alaska Airlines MAX 9 in January 2024 was a factory mistake (bolts left out), not that design problem, and nobody was killed; it is still a fair reason to be annoyed at Boeing. Fifth: the older 737s (the -700 and -800 you most often board) never had MCAS. Closing: if it still bugs you, the aircraft type is shown when you book, and it is fine to choose on that.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "A direct verdict, a factual account of the two MAX accidents and the fix, one sentence on the 2024 door-plug event, the distinction between MAX and older 737s, and one practical note"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Lion Air flight 610 crashed on 29 October 2018 with 189 deaths and Ethiopian Airlines flight 302 on 10 March 2019 with 157 deaths: 346 in total, both 737 MAX 8 aircraft, 132 days apart",
+              "Both accidents involved the Maneuvering Characteristics Augmentation System (MCAS) activating on erroneous data from a single angle-of-attack sensor; the 737 Next Generation models (-700, -800, -900) do not have MCAS",
+              "The 737 MAX was grounded worldwide in March 2019 and the FAA cleared it to return to service on 18 November 2020, about 20 months later, after software changes (MCAS now compares two sensors) and training changes",
+              "Alaska Airlines flight 1282, a 737 MAX 9, lost a door plug in flight on 5 January 2024; no one was killed, and the NTSB found the four bolts that hold the plug had not been refitted at the factory",
+              "The A320 family and the 737 Next Generation each have fatal accident rates of roughly 0.1 per million departures or less; the MAX's own rate is higher because its two accidents fall over far fewer flights, and the answer must not say otherwise"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:annotated-silhouette",
+        "segmented-control",
+        "definition-list",
+        "comparison-table",
+        "text"
+      ]
+    }
+  ]
+}

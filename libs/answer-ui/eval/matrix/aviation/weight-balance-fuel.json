@@ -1,0 +1,2305 @@
+{
+  "domain": "aviation",
+  "area": "weight-balance-fuel",
+  "threads": [
+    {
+      "id": "weight-balance-fuel-01",
+      "persona": "renter pilot filling in a loading form at the FBO counter",
+      "register": "terse",
+      "need": "Get the one number needed to turn gallons into pounds on a weight-and-balance form.",
+      "turns": [
+        {
+          "say": "avgas weight per gallon",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a single constant; anything more than a sentence slows down someone standing at a counter with a pen.",
+            "layout": "One sentence: 100LL avgas is taken as 6.0 lb per US gallon for weight and balance (about 0.72 kg per litre). One follow-on line for the neighbours people ask about next: Jet A is about 6.7 lb per gallon and engine oil 7.5 lb per gallon (1.875 lb per quart). No block.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "the constant in the first sentence, with the metric equivalent and the Jet A and oil figures in one more line"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Avgas 100LL is 6.0 lb per US gallon as the standard weight-and-balance planning figure",
+              "6.0 lb per US gallon is 0.72 kg per litre (0.719)",
+              "Jet A is approximately 6.7 lb per US gallon, about 0.80 kg per litre",
+              "Worked check: 53 US gal of avgas weighs 318 lb"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "weight-balance-fuel-02",
+      "persona": "nervous flyer sitting on a regional jet at the gate",
+      "register": "novice",
+      "need": "Find out whether being asked to change seats means something is wrong with the aircraft.",
+      "turns": [
+        {
+          "say": "flight attendant just asked 4 of us to move from row 3 to the very back before we take off, plane is maybe a third full. small regional jet. is the plane overloaded or something?? should i be worried",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The person is anxious and on a phone at the gate; a calm, short explanation reassures faster than any diagram, and a block would make a routine event look like a problem.",
+            "layout": "First sentence: no, it is the opposite of overloaded, a lightly filled aircraft needs its passengers spread so the balance point sits where the crew's load sheet wants it. Then two or three short sentences: weight is fine, this is about where the weight sits; with few people on board and bags in one hold a small jet can end up nose-heavy; the crew worked this out from the load sheet before boarding finished, and moving four people is the normal fix. One line of scale: four adults moved about 20 feet shifts the balance point of a 47,000 lb jet (an illustrative weight) by roughly 4 inches, which is enough to matter for trim and nothing you will feel. No block.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "the reassurance first, then the cause in plain words, then one sense-of-scale figure"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Moving passengers does not change the aircraft's total weight, only its centre of gravity; a one-third-full aircraft is well below maximum takeoff weight",
+              "Scale check: 4 passengers at 190 lb each (760 lb) moved 248 in (about 20 ft) on a 47,000 lb aircraft shifts the CG 760 x 248 / 47,000 = 4.0 in",
+              "Re-seating for balance is a routine procedure driven by the load sheet before departure, not an emergency measure"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "weight-balance-fuel-03",
+      "persona": "curious outsider who just watched a documentary clip",
+      "register": "conversational",
+      "need": "Understand the actual arithmetic error behind the Gimli Glider.",
+      "turns": [
+        {
+          "say": "how did that air canada plane actually run out of fuel because of the metric system? like what was the actual math mistake",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The story is a two-column arithmetic slip; seeing the wrong and right sums line by line makes the error obvious in a way a paragraph cannot.",
+            "layout": "First sentence: the crew needed 22,300 kg of fuel but multiplied litres by 1.77, which is pounds per litre, not kilograms per litre (0.803), so they left with about 22,300 pounds, less than half of what they needed. Then a two-column comparison table of the calculation as done and as it should have been, with the conversion-factor row highlighted. Then one metric with a bar: fuel on board about 10,100 kg of 22,300 kg required (45%). Last, a short note on why nobody caught it: the fuel gauges were inoperative, so quantity was measured by dripstick in litres, and this 767 was among the first in the fleet to work in kilograms.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "columns 'What was done' and 'What was right'; rows: fuel already in tanks (7,682 L both), factor used (1.77, which is lb per litre, vs 0.803 kg per litre; this row highlighted and each unit spelled out in the cell), fuel on board (13,597 'kg' vs 6,169 kg), fuel to add (8,703 kg vs 16,131 kg), litres to add (4,917 L vs 20,089 L), total at departure (about 10,100 kg vs 22,300 kg)"
+              },
+              {
+                "kind": "progress",
+                "purpose": "bar of fuel actually on board against fuel required: about 10,100 kg of 22,300 kg, labelled 45%"
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: fuel quantity gauges were inoperative, the dripstick reads litres, and the aircraft type was newly metric in the fleet"
+              }
+            ],
+            "interactions": [],
+            "defaults": "Table shows both columns in full; nothing to set.",
+            "mustBeTrue": [
+              "Air Canada Flight 143, a Boeing 767, 23 July 1983; it glided to a landing at Gimli, Manitoba and all 69 people aboard survived",
+              "Required fuel was 22,300 kg; the tanks held 7,682 L before fuelling",
+              "The factor used was 1.77 (pounds per litre); the correct factor was 0.803 kg per litre",
+              "As calculated: 7,682 x 1.77 = 13,597, so (22,300 - 13,597) / 1.77 = 4,917 L were added; the correct uplift was (22,300 - 7,682 x 0.803) / 0.803 = about 20,089 L",
+              "Actual fuel at departure: (7,682 + 4,917) L x 0.803 = about 10,117 kg, 45% of the 22,300 kg required"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "progress",
+        "callout"
+      ]
+    },
+    {
+      "id": "weight-balance-fuel-04",
+      "persona": "student pilot studying for the written exam",
+      "register": "novice",
+      "need": "Get the named weights straight and see how one leads to the next.",
+      "turns": [
+        {
+          "say": "whats the actual difference between zero fuel weight, ramp weight and takeoff weight?? written is next week and i keep mixing them up, plus basic empty and landing weight. how do they all fit together",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "These five terms are one running total; a build-up chart that adds and subtracts in order shows the relationship at a glance, and the definitions stay attached to the steps.",
+            "layout": "First sentence: they are one running total, start with the empty aircraft, add people and bags to get zero fuel weight, add fuel to get ramp weight, subtract taxi fuel to get takeoff weight, subtract the fuel burned to get landing weight. Then a build-up (waterfall) chart for an example Cessna 172S with a limit line at 2,550 lb, each step labelled with its name and number. Under it one slider, fuel loaded, so the reader sees that zero fuel weight stays put while every weight after it moves. Then a five-row definition list, one line each.",
+            "elements": [
+              {
+                "kind": "new:waterfall-chart",
+                "purpose": "running total in lb, in order: Basic empty 1,663; + people and bags 560 = Zero fuel 2,223; + fuel 318 = Ramp 2,541; - taxi 8 = Takeoff 2,533; - fuel burned 180 = Landing 2,353; horizontal limit lines at max ramp 2,558 and max takeoff 2,550"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Fuel loaded, 0 to 53 US gal, default 53 (shown also in lb at 6 lb/gal)"
+              },
+              {
+                "kind": "definition-list",
+                "purpose": "Basic empty weight, Zero fuel weight, Ramp weight, Takeoff weight, Landing weight: one plain sentence each saying what is included"
+              }
+            ],
+            "interactions": [
+              "drag Fuel loaded: the Ramp, Takeoff and Landing bars move, Zero fuel does not",
+              "tap a bar to highlight its definition below"
+            ],
+            "defaults": "Example Cessna 172S: basic empty 1,663 lb, people and bags 560 lb, fuel 53 gal, taxi allowance 8 lb, burn 30 gal (fixed in the example).",
+            "mustBeTrue": [
+              "Zero fuel weight = basic empty weight + payload (people and baggage), with no usable fuel; ramp = zero fuel + usable fuel; takeoff = ramp - start, taxi and run-up fuel; landing = takeoff - fuel burned",
+              "At the defaults: 1,663 + 560 = 2,223 lb zero fuel; + 318 lb (53 gal) = 2,541 lb ramp; - 8 lb = 2,533 lb takeoff; - 180 lb (30 gal) = 2,353 lb landing",
+              "With 40 gal loaded instead: ramp 2,463 lb, takeoff 2,455 lb; zero fuel weight is unchanged at 2,223 lb",
+              "Cessna 172S limits: maximum ramp weight 2,558 lb and maximum takeoff weight 2,550 lb; the 8 lb difference is the taxi fuel allowance"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:waterfall-chart",
+        "slider",
+        "definition-list"
+      ]
+    },
+    {
+      "id": "weight-balance-fuel-05",
+      "persona": "private pilot planning an evening flight, checking a rule from memory",
+      "register": "terse",
+      "need": "Confirm the legal night VFR fuel reserve.",
+      "turns": [
+        {
+          "say": "vfr night fuel reserve faa",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A rule lookup with one number; the answer is a sentence and its citation.",
+            "layout": "One sentence: under 14 CFR 91.151 an airplane flying VFR at night needs enough fuel to reach the first point of intended landing and then fly 45 minutes at normal cruising speed; by day it is 30 minutes. One short line: rotorcraft need 20 minutes. One line turning it into gallons as an example: at 8.5 gph, 45 minutes is 6.4 gal. No block.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "the rule with its citation, the day figure beside it, and one worked gallons example"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "FAA, 14 CFR 91.151: airplanes under VFR at night need fuel to the first point of intended landing plus 45 minutes at normal cruising speed",
+              "By day the figure is 30 minutes; for rotorcraft it is 20 minutes",
+              "At 8.5 gph, 45 minutes is 6.4 gal (6.375) and 30 minutes is 4.25 gal"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "weight-balance-fuel-06",
+      "persona": "flight instructor loading up at the airplane, in a hurry",
+      "register": "expert",
+      "need": "Find the smallest baggage move that brings an aft CG back inside the limit.",
+      "turns": [
+        {
+          "say": "172S 2380 lb cg 47.9, aft limit 47.3. how much do i need to move from baggage 1 (95) up to the rear seat (73) to get legal",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An expert wants the number first and the formula for trust; small fields let them try the other place the bag could go without asking again.",
+            "layout": "First sentence: move at least 65 lb; that puts the CG at 47.30 in, right on the limit, so move a little more for margin. Then the weight-shift formula typeset with the numbers in it. Then one compact row of fields (total weight, CG now, CG wanted, from arm, to arm) and two results: weight to move and resulting CG.",
+            "elements": [
+              {
+                "kind": "formula",
+                "purpose": "weight to move = total weight x CG change / distance moved = 2,380 x 0.6 / (95 - 73) = 64.9 lb"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Total weight, lb, default 2,380"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "CG now and CG wanted, inches aft of datum, defaults 47.9 and 47.3"
+              },
+              {
+                "kind": "select",
+                "purpose": "Move from / to: Baggage 1 (95), Baggage 2 (123), Rear seat (73), Front seat (37); defaults Baggage 1 to Rear seat"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Weight to move, lb, and the CG after moving it"
+              }
+            ],
+            "interactions": [
+              "change the destination to Front seat (37): the weight to move drops to 24.6 lb",
+              "edit CG wanted to leave margin (for example 47.0): the weight to move updates"
+            ],
+            "defaults": "Total 2,380 lb, CG 47.9 in, target 47.3 in, from arm 95 in to arm 73 in.",
+            "mustBeTrue": [
+              "Weight shifted = total weight x CG change / distance between arms = 2,380 x 0.6 / 22 = 64.9 lb",
+              "Moving 65 lb from arm 95 to arm 73 gives a CG of 47.30 in; total weight stays 2,380 lb",
+              "Moving it to the front seat row instead (arm 37, 58 in forward) needs 2,380 x 0.6 / 58 = 24.6 lb",
+              "Cessna 172S aft CG limit in the normal category is 47.3 in aft of datum at all weights"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "formula",
+        "number-field",
+        "select",
+        "metric"
+      ]
+    },
+    {
+      "id": "weight-balance-fuel-07",
+      "persona": "US-trained private pilot renting an aircraft in France",
+      "register": "conversational",
+      "need": "Turn a fuel receipt in litres into the gallons and pounds the paperwork uses.",
+      "turns": [
+        {
+          "say": "renting a 172 in france this week. pump receipt says 87 litres but the POH and the w&b sheet are all gallons and pounds. what is 87 L in gal and lb",
+          "intent": "convert",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The number comes first, but this person will refuel several more times this week, so a linked converter saves the next three questions.",
+            "layout": "First sentence: 87 litres of avgas is 23.0 US gallons, which weighs 138 lb (62.6 kg). Then a small linked converter: four fields (litres, US gallons, pounds, kilograms) that all follow whichever one is edited, with a fuel selector. Then a one-line warning that the gallons in a Cessna POH are US gallons, not imperial.",
+            "elements": [
+              {
+                "kind": "new:unit-converter",
+                "purpose": "linked fields Litres / US gal / lb / kg for fuel; editing any one updates the other three; opens at 87 L = 22.98 US gal = 137.9 lb = 62.6 kg"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Fuel: Avgas 100LL (6.0 lb/gal, 0.72 kg/L) or Jet A (6.7 lb/gal, 0.80 kg/L); default Avgas"
+              },
+              {
+                "kind": "callout",
+                "purpose": "warning: POH gallons are US gallons (3.785 L); an imperial gallon is 4.546 L, so 87 L is only 19.1 imperial gal"
+              }
+            ],
+            "interactions": [
+              "type a new litre figure from the next receipt: gallons, pounds and kilograms update",
+              "type gallons from the POH (for example 53): litres to ask for at the pump appears",
+              "switch fuel to Jet A: the weight figures change, the volume figures do not"
+            ],
+            "defaults": "87 L, Avgas 100LL.",
+            "mustBeTrue": [
+              "87 L = 22.98 US gal (1 US gal = 3.785 L)",
+              "22.98 US gal of avgas at 6.0 lb/gal weighs 137.9 lb; at 0.72 kg/L, 87 L is 62.6 kg",
+              "100 L = 26.4 US gal = 158.5 lb of avgas",
+              "87 L is 19.1 imperial gallons (1 imp gal = 4.546 L), which is why the gallon type matters"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:unit-converter",
+        "segmented-control",
+        "callout"
+      ]
+    },
+    {
+      "id": "weight-balance-fuel-08",
+      "persona": "flying-club private pilot planning a family trip",
+      "register": "conversational",
+      "need": "Know whether the planned load is legal in a Piper Archer, and what to change when the passengers change.",
+      "turns": [
+        {
+          "say": "taking the family to see my parents saturday in the club's archer II. empty weight is 1590 at arm 86.5 per the sheet in the binder. me 185, my wife 140, the kids in back are 70 and 55, about 40 lb of bags, full fuel (48 usable). are we ok on weight and balance?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The verdict is one sentence, but loads always change before Saturday; a loading picture with editable stations and the envelope beside it answers the next five what-ifs.",
+            "layout": "First sentence: yes, you are at 2,368 lb, 182 lb under the 2,550 lb maximum, with the CG at 89.3 in, inside the allowed 86.2 to 93.0 in at that weight. Then a side-view loading diagram of the Archer with a weight field at each station (front seats, rear seats, baggage, fuel). Beside it the CG envelope with the loaded point on it. Under both, three metrics: gross weight and margin, CG, and distance to the nearest limit. A collapsed table holds the weight x arm = moment arithmetic for anyone who wants to copy it onto the club form.",
+            "elements": [
+              {
+                "kind": "new:loading-diagram",
+                "purpose": "side view of a PA-28-181 with stations at their arms: Front seats 80.5 in (325 lb), Rear seats 118.1 in (125 lb), Baggage 142.8 in (40 lb, max 200), Fuel 95.0 in (48 gal); each station has an editable weight; a marker shows the CG between the limit marks"
+              },
+              {
+                "kind": "envelope-chart",
+                "purpose": "weight (1,200 to 2,600 lb) against CG (80 to 95 in): forward limit 82.0 in up to 2,050 lb sloping to 88.6 in at 2,550 lb, aft limit 93.0 in, top at 2,550 lb; the loaded point at 2,368 lb, 89.3 in"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Gross weight 2,368 lb (182 lb under max); CG 89.3 in; margin to forward limit 3.1 in, to aft limit 3.7 in"
+              },
+              {
+                "kind": "table",
+                "purpose": "collapsed: item, weight, arm, moment for empty aircraft, front, rear, baggage, fuel and the totals (2,368 lb, 211,532 lb-in)"
+              }
+            ],
+            "interactions": [
+              "edit any station weight: the point moves on the envelope and the metrics update",
+              "drag the fuel field down to 34 gal (tabs): weight drops to 2,284 lb and the CG moves to 89.1 in",
+              "open the table to see each moment"
+            ],
+            "defaults": "Empty 1,590 lb at 86.5 in; front 185 + 140 = 325 lb; rear 70 + 55 = 125 lb; baggage 40 lb; fuel 48 gal (288 lb).",
+            "mustBeTrue": [
+              "Total weight 1,590 + 325 + 125 + 40 + 288 = 2,368 lb, 182 lb under the 2,550 lb maximum",
+              "Total moment 211,532 lb-in, so CG = 211,532 / 2,368 = 89.33 in",
+              "PA-28-181 limits (approximately, from the POH): forward 82.0 in at 2,050 lb and below, rising in a straight line to 88.6 in at 2,550 lb; aft 93.0 in; at 2,368 lb the forward limit is 86.2 in",
+              "With fuel at the tabs (34 gal, 204 lb): 2,284 lb and CG 89.12 in"
+            ]
+          }
+        },
+        {
+          "say": "change of plans, kids are staying home. my brother in law and his wife want to come instead, he's 230 and she's 160. they'd be in the back. everything else the same",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The same loading block with one station changed shows exactly what broke (weight, not balance) without re-reading a new wall of numbers.",
+            "layout": "First sentence: that does not work as loaded, you would be at 2,633 lb, 83 lb over maximum; the balance itself is still fine at 92.2 in against the 93.0 in aft limit. Then the same loading diagram carried over with the rear seats now 390 lb, the envelope with the point above the top line, and an 'over by 83 lb' badge on the weight metric. A one-line note: leaving all 40 lb of bags behind still leaves you 43 lb over, so the fix has to come from fuel.",
+            "elements": [
+              {
+                "kind": "new:loading-diagram",
+                "purpose": "the same Archer stations with Rear seats changed to 390 lb; everything else as set in the previous answer"
+              },
+              {
+                "kind": "envelope-chart",
+                "purpose": "same envelope with the weight axis extended to 2,700 lb so the point stays in view; the point now at 2,633 lb, 92.2 in, above the 2,550 lb top line, drawn in the warning colour"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Over max gross by 83 lb"
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: removing the 40 lb of baggage gives 2,593 lb, still 43 lb over"
+              }
+            ],
+            "interactions": [
+              "set Baggage to 0: weight shows 2,593 lb, still over",
+              "lower Fuel: the point drops toward the top line of the envelope"
+            ],
+            "defaults": "Carried over from the previous answer with rear seats 230 + 160 = 390 lb.",
+            "mustBeTrue": [
+              "Total weight 1,590 + 325 + 390 + 40 + 288 = 2,633 lb, 83 lb over 2,550 lb",
+              "Total moment 242,828.5 lb-in, CG 92.23 in; the aft limit is 93.0 in, so balance is inside limits while weight is not",
+              "With no baggage the weight is 2,593 lb, still 43 lb over"
+            ]
+          }
+        },
+        {
+          "say": "ugh ok. how much fuel do I have to leave behind then",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer lands on a real, checkable fuel level (the tabs), and a fuel slider shows the trade between weight, balance and time in the air in one place.",
+            "layout": "First sentence: 13.8 gallons, and that is almost exactly a fill to the tabs: 34 gal puts you at 2,549 lb, 1 lb under the maximum, CG 92.1 in. Then a single fuel slider with a mark at the tabs, and three metrics: gross weight, CG, and flying time. The envelope shows a short line from the takeoff point down to the empty-tanks point so the reader sees the CG stays inside as fuel burns. A warning: 1 lb of margin means the tabs must be checked by eye on both sides, and 34 gal is about 3.4 hours to dry tanks at roughly 10 gph, 2.9 hours keeping the 30 minute day reserve.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Fuel at takeoff, 0 to 48 US gal, tick mark 'tabs' at 34; default 34"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Gross weight 2,549 lb (1 lb under); CG 92.1 in; Flying time 3.4 h to dry tanks, 2.9 h with 30 min reserve"
+              },
+              {
+                "kind": "envelope-chart",
+                "purpose": "same envelope with a line from the takeoff point (2,549 lb, 92.13 in) to the zero-fuel point (2,345 lb, 91.88 in)"
+              },
+              {
+                "kind": "callout",
+                "purpose": "warning: only 1 lb of margin, confirm both tanks are at the tabs (17 gal a side) and no higher; the burn rate is an approximate book value, use the club's own figure"
+              }
+            ],
+            "interactions": [
+              "drag fuel above 34.2 gal: the weight metric turns red and shows the overage",
+              "drag fuel down: flying time shrinks and the CG moves slightly forward along the line"
+            ],
+            "defaults": "People and bags as set in the previous answer (front 325, rear 390, baggage 40); fuel 34 gal; burn about 10 gph.",
+            "mustBeTrue": [
+              "83 lb over at full fuel is 83 / 6 = 13.8 gal, so the most fuel is 34.2 gal",
+              "At 34 gal (204 lb): 2,549 lb, moment 234,848.5 lb-in, CG 92.13 in; limits at that weight are about 88.6 to 93.0 in",
+              "Tabs on the Archer II are 17 gal per side, 34 gal usable in total",
+              "Fuel sits at arm 95.0, aft of the loaded CG, so the CG moves forward as it burns: 91.88 in at 2,345 lb with no usable fuel",
+              "At approximately 10 gph, 34 gal is 3.4 h to dry tanks and 2.9 h with a 30 minute reserve"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:loading-diagram",
+        "envelope-chart",
+        "metric",
+        "table",
+        "badge",
+        "callout",
+        "slider"
+      ]
+    },
+    {
+      "id": "weight-balance-fuel-09",
+      "persona": "EASA PPL student preparing mass and balance for a lesson",
+      "register": "pasted-data",
+      "need": "Find out why the mass and balance sheet says the aircraft is overweight when it should not be.",
+      "turns": [
+        {
+          "say": "my M&B for tomorrow comes out 35 kg over and I dont see how, its just me + instructor + one friend in the back. DA40-180, MTOM 1150\n\nempty 795 kg @ 2.432 = 1933.44\nfront seats 165 @ 2.30 = 379.5\nrear seat 65 @ 3.25 = 211.25\nbaggage 10 @ 3.65 = 36.5\nfuel 150 L @ 2.63 = 394.5\ntotal 1185 kg, moment 2955.19, cg 2.494",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The fault is one cell in their own table; marking that cell and showing the corrected totals beside theirs is the fastest way to see it and to trust the rest of the sheet.",
+            "layout": "First sentence: the fuel line is the problem, 150 is litres and you added it as kilograms; 150 L of avgas is 108 kg, which brings the total to 1,143 kg, 7 kg under MTOM, with the CG at 2.489 m. Then their table shown back with the fuel row marked and the corrected values written beside the originals (mass 108, moment 284.04; totals 1,143 kg, 2,844.73, CG 2.489). Then the envelope with the corrected point. One line confirming every other row multiplies out correctly.",
+            "elements": [
+              {
+                "kind": "new:annotated-table",
+                "purpose": "the pasted table reproduced row for row; the fuel row's mass and moment cells are marked wrong with the corrected figures alongside (150 -> 108 kg, 394.5 -> 284.04 kg m), and the totals row shows old and new (1,185 -> 1,143 kg; 2,955.19 -> 2,844.73; 2.494 -> 2.489 m)"
+              },
+              {
+                "kind": "envelope-chart",
+                "purpose": "mass (780 to 1,200 kg, MTOM line at 1,150 kg) against CG (2.38 to 2.60 m): forward limit 2.40 m up to 980 kg sloping to 2.46 m at 1,150 kg, aft limit 2.59 m; corrected point at 1,143 kg, 2.489 m; the wrong point shown faintly above the top line"
+              },
+              {
+                "kind": "formula",
+                "purpose": "fuel mass = litres x 0.72 kg/L = 150 x 0.72 = 108 kg"
+              }
+            ],
+            "interactions": [
+              "tap the marked cell to see the litres to kilograms step",
+              "edit any mass in the table: moments, totals and the envelope point recalculate"
+            ],
+            "defaults": "Their figures as pasted, with fuel converted at 0.72 kg/L.",
+            "mustBeTrue": [
+              "150 L of avgas at 0.72 kg/L is 108 kg, not 150 kg; its moment at 2.63 m is 284.04 kg m",
+              "Corrected total mass 795 + 165 + 65 + 10 + 108 = 1,143 kg, 7 kg under the 1,150 kg MTOM",
+              "Corrected total moment 2,844.73 kg m, CG 2.489 m",
+              "With the limits as given in the DA40-180 flight manual (forward 2.40 m to 980 kg then linear to 2.46 m at 1,150 kg; aft 2.59 m), the forward limit at 1,143 kg is 2.458 m, so 2.489 m is inside",
+              "The other four rows of the pasted table multiply correctly (for example 795 x 2.432 = 1,933.44)"
+            ]
+          }
+        },
+        {
+          "say": "ah. thanks. hmm actually my friend is 85 not 65, I used my sisters weight from last time",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A correction to one input should update the same table and say plainly what it costs, here about 20 litres of fuel.",
+            "layout": "First sentence: with 85 kg in the back you are at 1,163 kg, 13 kg over MTOM, so the full 150 L no longer fits; the most fuel is just under 132 L, so ask for 130 L, which puts you at 1,148.6 kg with the CG at 2.500 m. Then the same table with the rear seat row changed and a fuel slider in litres; metrics for total mass and CG; the envelope point.",
+            "elements": [
+              {
+                "kind": "new:annotated-table",
+                "purpose": "same table with rear seat 85 kg (moment 276.25) and the fuel row tied to the slider; totals row live"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Fuel, 0 to 150 L (shown also in kg at 0.72 kg/L), default 130 L, with a mark at 131.9 L labelled 'MTOM'"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Total mass 1,148.6 kg (1.4 kg under MTOM); CG 2.500 m; Fuel 130 L, 20 L less than planned"
+              },
+              {
+                "kind": "envelope-chart",
+                "purpose": "same DA40 envelope; point at 1,148.6 kg, 2.500 m, just under the top line"
+              }
+            ],
+            "interactions": [
+              "drag fuel back to 150 L: mass reads 1,163 kg and the point rises above the top line",
+              "drag fuel to 132 L: mass reads 1,150.0 kg and is flagged as a hair over (1,150.04 kg)",
+              "edit the rear seat mass: totals follow"
+            ],
+            "defaults": "Front 165 kg, rear 85 kg, baggage 10 kg, fuel 130 L.",
+            "mustBeTrue": [
+              "With 85 kg in the rear and 150 L (108 kg) of fuel the total is 1,163 kg, 13 kg over 1,150 kg, CG 2.502 m",
+              "13 kg of avgas is 13 / 0.72 = 18.1 L, so the most fuel is 131.9 L (95 kg); 132 L would be 1,150.04 kg, fractionally over",
+              "At 130 L (93.6 kg) the total is 1,148.6 kg and the CG is 2.500 m, between the 2.46 m forward and 2.59 m aft limits at that mass"
+            ]
+          }
+        },
+        {
+          "say": "and are we still in limits when we land? planning 2.5 h at 32 l/h",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Landing condition is a second point on the same envelope; drawing the line between takeoff and landing answers 'still in limits' for the whole flight, not just the two ends.",
+            "layout": "First sentence: yes, you burn 80 L (57.6 kg) and land at about 1,091 kg with the CG at 2.493 m, still well behind the 2.439 m forward limit for that mass, and with 50 L left, a little over an hour and a half. Then the envelope with a line from the takeoff point to the landing point, a flight-time slider, and metrics for landing mass, landing CG and fuel remaining.",
+            "elements": [
+              {
+                "kind": "envelope-chart",
+                "purpose": "same DA40 envelope with a line from takeoff (1,148.6 kg, 2.500 m) to landing (1,091 kg, 2.493 m); the landing point follows the slider"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Flight time, 0 to 4 h, default 2.5 h"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Fuel flow, L/h, default 32"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Landing mass 1,091 kg; Landing CG 2.493 m; Fuel remaining 50 L (1 h 34 min)"
+              }
+            ],
+            "interactions": [
+              "drag flight time: the landing point slides along the line and fuel remaining counts down",
+              "raise fuel flow: fuel remaining and the time it represents fall"
+            ],
+            "defaults": "Takeoff 1,148.6 kg with 130 L, as settled in the previous answer; 2.5 h at 32 L/h.",
+            "mustBeTrue": [
+              "2.5 h at 32 L/h burns 80 L, which is 57.6 kg at 0.72 kg/L",
+              "Landing mass 1,148.6 - 57.6 = 1,091.0 kg; landing CG 2.493 m",
+              "The CG moves forward as fuel burns because the fuel arm (2.63 m) is aft of the loaded CG (2.50 m)",
+              "Forward limit at 1,091 kg is about 2.439 m, so the landing CG is inside limits",
+              "Fuel remaining 130 - 80 = 50 L, about 1.6 h (1 h 34 min) at 32 L/h"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:annotated-table",
+        "envelope-chart",
+        "formula",
+        "slider",
+        "metric",
+        "number-field"
+      ]
+    },
+    {
+      "id": "weight-balance-fuel-10",
+      "persona": "Archer owner comparing a fill-up with the book",
+      "register": "messy",
+      "need": "Work out whether the engine is burning too much fuel and what number to plan with.",
+      "turns": [
+        {
+          "say": "filled up after flying saturday, took 21.4 gal, hobbs was 2.3. archer II. book says 8.8 gph @ 65% so I shd have burned like 20.2?? is something wrong w the engine or am i leaning wrong",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The honest answer is 'nothing is wrong, here is why', which is a short explanation with two numbers; a block would dress up a 1.2 gallon difference as a problem.",
+            "layout": "First sentence: nothing looks wrong, 21.4 gal over 2.3 hours is 9.3 gph, only about 6% (1.2 gal) more than the cruise figure. Then a short list of where the extra goes: the Hobbs meter counts start, taxi and run-up; the climb is at full power and full rich, at well above the cruise rate; the book figure assumes the mixture leaned as the POH describes for the whole cruise. Close with one tip: plan with your own 9.3 gph block figure, and to check cruise burn alone, compare fill-ups over several flights of different lengths.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "the verdict with both numbers (9.3 gph actual, 8.8 gph book, 1.2 gal apart)"
+              },
+              {
+                "kind": "text",
+                "purpose": "a three-item list of the causes, then the planning tip"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "21.4 gal / 2.3 h = 9.30 gph block fuel burn",
+              "Book cruise figure for 2.3 h is 2.3 x 8.8 = 20.2 gal; the difference is 1.2 gal, about 5.7%",
+              "Hobbs time includes engine start, taxi and run-up, and the full-power, full-rich climb burns well above the 65% cruise rate, so a block figure a few percent above book cruise is expected"
+            ]
+          }
+        },
+        {
+          "say": "ok so going with my number how long can I actually stay up on full tanks, 48 usable. want 45 min in reserve since most of my flying is at night",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One division answers it, but burn rate and reserve are exactly the two things this owner will want to nudge, so two controls and two results earn their place.",
+            "layout": "First sentence: about 4 hours 25 minutes; 48 gal at 9.3 gph is 5 hours 10 minutes to dry tanks, less your 45 minute reserve. Then a slider for burn rate and a reserve selector, with two metrics (time to dry tanks, time to reserve) and a horizontal bar of the 48 gal split into 'flyable' and 'reserve'.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Fuel burn, 7.0 to 12.0 gph in 0.1 steps, default 9.3"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Reserve: 30 min (day VFR) / 45 min (night VFR, IFR) / 60 min; default 45 min"
+              },
+              {
+                "kind": "metric",
+                "purpose": "To dry tanks 5 h 10 min; To your reserve 4 h 25 min"
+              },
+              {
+                "kind": "new:stacked-budget-bar",
+                "purpose": "48 gal usable split into flyable fuel (41.0 gal) and reserve (7.0 gal), labelled in gallons and time"
+              }
+            ],
+            "interactions": [
+              "drag burn to the book 8.8 gph: 5 h 27 min to dry tanks, 4 h 42 min to reserve",
+              "switch reserve to 60 min: time to reserve drops by 15 min"
+            ],
+            "defaults": "48 gal usable, 9.3 gph, 45 min reserve.",
+            "mustBeTrue": [
+              "48 gal / 9.30 gph = 5.16 h (5 h 10 min) to dry tanks",
+              "Less 45 min: 4.41 h (4 h 25 min); the reserve is 0.75 x 9.3 = 7.0 gal",
+              "At the book 8.8 gph the figures are 5.45 h and 4.70 h",
+              "FAA night VFR minimum reserve is 45 minutes at normal cruise (14 CFR 91.151)"
+            ]
+          }
+        },
+        {
+          "say": "ok and how far does that get me into a 20 kt headwind? i cruise about 118 true",
+          "intent": "calculate",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Range is the previous result times groundspeed; a wind slider shows the out-and-back asymmetry that a single number hides.",
+            "layout": "First sentence: about 430 nm; 4.41 hours at a 98 kt groundspeed, against about 520 nm in still air. Then a wind slider (headwind to tailwind) and a TAS field, a metric for range to reserve, and a small bar chart of range for headwind, calm and tailwind of the same strength so the reader sees a headwind costs the same 88 nm a tailwind gives.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Wind along track, 40 kt headwind to 40 kt tailwind, default 20 kt headwind"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "True airspeed, kt, default 118"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Range to reserve 432 nm; Groundspeed 98 kt"
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "three bars at the chosen wind strength: headwind 432 nm, calm 520 nm, tailwind 609 nm"
+              }
+            ],
+            "interactions": [
+              "drag the wind: groundspeed, range and the three bars update",
+              "change burn or reserve in the block above: this range follows, since it uses the same endurance"
+            ],
+            "defaults": "Endurance 4.41 h carried over from the previous answer (9.3 gph, 45 min reserve, or whatever burn and reserve were last set there), TAS 118 kt, 20 kt headwind.",
+            "mustBeTrue": [
+              "Groundspeed 118 - 20 = 98 kt; 4.41 h x 98 kt = 432 nm",
+              "In still air 4.41 h x 118 kt = 520 nm; with a 20 kt tailwind 609 nm (4.41 x 138 = 608.6)",
+              "This ignores the slower climb segment, so it is a slightly generous planning figure"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "slider",
+        "segmented-control",
+        "metric",
+        "new:stacked-budget-bar",
+        "number-field",
+        "bar-chart"
+      ]
+    },
+    {
+      "id": "weight-balance-fuel-11",
+      "persona": "low-time private pilot dictating into a phone while driving to the airport",
+      "register": "voice",
+      "need": "Decide whether Centennial to Santa Fe is a nonstop flight in the club 172 or needs a fuel stop.",
+      "turns": [
+        {
+          "say": "ok so I'm trying to figure out if I can make it nonstop from centennial to santa fe in the club 172N it's got 40 gallons usable I usually plan eight and a half gallons an hour and about 110 knots true and the winds aloft are showing like 15 knots on the nose at 10,500 does that work or do I need a fuel stop",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The decision is one sentence, but winds change by departure time; fuel on landing shown against the legal and personal reserves, driven by a wind slider, shows how much room the decision has.",
+            "layout": "First sentence: yes, it works nonstop: 245 nm at a 95 kt groundspeed is 2 hours 35 minutes and about 23.4 gal including the climb allowance, so you land with about 16.6 gal, close to 2 hours of fuel. Then sliders for headwind, true airspeed and burn, with three metrics: time en route, fuel used, fuel on landing in gallons and minutes. A band chart shows fuel on landing against the 30 minute legal day reserve and a 60 minute personal reserve.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Headwind component, -30 (tailwind) to 50 kt, default 15"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Fuel burn, 7.0 to 10.0 gph, default 8.5; and True airspeed, 95 to 125 kt, default 110"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Time en route 2 h 35 min; Fuel used 23.4 gal; Fuel on landing 16.6 gal (1 h 57 min)"
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "fuel on landing in gallons with bands: below 4.25 gal (under the 30 min legal day reserve), 4.25 to 8.5 gal (under a 60 min personal reserve), above 8.5 gal comfortable"
+              }
+            ],
+            "interactions": [
+              "drag headwind to 30 kt: time becomes 3 h 4 min and fuel on landing 12.5 gal (1 h 28 min)",
+              "drag burn up: fuel on landing falls and the marker moves toward the reserve bands"
+            ],
+            "defaults": "245 nm, 110 KTAS, 15 kt headwind, 8.5 gph, 40 gal usable, 1.5 gal allowance for start, taxi and climb.",
+            "mustBeTrue": [
+              "Great-circle distance KAPA to KSAF is about 245 nm",
+              "Groundspeed 95 kt: 245 / 95 = 2.57 h (2 h 35 min); cruise fuel 21.9 gal, 23.4 gal with a 1.5 gal start, taxi and climb allowance",
+              "Fuel on landing 40 - 23.4 = 16.6 gal, about 1 h 57 min at 8.5 gph",
+              "FAA day VFR reserve is 30 minutes (14 CFR 91.151), which is 4.25 gal at 8.5 gph",
+              "With a 30 kt headwind (80 kt groundspeed): 3.06 h, 27.5 gal used, 12.5 gal left (1 h 28 min)"
+            ]
+          }
+        },
+        {
+          "say": "oh wait scratch that this is the one with the long range tanks so it's 50 usable not 40 and the newer winds are saying 30 knots on the nose not 15",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two inputs changed in opposite directions; the same block with both updated shows the net effect and that the earlier answer still holds.",
+            "layout": "First sentence: still nonstop, and with more margin than before: the 30 kt headwind stretches it to 3 hours 4 minutes and 27.5 gal, but with 50 gal usable you land with 22.5 gal, about 2 hours 40 minutes of fuel. Then the same block with usable fuel now an editable field set to 50 and the headwind at 30, plus a one-line comparison: on the 40 gal tanks the same wind would leave 12.5 gal (1 h 28 min). A tip: confirm the tank size against the aircraft's equipment list or POH supplement before relying on it.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Usable fuel, US gal, default 50 (was 40)"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Headwind component, -30 to 50 kt, default 30"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Time en route 3 h 4 min; Fuel used 27.5 gal; Fuel on landing 22.5 gal (2 h 39 min)"
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "fuel on landing against the 30 min and 60 min reserve bands, marker at 22.5 gal, with a ghost marker at 12.5 gal for the 40 gal tanks"
+              },
+              {
+                "kind": "callout",
+                "purpose": "tip: verify the long-range tanks (54 gal total, 50 usable on the 172N) in the equipment list, and dip the tanks, before planning on 50"
+              }
+            ],
+            "interactions": [
+              "set usable fuel back to 40: fuel on landing reads 12.5 gal",
+              "drag headwind: both markers move"
+            ],
+            "defaults": "245 nm, 110 KTAS, 30 kt headwind, 8.5 gph, 50 gal usable, 1.5 gal allowance.",
+            "mustBeTrue": [
+              "Groundspeed 80 kt: 245 / 80 = 3.06 h (3 h 4 min); 26.0 gal cruise fuel, 27.5 gal with the 1.5 gal allowance",
+              "Fuel on landing 50 - 27.5 = 22.5 gal, about 2 h 39 min at 8.5 gph",
+              "With 40 gal usable the same flight would land with 12.5 gal, about 1 h 28 min",
+              "The Cessna 172N long-range tank option is 54 gal total, 50 gal usable; the standard tanks are 43 gal total, 40 usable"
+            ]
+          }
+        },
+        {
+          "say": "honestly three hours in that seat is a lot. if I wanted to stop anyway where's about halfway",
+          "intent": "lookup",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a where question along a line; a schematic of the route with the candidate stops placed on it, and the detour each costs, is read faster than a list of distances.",
+            "layout": "First sentence: Trinidad, Colorado (KTAD) is the closest to halfway, 141 nm from Centennial and 130 nm on to Santa Fe, adding 26 nm in total. Then a schematic route map, north at the top, with the direct line and the candidate stops placed at their positions; tapping one shows both leg distances, leg times at the current 80 kt groundspeed and the added distance. A small table repeats the four candidates. A note to check fuel hours and NOTAMs for the one chosen.",
+            "elements": [
+              {
+                "kind": "map-route",
+                "purpose": "schematic KAPA to KSAF with candidate stops marked: KPUB Pueblo, KTAD Trinidad, KRTN Raton; the selected stop draws the two legs with distance and time"
+              },
+              {
+                "kind": "table",
+                "purpose": "Stop, first leg nm, second leg nm, total nm, added nm: Pueblo 79 / 178 / 256 / +12; Trinidad 141 / 130 / 271 / +26; Raton 171 / 102 / 273 / +28"
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: confirm fuel availability, hours and NOTAMs for the stop; the direct line crosses high terrain, so the leg routes may not be straight"
+              }
+            ],
+            "interactions": [
+              "tap a stop on the route: the legs redraw and the leg times update (at 80 kt: Trinidad 1 h 46 min then 1 h 37 min)"
+            ],
+            "defaults": "Trinidad selected; groundspeed 80 kt from the previous answer.",
+            "mustBeTrue": [
+              "KAPA to KTAD is about 141 nm and KTAD to KSAF about 130 nm, 271 nm in total, 26 nm more than direct",
+              "KAPA to KPUB is about 79 nm and KPUB to KSAF about 178 nm, 256 nm in total, 12 nm more than direct",
+              "KAPA to KRTN is about 171 nm and KRTN to KSAF about 102 nm, 273 nm in total",
+              "At 80 kt groundspeed the Trinidad legs are about 1 h 46 min and 1 h 37 min"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "metric",
+        "band-chart",
+        "number-field",
+        "callout",
+        "map-route",
+        "table"
+      ]
+    },
+    {
+      "id": "weight-balance-fuel-12",
+      "persona": "airline fuel-efficiency analyst checking a tankering decision",
+      "register": "expert",
+      "need": "Decide whether to tanker fuel on a short-haul sector and how much, given the landing weight limit.",
+      "turns": [
+        {
+          "say": "tankering check. A320 LIS-LHR, 2h30. fuel is 0.74 $/kg in LIS and 0.91 at LHR. thinking 4 t extra, we use 3.5%/hr burn-off. worth it?",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The verdict depends on four numbers that move daily; a compact calculator with the break-even price is what an analyst would build in a spreadsheet anyway.",
+            "layout": "First sentence: yes, by about $360: carrying 4,000 kg burns an extra 350 kg, so 3,650 kg arrives, and that fuel would cost $3,322 at Heathrow against $2,960 paid in Lisbon; it stops paying when the Heathrow price falls below $0.811/kg. Then sliders for tankered quantity, flight time and burn-off rate, two price fields, and three metrics: extra burn, net saving, break-even destination price. A line chart of net saving against destination price with the break-even point marked. A note giving the extra CO2.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Fuel tankered, 0 to 6,000 kg, default 4,000"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Flight time, 0.5 to 6 h, default 2.5; and Burn-off, 2.0 to 5.0 % per hour, default 3.5"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Origin price and Destination price, $/kg, defaults 0.74 and 0.91"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Extra burn 350 kg; Net saving $362; Break-even destination price $0.811/kg"
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "net saving ($) against destination price ($/kg, 0.70 to 1.00) for the chosen quantity, with the break-even point at 0.811 and the current price at 0.91 marked"
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: the 350 kg of extra burn is about 1,106 kg of extra CO2 (3.16 kg per kg of fuel)"
+              }
+            ],
+            "interactions": [
+              "drag the destination price below 0.811: net saving goes negative and the verdict line flips",
+              "drag flight time to 4 h: break-even price rises to 0.860",
+              "drag quantity: saving scales in proportion, break-even does not move"
+            ],
+            "defaults": "4,000 kg, 2.5 h, 3.5 %/h, $0.74/kg origin, $0.91/kg destination.",
+            "mustBeTrue": [
+              "Extra burn = 4,000 x 0.035 x 2.5 = 350 kg, so 3,650 kg arrives",
+              "Cost in Lisbon 4,000 x 0.74 = $2,960; the same 3,650 kg at Heathrow would cost $3,321.50; net saving $361.50",
+              "Break-even destination price = 0.74 / (1 - 0.0875) = $0.811/kg, a ratio of 1.096 to the origin price",
+              "For a 4 h sector at the same rate the break-even is $0.860/kg; for 1 h it is $0.767/kg",
+              "350 kg of jet fuel burned is about 1,106 kg of CO2 at 3.16 kg CO2 per kg of fuel"
+            ]
+          }
+        },
+        {
+          "say": "where does the 3.5% actually come from, feels high for a 2.5h sector",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a question about the provenance of an assumption; the right answer is a short explanation and a pointer to the better source, not another chart.",
+            "layout": "First sentence: it is a rule of thumb, not a property of the sector: carrying extra weight costs roughly 2.5 to 4% of that weight in fuel per flight hour on a narrowbody, so 3.5% is toward the cautious end rather than wrong. Then two sentences: the rate is per hour, so sector length is already accounted for by multiplying (8.75% over 2.5 h; compounding it properly gives 8.5%, a difference that does not change the decision). Then the better source: the flight plan itself, compare planned trip fuel at two takeoff weights 1 t apart, or use the operator's cost-of-weight figure for the tail. One line on sensitivity: at 2.5% per hour the break-even Heathrow price would be $0.789 instead of $0.811.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "the explanation, the linear versus compounded check, where to get a real figure, and one sensitivity number"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The burn-off (cost of weight) figure is a rule of thumb, commonly quoted around 2.5 to 4% of the extra weight per flight hour for jets",
+              "Linear: 3.5% x 2.5 h = 8.75%; compounded: 1 - (1 - 0.035)^2.5 = 8.5%",
+              "At 2.5% per hour over 2.5 h the break-even destination price is 0.74 / (1 - 0.0625) = $0.789/kg"
+            ]
+          }
+        },
+        {
+          "say": "planned LW is 63.2 t and MLW is 66.0 so I cant actually land with all that can I",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A structural limit now caps the earlier calculation; showing landing weight against the limit and letting the quantity slider stop at the cap gives the constrained answer directly.",
+            "layout": "First sentence: correct, 3,650 kg arriving would put you at 66.85 t; the most you can arrive with is 2,800 kg, which means loading 3,068 kg in Lisbon and saves about $277. Then the same calculator with the quantity slider now capped, a band chart of landing weight against MLW, and the metrics updated.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Fuel tankered, 0 to 6,000 kg with a hard stop marked 'MLW' at 3,068 kg; default 3,068"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Planned landing weight without tankering, t, default 63.2; MLW, t, default 66.0"
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "landing weight in tonnes with the limit at 66.0: marker at 66.0 for the capped load, ghost marker at 66.85 for the original 4,000 kg"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Arrives with 2,800 kg; Extra burn 268 kg; Net saving $277"
+              }
+            ],
+            "interactions": [
+              "drag quantity past the stop: the landing weight marker crosses the limit and the saving is greyed out",
+              "edit planned landing weight (for example a lighter payload): the cap and the saving move"
+            ],
+            "defaults": "Prices, time and burn-off as set before; planned landing weight 63.2 t, MLW 66.0 t.",
+            "mustBeTrue": [
+              "63.2 t + 3.65 t = 66.85 t, 0.85 t over the 66.0 t maximum landing weight",
+              "Room at landing is 2,800 kg; to arrive with that, load 2,800 / (1 - 0.0875) = 3,068 kg",
+              "Extra burn on 3,068 kg is 268 kg; net saving = 2,800 x 0.91 - 3,068 x 0.74 = about $277"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "number-field",
+        "metric",
+        "line-chart",
+        "callout",
+        "text",
+        "band-chart"
+      ]
+    },
+    {
+      "id": "weight-balance-fuel-13",
+      "persona": "non-pilot passenger packing for a weekend trip in a friend's Cessna",
+      "register": "novice",
+      "need": "Know how much to pack and understand why the pilot keeps talking about fuel.",
+      "turns": [
+        {
+          "say": "how much luggage can you bring on a small plane? my freind is flying 4 of us from john wayne to catalina for the weekend in his cessna 172 and i dont want to be the one who overpacks",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "Without the passengers' weights there is nothing to calculate yet; a short honest answer with the one question to ask the pilot is more useful than a block full of guesses.",
+            "layout": "First sentence: less than you would think, with four adults in a 172, plan on a small soft bag each, and ask your friend for a number. Then three short sentences: the baggage area is limited to 120 lb in total, but the real limit is everything added together (people, bags and fuel) against the aircraft's maximum weight; a typical 172S can carry very roughly 850 to 900 lb of people, bags and fuel, and full tanks alone are 318 lb; so the pilot trades fuel against bags. End with what helps him most: honest body weights for everyone and soft duffels rather than hard cases.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "the direct answer, the two limits in plain words, and what to tell the pilot"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The Cessna 172S baggage compartment is limited to 120 lb in total",
+              "The binding limit is total weight: maximum takeoff weight is 2,550 lb for a 172S",
+              "Full usable fuel on a 172S is 53 gal, which weighs 318 lb",
+              "A typical 172S useful load is roughly 850 to 900 lb (it varies by individual aircraft), which must cover people, bags and fuel"
+            ]
+          }
+        },
+        {
+          "say": "ok we're 180, 165, 150 and 135. he said something about maybe not filling the tanks?",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The pilot's remark is a three-way trade between people, bags and fuel inside one fixed budget; a single budget bar with two sliders makes a non-pilot see it immediately.",
+            "layout": "First sentence: he is right, the four of you weigh 630 lb, and with full tanks a typical 172S has only about 562 lb left for people and bags, so it would be 68 lb over before any luggage. Then one horizontal budget bar of the roughly 880 lb the aircraft can carry, filled by people (630, fixed), bags and fuel. Two sliders: bags and fuel. Metrics: bags allowed, fuel carried in gallons and roughly how long that flies. A note that 880 lb is a typical figure and his aircraft's own number is on its weight sheet.",
+            "elements": [
+              {
+                "kind": "new:stacked-budget-bar",
+                "purpose": "one bar, 0 to 880 lb useful load (typical 172S): People 630 lb (fixed), Bags, Fuel; anything past the end is shown in the warning colour as 'over'"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Bags, 0 to 120 lb, default 60"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Fuel, 0 to 53 gal, default 31.7 (the most that fits with 60 lb of bags)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Room left 0 lb; Fuel 31.7 gal, about 3 hours of flying; Bags 60 lb (15 lb each)"
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: 880 lb is a typical figure (2,550 lb maximum less about 1,670 lb empty); the exact number for his aircraft is in its weight and balance record"
+              }
+            ],
+            "interactions": [
+              "drag fuel to 53 gal: the bar overflows by 128 lb with 60 lb of bags, 68 lb with none",
+              "drag bags up: the most fuel that fits goes down by 1 gal for every 6 lb"
+            ],
+            "defaults": "People 180 + 165 + 150 + 135 = 630 lb; bags 60 lb; fuel 31.7 gal; useful load 880 lb.",
+            "mustBeTrue": [
+              "The four passengers total 630 lb",
+              "With full fuel (318 lb) a useful load of 880 lb leaves 562 lb, so 630 lb of people alone is 68 lb over",
+              "With 60 lb of bags, fuel can be 880 - 630 - 60 = 190 lb, which is 31.7 gal",
+              "31.7 gal is about 3.2 hours at approximately 10 gph"
+            ]
+          }
+        },
+        {
+          "say": "is it sketchy to fly with the tanks not full tho? id honestly rather he just filled it up to be safe. we can keep bags to the 60 lb like you had",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The assumption that full tanks are the safe choice needs a gentle correction, and the same budget bar plus a 'fuel needed for this trip' marker shows why partial fuel is the safe option here.",
+            "layout": "First sentence: it is the other way round, filling the tanks with the four of you and 60 lb of bags would put the aircraft about 128 lb over its maximum weight, and that is the unsafe choice; partial fuel planned properly is normal. Then two sentences of scale: Catalina is about 32 nm from John Wayne, so there and back is roughly 35 minutes of flying and about 6 gal; there is no fuel for sale at Catalina, so he carries the round trip plus reserves from the start. Then the same budget bar with fuel set to 25 gal: two and a half hours of fuel, about four times what the round trip needs, and 100 lb available for bags.",
+            "elements": [
+              {
+                "kind": "new:stacked-budget-bar",
+                "purpose": "same 880 lb bar: People 630, Bags 60, Fuel 150 lb (25 gal), 40 lb spare"
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "fuel on board in gallons against bands: round trip about 6 gal, round trip plus 30 min reserve and start/taxi allowance about 12 gal, carried 25 gal"
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: no fuel is sold at Catalina (KAVX), so the fuel for the return leg is loaded at John Wayne"
+              }
+            ],
+            "interactions": [
+              "drag fuel: the bar shows spare weight and the band chart shows how many times the round trip it covers"
+            ],
+            "defaults": "People 630 lb, bags 60 lb as set in the previous answer, fuel 25 gal.",
+            "mustBeTrue": [
+              "With 60 lb of bags and full fuel the load is 630 + 60 + 318 = 1,008 lb against about 880 lb, 128 lb over",
+              "KSNA to KAVX is about 32 nm; the round trip of about 64 nm is roughly 35 minutes at 110 kt and about 6 gal at approximately 10 gph",
+              "25 gal weighs 150 lb, lasts about 2.5 h, and leaves 880 - 630 - 150 = 100 lb for bags",
+              "Catalina airport (KAVX) has no fuel available"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "new:stacked-budget-bar",
+        "slider",
+        "metric",
+        "callout",
+        "band-chart"
+      ]
+    },
+    {
+      "id": "weight-balance-fuel-14",
+      "persona": "student pilot in a Cessna 152, larger than average, with a large instructor",
+      "register": "terse",
+      "need": "Find out how much fuel two heavy people can legally carry in a 152 and how long it lasts.",
+      "turns": [
+        {
+          "say": "me 205 instructor 220 in a 152. empty wt on the sheet is 1142. can we take full fuel",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is a subtraction, but the fuel level is the one thing they control at the pump; a fuel slider against the weight limit gives the number to ask the line crew for.",
+            "layout": "First sentence: no, you have 103 lb available for fuel, which is 17.2 gal; full tanks (24.5 gal usable, 147 lb) would put you 44 lb over the 1,670 lb maximum. Then one budget bar from 0 to 1,670 lb: empty 1,142, people 425, fuel; a fuel slider; a metric for weight and margin.",
+            "elements": [
+              {
+                "kind": "new:stacked-budget-bar",
+                "purpose": "0 to 1,670 lb: Empty aircraft 1,142, People 425, Fuel; overflow past 1,670 shown as 'over'"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Fuel, 0 to 24.5 US gal usable, default 17 (the most that fits, rounded down)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Takeoff weight 1,669 lb (1 lb under); Most fuel 17.2 gal"
+              }
+            ],
+            "interactions": [
+              "drag fuel to 24.5 gal: weight reads 1,714 lb, 44 lb over",
+              "edit either person's weight: the most fuel that fits updates"
+            ],
+            "defaults": "Empty 1,142 lb, people 205 + 220 = 425 lb, fuel 17 gal.",
+            "mustBeTrue": [
+              "Cessna 152 maximum takeoff weight is 1,670 lb; standard tanks hold 24.5 gal usable (26 gal total)",
+              "1,670 - 1,142 - 425 = 103 lb for fuel, which is 17.2 gal at 6 lb/gal",
+              "Full usable fuel is 147 lb, giving 1,714 lb, 44 lb over",
+              "At 17 gal the takeoff weight is 1,669 lb"
+            ]
+          }
+        },
+        {
+          "say": "how long does that give us",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "It is one subtraction and one division on a burn rate that is itself a guess; a short follow-up gets a short answer with the assumption stated so they can redo it with the school's figure.",
+            "layout": "First sentence: about 2 hours 10 minutes of flying while keeping a 30 minute reserve, or 2 hours 40 minutes to dry tanks. Then one sentence of working: 17.2 gal less about a gallon for start, taxi and run-up leaves 16.2 gal, which is 2.7 hours at roughly 6 gph. Last line: 6 gph is a typical leaned cruise figure for a 152, so use the school's own number if it differs, and with a 45 minute reserve it is just under 2 hours. No block.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "the time with a 30 minute reserve first, then the working in one sentence, then the burn-rate assumption and the 45 minute figure"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "(17.2 - 1.0) / 6.0 = 2.7 h (2 h 42 min) to dry tanks",
+              "Less 30 minutes: 2.2 h (2 h 12 min); less 45 minutes: 1.95 h (1 h 57 min)",
+              "6 gph is an approximate book cruise figure for a Cessna 152; FAA day VFR reserve is 30 minutes (14 CFR 91.151)"
+            ]
+          }
+        },
+        {
+          "say": "what if i go with the other cfi, shes like 130",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One number changed; the same budget bar with the new weight shows that the limit has moved from the scales to the size of the tanks, and the endurance follows from full tanks.",
+            "layout": "First sentence: then you can fill it: with 205 + 130 lb aboard there is room for 193 lb of fuel, more than the tanks hold, so full tanks put you at 1,624 lb, 46 lb under the maximum. Then the same budget bar, now with spare weight showing, and the endurance worked the same way as before: about 3 hours 55 minutes to dry tanks, 3 hours 25 minutes to the 30 minute reserve.",
+            "elements": [
+              {
+                "kind": "new:stacked-budget-bar",
+                "purpose": "0 to 1,670 lb: Empty 1,142, People 335, Fuel 147 (full), 46 lb spare"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Takeoff weight 1,624 lb (46 lb under); To dry tanks 3 h 55 min; To reserve 3 h 25 min"
+              }
+            ],
+            "interactions": [
+              "edit the instructor's weight: spare weight and the most fuel that fits update"
+            ],
+            "defaults": "Empty 1,142 lb, people 205 + 130 = 335 lb, fuel 24.5 gal; 1 gal start and taxi allowance, 6.0 gph and 30 min reserve as in the previous answer.",
+            "mustBeTrue": [
+              "1,670 - 1,142 - 335 = 193 lb available for fuel, more than the 147 lb of full usable fuel",
+              "With full tanks the weight is 1,142 + 335 + 147 = 1,624 lb, 46 lb under 1,670 lb",
+              "(24.5 - 1.0) / 6.0 = 3.9 h to dry tanks, 3.4 h with a 30 minute reserve"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:stacked-budget-bar",
+        "slider",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "weight-balance-fuel-15",
+      "persona": "charter first officer finishing a load sheet on the ramp",
+      "register": "expert",
+      "need": "Convert a CG between inches and percent MAC and see the effect of a late bag.",
+      "turns": [
+        {
+          "say": "cg 233.4 in aft of datum. LEMAC 219.2, MAC 61.4. % mac?",
+          "intent": "convert",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An expert wants the figure and the formula; a chord bar with the CG on it is a five-second sanity check that the number is in the sensible part of the wing.",
+            "layout": "First sentence: 23.1% MAC. Then the formula with the numbers in it. Then a horizontal chord bar from LEMAC (0%) to the trailing edge of the MAC (100%) with the CG marker at 23.1%, labelled in both inches and percent.",
+            "elements": [
+              {
+                "kind": "formula",
+                "purpose": "% MAC = (CG - LEMAC) / MAC x 100 = (233.4 - 219.2) / 61.4 x 100 = 23.1%"
+              },
+              {
+                "kind": "new:mac-bar",
+                "purpose": "horizontal bar for the mean aerodynamic chord, 219.2 in (0%) to 280.6 in (100%), with a CG marker at 233.4 in / 23.1%; both scales shown"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "CG, inches aft of datum, default 233.4 (LEMAC 219.2 and MAC 61.4 editable beside it)"
+              }
+            ],
+            "interactions": [
+              "edit the CG station: the percentage and the marker update",
+              "drag the marker along the bar: the inches and percent fields follow"
+            ],
+            "defaults": "CG 233.4 in, LEMAC 219.2 in, MAC 61.4 in.",
+            "mustBeTrue": [
+              "% MAC = (233.4 - 219.2) / 61.4 x 100 = 23.1%",
+              "The CG is 14.2 in aft of the leading edge of the MAC",
+              "A CG at 240.0 in would be 33.9% MAC"
+            ]
+          }
+        },
+        {
+          "say": "fwd and aft limits are 16 and 30 percent, whats that in inches",
+          "intent": "convert",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Same bar, now with the limits on it, so the margins in inches are visible rather than computed in the head.",
+            "layout": "First sentence: 229.0 in and 237.6 in; your CG at 233.4 in is 4.4 in behind the forward limit and 4.2 in ahead of the aft limit. Then the same chord bar with the allowed band shaded between 16% and 30% and the two margins labelled.",
+            "elements": [
+              {
+                "kind": "new:mac-bar",
+                "purpose": "same chord bar with the allowed band shaded from 16% (229.0 in) to 30% (237.6 in) and the CG marker at 23.1%; margins to each limit labelled in inches"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Forward limit 16% = 229.0 in; Aft limit 30% = 237.6 in; Margin forward 4.4 in; Margin aft 4.2 in"
+              }
+            ],
+            "interactions": [
+              "edit either limit percentage: the band, the inch values and the margins update"
+            ],
+            "defaults": "Limits 16% and 30% MAC; CG 233.4 in from the previous answer.",
+            "mustBeTrue": [
+              "Station = LEMAC + (% / 100) x MAC: 16% is 219.2 + 0.16 x 61.4 = 229.0 in; 30% is 237.6 in",
+              "The CG at 233.4 in is 4.4 in aft of the forward limit and 4.2 in forward of the aft limit",
+              "The allowed range is 8.6 in wide (14% of 61.4 in)"
+            ]
+          }
+        },
+        {
+          "say": "we're at 11,200 lb and theyre putting 180 lb in the aft baggage at FS 325. new %mac",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A late bag is a weight-added problem; showing the marker move on the same bar tells the crew at once how much margin the bag used.",
+            "layout": "First sentence: 25.5% MAC; the CG moves 1.45 in aft to 234.85 in, still 2.8 in ahead of the aft limit, at a new weight of 11,380 lb. Then the weight-added formula, then the chord bar with the old and new markers, and fields for the added weight and its station.",
+            "elements": [
+              {
+                "kind": "formula",
+                "purpose": "new CG = (W x CG + w x arm) / (W + w) = (11,200 x 233.4 + 180 x 325) / 11,380 = 234.85 in"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Weight added, lb, default 180; at fuselage station, in, default 325"
+              },
+              {
+                "kind": "new:mac-bar",
+                "purpose": "same bar and limit band, with the old marker (23.1%) ghosted and the new marker at 25.5%"
+              },
+              {
+                "kind": "metric",
+                "purpose": "New CG 234.85 in / 25.5% MAC; New weight 11,380 lb; Margin to aft limit 2.8 in"
+              }
+            ],
+            "interactions": [
+              "change the added weight: the marker moves; at about 540 lb at FS 325 it reaches the 30% limit",
+              "change the station to a forward hold: the marker moves the other way"
+            ],
+            "defaults": "11,200 lb at 233.4 in; add 180 lb at FS 325.",
+            "mustBeTrue": [
+              "New CG = (11,200 x 233.4 + 180 x 325) / 11,380 = 234.85 in",
+              "That is (234.85 - 219.2) / 61.4 = 25.5% MAC, a shift of 1.45 in or 2.4% MAC aft",
+              "New weight 11,380 lb; margin to the aft limit (237.6 in) is 2.8 in"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "formula",
+        "new:mac-bar",
+        "number-field",
+        "key-value-list",
+        "metric"
+      ]
+    },
+    {
+      "id": "weight-balance-fuel-16",
+      "persona": "student pilot two weeks before a private pilot checkride",
+      "register": "novice",
+      "need": "Become fluent in a Cessna 172S weight and balance and the questions an examiner asks around it.",
+      "turns": [
+        {
+          "say": "checkride is in 2 weeks and w&b is my weak spot. can you walk me through how to do one from scratch for a 172S, like what are the actual steps",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A procedure is best as numbered steps the student can follow with their own POH open; the one formula sits beside them, and nothing is calculated until they bring numbers.",
+            "layout": "First sentence: it is six steps, list every item with its weight, multiply each by its arm to get a moment, add the weights, add the moments, divide to get the CG, then check both totals against the limits. Then the numbered steps, each one line with where the number comes from (the aircraft's own weight and balance record, the POH loading section, the fuel at 6 lb/gal). Then the two formulas typeset. Then a small reference list of the 172S arms and limits the steps use. Last line: send your aircraft's empty weight and your load and we will run it.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "1 Get basic empty weight and moment from this aircraft's weight and balance record. 2 List pilot and front passenger, rear passengers, baggage areas 1 and 2, and fuel in gallons x 6 lb. 3 Multiply each weight by its arm to get its moment. 4 Add the weights; check against 2,550 lb takeoff (2,558 lb ramp). 5 Add the moments; divide by total weight for the CG. 6 Plot weight against CG on the envelope, for takeoff and again for landing"
+              },
+              {
+                "kind": "formula",
+                "purpose": "moment = weight x arm;  CG = total moment / total weight"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "172S arms (inches aft of datum): Front seats 37, Rear seats 73, Baggage area 1 95, Baggage area 2 123, Fuel 48. Limits: max takeoff 2,550 lb, max ramp 2,558 lb, baggage 120 lb combined (area 2 max 50 lb), usable fuel 53 gal"
+              }
+            ],
+            "interactions": [
+              "tap a step to expand a one-line example of that step"
+            ],
+            "defaults": "Steps collapsed to one line each; no numbers entered yet.",
+            "mustBeTrue": [
+              "Moment = weight x arm, and CG = total moment / total weight",
+              "Cessna 172S arms: front seats 37 in, rear seats 73 in, baggage area 1 95 in, baggage area 2 123 in, fuel 48 in",
+              "Cessna 172S: maximum takeoff weight 2,550 lb, maximum ramp weight 2,558 lb, usable fuel 53 gal (318 lb at 6 lb/gal)",
+              "Baggage limit is 120 lb for areas 1 and 2 combined, with no more than 50 lb in area 2"
+            ]
+          }
+        },
+        {
+          "say": "ok try it with mine. plane's empty weight is 1672.3, moment 65,890. im 172, examiner said plan on 200 for him. 25 lb flight bag in the baggage area, full tanks",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "For a checkride the student must be able to reproduce the table by hand, so the table is the main element, with the envelope beside it as the check the examiner will ask to see.",
+            "layout": "First sentence: you are legal, 2,387 lb (163 lb under maximum) with the CG at 40.75 in, between the forward limit of 39.4 in at that weight and the aft limit of 47.3 in. Then the loading table with editable weights, one row per item, moments and totals filled in. Beside it the 172S envelope with the point on it. A note that full tanks at the ramp are 8 lb more than at takeoff after taxi, which is what the 2,558 lb ramp limit is for.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "editable loading table: Empty aircraft 1,672.3 lb / 65,890; Front seats 372 lb x 37 = 13,764; Rear seats 0; Baggage 1 25 lb x 95 = 2,375; Fuel 53 gal = 318 lb x 48 = 15,264; Total 2,387.3 lb / 97,293 lb-in; CG 40.75 in"
+              },
+              {
+                "kind": "envelope-chart",
+                "purpose": "172S normal category: weight (1,500 to 2,600 lb) against CG (34 to 48 in); forward limit 35.0 in up to 1,950 lb sloping to 41.0 in at 2,550 lb, aft limit 47.3 in; point at 2,387 lb, 40.75 in"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Weight 2,387 lb (163 under); CG 40.75 in; Forward limit here 39.37 in"
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: these are ramp figures; subtract about 8 lb of taxi fuel for the takeoff weight"
+              }
+            ],
+            "interactions": [
+              "edit any weight in the table: its moment, the totals, the CG and the point update",
+              "add rear passengers to see the point move aft and up"
+            ],
+            "defaults": "Empty 1,672.3 lb / 65,890 lb-in; front 172 + 200 = 372 lb; baggage area 1 25 lb; fuel 53 gal.",
+            "mustBeTrue": [
+              "Total weight 1,672.3 + 372 + 25 + 318 = 2,387.3 lb, 163 lb under 2,550 lb",
+              "Total moment 65,890 + 13,764 + 2,375 + 15,264 = 97,293 lb-in; CG = 40.75 in",
+              "172S normal category forward limit is 35.0 in at 1,950 lb or less, rising in a straight line to 41.0 in at 2,550 lb; at 2,387.3 lb it is 39.37 in; aft limit 47.3 in",
+              "With 40 gal instead of full: 2,309.3 lb and CG 40.51 in (forward limit there 38.59 in)"
+            ]
+          }
+        },
+        {
+          "say": "he's probably going to ask what happens to the cg as we burn fuel. does it go forward or back",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The rule is one sentence, but dragging fuel down and watching the point walk across the envelope is what makes it stick for an oral exam.",
+            "layout": "First sentence: forward, slightly: the fuel sits at 48 in, behind your loaded CG of 40.75 in, so taking weight out of it moves the balance point forward. Then the same envelope with a line from the full-fuel point to the empty-tanks point and a fuel-remaining slider that moves a marker along it. Two metrics for the current weight and CG. One sentence with the general rule for any aircraft: compare the fuel arm with the loaded CG.",
+            "elements": [
+              {
+                "kind": "envelope-chart",
+                "purpose": "172S envelope with a path from full fuel (2,387 lb, 40.75 in) to zero usable fuel (2,069 lb, 39.64 in); a marker on the path follows the slider"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Fuel remaining, 0 to 53 gal, default 53"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Weight and CG at the slider position; opens at 2,387 lb, 40.75 in"
+              },
+              {
+                "kind": "callout",
+                "purpose": "tip: the rule for any aircraft is to compare the fuel arm with the loaded CG; fuel behind the CG means the CG moves forward as it burns"
+              }
+            ],
+            "interactions": [
+              "drag fuel to 23 gal (30 gal burned): 2,207 lb, CG 40.16 in",
+              "drag to 0: 2,069 lb, CG 39.64 in, still inside the forward limit"
+            ],
+            "defaults": "Loading from the previous answer; fuel remaining 53 gal.",
+            "mustBeTrue": [
+              "The 172S fuel arm is 48 in, aft of the loaded CG of 40.75 in, so burning fuel moves the CG forward",
+              "After burning 30 gal (180 lb): 2,207.3 lb, moment 88,653 lb-in, CG 40.16 in; the forward limit at that weight is 37.57 in",
+              "With no usable fuel: 2,069.3 lb, CG 39.64 in; forward limit 36.19 in"
+            ]
+          }
+        },
+        {
+          "say": "and what actually goes wrong if you're behind the aft limit? i know it's 'less stable' but i can't picture why",
+          "intent": "explain",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The student says they cannot picture it, so the answer is a picture: the three forces on a side view, with the CG movable so they can watch the tail force shrink.",
+            "layout": "First sentence: with the CG too far back the tail has almost nothing left to push against, so the nose no longer drops by itself when the aircraft slows, the controls go light, and a stall or spin may not be recoverable. Then a side-view force diagram: weight acting down at the CG, wing lift acting up a little behind it, and a small downward force at the tail balancing the two. A slider moves the CG; the tail arrow shrinks as the CG approaches the lift arrow and a stability bar empties. Under it a two-column comparison of what forward and aft CG each do.",
+            "elements": [
+              {
+                "kind": "vector-diagram",
+                "purpose": "side view of a light aircraft with three arrows and their magnitudes: Weight 2,400 lb down at the CG, Wing lift up at the centre of lift, Tail-down force at the tail 170 in behind; the CG position is draggable"
+              },
+              {
+                "kind": "slider",
+                "purpose": "CG position ahead of the centre of lift, 0 to 8 in, default 6 in"
+              },
+              {
+                "kind": "progress",
+                "purpose": "Pitch stability margin, full at a forward CG and empty as the CG reaches the centre of lift; the aft limit is marked"
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Forward CG: more tail-down force, higher stall speed, heavier controls, harder to flare. Aft CG: less tail-down force, slightly lower stall speed and faster cruise, lighter controls, weaker stall and spin recovery"
+              }
+            ],
+            "interactions": [
+              "drag the CG aft: the tail-down arrow shrinks from 85 lb at 6 in to 28 lb at 2 in and the stability bar drains",
+              "drag past the aft-limit mark: the diagram shows the nose-up tendency no longer correcting"
+            ],
+            "defaults": "2,400 lb, CG 6 in ahead of the centre of lift, tail arm 170 in (illustrative figures, not from the 172S POH).",
+            "mustBeTrue": [
+              "An aft CG reduces longitudinal (pitch) stability and stick force per g, and beyond the aft limit stall and spin recovery may not be possible",
+              "Illustrative balance: 2,400 lb with the CG 6 in ahead of the centre of lift and a 170 in tail arm needs 2,400 x 6 / 170 = 85 lb of tail-down force; at 2 in it needs 28 lb",
+              "Because the wing must carry weight plus the tail-down force, a forward CG raises stall speed and an aft CG lowers it slightly and gives a slightly faster cruise"
+            ]
+          }
+        },
+        {
+          "say": "last one. the checkride plane is also used for spin training. could we do spins loaded like that? what's the utility category thing",
+          "intent": "explain",
+          "dependsOn": [
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The utility category is a smaller box inside the same chart; overlaying it on the loading already worked out shows at once that the point is outside and what must change to get in.",
+            "layout": "First sentence: not as loaded: spins in a 172S are only approved in the utility category, which means 2,200 lb or less, CG no further aft than 40.5 in, and nothing in the rear seat or baggage area; you are at 2,387 lb, 40.75 in with a bag in the back. Then the envelope with the utility box drawn inside the normal one and your point outside it. A fuel slider and a baggage toggle show the way in: no bag and 25 gal gives 2,194 lb at 39.58 in. A short list of the utility conditions.",
+            "elements": [
+              {
+                "kind": "envelope-chart",
+                "purpose": "172S chart with both envelopes: normal (to 2,550 lb, aft limit 47.3 in) and utility (to 2,200 lb, forward 35.0 in up to 1,950 lb sloping to 37.5 in at 2,200 lb, aft limit 40.5 in); the loaded point shown against both"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Fuel, 0 to 53 gal, default 53"
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "Flight bag in baggage area (25 lb), default ticked"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Utility category: max weight 2,200 lb; CG 35.0 to 40.5 in (forward limit 37.5 in at 2,200 lb); rear seat empty; baggage areas empty; intentional spins approved only here"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Outside utility category / Inside utility category, following the point"
+              }
+            ],
+            "interactions": [
+              "untick the bag and drag fuel to 25 gal: the point moves to 2,194 lb, 39.58 in and the badge turns to 'Inside utility category'",
+              "drag fuel back above about 26 gal: weight exceeds 2,200 lb and the badge flips"
+            ],
+            "defaults": "Loading from the table worked earlier in the thread: 2,387 lb, CG 40.75 in, bag aboard, full fuel.",
+            "mustBeTrue": [
+              "Cessna 172S utility category: maximum weight 2,200 lb; forward CG limit 35.0 in at 1,950 lb or less rising to 37.5 in at 2,200 lb; aft limit 40.5 in; rear seat and baggage compartment empty",
+              "Intentional spins are prohibited in the normal category and approved only in the utility category",
+              "As loaded (2,387.3 lb, 40.75 in, 25 lb in baggage) the aircraft is outside the utility category on weight, CG and baggage",
+              "Without the bag and with 25 gal: 2,194.3 lb, moment 86,854 lb-in, CG 39.58 in, inside utility limits (37.44 to 40.5 in at that weight); the most fuel is about 25.9 gal"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "steps",
+        "formula",
+        "key-value-list",
+        "table",
+        "envelope-chart",
+        "metric",
+        "callout",
+        "slider",
+        "vector-diagram",
+        "progress",
+        "comparison-table",
+        "checkbox",
+        "badge"
+      ]
+    },
+    {
+      "id": "weight-balance-fuel-17",
+      "persona": "newly instrument-rated private pilot planning a first real IFR trip",
+      "register": "conversational",
+      "need": "Work out the legal and sensible IFR fuel load for Bedford to Burlington, including whether an alternate is needed.",
+      "turns": [
+        {
+          "say": "planning my first real ifr xc since the checkride, bedford mass to burlington vt in the 182T. how much fuel do i legally need? i plan 13 gph and 135 knots, tanks hold 87 usable",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The rule is a sum of named pieces; a stacked bar of those pieces against tank capacity shows both the legal figure and how small it is next to full tanks.",
+            "layout": "First sentence: about 24 gal without an alternate, and about 25 gal with a nearby one: fuel to Burlington (145 nm, 1 hour 4 minutes, 14.0 gal), then to the alternate if one is required, then 45 minutes at cruise (9.75 gal). Then a stacked bar of those pieces against the 87 gal you can carry. Sliders for groundspeed and burn. A three-line list of the rule itself (14 CFR 91.167). A note that this uses the straight-line distance; routing, the approach, taxi and climb add to it.",
+            "elements": [
+              {
+                "kind": "new:stacked-budget-bar",
+                "purpose": "0 to 87 gal: Trip to KBTV 14.0 gal, Alternate (off until needed) 0, Reserve 45 min 9.75 gal, and the remaining tank capacity shown as 'extra you can carry'"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Groundspeed, 90 to 160 kt, default 135; and Fuel burn, 10 to 16 gph, default 13"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Legal minimum 23.7 gal (no alternate); Time en route 1 h 4 min"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "14 CFR 91.167: fuel to the first airport of intended landing; then to the alternate, if one is required; then 45 minutes at normal cruising speed"
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: 145 nm is the direct distance KBED to KBTV; add for the actual route, the approach, and start, taxi and climb"
+              }
+            ],
+            "interactions": [
+              "drag groundspeed down to 105 kt (a 30 kt headwind): trip fuel rises to 18.0 gal",
+              "drag burn: trip and reserve segments both grow"
+            ],
+            "defaults": "145 nm, 135 kt, 13 gph, 87 gal usable, no alternate yet.",
+            "mustBeTrue": [
+              "KBED to KBTV is about 145 nm direct; at 135 kt that is 1.07 h (1 h 4 min) and 14.0 gal at 13 gph",
+              "45 minutes at 13 gph is 9.75 gal",
+              "Legal minimum without an alternate: 14.0 + 9.75 = 23.7 gal",
+              "FAA, 14 CFR 91.167: destination, then alternate if required, then 45 minutes at normal cruising speed",
+              "At a 105 kt groundspeed the trip fuel is 145 / 105 x 13 = 18.0 gal"
+            ]
+          }
+        },
+        {
+          "say": "do i even need an alternate? leaving around 2020Z so eta about 2125Z\n\nTAF KBTV 251720Z 2518/2618 17010KT P6SM BKN040\n  FM252100 18012G22KT 4SM -RA OVC015\n  FM260300 20008KT 2SM BR OVC006",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The 1-2-3 rule is a time window laid over forecast periods; drawing the window on the TAF as a timeline shows exactly which line triggers the requirement.",
+            "layout": "First sentence: yes: from one hour before to one hour after your 2125Z arrival the forecast ceiling is 1,500 ft overcast, below the 2,000 ft the rule needs, so an alternate is required even though the 4 mile visibility passes. Then a timeline of the pasted TAF: each forecast period as a block with its ceiling and visibility, the 2025Z to 2225Z window shaded, and the 2,000 ft and 3 SM thresholds drawn as lines. A badge with the verdict. An ETA slider to see when the answer would change.",
+            "elements": [
+              {
+                "kind": "new:forecast-timeline",
+                "purpose": "time axis 1800Z to 0600Z with the three TAF periods as blocks: 1800 to 2100Z BKN040 P6SM; 2100 to 0300Z OVC015 4SM -RA; from 0300Z OVC006 2SM BR; ceiling and visibility drawn as two step lines against thresholds at 2,000 ft and 3 SM; the ETA window 2025Z to 2225Z shaded"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Alternate required (ceiling 1,500 ft is below 2,000 ft)"
+              },
+              {
+                "kind": "slider",
+                "purpose": "ETA, 1800Z to 0500Z, default 2125Z"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "1-2-3 rule, 14 CFR 91.167(b) for fuel and 91.169(b) for filing: from 1 hour before to 1 hour after ETA, ceiling at least 2,000 ft and visibility at least 3 SM, or an alternate must be filed"
+              }
+            ],
+            "interactions": [
+              "drag ETA to 1930Z: the window (1830Z to 2030Z) sits wholly in the BKN040 P6SM period and the badge changes to 'No alternate required'",
+              "drag ETA past 0200Z: both ceiling and visibility fail"
+            ],
+            "defaults": "ETA 2125Z, window 2025Z to 2225Z, TAF as pasted.",
+            "mustBeTrue": [
+              "The window is ETA plus and minus 1 hour: 2025Z to 2225Z",
+              "From 2100Z the forecast is OVC015: a 1,500 ft ceiling, below the 2,000 ft required, so an alternate is required",
+              "Forecast visibility in the window is 4 SM, which meets the 3 SM requirement by itself",
+              "With an ETA of 1930Z the window (1830Z to 2030Z) falls entirely in the BKN040 P6SM period and no alternate would be required"
+            ]
+          }
+        },
+        {
+          "say": "ok plattsburgh as the alternate then. so whats the number",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The same stacked bar with the alternate segment switched on gives the new total and keeps the legal figure visibly separate from the practical extras.",
+            "layout": "First sentence: 25.4 gal is the legal minimum: 14.0 to Burlington, 1.6 on to Plattsburgh (17 nm), and 9.75 for the 45 minutes; allow about 3 gal more for start, taxi and climb, so plan on at least 28.4 gal. Then the stacked bar with the alternate segment filled and an 'allowances' segment hatched. A short note on the alternate's own weather requirement.",
+            "elements": [
+              {
+                "kind": "new:stacked-budget-bar",
+                "purpose": "0 to 87 gal: Trip 14.0, Alternate KPBG 1.6, Reserve 9.75, Allowances 3.0 (hatched, not part of the legal figure); the rest is spare capacity"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Legal minimum 25.4 gal; With allowances 28.4 gal"
+              },
+              {
+                "kind": "select",
+                "purpose": "Alternate: KPBG Plattsburgh (17 nm) or KMPV Montpelier (30 nm); default KPBG"
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: to be filed as an alternate the forecast there at your arrival time must be at least 600 ft and 2 SM with a precision approach, or 800 ft and 2 SM with a non-precision approach (14 CFR 91.169)"
+              }
+            ],
+            "interactions": [
+              "switch the alternate to KMPV: the alternate segment grows to 2.9 gal and the legal minimum to 26.6 gal",
+              "groundspeed and burn from the earlier block still drive every segment"
+            ],
+            "defaults": "135 kt, 13 gph, alternate KPBG at 17 nm, 3 gal allowances.",
+            "mustBeTrue": [
+              "KBTV to KPBG is about 17 nm, about 8 minutes and 1.6 gal at 135 kt and 13 gph (17 / 135 x 13 = 1.64)",
+              "Legal minimum: 13.96 + 1.64 + 9.75 = 25.35 gal, shown as 25.4",
+              "With KMPV (about 30 nm, 2.9 gal) the minimum is 13.96 + 2.89 + 9.75 = 26.6 gal",
+              "Standard alternate minimums under 14 CFR 91.169: 600 ft and 2 SM for a precision approach, 800 ft and 2 SM for a non-precision approach"
+            ]
+          }
+        },
+        {
+          "say": "what if they hold me for 20 min before the approach at btv",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A hold is another segment in the same bar; a hold-time slider and a departure-fuel slider show how much holding each fuel load can absorb.",
+            "layout": "First sentence: 20 minutes of holding is another 4.3 gal, so you would want at least 29.7 gal before allowances; from full tanks it barely registers, you would still reach Plattsburgh with about 67 gal. Then the stacked bar with a hold segment, a hold-time slider and a departure-fuel slider, and a metric for fuel remaining at the alternate in gallons and time.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Holding time, 0 to 60 min, default 20"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Fuel at departure, 25 to 87 gal, default 87"
+              },
+              {
+                "kind": "new:stacked-budget-bar",
+                "purpose": "0 to 87 gal: Trip 14.0, Hold 4.3, Alternate 1.6, Reserve 9.75, Remaining"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Fuel on reaching the alternate 67.1 gal (5.2 h); Minimum to cover hold, alternate and reserve 29.7 gal"
+              }
+            ],
+            "interactions": [
+              "drag departure fuel to 40 gal: fuel at the alternate is 20.1 gal, about 1 h 33 min, still above the 45 minute reserve",
+              "drag holding time to 60 min: the hold segment is 13 gal"
+            ],
+            "defaults": "135 kt, 13 gph, hold 20 min, alternate KPBG, departure fuel 87 gal.",
+            "mustBeTrue": [
+              "20 minutes at 13 gph is 4.3 gal",
+              "Trip, hold, alternate and 45 minute reserve total 13.96 + 4.33 + 1.64 + 9.75 = 29.7 gal",
+              "From 87 gal: 87 - 13.96 - 4.33 - 1.64 = 67.1 gal on reaching the alternate, about 5.2 h",
+              "From 40 gal: 20.1 gal on reaching the alternate, about 1.5 h, more than the 9.75 gal reserve"
+            ]
+          }
+        },
+        {
+          "say": "is 45 min really enough though? what do people actually carry",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a judgment question; an experienced-pilot answer in a few sentences, with the numbers from this aircraft, is worth more than a control to fiddle with.",
+            "layout": "First sentence: 45 minutes is the legal floor for planning, not a target; many instrument pilots set a personal minimum of an hour on landing, and more when the weather is low over a wide area. Then three short points in prose: in your 182T an hour is 13 gal against 9.75 for 45 minutes, a 3 gal difference on 87 gal tanks; the rule is a preflight planning requirement, so winds, holds and a missed approach all come out of the same fuel; and the case for carrying less is weight, which matters with four aboard but rarely on a two-person trip of an hour. Last sentence: on this flight, leaving with full or near-full tanks costs you nothing.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "the judgment first, then three short reasons using this aircraft's numbers, then the recommendation for this trip"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "45 minutes at 13 gph is 9.75 gal; one hour is 13 gal, a difference of 3.25 gal",
+              "9.75 gal is about 11% of the 87 gal usable in the 182T",
+              "14 CFR 91.167 is a preflight planning requirement based on weather reports and forecasts; it is a legal minimum, and a one-hour personal reserve is a common practice rather than a rule"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:stacked-budget-bar",
+        "slider",
+        "metric",
+        "key-value-list",
+        "callout",
+        "new:forecast-timeline",
+        "badge",
+        "select",
+        "text"
+      ]
+    },
+    {
+      "id": "weight-balance-fuel-18",
+      "persona": "curious outsider who watched a fuel-dump video",
+      "register": "conversational",
+      "need": "Understand why airliners dump fuel, how much they carry, and why they do not simply fill up.",
+      "turns": [
+        {
+          "say": "why do planes dump fuel before an emergency landing? saw a video of a 777 doing it",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The whole explanation is the gap between two numbers; two bars side by side make that gap, about 100 tonnes, visible in a way a sentence cannot.",
+            "layout": "First sentence: because a big jet is allowed to take off much heavier than it is allowed to land, and if it has to come back early it is still carrying the fuel for the whole trip. Then two bars for a 777-300ER: maximum takeoff weight about 351,500 kg and maximum landing weight about 251,300 kg, with the 100-tonne gap labelled 'must be burned or dumped'. Then two sentences: landing heavy means a faster touchdown, a longer stop and more load on the landing gear and structure; in a real emergency the crew can land overweight anyway and the aircraft is inspected afterwards.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "two bars for the Boeing 777-300ER: Max takeoff weight 351.5 t (775,000 lb), Max landing weight 251.3 t (554,000 lb), each labelled in tonnes with pounds beside it; the difference of about 100 t bracketed and labelled 'must be burned or dumped'"
+              },
+              {
+                "kind": "text",
+                "purpose": "two sentences on what landing overweight costs and that it is permitted in an emergency"
+              }
+            ],
+            "interactions": [],
+            "defaults": "777-300ER; bars labelled in tonnes with pounds in brackets; nothing to set.",
+            "mustBeTrue": [
+              "Boeing 777-300ER maximum takeoff weight is approximately 351,534 kg (775,000 lb)",
+              "Its maximum landing weight is approximately 251,290 kg (554,000 lb)",
+              "The gap is about 100,244 kg (221,000 lb), nearly all of it fuel on a long flight",
+              "An overweight landing is permitted in an emergency and is followed by an inspection"
+            ]
+          }
+        },
+        {
+          "say": "do all planes have that? i thought someone told me 737s can't",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A yes-or-no fact check with one reason; a couple of sentences is the whole answer.",
+            "layout": "First sentence: whoever told you was right, the 737 and the Airbus A320 family have no fuel dump system. Then two sentences: their maximum landing weight is close enough to their maximum takeoff weight that they can either circle to burn fuel off or simply land overweight and be inspected; dump systems are found on most large long-haul aircraft such as the 777 and 747, where the gap is tens of tonnes. No block.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "the confirmation, why narrowbodies do not need a dump system, and what they do instead"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The Boeing 737 and Airbus A320 families have no fuel jettison system",
+              "Their options are to hold and burn fuel off or to make an overweight landing followed by an inspection",
+              "Large long-haul types such as the 777 and 747 are fitted with fuel jettison systems"
+            ]
+          }
+        },
+        {
+          "say": "how much fuel does a 777 even hold",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "One number in the three units people think in; a sentence carries all of them and a unit switch would be more work than reading.",
+            "layout": "First sentence: a 777-300ER holds about 181,000 litres, which is about 47,900 US gallons or roughly 145 tonnes of fuel. One line of scale: that is around 3,000 fill-ups of a family car. No block.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "the capacity in litres, US gallons and tonnes in one sentence, then one everyday comparison"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Boeing 777-300ER fuel capacity is approximately 181,283 L (47,890 US gal)",
+              "At about 0.803 kg/L that is approximately 145,500 kg, or about 320,900 lb",
+              "At 60 L per car tank, 181,283 L is about 3,000 fill-ups"
+            ]
+          }
+        },
+        {
+          "say": "wait so the fuel can weigh more than all the passengers??",
+          "intent": "compare",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a comparison of two quantities with a surprising ratio; two bars side by side deliver the surprise honestly, and nothing here needs adjusting.",
+            "layout": "First sentence: yes, by a lot: a full fuel load of about 145 tonnes is nearly four times the weight of a full cabin of passengers and their bags, about 40 tonnes. Then two bars, fuel and passengers, with the ratio labelled. Then two sentences: full tanks are about 41% of the heaviest the aircraft may be at takeoff; and most flights do not leave with full tanks, they carry what the trip needs plus reserves.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "two bars in tonnes: Full fuel about 145.5 t; 396 passengers with bags at about 100 kg each, about 39.6 t; ratio label '3.7x'"
+              },
+              {
+                "kind": "text",
+                "purpose": "two sentences: full fuel as a share of maximum takeoff weight (about 41%), and that tanks are rarely full"
+              }
+            ],
+            "interactions": [],
+            "defaults": "396 seats, 100 kg per passenger including bags, full fuel; nothing to set.",
+            "mustBeTrue": [
+              "396 passengers at about 100 kg each including bags is about 39,600 kg (a planning figure, not an exact standard)",
+              "145,500 kg of fuel is about 3.7 times that",
+              "Full fuel is about 41% of the 351,534 kg maximum takeoff weight"
+            ]
+          }
+        },
+        {
+          "say": "then why not just fill it up every time so you never have to worry",
+          "intent": "explain",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The reason is a compounding cost that grows with flight length; one slider for hours makes 'carrying fuel burns fuel' concrete.",
+            "layout": "First sentence: because carrying fuel burns fuel, as a rule of thumb an airliner uses about 3% of any extra weight in fuel for every hour it carries it, so on a 13 hour flight about a third of the extra fuel would be burned just hauling itself. Then a flight-length slider with a metric for the share burned and a small line chart of that share against hours. Then two sentences: so airlines load the fuel for the trip plus defined reserves (contingency, fuel to an alternate, and a final reserve of 30 minutes for jets under ICAO and EASA rules, 45 minutes under FAA domestic airline rules), and extra fuel also eats into the weight available for passengers and cargo.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Flight length, 1 to 16 h, default 13"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Share of extra fuel burned carrying it: 33%"
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "share of extra fuel burned (0 to 40%) against flight hours (1 to 16) at 3% per hour, compounding; the current hours marked"
+              },
+              {
+                "kind": "text",
+                "purpose": "what airlines load instead: trip fuel plus contingency, alternate and final reserve"
+              }
+            ],
+            "interactions": [
+              "drag flight length to 6 h: the share drops to 17%; to 2 h: 6%"
+            ],
+            "defaults": "13 h, 3% per hour.",
+            "mustBeTrue": [
+              "At a rule-of-thumb 3% per hour, the share of extra fuel burned over 13 h is 1 - 0.97^13 = 33%",
+              "Over 6 h it is 17%; over 2 h about 6%",
+              "Final reserve fuel for turbine aeroplanes under ICAO and EASA rules is 30 minutes at holding speed at 1,500 ft; FAA domestic airline operations (14 CFR 121.639) require 45 minutes"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "bar-chart",
+        "text",
+        "slider",
+        "metric",
+        "line-chart"
+      ]
+    },
+    {
+      "id": "weight-balance-fuel-19",
+      "persona": "homebuilder who has just re-weighed a Van's RV-7 after new avionics and paint",
+      "register": "pasted-data",
+      "need": "Establish the new empty weight and CG, then find the loading limits that follow from it.",
+      "turns": [
+        {
+          "say": "reweighed the RV-7 today after the new panel and paint. scale readings in level attitude:\nL main 512\nR main 518\ntailwheel 62\narms measured from datum (70 in fwd of wing LE): mains 68.4, tailwheel 249.1\nwhats my new empty weight and cg",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is three scale readings and two arms; the working table is what goes in the aircraft records, and editable readings matter because re-weighs get repeated.",
+            "layout": "First sentence: empty weight 1,092 lb with the empty CG at 78.66 in aft of datum. Then the three-row weighing table (scale point, reading, arm, moment) with totals, the readings editable. A small side-view sketch of the aircraft on its three scales with the CG marked between the mains and the tailwheel. One line: record the date, scales used and fuel state (unusable fuel only) with it.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "weighing table with editable readings: Left main 512 lb x 68.4 = 35,020.8; Right main 518 lb x 68.4 = 35,431.2; Tailwheel 62 lb x 249.1 = 15,444.2; Total 1,092 lb / 85,896.2 lb-in; CG 78.66 in"
+              },
+              {
+                "kind": "new:loading-diagram",
+                "purpose": "side view of a tailwheel RV-7 on three scales with each reading shown at its arm and the empty CG marker at 78.66 in"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Empty weight 1,092 lb; Empty CG 78.66 in"
+              }
+            ],
+            "interactions": [
+              "edit any scale reading: moments, totals and the CG marker update"
+            ],
+            "defaults": "Left main 512 lb, right main 518 lb, tailwheel 62 lb; arms 68.4 in and 249.1 in.",
+            "mustBeTrue": [
+              "Empty weight = 512 + 518 + 62 = 1,092 lb",
+              "Total moment = 1,030 x 68.4 + 62 x 249.1 = 85,896.2 lb-in",
+              "Empty CG = 85,896.2 / 1,092 = 78.66 in aft of datum"
+            ]
+          }
+        },
+        {
+          "say": "sorry, tailwheel was 72 not 62. misread my own handwriting",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One reading changed; the same table recalculated, with the before and after side by side, also teaches how much a few pounds at the tail matter.",
+            "layout": "First sentence: then it is 1,102 lb with the empty CG at 80.21 in, ten more pounds at the tailwheel moves the empty CG 1.55 in aft. Then the same table with the tailwheel row changed and the old totals shown struck through beside the new ones. A one-line note on why so few pounds move it so far: the tailwheel is 170 in behind the CG.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "same weighing table with Tailwheel 72 lb x 249.1 = 17,935.2; Total 1,102 lb / 88,387.2 lb-in; CG 80.21 in; previous totals (1,092 lb, 78.66 in) shown struck through"
+              },
+              {
+                "kind": "new:loading-diagram",
+                "purpose": "same side view with the CG marker moved from 78.66 in (ghost) to 80.21 in"
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: the tailwheel sits about 170 in behind the CG, so every pound there works on a long lever"
+              }
+            ],
+            "interactions": [
+              "edit the tailwheel reading again: the totals and marker follow"
+            ],
+            "defaults": "Left main 512 lb, right main 518 lb, tailwheel 72 lb.",
+            "mustBeTrue": [
+              "Empty weight = 512 + 518 + 72 = 1,102 lb",
+              "Total moment = 70,452 + 17,935.2 = 88,387.2 lb-in; empty CG = 80.21 in",
+              "The CG moved 1.55 in aft for 10 lb more at the tailwheel"
+            ]
+          }
+        },
+        {
+          "say": "ok now loaded: me 195, my wife 160, full fuel 42 gal, 40 lb in the baggage. seats are 97.48, fuel 80.0, baggage 126.78. gross is 1800, cg range 78.7 to 86.82",
+          "intent": "calculate",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A standard loading check on the corrected empty figures; the envelope is a simple rectangle here, so the point on it and the margins are the answer.",
+            "layout": "First sentence: you are inside both limits: 1,749 lb, 51 lb under gross, with the CG at 84.75 in, 2.07 in ahead of the aft limit. Then the loading table with editable weights, and the RV-7 envelope (a rectangle from 78.7 to 86.82 in, up to 1,800 lb) with the point on it. Metrics for weight, CG and margin to the aft limit.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "loading table: Empty 1,102 lb / 88,387.2; Pilot and passenger 355 lb x 97.48 = 34,605.4; Fuel 252 lb x 80.0 = 20,160; Baggage 40 lb x 126.78 = 5,071.2; Total 1,749 lb / 148,223.8 lb-in; CG 84.75 in"
+              },
+              {
+                "kind": "envelope-chart",
+                "purpose": "weight (1,000 to 1,850 lb) against CG (76 to 89 in): rectangle with forward limit 78.7 in, aft limit 86.82 in, top at 1,800 lb; point at 1,749 lb, 84.75 in"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Weight 1,749 lb (51 under gross); CG 84.75 in; Margin to aft limit 2.07 in"
+              }
+            ],
+            "interactions": [
+              "edit any weight: the point and margins update",
+              "set fuel to 5 gal: 1,527 lb and the CG moves aft to 85.44 in"
+            ],
+            "defaults": "Empty 1,102 lb at 80.21 in; crew 355 lb; fuel 42 gal; baggage 40 lb.",
+            "mustBeTrue": [
+              "Total weight 1,102 + 355 + 252 + 40 = 1,749 lb, 51 lb under 1,800 lb",
+              "Total moment 148,223.8 lb-in; CG 84.75 in, inside 78.7 to 86.82 in",
+              "The limits 78.7 and 86.82 in are 15% and 29% of the 58 in chord aft of a leading edge at 70 in",
+              "With 5 gal of fuel instead: 1,527 lb, CG 85.44 in; the CG moves aft as fuel burns because the fuel arm (80.0 in) is forward of the loaded CG"
+            ]
+          }
+        },
+        {
+          "say": "what's the most baggage i can carry with both of us",
+          "intent": "calculate",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer depends on fuel state and three different limits take turns binding; a baggage slider with the fuel-burn path on the envelope and a 'what limits you' label shows which one applies when.",
+            "layout": "First sentence: about 87 lb if you want to stay legal all the way down to empty tanks. Then why, in three lines: with full fuel the gross weight limit allows 91 lb; with 5 gal left the aft CG limit allows 92.8 lb; with no usable fuel it allows 87.7 lb; the compartment placard of 100 lb never gets the chance to bind. Then a baggage slider and a fuel slider, the envelope with the burn path drawn for the chosen baggage, and a badge naming the limit that binds.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Baggage, 0 to 100 lb, default 87"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Fuel, 0 to 42 gal, default 42"
+              },
+              {
+                "kind": "envelope-chart",
+                "purpose": "RV-7 rectangle with the fuel-burn path for the chosen baggage from full fuel to zero fuel; the current fuel state marked on it"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Limiting factor: Gross weight / Aft CG / Compartment placard, following the sliders"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Most baggage by condition: full fuel 91 lb (gross weight); 5 gal 92.8 lb (aft CG); zero fuel 87.7 lb (aft CG); placard 100 lb"
+              }
+            ],
+            "interactions": [
+              "drag baggage to 91 lb: fine at full fuel (1,800 lb, 85.94 in) but the path ends beyond the aft limit at zero fuel (86.91 in)",
+              "drag fuel down with 87 lb aboard: the marker moves aft along the path and stops just inside 86.82 in"
+            ],
+            "defaults": "Crew 355 lb, baggage 87 lb, fuel 42 gal.",
+            "mustBeTrue": [
+              "At full fuel the gross limit leaves 1,800 - 1,709 = 91 lb for baggage; the CG there would be 85.94 in",
+              "With 5 gal of fuel the aft limit is reached at 92.8 lb of baggage; with no usable fuel at 87.7 lb",
+              "With 87 lb: 1,796 lb and 85.85 in at full fuel, 86.67 in at 5 gal, 86.80 in at zero fuel, all inside 86.82 in",
+              "With 91 lb the zero-fuel CG would be 86.91 in, aft of the limit"
+            ]
+          }
+        },
+        {
+          "say": "can you chart how the cg moves as i burn down from full to 5 gal with that 87 lb in the back",
+          "intent": "visualize",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They asked for the chart; the chart is the answer, with the two end values labelled and the limit drawn so no sentence is needed to interpret it.",
+            "layout": "A one-line caption: CG moves aft from 85.85 in at full fuel to 86.67 in at 5 gal, staying 0.15 in inside the aft limit. Then a line chart of CG against fuel remaining with the aft limit drawn as a horizontal line, the end points and a mid point labelled, and a fuel cursor.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "CG (84 to 87 in) against fuel remaining (42 down to 0 gal) for crew 355 lb and baggage 87 lb: 85.85 in at 42 gal, 86.31 in at 20 gal, 86.67 in at 5 gal, 86.80 in at 0; the aft limit 86.82 in drawn as a horizontal line"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Fuel remaining cursor, 0 to 42 gal, default 5; shows weight and CG at that point"
+              },
+              {
+                "kind": "select",
+                "purpose": "Baggage: 40 lb / 87 lb / 100 lb, default 87, to overlay another line"
+              }
+            ],
+            "interactions": [
+              "drag the cursor: weight and CG read out for that fuel state",
+              "choose 100 lb: a second line appears that crosses the aft limit at about 12 gal remaining (and starts 9 lb over gross at full fuel)"
+            ],
+            "defaults": "Crew 355 lb, baggage 87 lb, fuel from 42 gal down to 5 gal.",
+            "mustBeTrue": [
+              "With 87 lb of baggage: 1,796 lb and CG 85.85 in at 42 gal; 1,664 lb and 86.31 in at 20 gal; 1,574 lb and 86.67 in at 5 gal",
+              "At 5 gal the margin to the 86.82 in aft limit is 0.15 in",
+              "The line slopes aft as fuel decreases because the fuel arm (80.0 in) is forward of the loaded CG"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "table",
+        "new:loading-diagram",
+        "metric",
+        "callout",
+        "envelope-chart",
+        "slider",
+        "badge",
+        "key-value-list",
+        "line-chart",
+        "select"
+      ]
+    },
+    {
+      "id": "weight-balance-fuel-20",
+      "persona": "hobbyist private pilot who wants to understand range and endurance, not just look them up",
+      "register": "conversational",
+      "need": "Understand how speed, wind and mixture change how far and how long a 172S can fly on its fuel.",
+      "turns": [
+        {
+          "say": "dumb question maybe. does flying slower actually save gas, or do you just burn less per hour but for more hours so it's a wash? 172S",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer lives in the shape of one curve; letting the reader slide a speed along it and read fuel per hour and fuel per mile together resolves the 'is it a wash' intuition directly.",
+            "layout": "First sentence: it is not a wash: slowing down from a fast cruise saves fuel per mile as well as per hour, until you reach the best-range speed, and below that the miles per gallon get worse again. Then a curve of power needed (fuel per hour) against airspeed, U-shaped, with two marked points: the lowest point (longest time aloft) and the point where a straight line from the origin just touches the curve (most miles per gallon). A speed cursor reads out fuel per hour and miles per gallon as it moves. One sentence: normal cruise is faster than both because time matters too.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "power required (shown as approximate fuel flow, gph) against airspeed (50 to 125 kt) as a U-shaped curve; marked points 'Max endurance' at the bottom of the curve and 'Best range' where the tangent line from the origin touches it; the tangent line drawn"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Airspeed cursor, 55 to 125 kt, default 115"
+              },
+              {
+                "kind": "metric",
+                "purpose": "At the cursor: fuel flow in gph and distance per gallon in nm/gal, both shown together"
+              }
+            ],
+            "interactions": [
+              "drag the cursor slower from 115 kt: gph falls and nm/gal rises until the Best range mark, then nm/gal falls while gph keeps falling to the Max endurance mark",
+              "tap either mark for a one-line definition"
+            ],
+            "defaults": "172S, still air, cursor at a typical 115 kt cruise.",
+            "mustBeTrue": [
+              "In still air, best range for a propeller aircraft is flown at the speed for maximum lift-to-drag ratio, the point where a line from the origin is tangent to the power-required curve",
+              "Maximum endurance is at the minimum-power speed, which is slower than best-range speed (about 0.76 times it for an idealised drag curve)",
+              "The Cessna 172S best-glide speed, which is close to the maximum lift-to-drag speed, is 68 KIAS at maximum weight",
+              "Miles per gallon = true airspeed / fuel flow, so it improves whenever fuel flow falls proportionally faster than speed"
+            ]
+          }
+        },
+        {
+          "say": "here's what the POH has for 8000 ft:\n2500 rpm 65% 117 ktas 9.1 gph\n2300 rpm 54% 107 ktas 7.8 gph\n2100 rpm 45% 96 ktas 6.8 gph\ncan you put that in a table with miles per gallon and how far each one gets me on 53 gal",
+          "intent": "reformat",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They asked for a table of their own numbers with derived columns; that is exactly the element, with the best value in each column marked.",
+            "layout": "First sentence: the slowest setting goes furthest: 14.1 nm per gallon at 2,100 rpm against 12.9 at 2,500, about 10% more miles from the same fuel. Then the table: their three rows with added columns for nm per gallon, hours to dry tanks, and still-air range with a 45 minute reserve, the best figure in each column highlighted. A reserve selector under it.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "rows 2,500 / 2,300 / 2,100 rpm with columns % power, KTAS, gph, nm/gal (12.9 / 13.7 / 14.1), endurance to dry tanks (5.8 / 6.8 / 7.8 h), range with 45 min reserve (594 / 647 / 676 nm); best value in each derived column highlighted"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Reserve: none / 30 min / 45 min / 60 min, default 45 min"
+              }
+            ],
+            "interactions": [
+              "switch reserve to none: ranges read 681 / 727 / 748 nm"
+            ],
+            "defaults": "53 gal usable, still air, 45 min reserve.",
+            "mustBeTrue": [
+              "nm per gallon: 117 / 9.1 = 12.9; 107 / 7.8 = 13.7; 96 / 6.8 = 14.1",
+              "Endurance to dry tanks on 53 gal: 5.8 h, 6.8 h and 7.8 h",
+              "Still-air range with a 45 minute reserve: 594 nm, 647 nm and 676 nm; with no reserve 681, 727 and 748 nm",
+              "2,100 rpm gives about 10% more nm per gallon than 2,500 rpm (14.12 against 12.86)"
+            ]
+          }
+        },
+        {
+          "say": "now what if there's a 30 kt headwind",
+          "intent": "what-if",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Wind changes which row wins; a wind slider on the same table shows the winner move, which is the lesson.",
+            "layout": "First sentence: then the middle setting wins: over the ground you get 9.9 nm per gallon at 2,300 rpm against 9.7 at 2,100 and 9.6 at 2,500, because flying too slowly into a headwind leaves you exposed to it for longer. Then the same table with a wind slider and a ground nm-per-gallon column, the winning row highlighted. One sentence with the rule: speed up a little into a headwind, slow down with a tailwind.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Wind along track, 40 kt headwind to 40 kt tailwind, default 30 kt headwind"
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "same three rows with groundspeed (87 / 77 / 66 kt) and ground nm/gal (9.56 / 9.87 / 9.71); the best row highlighted"
+              },
+              {
+                "kind": "callout",
+                "purpose": "tip: best-range speed goes up in a headwind and down in a tailwind"
+              }
+            ],
+            "interactions": [
+              "drag to a 30 kt tailwind: ground nm/gal reads 16.2 / 17.6 / 18.5 and the slowest row wins by more",
+              "drag back to calm: the still-air figures from the previous answer return"
+            ],
+            "defaults": "30 kt headwind; the three POH rows as pasted.",
+            "mustBeTrue": [
+              "Ground nm per gallon with a 30 kt headwind: (117 - 30) / 9.1 = 9.56; (107 - 30) / 7.8 = 9.87; (96 - 30) / 6.8 = 9.71, so 2,300 rpm is best",
+              "With a 30 kt tailwind: 16.2, 17.6 and 18.5, so 2,100 rpm is best",
+              "A headwind raises the best-range airspeed; a tailwind lowers it"
+            ]
+          }
+        },
+        {
+          "say": "what if im not going anywhere, like circling near my home field waiting for fog to burn off. whats the speed for staying up longest",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The numbers are already in the table from two answers ago; the useful part is which row to fly and why the textbook speed is not it, which is three sentences.",
+            "layout": "First sentence: fly at the lowest power that comfortably holds altitude; from your table that is the 2,100 rpm setting, 6.8 gph, which gives 7.8 hours on full tanks against 5.8 at 2,500 rpm, about two hours more. Then two sentences: the theoretical longest-endurance speed is about three quarters of best-glide speed, around 52 KIAS in a 172S at maximum weight, which is only a few knots above the 48 KIAS flaps-up stall and too slow to use; so hold at a low-power setting from the POH instead. Last sentence: for a piston aircraft endurance is better lower down, so do not climb to wait. No block.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "the setting to use with its hours aloft from the earlier table, why the theoretical speed is impractical, and the altitude tip"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "At 6.8 gph, 53 gal lasts 7.8 h; at 9.1 gph, 5.8 h; about 2.0 h (34%) longer at the lower setting",
+              "For an idealised drag curve the minimum-power speed is 0.76 times the best lift-to-drag speed: 0.76 x 68 = about 52 KIAS",
+              "The Cessna 172S flaps-up stall speed is 48 KIAS at maximum weight"
+            ]
+          }
+        },
+        {
+          "say": "one more thing, i usually leave the mixture full rich below 3000 ft because thats what i was taught. does that matter for any of this",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This corrects a common habit; a few clear sentences with the manufacturer's actual guidance and one worked number do it better than a control.",
+            "layout": "First sentence: yes, it matters, every figure in that POH table assumes the mixture is leaned, so full rich in cruise means more fuel per hour than you planned and less range. Then the correction, gently: the 3,000 ft habit is a teaching simplification; Lycoming's guidance for this engine is that you may lean at any altitude at cruise power of 75% or less, and the 172S POH tells you how. Then one worked line: if full rich costs an extra 1.5 gph at the 2,500 rpm setting, 9.1 becomes 10.6 gph, endurance drops from 5.8 to 5.0 hours and miles per gallon from 12.9 to 11.0. Last line: keep full rich for takeoff and climb as the POH directs.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "the answer, the corrected rule with its source, one worked example, and where full rich still applies"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "POH cruise performance figures assume the mixture is leaned as the POH recommends",
+              "Lycoming's published guidance permits leaning at any altitude at cruise power settings of 75% or less; the 172S has a fuel-injected Lycoming IO-360-L2A",
+              "Illustrative: an extra 1.5 gph on 9.1 gph gives 10.6 gph, 53 / 10.6 = 5.0 h and 117 / 10.6 = 11.0 nm/gal"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "line-chart",
+        "slider",
+        "metric",
+        "comparison-table",
+        "segmented-control",
+        "callout",
+        "text"
+      ]
+    }
+  ]
+}

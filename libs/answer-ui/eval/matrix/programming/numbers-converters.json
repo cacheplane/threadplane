@@ -1,0 +1,2393 @@
+{
+  "domain": "programming",
+  "area": "numbers-converters",
+  "threads": [
+    {
+      "id": "numbers-converters-01",
+      "persona": "backend developer watching an auto-increment column creep toward its limit",
+      "register": "terse",
+      "need": "Confirm the ceiling of a signed 32-bit column and how much room is left before order ids overflow.",
+      "turns": [
+        {
+          "say": "whats int max again, 32 bit signed. our order ids are at 2.09 billion",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "They asked for one number they half remember and gave one number of their own; two sentences answer both, and any control would only slow down someone in the middle of an incident.",
+            "layout": "First sentence: '2,147,483,647 (2^31 - 1).' Second sentence: 'At 2.09 billion you have about 57 million ids left, so plan the move to a 64-bit column now.' Nothing else.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: the limit written with digit separators and as 2^31 - 1, then the remaining headroom worked out from their 2.09 billion."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set. The 2.09 billion from the question is used as given.",
+            "mustBeTrue": [
+              "The largest signed 32-bit integer is 2,147,483,647, which is 2^31 - 1.",
+              "2,147,483,647 minus 2,090,000,000 leaves 57,483,647 ids.",
+              "The smallest signed 32-bit integer is -2,147,483,648.",
+              "A signed 64-bit integer tops out at 9,223,372,036,854,775,807."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "numbers-converters-02",
+      "persona": "backend developer setting up their first AWS VPC with Terraform",
+      "register": "messy",
+      "need": "Carve a private address range into subnets that are big enough, without overlapping the office network.",
+      "turns": [
+        {
+          "say": "10.20.0.0/22 how many ips is that. setting up a vpc for the first time",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A first-timer needs the count, but the thing that makes every later CIDR question easy is seeing where the /22 line falls in the 32 bits, and what moving it does.",
+            "layout": "One sentence first: '1,024 addresses, from 10.20.0.0 to 10.20.3.255.' Then the address drawn as 32 bits with a divider after bit 22 (network bits on the left, host bits on the right), a stepper for the prefix length, and three results: address count, first and last address, and the dotted mask.",
+            "elements": [
+              {
+                "kind": "new:bit-field",
+                "purpose": "10.20.0.0 as four octets of binary, 32 cells. The first 22 are shaded 'network (fixed)', the last 10 'host (free)'. The divider can be dragged left or right."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "'Prefix length' from /16 to /28, opens at /22. Mirrors the divider."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Addresses' 1,024, with the sum underneath: 2^10."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "'First address' 10.20.0.0, 'Last address' 10.20.3.255, 'Netmask' 255.255.252.0."
+              }
+            ],
+            "interactions": [
+              "Step the prefix to /24: 8 host bits remain, the count drops to 256 and the last address becomes 10.20.0.255.",
+              "Step it to /21: the count doubles to 2,048 and the last address becomes 10.20.7.255.",
+              "Drag the divider in the bit picture: the stepper and all three results follow."
+            ],
+            "defaults": "Network 10.20.0.0, prefix /22.",
+            "mustBeTrue": [
+              "A /22 holds 2^10 = 1,024 addresses.",
+              "10.20.0.0/22 runs from 10.20.0.0 to 10.20.3.255 and its netmask is 255.255.252.0.",
+              "On an ordinary network 1,022 of those are usable for hosts (the first and last are reserved).",
+              "At /24 the count is 256 addresses; at /21 it is 2,048."
+            ]
+          }
+        },
+        {
+          "say": "made one subnet with the whole range to test and the console says 1019 available?? thought it was 1022",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The mismatch has one cause and five named addresses; a sentence and a five-line list settles it faster than anything to click.",
+            "layout": "One sentence first: 'Both numbers are right: a normal network holds back 2 addresses, AWS holds back 5 in every subnet, and 1,024 - 5 = 1,019.' Then a five-line list of exactly which addresses in 10.20.0.0/22 are taken and what for. A closing sentence: this happens per subnet, so splitting the range costs 5 addresses each time.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The answer sentence, then a five-line list: 10.20.0.0 network address; 10.20.0.1 VPC router; 10.20.0.2 DNS; 10.20.0.3 reserved by AWS for future use; 10.20.3.255 broadcast address (not used in a VPC, still reserved). Then the per-subnet note."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set. Uses the 10.20.0.0/22 from the first question, now created as a single subnet.",
+            "mustBeTrue": [
+              "AWS reserves 5 addresses in every subnet: the first four and the last one.",
+              "For 10.20.0.0/22 the reserved addresses are 10.20.0.0, 10.20.0.1, 10.20.0.2, 10.20.0.3 and 10.20.3.255.",
+              "1,024 - 5 = 1,019 usable addresses, against 1,022 on a conventional network.",
+              "A /24 subnet in AWS has 251 usable addresses, and the smallest subnet AWS allows, a /28, has 11."
+            ]
+          }
+        },
+        {
+          "say": "ok need 4 subnets out of it, public + private in us-east-1a and 1b. what are the ranges",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The ranges are the answer, but a picture of the /22 cut into four blocks shows there is no gap and no overlap, and the Terraform lines are what they will actually paste.",
+            "layout": "One sentence first: 'Four /24s: 10.20.0.0/24, 10.20.1.0/24, 10.20.2.0/24 and 10.20.3.0/24, with 251 usable addresses each.' Then the whole /22 drawn as one bar cut into four labelled blocks, a four-row table with zone, tier, range and usable count, and the Terraform that produces the same four ranges.",
+            "elements": [
+              {
+                "kind": "new:address-space-bar",
+                "purpose": "The 1,024 addresses of 10.20.0.0/22 as one horizontal bar divided into four equal blocks. Each block carries its CIDR and a tag: 'public 1a', 'private 1a', 'public 1b', 'private 1b'. Tags can be dragged between blocks."
+              },
+              {
+                "kind": "table",
+                "purpose": "Columns 'Subnet', 'Zone', 'CIDR', 'First to last', 'Usable in AWS'. Rows: public us-east-1a 10.20.0.0/24 10.20.0.0 to 10.20.0.255 251; private us-east-1a 10.20.1.0/24 251; public us-east-1b 10.20.2.0/24 251; private us-east-1b 10.20.3.0/24 251. Footer 'Total usable 1,004'."
+              },
+              {
+                "kind": "code",
+                "purpose": "Terraform, HCL highlighting: four aws_subnet blocks whose cidr_block is cidrsubnet(\"10.20.0.0/22\", 2, 0) through cidrsubnet(\"10.20.0.0/22\", 2, 3), each with its availability_zone. The four cidrsubnet lines are marked."
+              }
+            ],
+            "interactions": [
+              "Drag a tag to another block: the table rows and the Terraform resource names swap to match.",
+              "Hover a block: its first and last address and its five reserved addresses are listed."
+            ],
+            "defaults": "Parent range 10.20.0.0/22, four equal subnets, public and private alternating by zone.",
+            "mustBeTrue": [
+              "A /22 splits into exactly four /24s: 10.20.0.0/24, 10.20.1.0/24, 10.20.2.0/24 and 10.20.3.0/24.",
+              "Each /24 has 256 addresses, 251 usable in AWS; the four together give 1,004 usable, 15 fewer than the undivided /22.",
+              "In Terraform, cidrsubnet(\"10.20.0.0/22\", 2, 3) evaluates to \"10.20.3.0/24\", and index 0 gives \"10.20.0.0/24\".",
+              "The four blocks cover the /22 completely with no overlap and nothing left over."
+            ]
+          }
+        },
+        {
+          "say": "hmm actually the private ones are for eks, like 400 pods each. public can stay tiny",
+          "intent": "what-if",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The new requirement does not fit the range they started with; showing the blocks spill past the end of the /22 makes the correction obvious and lets them try other pod counts before they commit.",
+            "layout": "Two sentences first: 'Then a /24 is too small: with the default EKS networking every pod takes a VPC address, so 400 pods needs a /23 (507 usable). Two /23s fill the entire /22, so there is no room left for the public subnets: widen the VPC to 10.20.0.0/21.' Then two inputs (pods per private subnet, public subnet size), the address bar redrawn for the /21 with the old /22 boundary marked, and one result naming the smallest VPC range that fits. A warning explains the overflow when the /22 is kept.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Pods per private subnet', 50 to 2,000, opens at 400."
+              },
+              {
+                "kind": "select",
+                "purpose": "'Public subnet size': /28 (11 usable), /27 (27 usable), /26 (59 usable), /24 (251 usable). Opens at /27."
+              },
+              {
+                "kind": "new:address-space-bar",
+                "purpose": "10.20.0.0/21 as one bar: 'private 1a' 10.20.0.0/23, 'private 1b' 10.20.2.0/23, 'public 1a' 10.20.4.0/27, 'public 1b' 10.20.4.32/27, and the rest marked 'free'. A dashed line shows where the original /22 ended, after the second private block."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Smallest VPC range that fits' /21 (2,048 addresses), with 'free after these four subnets: 960 addresses' underneath."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: 'Two /23s use all 1,024 addresses of 10.20.0.0/22. Nothing is left for public subnets.' Shown whenever the layout does not fit the /22. A second line for a VPC that already exists: 'AWS will not resize a VPC's CIDR. Add 10.20.4.0/22 as a secondary CIDR instead; together with the original it covers the same 10.20.0.0 to 10.20.7.255.'"
+              }
+            ],
+            "interactions": [
+              "Lower pods to 200: the private subnets shrink to /24 (251 usable), everything fits inside the original /22 again and the warning disappears.",
+              "Raise pods to 600: the private subnets grow to /22 (1,019 usable) each and the smallest VPC that fits becomes a /20.",
+              "Change the public size to /24: the public blocks widen and the free count drops."
+            ],
+            "defaults": "400 pods per private subnet, public subnets /27, VPC shown as 10.20.0.0/21.",
+            "mustBeTrue": [
+              "A /23 has 512 addresses, 507 usable in AWS, which covers 400 pods; a /24's 251 does not.",
+              "Two /23s (10.20.0.0/23 and 10.20.2.0/23) add up to 1,024 addresses, the whole of 10.20.0.0/22.",
+              "10.20.0.0/21 holds 2,048 addresses, from 10.20.0.0 to 10.20.7.255.",
+              "A /27 has 32 addresses, 27 usable in AWS.",
+              "At 200 pods a /24 per private subnet is enough and all four subnets fit in the /22."
+            ]
+          }
+        },
+        {
+          "say": "will 10.20.0.0/21 clash with the office vpn? thats 10.20.8.0/22",
+          "intent": "diagnose",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a yes-or-no question, but the two ranges sit exactly edge to edge, and drawing them on one line shows both that they are safe today and that the VPC can never grow again in place.",
+            "layout": "One sentence first: 'No clash: your VPC ends at 10.20.7.255 and the VPN starts at the very next address, 10.20.8.0.' Then both ranges on one address line, touching but not overlapping, with two editable CIDR fields and a pass or clash badge. A note below: there is no gap, so growing the VPC to a /20 later would swallow the VPN range.",
+            "elements": [
+              {
+                "kind": "new:address-space-bar",
+                "purpose": "One line from 10.20.0.0 to 10.20.15.255. 'VPC 10.20.0.0/21' covers 10.20.0.0 to 10.20.7.255; 'Office VPN 10.20.8.0/22' covers 10.20.8.0 to 10.20.11.255. Any shared stretch would be hatched red; here there is none."
+              },
+              {
+                "kind": "text-field",
+                "purpose": "Two fields, 'Range A' 10.20.0.0/21 and 'Range B' 10.20.8.0/22, both editable."
+              },
+              {
+                "kind": "badge",
+                "purpose": "'No overlap' in green, or 'Overlap: n addresses' in red."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 'These two are adjacent. 10.20.0.0/20 would run to 10.20.15.255 and contain the whole VPN range.'"
+              }
+            ],
+            "interactions": [
+              "Change Range A to 10.20.0.0/20: the bar stretches over the VPN block, the shared stretch turns red and the badge reads 'Overlap: 1,024 addresses'.",
+              "Type any other pair of CIDRs to test them."
+            ],
+            "defaults": "Range A 10.20.0.0/21, Range B 10.20.8.0/22.",
+            "mustBeTrue": [
+              "10.20.0.0/21 covers 10.20.0.0 to 10.20.7.255.",
+              "10.20.8.0/22 covers 10.20.8.0 to 10.20.11.255.",
+              "The two ranges do not overlap; they are adjacent.",
+              "10.20.0.0/20 covers 10.20.0.0 to 10.20.15.255 and would overlap all 1,024 addresses of the VPN range."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:bit-field",
+        "stepper",
+        "metric",
+        "key-value-list",
+        "text",
+        "new:address-space-bar",
+        "table",
+        "code",
+        "number-field",
+        "select",
+        "callout",
+        "text-field",
+        "badge"
+      ]
+    },
+    {
+      "id": "numbers-converters-03",
+      "persona": "junior frontend developer wiring an orders API into a dashboard",
+      "register": "pasted-data",
+      "need": "Get the right date on screen, then find out whether the 2038 problem a coworker mentioned is something to worry about.",
+      "turns": [
+        {
+          "say": "api gives me this\n{\"id\": 8841, \"created_at\": 1797931800, \"status\": \"paid\"}\nand new Date(order.created_at).toLocaleDateString() shows 1/21/1970. the order was made last week??",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The bug is a unit mix-up; a one-line fix plus a small reader that shows the same number as seconds and as milliseconds makes the cause visible and works for the next timestamp they meet.",
+            "layout": "One sentence first: 'The API sends seconds and JavaScript's Date expects milliseconds: multiply by 1000 and 1797931800 becomes 22 December 2026, 09:30 UTC.' Then the one-line fix as a diff, and a small timestamp reader with their number filled in, a seconds or milliseconds switch, and the resulting date in UTC and in their own zone. A tip gives the digit-count rule.",
+            "elements": [
+              {
+                "kind": "diff",
+                "purpose": "One changed line: 'new Date(order.created_at)' becomes 'new Date(order.created_at * 1000)'."
+              },
+              {
+                "kind": "text-field",
+                "purpose": "'Timestamp', filled with 1797931800."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Read as: seconds | milliseconds'. Opens on seconds."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "'UTC' 2026-12-22 09:30:00, 'Your time zone' the same instant in the reader's zone, 'ISO 8601' 2026-12-22T09:30:00.000Z."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: '10 digits is seconds, 13 digits is milliseconds. That holds for any date from September 2001 to November 2286.'"
+              }
+            ],
+            "interactions": [
+              "Switch to milliseconds: the date jumps to 1970-01-21 19:25:31.800 UTC, the wrong date they saw.",
+              "Paste another timestamp: the reader picks seconds or milliseconds from the digit count and shows the date."
+            ],
+            "defaults": "Timestamp 1797931800, read as seconds.",
+            "mustBeTrue": [
+              "1797931800 seconds after the Unix epoch is 2026-12-22T09:30:00Z.",
+              "Read as milliseconds, 1797931800 is 1970-01-21T19:25:31.800Z, which is why the page showed January 1970.",
+              "The fix is new Date(order.created_at * 1000), because Date takes milliseconds.",
+              "Second-resolution timestamps have exactly 10 digits from 2001-09-09 to 2286-11-20."
+            ]
+          }
+        },
+        {
+          "say": "lol ok fixed. coworker said timestamps like this 'run out' in 2038, is that real",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The rollover is easiest to believe when you watch one second get added to a full 32-bit counter and the date jump back 136 years.",
+            "layout": "One sentence first: 'Real, but only where the seconds are kept in a signed 32-bit integer: its largest value, 2,147,483,647, is 03:14:07 UTC on 19 January 2038, and one second later it wraps round to December 1901.' Then a timeline of the whole 32-bit range with 1970, their order and the 2038 limit marked, a step control that adds one second at a time across the limit while the 32 bits and the date update, and a switch for the storage type.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "From 13 December 1901 to 19 January 2038, with markers at '1970 (zero)', 'your order, 22 Dec 2026' and 'limit, 19 Jan 2038'. A label shows the distance from the order to the limit: about 11 years."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "'+1 second' and '-1 second' buttons, starting three seconds before the limit. Each press shows the counter value and its date."
+              },
+              {
+                "kind": "new:bit-field",
+                "purpose": "The 32 bits of the counter, sign bit labelled. At the limit it reads 0 followed by 31 ones; one step later 1 followed by 31 zeros."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Stored as: signed 32-bit | unsigned 32-bit | 64-bit'. Opens on signed 32-bit. The end of the timeline moves with it."
+              }
+            ],
+            "interactions": [
+              "Press '+1 second' past 2,147,483,647: every bit flips, the value becomes -2,147,483,648 and the date reads 13 December 1901, 20:45:52 UTC.",
+              "Switch to unsigned 32-bit: the timeline now ends on 7 February 2106.",
+              "Switch to 64-bit: the end marker runs off the picture with the label 'about 292 billion years'."
+            ],
+            "defaults": "Signed 32-bit storage, counter at 2,147,483,644.",
+            "mustBeTrue": [
+              "2^31 - 1 = 2,147,483,647 seconds is 2038-01-19T03:14:07Z.",
+              "One second later a signed 32-bit counter holds -2,147,483,648, which is 1901-12-13T20:45:52Z.",
+              "An unsigned 32-bit counter lasts until 2106-02-07T06:28:15Z.",
+              "Their timestamp 1,797,931,800 is 349,551,847 seconds below the limit, about 11.1 years."
+            ]
+          }
+        },
+        {
+          "say": "so is my js code going to break then",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The answer is 'no, with one thing to check', and that is two sentences and a line of code, not something to operate.",
+            "layout": "First sentence: 'No: a JavaScript Date counts milliseconds in a 64-bit float and is good until the year 275,760.' Second: where the risk actually lives for them, the places the number passes through on the way (a MySQL TIMESTAMP column, a C or embedded service using a 32-bit time_t, or JavaScript that forces the value through a bitwise operator). Then one line of code showing the bitwise trap.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The two sentences: Date itself is safe; check the database column type and anything that treats the value as a 32-bit integer."
+              },
+              {
+                "kind": "code",
+                "purpose": "JavaScript, one line with its result as a comment: '2147483648 | 0  // -2147483648'. Shows that bitwise operators cut numbers down to 32 bits."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "A JavaScript Date can represent up to 8.64e15 milliseconds from the epoch, which is 13 September 275760.",
+              "In JavaScript, 2147483648 | 0 evaluates to -2147483648.",
+              "MySQL's TIMESTAMP type ends at '2038-01-19 03:14:07' UTC.",
+              "Number.MAX_SAFE_INTEGER is 9,007,199,254,740,991, far above any millisecond timestamp in use."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diff",
+        "text-field",
+        "segmented-control",
+        "key-value-list",
+        "callout",
+        "timeline",
+        "step-through",
+        "new:bit-field",
+        "text",
+        "code"
+      ]
+    },
+    {
+      "id": "numbers-converters-04",
+      "persona": "full-stack developer whose Go API rejects a product name the React form accepted",
+      "register": "pasted-data",
+      "need": "Find out why two languages disagree about the length of the same string and which count the limit should use.",
+      "turns": [
+        {
+          "say": "frontend: \"Crème brûlée 🍮\".length  → 15, max is 16 so the form lets it through\nbackend: 400 {\"error\":\"name too long (20 > 16)\"}   <- go handler does len(name)\n\nsame string. which one is right??",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Both counts are correct for different units; laying the string out character by character with each one's bytes shows exactly where 14, 15 and 20 come from, which no sentence does as well.",
+            "layout": "One sentence first: 'Both are right about different things: JavaScript's .length counts UTF-16 units (15), Go's len counts UTF-8 bytes (20), and a person sees 14 characters.' Then the string laid out one cell per character with the bytes under each, four counts side by side, and the one-line fix for each language so both sides count characters. A closing sentence: whichever unit is chosen, the limit should match what the database column counts.",
+            "elements": [
+              {
+                "kind": "new:character-breakdown",
+                "purpose": "One cell per visible character of 'Crème brûlée 🍮'. Under each: its code point (U+00E8 for è, U+1F36E for 🍮), its UTF-8 bytes in hex and its UTF-16 unit count. The three accented letters and the emoji are tinted because they take more than one byte."
+              },
+              {
+                "kind": "text-field",
+                "purpose": "'Text', filled with their string, editable."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Four counts in a row: 'Characters' 14, 'Code points' 14, 'UTF-16 units (JS .length)' 15, 'UTF-8 bytes (Go len)' 20."
+              },
+              {
+                "kind": "code",
+                "purpose": "Two short samples. Go: 'utf8.RuneCountInString(name)  // 14'. JavaScript: '[...name].length  // 14'. The changed call is marked in each."
+              }
+            ],
+            "interactions": [
+              "Edit the text: cells and all four counts update as they type.",
+              "Hover a cell: its bytes light up in the hex row (è shows c3 a8, the emoji shows f0 9f 8d ae).",
+              "Delete the emoji and the space before it: the counts become 12 characters, 12 UTF-16 units and 15 bytes. Delete only the emoji and they read 13, 13 and 16."
+            ],
+            "defaults": "The string 'Crème brûlée 🍮' exactly as pasted (accents as single precomposed characters).",
+            "mustBeTrue": [
+              "The string has 14 code points, 15 UTF-16 code units and 20 UTF-8 bytes.",
+              "è, û and é take 2 bytes each in UTF-8; 🍮 (U+1F36E) takes 4 bytes and 2 UTF-16 units.",
+              "Go's utf8.RuneCountInString and JavaScript's [...name].length both give 14.",
+              "Without the emoji and the space before it, 'Crème brûlée' is 12 code points, 12 UTF-16 units and 15 bytes; with the trailing space kept it is 13, 13 and 16.",
+              "If the accents arrive decomposed (NFD), the same text is 17 code points and 23 bytes."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:character-breakdown",
+        "text-field",
+        "metric",
+        "code"
+      ]
+    },
+    {
+      "id": "numbers-converters-05",
+      "persona": "designer who codes, building a pricing page in Tailwind",
+      "register": "conversational",
+      "need": "Convert a brand blue into the format the config wants and make sure white button text on it is readable.",
+      "turns": [
+        {
+          "say": "what's #1e90ff in hsl? our tailwind config wants hsl values",
+          "intent": "convert",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The value is one line, but a swatch confirms it is the colour they meant and copy-ready rows in each format save the next two conversions.",
+            "layout": "One sentence first: 'hsl(210 100% 56%), or exactly hsl(209.6 100% 55.9%).' Then a swatch of the colour beside a short list of the same colour in HEX, RGB and HSL (with and without the hsl() wrapper, since Tailwind configs differ), each with a copy button, and a field to try another hex.",
+            "elements": [
+              {
+                "kind": "new:color-swatch",
+                "purpose": "A filled square of #1E90FF with its CSS name 'dodgerblue' underneath."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "'HEX' #1E90FF, 'RGB' rgb(30 144 255), 'HSL' hsl(209.6 100% 55.9%), 'HSL, rounded' hsl(210 100% 56%), 'Bare values for a CSS variable' 209.6 100% 55.9% (the form a Tailwind theme built on hsl(var(--primary)) expects). Each row has a copy button."
+              },
+              {
+                "kind": "text-field",
+                "purpose": "'Hex colour', filled with #1e90ff."
+              }
+            ],
+            "interactions": [
+              "Type another hex value: the swatch and all rows update.",
+              "Press copy on a row: that value goes to the clipboard in CSS syntax."
+            ],
+            "defaults": "Hex #1e90ff.",
+            "mustBeTrue": [
+              "#1E90FF is rgb(30, 144, 255).",
+              "Its HSL form is hue 209.6 degrees, saturation 100%, lightness 55.9%.",
+              "Rounded to hsl(210, 100%, 56%) it converts back to #1F8FFF, one step off in red and green, which is invisible.",
+              "#1E90FF is the CSS named colour dodgerblue."
+            ]
+          }
+        },
+        {
+          "say": "can I put white text on that for the buy button?",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They need a verdict and then a way out; a live button they can darken until the check passes answers 'how much darker?' without another question.",
+            "layout": "One sentence first: 'Not for normal-size text: white on #1E90FF is 3.24 to 1, under the 4.5 to 1 that WCAG AA asks for, though it passes the 3 to 1 bar for large text (24px, or about 19px bold).' Then a real-looking 'Buy now' button in the two colours, a lightness slider for the blue, the contrast ratio, and three pass or fail badges. A switch flips the text between white and black.",
+            "elements": [
+              {
+                "kind": "new:contrast-preview",
+                "purpose": "A 'Buy now' button drawn with the chosen background and text colour at 16px, and the same at 24px, so the reader judges it by eye as well as by number."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Lightness' of the blue, 20% to 70% in steps of 1, opens at 56% (the original). Hue 209.6 and saturation 100% stay fixed."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Text: white | black'. Opens on white."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Contrast' 3.24 : 1, with the current background hex beside it."
+              },
+              {
+                "kind": "badge",
+                "purpose": "Three badges: 'AA normal text (4.5)' fail, 'AA large text (3.0)' pass, 'AAA normal text (7.0)' fail."
+              }
+            ],
+            "interactions": [
+              "Drag lightness down to 45%: the background becomes #0074E6, contrast reads 4.53 : 1 and 'AA normal text' turns to pass.",
+              "Stop at 46%: #0077EB, 4.34 : 1, still a fail.",
+              "Switch the text to black on the original blue: 6.49 : 1, AA passes."
+            ],
+            "defaults": "Background #1E90FF (lightness 55.9%, shown as 56), white text.",
+            "mustBeTrue": [
+              "White on #1E90FF has a WCAG contrast ratio of 3.24 : 1: it fails AA for normal text (4.5) and passes AA for large text (3.0).",
+              "Black on #1E90FF is 6.49 : 1.",
+              "Keeping the hue and saturation, lightness 45% gives #0074E6 at 4.53 : 1, the lightest whole-percent step that passes AA with white text; 46% (#0077EB) is 4.34 : 1.",
+              "AAA (7 : 1) with white text needs lightness 34% or lower, about #0058AD.",
+              "WCAG large text means at least 24px regular or 18.66px bold."
+            ]
+          }
+        },
+        {
+          "say": "ok i dragged it down till it went green. whats that one in hex and rgb, need to paste it into figma",
+          "intent": "convert",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The value they want lives in the slider they just moved; reading it back and offering it copy-ready is the whole job, and it should keep following the slider if they nudge it again.",
+            "layout": "One sentence first, naming where they stopped: 'You stopped at 45% lightness: #0074E6, rgb(0, 116, 230), which is 4.53 to 1 against white.' Then the swatch and the same copy-ready rows as the first answer, tied to the slider above.",
+            "elements": [
+              {
+                "kind": "new:color-swatch",
+                "purpose": "The chosen blue, with the original #1E90FF as a thin strip beside it for comparison."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "'HEX' #0074E6, 'RGB' rgb(0 116 230), 'HSL' hsl(209.6 100% 45%), 'Contrast with white' 4.53 : 1. Copy button on each row. Values come from the slider in the previous answer."
+              }
+            ],
+            "interactions": [
+              "Move the lightness slider in the previous answer: these rows and the swatch follow it.",
+              "Press copy on HEX: '#0074E6' goes to the clipboard, ready for Figma's colour field."
+            ],
+            "defaults": "Whatever lightness the slider in the previous answer was left at; the first value that shows green is 45%.",
+            "mustBeTrue": [
+              "The values are read from the slider position in the previous answer, not picked afresh.",
+              "At lightness 45% the colour is #0074E6, rgb(0, 116, 230), 4.53 : 1 with white.",
+              "If they stopped at 44% it is #0072E0, rgb(0, 114, 224), 4.68 : 1.",
+              "If they stopped at 40% it is #0067CC, rgb(0, 103, 204), 5.51 : 1."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:color-swatch",
+        "key-value-list",
+        "text-field",
+        "new:contrast-preview",
+        "slider",
+        "segmented-control",
+        "metric",
+        "badge"
+      ]
+    },
+    {
+      "id": "numbers-converters-06",
+      "persona": "non-technical founder pricing a customer-support chatbot before a board meeting",
+      "register": "messy",
+      "need": "Turn conversation volumes into a monthly model bill they can defend, and understand what drives it.",
+      "turns": [
+        {
+          "say": "roughly how many tokens is 1000 words",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a rule of thumb with one number; a sentence with the caveat attached is the complete answer.",
+            "layout": "First sentence: 'About 1,300 tokens for ordinary English.' Second: the rule behind it (one token is roughly three quarters of a word, or about four characters) and that it is an estimate that shifts with the model, and runs higher for code and for languages other than English.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: the estimate, then the rule of thumb and when it drifts."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "By the common rule of thumb of 0.75 words per token, 1,000 English words is about 1,333 tokens.",
+              "The same rule is often stated as roughly 4 characters per token.",
+              "The figure is an estimate: the exact count depends on the model's tokenizer, and code or non-English text usually takes more tokens per word."
+            ]
+          }
+        },
+        {
+          "say": "ok so here's our numbers. 12k conversations a day, about 8 back-and-forths each. customer msgs ~60 words, bot replies ~250 words, system prompt is 900 tokens. model is $2.50 per million in and $10 per million out. so like 8 x 400 tokens = ~3.3k tokens a convo, what's that a month",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Their estimate leaves out the biggest cost, and they will want to change turns and volume the moment they see the real number, so the answer has to correct the method and stay adjustable.",
+            "layout": "Two sentences first: 'About $27,000 a month. A conversation is not 3,300 tokens: every turn sends the system prompt and the whole conversation so far again, so it comes to about 19,400 input tokens plus 2,700 output.' Then two controls (turns per conversation, conversations per day), the per-conversation and monthly cost, and a single bar split into input cost and output cost. The word counts and prices sit in a folded 'Assumptions' section, editable.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Turns per conversation', 1 to 30, opens at 8."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Conversations per day', opens at 12,000."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Per conversation' $0.075 (19,404 tokens in, 2,664 out) and 'Per month (30 days)' $27,054."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "One stacked bar of the per-conversation cost: 'Input' $0.0485 and 'Output' $0.0266, each labelled with its share."
+              },
+              {
+                "kind": "accordion",
+                "purpose": "'Assumptions', closed by default: customer message 60 words (80 tokens), reply 250 words (333 tokens), system prompt 900 tokens, input $2.50 per million, output $10.00 per million, 30-day month. Each is an editable number field."
+              }
+            ],
+            "interactions": [
+              "Drag turns to 4: the conversation drops to 6,398 tokens in and 1,332 out, $0.029, and the month to about $10,553.",
+              "Change conversations per day: the monthly figure scales in proportion.",
+              "Open Assumptions and change a price or a word count: every figure recalculates."
+            ],
+            "defaults": "12,000 conversations a day, 8 turns, 60-word messages, 250-word replies, 900-token system prompt, $2.50 and $10 per million tokens, 30-day month.",
+            "mustBeTrue": [
+              "At 0.75 words per token, 60 words is about 80 tokens and 250 words about 333 tokens.",
+              "With the full history re-sent each turn, an 8-turn conversation uses 19,404 input tokens and 2,664 output tokens.",
+              "That costs $0.0485 for input plus $0.0266 for output, $0.0752 per conversation.",
+              "At 12,000 conversations a day that is $901.80 a day and $27,054 for a 30-day month.",
+              "At 4 turns the same sums give 6,398 input and 1,332 output tokens, $0.0293 per conversation, about $10,553 a month."
+            ]
+          }
+        },
+        {
+          "say": "i bumped it to 16 turns and it almost tripled?? why did the number go up that much, i only doubled it",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The reason is a shape: each turn's input is taller than the last, and a bar per turn shows the staircase that a sentence about 'quadratic growth' would not land for a non-engineer.",
+            "layout": "One sentence first: 'Because each turn re-reads everything before it: turn 1 sends 980 tokens, turn 8 sends 3,871 and turn 16 sends 7,175, so the second eight turns cost far more than the first eight.' Then one bar per turn, each stacked into system prompt, earlier messages and the new message, following the turns slider from the previous answer, with the totals for 8 and 16 turns side by side.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "X axis 'Turn' 1 to 16, Y axis 'Input tokens sent on this turn'. Each bar is stacked: 'System prompt' 900 (constant), 'Earlier messages' (grows by 413 a turn), 'New customer message' 80. Turns 1 to 8 are drawn in one shade and 9 to 16 in a stronger one."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Two columns, '8 turns' and '16 turns'. Rows: 'Input tokens' 19,404 and 65,240 (3.4 times); 'Output tokens' 2,664 and 5,328 (2 times); 'Cost per conversation' $0.075 and $0.216 (2.9 times); 'Per month' $27,054 and $77,897."
+              }
+            ],
+            "interactions": [
+              "Move the turns slider in the previous answer: bars are added or removed and the right-hand column of the table follows.",
+              "Hover a bar: it shows that turn's three parts and the running total so far."
+            ],
+            "defaults": "The 16 turns they set in the previous answer, compared with the original 8.",
+            "mustBeTrue": [
+              "Input sent on turn k is 980 + 413 x (k - 1) tokens: 980 on turn 1, 3,871 on turn 8, 7,175 on turn 16.",
+              "Total input goes from 19,404 tokens at 8 turns to 65,240 at 16, about 3.4 times as much.",
+              "Output only doubles, from 2,664 to 5,328 tokens.",
+              "Cost per conversation goes from $0.0752 to $0.2164, about 2.9 times, and the month from $27,054 to $77,896.80."
+            ]
+          }
+        },
+        {
+          "say": "my cto says we could just send the last 4 exchanges instead of the whole thing every time. how much does that actually save",
+          "intent": "what-if",
+          "dependsOn": [
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A cap changes the staircase into a plateau; adding one control to the chart they already understand shows the saving and lets them try 2 or 6 without asking again.",
+            "layout": "One sentence first: 'It flattens the growth: at 16 turns the month falls from about $77,900 to $53,400 (31% less), but at your original 8 turns it only saves about 8%, $27,054 to $24,824.' Then the same per-turn bars with a new 'History kept' control, the bars levelling off after turn 5, and the monthly figure. A note names the cost: the bot no longer sees what was said more than four exchanges ago.",
+            "elements": [
+              {
+                "kind": "stepper",
+                "purpose": "'History kept': 'All', or 1 to 10 earlier exchanges. Opens at 4."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "The per-turn input bars from the previous answer. With the cap at 4 every bar from turn 5 onward is the same height, 2,632 tokens; the uncapped heights stay as a faint outline."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Per month' $53,365 with 'saves $24,532 (31%)' underneath, for the turns currently set."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 'With a cap the bot forgets anything older than the last 4 exchanges, such as an order number given at the start. A short running summary of the dropped turns is the usual middle ground.'"
+              }
+            ],
+            "interactions": [
+              "Step 'History kept' to 2: at 8 turns the month becomes $21,479.",
+              "Step it to 'All': the bars return to the full staircase and the saving reads $0.",
+              "Move the turns slider: the saving grows with longer conversations and vanishes at 5 turns or fewer."
+            ],
+            "defaults": "History kept 4 exchanges, turns as set above (16), everything else unchanged.",
+            "mustBeTrue": [
+              "With the last 4 exchanges kept, input per turn stops growing at 980 + 4 x 413 = 2,632 tokens from turn 5 onward.",
+              "At 8 turns that is 16,926 input tokens, $0.0690 per conversation, $24,823.80 a month: $2,230 or 8.2% less than $27,054.",
+              "At 16 turns it is 37,982 input tokens, $0.1482 per conversation, $53,364.60 a month: 31.5% less than $77,896.80.",
+              "With only the last 2 exchanges kept, 8 turns costs $21,478.50 a month."
+            ]
+          }
+        },
+        {
+          "say": "can you put that in a table for my cofounder, monthly, 8 vs 16 turns with and without the cap",
+          "intent": "reformat",
+          "dependsOn": [
+            1,
+            2,
+            3
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They asked for a specific two-by-two to forward; the table is the answer and anything around it is noise, apart from the assumptions that make it readable on its own.",
+            "layout": "A two-by-two table of monthly cost with a saving column, a one-line caption stating the assumptions so it stands alone when forwarded, and a copy button.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows '8 turns' and '16 turns'. Columns 'Full history', 'Last 4 exchanges', 'Saving'. Values: $27,054, $24,824, $2,230 (8%); $77,897, $53,365, $24,532 (31%). Caption: '12,000 conversations a day, 30-day month, 60-word messages, 250-word replies, 900-token system prompt, $2.50 in and $10 out per million tokens.'"
+              },
+              {
+                "kind": "button",
+                "purpose": "'Copy table': puts it on the clipboard as plain rows that paste cleanly into email, Slack or a spreadsheet."
+              }
+            ],
+            "interactions": [
+              "Press 'Copy table': the four figures, savings and caption are copied.",
+              "If the assumptions in the earlier answer are changed, the table follows them."
+            ],
+            "defaults": "The settings from the earlier answers: 12,000 conversations a day, prices and lengths unchanged, cap of 4 exchanges.",
+            "mustBeTrue": [
+              "8 turns with full history: $27,054 a month; with the last 4 exchanges: $24,823.80.",
+              "16 turns with full history: $77,896.80 a month; with the last 4 exchanges: $53,364.60.",
+              "The savings are $2,230.20 (8.2%) at 8 turns and $24,532.20 (31.5%) at 16 turns.",
+              "All four figures assume 12,000 conversations a day over a 30-day month."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "slider",
+        "number-field",
+        "metric",
+        "bar-chart",
+        "accordion",
+        "comparison-table",
+        "stepper",
+        "callout",
+        "button"
+      ]
+    },
+    {
+      "id": "numbers-converters-07",
+      "persona": "developer skimming a dependency-update pull request",
+      "register": "terse",
+      "need": "Know whether a caret range on a 0.x package can pull in the next minor version.",
+      "turns": [
+        {
+          "say": "\"esbuild\": \"^0.19.2\" in package.json. will npm ever give me 0.20?",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A yes-or-no question about one range; the answer is 'no' plus the rule, and a three-line list of the caret's cases is all the reference they need.",
+            "layout": "First sentence: 'No. Below 1.0 the caret only lets the last number move: ^0.19.2 means at least 0.19.2 and below 0.20.0.' Then a three-line list of how the caret behaves at each level, so the 0.x case is seen as part of one rule: it keeps the leftmost non-zero number fixed.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The answer sentence, then three lines: '^1.2.3 allows 1.2.3 up to, not including, 2.0.0'; '^0.19.2 allows 0.19.2 up to, not including, 0.20.0'; '^0.0.3 allows only 0.0.3'."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "In npm's semver, ^0.19.2 is the range >=0.19.2 <0.20.0, so 0.20.0 does not match.",
+              "0.19.12 matches ^0.19.2 and 0.19.1 does not.",
+              "^1.2.3 is >=1.2.3 <2.0.0.",
+              "^0.0.3 is >=0.0.3 <0.0.4, which is only 0.0.3.",
+              "For a 0.x version, ^0.19.2 and ~0.19.2 are the same range."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "numbers-converters-08",
+      "persona": "engineering manager whose team has just spread across three countries",
+      "register": "conversational",
+      "need": "Fix a recurring meeting time and know what it means on everyone's clock through the year.",
+      "turns": [
+        {
+          "say": "we're moving standup to 9am pacific starting monday jan 11. what time is that for the folks in bangalore and berlin",
+          "intent": "convert",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The two times answer the question, but the useful discovery is how late it is in Bangalore and whether any slot is kinder, which three aligned clocks and a draggable marker show at once.",
+            "layout": "One sentence first: '9:00 AM in San Francisco is 6:00 PM in Berlin and 10:30 PM in Bangalore, the same day.' Then three rows of hours, one per city, lined up so the same instant is in the same column, with office hours shaded and a vertical marker at the meeting. Each row shows its local time at the marker. A note points out that Bangalore's time is outside office hours.",
+            "elements": [
+              {
+                "kind": "new:timezone-strip",
+                "purpose": "Three stacked 24-hour rows: 'San Francisco (PST, UTC-8)', 'Berlin (CET, UTC+1)', 'Bangalore (IST, UTC+5:30)'. Hours from 9:00 to 18:00 local are shaded in each. A vertical marker crosses all three and can be dragged in 15-minute steps."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Local time at the marker for each city: '9:00 AM', '6:00 PM', '10:30 PM', with the weekday."
+              },
+              {
+                "kind": "date-time-field",
+                "purpose": "'Date', opens at Monday 11 January 2027, so the right offsets are used."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 'San Francisco and Bangalore are 13.5 hours apart in January, so their 9-to-6 office days never overlap. Earlier in the Pacific morning is kinder to Bangalore.'"
+              }
+            ],
+            "interactions": [
+              "Drag the marker to 8:00 AM Pacific: Berlin reads 5:00 PM and Bangalore 9:30 PM.",
+              "Drag it anywhere: a row's time turns grey when the marker is outside that city's shaded hours.",
+              "Change the date: the offsets and all three times are recalculated for that day."
+            ],
+            "defaults": "Marker at 9:00 AM Pacific on Monday 11 January 2027 (the next 11 January that falls on a Monday); cities San Francisco, Berlin, Bangalore.",
+            "mustBeTrue": [
+              "In January the offsets are PST UTC-8, CET UTC+1 and IST UTC+5:30.",
+              "9:00 AM PST is 17:00 UTC, 6:00 PM in Berlin and 10:30 PM in Bangalore on the same calendar day.",
+              "Bangalore is 13.5 hours ahead of Pacific time in January, and Berlin is 9 hours ahead.",
+              "Moved to 8:00 AM Pacific, the meeting is 5:00 PM in Berlin and 9:30 PM in Bangalore.",
+              "11 January 2027 is a Monday, so the dates used are those of 2027."
+            ]
+          }
+        },
+        {
+          "say": "and does that shift when the clocks change in march",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The trap is that the US and Europe change two weeks apart and India not at all; a year strip with the change dates and a short table of periods shows the odd fortnight that catches teams out.",
+            "layout": "Two sentences first: 'Yes, and not all at once. The US moves its clocks on 14 March 2027, Europe on 28 March, and India never does: Bangalore drops to 9:30 PM from 14 March, and Berlin is at 5:00 PM for those two weeks before going back to 6:00 PM.' Then a strip of the year with the four change dates marked, and a table of each period with the local time in each city. A switch chooses whose clock time stays fixed.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "January to December 2027 with four markers: 'US clocks forward, 14 Mar', 'Europe forward, 28 Mar', 'Europe back, 31 Oct', 'US back, 7 Nov'. The two gaps between a US and a European change are highlighted."
+              },
+              {
+                "kind": "table",
+                "purpose": "Columns 'Period', 'San Francisco', 'Berlin', 'Bangalore'. Rows: 'until 13 Mar' 9:00 AM, 6:00 PM, 10:30 PM; '14 to 27 Mar' 9:00 AM, 5:00 PM, 9:30 PM; '28 Mar to 30 Oct' 9:00 AM, 6:00 PM, 9:30 PM; '31 Oct to 6 Nov' 9:00 AM, 5:00 PM, 9:30 PM; 'from 7 Nov' 9:00 AM, 6:00 PM, 10:30 PM. Cells that differ from the row above are marked."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Keep the time fixed for: San Francisco | Berlin | Bangalore'. Opens on San Francisco."
+              }
+            ],
+            "interactions": [
+              "Click a period on the timeline: its row is highlighted and the three-clock picture in the previous answer moves to a date in that period.",
+              "Switch the fixed city to Bangalore (10:30 PM all year): the San Francisco column now changes instead, reading 10:00 AM from 14 March to 6 November."
+            ],
+            "defaults": "Meeting fixed at 9:00 AM Pacific, year 2027.",
+            "mustBeTrue": [
+              "US daylight time starts on the second Sunday of March (14 March 2027); European summer time starts on the last Sunday of March (28 March 2027); India does not change its clocks.",
+              "From 14 to 27 March 2027, 9:00 AM Pacific (PDT, 16:00 UTC) is 5:00 PM in Berlin and 9:30 PM in Bangalore.",
+              "From 28 March, Berlin is on CEST and the meeting is back at 6:00 PM there; Bangalore stays at 9:30 PM.",
+              "In autumn 2027 Europe changes back on 31 October and the US on 7 November, so Berlin is at 5:00 PM for that week."
+            ]
+          }
+        },
+        {
+          "say": "ugh sorry, I said berlin but that team moved to the london office months ago. what does it look like for london",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a one-city swap; the same picture and table with London in place, plus a sentence saying what changed, respects the correction without making them re-read everything.",
+            "layout": "One sentence first: 'London is an hour behind Berlin all year, so standup is 5:00 PM there now, 4:00 PM for the two weeks from 14 March, and 5:00 PM again from 28 March. Bangalore is unchanged.' Then the same three-row clock picture and the same period table with London replacing Berlin.",
+            "elements": [
+              {
+                "kind": "new:timezone-strip",
+                "purpose": "The three rows again with the middle one now 'London (GMT, UTC+0)'. Marker at 9:00 AM Pacific; London reads 5:00 PM."
+              },
+              {
+                "kind": "table",
+                "purpose": "Columns 'Period', 'San Francisco', 'London', 'Bangalore'. Rows: 'until 13 Mar' 9:00 AM, 5:00 PM, 10:30 PM; '14 to 27 Mar' 9:00 AM, 4:00 PM, 9:30 PM; '28 Mar to 30 Oct' 9:00 AM, 5:00 PM, 9:30 PM; '31 Oct to 6 Nov' 9:00 AM, 4:00 PM, 9:30 PM; 'from 7 Nov' 9:00 AM, 5:00 PM, 10:30 PM."
+              }
+            ],
+            "interactions": [
+              "Drag the marker or change the date exactly as before; London's time follows.",
+              "Click a period row: the clock picture jumps to a date inside it."
+            ],
+            "defaults": "Cities San Francisco, London, Bangalore; 9:00 AM Pacific; 11 January.",
+            "mustBeTrue": [
+              "In January London is on GMT (UTC+0), so 9:00 AM PST is 5:00 PM in London.",
+              "The UK changes its clocks on the same dates as the rest of Europe: 28 March and 31 October in 2027.",
+              "From 14 to 27 March 2027 the meeting is at 4:00 PM in London; from 28 March it is 5:00 PM (BST).",
+              "Bangalore's times are the same as before: 10:30 PM in winter, 9:30 PM while the US is on daylight time."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:timezone-strip",
+        "metric",
+        "date-time-field",
+        "callout",
+        "timeline",
+        "table",
+        "segmented-control"
+      ]
+    },
+    {
+      "id": "numbers-converters-09",
+      "persona": "office manager who has been told to choose a new work password",
+      "register": "novice",
+      "need": "Pick a password that is actually strong and understand whether the company's rules help.",
+      "turns": [
+        {
+          "say": "so IT sent round an email saying our passwords now have to be 12 characters with symbols and numbers and all that. my nephew (he does computers) says thats outdated and four random words like correct horse battery staple is stronger?? who's right, I have to pick a new one by friday",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Both sides are partly wrong, and the fair comparison depends on length; two controls and two bars let a non-expert see where words overtake characters instead of taking a number on trust.",
+            "layout": "Two sentences first: 'Neither, quite. Four words picked at random is weaker than twelve truly random characters (about 52 bits against 79): it takes six words to come level and seven to beat it; but a 12-character password a person makes up is usually far weaker than either number.' Then a stepper for the number of words, a slider for the number of characters, two bars of strength on one scale, and a note on what 'random' has to mean.",
+            "elements": [
+              {
+                "kind": "stepper",
+                "purpose": "'Random words', 3 to 8, opens at 4. Words drawn from a 7,776-word list (the standard dice list)."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Random characters', 8 to 20, opens at 12. Characters drawn from the 94 on a keyboard."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "Two horizontal bars on one axis, 'Strength (bits)': 'Word passphrase' 51.7 and 'Random characters' 78.7. Each extra bit doubles the guesses needed; the axis says so."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: 'These numbers only hold when dice or a password manager do the picking. Words or characters you choose yourself are much easier to guess.'"
+              }
+            ],
+            "interactions": [
+              "Step words to 6: the passphrase bar grows to 77.5 bits, just short of the 12-character bar.",
+              "Step words to 7: 90.5 bits, now ahead.",
+              "Drag characters to 8: the character bar falls to 52.4 bits, level with four words."
+            ],
+            "defaults": "4 random words against 12 random characters.",
+            "mustBeTrue": [
+              "A word chosen at random from a 7,776-word list carries about 12.9 bits; four words is about 51.7 bits.",
+              "Twelve characters chosen at random from 94 printable characters is about 78.7 bits.",
+              "Six random words is about 77.5 bits and seven is about 90.5 bits, so seven words beats twelve random characters.",
+              "The well-known '44 bits' figure for four words assumes a 2,048-word list (11 bits a word)."
+            ]
+          }
+        },
+        {
+          "say": "ok I set it to six words. how long would that actually take someone to crack",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Bits mean little to a novice; time does, and a bar per passphrase length on a log scale shows why two more words matter so much.",
+            "layout": "One sentence first: 'At ten billion guesses a second, which is a fast attack on a badly protected leaked password file, six random words takes about 350,000 years on average; four words would fall in about two days.' Then a choice of attacker speed, the average time for the six words they set, and a bar for each length from 4 to 7 words on a scale that runs from days to billions of years.",
+            "elements": [
+              {
+                "kind": "select",
+                "purpose": "'Attacker speed': '10 thousand guesses a second (well-protected passwords)', '10 billion guesses a second (poorly protected)'. Opens on 10 billion."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Average time to crack' about 350,000 years, for the 6 words set in the previous answer."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "Log scale, 'Average time to crack': '4 words' 2.1 days, '5 words' 45 years, '6 words' 350,000 years, '7 words' 2.7 billion years. The bar for the current setting is highlighted."
+              }
+            ],
+            "interactions": [
+              "Change the word stepper in the previous answer: the highlighted bar and the headline time follow.",
+              "Switch attacker speed to 10 thousand a second: every bar grows a million-fold, and four words reads about 5,800 years."
+            ],
+            "defaults": "6 words (from the previous answer), 10 billion guesses a second.",
+            "mustBeTrue": [
+              "Six words from a 7,776-word list is 7,776^6, about 2.2 x 10^23 possibilities; on average half must be tried.",
+              "At 10^10 guesses a second that averages about 1.1 x 10^13 seconds, roughly 350,000 years.",
+              "Four words averages about 183,000 seconds at that rate, 2.1 days; five words about 45 years.",
+              "At 10,000 guesses a second, four words averages about 5,800 years.",
+              "The guess rates are illustrative: real speed depends on how the site stores passwords."
+            ]
+          }
+        },
+        {
+          "say": "they also make us change it every 90 days. does that make it safer",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a judgement with a recognised source behind it; a short, plain paragraph is right, and there is nothing to calculate or move.",
+            "layout": "First sentence: 'Not really: a strong password does not wear out, and current guidance from NIST, the US standards body, says not to force changes on a schedule, only when there is a sign the password has leaked.' Second: why, in everyday terms (forced changes push people into predictable patterns such as Spring2026! then Summer2026!). Third: what to do within the rule they are stuck with: use the six-word passphrase and a password manager, and change the whole phrase rather than a digit at the end.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: the verdict with its source, the reason, and practical advice for living with the 90-day rule."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "NIST Special Publication 800-63B advises against requiring passwords to be changed periodically, and calls for a change when there is evidence of compromise.",
+              "The same guidance advises against composition rules such as requiring symbols and digits.",
+              "Changing a password does not add strength: a six-random-word passphrase is still about 77.5 bits after every change."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "stepper",
+        "slider",
+        "bar-chart",
+        "callout",
+        "select",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "numbers-converters-10",
+      "persona": "wedding photographer who just bought an external backup drive",
+      "register": "novice",
+      "need": "Find out whether a new drive is faulty or was mis-sold because the computer shows less space than the box.",
+      "turns": [
+        {
+          "say": "bought a 2TB seagate for backing up shoots and windows says its only 1.81 TB. did i get ripped off or is somthing hidden on it",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "They are worried and want reassurance plus the reason; two calm sentences and one line of arithmetic do that, and a converter would bury the 'you are fine'.",
+            "layout": "First sentence: 'Neither: the drive has all its space, and nothing is hidden.' Second: 'The box counts a terabyte as 1,000 x 1,000 x 1,000 x 1,000 bytes; Windows counts in steps of 1,024 but still writes TB, and the same 2,000,000,000,000 bytes comes out as 1.81.' Then the sum on its own line, and one closing sentence: every drive does this, a 1 TB drive shows as 931 GB, and a Mac would show this one as 2 TB.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The reassurance, the reason, and the closing comparison (1 TB shows as 931 GB; macOS shows 2 TB)."
+              },
+              {
+                "kind": "formula",
+                "purpose": "One line: 2,000,000,000,000 bytes / 1,024^4 = 1.819."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "2 TB as sold is 2,000,000,000,000 bytes; divided by 1,024^4 (1,099,511,627,776) that is 1.819, which Windows shows as 1.81 TB.",
+              "The gap between the two ways of counting is about 9% at this size.",
+              "A drive sold as 1 TB shows as about 931 GB in Windows.",
+              "macOS counts in powers of 1,000 and reports the same drive as 2 TB."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "formula"
+      ]
+    },
+    {
+      "id": "numbers-converters-11",
+      "persona": "hobbyist building a link shortener in Go as a weekend project",
+      "register": "conversational",
+      "need": "Choose how long the short codes should be and whether random codes are safe to use.",
+      "turns": [
+        {
+          "say": "building a little url shortener. if I use base62 for the short codes how long do they need to be to handle like 100 million links",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is a small number, but capacity jumps 62-fold per character, and a short table with the first row that fits highlighted lets them see the headroom and try their own target.",
+            "layout": "One sentence first: 'Five characters is enough if you simply count upward: 62^5 is about 916 million codes, and link number 100,000,000 comes out as 6laZE.' Then a field for the number of links, a table of code length against capacity with the first length that fits highlighted, and a one-line encoder that shows any link number as its code.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Links to support', opens at 100,000,000."
+              },
+              {
+                "kind": "table",
+                "purpose": "Columns 'Length', 'Codes available', 'Share used by your links'. Rows: 4 14,776,336 (too small); 5 916,132,832 10.9%; 6 56,800,235,584 0.18%; 7 3,521,614,606,208 0.003%; 8 218,340,105,584,896. The 5 row is highlighted as 'shortest that fits'."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "'Link number' 100,000,000 (editable) and 'Code' 6laZE, with the alphabet stated: 0-9, then A-Z, then a-z."
+              }
+            ],
+            "interactions": [
+              "Change links to 1,000,000,000: the highlight moves to length 6.",
+              "Type a link number: its base62 code appears, for example 61 gives z and 62 gives 10."
+            ],
+            "defaults": "100,000,000 links; alphabet 0-9A-Za-z.",
+            "mustBeTrue": [
+              "62^4 = 14,776,336, which is too few; 62^5 = 916,132,832, which is enough for 100 million.",
+              "62^6 = 56,800,235,584 and 62^7 = 3,521,614,606,208 (about 3.5 trillion).",
+              "With the alphabet 0-9, A-Z, a-z, the number 100,000,000 in base62 is 6laZE.",
+              "One billion links needs 6 characters."
+            ]
+          }
+        },
+        {
+          "say": "sequential feels bad tho, people could just walk through everyone's links. if I pick random codes do I need to worry about two being the same",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Collision odds grow with the square of the count, which nobody guesses right; a curve with their 100 million marked, and the per-insert chance beside it, shows both the problem and why the standard fix is cheap.",
+            "layout": "Two sentences first: 'Yes, and much sooner than it feels: with random 7-character codes the first clash is likely after about 2 million links, and by 100 million you would expect around 1,400 clashing pairs. The fix is a unique index and a retry, which is cheap because any one new code has only a 1 in 35,000 chance of being taken.' Then a length slider, the links field carried over, three results, and a curve of clash probability against number of links.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Code length', 5 to 12 characters, opens at 7."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Links', opens at 100,000,000 (from the previous answer)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Three results: 'Chance of at least one clash' over 99.9%; 'Expected clashing pairs' about 1,420; 'Chance the next new code is already taken' 1 in 35,000."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "X axis 'Links created' on a log scale from 1,000 to 10 billion; Y axis 'Chance of at least one clash' 0 to 100%. One S-shaped curve for the chosen length, with a dot at their 100 million and a dashed line at the 50% point (about 2.2 million for 7 characters)."
+              }
+            ],
+            "interactions": [
+              "Drag length to 8: expected pairs fall to about 23 and the per-insert chance to 1 in 2.2 million; the curve shifts right.",
+              "Drag length to 10: the chance of any clash at 100 million falls to 0.6%.",
+              "Hover the curve: it reads the probability at that number of links."
+            ],
+            "defaults": "Random 7-character base62 codes, 100,000,000 links.",
+            "mustBeTrue": [
+              "With 62^7 possible codes and 100 million random picks, the expected number of clashing pairs is about 1,420, so at least one clash is practically certain.",
+              "For 7 characters the chance of at least one clash reaches 50% at about 2.2 million links.",
+              "With 100 million codes already taken out of 3.52 trillion, a new random 7-character code collides about 1 time in 35,000 (0.0028%).",
+              "At 8 characters the expected clashing pairs fall to about 23 and the per-insert chance to about 1 in 2.2 million."
+            ]
+          }
+        },
+        {
+          "say": "what length would I need to just not check at all, like under 1% chance of any collision ever",
+          "intent": "calculate",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One number answers it, but the cliff between 9 and 10 characters is the insight, and a five-row table shows it better than a sentence.",
+            "layout": "One sentence first: 'Ten characters: that gives a 0.6% chance of any clash across 100 million links, while nine is nowhere near (31%).' Then a field for the acceptable risk, the shortest length that meets it, and a small table of lengths 8 to 12 with the chance of any clash. A tip says to keep the unique index anyway.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Acceptable chance of any clash', in percent, opens at 1."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Shortest length that meets it' 10 characters, for the 100,000,000 links set above."
+              },
+              {
+                "kind": "table",
+                "purpose": "Columns 'Length', 'Chance of any clash at 100 million links'. Rows: 8 over 99.9%; 9 30.9%; 10 0.59%; 11 0.0096%; 12 0.00015%. Rows that meet the target are ticked."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: 'Keep a unique index on the code column even so. It costs almost nothing and turns a silent overwrite into an error you can retry.'"
+              }
+            ],
+            "interactions": [
+              "Set the acceptable chance to 0.01: the shortest length becomes 11.",
+              "Change links (in the previous answer) to 1,000,000,000: 10 characters rises to 45% and the shortest length that meets 1% becomes 11."
+            ],
+            "defaults": "Target 1%, 100,000,000 links.",
+            "mustBeTrue": [
+              "At 100 million links, 9 random base62 characters gives about a 30.9% chance of at least one clash.",
+              "10 characters gives about 0.59%, the shortest length under 1%.",
+              "11 characters gives about 0.0096% and 12 about 0.00015%.",
+              "At 1 billion links, 10 characters gives about 45% and 11 characters about 0.96%."
+            ]
+          }
+        },
+        {
+          "say": "nanoid defaults to 21 characters, isn't that massive overkill then",
+          "intent": "decide",
+          "dependsOn": [
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a judgement about fit for purpose; a short verdict and a three-column comparison of the options they are weighing makes the tradeoff concrete without a tool to operate.",
+            "layout": "Two sentences first: 'For a link shortener, yes; for what it was designed for, no. Nano ID's default is a stand-in for a UUID, meant to be unique with no database check at all, whereas you have a table with a unique index, so 7 or 8 characters plus a retry does the job and keeps the links short.' Then a three-column comparison of the options on the table.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns '7 characters + unique index', '10 characters, unchecked', 'Nano ID default (21)'. Rows: 'Random bits' 41.7, 59.5, 126; 'Chance of an undetected clash at 100 million links' none (the index catches it), 0.59%, about 6 in 10^23; 'Needs a database check' yes, no, no; 'Example link' sho.rt/6laZE4k, sho.rt/6laZE4kQ2p, sho.rt/V1StGXR8_Z5jdHi6B-myT."
+              }
+            ],
+            "interactions": [
+              "Hover a cell: it shows how the figure was worked out (for example 21 x 6 bits = 126)."
+            ],
+            "defaults": "100,000,000 links, as before.",
+            "mustBeTrue": [
+              "Nano ID's default is 21 characters from a 64-symbol alphabet (A-Z, a-z, 0-9, underscore and hyphen): 64^21 = 2^126, 126 random bits.",
+              "That is slightly more than the 122 random bits of a version 4 UUID.",
+              "At 100 million ids the chance of any clash with 126 bits is about 5.9 x 10^-23.",
+              "7 base62 characters is about 41.7 bits and 10 is about 59.5 bits."
+            ]
+          }
+        },
+        {
+          "say": "can you plot those against each other, 7 vs 10 vs 21, as the number of links goes up? want to stick it in the readme",
+          "intent": "visualize",
+          "dependsOn": [
+            1,
+            2,
+            3
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They asked for a chart of three specific curves; the chart is the answer, and both axes must be logarithmic or the 21-character line cannot be drawn at all.",
+            "layout": "One chart, with a one-line caption that reads the result off it: '7 characters is in trouble by a few million links, 10 holds to about 100 million, and 21 never leaves the floor.' Three labelled lines, a vertical marker at their 100 million, and a readout that follows the pointer.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "X axis 'Links created', log scale, 1,000 to 10 billion. Y axis 'Chance of at least one clash', log scale, from 10^-30 up to 100%, with gridlines at 1% and 50%. Three lines labelled at their right-hand ends: '7 characters', '10 characters', 'Nano ID 21'. A vertical marker at 100 million links."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Readout at the marker: '7 characters' over 99.9%, '10 characters' 0.59%, 'Nano ID 21' 6 x 10^-23. Follows the pointer when hovering."
+              }
+            ],
+            "interactions": [
+              "Hover or drag along the X axis: the readout shows all three probabilities at that number of links.",
+              "Click a line label to dim the other two."
+            ],
+            "defaults": "Lengths 7, 10 and 21; marker at 100,000,000 links.",
+            "mustBeTrue": [
+              "7 characters: about 13% at 1 million links and practically 100% by 10 million.",
+              "10 characters: about 0.59% at 100 million links and about 45% at 1 billion.",
+              "Nano ID 21: about 5.9 x 10^-23 at 100 million and still only about 5.9 x 10^-19 at 10 billion.",
+              "The 50% points are at about 2.2 million links (7 characters), 1.08 billion (10 characters) and 1.1 x 10^19 (21 characters)."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "table",
+        "key-value-list",
+        "slider",
+        "metric",
+        "line-chart",
+        "callout",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "numbers-converters-12",
+      "persona": "DevOps engineer debugging why a deploy script will not run",
+      "register": "pasted-data",
+      "need": "Decode a file mode that Python reports as one large number and fix how the permission is being set.",
+      "turns": [
+        {
+          "say": ">>> os.stat('deploy.sh').st_mode\n33188\n\nwhat is this number supposed to mean, I expected like 644 or 755",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The number is several fields packed into bits; showing the bits grouped and labelled, and letting them flip one, turns a magic number into something they can read forever.",
+            "layout": "One sentence first: 'It is 644, with the file type attached in front: 33188 in octal is 100644, meaning regular file (100000) plus rw-r--r-- (644), so deploy.sh is not executable.' Then the 16 bits of the mode grouped into file type, special bits, owner, group and other, with each permission bit clickable, and the same value in decimal, octal and ls-style letters. A number field accepts any other mode.",
+            "elements": [
+              {
+                "kind": "new:bit-field",
+                "purpose": "The 16 bits of 33188 in five labelled groups: 'file type' 1000 (regular file), 'setuid, setgid, sticky' 000, 'owner' 110 (rw-), 'group' 100 (r--), 'other' 100 (r--). The nine permission bits can be clicked on and off; each shows its letter."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "'Decimal' 33188, 'Octal' 0o100644, 'As ls shows it' -rw-r--r--, 'Permission part only' 644."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'st_mode', opens at 33188."
+              }
+            ],
+            "interactions": [
+              "Click the owner's x bit: the value becomes 33252, octal 0o100744, shown as -rwxr--r--.",
+              "Turn on all three x bits: 33261, octal 0o100755, -rwxr-xr-x.",
+              "Type 16877: the file type group reads 'directory' and the rest reads rwxr-xr-x (755)."
+            ],
+            "defaults": "st_mode 33188.",
+            "mustBeTrue": [
+              "33188 in octal is 100644.",
+              "The leading 100000 (octal; 32768 in decimal) marks a regular file, and 644 is rw-r--r--.",
+              "Octal 644 is 420 in decimal.",
+              "The same file with execute for everyone is 0o100755 = 33261; a directory with 755 is 0o40755 = 16877."
+            ]
+          }
+        },
+        {
+          "say": "how do i get just the 644 part out in python",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The answer is three lines of standard-library code; a code sample with the results as comments is exactly what they will paste, and nothing interactive would add to it.",
+            "layout": "One sentence first: 'Use stat.S_IMODE to strip the file type, and oct() to print it the way you expect.' Then a short Python sample with each result shown as a comment and the S_IMODE line marked. One closing sentence: the number comes back as 420 because that is 644 in decimal, so format it with oct() before comparing by eye.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Python 3, five lines, with the S_IMODE line marked:\nimport os, stat\nmode = os.stat('deploy.sh').st_mode   # 33188\nstat.S_IMODE(mode)        # 420\noct(stat.S_IMODE(mode))   # '0o644'\nstat.filemode(mode)       # '-rw-r--r--'"
+              },
+              {
+                "kind": "text",
+                "purpose": "The lead sentence and the closing note that 420 is 644 written in decimal."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set. Uses deploy.sh and 33188 from the first question.",
+            "mustBeTrue": [
+              "In Python 3, stat.S_IMODE(33188) returns 420.",
+              "oct(420) is the string '0o644'.",
+              "stat.filemode(33188) returns '-rw-r--r--'.",
+              "33188 & 0o777 also gives 420."
+            ]
+          }
+        },
+        {
+          "say": "ahh ok. so the ansible task that's supposed to chmod it has mode: 493. reviewer flagged that as wrong but it works on the other hosts??",
+          "intent": "diagnose",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It works by coincidence of number bases; a five-row table of 'what you wrote' against 'what gets applied' shows the coincidence and the nearby mistake that does not work, and a one-line diff gives the safe form.",
+            "layout": "Two sentences first: 'It works because 493 in decimal is 755 in octal, so the file ends up rwxr-xr-x wherever the task has been applied (the copy you ran stat on still shows 644, so it has not been applied there). The reviewer is right that it is fragile: the natural-looking mode: 644 or mode: 755 would be read as decimal too and set something quite different.' Then a table of five ways to write the mode and what each one applies, and the recommended line as a diff.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Columns 'In the task', 'Read as', 'Applied permissions'. Five rows: 'mode: 493' decimal 493 = octal 755, rwxr-xr-x; 'mode: 755' decimal 755 = octal 1363, -wxrw--wt (wrong); 'mode: 644' decimal 644 = octal 1204, -w----r-T (wrong); \"mode: '0755'\" the string 0755, rwxr-xr-x; 'mode: 0755' (unquoted) octal 755 by YAML rules, rwxr-xr-x, marked 'works, but not reliable in loops'. Wrong rows are marked in red."
+              },
+              {
+                "kind": "diff",
+                "purpose": "One changed line of YAML: 'mode: 493' becomes \"mode: '0755'\"."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Try a value' with a switch 'typed as: decimal | octal', opens at 493 decimal, showing the resulting permission letters."
+              }
+            ],
+            "interactions": [
+              "Type 420 as decimal: it reads octal 644, rw-r--r--.",
+              "Switch 493 to 'octal': it is rejected, because 9 is not an octal digit."
+            ],
+            "defaults": "Value 493, typed as decimal.",
+            "mustBeTrue": [
+              "493 in decimal equals 755 in octal, which is rwxr-xr-x.",
+              "644 taken as a decimal number is 1204 in octal: sticky bit set, owner write only, others read only.",
+              "755 taken as a decimal number is 1363 in octal.",
+              "Ansible's documentation says to quote the mode ('0755' or '755') so it arrives as a string; an unquoted 0755 with a leading zero is read as octal by YAML and often works, but the docs warn it can fail, for example in loops."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:bit-field",
+        "key-value-list",
+        "number-field",
+        "code",
+        "text",
+        "table",
+        "diff"
+      ]
+    },
+    {
+      "id": "numbers-converters-13",
+      "persona": "mobile developer chasing reports of users being logged out",
+      "register": "pasted-data",
+      "need": "Read the expiry out of a decoded access token and learn whether the logouts are a bug or the configured lifetime.",
+      "turns": [
+        {
+          "say": "decoded our access token and got\n{\n  \"sub\": \"u_48213\",\n  \"aud\": \"api.internal\",\n  \"iat\": 1797861912,\n  \"exp\": 1797865512\n}\nwhen does this actually expire? users say they get kicked out after like an hour",
+          "intent": "convert",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two raw numbers need turning into times, and the real finding is the gap between them; a bar from issue to expiry with the lifetime written on it makes 'it is doing what it was told' plain.",
+            "layout": "One sentence first: 'It expires at 15:05:12 UTC on 21 December 2026, exactly one hour after it was issued, so the hourly logouts are the token lifetime, not a bug in the app.' Then a bar from 'issued' to 'expires' with the 60 minutes labelled and a marker for now, the two claims as readable times with a time-zone choice, and a tip on the real fix.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "A single bar from 'iat 14:05:12' to 'exp 15:05:12', labelled '60 minutes'. A 'now' marker shows whether the token is still valid and how long is left or how long ago it lapsed."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "'Issued (iat)' 1797861912 = 2026-12-21 14:05:12; 'Expires (exp)' 1797865512 = 2026-12-21 15:05:12; 'Lifetime' 3,600 seconds."
+              },
+              {
+                "kind": "select",
+                "purpose": "'Show times in': UTC, the reader's own zone, or any named zone. Opens on UTC."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: 'Both claims are in seconds, not milliseconds. To stop the hourly logout, refresh the token before exp or have the server issue a longer one; the app cannot extend it.'"
+              }
+            ],
+            "interactions": [
+              "Choose America/New_York: expiry reads 10:05:12 AM on 21 December.",
+              "Choose Asia/Kolkata: expiry reads 8:35:12 PM on 21 December.",
+              "Paste a different payload: iat and exp are picked out and the bar is redrawn."
+            ],
+            "defaults": "The pasted payload, times shown in UTC.",
+            "mustBeTrue": [
+              "iat 1797861912 is 2026-12-21T14:05:12Z and exp 1797865512 is 2026-12-21T15:05:12Z.",
+              "exp minus iat is 3,600 seconds, exactly one hour.",
+              "JWT time claims are seconds since the Unix epoch (RFC 7519), not milliseconds.",
+              "The expiry is 10:05:12 AM in New York (EST) and 8:35:12 PM in India (IST) the same day."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "timeline",
+        "key-value-list",
+        "select",
+        "callout"
+      ]
+    },
+    {
+      "id": "numbers-converters-14",
+      "persona": "staff engineer on a platform team running a large Postgres events table",
+      "register": "expert",
+      "need": "Decide whether to move primary keys from UUID v4 to v7 and understand what is given up.",
+      "turns": [
+        {
+          "say": "400M row events table, uuid v4 pk, insert throughput keeps degrading as it grows. is switching to v7 actually worth it or is that hype",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An expert wants the mechanism, not reassurance; a picture of where the next inserts land in the index for each version explains the slowdown in a glance, and a short table states the tradeoffs.",
+            "layout": "Two sentences first: 'Worth it for this table. Version 4 keys land at random places in the primary-key index, so once the index is bigger than memory nearly every insert touches a different cold page; version 7 keys start with a millisecond timestamp, so new rows all go to the right-hand edge, as they would with a bigserial.' Then a strip of index pages showing where the next inserts land, switchable between v4 and v7, the bit layout of each version, and a five-row comparison.",
+            "elements": [
+              {
+                "kind": "new:index-page-strip",
+                "purpose": "A row of about 60 small rectangles standing for the leaf pages of the primary-key index, left (low keys) to right (high keys). Pages touched by the last 50 inserts are lit. With v4 the lit pages are scattered across the whole strip; with v7 they are the last one or two on the right."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Key type: UUID v4 | UUID v7'. Opens on v4."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "'Play' inserts 50 more rows, one at a time, so the reader watches where each lands; a counter shows 'distinct pages written'."
+              },
+              {
+                "kind": "new:bit-field",
+                "purpose": "Two 128-bit layouts. v4: 122 random bits with the 4 version bits and 2 variant bits marked. v7: 'Unix time in ms' 48 bits, version 4 bits, 'random' 12 bits, variant 2 bits, 'random' 62 bits."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'v4', 'v7'. Rows: 'Random bits' 122, 74; 'Sorts by creation time' no, yes; 'Reveals creation time' no, yes; 'Size in a uuid column' 16 bytes, 16 bytes; 'Built-in generator in Postgres' gen_random_uuid() since 13, uuidv7() since 18."
+              }
+            ],
+            "interactions": [
+              "Switch to v7 and press Play: all 50 inserts light the right-most pages and 'distinct pages written' stays at 1 or 2.",
+              "Switch back to v4 and press Play: 'distinct pages written' climbs toward 50.",
+              "Hover a field in the bit layout: it shows its width and what it holds."
+            ],
+            "defaults": "Key type v4, no inserts played yet.",
+            "mustBeTrue": [
+              "Both versions are 128 bits and take 16 bytes in a Postgres uuid column.",
+              "A version 4 UUID has 122 random bits.",
+              "A version 7 UUID (RFC 9562) starts with a 48-bit Unix timestamp in milliseconds and has 74 random bits (12 + 62).",
+              "PostgreSQL has gen_random_uuid() built in since version 13 and uuidv7() since version 18.",
+              "The first four hex digits of a version 7 UUID change only every 2^32 milliseconds, about 49.7 days: ids minted from 3 October to 21 November 2026 all begin 01a1, and those from then until 10 January 2027 begin 01a2, so new keys always fall in one narrow range."
+            ]
+          }
+        },
+        {
+          "say": "one concern, can a customer read the creation time off the id? e.g. 01a1a1c9-e343-7c3a-9f41-6be2d07a15c8",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The honest answer is yes, and decoding their own example in front of them, with the timestamp digits highlighted, proves it better than an assertion.",
+            "layout": "One sentence first: 'Yes, to the millisecond: the first 12 hex digits are the Unix time, and that id was created at 14:22:05.123 UTC on 3 November 2026.' Then their UUID in a field, the same UUID with its parts coloured and labelled, the decoded time, and the SQL that extracts it. A note gives the usual mitigation.",
+            "elements": [
+              {
+                "kind": "text-field",
+                "purpose": "'UUID', filled with 01a1a1c9-e343-7c3a-9f41-6be2d07a15c8."
+              },
+              {
+                "kind": "new:bit-field",
+                "purpose": "The 32 hex digits in labelled segments: '01a1a1c9e343' timestamp; '7' version; 'c3a' random; '9' variant plus 2 random bits; 'f41 6be2d07a15c8' random."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Created' 2026-11-03 14:22:05.123 UTC, with the raw value 1,793,715,725,123 ms underneath."
+              },
+              {
+                "kind": "code",
+                "purpose": "SQL, one line: SELECT uuid_extract_timestamp('01a1a1c9-e343-7c3a-9f41-6be2d07a15c8'::uuid); with a comment that the function exists from PostgreSQL 17."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 'If creation time is sensitive (sign-up order, order volume), keep v7 as the internal key and expose a separate random public id.'"
+              }
+            ],
+            "interactions": [
+              "Paste another UUID: the segments, version and decoded time update; a v4 UUID shows 'no timestamp in this version'.",
+              "Hover the timestamp segment: it shows the hex to decimal conversion."
+            ],
+            "defaults": "The UUID from the question.",
+            "mustBeTrue": [
+              "Hex 01a1a1c9e343 is 1,793,715,725,123 milliseconds, which is 2026-11-03T14:22:05.123Z.",
+              "The 13th hex digit is 7, the version.",
+              "The 17th hex digit is 9 (binary 1001), whose top two bits 10 are the standard variant.",
+              "PostgreSQL 17 and later can read the time with uuid_extract_timestamp()."
+            ]
+          }
+        },
+        {
+          "say": "and collision risk with only 74 random bits? we peak around 50k inserts/sec",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The number is tiny, but an expert will want to push the rate up and see it stay tiny, and to see v4 beside it since that is what they are leaving.",
+            "layout": "One sentence first: 'Negligible: a v7 id can only collide with one minted in the same millisecond, so at 50 per millisecond the chance is about 6 x 10^-20 per millisecond, roughly 2 in a billion over a year of sustained peak.' Then a rate control, a duration, and two results side by side: v7 and v4 over the same period. A note states the assumption.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Inserts per second', log scale from 1,000 to 10,000,000, opens at 50,000."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "'Years at that rate', 1 to 10, opens at 1."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Two results: 'v7: chance of any collision' 2.0 x 10^-9, and 'v4 over the same ids' 2.3 x 10^-13."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 'Assumes all 74 bits are random. Generators that use the 12 bits after the version as a counter cannot collide with themselves inside a millisecond at all.'"
+              }
+            ],
+            "interactions": [
+              "Drag the rate to 500,000 a second: v7 reads about 2.1 x 10^-7 a year and v4 about 2.3 x 10^-11.",
+              "Step years to 10: the v7 figure grows ten-fold and the v4 figure a hundred-fold."
+            ],
+            "defaults": "50,000 inserts a second, sustained for 1 year.",
+            "mustBeTrue": [
+              "At 50 ids per millisecond with 74 random bits, the chance of a collision within one millisecond is about 6.5 x 10^-20.",
+              "Over a year (about 3.15 x 10^10 milliseconds) that adds up to about 2.0 x 10^-9.",
+              "For version 4, the 1.58 x 10^12 ids of that year give about 2.3 x 10^-13, lower than v7 but both negligible.",
+              "At 500,000 a second the yearly figures are about 2.1 x 10^-7 for v7 and 2.3 x 10^-11 for v4."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:index-page-strip",
+        "segmented-control",
+        "step-through",
+        "new:bit-field",
+        "comparison-table",
+        "text-field",
+        "metric",
+        "code",
+        "callout",
+        "slider",
+        "stepper"
+      ]
+    },
+    {
+      "id": "numbers-converters-15",
+      "persona": "solo backend developer at a small SaaS, planning log retention",
+      "register": "conversational",
+      "need": "Size log storage and its cost, then work out how long it will take to move an existing archive to the cloud.",
+      "turns": [
+        {
+          "say": "we're at ~2k req/s and every request writes one json log line, maybe 450 bytes. how much disk is that a month",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two inputs they will revise as traffic grows and one output; a tiny calculator with their numbers in it answers now and next quarter.",
+            "layout": "One sentence first: 'About 2.3 TB a month uncompressed: 900 KB every second, 77.8 GB a day.' Then two number fields, a period switch and one result with the per-second and per-day figures underneath.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Requests per second', opens at 2,000."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Bytes per log line', opens at 450."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Per: day | month (30 days) | year'. Opens on month."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Log volume' 2.33 TB, with '900 KB per second, 77.8 GB per day' underneath."
+              }
+            ],
+            "interactions": [
+              "Change requests to 5,000: the month becomes 5.83 TB.",
+              "Switch to year: 28.4 TB.",
+              "Change bytes per line: everything scales in proportion."
+            ],
+            "defaults": "2,000 requests a second, 450 bytes a line, per 30-day month.",
+            "mustBeTrue": [
+              "2,000 x 450 bytes is 900,000 bytes a second.",
+              "That is 77.76 GB a day and 2.33 TB in a 30-day month (decimal units; about 2.12 TiB).",
+              "Over a 365-day year it is about 28.4 TB.",
+              "At 5,000 requests a second the month is 5.83 TB."
+            ]
+          }
+        },
+        {
+          "say": "that's before gzip though. gzip roughly halves it right?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Their guess is too pessimistic and the true ratio depends on their logs; a slider across the plausible range plus the command to measure their own file is more honest than one number.",
+            "layout": "Two sentences first: 'Usually much better than half: repetitive JSON logs tend to shrink 5 to 10 times with gzip (a rule of thumb, so measure a real file). At 8 to 1 your month is about 292 GB instead of 2.3 TB.' Then a ratio slider, two bars (raw and compressed), and the command that measures the real ratio on one of their log files.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Compression ratio', 2 to 1 up to 15 to 1, opens at 8 to 1. A tick marks their guess at 2 to 1."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "Two bars for one month: 'Raw' 2,333 GB and 'Compressed' 292 GB."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "Two commands to run on a real log file and compare: 'wc -c < app.log' and 'gzip -c app.log | wc -c'. A caption says: divide the first number by the second."
+              }
+            ],
+            "interactions": [
+              "Drag the ratio to 2 to 1: the compressed bar reads 1,166 GB.",
+              "Drag it to 10 to 1: 233 GB."
+            ],
+            "defaults": "Ratio 8 to 1, volume carried over from the previous answer (2.33 TB a month).",
+            "mustBeTrue": [
+              "At 8 to 1, 2,332.8 GB a month compresses to 291.6 GB.",
+              "At 2 to 1 it would be 1,166.4 GB; at 10 to 1, 233.3 GB.",
+              "The 5 to 10 times range for gzip on JSON logs is a rule of thumb, not a guarantee."
+            ]
+          }
+        },
+        {
+          "say": "ok so at what I set there, keeping 90 days in S3 at $0.023 a GB, what's the bill",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The bill depends on the ratio they just chose and a retention they may change; reading the slider back and showing storage ramp up and level off explains why the first invoices are smaller.",
+            "layout": "One sentence first, naming the setting used: 'At the 8 to 1 you set, 90 days is about 875 GB, so roughly $20 a month once it levels off.' Then a retention control, the price field, two results (stored, monthly cost), and a small chart of stored volume rising for 90 days and then staying flat.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Retention', 7 to 365 days, opens at 90."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Price per GB per month', opens at $0.023."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Stored at steady state' 875 GB and 'Monthly storage cost' $20.12."
+              },
+              {
+                "kind": "area-chart",
+                "purpose": "X axis 'Days from today' 0 to 180; Y axis 'GB stored'. A straight ramp to 875 GB at day 90, then flat."
+              }
+            ],
+            "interactions": [
+              "Move the compression slider in the previous answer to 10 to 1: stored becomes 700 GB and the cost $16.10.",
+              "Drag retention to 365 days: 3,548 GB and $81.60 a month.",
+              "Change the price: the cost follows."
+            ],
+            "defaults": "Compression ratio from the previous answer (8 to 1), 90 days, $0.023 per GB-month.",
+            "mustBeTrue": [
+              "The ratio is taken from the slider in the previous answer; at 8 to 1, 90 days of logs is 874.8 GB.",
+              "874.8 GB at $0.023 per GB-month is $20.12 a month.",
+              "Uncompressed, the same 90 days would be 6,998 GB and $160.96 a month.",
+              "At 365 days and 8 to 1 it is about 3,548 GB and $81.60 a month.",
+              "This is storage only; request and retrieval charges are extra."
+            ]
+          }
+        },
+        {
+          "say": "separate thing, we need to move the old 1.8 TB log archive from the office NAS up to the bucket. uplink is 40MB/s, how long is that going to take",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One division, but the unit on the speed is the classic trap, so the answer should make the unit an explicit, switchable choice and say when it would finish.",
+            "layout": "One sentence first: 'About 12 and a half hours at a steady 40 megabytes a second.' Then the size, the speed with its unit as a visible switch, and the duration with the time it would finish if started now.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Data to move', opens at 1.8 TB."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Upload speed', opens at 40."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Unit: MB/s (megabytes) | Mbps (megabits)'. Opens on MB/s, as written in the question."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Transfer time' 12 h 30 min, with 'finishes about' and the clock time 12.5 hours from now underneath."
+              }
+            ],
+            "interactions": [
+              "Switch the unit to Mbps: the time becomes 100 hours.",
+              "Change the size or the speed: the duration and the finish time follow."
+            ],
+            "defaults": "1.8 TB, 40 MB/s (megabytes, as typed).",
+            "mustBeTrue": [
+              "1.8 TB is 1,800,000 MB; at 40 MB/s that takes 45,000 seconds, 12.5 hours.",
+              "If the 40 were megabits per second instead, the same transfer takes 100 hours.",
+              "The figure assumes the link holds that speed for the whole transfer."
+            ]
+          }
+        },
+        {
+          "say": "hm wait. speedtest says 40 Mbps upload, not MB. does that change it",
+          "intent": "what-if",
+          "dependsOn": [
+            1,
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They caught the unit slip themselves; confirm it plainly, flip the same calculator, and show what would bring the time back down since four days is probably not acceptable.",
+            "layout": "One sentence first: 'Yes, by a factor of eight: 40 megabits is 5 megabytes a second, so it is 100 hours, a little over four days flat out.' Then the same calculator with the unit switched, and a short bar chart of the transfer time at a few uplink speeds. A tip gives the cheapest way to shorten it.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "The unit switch from the previous answer, now on 'Mbps (megabits)'."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Transfer time' 100 h (4 days 4 hours), with '5 MB/s' underneath."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "'Time to upload 1.8 TB' at four speeds: '40 Mbps' 100 h, '100 Mbps' 40 h, '500 Mbps' 8 h, '1 Gbps' 4 h. Their 40 Mbps bar is highlighted."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: 'If the archive is not already compressed, gzip it first: at the 8 to 1 from earlier, 1.8 TB becomes about 225 GB and uploads in about 12.5 hours on the same line.'"
+              }
+            ],
+            "interactions": [
+              "Change the speed field: the time and the highlighted bar follow.",
+              "Switch the unit back to MB/s to see the 12.5 hours they first expected."
+            ],
+            "defaults": "1.8 TB, 40 Mbps.",
+            "mustBeTrue": [
+              "40 megabits per second is 5 megabytes per second.",
+              "1.8 TB at 5 MB/s takes 360,000 seconds: 100 hours, or 4 days 4 hours.",
+              "At 100 Mbps it takes 40 hours and at 1 Gbps 4 hours.",
+              "Compressed 8 to 1 to 225 GB, the upload takes 12.5 hours at 40 Mbps."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "segmented-control",
+        "metric",
+        "slider",
+        "bar-chart",
+        "terminal",
+        "area-chart",
+        "callout"
+      ]
+    },
+    {
+      "id": "numbers-converters-16",
+      "persona": "hobbyist hosting a game server for friends on both sides of the Atlantic",
+      "register": "conversational",
+      "need": "Know whether a 72 ms ping from London to New York is a routing problem or simply the distance.",
+      "turns": [
+        {
+          "say": "my freinds in london get about 72ms ping to my server in new york. is that just bad routing or is that about as good as it gets accross the atlantic",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The reassurance comes from seeing their 72 ms next to the hard floor set by physics; one bar with the floor and their figure on it does that (a map would add nothing the distance does not say), and a city choice answers the obvious 'what about my friend in Sydney'.",
+            "layout": "One sentence first: 'That is close to as good as it gets: light in optical fibre needs about 55 ms for the round trip over the 5,570 km between the two cities, and real cables do not run in a straight line.' Then one bar showing the physical floor, their measured ping and the gap between, with the distance written under it, and a city-pair choice.",
+            "elements": [
+              {
+                "kind": "band-chart",
+                "purpose": "One horizontal bar in milliseconds, 0 to 100, captioned 'New York to London, 5,570 km in a straight line'. Marks at 'light in a vacuum, 37 ms', 'light in fibre, straight line, 55 ms' and 'your ping, 72 ms'. The stretch below 55 is hatched 'not physically possible'; the stretch from 55 to 72 is labelled 'cable route, routers: 17 ms'. The axis lengthens when a farther city is chosen."
+              },
+              {
+                "kind": "select",
+                "purpose": "'Between New York and': London (5,570 km), Frankfurt (6,200 km), San Francisco (4,130 km), Sydney (15,990 km). Opens on London."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Measured ping (ms)', opens at 72."
+              }
+            ],
+            "interactions": [
+              "Choose Sydney: the distance becomes about 15,990 km and the fibre floor about 157 ms.",
+              "Choose San Francisco: about 4,130 km and a floor of about 40 ms.",
+              "Change the measured ping: the gap above the floor is recalculated, in milliseconds and as a percentage."
+            ],
+            "defaults": "New York to London, measured ping 72 ms.",
+            "mustBeTrue": [
+              "The great-circle distance from New York to London is about 5,570 km.",
+              "Light travels through optical fibre at roughly 204,000 km/s (about two thirds of its speed in a vacuum); the usual rule of thumb is 1 ms per 200 km one way.",
+              "That gives about 27 ms one way and about 55 ms for the round trip, so 72 ms is about 17 ms, or roughly 32%, above the floor.",
+              "Even in a vacuum the round trip would take about 37 ms.",
+              "New York to Sydney is about 15,990 km, a round-trip floor of about 157 ms in fibre."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "band-chart",
+        "select",
+        "number-field"
+      ]
+    },
+    {
+      "id": "numbers-converters-17",
+      "persona": "data engineer designing a content-addressed deduplication table",
+      "register": "expert",
+      "need": "Pick the narrowest safe way to store hundreds of millions of SHA-256 digests.",
+      "turns": [
+        {
+          "say": "sha256 digest: column width for hex vs base64 vs raw?",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "An expert asked for three numbers in seven words; one sentence with the three numbers is the ideal answer, and a table would only pad it.",
+            "layout": "One sentence: '32 bytes raw, 64 characters as hex, 44 as base64 (43 if you drop the trailing = sign).' Nothing else.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The three widths in one sentence, with the padded and unpadded base64 lengths."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "A SHA-256 digest is 256 bits, 32 bytes.",
+              "As hexadecimal it is 64 characters.",
+              "As standard base64 it is 44 characters including one = of padding, 43 without."
+            ]
+          }
+        },
+        {
+          "say": "200M rows in postgres. how much does bytea save over hex text",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is one subtraction, but the row count will change and base64 is the obvious third option, so three bars on one axis with an editable row count answers the follow-ups in place.",
+            "layout": "One sentence first: 'About 6.4 GB in the table, and the same again in every index on that column: 33 bytes a row as bytea against 65 as hex text.' Then a row-count field and three bars of column size for bytea, base64 text and hex text. A note says what is not counted.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Rows', opens at 200,000,000."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "Three bars, 'Column data': 'bytea' 6.6 GB (33 bytes a row), 'base64 text' 9.0 GB (45 bytes a row), 'hex text' 13.0 GB (65 bytes a row). The gap between the first and last is labelled '6.4 GB'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 'Each figure is the value plus Postgres's 1-byte length header. The fixed per-row overhead (24-byte row header and 4-byte line pointer) is the same in all three and is not shown.'"
+              }
+            ],
+            "interactions": [
+              "Change rows to 1,000,000,000: the bars read 33 GB, 45 GB and 65 GB and the saving 32 GB.",
+              "Hover a bar: it shows bytes per row and the total in both GB and GiB."
+            ],
+            "defaults": "200,000,000 rows.",
+            "mustBeTrue": [
+              "In Postgres a 32-byte bytea value occupies 33 bytes and a 64-character text value 65 bytes, because values this short carry a 1-byte length header.",
+              "Across 200 million rows that is 6.6 GB against 13.0 GB, a difference of 6.4 GB (about 5.96 GiB).",
+              "Base64 text at 45 bytes a row comes to 9.0 GB.",
+              "At 1 billion rows the difference between bytea and hex is 32 GB."
+            ]
+          }
+        },
+        {
+          "say": "could I truncate to the first 16 bytes and halve it again? what's the collision exposure at that row count",
+          "intent": "decide",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The decision turns on a curve that falls off a cliff between 8 and 16 bytes; a slider over bytes kept with the probability beside it lets them find the edge and see the storage it buys.",
+            "layout": "Two sentences first: 'Yes, for accidental collisions: 16 bytes across 200 million rows gives about a 6 in 10^23 chance of any two digests matching. Do not go as far as 8 bytes, which is already about 0.1% at this size and a coin flip by 5 billion rows.' Then a slider for bytes kept, the row count carried over, the collision probability and column size, and a chart of probability against bytes kept. A warning covers deliberate collisions.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Bytes kept', 4 to 32, opens at 16."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Rows', opens at 200,000,000 (from the previous answer)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Chance of any accidental collision' 5.9 x 10^-23 and 'Column data' 3.4 GB (17 bytes a row)."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "X axis 'Bytes kept' 4 to 32; Y axis 'Chance of any collision', log scale. A dashed line at one in a billion; the curve crosses it between 10 and 11 bytes for 200 million rows. A dot marks the current setting."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: 'This is about accidents. If users can choose the content, 128 bits gives only about 64 bits of resistance to someone searching for a collision on purpose; keep the full 32 bytes in that case.'"
+              }
+            ],
+            "interactions": [
+              "Drag to 8 bytes: the chance reads 0.11% and the column 1.8 GB.",
+              "Drag to 12 bytes: about 2.5 x 10^-13.",
+              "Change rows to 5,000,000,000 with 8 bytes kept: the chance reads about 49%."
+            ],
+            "defaults": "16 bytes kept, 200,000,000 rows.",
+            "mustBeTrue": [
+              "With 128 bits and 200 million rows the chance of any accidental collision is about 5.9 x 10^-23.",
+              "With 64 bits (8 bytes) it is about 0.108%, and it reaches 50% at about 5.06 billion rows.",
+              "With 96 bits (12 bytes) it is about 2.5 x 10^-13.",
+              "A 16-byte bytea value takes 17 bytes a row, 3.4 GB across 200 million rows."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "number-field",
+        "bar-chart",
+        "callout",
+        "slider",
+        "metric",
+        "line-chart"
+      ]
+    },
+    {
+      "id": "numbers-converters-18",
+      "persona": "site reliability engineer writing up a vendor incident",
+      "register": "terse",
+      "need": "Establish whether a 38-minute outage broke a 99.95% monthly availability commitment.",
+      "turns": [
+        {
+          "say": "vendor SLA is 99.95% monthly. they were down 38 min on nov 12. breach?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They need a verdict to quote and the arithmetic behind it; a budget bar with the allowance and the outage on it is the evidence, and two editable inputs cover the next incident or a different SLA tier. Month length is not a control: the question names November.",
+            "layout": "One sentence first: 'Yes: 99.95% of a 30-day month allows 21.6 minutes of downtime, and 38 minutes puts November at 99.912%.' Then the SLA and downtime as inputs, a bar of the downtime allowance with the 38 minutes overshooting it, and the achieved availability with the verdict under it. A note flags that the contract's exclusions decide the final answer.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'SLA (%)', opens at 99.95."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Downtime this month (minutes)', opens at 38."
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "One bar in minutes, captioned 'November: 30 days, 43,200 minutes'. 'allowed 21.6' as the limit, 'used 38' as the value, the 16.4 minutes past the limit in red."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Availability achieved' 99.912%, with the verdict underneath: 'breached by 16.4 min' in red, or 'within SLA, n min to spare' in green."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 'Check how the contract counts downtime. Scheduled maintenance and partial outages are often excluded.'"
+              }
+            ],
+            "interactions": [
+              "Change the SLA to 99.9: the allowance becomes 43.2 minutes and the verdict reads 'within SLA, 5.2 min to spare'.",
+              "Change the SLA to 99.99: the allowance becomes 4.32 minutes and the overshoot 33.7 minutes.",
+              "Change the downtime: the bar and the achieved availability follow."
+            ],
+            "defaults": "SLA 99.95%, 38 minutes of downtime, 30-day month.",
+            "mustBeTrue": [
+              "A 30-day month is 43,200 minutes; 0.05% of that is 21.6 minutes.",
+              "38 minutes of downtime is 99.912% availability, 16.4 minutes over the allowance.",
+              "At 99.9% the monthly allowance is 43.2 minutes, so 38 minutes would not be a breach.",
+              "In a 31-day month the 99.95% allowance is 22.32 minutes."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "band-chart",
+        "metric",
+        "callout"
+      ]
+    },
+    {
+      "id": "numbers-converters-19",
+      "persona": "bootcamp graduate three months into a first backend job",
+      "register": "conversational",
+      "need": "Build an intuition for how slow a network call is compared with memory, and apply it to a slow loop of database queries.",
+      "turns": [
+        {
+          "say": "my lead keeps saying 'network calls are a million times slower than memory'. is that literally true or just a thing people say",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "These numbers span eight orders of magnitude and only make sense on a log scale or rescaled to human time; a chart that can switch between the two builds the intuition the lead is pointing at.",
+            "layout": "Two sentences first: 'It is the right ballpark for a call across the world and an overstatement inside one datacenter. By the classic rule-of-thumb numbers, reading memory takes about 100 nanoseconds, a round trip inside a datacenter about half a millisecond (5,000 times longer), and California to the Netherlands and back about 150 milliseconds (1.5 million times longer).' Then a bar per operation on a log scale, with a switch that rescales everything so that one nanosecond is one second.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "Horizontal bars on a log scale, fastest first: 'L1 cache read' 0.5 ns; 'Lock a mutex' 25 ns; 'Main memory read' 100 ns; 'Random read from SSD' 150 microseconds; 'Round trip in a datacenter' 0.5 ms; 'Disk seek' 10 ms; 'Packet California to Netherlands and back' 150 ms."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Show as: real time | if 1 ns were 1 second'. Opens on real time."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Ratio between the two selected bars', opens with main memory and datacenter round trip selected: 5,000 times."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 'These are the widely quoted approximations from around 2012. Modern SSDs and networks are faster, but the gaps between rows are still about this size.'"
+              }
+            ],
+            "interactions": [
+              "Switch to 'if 1 ns were 1 second': memory read becomes 1 min 40 s, a datacenter round trip 5.8 days, and the transatlantic round trip 4.75 years.",
+              "Click any two bars: the ratio between them is shown (main memory to transatlantic packet: 1,500,000 times)."
+            ],
+            "defaults": "Real time, log scale; main memory and datacenter round trip selected for the ratio.",
+            "mustBeTrue": [
+              "By the classic rule-of-thumb figures, a main memory reference is about 100 ns and a round trip within a datacenter about 500,000 ns (0.5 ms): a factor of 5,000.",
+              "A packet from California to the Netherlands and back is about 150 ms, 1.5 million times a memory reference.",
+              "Rescaled so 1 ns is 1 second: 100 seconds, 5.8 days and about 4.75 years.",
+              "These are approximate, dated figures and should be presented as orders of magnitude, not measurements."
+            ]
+          }
+        },
+        {
+          "say": "ok so i have a loop doing 20,000 single-row SELECTs, each takes like 0.6 ms. thats 12 seconds of basically just waiting?",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They have done the sum right; confirm it, then show the fix as code and let a batch-size control prove how much of the 12 seconds was round trips.",
+            "layout": "One sentence first: 'Yes: 20,000 x 0.6 ms is 12 seconds, and almost all of it is round trips, not work.' Then the two numbers from the question, a batch-size slider, the round-trip count and total wait, and the loop rewritten as a batched query shown as a diff.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Rows to fetch', opens at 20,000."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Time per round trip (ms)', opens at 0.6."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Rows per query', 1 to 5,000, opens at 1."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Round trips' 20,000 and 'Time spent on round trips' 12.0 s."
+              },
+              {
+                "kind": "diff",
+                "purpose": "Before: a for loop running 'SELECT * FROM orders WHERE id = $1' once per id. After: ids split into chunks of 1,000 and one 'SELECT * FROM orders WHERE id = ANY($1)' per chunk. The changed query line is marked."
+              }
+            ],
+            "interactions": [
+              "Drag rows per query to 1,000: 20 round trips and about 12 ms of round-trip time.",
+              "Drag to 500: 40 round trips, 24 ms.",
+              "Change the time per round trip: totals follow."
+            ],
+            "defaults": "20,000 rows, 0.6 ms per round trip, 1 row per query.",
+            "mustBeTrue": [
+              "20,000 x 0.6 ms = 12,000 ms = 12 seconds.",
+              "In batches of 1,000 that is 20 round trips, about 12 ms of round-trip time at the same 0.6 ms each.",
+              "In batches of 500 it is 40 round trips, about 24 ms.",
+              "Each batched query does more work than a single-row one, so the real total is somewhat above the round-trip figure, but far below 12 seconds."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "bar-chart",
+        "segmented-control",
+        "metric",
+        "callout",
+        "number-field",
+        "slider",
+        "diff"
+      ]
+    },
+    {
+      "id": "numbers-converters-20",
+      "persona": "new graduate practising for a system design interview, dictating while walking",
+      "register": "voice",
+      "need": "Turn the user numbers in a practice question into request rates, storage and server counts quickly and correctly.",
+      "turns": [
+        {
+          "say": "ok so I'm practicing a system design question and it says fifty million daily active users and each one makes about twenty requests a day and I need to turn that into requests per second how do I do that in my head",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "They are walking and dictating, and they asked how to do it in their head: the answer is a number and a method short enough to say aloud. A calculator would be something to look at, which is the one thing they cannot do.",
+            "layout": "First sentence: 'About 11,600 requests a second on average: 50 million x 20 is 1 billion requests a day, divided by the 86,400 seconds in a day.' Then the working on one line. Then the in-your-head version in two sentences: 'Call a day 100,000 seconds, so 1 billion / 100,000 = 10,000 a second. That runs about 14% low, so say ten to twelve thousand.'",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The answer sentence, then the mental shortcut: round a day to 100,000 seconds, divide by knocking off five zeros, and remember the result is about 14% low."
+              },
+              {
+                "kind": "formula",
+                "purpose": "One line: 50,000,000 x 20 / 86,400 = 11,574 requests a second."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "50 million users x 20 requests is 1 billion requests a day.",
+              "A day has 86,400 seconds, so the average is about 11,574 requests a second.",
+              "Using 100,000 seconds for a day gives 10,000 a second, about 14% under the exact figure.",
+              "At 10 requests per user the average is about 5,787 a second."
+            ]
+          }
+        },
+        {
+          "say": "oh wait I misread it it's fifty million monthly users and it says assume twenty percent are active on a given day and the interviewer said peak is about three times average",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The correction changes the base number and adds two assumptions interviewers love to vary; now that there are four inputs, a small calculator with the two soft ones as sliders shows the new answer and how sensitive it is.",
+            "layout": "One sentence first: 'That changes it a lot: 10 million daily users, 200 million requests a day, about 2,300 a second on average and about 6,900 at peak.' Then monthly users, requests per user, a slider for the share active each day, a slider for the peak factor, and three results in a row.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Monthly active users', opens at 50,000,000."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Requests per user per day', opens at 20 (from the first question)."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Active on a given day', 5% to 60%, opens at 20%."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Peak is', 1 to 10 times average, opens at 3."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Three results: 'Daily active users' 10,000,000; 'Average' 2,315 requests a second; 'Peak' 6,944 requests a second."
+              }
+            ],
+            "interactions": [
+              "Drag the daily share to 30%: 15 million daily users, 3,472 a second on average, 10,417 at peak.",
+              "Drag the peak factor to 5: peak becomes 11,574 a second.",
+              "Change requests per user to 10: the average becomes 1,157 a second and the peak 3,472."
+            ],
+            "defaults": "50,000,000 monthly users, 20% active daily, 20 requests each, peak 3 times average.",
+            "mustBeTrue": [
+              "20% of 50 million is 10 million daily active users, making 200 million requests a day.",
+              "200 million / 86,400 is about 2,315 requests a second on average.",
+              "At three times average the peak is about 6,944 requests a second.",
+              "At 30% daily activity the figures are 15 million users, about 3,472 on average and about 10,417 at peak.",
+              "At 10 requests per user (20% active, peak 3 times) the average is about 1,157 a second and the peak about 3,472."
+            ]
+          }
+        },
+        {
+          "say": "and for storage each request writes a record of about two kilobytes and we keep everything five years",
+          "intent": "calculate",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Storage estimates are a chain of multiplications where the units trip people up; showing day, year and five-year totals together, and the ramp over time, makes the chain visible and checks it uses the corrected request count.",
+            "layout": "One sentence first: 'About 730 TB over five years before any replication: 200 million records x 2 KB is 400 GB a day, 146 TB a year.' Then record size, years kept and number of copies as controls, the three totals, and a chart of stored data climbing in a straight line over the five years.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Record size (KB)', opens at 2."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "'Years kept', 1 to 10, opens at 5."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "'Copies (replication)', 1 to 5, opens at 1."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Three results: 'Per day' 400 GB; 'Per year' 146 TB; 'After 5 years' 730 TB."
+              },
+              {
+                "kind": "area-chart",
+                "purpose": "X axis 'Years' 0 to 5; Y axis 'TB stored'. A straight ramp from 0 to 730 TB, with a second fainter ramp for the replicated total when copies is above 1."
+              }
+            ],
+            "interactions": [
+              "Step copies to 3: the five-year total reads 2.19 PB.",
+              "Step years to 1: 146 TB.",
+              "Change the daily share or users in the previous answer: the daily write volume and all totals follow."
+            ],
+            "defaults": "200 million requests a day (from the corrected numbers), 2 KB a record, 5 years, 1 copy.",
+            "mustBeTrue": [
+              "200 million records x 2 KB is 400 GB a day (taking 1 KB as 1,000 bytes).",
+              "Over 365 days that is 146 TB, and over five years 730 TB.",
+              "With three copies it is 2.19 PB.",
+              "The calculation uses the corrected 200 million requests a day; with the first, misread figure of 1 billion a day it would be 3.65 PB before replication."
+            ]
+          }
+        },
+        {
+          "say": "how many app servers is that if one box can do eight hundred requests a second",
+          "intent": "calculate",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The bare division gives 9, but the answer an interviewer wants includes headroom; a utilisation slider turns 'add some buffer' into a number they can justify.",
+            "layout": "One sentence first: 'Nine to carry the 6,944 peak with every box flat out; plan on about 13 so they run near 70% and you can lose one without trouble.' Then per-server capacity, a target-utilisation slider, the server count, and a bar comparing peak load with the fleet's capacity.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Requests a second per server', opens at 800."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Target utilisation at peak', 50% to 100%, opens at 70%."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Servers' 13, with 'bare minimum at 100%: 9' underneath."
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "One bar in requests a second: fleet capacity 10,400 as the limit, peak load 6,944 as the value (67%), average load 2,315 as a second mark."
+              }
+            ],
+            "interactions": [
+              "Drag utilisation to 100%: servers reads 9.",
+              "Drag it to 50%: servers reads 18.",
+              "Change the peak factor in the earlier answer: the load and the server count follow."
+            ],
+            "defaults": "Peak 6,944 requests a second (from the corrected numbers), 800 per server, 70% target utilisation.",
+            "mustBeTrue": [
+              "6,944 / 800 is 8.68, so 9 servers is the minimum at full load.",
+              "Sizing for 70% utilisation at peak needs 6,944 / 560 = 12.4, so 13 servers.",
+              "13 servers give 10,400 requests a second of capacity, so the peak uses about 67% of it.",
+              "The average load of 2,315 a second alone would need only 3 servers at full load."
+            ]
+          }
+        },
+        {
+          "say": "that hundred thousand seconds in a day thing is that okay to say out loud to an interviewer and is there one like it for a month and a year those are the ones I always fumble",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "They want something to memorise and say aloud, building on the shortcut from the first answer; a sentence and a short list is the right shape, and it has to be short enough to remember.",
+            "layout": "First sentence: 'Yes, say it and name the rounding: a day is really 86,400 seconds, so the true rate is about 16% above what the shortcut gives.' Then three lines to memorise: a 30-day month is about 2.6 million seconds; a year is about 31.5 million seconds, which is close to pi x 10^7; 1 million a day is about 12 a second, so 1 billion a day is about 12,000 a second.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The reassurance and the size of the rounding error in one sentence, then the three memorisable conversions (month, year, per-day to per-second) as a short list."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "A day is 86,400 seconds; rounding to 100,000 understates a per-second rate by about 14%, so the exact rate is about 16% higher than the rounded one.",
+              "1 million events a day is about 11.6 a second, and 1 billion a day about 11,574 a second.",
+              "A 365-day year is 31,536,000 seconds, within 0.4% of pi x 10^7.",
+              "A 30-day month is 2,592,000 seconds, about 2.6 million."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "metric",
+        "formula",
+        "slider",
+        "stepper",
+        "area-chart",
+        "band-chart",
+        "text"
+      ]
+    }
+  ]
+}

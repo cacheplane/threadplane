@@ -1,0 +1,2323 @@
+{
+  "domain": "aviation",
+  "area": "airport-atc",
+  "threads": [
+    {
+      "id": "airport-atc-01",
+      "persona": "office worker who keeps LiveATC on in the background, not a pilot",
+      "register": "conversational",
+      "need": "Understand two bits of radio jargon heard over and over on the JFK tower feed.",
+      "turns": [
+        {
+          "say": "been listening to jfk tower on liveatc at work. why do they tack \"heavy\" onto some callsigns, and who is \"speedbird\"?? is that a real airline",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "Two definitions, each one sentence long; a block would only slow down someone who wants to get back to listening.",
+            "layout": "Two short paragraphs. First: 'Heavy' is added to the callsign of any aircraft able to take off at 300,000 lb or more (767, 777, 787, A330, A350 and the like), so that controllers and the pilots behind it leave extra room for the wake it trails. Second: 'Speedbird' is the radio callsign of British Airways; several airlines use a name that is not the company name. One closing line with two or three more to listen for (Shamrock is Aer Lingus, Giant is Atlas Air, Brickyard is Republic) and that the A380 says 'super' instead of 'heavy'.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The two definitions, then a one-line list of three more callsigns that do not match the airline name and the 'super' variant"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "FAA definition: 'heavy' is an aircraft capable of takeoff weights of 300,000 lb or more, whether or not it is at that weight on this flight",
+              "'Speedbird' is the ICAO radiotelephony callsign of British Airways",
+              "The Airbus A380 uses 'super' in place of 'heavy'",
+              "'Shamrock' is Aer Lingus and 'Giant' is Atlas Air"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "airport-atc-02",
+      "persona": "private pilot renting a Cessna 172 from a flying club at Brookhaven, Long Island",
+      "register": "terse",
+      "need": "Pick the runway for the wind that is blowing and know whether it is inside the club's crosswind limit.",
+      "turns": [
+        {
+          "say": "awos at HWV says wind 300 at 15 gusting 23. runways are 6/24 and 15/33. which one do i want",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is one runway number, but the wind will be different by the time the person gets back, so the working should stay adjustable in front of them.",
+            "layout": "First sentence: 'Runway 33: the wind is 30 degrees off its nose, which gives about 13 kt of headwind and 7.5 kt of crosswind from the left (11.5 kt in the gusts). Runway 24 is the only other one with a headwind, and it takes 13 kt across, 20 in the gusts.' Then a compass rose with both runways drawn and the wind arrow on it, the wind controls, and a four-row table of the runway ends. A one-line note that the AWOS voice gives wind in magnetic degrees, the same reference as runway numbers, so no conversion is needed.",
+            "elements": [
+              {
+                "kind": "compass-rose",
+                "purpose": "North-up rose with the two runways drawn as crossing strips on headings 060/240 and 150/330, each end numbered; a wind arrow pointing in from 300; the best runway end highlighted and its headwind and crosswind drawn as two small arrows"
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Wind from', 010 to 360 degrees in steps of 10, default 300"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Speed', knots, 0 to 50, default 15"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Gust', knots, 0 to 60, default 23"
+              },
+              {
+                "kind": "table",
+                "purpose": "One row per runway end, best first: Runway | Headwind (kt) | Crosswind steady (kt) | Crosswind in gust (kt) | From. 33: 13.0, 7.5, 11.5, left. 24: 7.5, 13.0, 19.9, right. 6: tailwind 7.5 (greyed). 15: tailwind 13.0 (greyed)"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: wind read aloud by AWOS, ATIS and the tower is magnetic, like runway numbers; wind in a written METAR is true"
+              }
+            ],
+            "interactions": [
+              "Drag the wind arrow round the rose or move the slider: the table re-sorts, the highlight moves to the new best runway end and the component arrows redraw",
+              "Change speed or gust: the three component columns recompute"
+            ],
+            "defaults": "Wind 300 at 15 gusting 23; runway 33 highlighted",
+            "mustBeTrue": [
+              "Runway 33 (heading 330), wind 300 at 15: the wind is 30 degrees off, headwind 13.0 kt, crosswind 7.5 kt from the left; with the 23 kt gust the crosswind is 11.5 kt",
+              "Runway 24 (heading 240), same wind: 60 degrees off, headwind 7.5 kt, crosswind 13.0 kt from the right; 19.9 kt in the gust",
+              "Runways 6 and 15 have tailwinds of 7.5 kt and 13.0 kt and are not candidates",
+              "Headwind = speed x cos(angle), crosswind = speed x sin(angle), angle measured between the wind direction and the runway heading",
+              "At another setting, wind 270 at 15: runway 24 is best with 13.0 kt headwind and 7.5 kt crosswind"
+            ]
+          }
+        },
+        {
+          "say": "club rule is 12 kt max crosswind and they count the gust. am i legal on 33",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A yes with half a knot to spare needs the margin shown, because the next gust report decides it.",
+            "layout": "First sentence: 'Yes, by half a knot: the gust crosswind on 33 is 11.5 kt against the club's 12.' One sentence that this is a club rule, not a regulation, and that the 172's 15 kt maximum demonstrated crosswind is not a limitation either. Then a limit bar with the steady and gust values on it, the limit as an editable number, and a warning naming what would put it over.",
+            "elements": [
+              {
+                "kind": "band-chart",
+                "purpose": "'Crosswind on runway 33', scale 0 to 25 kt: a marker at 7.5 (steady), a marker at 11.5 (gust), a limit line at 12"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'My crosswind limit', knots, 5 to 25, default 12"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Margin at the gust value': 0.5 kt"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: the margin is thin. A gust of 24 kt, or the wind swinging 10 degrees to 290, puts runway 33 over 12 kt"
+              }
+            ],
+            "interactions": [
+              "Change the limit: the line moves and the margin recomputes",
+              "The wind controls from the previous answer still drive both markers"
+            ],
+            "defaults": "Wind 300 at 15 gusting 23 carried from the first answer; limit 12 kt",
+            "mustBeTrue": [
+              "Gust crosswind on runway 33 is 11.5 kt, 0.5 kt under a 12 kt limit; the steady crosswind is 7.5 kt",
+              "At 30 degrees off the runway, a gust of 24 kt gives exactly 12.0 kt of crosswind",
+              "With the wind from 290 at the same speeds, the gust crosswind on runway 33 is 14.8 kt, over the limit",
+              "Runway 24 has a 19.9 kt gust crosswind, 7.9 kt over the limit",
+              "The Cessna 172S maximum demonstrated crosswind is 15 kt and is not an operating limitation (approximate book value)"
+            ]
+          }
+        },
+        {
+          "say": "what if it backs around to 270 by the time i get back",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person has changed one input of a working answer; the same picture with the arrow moved shows the runway flipping, which is the point.",
+            "layout": "First sentence: 'Then use runway 24: at 270 the wind is 30 degrees off runway 24 instead, the same 7.5 kt steady and 11.5 kt gust crosswind as before, now from the right. Runway 33 would have 13 kt across, 19.9 in the gusts, well over your 12.' Then the rose with the arrow at 270 and its old position ghosted, the table re-sorted, and the limit bars for both runways.",
+            "elements": [
+              {
+                "kind": "compass-rose",
+                "purpose": "Same rose: wind arrow at 270, a faint ghost arrow left at 300, runway 24 now highlighted"
+              },
+              {
+                "kind": "table",
+                "purpose": "Re-sorted: 24: headwind 13.0, crosswind 7.5 / 11.5 gust, from the right. 33: headwind 7.5, crosswind 13.0 / 19.9 gust, from the left. 6 and 15: tailwind"
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "Two bars against the 12 kt limit from the previous answer: runway 24 (7.5 steady, 11.5 gust) and runway 33 (13.0 steady, 19.9 gust)"
+              }
+            ],
+            "interactions": [
+              "Sweep the arrow between 300 and 270: the highlight changes runway at 285, where both bars read the same"
+            ],
+            "defaults": "Wind 270 at 15 gusting 23; limit 12 kt kept from the previous turn",
+            "mustBeTrue": [
+              "Wind 270 at 15 gusting 23 on runway 24: headwind 13.0 kt, crosswind 7.5 kt from the right, 11.5 kt in the gust",
+              "Same wind on runway 33: headwind 7.5 kt, crosswind 13.0 kt from the left, 19.9 kt in the gust",
+              "The changeover is at 285 degrees, where both runways have 10.6 kt steady and 16.3 kt gust crosswind",
+              "'Backing' means the wind direction shifts anticlockwise, as from 300 to 270"
+            ]
+          }
+        },
+        {
+          "say": "ugh wait. i misheard it, its 030 not 300. 030 at 15 gust 23",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A corrected input reverses the earlier recommendation, so the answer must say so plainly and show the new numbers in the same form.",
+            "layout": "First sentence: 'That changes the answer: with the wind from 030, use runway 6.' Second: 'It is 30 degrees off the nose from the left: 13 kt headwind, 7.5 kt crosswind, 11.5 kt in the gusts, still half a knot inside your 12. Runway 33, which I gave you before, would now have 13 kt across from the right.' Then the rose with the arrow at 030, the table, the limit bar for runway 6, and a tip on saying wind as three digits.",
+            "elements": [
+              {
+                "kind": "compass-rose",
+                "purpose": "Wind arrow at 030, runway 6 highlighted; the earlier 300 arrow struck through"
+              },
+              {
+                "kind": "table",
+                "purpose": "6: headwind 13.0, crosswind 7.5 / 11.5 gust, from the left. 33: headwind 7.5, crosswind 13.0 / 19.9 gust, from the right. 15: tailwind 7.5. 24: tailwind 13.0"
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "'Crosswind on runway 6': markers at 7.5 and 11.5, limit line at 12"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: 030 and 300 are easy to swap. Write wind down as three digits, 'zero three zero', as you hear it"
+              }
+            ],
+            "interactions": [
+              "Wind controls as before"
+            ],
+            "defaults": "Wind 030 at 15 gusting 23; limit 12 kt",
+            "mustBeTrue": [
+              "Wind 030 at 15 gusting 23 on runway 6 (heading 060): headwind 13.0 kt, crosswind 7.5 kt from the left, 11.5 kt in the gust",
+              "Runway 33 with this wind: headwind 7.5 kt, crosswind 13.0 kt from the right, 19.9 kt in the gust",
+              "Runway 24 has a 13.0 kt tailwind and runway 15 a 7.5 kt tailwind",
+              "The gust crosswind on runway 6 is 0.5 kt under the 12 kt limit"
+            ]
+          }
+        },
+        {
+          "say": "with gusts like that is there any wind direction where neither runway is under the 12? like how much of the compass am i actually covered for",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1,
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The question is about every wind direction at once; two curves against the limit line show the four gaps that no single calculation reveals, and the speed and the limit are the two things that will be different next time.",
+            "layout": "First sentence: 'Yes: at 23 kt there are four gaps, each about 27 degrees wide and centred on 015, 105, 195 and 285, where both runways are over 12 kt, so you are covered for about 70% of the compass.' Second: 'At the steady 15 kt some runway always works; the worst case is 10.6 kt.' Third: 'Your 030 sits right on the edge of one of those gaps, which is why the margin on runway 6 is only half a knot.' Then a line chart of crosswind against wind direction with one curve per runway, the 12 kt limit as a line, the four gaps shaded, the better runway end named along the bottom and a marker at the current 030.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "x: wind direction 0 to 360 degrees; y: crosswind 0 to 25 kt. Two curves: runway 6/24 (zero at 060 and 240) and runway 15/33 (zero at 150 and 330). Horizontal limit line at 12 kt. The four stretches where both curves are above the line are shaded and labelled 'neither runway': about 001 to 029, 091 to 119, 181 to 209 and 271 to 299. A strip under the axis names the better end: 33 from 285 to 015, 6 from 015 to 105, 15 from 105 to 195, 24 from 195 to 285. Marker at 030"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Wind speed': Steady 15 kt / Gust 23 kt, default Gust 23 kt"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'My crosswind limit', knots, 5 to 25, default 12"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Compass covered at this speed and limit': 70%"
+              }
+            ],
+            "interactions": [
+              "Switch to the steady speed: both curves drop, the shading disappears and the figure reads 100%",
+              "Change the limit: the line moves, the shaded gaps widen or close and the percentage recomputes",
+              "Drag the marker along the axis: a readout gives both crosswinds and the better runway end at that direction"
+            ],
+            "defaults": "Gust speed 23 kt, limit 12 kt carried from the second turn, marker at 030 from the corrected wind",
+            "mustBeTrue": [
+              "Each curve is speed x |sin(wind direction - runway heading)|; at 030 and 23 kt the 6/24 curve reads 11.5 kt and the 15/33 curve 19.9 kt",
+              "At 23 kt a runway is inside 12 kt only when the wind is within about 31.4 degrees of its heading (arcsin(12/23))",
+              "That leaves four gaps of about 27 degrees each, centred on 015, 105, 195 and 285: about 108 degrees, 30% of the compass, where neither runway is inside the limit, and about 70% covered",
+              "At the centre of each gap the crosswind at 23 kt is 16.3 kt on both runways",
+              "At 15 kt the worst case is 45 degrees off both runways, 10.6 kt, so some runway is always inside 12 kt"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "compass-rose",
+        "slider",
+        "number-field",
+        "table",
+        "callout",
+        "band-chart",
+        "metric",
+        "line-chart",
+        "segmented-control"
+      ]
+    },
+    {
+      "id": "airport-atc-03",
+      "persona": "student pilot three days before the private pilot checkride",
+      "register": "messy",
+      "need": "Get the light gun signals to stick before the oral exam, then know what to do if the radio really fails.",
+      "turns": [
+        {
+          "say": "light gun signals!! i keep mixing up flashing green and flashing white (and honestly half the red ones) and the checkride is friday. is there some trick to keep them strait",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a six by two lookup with colour and flashing as the content; seeing the lamp itself flash next to the two meanings is what makes it stick.",
+            "layout": "First sentence: 'Flashing green means go ahead, with another step still to come: cleared to taxi on the ground, return for landing in the air. Flashing white exists only on the ground and means go back to where you started.' One line of pattern: steady is a final answer (green go, red stop), flashing is an in-between step. Then the chart of all six signals with a lamp for each, and a control to dim the column that does not apply.",
+            "elements": [
+              {
+                "kind": "new:light-signal-chart",
+                "purpose": "Six rows, each with a round lamp that shows the colour and animates steady, flashing or alternating; two columns of meaning. Steady green: cleared for takeoff / cleared to land. Flashing green: cleared to taxi / return for landing. Steady red: stop / give way and continue circling. Flashing red: taxi clear of the runway in use / airport unsafe, do not land. Flashing white: return to starting point on airport / not used. Alternating red and green: exercise extreme caution (both)"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Show': Both / On the ground / In flight, default Both; the other two choices dim the column that does not apply"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: steady = decided (green go, red stop). Flashing green = go, but not all the way yet. White = back to where you started, and only ever on the ground"
+              }
+            ],
+            "interactions": [
+              "Tap a lamp to watch it behave as the tower's light would",
+              "Choose On the ground or In flight to hide the other column and test yourself"
+            ],
+            "defaults": "Both columns shown, lamps animating",
+            "mustBeTrue": [
+              "14 CFR 91.125: flashing green means cleared to taxi on the surface and return for landing in flight (to be followed by steady green at the proper time)",
+              "Flashing white means return to starting point on the airport and has no meaning in flight",
+              "Steady green: cleared for takeoff on the surface, cleared to land in flight",
+              "Steady red: stop on the surface; give way to other aircraft and continue circling in flight",
+              "Flashing red: taxi clear of the runway in use on the surface; airport unsafe, do not land in flight. Alternating red and green: exercise extreme caution"
+            ]
+          }
+        },
+        {
+          "say": "ok quiz me on them",
+          "intent": "reformat",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The person asked to be tested; one signal at a time with the lamp flashing and a situation attached is the test the examiner will give.",
+            "layout": "No lead sentence beyond 'Eleven questions, missed ones come back.' Then one card at a time: a lamp showing the signal, a one-line situation ('You are on left downwind'), four choices, and a score.",
+            "elements": [
+              {
+                "kind": "new:quiz-card",
+                "purpose": "A card with the animated lamp, a situation line (on the ramp, holding short, on downwind, on short final) and four answer buttons; after an answer it shows right or wrong with the correct meaning, then the next card. Eleven cards: six signals on the ground and five in flight"
+              },
+              {
+                "kind": "progress",
+                "purpose": "'7 of 11', with the count of correct answers so far"
+              }
+            ],
+            "interactions": [
+              "Pick an answer: the card marks it and shows the rule, then advances",
+              "Cards answered wrong are dealt again at the end until all are right"
+            ],
+            "defaults": "Card 1 of 11, order shuffled",
+            "mustBeTrue": [
+              "There are 11 signal and situation pairs: six on the surface and five in flight, because flashing white has no in-flight meaning",
+              "Steady red while on downwind means give way to other aircraft and continue circling",
+              "Flashing red while taxiing means taxi clear of the runway in use",
+              "Alternating red and green means exercise extreme caution both on the surface and in flight"
+            ]
+          }
+        },
+        {
+          "say": "ok and what do i ACTUALLY do if the radio dies for real coming back into my class d",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An ordered procedure done under stress: numbered steps, with the three signals that matter on final kept beside them.",
+            "layout": "First sentence: 'Squawk 7600, stay outside or above the Class D until you have worked out which runway and which way the pattern is going, then join it and watch the tower for a steady green.' Then five numbered steps, a short list of what the light will say on final, and a tip on how to acknowledge.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "1. Squawk 7600 and check the obvious: volume, frequency, headset plugs, audio panel. 2. Stay outside or above the Class D surface area and watch the traffic to find the runway in use and the pattern direction. 3. Join the pattern in the normal way and keep the tower in sight. 4. Acknowledge each light signal. 5. Land only on a steady green; after landing, expect flashing green to taxi"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "'On final you will see': Steady green: cleared to land. Steady red: give way and keep circling. Flashing red: do not land, airport unsafe"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: acknowledge by rocking your wings in daylight, or by flashing the landing or navigation lights at night. If only the transmitter has failed, keep listening on the tower frequency; a phone call to the tower also works"
+              }
+            ],
+            "interactions": [
+              "Tap a signal in the list to see the lamp from the first answer"
+            ],
+            "defaults": "Steps in order, nothing ticked",
+            "mustBeTrue": [
+              "The transponder code for lost communications is 7600",
+              "14 CFR 91.129(d): with a radio failure under VFR you may land at a Class D airport if the weather is at or above basic VFR minimums, you keep visual contact with the tower and you receive a clearance to land",
+              "AIM 4-2-13: acknowledge light signals by rocking the wings in daylight or blinking the landing or navigation lights at night",
+              "Steady green in flight means cleared to land"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:light-signal-chart",
+        "segmented-control",
+        "callout",
+        "new:quiz-card",
+        "progress",
+        "steps",
+        "key-value-list"
+      ]
+    },
+    {
+      "id": "airport-atc-04",
+      "persona": "Tampa resident who noticed the runway names changed on a flight tracking site",
+      "register": "conversational",
+      "need": "Find out why an airport's runway numbers changed when nothing was rebuilt.",
+      "turns": [
+        {
+          "say": "Random question. I'm pretty sure Tampa's runways used to be 18 and 36, and now the flight tracker shows everything landing on 19R or 1L. Did they rebuild them at a different angle or what?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The surprising part is that the number moved and the pavement did not; a compass where the reader turns magnetic north under a fixed runway makes that visible in one drag.",
+            "layout": "First sentence: 'No, the pavement never moved: a runway's number is its magnetic compass heading rounded to the nearest 10 degrees, and magnetic north drifts, so Tampa's north-south runways slid from rounding to 18 over to rounding to 19 and were repainted in 2011.' Then a compass with the runway fixed on the page and a slider for its magnetic heading, with the painted numbers as the result. One line under it: the other end is always 18 more or 18 less.",
+            "elements": [
+              {
+                "kind": "compass-rose",
+                "purpose": "The runway drawn as a fixed strip running roughly north-south; a magnetic-north needle that rotates as the slider moves; the runway's magnetic heading read off the rose"
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Magnetic heading of the runway', 170 to 200 degrees in steps of 1, default 184"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Painted numbers': 18 / 36 at the default; 19 / 1 once the heading passes 185"
+              },
+              {
+                "kind": "formula",
+                "purpose": "runway number = magnetic heading / 10, rounded to the nearest whole number; other end = number + 18 or - 18"
+              }
+            ],
+            "interactions": [
+              "Drag the slider past the halfway point: the needle swings a few degrees and the painted numbers jump from 18 / 36 to 19 / 1 while the strip stays still"
+            ],
+            "defaults": "Heading 184 degrees, numbers 18 / 36",
+            "mustBeTrue": [
+              "A runway number is the magnetic heading rounded to the nearest 10 degrees with the last zero dropped: 184 degrees is runway 18, 186 degrees is runway 19",
+              "The two ends differ by 18: 19 pairs with 1 (190 and 010 degrees), 18 pairs with 36",
+              "Tampa International renumbered its parallel runways from 18L/36R and 18R/36L to 19L/1R and 19R/1L in January 2011",
+              "The cause is the slow movement of the magnetic pole (changing magnetic variation), not any change to the runway's true direction"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "compass-rose",
+        "slider",
+        "metric",
+        "formula"
+      ]
+    },
+    {
+      "id": "airport-atc-05",
+      "persona": "private pilot based at a non-towered field, about to fly out of John Wayne for the first time",
+      "register": "pasted-data",
+      "need": "Pull the few things that matter out of a digital ATIS and make the right first radio call.",
+      "turns": [
+        {
+          "say": "SNA ATIS INFO R 1953Z. 21008KT 10SM FEW015 19/13 A2992 (TWO NINER NINER TWO). ILS RWY 20R APCH IN USE. LNDG AND DEPG RWY 20R AND RWY 20L. NOTAMS... TWY B CLSD BTN TWY K AND TWY L. BIRD ACTIVITY VICINITY ARPT. READBACK ALL RWY HOLD SHORT INSTRUCTIONS. ...ADVS YOU HAVE INFO R.\n\npulled this off the app before walking out to the plane. what in here do i actually need",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person pasted a dense string and wants it triaged; decoding it in place with the four keepers marked teaches them to do the next one alone.",
+            "layout": "First sentence: 'Four things: the letter (Romeo), the altimeter (29.92), the runways (20R and 20L, so everything is moving south-southwest), and the closure of taxiway B between K and L.' Second: 'The weather is easy VFR, and the wind is almost straight down runway 20: about 8 kt on the nose and 1 kt across from the right.' Then the ATIS broken into its groups with a decode under each and the four keepers marked, and a short kneeboard list.",
+            "elements": [
+              {
+                "kind": "new:annotated-string",
+                "purpose": "The pasted ATIS split into groups, each with a plain decode beneath: INFO R = information Romeo; 1953Z = observed at 19:53 UTC; 21008KT = wind from 210 at 8 kt; 10SM = visibility 10 statute miles; FEW015 = a few clouds at 1,500 ft above the airport; 19/13 = temperature 19 C, dew point 13 C; A2992 = altimeter 29.92 inHg; ILS RWY 20R APCH IN USE; LNDG AND DEPG RWY 20R AND RWY 20L; TWY B CLSD BTN TWY K AND TWY L = taxiway B closed between K and L; BIRD ACTIVITY; READBACK ALL RWY HOLD SHORT INSTRUCTIONS; ADVS YOU HAVE INFO R. The letter, altimeter, runway and taxiway groups are marked"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "'On the kneeboard': Information: Romeo. Altimeter: 29.92. Runways: 20R and 20L. Wind: 210 at 8. Watch for: taxiway B closed K to L, birds"
+              }
+            ],
+            "interactions": [
+              "Tap a group to expand its decode",
+              "Paste a newer ATIS over the string: the decode and the kneeboard list update"
+            ],
+            "defaults": "The pasted information Romeo",
+            "mustBeTrue": [
+              "INFO R is information Romeo, observed at 1953Z; A2992 is an altimeter setting of 29.92 inHg",
+              "21008KT is wind from 210 degrees at 8 knots; 10SM is 10 statute miles visibility; 19/13 is temperature 19 C and dew point 13 C",
+              "FEW015 is few clouds at 1,500 ft AGL and is not a ceiling; a ceiling is the lowest broken or overcast layer",
+              "Against a runway heading of about 200 degrees, 8 kt from 210 is about 7.9 kt of headwind and 1.4 kt of crosswind from the right",
+              "The next ATIS after Romeo will be Sierra"
+            ]
+          }
+        },
+        {
+          "say": "ok so i call ground and say i have romeo and want to taxi? im vfr up to santa barbara",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The plan is nearly right but skips a step this airport needs; a script with the person's own details in it corrects the order and gives them the words.",
+            "layout": "First sentence: 'Nearly: John Wayne is Class C, so call Clearance Delivery first with Romeo and where you are going; they give you a transponder code and a departure frequency, and then you call Ground to taxi.' Then three fields and the exchange written out for the two calls, with blanks to write what Clearance gives back and the words that must be read back marked.",
+            "elements": [
+              {
+                "kind": "text-field",
+                "purpose": "'Callsign', empty, placeholder 'Skyhawk 739ER'"
+              },
+              {
+                "kind": "text-field",
+                "purpose": "'Parked at', empty, placeholder 'the FBO ramp'"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Cruise altitude', feet, default 4,500"
+              },
+              {
+                "kind": "new:radio-script",
+                "purpose": "Two short exchanges with a speaker tag on each line. 1, Clearance Delivery. You: 'John Wayne Clearance, [callsign], VFR to Santa Barbara at four thousand five hundred, with Romeo.' Clearance: reply with three write-in blanks: altitude restriction, departure frequency, squawk. You: read all three back. 2, Ground. You: 'John Wayne Ground, [callsign], [parked at], with Romeo, ready to taxi.' Ground: 'Runway two zero left, taxi via ...' You: read back the runway and any hold short. Read-back words are marked"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: write the squawk and departure frequency down before you start moving, and remember taxiway B is closed between K and L"
+              }
+            ],
+            "interactions": [
+              "Type the callsign, parking spot or altitude: the lines you speak update",
+              "Tap a marked word to see why it has to be read back"
+            ],
+            "defaults": "Destination Santa Barbara and information Romeo filled in from the conversation; altitude 4,500 ft; callsign and parking empty",
+            "mustBeTrue": [
+              "John Wayne Airport (KSNA) is in Class C airspace; a VFR departure there gets a transponder code and departure frequency before taxi",
+              "Saying 'with Romeo' tells the controller you have the current ATIS",
+              "14 CFR 91.159: a VFR flight more than 3,000 ft above the surface on a magnetic course of 180 through 359 degrees cruises at even thousands plus 500 ft, such as 4,500 or 6,500",
+              "Runway assignment and every hold-short instruction are read back, as this ATIS itself reminds pilots"
+            ]
+          }
+        },
+        {
+          "say": "what if its changed to sierra by the time im done with the runup",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A small procedural worry with a one-line answer; nothing to compute or look at.",
+            "layout": "First sentence: 'Listen to Sierra before you call the tower and say \"with Sierra\" on that call.' Then two sentences: the ATIS is re-recorded with each new hourly observation and whenever something that matters changes, so a new letter during a 20 minute start-up is common; check the altimeter and the runways against what you wrote down, since those are what usually change. Last: if you call with the old letter the controller will give you the changes or ask you to get the new one, and no one will mind.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "What to do, why the letter changed, and which two items to re-check (altimeter, runways)"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "ATIS letters advance through the phonetic alphabet: Romeo, then Sierra, then Tango; after Zulu it starts again at Alfa",
+              "AIM 4-1-13: the ATIS is updated on receipt of any official hourly or special weather, and when other pertinent data such as the runway in use changes",
+              "Romeo's observation was at 1953Z, so the next routine hourly observation is due at about 2053Z"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:annotated-string",
+        "key-value-list",
+        "text-field",
+        "number-field",
+        "new:radio-script",
+        "callout",
+        "text"
+      ]
+    },
+    {
+      "id": "airport-atc-06",
+      "persona": "newly certificated private pilot flying a rented Archer to Catalina Island for lunch, first visit",
+      "register": "novice",
+      "need": "Arrive at an unfamiliar non-towered airport and get into the traffic pattern the accepted way, at the right heights, saying the right things.",
+      "turns": [
+        {
+          "say": "taking my girlfriend to catalina for lunch saturday (KAVX), first time going. we'll be coming from the north out of torrance and everybody lands 22 there. if its normal left traffic im on the wrong side of the airport arent i? how do you get into the pattern from the wrong side, just fly over the top and turn downwind?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This is geometry: where the pattern sits relative to the runway and to the arriving aircraft. A drawing of this runway with the arrival direction and the pattern side both movable answers the question asked and the one the person has not checked yet.",
+            "layout": "First sentence: 'Yes, going over the top is how it is done: cross the middle of the field 500 ft above pattern altitude, carry on about 2 miles, then descend and turn right, back onto a 45 degree leg to the downwind.' Second: 'Your version, crossing at pattern altitude and turning straight onto downwind, is the accepted alternate, as long as you give way to anyone already on the 45 or the downwind.' Third: 'Before you plan on either, check the direction: as far as I know Catalina publishes right traffic for runway 22, which would put the pattern on the northwest side, the side you are arriving on.' Then a pattern drawing for runway 22 with the route on it and a left or right choice, and a warning saying where to confirm the direction.",
+            "elements": [
+              {
+                "kind": "pattern-diagram",
+                "purpose": "North-up drawing of runway 4/22 with the left-hand pattern for 22 on the southeast side, each leg labelled with its heading (departure 220, crosswind 130, downwind 040, base 310, final 220). An arrival arrow from the north. The chosen entry drawn as a path: across midfield heading about 130, on for 2 NM, a descending right turn, then inbound on heading 355 to the middle of the downwind"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Traffic for 22': Left / Right, default Left (the person's assumption)"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Entry': Cross over, then the 45 / Cross at pattern altitude, direct to downwind; default the first"
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Arriving from', bearing from the airport 0 to 360 degrees, default 010"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: confirm the pattern direction before you go. Look for 'RP 22' in the Chart Supplement entry or beside the airport on the sectional, or at the segmented circle on the field. If runway 22 is right traffic the pattern is on your side and there is no crossover at all"
+              }
+            ],
+            "interactions": [
+              "Drag the arrival bearing: the entry path redraws, switching to a plain 45 degree entry when the bearing is on the pattern side",
+              "Switch Left to Right: the pattern mirrors to the northwest side and every heading label updates",
+              "Switch the entry type to compare the two crossover paths"
+            ],
+            "defaults": "Runway 22, left traffic, arriving from 010, preferred crossover entry",
+            "mustBeTrue": [
+              "Left traffic for runway 22: downwind heading 040, flown on the southeast side of the runway; crosswind 130, base 310, final 220",
+              "The 45 degree entry to that downwind is flown on heading 355 and ends with a 45 degree right turn onto 040",
+              "FAA AC 90-66C preferred entry from the opposite side: cross midfield at least 500 ft above pattern altitude, continue about 2 miles, then descend to pattern altitude and turn to join on the 45",
+              "The alternate is to cross midfield at pattern altitude and turn directly onto the downwind, giving way to aircraft on the 45 and on downwind",
+              "Catalina (KAVX) publishes right traffic for runway 22, so the answer tells the person to confirm the direction instead of accepting left traffic; with Right selected the downwind is still heading 040 but on the northwest side"
+            ]
+          }
+        },
+        {
+          "say": "what altitudes for all that. field elevation is 1602",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Three altitudes hang off one number; a side view of the entry with those heights on it is easier to fly from than a list.",
+            "layout": "First sentence: 'Pattern altitude is 2,602 ft MSL (1,000 ft above the field; call it 2,600), so cross over at 3,102 and be back down at 2,602 before you turn inbound on the 45.' Then a side-view profile of the whole entry with the altitudes marked, driven by the field elevation and pattern height.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Field elevation', ft MSL, default 1,602"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Pattern height', ft AGL, 600 to 1,500, default 1,000"
+              },
+              {
+                "kind": "vertical-profile",
+                "purpose": "Altitude against distance along the entry path: level at 3,102 ft over midfield, level until about 2 NM beyond the field, then the descent to 2,602 ft, finished before the turn inbound, level on the 45 and along the downwind, then the descent from abeam the numbers through base and final to 1,602 ft at the runway. Each level labelled in ft MSL with its height above the field"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Crossover: 3,102 ft. Pattern altitude: 2,602 ft. 500 ft above the field (a common height to be rolling out on final): 2,102 ft. Runway: 1,602 ft"
+              }
+            ],
+            "interactions": [
+              "Change the field elevation or pattern height: every altitude on the profile and in the list recomputes"
+            ],
+            "defaults": "Field elevation 1,602 ft, pattern height 1,000 ft AGL",
+            "mustBeTrue": [
+              "Pattern altitude = 1,602 + 1,000 = 2,602 ft MSL; crossover altitude = 2,602 + 500 = 3,102 ft MSL",
+              "AC 90-66C recommends 1,000 ft AGL as the pattern altitude for piston aircraft unless a different one is published",
+              "With pattern height set to 800 ft the two figures become 2,402 and 2,902 ft",
+              "At 500 ft per minute the 500 ft descent from the crossover to pattern altitude takes 1 minute, about 1.5 NM over the ground at 90 kt"
+            ]
+          }
+        },
+        {
+          "say": "sorry, just looked it up like you said. chart supplement says RP 22. so its right traffic",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The correction flips the picture and removes a whole manoeuvre; showing the same drawing mirrored makes the simpler plan obvious.",
+            "layout": "First sentence: 'Good that you checked, and it makes your arrival simpler: with right traffic the pattern is on the northwest side, the side you are coming from, so there is no crossover.' Second: 'Position yourself a few miles west of the field at 2,602 ft, come in on the 45 heading about 085, and turn left onto the downwind heading 040.' Then the mirrored drawing with the old pattern ghosted, the leg headings, and the one altitude that still matters.",
+            "elements": [
+              {
+                "kind": "pattern-diagram",
+                "purpose": "Same drawing with Right selected: pattern on the northwest side, the earlier left pattern and crossover path shown faintly; the 45 degree entry drawn from the west on heading 085 to the middle of the downwind"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "'Right traffic, runway 22': Departure 220. Crosswind 310. Downwind 040. Base 130. Final 220"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Pattern altitude': 2,602 ft MSL"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: every turn in the pattern is now to the right, but the turn from the 45 onto the downwind is to the left"
+              }
+            ],
+            "interactions": [
+              "Toggle back to Left to compare the two patterns",
+              "Drag the arrival bearing as before"
+            ],
+            "defaults": "Runway 22, right traffic, arriving from 010, field elevation 1,602 ft carried over",
+            "mustBeTrue": [
+              "Right traffic for runway 22: crosswind 310, downwind 040, base 130, final 220, flown on the northwest side of the runway",
+              "The 45 degree entry to a right downwind of 040 is flown on heading 085 and ends with a 45 degree left turn",
+              "'RP 22' in the Chart Supplement means a right-hand pattern for runway 22",
+              "14 CFR 91.126(b): at an airport without an operating tower in Class G airspace, turns are made to the left unless the airport displays approved light signals or visual markings calling for right turns",
+              "Pattern altitude is unchanged at 2,602 ft MSL; the 3,102 ft crossover is no longer needed"
+            ]
+          }
+        },
+        {
+          "say": "what do i say on the radio and when",
+          "intent": "procedure",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Position calls are tied to places; a script with each line pinned to its spot on the pattern, in the person's own callsign, is what they will rehearse in the car.",
+            "layout": "First sentence: 'Five calls on the common traffic frequency: about 10 miles out, joining the downwind from the 45, turning base, on final, and once you are clear of the runway.' Then a callsign field, the five calls written out for runway 22 right traffic, and a small pattern drawing with a numbered dot where each is made.",
+            "elements": [
+              {
+                "kind": "text-field",
+                "purpose": "'Callsign', empty, placeholder 'Archer 8152W'"
+              },
+              {
+                "kind": "new:radio-script",
+                "purpose": "Five self-announce lines, numbered: 1 'Catalina traffic, [callsign], one zero miles north, three thousand five hundred, inbound for landing runway two two, Catalina.' 2 'Catalina traffic, [callsign], on the 45, entering right downwind runway two two, Catalina.' 3 '... right base, runway two two ...' 4 '... final, runway two two, full stop ...' 5 '... clear of runway two two, Catalina.' The fixed frame (airport name first and last) is marked"
+              },
+              {
+                "kind": "pattern-diagram",
+                "purpose": "Small copy of the right-traffic pattern with dots 1 to 5 where each call is made"
+              }
+            ],
+            "interactions": [
+              "Type a callsign: all five lines update",
+              "Tap a line to light its dot on the drawing, or a dot to highlight its line"
+            ],
+            "defaults": "Runway 22, right traffic, arrival from the north; callsign empty",
+            "mustBeTrue": [
+              "Self-announce format: airport name and 'traffic', who you are, where you are, altitude, what you intend, airport name again",
+              "AIM 4-1-9 recommends inbound calls about 10 miles out, entering downwind, on base, on final and when leaving the runway",
+              "For a right-hand pattern the word 'right' is said: 'right downwind', 'right base'",
+              "Runway 22 is spoken 'two two'"
+            ]
+          }
+        },
+        {
+          "say": "and if someone calls a straight in while im on downwind, who goes first",
+          "intent": "decide",
+          "dependsOn": [
+            2,
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A right-of-way rule and one practical move; a sentence each is the whole answer.",
+            "layout": "First sentence: 'The aircraft on final has the right of way, so plan to follow it: extend your downwind until it passes your wingtip going the other way, then turn base behind it.' Then: a straight-in is legal, though the FAA's guidance is that whoever flies one should not disrupt the pattern; being lower gives priority but not the right to cut in. Last: say what you are doing so nobody has to guess, with the words: 'Catalina traffic, Archer [callsign], extending right downwind, number two behind the straight-in, Catalina.'",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The rule, the manoeuvre (extend downwind, turn base behind), and the radio call to make"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "14 CFR 91.113(g): aircraft on final approach to land, or landing, have the right-of-way over other aircraft in flight or on the surface",
+              "The same paragraph: when two or more aircraft are approaching to land the lower one has the right-of-way, but may not use that to cut in front of another on final or to overtake it",
+              "AC 90-66C: straight-in approaches are permitted, and pilots flying them should not disrupt the flow of other arriving and departing traffic"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "pattern-diagram",
+        "segmented-control",
+        "slider",
+        "callout",
+        "number-field",
+        "vertical-profile",
+        "key-value-list",
+        "metric",
+        "text-field",
+        "new:radio-script",
+        "text"
+      ]
+    },
+    {
+      "id": "airport-atc-07",
+      "persona": "nervous flyer back from a work trip, flying home again in three days",
+      "register": "voice",
+      "need": "Be told whether the aborted landing she sat through was dangerous.",
+      "turns": [
+        {
+          "say": "ok so yesterday landing in san francisco we were like right over the water almost down and then the engines got super loud and we went back up and circled around for like fifteen more minutes and the pilot said something about spacing but nobody really explained it was that an emergency should i be worried about flying home sunday",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "She needs reassurance and a plain account of what happened; a diagram or figures would read as making it a bigger event than it was.",
+            "layout": "First sentence: 'That was a go-around. It is a routine manoeuvre that crews plan for on every single approach, not an emergency, and it is no reason to worry about Sunday.' Then three short sentences on what happened: 'spacing' means the aircraft ahead had not cleared the runway yet, or you had closed up too near behind it, and rather than land with less room than the rules require the pilots climbed away and rejoined the queue; the roar was the engines going to climb power, which is what they are meant to do; the fifteen minutes was the controllers fitting you back into the line. One last line: going around is the safe choice being made, and pilots practise it in the simulator every year.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Reassurance first, then what 'spacing' means, why it was loud, why it took fifteen minutes"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "A go-around is a standard procedure briefed before every approach; it is not an emergency and needs no emergency declaration",
+              "A landing airliner may not cross the runway threshold until the aircraft ahead is clear of the runway (same-runway separation, FAA Order 7110.65 3-10-3), which is the usual meaning of 'spacing'",
+              "San Francisco's parallel runways 28L and 28R are only 750 ft apart, which is one reason spacing is watched closely there",
+              "Roughly 1 to 3 approaches in every 1,000 end in a go-around (Flight Safety Foundation figure, approximate)"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "airport-atc-08",
+      "persona": "student pilot with about 12 hours, moving to a different airport for pattern work",
+      "register": "novice",
+      "need": "Know what heading to hold on each leg of an unfamiliar pattern, and how the forecast wind changes that.",
+      "turns": [
+        {
+          "say": "my instructor is taking us to a diffrent airport tomorrow, he said they'll be using runway 16 right traffic. what heading am i supposed to be on for each leg?? at home i just know them by landmarks",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Five headings from one runway number; drawn on the rectangle they are remembered as a shape, and the same block answers the next airport too.",
+            "layout": "First sentence: 'Departure 160, crosswind 250, downwind 340, base 070, final 160: each turn is 90 degrees to the right.' Then the pattern drawn north-up with a heading on every leg, and two controls for runway and direction.",
+            "elements": [
+              {
+                "kind": "pattern-diagram",
+                "purpose": "North-up rectangle for runway 16 with the pattern on the west side; the runway and each leg carry their heading; small arrows show the direction of flight and of each turn"
+              },
+              {
+                "kind": "stepper",
+                "purpose": "'Runway', 1 to 36, default 16"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Traffic': Left / Right, default Right"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Departure 160. Crosswind 250. Downwind 340. Base 070. Final 160"
+              }
+            ],
+            "interactions": [
+              "Step the runway number: the drawing rotates and the five headings recompute",
+              "Switch Left and Right: the rectangle flips to the other side of the runway"
+            ],
+            "defaults": "Runway 16, right traffic",
+            "mustBeTrue": [
+              "Right traffic for runway 16: departure 160, crosswind 250, downwind 340, base 070, final 160",
+              "The downwind heading is the reciprocal of the runway heading: 160 + 180 = 340",
+              "With right traffic for runway 16 the pattern lies to the west of the runway",
+              "At another setting, runway 34 with left traffic: crosswind 250, downwind 160, base 070, on the same (west) side"
+            ]
+          }
+        },
+        {
+          "say": "winds are supposed to be 190 at 12 though. so do i still fly those or do i need to crab on some of them",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The wind acts differently on every leg; a table by leg plus the drawing with the wind on it shows where it pushes the aircraft, which is what the instructor will be asking about.",
+            "layout": "First sentence: 'Those numbers become the tracks over the ground; on every leg you point a few degrees into the wind, most of all on base (about 8 degrees right, a heading of 078 or so) because that is where the wind is most across you.' Then the drawing with the wind arrow and each aircraft symbol angled, a table by leg, wind controls, and a warning about base to final.",
+            "elements": [
+              {
+                "kind": "pattern-diagram",
+                "purpose": "The runway 16 right pattern with a wind arrow from 190; on each leg the aircraft symbol is turned by its crab angle and a small arrow shows which way the wind drifts it"
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Wind from', 0 to 360 degrees in steps of 10, default 190"
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Wind speed', 0 to 30 kt, default 12"
+              },
+              {
+                "kind": "table",
+                "purpose": "Leg | Track | Airspeed assumed | Wind on this leg | Heading to hold | Groundspeed. Crosswind: 250, 80 kt, 6 kt head and 10 kt from the left, about 242, 73 kt. Downwind: 340, 90 kt, 10 kt tail and 6 kt from the left, 336, 100 kt. Base: 070, 70 kt, 6 kt tail and 10 kt from the right, about 078, 75 kt. Final: 160, 65 kt, 10 kt head and 6 kt from the right, 165, 54 kt"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: on downwind the wind pushes you toward the runway and you are covering the ground at 100 kt, then on base you have a tailwind. Start the turn to final early and keep it coordinated; if you overshoot, go around instead of tightening the turn"
+              }
+            ],
+            "interactions": [
+              "Move the wind direction or speed: the crab on each leg, the table and the drift arrows update",
+              "Edit an assumed airspeed in the table to match your aircraft"
+            ],
+            "defaults": "Wind 190 at 12; airspeeds 80, 90, 70 and 65 kt on crosswind, downwind, base and final",
+            "mustBeTrue": [
+              "On final (track 160) the wind is 30 degrees off: 10.4 kt headwind, 6.0 kt crosswind from the right; at 65 kt that is about 5 degrees of crab (heading 165) and about 54 kt groundspeed",
+              "On downwind (track 340): 10.4 kt tailwind, 6.0 kt crosswind from the left; about 4 degrees of crab (heading 336) and about 100 kt groundspeed at 90 kt",
+              "On right base (track 070): 6.0 kt tailwind, 10.4 kt crosswind from the right; about 8.5 degrees of crab (heading 078 to 079) and about 75 kt groundspeed at 70 kt",
+              "Crab angle = arcsin(crosswind / true airspeed)",
+              "With the pattern west of the runway, wind from 190 drifts an aircraft on downwind toward the runway"
+            ]
+          }
+        },
+        {
+          "say": "wait no i had it backwards. its LEFT traffic for 16, right traffic is when they flip to 34",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A correction that mirrors everything; the same drawing flipped, with what changed called out, saves the person redoing it in their head.",
+            "layout": "First sentence: 'Then mirror it: departure 160, crosswind 070, downwind 340, base 250, final 160, all left turns, with the pattern on the east side of the runway.' Second: 'The wind now does the opposite on two legs: on downwind it pushes you away from the runway, and on base you have a 6 kt headwind, so the pattern tends to get wide and base takes longer.' Then the flipped drawing with the old one ghosted and the table recomputed.",
+            "elements": [
+              {
+                "kind": "pattern-diagram",
+                "purpose": "Runway 16 with the pattern on the east side, the earlier right pattern faint; wind arrow from 190 and crab angles redrawn"
+              },
+              {
+                "kind": "table",
+                "purpose": "Crosswind: 070, 80 kt, 6 kt tail and 10 kt from the right, about 077, 85 kt. Downwind: 340, 90 kt, 10 kt tail and 6 kt from the left, 336, 100 kt. Base: 250, 70 kt, 6 kt head and 10 kt from the left, about 242, 63 kt. Final: 160, 65 kt, 10 kt head and 6 kt from the right, 165, 54 kt"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: same crab on downwind (heading 336), but it now holds you in toward the runway instead of out from it. If you let it drift you end up wide, with a long slow base into the wind"
+              }
+            ],
+            "interactions": [
+              "Switch Left and Right to see the two cases side by side",
+              "Wind sliders as before"
+            ],
+            "defaults": "Runway 16, left traffic, wind 190 at 12 carried over",
+            "mustBeTrue": [
+              "Left traffic for runway 16: crosswind 070, downwind 340, base 250, final 160, with the pattern east of the runway",
+              "On left base (track 250) with wind 190 at 12: 6.0 kt headwind, 10.4 kt crosswind from the left; about 8.5 degrees of crab to the left (heading 241 to 242) and about 63 kt groundspeed at 70 kt",
+              "Downwind is unchanged at about heading 336 and 100 kt groundspeed, but the drift is now away from the runway",
+              "Right traffic for runway 34 uses the same east side of the airport"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "pattern-diagram",
+        "stepper",
+        "segmented-control",
+        "key-value-list",
+        "slider",
+        "table",
+        "callout"
+      ]
+    },
+    {
+      "id": "airport-atc-09",
+      "persona": "student pilot on a second visit to a towered airport, rattled by a controller",
+      "register": "pasted-data",
+      "need": "Work out what was wrong with a taxi read-back and what the pieces of the instruction allow.",
+      "turns": [
+        {
+          "say": "GND: Skyhawk five two sierra papa, runway two eight right, taxi via alpha, charlie, cross runway two eight left, hold short of runway two eight right\nME: alpha charlie, five two sierra papa\nGND: skyhawk two sierra papa, i need the full readback\n\ntyped that out from the liveatc recording after my lesson because he sounded pretty short with me. what was i supposed to say",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person pasted the exchange; marking which pieces of the instruction must come back, and showing their reply against a complete one, pinpoints the gap. No drawing: the airport's layout is unknown and the mistake was in the words.",
+            "layout": "First sentence: 'You left out the three things he is listening for: the runway you are going to, the clearance to cross 28L, and the hold short of 28R.' Then the read-back he wanted, in quotes: 'Runway two eight right via Alpha, Charlie, cross two eight left, hold short of two eight right, Skyhawk five two Sierra Papa.' Then the instruction split into pieces with the must-read-back ones marked, and the two read-backs compared.",
+            "elements": [
+              {
+                "kind": "new:annotated-string",
+                "purpose": "Ground's first transmission split into five pieces, each tagged: 'Skyhawk Five Two Sierra Papa' (your callsign, say it); 'Runway Two Eight Right' (runway assignment, read back); 'taxi via Alpha, Charlie' (route, good practice to read back); 'cross Runway Two Eight Left' (runway crossing clearance, read back); 'hold short of Runway Two Eight Right' (hold short, read back; the controller must get this one from you)"
+              },
+              {
+                "kind": "diff",
+                "purpose": "Two lines: yours, 'Alpha Charlie, five two Sierra Papa', and the complete read-back; the three missing pieces shown as additions"
+              }
+            ],
+            "interactions": [
+              "Tap a piece of the instruction to see the rule behind its tag"
+            ],
+            "defaults": "The pasted exchange",
+            "mustBeTrue": [
+              "AIM 4-3-18: a pilot should read back the runway assignment, any clearance to enter or cross a specific runway, and any instruction to hold short of a specific runway",
+              "Controllers are required to obtain a read-back of runway hold-short instructions, which is why he asked again",
+              "The read-back includes the aircraft's callsign",
+              "Reading back the taxi route is good practice but is not one of the required items"
+            ]
+          }
+        },
+        {
+          "say": "if he'd only said \"runway 28R taxi via alpha charlie\" could i have crossed 28L since thats the only way to get to 28R",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A yes or no question about a rule with real consequences; the firm no and the reason belong in two sentences, not a block.",
+            "layout": "First sentence: 'No. A taxi instruction to a runway never includes permission to cross another runway on the way; you would stop at the 28L hold line and wait to hear \"cross runway two eight left\".' Then: this has been the US rule since June 30, 2010, and every runway on a route gets its own crossing clearance, normally one at a time. Last: if you reach a runway and are not sure, stop and ask, 'Ground, five two Sierra Papa, verify cleared to cross two eight left'; controllers would much rather answer that.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The no, the rule and its date, and the exact words to use when unsure"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "Since June 30, 2010, US controllers must issue an explicit clearance to cross each runway on a taxi route; 'taxi to' a runway no longer implies permission to cross other runways",
+              "Without the words 'cross runway two eight left' the aircraft must hold short of runway 28L",
+              "A crossing clearance for a second runway is normally not issued until the first has been crossed",
+              "Being told to taxi to runway 28R does not authorise entering 28R either; that takes 'line up and wait' or a takeoff clearance"
+            ]
+          }
+        },
+        {
+          "say": "also whats the actual difference between hold short, line up and wait, and position and hold. i hear the first two constantly and my dad (flew in the 90s) says the third one",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Three phrases that differ only in where the aircraft ends up; one drawing of a runway entrance with the aircraft in each place settles it faster than definitions alone.",
+            "layout": "First sentence: 'Hold short: stop on the taxiway before the hold line. Line up and wait: taxi onto the runway, line up on the centreline and stop there; it is not a takeoff clearance. Position and hold is the old US wording for line up and wait, retired on September 30, 2010, so your dad is right for his day.' Then a drawing of a taxiway meeting a runway with the aircraft placed by the chosen phrase, and the read-back for each.",
+            "elements": [
+              {
+                "kind": "runway-diagram",
+                "purpose": "Top view of a taxiway joining a runway end: the hold line across the taxiway, the runway centreline and numbers; an aircraft symbol that sits before the hold line, on the centreline stopped, or rolling, according to the selected phrase"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Tower says': Hold short / Line up and wait / Cleared for takeoff; default Hold short"
+              },
+              {
+                "kind": "definition-list",
+                "purpose": "Hold short of runway 28R: stay behind the hold line; read back 'Hold short of two eight right, five two Sierra Papa'. Line up and wait: enter and align, do not take off; read back 'Runway two eight right, line up and wait'. Position and hold: the US phrase before September 30, 2010, same meaning as line up and wait. Cleared for takeoff: the only one that lets you go"
+              }
+            ],
+            "interactions": [
+              "Choose a phrase: the aircraft moves to where that phrase puts it and the matching definition is highlighted"
+            ],
+            "defaults": "Hold short selected",
+            "mustBeTrue": [
+              "'Line up and wait' replaced 'position and hold' in the United States on September 30, 2010, matching the ICAO phrase",
+              "'Line up and wait' authorises entering the runway and aligning with the centreline; it is not a clearance to take off",
+              "'Hold short' means no part of the aircraft passes the runway holding position marking",
+              "Each of these is read back with the runway number and the callsign"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:annotated-string",
+        "diff",
+        "text",
+        "runway-diagram",
+        "segmented-control",
+        "definition-list"
+      ]
+    },
+    {
+      "id": "airport-atc-10",
+      "persona": "frequent flyer who watches DFW arrivals on a flight tracking app",
+      "register": "conversational",
+      "need": "Understand why runways that point the same way carry different numbers.",
+      "turns": [
+        {
+          "say": "Why does DFW have a 17C and an 18L when those runways are all lined up in exactly the same direction? Shouldn't they all be 17, or all be 18?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The explanation is about five strips side by side and three available letters; a labelled plan of the airport shows it in a glance, and flipping the viewpoint shows why the letters swap.",
+            "layout": "First sentence: 'They do all point the same way; the problem is letters. Parallel runways are told apart with L, C and R, which covers three at most, and DFW has five side by side, so the three east of the terminals are 17L, 17C and 17R and the two west of the terminals are bumped up one number to 18L and 18R.' Then a simple plan of the five parallels with both ends labelled, and a note on other airports that do the same.",
+            "elements": [
+              {
+                "kind": "runway-diagram",
+                "purpose": "Schematic plan, north-up, not to scale: five vertical strips in two groups either side of a terminal block. East group labelled 17L/35R, 17C/35C, 17R/35L; west group 18L/36R, 18R/36L. The two diagonal runways 13L/31R and 13R/31L drawn faintly. Labels shown at the end you would be landing toward"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Landing toward the': South (17s and 18s) / North (35s and 36s), default South; swaps which end's labels are emphasised"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the same thing happens at Los Angeles (6L, 6R and 7L, 7R on one heading) and Atlanta (8L, 8R, 9L, 9R and 10)"
+              }
+            ],
+            "interactions": [
+              "Switch the landing direction: the labels at the other end light up and L and R trade places on each strip",
+              "Tap a strip to see both of its names"
+            ],
+            "defaults": "Landing toward the south: 17L, 17C, 17R, 18L, 18R",
+            "mustBeTrue": [
+              "DFW has seven runways: 13L/31R, 13R/31L, 17L/35R, 17C/35C, 17R/35L, 18L/36R and 18R/36L",
+              "The five north-south runways are parallel; the 17s are east of the terminals and the 18s are west",
+              "L, C and R are given as seen by a pilot on approach, so the opposite end swaps them and differs by 18: 17L is 35R, 17C is 35C, 18R is 36L",
+              "Los Angeles International's four parallel runways are 6L/24R, 6R/24L, 7L/25R and 7R/25L"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "runway-diagram",
+        "segmented-control",
+        "callout"
+      ]
+    },
+    {
+      "id": "airport-atc-11",
+      "persona": "student pilot with six hours, all of them at a non-towered grass strip",
+      "register": "novice",
+      "need": "Learn to say a callsign and numbers the way pilots do, then get through a first departure from a towered airport.",
+      "turns": [
+        {
+          "say": "how do i say my tail number on the radio. its N739ER (a 172)",
+          "intent": "convert",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A one-line conversion, but the person will want to try other strings; a speller that takes any text and shows the word and its stress under each character does both.",
+            "layout": "First sentence: 'November Seven Three Niner Echo Romeo. In the US you can say the aircraft type in place of November, so on your first call: \"Skyhawk Seven Three Niner Echo Romeo\".' Then the speller with the tail number in it, a field for the aircraft type already filled with Skyhawk, and the short form with the rule for when it may be used.",
+            "elements": [
+              {
+                "kind": "text-field",
+                "purpose": "'Spell this', default N739ER"
+              },
+              {
+                "kind": "new:phonetic-speller",
+                "purpose": "Each character in a box with its spoken word and pronunciation beneath: N November (no-VEM-ber), 7 Seven (SEV-en), 3 Three (TREE), 9 Niner (NIN-er), E Echo (ECK-oh), R Romeo (ROW-me-oh)"
+              },
+              {
+                "kind": "text-field",
+                "purpose": "'Aircraft type', default 'Skyhawk' (from 'a 172'); it replaces November in the spoken line, and clearing it brings November back"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Full callsign: Skyhawk Seven Three Niner Echo Romeo. Short form: Skyhawk Niner Echo Romeo, only once the controller has shortened it first"
+              }
+            ],
+            "interactions": [
+              "Type any tail number, word or frequency: the boxes re-spell it",
+              "Change or clear the aircraft type: the full and short callsigns are rewritten"
+            ],
+            "defaults": "N739ER, aircraft type Skyhawk",
+            "mustBeTrue": [
+              "N739ER is spoken 'November Seven Three Niner Echo Romeo'",
+              "AIM 4-2-7: 3 is pronounced 'tree' and 9 'niner'; 5 is 'fife'",
+              "AIM 4-2-4: the abbreviated callsign is the prefix plus the last three characters ('Skyhawk Niner Echo Romeo'), used only after ATC has abbreviated it",
+              "At another input, N52SP is 'November Five Two Sierra Papa'"
+            ]
+          }
+        },
+        {
+          "say": "and numbers in general? like 121.9, 118.35, 4500 ft, 10,500, heading 90",
+          "intent": "convert",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Five examples with slightly different rules; a table answers these five and the speller, told what kind of number it has, answers the sixth.",
+            "layout": "First sentence: 'Digits are said one at a time, except that altitudes use the words thousand and hundred: \"one two one point niner\", \"one one eight point three five\", \"four thousand five hundred\", \"one zero thousand five hundred\", \"heading zero niner zero\".' Then a table of the rule for each kind of number, and the speller from before with a selector for the kind.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "What | Written | Said. Frequency: 121.9, 'one two one point niner'. Frequency: 118.35, 'one one eight point three five'. Altitude: 4,500, 'four thousand five hundred'. Altitude: 10,500, 'one zero thousand five hundred'. Heading: 090, 'heading zero niner zero'. Runway: 4L, 'runway four left'. Altimeter: 30.12, 'three zero one two'. Squawk: 1200, 'one two zero zero'"
+              },
+              {
+                "kind": "select",
+                "purpose": "'This is a': Callsign / Frequency / Altitude / Heading / Runway / Altimeter setting / Squawk; default Frequency"
+              },
+              {
+                "kind": "text-field",
+                "purpose": "'Value', default 121.9"
+              },
+              {
+                "kind": "new:phonetic-speller",
+                "purpose": "The spoken form of the value under the rule for the chosen kind, word by word"
+              }
+            ],
+            "interactions": [
+              "Change the kind or the value: the spoken line is rebuilt under that kind's rule",
+              "Tap a table row to load it into the speller"
+            ],
+            "defaults": "Kind Frequency, value 121.9",
+            "mustBeTrue": [
+              "121.9 is 'one two one point niner' and 118.35 is 'one one eight point three five'",
+              "4,500 ft is 'four thousand five hundred'; 10,500 ft is 'one zero thousand five hundred'",
+              "A heading is always three digits: 090 is 'zero niner zero'",
+              "An altimeter setting of 30.12 is 'three zero one two', with no decimal point spoken"
+            ]
+          }
+        },
+        {
+          "say": "do people really say tree and fife? sounds goofy",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A question about custom, not a rule to look up; an honest sentence about what pilots really do is the answer.",
+            "layout": "First sentence: 'Niner, yes, almost everyone. Tree and fife are the official pronunciations, but in everyday US flying most pilots simply say three and five clearly, and no controller will correct you.' Then why they exist: the system was built for crews whose first language is not English and for scratchy radios, where 'nine' can be heard as the German 'nein' or as 'five', and 'th' is a hard sound for many speakers. Last: say whichever comes out clearly; being understood is the standard.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "What is said in practice, why the odd pronunciations exist, and permission to speak plainly"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "The AIM and ICAO pronunciation table lists 3 as 'tree', 4 as 'fow-er', 5 as 'fife' and 9 as 'nin-er'",
+              "'Niner' is the commonly given fix for 'nine' being mistaken for the German 'nein' or for 'five' on a noisy channel",
+              "These pronunciations come from the international (ICAO) radiotelephony alphabet, designed for non-native English speakers"
+            ]
+          }
+        },
+        {
+          "say": "ok tomorrow is my first time at a towered airport, we're going to palomar (KCRQ). what do i say from engine start to takeoff",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person needs words to rehearse; a script already carrying their callsign, with blanks for what will only be known on the day, is closer to the real thing than a description of it.",
+            "layout": "First sentence: 'Three steps: listen to the ATIS, call Ground for taxi, and call Tower when you are at the hold line ready to go. Here it is with your callsign.' Then the fields for the few things that vary, the exchange line by line with the words you must read back marked, and a tip about saying you are a student.",
+            "elements": [
+              {
+                "kind": "text-field",
+                "purpose": "'Callsign', default 'Skyhawk 739ER' from the first answer"
+              },
+              {
+                "kind": "text-field",
+                "purpose": "'ATIS letter', empty, placeholder 'Kilo'"
+              },
+              {
+                "kind": "text-field",
+                "purpose": "'Parked at', empty, placeholder 'transient parking'"
+              },
+              {
+                "kind": "select",
+                "purpose": "'Departure': Straight out / Left downwind / Right downwind / Stay in the pattern; default Straight out"
+              },
+              {
+                "kind": "new:radio-script",
+                "purpose": "Lines with speaker tags. 0 ATIS: listen, note the letter, wind, altimeter and runway. 1 You to Ground: 'Palomar Ground, Skyhawk Seven Three Niner Echo Romeo, student pilot, at [parked at] with [letter], request taxi, [departure] departure.' Ground: 'Skyhawk Seven Three Niner Echo Romeo, runway [two four], taxi via [route].' You: 'Runway [two four] via [route], Seven Three Niner Echo Romeo.' 2 After the run-up, at the hold line, You to Tower: 'Palomar Tower, Skyhawk Seven Three Niner Echo Romeo, holding short runway [two four], ready for departure.' Tower: 'Skyhawk Niner Echo Romeo, runway [two four], cleared for takeoff.' You: 'Runway [two four], cleared for takeoff, Niner Echo Romeo.' Read-back words (runway, hold short, cleared for takeoff) are marked; bracketed items are examples to replace with what you hear"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: 'student pilot' on the first call to each controller gets you slower, simpler instructions"
+              }
+            ],
+            "interactions": [
+              "Fill in the letter, parking spot or departure: the lines you speak update",
+              "Tap a marked word to see why it is read back",
+              "Tap a controller line to see the two or three variations you might hear instead ('hold short', 'line up and wait')"
+            ],
+            "defaults": "Callsign Skyhawk 739ER carried over; other fields empty; runway 24 shown as the example",
+            "mustBeTrue": [
+              "McClellan-Palomar (KCRQ) is a Class D towered airport with a single runway, 6/24",
+              "The ATIS letter is given on the first call to Ground",
+              "The runway assignment and any hold-short instruction are read back; the takeoff read-back includes the runway: 'Runway two four, cleared for takeoff'",
+              "The aircraft does not cross the hold line onto the runway until it hears 'cleared for takeoff' or 'line up and wait'"
+            ]
+          }
+        },
+        {
+          "say": "what if they say something back that i dont catch",
+          "intent": "explain",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The answer is a handful of stock phrases; they fit in a short list and need no interface.",
+            "layout": "First sentence: '\"Say again\" is the standard phrase; use it as often as you need and never guess at an instruction.' Then four phrases in a short list, each with when to use it: 'Say again' (repeat all of that); 'Speak slower' (it came too fast); 'Unable' (I cannot do what you asked); 'Request progressive taxi' (give me the taxi route one turn at a time). Last sentence: if you did not understand an instruction that involves a runway, stop where you are and ask before moving.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The lead sentence, a four-item phrase list with a use for each, and the stop-and-ask rule"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "'Say again' is the standard phrase asking for a transmission to be repeated",
+              "'Speak slower' and 'Unable' are standard phrases in the Pilot/Controller Glossary",
+              "Progressive taxi is step-by-step taxi instructions that a pilot may request from Ground",
+              "An instruction that was not understood is not read back as if it were; the pilot asks for it again or asks to verify"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text-field",
+        "new:phonetic-speller",
+        "key-value-list",
+        "table",
+        "select",
+        "text",
+        "new:radio-script",
+        "callout"
+      ]
+    },
+    {
+      "id": "airport-atc-12",
+      "persona": "Piper Cherokee owner based at San Jose International",
+      "register": "conversational",
+      "need": "Find out whether the wake turbulence delays and cautions he gets around airliners are rules, and how much room he really needs.",
+      "turns": [
+        {
+          "say": "Departing SJC yesterday in my Cherokee, intersection departure off 30R, and tower comes back with \"hold for wake turbulence\" behind a Southwest 737 that was already a speck in the distance. Sat there for what felt like forever with the Hobbs running. Is that an actual rule or was he just being careful?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The rule depends on what is ahead and where the roll starts; that is a four-row lookup he will want again next week, and with his own case marked it needs no controls.",
+            "layout": "First sentence: 'It is a rule: a small aircraft taking off from an intersection behind a departing large aircraft such as a 737 has to wait 3 minutes from the moment the 737 took off.' Second: 'From the full length of the runway there would have been no fixed wait behind a 737.' Then a four-row table of the wait by aircraft ahead and starting point, with his case marked.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Aircraft ahead | From full length | From an intersection | Can you waive it. Large: no fixed interval, caution only | 3 min | yes. Boeing 757: 2 min | 3 min | no. Heavy: 2 min | 3 min | no. Super: 3 min | 4 min | no. The 'Large' row's intersection cell is marked 'your case'"
+              }
+            ],
+            "interactions": [],
+            "defaults": "Table shown with the large-aircraft, intersection cell marked",
+            "mustBeTrue": [
+              "FAA Order 7110.65 3-9-7 and AIM 4-3-10: a small aircraft departing from an intersection behind a large aircraft on the same runway waits 3 minutes after the large aircraft has taken off",
+              "FAA weight classes: small is 41,000 lb or less, large is more than 41,000 lb and less than 300,000 lb, heavy is 300,000 lb or more",
+              "A Boeing 737-700 or -800 has a maximum takeoff weight of roughly 154,500 to 174,200 lb, which makes it large; a Cherokee at about 2,150 to 2,550 lb is small",
+              "Behind a heavy or a Boeing 757 the intersection interval is also 3 minutes and cannot be waived; behind a super it is 4 minutes",
+              "From the full length, the interval is 2 minutes behind a heavy or a 757 and 3 minutes behind a super"
+            ]
+          }
+        },
+        {
+          "say": "So could I have just told him I'd skip the wait? Guy in the next hangar swears you can waive it.",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The fact is short and the rest is judgement about one situation; that reads best as a few plain sentences.",
+            "layout": "First sentence: 'Behind a 737, yes: say \"request waiver of the 3-minute interval\" and the tower can clear you with a wake turbulence caution; behind a 757, a heavy or a super you cannot.' Then the judgement: asking for the waiver makes avoiding the wake your job, and an intersection start is the worst place to do that from, because the wake begins where the 737 rotated and you will be lifting off beyond that point, underneath its path. It is reasonable with a steady crosswind of more than a few knots to carry the vortices off the runway, and a poor idea in calm air or a light quartering tailwind. Three minutes is cheap.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The rule and the exact phrase, what accepting the waiver transfers to the pilot, and when it is and is not a sensible request"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "AIM 4-3-10: a pilot may request a waiver of the 3-minute interval behind a large aircraft by saying 'request waiver of 3-minute interval' or similar",
+              "The interval is mandatory, with no waiver, behind a heavy or super aircraft and for a small aircraft behind a Boeing 757",
+              "By requesting the waiver the pilot accepts responsibility for wake turbulence separation; the controller then issues a wake turbulence caution with the takeoff clearance",
+              "AIM 7-4: a light crosswind of 1 to 5 knots can hold the upwind vortex over the runway, and a light quartering tailwind calls for maximum caution"
+            ]
+          }
+        },
+        {
+          "say": "Then coming back in they had me follow a 767 on final and all I got was \"caution wake turbulence.\" How far behind is actually safe?",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "There is a distance and a time, but the thing that keeps him safe is where his flight path sits relative to the 767's; a side view shows that, and one slider turns miles into minutes at his speed.",
+            "layout": "First sentence: 'When controllers are spacing you by radar they keep at least 6 nautical miles between a heavy like the 767 and a small aircraft at the threshold, which is 4 minutes at 90 kt over the ground; once you accept \"follow the 767\" visually, keeping the gap is up to you.' Second: 'Path matters more than distance: stay at or above its approach path and land beyond the point where it touched down.' Then a side view of the final approach, the aircraft-ahead choice and a groundspeed slider, and the distance and time.",
+            "elements": [
+              {
+                "kind": "cross-section",
+                "purpose": "Side view of the last 3 miles of final: the 767's approach path as a line down to its touchdown point, a shaded band sinking below and behind that line for the wake, and the Cherokee's path drawn above it to a touchdown point farther down the runway. Labels: 'stay at or above', 'wake sinks', 'land beyond its touchdown'"
+              },
+              {
+                "kind": "select",
+                "purpose": "'Aircraft ahead': Large / Boeing 757 / Heavy / Super; default Heavy"
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Your groundspeed on final', 60 to 120 kt in steps of 5, default 90"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Radar spacing for a small aircraft': 6 NM"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Time behind': 4.0 min"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: these distances are the weight-class table in FAA Order 7110.65. Many busy approach controls now use a newer table with more aircraft categories, so the figure applied to you can differ by a mile either way"
+              }
+            ],
+            "interactions": [
+              "Change the aircraft ahead: the spacing changes (large 4 NM, 757 5 NM, heavy 6 NM, super 8 NM) and the time follows",
+              "Move the groundspeed: the time behind recomputes",
+              "Drag the Cherokee's touchdown point on the side view to see it turn red when it is short of the 767's"
+            ],
+            "defaults": "Heavy ahead, 90 kt groundspeed",
+            "mustBeTrue": [
+              "Weight-class radar minima in FAA Order 7110.65 for a small aircraft landing behind, measured at the threshold: 6 NM behind a heavy, 5 NM behind a Boeing 757, 4 NM behind a large, 8 NM behind a super",
+              "6 NM at 90 kt groundspeed is 4.0 minutes; at 70 kt it is about 5.1 minutes",
+              "A Boeing 767-300ER has a maximum takeoff weight of about 412,000 lb, so it is a heavy",
+              "AIM 7-4: vortices sink at several hundred feet per minute; behind a larger landing aircraft stay at or above its flight path and touch down beyond its touchdown point",
+              "A pilot who accepts an instruction to follow an aircraft visually accepts responsibility for wake turbulence separation"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "table",
+        "text",
+        "cross-section",
+        "select",
+        "slider",
+        "metric",
+        "callout"
+      ]
+    },
+    {
+      "id": "airport-atc-13",
+      "persona": "airline first officer on a turnaround, settling a point with the captain",
+      "register": "expert",
+      "need": "Get the exact ICAO triggers for the two fuel calls and whether the first one earns priority.",
+      "turns": [
+        {
+          "say": "min fuel vs mayday fuel, ICAO. exact triggers pls, and does \"minimum fuel\" get me priority",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An expert wants the two definitions side by side with the answer to the priority question on top; a two-column table is the fastest form to read and to quote.",
+            "layout": "First sentence: 'No: MINIMUM FUEL is information, not an emergency, and gets you no priority. MAYDAY MAYDAY MAYDAY FUEL is the emergency call and does.' Then a two-column table with the trigger for each in words close to the Annex, and one note defining final reserve fuel.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: MINIMUM FUEL | MAYDAY MAYDAY MAYDAY FUEL. Rows: Trigger: committed to land at a specific aerodrome, and any change to the existing clearance may result in landing with less than planned final reserve | calculated usable fuel on landing at the nearest aerodrome where a safe landing can be made is less than planned final reserve. Status: advisory, not an emergency | emergency. Priority: none implied | yes. What ATC does: avoids adding delay, tells you of any expected delay | priority handling to the nearest suitable aerodrome. What you have left: you still expect to land with final reserve intact | you expect to land below it"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: final reserve fuel for a turbine aeroplane is 30 minutes at holding speed at 1,500 ft above the aerodrome in standard conditions (45 minutes for a piston aeroplane). The FAA uses 'minimum fuel' the same way: an advisory with no priority"
+              }
+            ],
+            "interactions": [
+              "Tap a row to see the Annex paragraph it comes from"
+            ],
+            "defaults": "Both columns shown",
+            "mustBeTrue": [
+              "ICAO Annex 6 Part I, 4.3.7: MINIMUM FUEL is declared when, having committed to land at a specific aerodrome, the pilot calculates that any change to the existing clearance may result in landing with less than planned final reserve fuel",
+              "MAYDAY MAYDAY MAYDAY FUEL is declared when the calculated usable fuel predicted on landing at the nearest aerodrome where a safe landing can be made is less than planned final reserve fuel",
+              "MINIMUM FUEL is not an emergency and does not imply a need for traffic priority (ICAO, and FAA AIM 5-5-15)",
+              "Final reserve fuel for a turbine-engined aeroplane is 30 minutes at holding speed at 1,500 ft above aerodrome elevation in standard conditions; 45 minutes for a reciprocating-engined aeroplane"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "callout"
+      ]
+    },
+    {
+      "id": "airport-atc-14",
+      "persona": "private pilot renting from a Livermore flying club, running late on the way home",
+      "register": "conversational",
+      "need": "Land at a home airport after the tower has closed, for the first time, without getting anything wrong.",
+      "turns": [
+        {
+          "say": "getting back to livermore later than planned tonight, probably 9:30, and the tower closes at 9. ive never landed there with it closed. what's different",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person knows the tower-open routine cold; setting the closed case beside it row by row shows exactly which habits change and which do not.",
+            "layout": "First sentence: 'Nobody clears you to land: once the tower closes Livermore works like any non-towered airport, so you announce your own position on the tower frequency, choose the runway from the wind yourself, and look out for others doing the same.' Then a two-column table of open against closed, and a short list of things to set up before the descent.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: Tower open | Tower closed. Rows: Who sequences traffic: the controller | the pilots, by self-announcing and looking. Radio: two-way contact required before entering | no one to call; self-announce on the common traffic frequency, normally the tower frequency. Clearance to land: required | none given or needed. Airspace: Class D | reverts to Class E or G as the Chart Supplement states. Runway choice: assigned | yours, from the wind. Weather: ATIS | the automated weather broadcast. Runway lights: tower sets them | often pilot-controlled. Pattern direction: as instructed | as published for that runway"
+              },
+              {
+                "kind": "checklist",
+                "purpose": "'Before the descent': weather frequency listened to; tower frequency selected for self-announcing; pattern direction for the landing runway looked up; how the runway lights are switched on looked up; landing light on"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: look at the airport's Chart Supplement entry before you go; it says what the airspace becomes, which frequency is the CTAF and how the lights work after hours"
+              }
+            ],
+            "interactions": [
+              "Tick items as they are done",
+              "Tap a table row for one more sentence on that difference"
+            ],
+            "defaults": "Table shown, nothing ticked",
+            "mustBeTrue": [
+              "With the tower closed no ATC clearance is needed or available to land, and no two-way radio contact is required",
+              "A part-time tower's Class D airspace reverts to Class E or Class G when the tower is closed, as published in the Chart Supplement",
+              "The common traffic advisory frequency at a part-time towered airport is normally the tower frequency",
+              "Livermore (KLVK) has parallel runways 7L/25R and 7R/25L",
+              "14 CFR 91.126 and 91.127: at an airport without an operating tower, pattern turns are to the left unless the airport displays approved light signals or visual markings calling for right turns"
+            ]
+          }
+        },
+        {
+          "say": "ok what do i actually say. ill be coming from the east over the altamont so basically lined up for 25R already",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Words to rehearse, fixed to distances on a straight-in; a short script with the callsign filled in is what the person will read off the kneeboard.",
+            "layout": "First sentence: 'Four calls: about 10 miles out, on a 5 mile final, on short final, and when you are clear of the runway, each one starting and ending with \"Livermore traffic\".' One sentence that a straight-in is allowed but anyone already in the pattern is entitled to expect you to fit in around them. Then the callsign field and the four lines.",
+            "elements": [
+              {
+                "kind": "text-field",
+                "purpose": "'Callsign', empty, placeholder 'Skyhawk 739ER'"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Altitude at 10 miles', ft MSL, default 3,000"
+              },
+              {
+                "kind": "new:radio-script",
+                "purpose": "Four self-announce lines with a distance tag on each: 10 miles: 'Livermore traffic, [callsign], one zero miles east, three thousand, inbound straight in runway two five right, Livermore.' 5 miles: 'Livermore traffic, [callsign], five mile final, straight in runway two five right, Livermore.' 1 mile: 'Livermore traffic, [callsign], short final runway two five right, Livermore.' After landing: 'Livermore traffic, [callsign], clear of runway two five right, Livermore.'"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: listen for a minute before the first call. If someone is in the pattern, say you will follow them, or break off and join the downwind instead"
+              }
+            ],
+            "interactions": [
+              "Type the callsign or altitude: the lines update"
+            ],
+            "defaults": "Runway 25R, arriving from the east, 3,000 ft at 10 miles; callsign empty",
+            "mustBeTrue": [
+              "Self-announce format: airport name and 'traffic', callsign, position, altitude, intentions, airport name again",
+              "AIM 4-1-9 recommends the first inbound call about 10 miles from the airport",
+              "Runway 25R is spoken 'two five right'",
+              "AC 90-66C: a straight-in approach is permitted, and the pilot flying it should not disrupt the flow of traffic already in the pattern"
+            ]
+          }
+        },
+        {
+          "say": "my buddy says you dont legally have to talk at all at an untowered airport. true?",
+          "intent": "lookup",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A true or false about a regulation, with one consequence worth knowing; two sentences.",
+            "layout": "First sentence: 'True: no regulation requires a radio, or any radio calls, at an airport without an operating tower in Class E or G airspace.' Then the consequence: that is exactly why you should make yours and still look outside, because the aircraft you have not heard may be silent, on the wrong frequency, or have no radio at all. Last: the right-of-way rules apply whether or not anyone is talking.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The answer, the consequence (silent aircraft are legal, so keep looking), and that right-of-way does not depend on the radio"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "No FAA regulation requires two-way radio or position reports at a non-towered airport in Class E or G airspace; aircraft with no radio may legally use it",
+              "The self-announce calls are recommended practice (AIM 4-1-9, AC 90-66C), not a requirement",
+              "The right-of-way rules of 14 CFR 91.113 apply regardless of radio use"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "checklist",
+        "callout",
+        "text-field",
+        "number-field",
+        "new:radio-script",
+        "text"
+      ]
+    },
+    {
+      "id": "airport-atc-15",
+      "persona": "private pilot getting night current again after more than a year of day flying",
+      "register": "conversational",
+      "need": "Relearn what the airport's lights are saying before a night flight, and judge how low a PAPI indication really means.",
+      "turns": [
+        {
+          "say": "first night flight in over a year tomorrow and i've forgotten what half the lights mean. blue is taxiway and... thats about all ive got. what are the rest",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Colour and position are the whole content; a night view of a runway and taxiway with the lights in their real colours is the thing itself, and each light can explain itself when touched.",
+            "layout": "First sentence: 'Blue edges are taxiways, white edges are the runway, green marks a runway threshold or a taxiway centreline, and red means the far end of the runway or stop.' Then a dark plan view of one runway and its taxiway with every kind of light drawn in colour, and a legend.",
+            "elements": [
+              {
+                "kind": "runway-diagram",
+                "purpose": "Plan view on a dark background: white runway edge lights turning yellow toward the far end; a row of green threshold lights at the near end; red lights across the far end; two flashing white lights either side of the threshold (runway end identifier lights); four PAPI lights left of the runway near the touchdown area; a taxiway with blue edge lights and a green centreline; a pair of flashing yellow guard lights where the taxiway meets the runway; a white and green beacon in the corner"
+              },
+              {
+                "kind": "definition-list",
+                "purpose": "Blue: taxiway edge. Green, in a line along the taxiway: taxiway centreline. White, along the runway: runway edge. Yellow, along the runway: the last part of the runway is coming up. Green, across the runway: the threshold, where the landing surface starts. Red, across the runway: the end. Flashing yellow pair beside a taxiway: a runway is just ahead. White and green flashes in the distance: the airport beacon"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Landing from': This end / The other end; swaps which end shows green and which red, and which end's edge lights are yellow"
+              }
+            ],
+            "interactions": [
+              "Tap any light on the plan to highlight its legend entry",
+              "Switch the landing direction: threshold green and end red trade places"
+            ],
+            "defaults": "Landing from the near end",
+            "mustBeTrue": [
+              "Taxiway edge lights are blue and taxiway centreline lights are green",
+              "Runway edge lights are white; on a runway with an instrument approach the last 2,000 ft, or the last half if the runway is shorter than 4,000 ft, shows yellow",
+              "Threshold lights show green to a landing aircraft, and the same fixtures show red toward the runway to mark its end",
+              "Runway guard lights are flashing yellow, and a civil land airport's beacon alternates white and green"
+            ]
+          }
+        },
+        {
+          "say": "yeah the edge lights going yellow is what threw me last time. how much runway is left when that starts",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One rule with a length in it; a strip the reader can stretch shows the answer for their runway and the centreline version of the same cue.",
+            "layout": "First sentence: '2,000 ft, or half the runway if it is shorter than 4,000 ft.' Second: 'If the runway also has centreline lights they give a finer countdown: alternating red and white from 3,000 ft remaining, all red for the last 1,000.' Then a runway strip with the light colours along it, a length slider and the distance remaining where yellow begins.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Runway length', 2,000 to 12,000 ft in steps of 100, default 5,000"
+              },
+              {
+                "kind": "runway-diagram",
+                "purpose": "A long strip with the edge lights drawn white then yellow, a tick scale of distance remaining, and a marker where yellow begins; with centreline lights switched on, a second row shows white, then alternating red and white, then red"
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "'Runway has centreline lights', default off"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Yellow edge lights begin with': 2,000 ft remaining"
+              }
+            ],
+            "interactions": [
+              "Drag the length: the yellow section stays 2,000 ft long until the runway drops below 4,000 ft, then shrinks to half the runway",
+              "Tick the centreline box: the second row appears with its 3,000 ft and 1,000 ft change points"
+            ],
+            "defaults": "Runway 5,000 ft, centreline lights off",
+            "mustBeTrue": [
+              "Yellow replaces white on the edge lights for the last 2,000 ft or half the runway length, whichever is less (AIM 2-1-4); this applies to instrument runways",
+              "On a 5,000 ft runway yellow begins with 2,000 ft remaining; on a 3,000 ft runway, with 1,500 ft remaining",
+              "Runway centreline lights are white until 3,000 ft remain, alternate red and white from 3,000 ft to 1,000 ft remaining, and are all red for the last 1,000 ft"
+            ]
+          }
+        },
+        {
+          "say": "also the papi was showing 3 red and 1 white for a bit on final. how low was i actually",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The lights encode an angle and the height that means depends on distance; seeing the wedge of sky that shows three reds, and where 3 degrees runs through it, turns a colour into feet.",
+            "layout": "First sentence: 'Slightly low: somewhere between about 2.5 and 2.8 degrees instead of 3, which a mile from the lights is roughly 20 to 50 ft under the proper path.' Second: 'Not alarming, but it is the cue to add a little power and stop it becoming four reds.' Then the four lamps, a side view of the approach with the colour sectors drawn as wedges, and controls for angle and distance.",
+            "elements": [
+              {
+                "kind": "new:papi-indicator",
+                "purpose": "A row of four round lamps showing red or white for the chosen angle, as seen from the cockpit; at the default it shows one white and three red, with the caption 'slightly low'"
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Your approach angle', 2.0 to 4.0 degrees in steps of 0.1, default 2.7"
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Distance from the PAPI', 0.25 to 3 NM in steps of 0.25, default 1"
+              },
+              {
+                "kind": "vertical-profile",
+                "purpose": "Side view from the PAPI out to 3 NM: the 3.0 degree path as a line, the five sectors as shaded wedges (four white above 3.5 degrees; three white; two and two; three red; four red below 2.5 degrees), and a dot for the aircraft at the chosen angle and distance with its height marked"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Height on a 3 degree path here': 318 ft above the lights"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Your height': 287 ft, 32 ft below the path"
+              }
+            ],
+            "interactions": [
+              "Move the angle: the lamps change colour as the dot crosses a wedge boundary and the height figures update",
+              "Move the distance: the dot slides along its angle and the feet below path grow or shrink"
+            ],
+            "defaults": "Angle 2.7 degrees, distance 1 NM",
+            "mustBeTrue": [
+              "AIM 2-1-2, four-light PAPI: four white is high (more than 3.5 degrees), three white and one red slightly high (3.2), two and two on the path (3.0), one white and three red slightly low (2.8), four red low (less than 2.5 degrees)",
+              "Height above the lights = distance x tan(angle): at 1 NM a 3.0 degree path is 318 ft up, 2.8 degrees is 297 ft and 2.5 degrees is 265 ft",
+              "So three red and one white at 1 NM means roughly 21 to 53 ft below the 3 degree path",
+              "At the default 2.7 degrees and 1 NM the aircraft is at about 287 ft, about 32 ft low"
+            ]
+          }
+        },
+        {
+          "say": "and at 2 miles?",
+          "intent": "what-if",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One input changed; the same picture with the dot moved out shows why the same lights mean twice as many feet farther away.",
+            "layout": "First sentence: 'Double it: at 2 NM the 3 degree path is 637 ft above the lights, and three red with one white puts you between about 531 and 594 ft, so 43 to 106 ft low.' Second: 'The lights measure angle, so the same indication is a bigger height error the farther out you are, and a smaller one close in.' Then the same side view with the dot at 2 NM and the 1 NM position left as a ghost.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "Same side view with the distance at 2 NM: the aircraft dot at 573 ft on the 2.7 degree line, the 3 degree path at 637 ft, and a faint dot left at the 1 NM position"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Height on a 3 degree path here': 637 ft"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Your height': 573 ft, 64 ft below the path"
+              },
+              {
+                "kind": "new:papi-indicator",
+                "purpose": "Unchanged: one white, three red"
+              }
+            ],
+            "interactions": [
+              "Slide the distance between 1 and 2 NM: the lamps do not change while the feet below path double"
+            ],
+            "defaults": "Angle 2.7 degrees carried over, distance 2 NM",
+            "mustBeTrue": [
+              "At 2 NM a 3.0 degree path is 637 ft above the lights; 2.8 degrees is 594 ft and 2.5 degrees is 531 ft",
+              "Three red and one white at 2 NM therefore means about 43 to 106 ft below the 3 degree path",
+              "At 2.7 degrees and 2 NM the aircraft is at about 573 ft, about 64 ft low, twice the 32 ft at 1 NM",
+              "The PAPI indication depends only on angle, not on distance"
+            ]
+          }
+        },
+        {
+          "say": "last thing, the tower will be closed when i get back. how do i turn the runway lights on",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A number of clicks and a time; one sentence, plus one habit worth having.",
+            "layout": "First sentence: 'Key the microphone 7 times within 5 seconds on the airport's common traffic frequency (or whichever frequency its Chart Supplement entry lists for lighting): 7 clicks gives full brightness, 5 medium, 3 low, and the lights stay on for 15 minutes from your last set of clicks.' Then: always start with 7, turn them down once you have the runway in sight if they dazzle, and click 7 again on a long final so they do not time out as you flare.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The clicks, the frequency to use, the 15 minute timer, and the habit of re-keying on final"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "AIM Chapter 2, Section 1 (pilot control of airport lighting): keying the microphone 7 times within 5 seconds selects the highest intensity, 5 times medium or lower, 3 times the lowest",
+              "Pilot-controlled lights stay on for 15 minutes from the most recent activation",
+              "The AIM recommends always keying 7 times first so that all controlled lights come on"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "runway-diagram",
+        "definition-list",
+        "segmented-control",
+        "slider",
+        "checkbox",
+        "metric",
+        "new:papi-indicator",
+        "vertical-profile",
+        "text"
+      ]
+    },
+    {
+      "id": "airport-atc-16",
+      "persona": "student pilot at Phoenix Deer Valley, shaken after a solo landing",
+      "register": "messy",
+      "need": "Find out whether the tower made a mistake by clearing him to land with another aircraft still on the runway.",
+      "turns": [
+        {
+          "say": "tower at deer valley cleard me to land on 25L and there was still a cessna ROLLING OUT ON THE RUNWAY. he didnt turn off til i was basicaly in the flare. is that even allowed??",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The rule is a distance along a runway that depends on the two aircraft types; a strip with the other aircraft movable shows why what he saw was inside it, and when it would not be.",
+            "layout": "First sentence: 'Yes, in daylight: between two light single-engine aircraft the tower needs 3,000 ft of runway between you and the one ahead when you cross the threshold, not an empty runway.' Second: 'The clearance can also be given early, on the controller's judgement that the gap will be there by the time you arrive.' Then a runway strip with the Cessna ahead draggable, the two aircraft types, the minimum that applies and a pass or fail badge. Last line: if it ever looks too tight to you, going around is always yours to choose.",
+            "elements": [
+              {
+                "kind": "runway-diagram",
+                "purpose": "A runway strip with a distance scale from the landing threshold; your aircraft at the threshold; the aircraft ahead as a draggable symbol; a line at the required distance, 3,000 ft at the default; the stretch between shaded green when the distance is met"
+              },
+              {
+                "kind": "select",
+                "purpose": "'You are': Light single (Category I) / Light twin (Category II) / Anything else (Category III); default Light single"
+              },
+              {
+                "kind": "select",
+                "purpose": "'Aircraft ahead': Light single (Category I) / Light twin (Category II) / Anything else (Category III); default Light single"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Minimum when you cross the threshold': 3,000 ft"
+              },
+              {
+                "kind": "badge",
+                "purpose": "'Separation': Met, with the dragged distance, 3,500 ft at the default"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: this distance rule applies only between sunrise and sunset. At night, or behind anything bigger than a light twin, the aircraft ahead must be off the runway before you cross the threshold"
+              }
+            ],
+            "interactions": [
+              "Drag the aircraft ahead along the runway: the badge flips to Not met inside the required distance",
+              "Change either aircraft type: the minimum changes to 4,500 ft or to 'runway clear'"
+            ],
+            "defaults": "Both aircraft light singles; aircraft ahead 3,500 ft down the runway",
+            "mustBeTrue": [
+              "FAA Order 7110.65 3-10-3: a Category I aircraft may land behind a Category I or II aircraft that is still on the runway if it is at least 3,000 ft from the landing threshold; a Category II landing behind a Category I or II needs 4,500 ft",
+              "Category I is small single-engine propeller aircraft of 12,500 lb or less; Category II is small twin-engine propeller aircraft of 12,500 lb or less; Category III is all other aircraft",
+              "These distance minima apply only between sunrise and sunset; otherwise the preceding aircraft must be clear of the runway",
+              "A landing clearance may be issued before the separation exists, provided it will exist when the landing aircraft crosses the threshold (anticipated separation)"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "runway-diagram",
+        "select",
+        "metric",
+        "badge",
+        "callout"
+      ]
+    },
+    {
+      "id": "airport-atc-17",
+      "persona": "private pilot unsettled by a night taxi at Hanscom Field",
+      "register": "conversational",
+      "need": "Be sure which airport signs and painted lines mean stop.",
+      "turns": [
+        {
+          "say": "Taxiing at Bedford (KBED) last night I passed a red sign that said 11-29, then a yellow one with a B and an arrow, then a black one with a yellow B. Got where I was going, but honestly, which of those am I supposed to stop at?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The meaning is carried entirely by colour; the three signs drawn as he saw them, each with its meaning beside it, is the answer in the form he will meet it again.",
+            "layout": "First sentence: 'Only the red one: white on red is a mandatory sign, and \"11-29\" marks the holding position for runway 11/29, which you do not pass without a clearance.' Second: 'Black letters on yellow point the way to something; yellow letters on black tell you where you are.' Then the three signs drawn in their colours with a caption each, a table of all the sign types, and a memory line.",
+            "elements": [
+              {
+                "kind": "new:airport-sign",
+                "purpose": "Three signs drawn as they look on the field, in the order he passed them: a red panel with white '11-29' (caption: runway holding position, stop unless cleared; runway 11's threshold is to your left, 29's to your right); a yellow panel with a black 'B' and arrow (caption: direction sign, taxiway B is that way); a black panel with a yellow 'B' and yellow border (caption: location sign, you are on taxiway B)"
+              },
+              {
+                "kind": "table",
+                "purpose": "Colours | Kind | What it tells you. White on red | Mandatory | A runway or critical area is ahead, hold unless cleared. Yellow on black | Location | The taxiway or runway you are on. Black on yellow with an arrow | Direction or destination | Which way to a taxiway, runway or ramp. Black on yellow, no arrow | Information | Local notes such as frequencies. White on black, a single number | Runway distance remaining | Thousands of feet of runway left"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: 'Black square, you're there. Yellow array points the way.' Red always means stop and think"
+              }
+            ],
+            "interactions": [
+              "Tap a drawn sign to highlight its row in the table"
+            ],
+            "defaults": "The three signs from the question",
+            "mustBeTrue": [
+              "A white inscription on a red background is a mandatory instruction sign; '11-29' is a runway holding position sign for runway 11/29",
+              "On that sign the numbers are arranged like the runway: the threshold of runway 11 is to the left and of runway 29 to the right",
+              "A yellow inscription on a black background is a location sign; a black inscription on a yellow background with an arrow is a direction sign",
+              "Runway distance remaining signs are white numerals on black and count thousands of feet remaining",
+              "Hanscom Field (KBED) has runways 11/29 and 5/23"
+            ]
+          }
+        },
+        {
+          "say": "OK. And the painted lines next to the red sign, the four yellow ones: which side is the solid side? I can never remember which way round means stop.",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a picture question with two states; drawing the marking and letting the aircraft approach it from either side fixes the rule better than a sentence that is easy to reverse in memory.",
+            "layout": "First sentence: 'The solid lines are on the side where you wait: if the two solid lines are the ones nearest you, stop and get a clearance; if the dashed lines are nearest, you are coming off the runway and should keep going across.' Then a top view of the marking with an aircraft on one side and a control to put it on the other.",
+            "elements": [
+              {
+                "kind": "new:pavement-marking",
+                "purpose": "Top view of a taxiway crossing the runway holding position marking: two solid yellow lines and two dashed yellow lines across the taxiway, the runway beyond the dashed side, the red 11-29 sign beside the solid side, and an aircraft symbol on the chosen side"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'I am': Taxiing toward the runway / Coming off the runway; default Taxiing toward the runway"
+              },
+              {
+                "kind": "badge",
+                "purpose": "'Stop, clearance needed' or 'Cross, and keep moving until all of the aircraft is past the lines'"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: when leaving the runway you are not clear of it until the whole aircraft, tail included, has crossed the marking"
+              }
+            ],
+            "interactions": [
+              "Switch sides: the aircraft moves to the other side of the marking and the badge changes"
+            ],
+            "defaults": "Aircraft on the solid side, taxiing toward the runway",
+            "mustBeTrue": [
+              "The runway holding position marking is four yellow lines, two solid and two dashed, across the taxiway",
+              "The solid lines are on the taxiway side, where an aircraft holds; the dashed lines are on the runway side",
+              "At a towered airport an aircraft does not cross from the solid side without a clearance",
+              "An aircraft leaving the runway is clear of it only when all of the aircraft is past the marking (AIM 2-3-5)"
+            ]
+          }
+        },
+        {
+          "say": "There was another marking a bit further back that looked more like a ladder. Same thing?",
+          "intent": "compare",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A second marking that looks related but obeys a different rule; the two drawn side by side with when to stop at each is the comparison he needs.",
+            "layout": "First sentence: 'No: the ladder is the hold line for the ILS critical area, and you stop there only when the tower tells you to hold short of the ILS critical area, which happens in low weather.' Then the two markings side by side with their signs, and a three-row table of how they differ.",
+            "elements": [
+              {
+                "kind": "new:pavement-marking",
+                "purpose": "Two top views side by side: left, the four-line runway marking; right, the ILS critical area marking, two solid yellow lines across the taxiway joined by pairs of short lines so that it looks like a ladder"
+              },
+              {
+                "kind": "new:airport-sign",
+                "purpose": "A red panel with white 'ILS', the sign that stands beside the ladder marking"
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: Runway hold line | ILS critical area line. Looks like: two solid and two dashed lines | a ladder of two solid lines with rungs. Sign beside it: white runway numbers on red | white 'ILS' on red. When you stop: always, until cleared onto or across the runway | only when instructed to hold short of the ILS critical area"
+              }
+            ],
+            "interactions": [
+              "Tap either marking to highlight its column"
+            ],
+            "defaults": "Both markings shown",
+            "mustBeTrue": [
+              "The ILS critical area holding position marking is two solid yellow lines 2 ft apart joined by pairs of solid lines 10 ft apart, across the width of the taxiway (AIM 2-3-5)",
+              "Its sign is a white 'ILS' on a red background",
+              "An aircraft holds at it only when ATC instructs it to hold short of the ILS critical area",
+              "AIM 1-1-9: ATC protects the ILS critical area when the ceiling is below 800 ft or the visibility is below 2 miles"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:airport-sign",
+        "table",
+        "callout",
+        "new:pavement-marking",
+        "segmented-control",
+        "badge",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "airport-atc-18",
+      "persona": "student pilot just back from a solo cross-country in a Cessna 172S",
+      "register": "novice",
+      "need": "Learn what a land-and-hold-short request was, whether refusing it was right, and how to judge it later.",
+      "turns": [
+        {
+          "say": "on my solo cross country today tower asked \"can you accept land and hold short of runway 15\" and i panicked and said unable because i had no clue what that was. did i mess up",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The person wants to know if they did wrong; the answer is a clear no with a short explanation, and a block would bury the reassurance.",
+            "layout": "First sentence: 'No, \"unable\" was exactly the right answer: a solo student pilot should not accept a land and hold short clearance, and any pilot may turn one down.' Then what it is, in two sentences: the tower was asking whether you could land and be stopped before the crossing runway 15, so that it could use both runways at once; saying yes means you have promised to stop in the shorter distance. Last: nobody is annoyed by 'unable'; the tower simply works the other traffic around you.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The verdict, what land and hold short means, and that declining costs nothing"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "AIM 4-3-11: student pilots, and pilots not familiar with land and hold short operations, should not participate",
+              "The pilot in command has the final authority to accept or decline any land and hold short clearance",
+              "A land and hold short clearance means landing and stopping before an intersecting runway, taxiway or other designated point",
+              "'Unable' is the standard word for declining an instruction"
+            ]
+          }
+        },
+        {
+          "say": "ok for later when i have my license, how do you know if you can actually stop in time? i looked it up after, that runway is 6,000 ft and it says 3,400 available before the intersection",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is one subtraction with a safety factor the person should choose for themselves; a runway strip with the hold-short line and the landing distance laid on it makes the margin visible.",
+            "layout": "First sentence: 'Compare the available landing distance, 3,400 ft, with your landing distance over a 50 ft obstacle from the handbook: a 172S at sea level needs about 1,335 ft, so you would have roughly 2,000 ft to spare.' Second: 'Most pilots add a factor for a real-world landing; at 1.5 times you need about 2,000 ft and still have about 1,400 in hand.' Then the three inputs, a strip of the runway with the hold-short line and the landing distance drawn on it, and the margin.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Available landing distance', ft, default 3,400"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Handbook landing distance over a 50 ft obstacle', ft, default 1,335"
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Safety factor', 1.0 to 2.0 in steps of 0.1, default 1.5"
+              },
+              {
+                "kind": "runway-diagram",
+                "purpose": "A 6,000 ft strip with the threshold at the left, a red hold-short line at 3,400 ft where runway 15 crosses, a solid bar from the threshold for the handbook distance (1,335 ft) and a lighter extension to the factored distance (2,003 ft)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Margin with the factor': 1,397 ft"
+              },
+              {
+                "kind": "badge",
+                "purpose": "'Fits' while the factored distance is inside the available distance"
+              }
+            ],
+            "interactions": [
+              "Change any of the three inputs: the bars, the margin and the badge update",
+              "Drag the touchdown point down the strip to see how landing long eats the margin"
+            ],
+            "defaults": "Available 3,400 ft, handbook 1,335 ft, factor 1.5",
+            "mustBeTrue": [
+              "3,400 - 1,335 = 2,065 ft of margin with no factor",
+              "With a factor of 1.5 the distance needed is about 2,003 ft and the margin about 1,397 ft",
+              "Cessna 172S handbook landing figures at sea level and maximum weight are approximately 1,335 ft over a 50 ft obstacle and 575 ft of ground roll, using the short-field technique",
+              "The available landing distance for each land and hold short runway is published in the Chart Supplement, and the controller will give it on request"
+            ]
+          }
+        },
+        {
+          "say": "is there a weather minimum for it",
+          "intent": "lookup",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Two numbers and two conditions; a sentence carries them.",
+            "layout": "First sentence: 'Yes: at least a 1,000 ft ceiling and 3 statute miles visibility.' Then two further conditions in one sentence each: you must read the whole clearance back, including 'hold short of runway one five'; and accepting it does not stop you going around if the landing is not working out, as long as you tell the tower at once.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The two weather minima, the read-back requirement, and that a go-around remains available"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "AIM 4-3-11: a land and hold short clearance should be given only with a ceiling of at least 1,000 ft and visibility of at least 3 statute miles",
+              "The pilot reads back the full clearance including the words 'hold short of' and the runway",
+              "A land and hold short clearance does not preclude a rejected landing (go-around)"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "number-field",
+        "slider",
+        "runway-diagram",
+        "metric",
+        "badge"
+      ]
+    },
+    {
+      "id": "airport-atc-19",
+      "persona": "post-solo student pilot at Palo Alto with about 25 hours in a Cessna 172S",
+      "register": "conversational",
+      "need": "Get the go-around procedure straight after trying to rescue a bounced landing.",
+      "turns": [
+        {
+          "say": "bounced it pretty hard in the 172S at palo alto yesterday and tried to save the landing. my instructor says i should have gone around. what is the actual sequence, i always fumble the flaps part",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An ordered drill with a number attached to each step; numbered steps with the speeds beside them is the form it is taught and checked in.",
+            "layout": "First sentence: 'Power, then pitch, then flaps in stages: full throttle, nose up to the climb attitude for 60 KIAS, flaps to 20 straight away, and the rest of the flaps only once you are climbing.' Then five numbered steps, the three speeds in a short list, and a warning about the flap lever.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "1. Throttle: full, smoothly. 2. Pitch: stop the sink, then hold the attitude for 60 KIAS; expect to push against the trim. 3. Flaps: from full to 20 degrees at once. 4. When climbing and clear of obstacles: flaps 10 degrees. 5. At a safe height and 65 KIAS: flaps up, then climb at 74 KIAS and tell the tower"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "'Speeds': first target 60 KIAS. Before the last flaps come up 65 KIAS. Best rate of climb 74 KIAS"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: never bring all the flaps up in one movement near the ground. Count the notches: one, wait for the climb, two, wait for the speed, three"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: these are the published balked-landing items for the 172S; check them against the handbook for your own aircraft"
+              }
+            ],
+            "interactions": [
+              "Tap a step to see what the aircraft does at that moment and the common slip"
+            ],
+            "defaults": "All five steps shown in order",
+            "mustBeTrue": [
+              "Cessna 172S balked landing (approximate handbook procedure): throttle full open, flaps retract to 20 degrees, climb at 60 KIAS, flaps 10 degrees until obstacles are cleared, flaps up after reaching a safe altitude and 65 KIAS",
+              "Best rate of climb speed for the 172S at sea level is approximately 74 KIAS",
+              "The order is power, then attitude, then configuration (FAA Airplane Flying Handbook)",
+              "The 172S engine is fuel injected, so there is no carburettor heat step"
+            ]
+          }
+        },
+        {
+          "say": "why not all the flaps at once tho? less drag = better climb no?",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A why question with a two-part mechanism; a short paragraph with the two stall speeds in it explains it, and no control would add anything.",
+            "layout": "First sentence: 'Because the last notch of flap is mostly drag, but the first two are mostly lift, and at 60 knots you are not far above the speed at which the clean wing stops flying.' Then: going from full to 20 sheds a lot of drag for very little lift, which is why it comes first; dumping the rest at once takes away lift you are using, and the aeroplane sinks, possibly back onto the runway, before it has accelerated. The numbers: full-flap stall is about 40 KIAS and flaps-up stall about 48, so at 60 your cushion shrinks from 20 knots to 12 the moment the flaps are gone. Raise them in steps as the speed builds.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The mechanism (drag first, lift later), the two stall speeds and the shrinking margin at 60 KIAS"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "Cessna 172S stall speeds at maximum weight are approximately 40 KIAS with full flaps and 48 KIAS with flaps up",
+              "At 60 KIAS the margin over the stall is about 20 kt with full flaps and about 12 kt with flaps up",
+              "Retracting flaps suddenly at low speed and low height causes a loss of lift and the aircraft may settle (FAA Airplane Flying Handbook)"
+            ]
+          }
+        },
+        {
+          "say": "what do i say on the radio while all this is happening",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Almost nothing, and that is the lesson; one line of words and the order of priorities.",
+            "layout": "First sentence: 'Nothing until the aeroplane is climbing; then four words, \"Skyhawk [your callsign], going around.\"' Then: the tower will answer with what it wants next, usually to rejoin the pattern, and you read that back. If it is the tower that says 'go around', do it first and answer when your hands are free. At a non-towered field the same call goes to everyone: '[airport name] traffic, Skyhawk [callsign], going around, runway [number], [airport name]'. Fly, then steer, then talk.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "When to speak, the exact words at a towered and at a non-towered airport, and the order of priorities"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "The standard phrase is 'going around'",
+              "The priority order is aviate, navigate, communicate: the radio call comes after power, pitch and the first flap change",
+              "When a tower instructs 'go around' the pilot complies and acknowledges when able",
+              "Palo Alto (KPAO) is a towered airport with one runway, 13/31"
+            ]
+          }
+        },
+        {
+          "say": "is there a point where its too late to go around? like after the bounce was i already committed",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The honest answer is no, plus two rules of thumb that stop the question arising; a few sentences carry it, and a drawing of one third of a runway would add nothing to the decision.",
+            "layout": "First sentence: 'No: in a 172 you can go around from the flare, from a bounce, even with the wheels rolling, as long as there is room ahead to climb out, and after a hard bounce it is usually the best choice.' Then the two gates that stop it getting that far: if the approach is not settled (on speed, on path, lined up) by 500 ft above the runway, go around; if the wheels are not down in the first third of the runway, about 800 ft of Palo Alto's 2,443, go around. Last: after a bounce do not push the nose down to make it land; add full power, hold the landing attitude and fly away, because forcing it on is how nose wheels and propellers get broken.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The no, the two go-around gates (500 ft and the first third, with the Palo Alto figure), and what not to do after a bounce"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "Palo Alto's runway 13/31 is 2,443 ft long; its first third is about 814 ft",
+              "Being stabilised by 500 ft above the airport in visual conditions is the common gate for a go-around decision (a widely taught rule of thumb from FAA and Flight Safety Foundation guidance)",
+              "Touching down in the first third of the runway is a rule of thumb, not a regulation",
+              "In transport jets the usual rule is that a go-around is no longer attempted once reverse thrust has been selected; a light piston single has no such point"
+            ]
+          }
+        },
+        {
+          "say": "tower once told a guy ahead of me \"go around, offset right\". where exactly are you supposed to fly on a go around, over the runway or beside it",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This is a question about a path over the ground relative to a runway and another aircraft; a plan view with the reason for the go-around selectable shows the three cases.",
+            "layout": "First sentence: 'Straight ahead over the runway if it is clear; if another aircraft is on it or just lifting off, move to one side so you can keep that aircraft in sight, and if the tower names a side, that side.' Second: 'Without an instruction the usual choice is the right side, because from the left seat you can then look down and left at the runway.' Then a plan view of the runway with the go-around path for the chosen reason, and a note on when to turn crosswind.",
+            "elements": [
+              {
+                "kind": "pattern-diagram",
+                "purpose": "Plan view of a runway and its pattern: the approach path, the point where the go-around starts, and the climb-out path drawn for the chosen reason: along the centreline, or offset to the right of the runway with the other aircraft drawn on the runway; the crosswind turn marked beyond the departure end"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Why you went around': Approach not right, runway clear / Aircraft on the runway / Tower said offset right; default Aircraft on the runway"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: either way, keep climbing straight out until you are past the far end of the runway and within 300 ft of pattern altitude before turning crosswind, unless the tower tells you otherwise"
+              }
+            ],
+            "interactions": [
+              "Choose a reason: the climb-out path moves between the centreline and the right side, and the caption explains what you are keeping in sight"
+            ],
+            "defaults": "Aircraft on the runway; go-around path offset to the right",
+            "mustBeTrue": [
+              "FAA Airplane Flying Handbook: when another aircraft is on or over the runway, manoeuvre to the side during the go-around so as to keep it in sight",
+              "Offsetting to the right is a convention for a pilot in the left seat, not a regulation; an instruction from the tower takes precedence",
+              "AIM 4-3-3: on the departure leg continue straight ahead until beyond the departure end of the runway and within 300 ft of pattern altitude before turning crosswind"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "steps",
+        "key-value-list",
+        "callout",
+        "text",
+        "pattern-diagram",
+        "segmented-control"
+      ]
+    },
+    {
+      "id": "airport-atc-20",
+      "persona": "low-time private pilot planning a trip to an unfamiliar short strip from satellite photos",
+      "register": "terse",
+      "need": "Know which part of a runway with arrows painted on it may be landed on and how much runway that leaves.",
+      "turns": [
+        {
+          "say": "runway has white arrows painted on the first 500 ft or so before the numbers. whole runway is 4000 long. can i land on the arrows part or do i have to wait for the numbers",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is a rule plus a subtraction that differs by what you are doing on the runway; a drawing of the markings with the usable length for each operation shows both.",
+            "layout": "First sentence: 'Wait for the numbers: the arrows mark a displaced threshold, so you may not touch down on that part, which leaves you 3,500 ft to land on.' Second: 'You may taxi on the arrows, start a takeoff from them, and roll out over them when landing from the other end.' Then a drawing of the runway end with the arrows, the threshold bar and the numbers, two number fields, and the usable length for each operation.",
+            "elements": [
+              {
+                "kind": "runway-diagram",
+                "purpose": "Top view of the runway: white arrows along the centreline of the first section, a solid white bar across the runway, then the threshold stripes and numbers; the section before the bar tinted and labelled 'no touchdown'; three brackets along the runway showing the length usable for each operation"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Runway length', ft, default 4,000"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Displaced by', ft, default 500"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Landing toward the numbers: 3,500 ft. Taking off in that direction: 4,000 ft. Landing from the far end: roll-out may use all 4,000 ft"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: yellow chevrons are different. They mark a blast pad or stopway that is not for taxiing, taking off or landing. For the exact figures use the declared distances in the airport's Chart Supplement entry"
+              }
+            ],
+            "interactions": [
+              "Change the runway length or the displacement: the tinted section and the three lengths update"
+            ],
+            "defaults": "Runway 4,000 ft, displaced 500 ft",
+            "mustBeTrue": [
+              "White arrows along the centreline leading to a white bar across the runway mark a displaced threshold (AIM 2-3-3)",
+              "The displaced portion may not be used for landing in that direction, but is available for taxiing, for takeoff in either direction and for the landing roll-out from the opposite direction",
+              "4,000 - 500 = 3,500 ft available for landing toward the numbers; with 800 ft displaced it would be 3,200 ft",
+              "Yellow chevrons mark an area unusable for taxi, takeoff or landing"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "runway-diagram",
+        "number-field",
+        "key-value-list",
+        "callout"
+      ]
+    }
+  ]
+}

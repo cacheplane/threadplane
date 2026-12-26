@@ -1,0 +1,2471 @@
+{
+  "domain": "aviation",
+  "area": "airline-passenger",
+  "threads": [
+    {
+      "id": "airline-passenger-01",
+      "persona": "corporate travel manager filing a claim for a colleague",
+      "register": "expert",
+      "need": "Get the exact EU261 figure for one delayed long-haul flight so the claim form can be filled in.",
+      "turns": [
+        {
+          "say": "eu261 amount, MAD-JFK, arrived 3h20 late, iberia",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "An expert wants one figure and the one catch that changes it; a calculator would hide the catch behind a control.",
+            "layout": "One sentence: 300 euros per passenger, not 600. A second sentence with the reason: Madrid to New York is over 3,500 km, which is the 600 euro band, but for that band the airline may halve the amount when the arrival delay is under 4 hours. A third short line: nothing is owed if Iberia shows extraordinary circumstances, and the delay is counted to the moment a door opened at JFK.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three short lines: the amount (EUR 300 per passenger), the rule that halves the EUR 600 band between 3 and 4 hours, and the two conditions (extraordinary circumstances; delay measured at door opening on arrival)"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "EU Regulation 261/2004, as it applies to flights before the 2026 revision takes effect in mid-2027: the great-circle distance Madrid (MAD) to New York (JFK) is about 5,760 km, which is in the over-3,500 km band whose full amount is EUR 600",
+              "For flights over 3,500 km the amount may be reduced by 50% when the arrival delay is under 4 hours, so 3 h 20 min gives EUR 300, and 4 h or more would give EUR 600",
+              "Compensation for delay starts at an arrival delay of 3 hours or more; under 3 hours nothing is owed",
+              "The regulation applies because the flight departs from an EU airport, whatever the airline",
+              "Arrival time for this purpose is when at least one aircraft door is opened, not touchdown"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "airline-passenger-02",
+      "persona": "curious passenger who heard a pub fact",
+      "register": "conversational",
+      "need": "Find out whether a remembered claim about jumbo-jet fuel burn is true.",
+      "turns": [
+        {
+          "say": "is it true a 747 burns like a gallon of fuel every second? that sounds made up",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a yes-or-no check of a remembered fact; the best answer confirms it and gives the two numbers that make it less shocking.",
+            "layout": "First sentence: yes, about right. A 747-400 in cruise burns roughly 10 to 11 tonnes of fuel an hour, which is about 3,300 to 3,600 US gallons an hour, or just under 1 gallon a second. Second sentence puts it per mile: about 6 gallons a mile at 565 mph. Third sentence puts it per seat: with 416 seats filled that is roughly 65 to 70 miles per gallon per passenger, in the range of one person in an efficient car.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: the confirmation with the hourly and per-second figures, the per-mile figure, and the per-passenger figure that reframes it"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "A Boeing 747-400 burns approximately 10 to 11 tonnes of fuel per hour in cruise (approximate published figure)",
+              "At a fuel density of 0.8 kg per litre, 10.5 tonnes per hour is about 13,100 litres or 3,470 US gallons per hour, which is 0.96 US gallons per second",
+              "At 565 mph that is about 6 US gallons per mile for the whole aircraft",
+              "Spread over 416 seats that is roughly 68 passenger-miles per US gallon when full"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "airline-passenger-03",
+      "persona": "infrequent flyer packing the night before",
+      "register": "novice",
+      "need": "Know whether one toiletry will be taken away at security tomorrow.",
+      "turns": [
+        {
+          "say": "can i bring a 6oz sunscreen in my carryon if its only like half full?? flying out of orlando tmrw mornign",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The person needs a clear no, the reason their assumption is wrong, and what to do tonight; nothing here varies.",
+            "layout": "First sentence: no, it will be taken, because the limit is on the size of the container, not on how much is in it. Second sentence: the limit is 3.4 oz (100 mL) per container, all of them fitting in one quart-size clear bag; a 6 oz bottle is 177 mL. Then a two-item list of what to do: pour some into a travel bottle of 3.4 oz or less, or put the big bottle in a checked bag, where there is no such limit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The direct answer and the reason (container size counts, not contents)"
+              },
+              {
+                "kind": "text",
+                "purpose": "A two-item list of fixes: decant into a container of 3.4 oz / 100 mL or less, or pack it in checked baggage"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "TSA (United States) liquids rule: each container in carry-on must be 3.4 oz (100 mL) or less, and all containers must fit in one quart-size clear bag per passenger",
+              "The limit applies to the container's capacity, so a half-full 6 oz bottle is not allowed through the checkpoint",
+              "6 US fluid ounces is about 177 mL; 100 mL is about 3.4 US fluid ounces",
+              "The same bottle is allowed in checked baggage"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "airline-passenger-04",
+      "persona": "first long-haul traveller arranging an airport pickup",
+      "register": "messy",
+      "need": "Tell a relative the right local day and time to be at Sydney arrivals.",
+      "turns": [
+        {
+          "say": "ok dumb question. my qantas flight leaves LAX 11:55pm tuesday july 13 and its 15h 10m. what day and time do i actually land in sydney?? my sister is picking me up and i keep getting a different answer every time i do it in my head",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is one line, but the reason people get it wrong is the date line, and a two-row clock picture makes the skipped day visible and lets them check the return leg too.",
+            "layout": "First sentence, bold: you land Thursday 15 July at 8:05 am Sydney time; tell your sister Thursday morning, not Wednesday. Then a block: two aligned time rows, Los Angeles on top and Sydney below, with the flight drawn as one bar from Tue 11:55 pm (LA) to Thu 8:05 am (Sydney), and Wednesday in Sydney shaded as the day you never see. Under it the departure field and duration field that produced it, and a one-line note that Sydney is 17 hours ahead of Los Angeles in July.",
+            "elements": [
+              {
+                "kind": "metric",
+                "purpose": "Arrival, local: 'Thu 15 Jul, 8:05 am' with the label 'Sydney time (AEST)' and a smaller line 'that is Wed 3:05 pm in Los Angeles'"
+              },
+              {
+                "kind": "new:dual-clock-strip",
+                "purpose": "Two horizontal time rows on one shared scale, 'Los Angeles (PDT)' and 'Sydney (AEST)', spanning Tue 13 Jul to Thu 15 Jul, with the 15 h 10 m flight drawn as a bar and midnight boundaries marked in each row"
+              },
+              {
+                "kind": "date-time-field",
+                "purpose": "Departure, local time at LAX: Tue 13 Jul, 11:55 pm"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Flight time: hours 15, minutes 10"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: you cross the International Date Line westbound, so the calendar jumps a day; coming home you land on the same calendar day you left, often earlier than you departed"
+              }
+            ],
+            "interactions": [
+              "Changing the departure date or time moves the bar and updates the arrival metric, including the day of week",
+              "Changing the flight time (for example to the 13 h 50 m of a return leg) recomputes the arrival",
+              "Tapping or hovering any point on the bar shows the time in both cities at that moment"
+            ],
+            "defaults": "Departure Tue 13 Jul 11:55 pm PDT (UTC-7), flight time 15 h 10 m, arrival zone Sydney AEST (UTC+10).",
+            "mustBeTrue": [
+              "Departing LAX at 11:55 pm PDT on Tuesday 13 July and flying 15 h 10 m lands at 8:05 am AEST on Thursday 15 July",
+              "In July Sydney (UTC+10) is 17 hours ahead of Los Angeles (UTC-7)",
+              "At landing it is 3:05 pm Wednesday in Los Angeles",
+              "The same departure time and flight time in mid-January (PST UTC-8, Sydney AEDT UTC+11, 19 hours ahead) lands at 10:05 am Thursday"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "metric",
+        "new:dual-clock-strip",
+        "date-time-field",
+        "number-field",
+        "callout"
+      ]
+    },
+    {
+      "id": "airline-passenger-05",
+      "persona": "shaken passenger dictating into their phone in the taxi queue",
+      "register": "voice",
+      "need": "Understand whether what just happened on approach was dangerous.",
+      "turns": [
+        {
+          "say": "so we were like about to land in san francisco I could see the runway and everything and then the engines got really loud and we went back up and circled around for like fifteen minutes the pilot said something about a go around was that an emergency or what happened",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Reassurance comes first in words; then a side view and a top view of the manoeuvre match what they felt (noise, climb, the long loop) to an ordinary, planned procedure.",
+            "layout": "First sentence: no, a go-around is a normal, practised manoeuvre, not an emergency; the crew or the tower decided the landing was not set up well enough and chose to try again. One more sentence with the usual causes at San Francisco: the aircraft ahead had not cleared the runway, spacing on the close parallel runways, or a gust that unsettled the approach. Then one block with two linked pictures and four steps you can walk through: 1 approach, 2 go-around (full power, nose up, gear and flaps coming in; this is the loud part), 3 the circuit back around, 4 the second approach and landing.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "Altitude against distance for the last 10 nm: the 3 degree descent to the runway, the point where the go-around starts a few hundred feet up, and the climb back to about 3,000 ft"
+              },
+              {
+                "kind": "pattern-diagram",
+                "purpose": "Top view of the runway with the path flown: straight ahead on the climb, the turns, the long leg back out and the second final approach, with the current step highlighted"
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Four states with next and back: Approach, Go-around, Circuit, Second landing; each has one line on what the crew is doing and what the cabin hears and feels"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: a go-around typically adds 10 to 20 minutes, and airliners carry fuel for it on every flight"
+              }
+            ],
+            "interactions": [
+              "Pressing next or tapping a step moves a marker along both the side view and the top view and swaps the one-line description",
+              "Tapping the climb segment shows why it is loud: takeoff-level thrust at a light landing weight"
+            ],
+            "defaults": "Opens on step 2, Go-around, since that is the moment the person described.",
+            "mustBeTrue": [
+              "A go-around is a standard procedure; industry studies put the rate at roughly 1 to 3 per 1,000 approaches",
+              "A go-around typically adds about 10 to 20 minutes, which matches the 15 minutes described",
+              "San Francisco's parallel runways 28L and 28R have centrelines only 750 ft apart, which makes spacing-related go-arounds more common there",
+              "Airlines require the approach to be stabilised by 1,000 ft above the airport in cloud and by 500 ft in visual conditions; if it is not, the rule is to go around"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "vertical-profile",
+        "pattern-diagram",
+        "step-through",
+        "callout"
+      ]
+    },
+    {
+      "id": "airline-passenger-06",
+      "persona": "someone at home taping up a box to check in",
+      "register": "terse",
+      "need": "Find out whether a box counts as oversize before driving to the airport.",
+      "turns": [
+        {
+          "say": "62 linear inches?? box is 30x20x14, delta",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "It is one sum with three inputs the person will immediately want to change (a smaller box), so the sum itself should be the answer and stay live.",
+            "layout": "A one-line answer above the block: linear inches means length plus width plus height, and your box is 64, which is 2 inches over. The block: three number fields in a row (30, 20, 14), a result reading '64 in' against the limit '62 in', a bar showing the total against the limit with the overshoot coloured, and a line saying what would fit ('take 2 inches off any side: 28 x 20 x 14 is exactly 62').",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Length, in inches: 30 (with an in/cm switch)"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Width, in inches: 20"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Height, in inches: 14"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Linear size: '64 in' with the status 'Over by 2 in' in the warning colour; in cm mode '163 cm, limit 158 cm'"
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "One horizontal bar from 0 to 80 in with the limit line at 62 in and the box's total marked at 64"
+              },
+              {
+                "kind": "text",
+                "purpose": "One line under the bar: the nearest size that fits, and that Delta's standard checked bag also has a 50 lb weight limit in Main Cabin"
+              }
+            ],
+            "interactions": [
+              "Editing any dimension recomputes the total, moves the marker on the bar and flips the status between 'Fits' and 'Over by N in'",
+              "The in/cm switch converts all three fields and the limit (62 in shown as 158 cm)"
+            ],
+            "defaults": "Length 30 in, width 20 in, height 14 in, limit 62 linear inches.",
+            "mustBeTrue": [
+              "Linear inches is length + width + height: 30 + 20 + 14 = 64 in, which is 2 in over a 62 in limit",
+              "Delta's standard checked-bag size limit is 62 linear inches (158 cm), with 50 lb (23 kg) in Main Cabin",
+              "62 in is 157.5 cm, published by airlines as 158 cm; 64 in is 162.6 cm",
+              "A 28 x 20 x 14 in box totals exactly 62 in and fits"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "metric",
+        "band-chart",
+        "text"
+      ]
+    },
+    {
+      "id": "airline-passenger-07",
+      "persona": "business traveller at LaGuardia watching a flight tracker on their phone",
+      "register": "pasted-data",
+      "need": "Decode an air-traffic delay code into a local time and decide whether there is time to eat.",
+      "turns": [
+        {
+          "say": "LGA-ORD, flightaware just changed to:\nDELAYED - ATC GROUND DELAY PROGRAM / ORD\nEDCT 1947Z\nits 2:20 now. what time is that actually and can i go get food",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They pasted a code; the answer is a decoded time and a yes, and a short timeline turns 'wheels-up at 3:47' into the thing they need, which is when to be back at the gate.",
+            "layout": "First sentence: 1947Z is 3:47 pm Eastern (taking New York to be on daylight time; in winter it would be 2:47 and you should stay at the gate), and it is the time your plane is released to take off, not the boarding time; that is 87 minutes from now, so yes, get food, but be back at the gate by about 3:00. One sentence decoding the rest: Chicago cannot take arrivals as fast as they are scheduled, so the FAA is holding Chicago-bound flights on the ground at their origin. Then a small timeline from now to takeoff, and a warning that the time can move earlier.",
+            "elements": [
+              {
+                "kind": "key-value-list",
+                "purpose": "The pasted line decoded: 'ATC' = air traffic control; 'Ground Delay Program / ORD' = flights to Chicago O'Hare held at their departure airports; 'EDCT' = expect departure clearance time; '1947Z' = 19:47 UTC = 3:47 pm EDT"
+              },
+              {
+                "kind": "timeline",
+                "purpose": "A single line from 'Now 2:20 pm' to 'Wheels up 3:47 pm' with marks for 'Be at the gate about 3:00', 'Boarding likely about 3:05 to 3:15', 'Doors closed about 3:30', and the takeoff window drawn from 3:42 to 3:52"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Time until wheels up: '1 h 27 min'"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Clock: 'Daylight time (EDT)' or 'Standard time (EST)'; standard time shows 2:47 pm instead"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: an EDCT can be revised earlier as well as later when the program changes; keep the app's notifications on and stay in the terminal"
+              }
+            ],
+            "interactions": [
+              "Switching EDT/EST re-renders every time on the timeline (3:47 pm becomes 2:47 pm, leaving 27 minutes)",
+              "Editing the 'now' time recomputes the countdown"
+            ],
+            "defaults": "EDCT 19:47 UTC, now 2:20 pm, Eastern Daylight Time (UTC-4).",
+            "mustBeTrue": [
+              "19:47 UTC is 3:47 pm Eastern Daylight Time (UTC-4); in Eastern Standard Time (UTC-5) it is 2:47 pm",
+              "From 2:20 pm EDT to 3:47 pm EDT is 87 minutes",
+              "An EDCT is a runway release (takeoff) time; the flight is expected to depart within a window of 5 minutes before to 5 minutes after it",
+              "A ground delay program holds flights at their origin airports when expected arrivals at the destination (here ORD) exceed what it can accept"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "key-value-list",
+        "timeline",
+        "metric",
+        "segmented-control",
+        "callout"
+      ]
+    },
+    {
+      "id": "airline-passenger-08",
+      "persona": "leisure traveller on a first trip through Frankfurt, pasting the itinerary",
+      "register": "pasted-data",
+      "need": "Decide whether a short Frankfurt connection is safe, and what happens and who pays if it is missed.",
+      "turns": [
+        {
+          "say": "LH 431   ORD 16:05 -> FRA 07:25 +1\nLH 1126  FRA 08:30 -> BCN 10:30\nboth on one booking i think. is 1h05 in frankfurt actually enough?? never been there, 1 checked bag",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A yes or no is not enough: the person needs to see where the 65 minutes go, which step is the uncertain one, and how little slack is left, so a time budget they can adjust beats a paragraph.",
+            "layout": "First sentence: it is legal and usually makeable, but tight: 65 minutes is only 5 over Lufthansa's 60-minute minimum at Frankfurt, and you clear passport control there because Frankfurt is where you enter the Schengen area. Second sentence: on one booking your bag is transferred for you and, if you miss it, Lufthansa rebooks you free. Then the block: one bar for the 65 minutes from 07:25 to 08:30, cut into 'Off the plane 10', 'Walk to the A/B gates 15', 'Passport control 15', 'Slack 10', and 'Gate closed 15' at the end, with the slack segment labelled. Under the bar, three small sliders for the three estimates and a line stating the verdict.",
+            "elements": [
+              {
+                "kind": "new:time-budget-bar",
+                "purpose": "One horizontal bar for the window 07:25 to 08:30 (65 min), divided into labelled segments: Off the plane (10 min), Walk to the Schengen gates (15 min), Passport control (15 min), Slack (10 min, green), Gate closed before departure (15 min, hatched). If the steps exceed the window the overrun is drawn in red past the gate-closed line"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Passport control queue, minutes: 5 to 45, default 15"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Walk between gates, minutes: 5 to 25, default 15"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Arrival delay, minutes: 0 to 60, default 0 (moves the start of the bar)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Slack: '10 min to spare' (green), or 'Short by N min' (red)"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Scheduled connection: 65 min. Lufthansa minimum at Frankfurt: 60 min. Usable before the gate closes: 50 min"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: pick an aisle seat near the front on LH 431; being among the first off the aircraft is worth more than any other step"
+              }
+            ],
+            "interactions": [
+              "Dragging the passport-control or walk slider resizes that segment and the slack; when slack goes negative the metric turns red and reads 'Short by N min'",
+              "Dragging the arrival-delay slider shifts the whole bar start later while the 08:30 end stays fixed",
+              "Tapping or hovering a segment shows the clock times it spans (for example Passport control 07:50 to 08:05)"
+            ],
+            "defaults": "Arrival 07:25, departure 08:30, off the plane 10 min, walk 15 min, passport control 15 min, gate closes 15 min before departure, arrival delay 0.",
+            "mustBeTrue": [
+              "07:25 to 08:30 is a 65-minute connection",
+              "Lufthansa's standard minimum connecting time at Frankfurt has been 60 minutes since 30 March 2025 (it was 45 before), so this itinerary is 5 minutes over the minimum",
+              "With the gate closing 15 minutes before departure there are 50 usable minutes; the default steps take 40, leaving 10 minutes of slack",
+              "Arriving from Chicago and continuing to Barcelona, passport control is at Frankfurt, the first point of entry into the Schengen area",
+              "Setting passport control to 30 minutes leaves the passenger 5 minutes short"
+            ]
+          }
+        },
+        {
+          "say": "what if we land 20 late",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is the same picture with one value moved; showing the bar tip into red is the answer, and the break-even number saves the next three what-ifs.",
+            "layout": "First sentence: then you would have 45 minutes gate to gate, 30 of them usable, and with my estimates you are about 10 minutes short; you would make it only with a short passport queue. Second sentence: the break-even is about 10 minutes late. Then the same time-budget bar from the previous answer with arrival delay set to 20: the bar starts at 07:45 and the steps run 10 minutes past the gate-closed line in red. A final line: the ticket stays valid (the 60-minute minimum is a rule for selling the connection, not for flying it), Lufthansa often holds or pre-rebooks short connections, and the app usually shows the new flight before you land.",
+            "elements": [
+              {
+                "kind": "new:time-budget-bar",
+                "purpose": "The same bar, now for the window 07:45 to 08:30 (45 min): Off the plane 10, Walk 15, Passport control 15, then the 15-minute gate-closed block, with a 10-minute overrun in red"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Arrival delay, minutes: 0 to 60, now 20"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Passport control queue, minutes: 5 to 45, still 15"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Slack: 'Short by 10 min' (red)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Latest arrival that still works with these estimates: '07:35 (10 min late)'"
+              }
+            ],
+            "interactions": [
+              "Dragging arrival delay back toward 10 shows the exact point where the red overrun disappears",
+              "Dragging passport control down to 5 minutes at a 20-minute delay brings slack back to 0, showing what would have to go right"
+            ],
+            "defaults": "Arrival delay 20 min; all other values as the reader left them in the previous block (10, 15, 15, gate closes 15 before).",
+            "mustBeTrue": [
+              "Landing 20 minutes late means arriving at the gate at 07:45, leaving 45 minutes to the 08:30 departure",
+              "With the gate closing at 08:15 there are 30 usable minutes against 40 minutes of steps: 10 minutes short",
+              "With the default estimates the latest workable arrival is 07:35, a delay of 10 minutes",
+              "At a 20-minute delay the connection works only if passport control takes 5 minutes or less (10 + 15 + 5 = 30)"
+            ]
+          }
+        },
+        {
+          "say": "ok so if i do miss it who pays, is that the 600 euro thing",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The '600 euro thing' is real but depends on one number the person does not have yet (how late they reach Barcelona), so the tiers with a movable delay answer it now and again on the day.",
+            "layout": "First sentence: Lufthansa pays: on one booking they must put you on the next flight to Barcelona at no charge, and feed you while you wait. Second sentence: the cash compensation is separate, and it depends on how late you finally reach Barcelona and why the first flight was late. Then the block: a slider for 'Arrival delay in Barcelona' over a three-step ladder: under 3 h = nothing, 3 h to under 4 h = EUR 300, 4 h or more = EUR 600, with the active step highlighted. Below it a two-line note: no cash if the cause was outside the airline's control (weather, air traffic control restrictions), but the rebooking and meals are owed regardless.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Arrival delay in Barcelona, hours: 0 to 8 in 15-minute steps, default 2 h 30 min (the next Frankfurt to Barcelona flight is typically 2 to 4 hours later)"
+              },
+              {
+                "kind": "new:threshold-ladder",
+                "purpose": "Three steps along the delay axis with the amount on each: 'Under 3 h: EUR 0', '3 h to under 4 h: EUR 300', '4 h or more: EUR 600'; the step containing the slider value is highlighted"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Cash compensation per passenger: 'EUR 0' at the default, with the sub-line 'if the cause was within the airline's control'"
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "Cause outside the airline's control (weather, air traffic control restrictions): unticked by default; ticking it sets the cash amount to EUR 0 at every delay"
+              },
+              {
+                "kind": "checklist",
+                "purpose": "What you are owed either way: rebooking on the next available flight at no charge; meals and drinks while you wait; a hotel and transfers if it becomes overnight"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the delay that counts is at your final destination, Barcelona, not at Frankfurt"
+              }
+            ],
+            "interactions": [
+              "Dragging the delay slider past 3 h moves the highlight to EUR 300 and past 4 h to EUR 600, and the metric follows",
+              "Ticking 'Cause outside the airline's control' sets the cash amount to EUR 0 at every delay while the checklist stays"
+            ],
+            "defaults": "Arrival delay at Barcelona 2 h 30 min, cause within the airline's control.",
+            "mustBeTrue": [
+              "EU Regulation 261/2004 (as it applies before the 2026 revision takes effect in mid-2027) covers this trip although it starts in Chicago, because the operating airline (Lufthansa) is an EU carrier flying into the EU",
+              "For a missed connection on a single booking, the delay that counts is the arrival delay at the final destination (Barcelona)",
+              "The great-circle distance Chicago (ORD) to Barcelona (BCN) is about 7,090 km, over 3,500 km, so the full amount is EUR 600",
+              "An arrival delay of 3 hours to under 4 hours gives EUR 300 (the 50% reduction for the long-haul band); 4 hours or more gives EUR 600; under 3 hours gives no compensation",
+              "No compensation is owed when the airline proves extraordinary circumstances, but the duty to rebook and provide care remains"
+            ]
+          }
+        },
+        {
+          "say": "hm ok scratch that, just dug up the emails and theyre two different confirmation codes. i booked the barcelona one separately bc it was like 90 bucks cheaper. does that change anything",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person has contradicted the premise of the first three answers; the kindest correct response is a direct 'yes, a lot' and a side-by-side of what was assumed against what is true, plus the time budget redone with the bag.",
+            "layout": "First sentence: yes, it changes almost everything: on two separate bookings nobody protects the connection. Then a two-column comparison, 'One booking (what I assumed)' against 'Two bookings (what you have)', five rows. Then the time-budget bar redone for two bookings: you collect the bag in Frankfurt and check it in again, and bag drop closes well before the gate, so the bar now overruns even when LH 431 is on time. Last line: the EUR 600 rule now only looks at the Chicago flight on its own.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'One booking' and 'Two bookings'. Rows: Minimum connecting time applies (Yes, 60 min / No); Checked bag (Transferred for you / Usually collect it and check in again); If you miss LH 1126 (Rebooked free / No-show: buy a new ticket); Delay compensation measured at (Barcelona / Frankfurt, for the first flight only); Cost of a miss (Time / Time plus a new fare). Cells that got worse are marked"
+              },
+              {
+                "kind": "new:time-budget-bar",
+                "purpose": "Window 07:25 to 08:30 with segments: Off the plane 10, Passport control 15, Wait for bag 20, Walk to check-in 10, then a marker 'Bag drop closes 07:50' (40 min before departure); the steps reach 08:20, drawn 30 minutes into red past the bag-drop marker"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Bag drop closes before departure, minutes: 30 to 60, default 40"
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "Carry-on only: unticked by default; ticking it removes 'Wait for bag', 'Walk to check-in' and the bag-drop marker from the bar and restores 'Walk to the Schengen gates 15'"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Against bag drop: 'Short by 30 min' (red)"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: with a checked bag on two bookings this connection does not work even if the flight from Chicago is exactly on time"
+              }
+            ],
+            "interactions": [
+              "Tapping or hovering a row of the comparison highlights the matching part of the bar (for example the bag row highlights 'Wait for bag' and 'Bag drop closes')",
+              "Dragging the bag-drop cutoff recomputes the shortfall; ticking 'Carry-on only' drops the bag segments and shows the 10-minute slack from the first answer (10 + 15 + 15 = 40 of 50 usable minutes), but with no rebooking if it fails"
+            ],
+            "defaults": "Two separate bookings, one checked bag, bag drop closes 40 min before departure, bag wait 20 min, arrival on time at 07:25.",
+            "mustBeTrue": [
+              "On separate bookings the airline has no obligation to rebook a passenger who misses the second flight; the passenger is treated as a no-show",
+              "A bag-drop cutoff 40 minutes before an 08:30 departure is 07:50, only 25 minutes after a 07:25 on-time arrival",
+              "With the default steps (10 + 15 + 20 + 10 = 55 minutes) the passenger reaches check-in at 08:20, 30 minutes after bag drop closes",
+              "EU261 is then assessed on the Chicago to Frankfurt flight alone: about 6,970 km, so EUR 600 only if it reaches Frankfurt 4 or more hours late, EUR 300 at 3 to under 4 hours, nothing for a 20-minute delay"
+            ]
+          }
+        },
+        {
+          "say": "ugh. what would you do",
+          "intent": "decide",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "They asked for a judgement, not more analysis; the best answer is a recommendation in a few sentences with the one number that justifies it.",
+            "layout": "First sentence: I would move the Barcelona flight to a later one today, while changing it is cheap. Then three short sentences: with a checked bag on separate bookings leave at least 3 hours in Frankfurt, which means a departure at 10:25 or later; Lufthansa flies Frankfurt to Barcelona several times a day, so pick the late-morning or midday one; the change will probably cost less than the walk-up fare you would pay after a miss, and far less than the stress. Last sentence, the alternative: if the fare cannot be changed, travel carry-on only and accept that a delay of more than about 10 minutes on the Chicago flight loses the second ticket.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "A recommendation in four or five sentences: move to a later Frankfurt to Barcelona flight, the 3-hour buffer and what clock time that implies, why it is worth the change fee, and the fallback if the fare cannot be changed"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "A 3-hour buffer after a 07:25 scheduled arrival means a Frankfurt departure at 10:25 or later (3 hours is a common rule of thumb for self-made connections with a checked bag, not a regulation)",
+              "With a 10:25 or later departure, the 20-minute delay asked about earlier still leaves at least 2 h 40 min",
+              "The carry-on-only fallback keeps the 10 minutes of slack worked out in the first answer and fails if the first flight is more than about 10 minutes late"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:time-budget-bar",
+        "slider",
+        "metric",
+        "key-value-list",
+        "callout",
+        "new:threshold-ladder",
+        "checkbox",
+        "checklist",
+        "comparison-table",
+        "text"
+      ]
+    },
+    {
+      "id": "airline-passenger-09",
+      "persona": "passenger standing at an oversold gate, dictating fast",
+      "register": "voice",
+      "need": "Decide in the next few minutes whether to take the airline's voucher, knowing what the rules would force the airline to pay.",
+      "turns": [
+        {
+          "say": "ok so im at the gate in atlanta delta flight to denver and they just said its oversold and theyre offering a four hundred dollar voucher to take a later flight should i take it my ticket was three ten one way",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They have minutes; the answer is 'not yet' plus the two numbers that give them leverage, computed from their fare, in a form they can glance at while talking to the agent.",
+            "layout": "First sentence: not yet: 400 dollars is an opening offer, and if they run out of volunteers and bump you against your will, federal rules can require up to 1,240 dollars in cash on a 310 dollar fare. Second sentence: ask which flight they would put you on and counter with a higher number. Then a small block: the fare field (310), and a three-step ladder by how much later you would arrive: 'Under 1 h later: $0', '1 to 2 h later: $620', 'Over 2 h later: $1,240', with the 400 dollar voucher drawn as a marker against them. Then a short list of what to ask before saying yes.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "One-way fare paid, US dollars: 310"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Voucher offered, US dollars: 400"
+              },
+              {
+                "kind": "new:threshold-ladder",
+                "purpose": "Three steps by arrival delay on the replacement flight (domestic): 'Under 1 h: $0', '1 h to 2 h: 200% of fare = $620 (cap $1,075)', 'Over 2 h: 400% of fare = $1,240 (cap $2,150)'; a marker shows the $400 offer below the second and third steps"
+              },
+              {
+                "kind": "checklist",
+                "purpose": "Ask before you accept: Which flight, and is the seat confirmed? Is the voucher cash-like, and when does it expire? Meal voucher while waiting? Will you match the highest offer you make to anyone else?"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the $620 and $1,240 apply only if you are bumped involuntarily; if enough other people volunteer, you fly as booked and get nothing"
+              }
+            ],
+            "interactions": [
+              "Editing the fare recomputes both amounts, applying the caps (a $600 fare shows $1,075 and $2,150, both capped, since 200% would be $1,200 and 400% would be $2,400)",
+              "Editing the voucher amount moves the marker so the person can see when an improved offer passes the 1-to-2-hour amount",
+              "Tapping a step highlights it and shows the offer as a percentage of that amount"
+            ],
+            "defaults": "Fare $310 one way, voucher $400, domestic flight, no arrival-delay step selected yet.",
+            "mustBeTrue": [
+              "US DOT rule 14 CFR 250.5, domestic flights: arriving within 1 hour of the original time, no compensation; 1 to 2 hours later, 200% of the one-way fare up to $1,075; more than 2 hours later, 400% up to $2,150",
+              "On a $310 one-way fare those are $620 and $1,240",
+              "The $1,075 and $2,150 caps apply to travel on or after 22 January 2025 (previously $775 and $1,550)",
+              "Volunteers have no regulated minimum; the amount is whatever the passenger and airline agree",
+              "At a $600 fare both caps bind: 200% would be $1,200, limited to $1,075, and 400% would be $2,400, limited to $2,150"
+            ]
+          }
+        },
+        {
+          "say": "the next one they have gets in like three hours later",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One new fact selects one step of the ladder they already have; restating the number against the offer is the whole answer.",
+            "layout": "First sentence: then an involuntary bump would be worth 1,240 dollars in cash, so the 400 dollar voucher is about a third of that. Second sentence: say you would volunteer for 800 to 1,000 dollars and a confirmed seat on that flight; agents can usually go up. The same ladder, now with 'Over 2 h' highlighted and the offer shown as 32% of it.",
+            "elements": [
+              {
+                "kind": "new:threshold-ladder",
+                "purpose": "The same three steps with 'Over 2 h: $1,240' highlighted and the $400 marker beneath it"
+              },
+              {
+                "kind": "metric",
+                "purpose": "If bumped involuntarily: '$1,240 cash'"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Their offer as a share of that: '32%'"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Arrival delay on the new flight, hours: 0 to 6, now 3"
+              }
+            ],
+            "interactions": [
+              "Dragging the delay below 2 h drops the highlight to $620 and the share to 65%; below 1 h it drops to $0",
+              "The fare and voucher fields from the previous answer remain editable and feed these figures"
+            ],
+            "defaults": "Arrival delay 3 h; fare $310 and voucher $400 as set in the previous block.",
+            "mustBeTrue": [
+              "Three hours later is in the more-than-2-hours step, 400% of the one-way fare: $1,240 on $310, under the $2,150 cap",
+              "$400 is 32% of $1,240",
+              "If the replacement arrived 1 h 30 min later instead, the figure would be $620 and the offer 65% of it"
+            ]
+          }
+        },
+        {
+          "say": "is that cash or can they make me take a voucher",
+          "intent": "lookup",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A rights question with a short, firm answer; they need the sentence they can repeat to the agent.",
+            "layout": "First sentence: cash or a check, if you are bumped involuntarily; they may offer a voucher instead, but only as a choice, and you can insist on the money. Second sentence: they have to pay you at the airport the same day, or within 24 hours if your replacement flight leaves before they can. Third sentence: they also have to hand you a written notice explaining this. Last line: as a volunteer, by contrast, you get whatever form you agreed to, so settle that before you give up the seat.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Four sentences: cash or check is the passenger's right for an involuntary bump; when it must be paid; the written notice; and that a volunteer's deal can be in any form"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "For involuntary denied boarding in the US the airline must offer payment by cash or check; a travel voucher may be offered only as an alternative the passenger is free to refuse",
+              "Payment is due at the airport on the day of the denied boarding, or within 24 hours if the passenger's alternate transportation leaves before payment can be made",
+              "The airline must give bumped passengers a written statement of their rights and how it decides who is bumped"
+            ]
+          }
+        },
+        {
+          "say": "oh wait. i just looked at the receipt again the 310 was the round trip total not one way",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person corrected their own input; the right move is to recompute without fuss and say plainly how it changes the advice.",
+            "layout": "First sentence: that halves the numbers: on a one-way fare of about 155 dollars the involuntary amounts are 310 dollars and 620 dollars, so with a 3-hour-later arrival you would be owed 620 in cash. Second sentence: the 400 dollar voucher is now 65% of that, which makes it a closer call; a counter of 600 in voucher or the confirmed seat plus meal is reasonable. The ladder again with the fare field changed to 155 and the old figures shown struck through beside the new ones. A one-line note: 155 is half the round trip; the receipt's fare for this direction may differ slightly.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "One-way fare paid, US dollars: 155 (was 310)"
+              },
+              {
+                "kind": "new:threshold-ladder",
+                "purpose": "Steps now read 'Under 1 h: $0', '1 h to 2 h: $310', 'Over 2 h: $620', with the previous $620 and $1,240 shown struck through; 'Over 2 h' stays highlighted from the 3-hour figure"
+              },
+              {
+                "kind": "metric",
+                "purpose": "If bumped involuntarily: '$620 cash' with a delta 'was $1,240'"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Their offer as a share of that: '65%' with a delta 'was 32%'"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the rule uses the fare for this direction including taxes and fees; half the round-trip total is an estimate"
+              }
+            ],
+            "interactions": [
+              "The fare field stays editable so the exact outbound fare from the receipt can be entered",
+              "Dragging the arrival delay still moves the highlighted step"
+            ],
+            "defaults": "Fare $155 one way, voucher $400, arrival delay 3 h (kept from the previous turn).",
+            "mustBeTrue": [
+              "At a one-way fare of $155: 200% is $310 and 400% is $620",
+              "With an arrival 3 hours later the involuntary amount is $620",
+              "$400 is 65% of $620, up from 32% of $1,240"
+            ]
+          }
+        },
+        {
+          "say": "and if i just volunteer do i get the same",
+          "intent": "explain",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A conceptual distinction that takes three sentences; the earlier ladder already holds the numbers.",
+            "layout": "First sentence: no: the 620 dollars is only for people bumped against their will; a volunteer gets whatever they negotiate, and there is no legal minimum. Second sentence: that works in your favour here, because the airline has to ask for volunteers before it can bump anyone, and it would rather pay you 500 in vouchers than someone else 620 in cash. Third sentence: once you accept you have given up the involuntary amount, so agree the flight, the form of payment and any restrictions first. One closing line: if they stop asking and start calling names, do not volunteer at that point; take the cash.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Four sentences: volunteers have no set amount; why that gives the passenger leverage; settle terms before accepting; what to do if the airline moves to involuntary bumping"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "DOT rules set no minimum compensation for passengers who volunteer; the amount and form are negotiated",
+              "Airlines must first ask for volunteers before denying boarding to anyone involuntarily",
+              "With the corrected $155 fare and a 3-hour-later arrival the involuntary figure remains $620 in cash or check",
+              "An airline offering a voucher must disclose its material restrictions, such as expiry and blackout dates"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "new:threshold-ladder",
+        "checklist",
+        "callout",
+        "metric",
+        "slider",
+        "text"
+      ]
+    },
+    {
+      "id": "airline-passenger-10",
+      "persona": "curious regular on the London to New York route",
+      "register": "conversational",
+      "need": "Understand why the same route takes different times each way, and how far that effect goes.",
+      "turns": [
+        {
+          "say": "why is london to new york like 8 hours but coming back its under 7? same distance right",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The idea (the air itself is moving) clicks when you drag the wind and watch one time grow and the other shrink; words alone leave it abstract.",
+            "layout": "First sentence: same distance, yes, but the plane flies through air that is itself moving: at cruise height the jet stream blows from west to east, so it is a headwind going to New York and a tailwind coming home. Then the block. Top: a schematic of the North Atlantic with London on the right, New York on the left and a band of arrows for the wind. Middle: one slider, 'Average wind along the route'. Under it, for each direction, three arrows drawn to scale (speed through the air, wind, speed over the ground) and the flying time. A last line: timetables add about 40 to 60 minutes of taxiing and buffer to these airborne times, which is how you get 'about 8' and 'under 7'.",
+            "elements": [
+              {
+                "kind": "map-route",
+                "purpose": "Schematic North Atlantic: LHR and JFK joined by the route (2,991 nm / 5,540 km), with a band of west-to-east wind arrows across it whose length follows the slider"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Average wind along the route, knots: 0 to 150, default 50"
+              },
+              {
+                "kind": "vector-diagram",
+                "purpose": "Two rows, 'To New York' and 'To London'. Each shows a 480 kt airspeed arrow, a wind arrow against it or with it, and the resulting ground-speed arrow labelled 430 kt and 530 kt"
+              },
+              {
+                "kind": "metric",
+                "purpose": "To New York (westbound), time in the air: '6 h 57 min'"
+              },
+              {
+                "kind": "metric",
+                "purpose": "To London (eastbound), time in the air: '5 h 39 min'"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Difference: '1 h 19 min'"
+              }
+            ],
+            "interactions": [
+              "Dragging the wind slider lengthens the wind arrows on the map and in both rows, and updates both times and the difference",
+              "At 0 kt the two rows become identical (6 h 14 min each), making the point that wind is the whole cause"
+            ],
+            "defaults": "Route 2,991 nm, speed through the air 480 kt, wind 50 kt.",
+            "mustBeTrue": [
+              "The great-circle distance London Heathrow to New York JFK is about 5,540 km (2,991 nm, 3,442 statute miles)",
+              "At 480 kt through the air and a 50 kt average wind, ground speed is 430 kt westbound and 530 kt eastbound, giving about 6 h 57 min and 5 h 39 min in the air, a difference of about 79 minutes",
+              "With no wind both directions take about 6 h 14 min",
+              "At a 100 kt average wind the times are about 7 h 52 min westbound and 5 h 9 min eastbound"
+            ]
+          }
+        },
+        {
+          "say": "what was that record one, BA did it in under 5 hours or something",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A recalled news story: date, time, speed and cause fit in two sentences.",
+            "layout": "First sentence: British Airways flight BA112, a Boeing 747-400, flew New York JFK to London Heathrow in 4 hours 56 minutes on the night of 8 to 9 February 2020, the fastest subsonic crossing by a passenger airliner at the time. Second sentence: it was riding the jet stream of Storm Ciara and peaked at about 825 mph (1,328 km/h) over the ground. A short third sentence ties it to the previous answer: that is the eastbound row with the wind set far beyond the usual range.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two or three sentences with the flight (BA112, Boeing 747-400), the date (8 to 9 February 2020), the time (4 h 56 min), the peak ground speed (about 825 mph) and the cause (Storm Ciara's jet stream)"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "British Airways BA112, a Boeing 747-400, flew New York JFK to London Heathrow in 4 hours 56 minutes on 8 to 9 February 2020",
+              "Its peak ground speed was about 825 mph (about 1,328 km/h)",
+              "The cause was an unusually strong jet stream associated with Storm Ciara"
+            ]
+          }
+        },
+        {
+          "say": "825 mph?? thats faster than the speed of sound. so it went supersonic?",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person has a reasonable but wrong inference; one picture of airspeed plus tailwind, with the Mach number staying put as the tailwind moves, corrects it better than a definition.",
+            "layout": "First sentence: no: it never went faster than sound through the air around it. Second sentence: the speed of sound matters relative to the air, and the air was moving with the plane; the 747 was doing its normal Mach 0.85, about 561 mph through the air, and the wind added about 264 mph over the ground. Then the block: three arrows on one line (561 through the air, plus 264 of tailwind, equals 825 over the ground), a tailwind slider, and two read-outs side by side: 'Speed over the ground' which changes, and 'Mach number' which does not.",
+            "elements": [
+              {
+                "kind": "vector-diagram",
+                "purpose": "One line of arrows to scale: 'Through the air 561 mph' followed by 'Tailwind 264 mph', with 'Over the ground 825 mph' spanning both; a dashed marker at 660 mph labelled 'speed of sound at cruise height'"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Tailwind, mph: 0 to 300, default 264"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Speed over the ground: '825 mph'"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Mach number (speed through the air / speed of sound): '0.85', with the sub-line 'does not change with wind'"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: sound travels at about 660 mph in the cold air at cruise height (minus 56.5 C); it is about 761 mph at sea level on a 15 C day"
+              }
+            ],
+            "interactions": [
+              "Dragging the tailwind to 0 shrinks the ground speed to 561 mph while the Mach read-out stays 0.85",
+              "Dragging it past about 99 mph pushes the ground-speed arrow past the 660 mph marker, showing that crossing that line over the ground means nothing aerodynamically"
+            ],
+            "defaults": "Mach 0.85, air temperature minus 56.5 C, tailwind 264 mph.",
+            "mustBeTrue": [
+              "The speed of sound at minus 56.5 C (the standard temperature above about 36,000 ft) is about 295 m/s: 660 mph, 574 kt, 1,062 km/h",
+              "Mach 0.85 there is about 561 mph (488 kt) through the air",
+              "825 mph over the ground minus 561 mph through the air implies a tailwind of about 264 mph (about 229 kt)",
+              "With no tailwind the same aircraft at Mach 0.85 covers the ground at 561 mph; its Mach number is 0.85 in both cases"
+            ]
+          }
+        },
+        {
+          "say": "so why dont the planes going west just go around it",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They do, and a map with the wind core and the two sets of tracks shows it at a glance; one small trade-off sum with a single dial shows why a longer path can be quicker.",
+            "layout": "First sentence: they do: every day the westbound routes across the Atlantic are laid out to stay clear of the strongest wind, and the eastbound ones are laid into it. Second sentence: these are the North Atlantic tracks, redrawn twice a day from the forecast. Then the block: the same Atlantic schematic with the jet core as a shaded band, a set of eastbound tracks inside it and a set of westbound tracks displaced to one side; a control moves the jet north or south and the tracks follow. Under it a two-row sum: 'Straight through: 2,991 nm into 50 kt = 6 h 57 min' against 'Detour: 3,091 nm into 20 kt = 6 h 43 min'.",
+            "elements": [
+              {
+                "kind": "map-route",
+                "purpose": "Schematic North Atlantic with the jet-stream core as a shaded west-to-east band, five eastbound tracks drawn inside it and five westbound tracks drawn outside it, each set labelled with its valid hours"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Jet stream position today: 'Further north', 'Middle', 'Further south' (default Middle); the band and both sets of tracks move"
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Two rows, 'Straight through the wind' and 'Detour around it', with columns Distance (2,991 nm / 3,091 nm), Headwind (50 kt / 20 kt), Ground speed (430 kt / 460 kt), Time (6 h 57 min / 6 h 43 min); the shorter time is marked"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Extra distance flown to avoid the core, nm: 0 to 300, default 100"
+              }
+            ],
+            "interactions": [
+              "Changing the jet position redraws the band and slides the westbound tracks to the far side of it",
+              "Dragging the detour distance recomputes the second row, so the reader can find where a detour stops paying (200 nm extra takes 6 h 56 min, level with going straight; 300 nm extra takes 7 h 9 min, slower)"
+            ],
+            "defaults": "Jet in the middle position; direct 2,991 nm into 50 kt; detour of 100 nm extra into a fixed 20 kt headwind; 480 kt through the air.",
+            "mustBeTrue": [
+              "The North Atlantic Organised Track System is published twice a day: westbound (daytime) tracks valid 1130 to 1900 UTC at 30 W and eastbound (overnight) tracks valid 0100 to 0800 UTC at 30 W",
+              "Westbound tracks are placed to avoid the strongest winds; eastbound tracks are placed to use them",
+              "At 480 kt through the air, 2,991 nm into a 50 kt headwind takes about 6 h 57 min; 3,091 nm into a 20 kt headwind takes about 6 h 43 min, 14 minutes less despite being 100 nm longer",
+              "A 200 nm detour into the same 20 kt takes about 6 h 56 min, roughly level with the direct route; a 300 nm detour takes about 7 h 9 min, slower"
+            ]
+          }
+        },
+        {
+          "say": "so if the wind doubles does the gap just double too? or does it get worse faster",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The honest answer is 'a little worse than double, and it keeps getting worse', which is a statement about the shape of two curves; drawing them shows what the single slider in the first answer hid: the two lines are not mirror images, so wind always costs more than it gives back.",
+            "layout": "First sentence: a bit worse than double, and it keeps accelerating: at 50 kt the two directions are about 1 h 19 min apart, at 100 kt 2 h 43 min, at 150 kt 4 h 19 min. Second sentence, the reason: the westbound flight slows down more than the eastbound one speeds up, because you spend longer in a headwind than you do in a tailwind. Then one line chart: wind from 0 to 150 kt along the bottom, hours in the air up the side, two lines (To New York, To London) starting together at 6 h 14 min and spreading apart, with a marker at the 50 kt the reader had set. A thin third line for the round-trip total can be switched on. Reading along the chart gives both times and the gap.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "x: average wind along the route, 0 to 150 kt. y: time in the air, 4 to 10 hours. Series 'To New York (headwind)' rising from 6 h 14 min to 9 h 4 min and 'To London (tailwind)' falling from 6 h 14 min to 4 h 45 min, labelled at the line ends; a vertical marker at 50 kt"
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "Show round-trip total (adds a line rising from 12 h 28 min at 0 kt to 13 h 49 min at 150 kt)"
+              }
+            ],
+            "interactions": [
+              "Hovering or dragging along the chart shows a crosshair with both times and the difference at that wind (for example at 100 kt: 7 h 52 min, 5 h 9 min, gap 2 h 43 min)",
+              "Ticking the checkbox adds the round-trip line",
+              "The marker follows the wind value from the first answer's slider if the reader changes it"
+            ],
+            "defaults": "Route 2,991 nm, 480 kt through the air, marker at 50 kt, round-trip line off.",
+            "mustBeTrue": [
+              "The gap between the two directions is about 79 minutes at 50 kt, 163 minutes (2 h 43 min) at 100 kt and 259 minutes (4 h 19 min) at 150 kt: slightly more than double, then more than triple",
+              "At 50 kt: about 6 h 57 min westbound and 5 h 39 min eastbound; at 100 kt: about 7 h 52 min and 5 h 9 min; at 150 kt: about 9 h 4 min and 4 h 45 min; with no wind both are about 6 h 14 min",
+              "The round-trip total rises with wind: about 12 h 28 min at 0 kt, 12 h 36 min at 50 kt, 13 h 2 min at 100 kt",
+              "The curves are not symmetric: at 100 kt the westbound flight gains about 98 minutes while the eastbound saves about 65"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "map-route",
+        "slider",
+        "vector-diagram",
+        "metric",
+        "text",
+        "callout",
+        "segmented-control",
+        "comparison-table",
+        "line-chart",
+        "checkbox"
+      ]
+    },
+    {
+      "id": "airline-passenger-11",
+      "persona": "operations lead pricing the carbon line of a team offsite",
+      "register": "conversational",
+      "need": "Get a defensible per-person CO2 figure for a long-haul trip and see what moves it.",
+      "turns": [
+        {
+          "say": "how much co2 is my flight, SFO to london heathrow, economy, round trip. need a rough number for our team offsite budget thing",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A rough number needs its assumptions on show; the person will be asked 'based on what?', and will want to flip cabin and one-way/return, so a small transparent calculator is the honest form.",
+            "layout": "First sentence: about 1.3 tonnes of CO2 per person for the round trip in economy, roughly 650 kg each way. Second sentence: that counts the fuel burned for your seat only, before the extra warming from contrails. Then the block: the route with its distance, three controls (cabin, one-way or round trip, fuel use per passenger), the result, and the one-line formula that produced it so it can be pasted into the budget note.",
+            "elements": [
+              {
+                "kind": "key-value-list",
+                "purpose": "Route: SFO to LHR. Great-circle distance: 8,616 km (5,354 miles). CO2 per litre of jet fuel: 2.53 kg"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Cabin: Economy (x1), Premium economy (x1.6), Business (x2.9), First (x4); default Economy"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Trip: One way, Round trip; default Round trip"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Fuel use, litres per 100 passenger-km: 2.5 to 4.5, default 3.0 (typical for a modern long-haul jet at normal loads)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "CO2 per person: '1,307 kg' with the sub-line '653 kg each way'"
+              },
+              {
+                "kind": "formula",
+                "purpose": "CO2 = distance x (litres per 100 passenger-km / 100) x 0.8 kg/L x 3.16 kg CO2 per kg fuel x cabin factor"
+              }
+            ],
+            "interactions": [
+              "Switching cabin multiplies the result (Business shows 3,790 kg round trip)",
+              "Switching to One way halves it",
+              "Dragging fuel use shows the sensitivity: 3.5 L gives 1,525 kg round trip, 2.5 L gives 1,089 kg"
+            ],
+            "defaults": "SFO to LHR, 8,616 km, Economy, Round trip, 3.0 L per 100 passenger-km.",
+            "mustBeTrue": [
+              "The great-circle distance San Francisco (SFO) to London Heathrow (LHR) is about 8,616 km (5,354 statute miles)",
+              "Burning 1 kg of jet fuel emits about 3.16 kg of CO2; at 0.8 kg per litre that is about 2.53 kg CO2 per litre",
+              "At 3.0 litres per 100 passenger-km (a rule-of-thumb figure) that is about 75.8 g CO2 per passenger-km: about 653 kg one way and 1,307 kg round trip",
+              "At 3.5 litres per 100 passenger-km the round trip is about 1,525 kg"
+            ]
+          }
+        },
+        {
+          "say": "what if a couple of us fly business",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One setting changes, and the useful extra is the team total, since 'a couple of us' is a headcount question.",
+            "layout": "First sentence: business is about 2.9 times economy, because each seat takes about that much more of the cabin: roughly 3.8 tonnes per person round trip against 1.3. Second sentence: two people in business come to about 7.6 tonnes, the same as nearly six economy round trips. Then the block: two steppers (people in economy, people in business), a two-bar comparison per person, and the team total.",
+            "elements": [
+              {
+                "kind": "stepper",
+                "purpose": "People in business: 0 to 20, default 2"
+              },
+              {
+                "kind": "stepper",
+                "purpose": "People in economy: 0 to 50, default 0"
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "Two horizontal bars, per person round trip: Economy 1,307 kg, Business 3,790 kg, labelled at the bar ends"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Team total: '7.58 t CO2' for 2 in business"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Equivalent economy round trips: '5.8'"
+              }
+            ],
+            "interactions": [
+              "Stepping either headcount updates the team total and the equivalent count",
+              "The fuel-use and trip settings from the previous block still apply and change both bars if moved"
+            ],
+            "defaults": "2 people in business, 0 in economy; distance, round trip and 3.0 L per 100 passenger-km as set in the previous block.",
+            "mustBeTrue": [
+              "Using a business-class factor of about 2.9 times economy (the approximate ratio in widely used long-haul emission factors), the round trip is about 3,790 kg per person",
+              "Two people in business total about 7.58 tonnes",
+              "That equals about 5.8 economy round trips at 1,307 kg each",
+              "Adding 6 people in economy raises the team total to about 15.4 tonnes"
+            ]
+          }
+        },
+        {
+          "say": "how does that compare to like, driving a car for a year",
+          "intent": "compare",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A comparison of three magnitudes is exactly what a bar chart is for, and the sentence above it gives the ratio people repeat.",
+            "layout": "First sentence: one economy round trip is a bit over a quarter of a typical American car's year; one business round trip is about four fifths of it. Then three bars on one scale: economy round trip 1.31 t, business round trip 3.79 t, average US car for a year 4.6 t. One line under it converts the economy trip into miles of driving.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "Three horizontal bars in tonnes of CO2: 'SFO to London and back, economy' 1.31; 'SFO to London and back, business' 3.79; 'Average US car, one year' 4.6; values at the bar ends"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Economy round trip as driving: 'about 3,270 miles' at 400 g CO2 per mile"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Your car, miles per year: default 11,500 (rescales the car bar at 400 g per mile)"
+              }
+            ],
+            "interactions": [
+              "Changing miles per year rescales the car bar and the two percentages in the sentence (at 6,000 miles the car is 2.4 t and the economy trip is 54% of it)",
+              "Tapping or hovering a bar shows it as a percentage of the car-year"
+            ],
+            "defaults": "Economy 1,307 kg and business 3,790 kg from the previous turns; car at 11,500 miles a year and 400 g CO2 per mile.",
+            "mustBeTrue": [
+              "The US EPA figure for a typical passenger vehicle is about 4.6 tonnes of CO2 a year (about 400 g per mile over about 11,500 miles)",
+              "1,307 kg is about 28% of 4.6 tonnes; 3,790 kg is about 82%",
+              "1,307 kg at 400 g per mile is about 3,270 miles of driving"
+            ]
+          }
+        },
+        {
+          "say": "does it matter if the plane's half empty? ours was like 50% full last time",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A single dial (how full) with a per-person result shows the inverse relationship immediately, and the caveat keeps the simplification honest.",
+            "layout": "First sentence: yes, a lot, per person: the plane burns nearly the same fuel whether your row is full or not, so at 50% full each passenger carries about 1.7 times the share of a normal flight. Second sentence: that takes your economy seat from about 650 kg to about 1,110 kg each way. Then one slider for how full the plane is, the per-person result, and a small curve of kg per person against load with the two points marked. A note: this slightly overstates it, since an emptier plane is lighter and burns a little less.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "How full the plane is, percent of seats: 40 to 100, default 50 (typical is about 85)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "CO2 per person, one way, economy: '1,111 kg' with a delta 'x1.7 against a typical 85% full flight (653 kg)'"
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "x: seats filled, 40% to 100%. y: kg CO2 per person one way. A falling curve with points marked at 85% (653 kg) and 50% (1,111 kg)"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: assumes the same total fuel; a lighter aircraft burns slightly less, so the real penalty is a little smaller"
+              }
+            ],
+            "interactions": [
+              "Dragging the slider moves the marked point along the curve and updates the metric (95% full gives 585 kg)",
+              "The cabin and trip settings from the first block still apply"
+            ],
+            "defaults": "Load 50%; baseline 653 kg one way in economy at 85% full, from the first block.",
+            "mustBeTrue": [
+              "Per-person emissions scale with 1 / load factor: 85 / 50 = 1.7",
+              "653 kg at 85% full becomes about 1,111 kg at 50% full, one way",
+              "At 95% full it is about 585 kg one way",
+              "The scaling assumes total fuel burn is unchanged, which slightly overstates the effect"
+            ]
+          }
+        },
+        {
+          "say": "someone on the team said contrails double it, is that real or is that just scaremongering",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a question about the state of the science with a hedged answer; a paragraph that gives the range and what to do with it is more honest than a dial with false precision.",
+            "layout": "First sentence: it is real, and 'double' is in the right range, though nobody can give you one exact number. Then three sentences: besides CO2, aircraft warm the climate through contrails and the cirrus cloud they seed, and through nitrogen oxides; the main scientific assessment (Lee and colleagues, 2021) estimates aviation's total warming effect so far at about three times that of its CO2 alone, with wide uncertainty, most of it in the contrail term; when it is converted into a per-flight CO2-equivalent on the usual 100-year basis the multiplier comes out around 1.7. Last sentence, the practical one: for your budget note, state the CO2 figure (1.3 t) and, if you want to include the rest, multiply by 1.7 and say so: about 2.2 t CO2-equivalent per economy round trip.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "A short paragraph: yes it is real; what the non-CO2 effects are; the two headline numbers (about 3 times by warming to date, about 1.7 as a 100-year CO2-equivalent multiplier) and their uncertainty; and what to write in the budget note"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "Non-CO2 effects of aviation (contrail cirrus, nitrogen oxides) add to the warming from CO2",
+              "Lee et al. (2021) estimate aviation's net effective radiative forcing at about three times that of its CO2 emissions alone, with large uncertainty",
+              "On a 100-year global warming potential basis the same assessment gives a CO2-equivalent multiplier of about 1.7",
+              "1,307 kg CO2 multiplied by 1.7 is about 2,222 kg CO2-equivalent"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "key-value-list",
+        "segmented-control",
+        "slider",
+        "metric",
+        "formula",
+        "stepper",
+        "bar-chart",
+        "number-field",
+        "line-chart",
+        "callout",
+        "text"
+      ]
+    },
+    {
+      "id": "airline-passenger-12",
+      "persona": "engineer on a first transatlantic work trip",
+      "register": "novice",
+      "need": "Arrive able to present the next morning, with a concrete plan for sleep and light.",
+      "turns": [
+        {
+          "say": "I land at heathrow 6:55am thursday from seattle and have to present friday at 9am. how do i not be a zombie",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A plan in clock times is what they need, and jet lag only makes sense when you can see home time and local time side by side; a two-row strip with the steps placed on it does both.",
+            "layout": "First sentence: you are jumping 8 hours ahead and your body will catch up only about an hour a day, so you cannot fix it by Friday; you can only make Friday morning less bad. Then the plan in one sentence: sleep on the plane, stay up until about 10 pm Thursday, keep bright light away until midday and then get plenty, and treat the presentation as a 1 am performance. Then the block: two aligned rows, Seattle time above and London time below, from Wednesday evening to Friday noon, with the flight, the 'avoid bright light' and 'seek light' bands, the sleep window and the presentation marked. Under it the same plan as five tickable steps with times, and two fields for usual bedtime and wake time that position the light bands.",
+            "elements": [
+              {
+                "kind": "new:dual-clock-strip",
+                "purpose": "Rows 'Seattle (body clock)' and 'London (local)' on one scale from Wed 6 pm to Fri noon London time. Marked: the flight ending 06:55 Thu; 'Avoid bright light' 06:55 to 12:00 Thu; 'Seek daylight' 12:00 to 17:00 Thu; 'Sleep' 22:00 Thu to 06:30 Fri; 'Present' 09:00 Fri, which sits over 01:00 on the Seattle row"
+              },
+              {
+                "kind": "checklist",
+                "purpose": "1. On the plane: eat early, sleep as much as you can, set your watch to London. 2. Thu morning: sunglasses outdoors until midday; a nap of at most 30 minutes before 2 pm if you must. 3. Thu 12:00 to 17:00: be outside in daylight. 4. Thu: no caffeine after 2 pm; bed about 22:00. 5. Fri: up 06:30, daylight and coffee before 9, rehearse the first two minutes"
+              },
+              {
+                "kind": "date-time-field",
+                "purpose": "Usual bedtime at home: 11:00 pm"
+              },
+              {
+                "kind": "date-time-field",
+                "purpose": "Usual wake time at home: 7:00 am"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the body's low point is about 3 hours before your usual wake time: 4 am Seattle, which is noon in London. Light before it pushes your clock the wrong way; light after it pulls you toward London time"
+              }
+            ],
+            "interactions": [
+              "Changing the usual wake time moves the boundary between 'Avoid bright light' and 'Seek daylight' (a 6:00 am waker's boundary is 11:00 London time)",
+              "Tapping or hovering anywhere on the strip shows both clock times",
+              "Ticking a step greys it out on the strip"
+            ],
+            "defaults": "Arrival Thu 06:55 London, presentation Fri 09:00 London, usual sleep 11 pm to 7 am Seattle time.",
+            "mustBeTrue": [
+              "London is 8 hours ahead of Seattle (all year, apart from the few weeks when the clock changes are out of step), so 06:55 Thursday in London is 10:55 pm Wednesday in Seattle",
+              "09:00 Friday in London is 1:00 am Friday in Seattle",
+              "A common rule of thumb is that the body clock shifts about 1 hour a day after flying east, so 8 time zones take roughly 8 days to adjust fully",
+              "With a usual wake time of 7:00 am, the body-temperature low about 3 hours earlier is 4:00 am Seattle time, which is 12:00 noon in London"
+            ]
+          }
+        },
+        {
+          "say": "so what time is 9am friday for my body basically",
+          "intent": "convert",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A one-line conversion; the strip in the first answer already shows it, so the number and what to do about it are the whole answer. A slider through the following days would be decoration.",
+            "layout": "First sentence: about 1 to 2 in the morning: 9:00 Friday in London is 1:00 am in Seattle, and one night there moves your clock perhaps an hour. Second sentence: that is a couple of hours before your body's lowest point, so expect to feel flat and slow more than sleepy; get daylight and coffee in the hour before, and script the opening. Third sentence: it improves by roughly an hour a day, so a 9 am start feels like about 5 am by day 4 and normal after about a week.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: the body-clock time during the presentation (about 01:00 to 02:00) with the conversion that gives it, what that will feel like and what helps, and how fast it improves over the following days"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "09:00 in London is 01:00 in Seattle",
+              "At about 1 hour of adjustment per day (rule of thumb), the body clock at the Friday presentation is around 02:00",
+              "On day 4 it would be around 05:00 and by about day 8 it matches local time"
+            ]
+          }
+        },
+        {
+          "say": "and is it this bad going home",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A yes-or-no comparison with one number each way; two bars would say nothing the sentence does not.",
+            "layout": "First sentence: no, west is easier: most people adjust about an hour and a half a day going west against about an hour a day going east, so coming home takes five or six days where the trip out takes about eight. Second sentence, why: the body's own day runs slightly longer than 24 hours, so staying up later comes naturally and going to bed earlier does not. Third sentence, what it feels like: sleepy early in the evening and wide awake before dawn for the first few days; evening light and holding out for a normal bedtime are the fix.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: west is easier, with the two rates and the two totals (about 8 days out, about 5 home); the reason; and what the first days home feel like and what helps"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "Rule of thumb: about 1 hour of adjustment per day after flying east and about 1.5 hours per day after flying west",
+              "For 8 time zones that is about 8 days eastward and about 5.3 days westward",
+              "Westward is easier because the human body clock's natural period is slightly longer than 24 hours, so delaying it is easier than advancing it"
+            ]
+          }
+        },
+        {
+          "say": "should i take melatonin? how much",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A health question needs a careful sentence or two with the evidence and the caveats; a dose slider would imply precision and authority that do not exist.",
+            "layout": "First sentence: it is reasonable to try, and the evidence is fairly good for eastward trips like yours. Then: studies reviewed by Cochrane found doses between 0.5 mg and 5 mg about equally effective at easing jet lag, with the higher dose getting people to sleep a little faster, taken close to bedtime at the destination (so around 10 pm London time on Thursday and the next few nights), not earlier in the day. Then the caveats in one sentence: it can leave you drowsy, the review advised against it for people with epilepsy or taking warfarin, and it is sold freely in the US but is prescription-only in the UK, so bring it with you and check with a pharmacist or doctor if you take other medicines. Last line: light timing from the plan above matters at least as much.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "A short paragraph: a qualified yes; the dose range and timing from the evidence (0.5 to 5 mg, at destination bedtime); the cautions; and that it complements rather than replaces the light plan"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "The Cochrane review of melatonin for jet lag found it effective for travellers crossing five or more time zones, particularly eastward",
+              "It found daily doses between 0.5 mg and 5 mg similarly effective, with 5 mg helping people fall asleep faster",
+              "It should be taken close to the target bedtime at the destination (about 10 pm to midnight local time)",
+              "Melatonin is sold over the counter as a supplement in the United States and is a prescription-only medicine in the United Kingdom"
+            ]
+          }
+        },
+        {
+          "say": "ugh sorry, just reread the invite, the offsite is in amsterdam not london. i only connect at heathrow. does that change the plan",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person corrected the destination; the plan's shape survives, so the answer should say what moved (one hour) and show the same strip rebuilt, not start over.",
+            "layout": "First sentence: only a little: Amsterdam is one hour further ahead, so it is a 9-hour jump, and the 9:00 presentation lands at midnight on your body clock instead of 1 am. Then what changes, as three short points: keep the sunglasses on until about 1 pm local instead of noon; bed at 22:00 Amsterdam time; expect about 9 days to adjust fully. And one thing that helps: the connection gives you a second chance to sleep, but do not nap after you arrive. Then the same two-row strip with the lower row relabelled Amsterdam and the bands moved, and the changed values flagged.",
+            "elements": [
+              {
+                "kind": "new:dual-clock-strip",
+                "purpose": "Rows 'Seattle (body clock)' and 'Amsterdam (local)'. Marked: arrival at Heathrow 06:55 UK time shown as 07:55 Amsterdam time; onward flight; 'Avoid bright light' until 13:00 Thu; 'Seek daylight' 13:00 to 18:00; 'Sleep' 22:00 Thu to 06:30 Fri; 'Present' 09:00 Fri over 00:00 on the Seattle row. Bands that moved carry a 'was' tick at their old position"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "What changed: Time difference 9 h (was 8). Presentation on body clock 00:00, about 01:00 after one night (was 01:00, about 02:00). Light boundary 13:00 local (was 12:00). Full adjustment about 9 days (was 8)"
+              },
+              {
+                "kind": "date-time-field",
+                "purpose": "Onward flight, Heathrow departure (optional): empty; filling it draws the connection on the strip"
+              }
+            ],
+            "interactions": [
+              "Entering the onward flight time draws it on the strip and moves the first chance for outdoor light to after landing in Amsterdam",
+              "The usual bedtime and wake fields from the first answer still control where the light boundary falls"
+            ],
+            "defaults": "Destination Amsterdam (UTC+1, or UTC+2 in summer), 9 hours ahead of Seattle; usual sleep 11 pm to 7 am as set earlier.",
+            "mustBeTrue": [
+              "Amsterdam is 9 hours ahead of Seattle and 1 hour ahead of London",
+              "09:00 Friday in Amsterdam is 00:00 (midnight) Friday in Seattle",
+              "4:00 am Seattle time, the approximate body-clock low for a 7:00 am waker, is 13:00 in Amsterdam",
+              "At about 1 hour per day eastward, 9 time zones take about 9 days to adjust fully"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:dual-clock-strip",
+        "checklist",
+        "date-time-field",
+        "callout",
+        "text",
+        "key-value-list"
+      ]
+    },
+    {
+      "id": "airline-passenger-13",
+      "persona": "nervous flyer the night before a flight into Denver",
+      "register": "novice",
+      "need": "Feel less afraid of turbulence by understanding what it can and cannot do, and where to sit.",
+      "turns": [
+        {
+          "say": "ok this is probably a dumb thing to be scared of but is turbulence actually dangerous, like can it break the plane or flip it or whatever. im flying into denver tomorrow for my cousins wedding and every single time ive flown in there the last 20 minutes are super bumpy, last time the guy next to me spilled his entire drink and i white knuckled the armrest the whole way down. i hate it SO much",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Fear needs a plain answer first; then a scale that puts 'what I feel' next to 'what the aircraft is built for' does what reassurance in words cannot.",
+            "layout": "First sentence: not to the aeroplane: it is built for forces several times stronger than the bumps you feel on a rough approach, and the people who get hurt in turbulence are almost always the ones not belted in. Second sentence: so the one thing that matters is keeping your seat belt fastened whenever you are sitting. Then the block: one horizontal scale of bump strength in g with four bands (light, moderate, severe, extreme), a marker for 'a bumpy Denver arrival' in light to moderate, and two lines far to the right: 'certified limit 2.5 g' and 'tested to 3.75 g'. Four buttons name the bands; choosing one says in a line what it feels like in the cabin.",
+            "elements": [
+              {
+                "kind": "band-chart",
+                "purpose": "Horizontal scale of extra vertical force from 0 to 4 g with bands: Light (under 0.5 g), Moderate (0.5 to 1.0 g), Severe (1.0 to 2.0 g), Extreme (over 2.0 g); a marker 'typical bumpy approach' at about 0.3 to 0.6 g; vertical lines at 2.5 g 'design limit' and 3.75 g 'structure tested to here'"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "What it feels like: Light, Moderate, Severe, Extreme; default Moderate"
+              },
+              {
+                "kind": "text",
+                "purpose": "One line that changes with the selection. Light: drinks ripple, you feel the belt slightly. Moderate: drinks spill, walking is hard, you feel pressed into the belt. Severe: loose things fly, you are thrown against the belt; rare, and crews divert around it. Extreme: almost never met in airline flying"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: belt low and snug whenever seated, even with the sign off; that removes nearly all of the real risk"
+              }
+            ],
+            "interactions": [
+              "Choosing a band highlights it on the scale and swaps the one-line description",
+              "Tapping or hovering the 2.5 g and 3.75 g lines explains them: the load the wing must carry with no damage, and 1.5 times that before failure"
+            ],
+            "defaults": "Moderate selected; marker on 'typical bumpy approach'.",
+            "mustBeTrue": [
+              "Transport aircraft are certified (14 CFR 25.337) for a limit manoeuvring load of at least +2.5 g and -1.0 g, and the structure must withstand 1.5 times the limit load (3.75 g) without failing",
+              "A commonly used rule-of-thumb scale: light turbulence under about 0.5 g of change, moderate 0.5 to 1.0 g, severe 1.0 to 2.0 g, extreme over 2.0 g",
+              "FAA figures: US airlines reported 23 serious turbulence injuries in 2024, 20 of them to crew members, out of hundreds of millions of passengers carried",
+              "Most turbulence injuries happen to people who are not wearing a seat belt"
+            ]
+          }
+        },
+        {
+          "say": "where should i sit so i feel it least",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A cabin picture answers 'which rows' at a glance and shows the reason (the plane tips about its wings like a seesaw); a nervous flyer wants rows to pick, not a dial to drag.",
+            "layout": "First sentence: over the wing, roughly a third to halfway back; avoid the last few rows. Second sentence: an aeroplane tips nose-up and nose-down about a point near the wing, like a seesaw about its pivot, so seats near it move least and the tail moves most. Then the block: a side view of the cabin with the wing marked, shaded from calm (over the wing) to lively (the tail); tapping a row shows how far that seat rises and falls each time the nose tips by one degree. A last line: the whole-aircraft up-and-down part of a bump is the same in every seat, and window or aisle makes no difference.",
+            "elements": [
+              {
+                "kind": "new:seat-map",
+                "purpose": "Side-view cabin of a single-aisle jet, nose to tail, with the wing and the balance point marked and rows shaded in three zones: 'Least motion' over the wing, 'A little more' at the front, 'Most motion' in the last rows; the chosen row is highlighted and labelled with its distance from the balance point"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Seat movement each time the nose tips 1 degree: '0 cm' over the wing; '35 cm' in the last row, 20 m behind"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: seat choice reduces the rocking part of turbulence, not the lift-and-drop part, which everyone feels equally"
+              }
+            ],
+            "interactions": [
+              "Tapping a row on the cabin highlights it and updates the movement figure in proportion to its distance from the balance point (5 m: 9 cm; 10 m: 17 cm; 20 m: 35 cm)"
+            ],
+            "defaults": "A row over the wing selected, 0 m from the balance point.",
+            "mustBeTrue": [
+              "An aircraft pitches about its centre of gravity, which lies near the wing",
+              "For a 1 degree change in pitch, a seat 20 m behind the centre of gravity moves about 0.35 m vertically (20 x tan 1 degree); a seat 5 m away moves about 0.09 m",
+              "Vertical movement from pitching grows in proportion to distance from the centre of gravity, so the rearmost rows move most",
+              "The heave (whole-aircraft up and down) component is the same at every seat"
+            ]
+          }
+        },
+        {
+          "say": "why is it always denver tho",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The cause is geography and it is a picture: wind going over a mountain range and rippling downwind, with the airport sitting under the ripples.",
+            "layout": "First sentence: because of the Rockies: the wind usually blows from the west, has to climb over peaks more than 14,000 ft high, and then drops and ripples on the far side, which is exactly where Denver's airport sits. Second sentence: on hot afternoons the high plains add rising thermals on top. Then the block: a side-on cross-section from west to east: the mountains on the left, the airport on the plain to the right, and the airflow drawn as lines that rise over the ridge and then wave up and down downwind, with a churning roll of air underneath near the ground and the descent path of an arriving flight passing through it. A wind slider flattens or steepens the waves.",
+            "elements": [
+              {
+                "kind": "cross-section",
+                "purpose": "West-to-east slice: Front Range peaks at about 14,000 ft on the left, Denver airport at 5,434 ft on the right; streamlines rising over the ridge then oscillating downwind (mountain wave), a rotor zone beneath the first wave crest, and an arriving aircraft's descent path crossing them"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Wind across the mountains at ridge height, knots: 0 to 70, default 35"
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "Summer afternoon (adds rising thermal plumes over the plains)"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Bumpiness on the descent: 'Likely' at the default; 'Unlikely' below about 25 kt"
+              }
+            ],
+            "interactions": [
+              "Dragging the wind down below about 25 kt flattens the streamlines and the badge changes to 'Unlikely'; raising it deepens the waves and enlarges the rotor",
+              "Ticking Summer afternoon adds thermals near the ground on the final part of the descent",
+              "Tapping or hovering the rotor or the wave crests names them and says what they feel like (sharp jolts low down; long rises and sinks higher up)"
+            ],
+            "defaults": "Wind 35 kt from the west at ridge height, summer afternoon off.",
+            "mustBeTrue": [
+              "Denver International Airport is at 5,434 ft elevation, on the plains east (downwind in the prevailing westerlies) of the Front Range",
+              "Front Range summits exceed 14,000 ft (Longs Peak is 14,259 ft), about 8,800 ft above the airport",
+              "Mountain waves form when stable air crosses a ridge at roughly 25 kt or more at ridge-top height (rule of thumb), and can extend far downwind",
+              "Rotor turbulence forms at low level beneath the wave crests on the lee side"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "band-chart",
+        "segmented-control",
+        "text",
+        "callout",
+        "new:seat-map",
+        "metric",
+        "cross-section",
+        "slider",
+        "checkbox",
+        "badge"
+      ]
+    },
+    {
+      "id": "airline-passenger-14",
+      "persona": "curious passenger watching the seatback map",
+      "register": "conversational",
+      "need": "Understand why airliners cruise where they do and why the number differs by direction.",
+      "turns": [
+        {
+          "say": "why do planes fly at 35,000 feet. why not lower where theres more air or way higher",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a trade-off along one axis; dragging altitude and watching air density, temperature and the 'too thin' limit appear teaches it faster than three paragraphs.",
+            "layout": "First sentence: because thin air is the point: at 35,000 ft the air is less than a third as dense as at the ground, so there is far less drag and each kilogram of fuel goes much further, and it is above most weather. Second sentence: go much higher and there is too little air for the wings and engines to work with, so most airliners top out around 41,000 to 43,000 ft. Then the block: a tall strip of the atmosphere from the ground to 50,000 ft with the cloud and weather layer at the bottom, the cruise band shaded, the ceiling marked, and an aircraft you drag up and down. Beside it three read-outs that follow it: air density, outside temperature, pressure.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "A vertical strip from 0 to 50,000 ft: weather and most cloud drawn below about 30,000 ft, the tropopause line near 36,000 ft, a shaded 'airliner cruise' band from 31,000 to 41,000 ft, 'typical ceiling' lines at 41,000 and 43,000 ft, and a draggable aircraft marker"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Altitude, feet: 0 to 50,000, default 35,000"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Air density: '31% of sea level'"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Outside temperature: '-54 C'"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Air pressure: '238 hPa (24% of sea level)'"
+              },
+              {
+                "kind": "text",
+                "purpose": "One line that changes by zone. Low (under about 25,000 ft): thick air, high drag, in the weather. Cruise band: thin air, low drag, engines efficient in the cold. Above about 43,000 ft: too thin for the wings and engines of an ordinary airliner"
+              }
+            ],
+            "interactions": [
+              "Dragging the aircraft or the slider updates the three read-outs and the zone line (20,000 ft: 53%, -25 C, 466 hPa; 50,000 ft: 15%, -56.5 C, 116 hPa)",
+              "Above about 36,000 ft the temperature read-out stops falling, which the picture marks as the tropopause"
+            ],
+            "defaults": "Altitude 35,000 ft, standard atmosphere.",
+            "mustBeTrue": [
+              "In the International Standard Atmosphere at 35,000 ft, air density is about 31% of sea level, temperature about -54 C and pressure about 238 hPa",
+              "At 20,000 ft density is about 53% of sea level and temperature about -25 C; at 50,000 ft density is about 15%",
+              "Above the tropopause (about 36,089 ft in the standard atmosphere) temperature is constant at -56.5 C",
+              "Most airliners are certified to a maximum altitude of about 41,000 to 43,000 ft (approximately 41,000 ft for the Boeing 737, about 43,000 ft for the 787 and A350)"
+            ]
+          }
+        },
+        {
+          "say": "ok but the screen said 37,000 on the way to boston and 36,000 on the way back to seattle. why not the same both ways",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A rule about direction is best shown on a compass: turn the heading and the allowed heights flip between odd and even.",
+            "layout": "First sentence: so that planes flying toward each other are never at the same height: flights heading east take odd thousands (35,000, 37,000, 39,000) and flights heading west take even thousands (36,000, 38,000, 40,000), which puts 1,000 ft between opposite-direction traffic. Second sentence: Seattle to Boston is eastbound, so 37,000; the return is westbound, so 36,000. Then the block: a compass with the eastern half labelled 'odd' and the western half 'even', a needle you can turn, and a column of flight levels beside it with the allowed ones lit.",
+            "elements": [
+              {
+                "kind": "compass-rose",
+                "purpose": "A compass with the half from 000 to 179 degrees shaded and labelled 'Eastbound: odd levels' and the half from 180 to 359 degrees labelled 'Westbound: even levels'; a draggable needle shows the course, with presets 'Seattle to Boston' and 'Boston to Seattle'"
+              },
+              {
+                "kind": "vertical-profile",
+                "purpose": "A ladder of flight levels from FL290 to FL410 in 1,000 ft steps; the levels allowed for the current course are lit (odd: 290, 310, 330, 350, 370, 390, 410; even: 300, 320, 340, 360, 380, 400), with oncoming traffic drawn on the unlit rungs"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Current course: 'Eastbound: odd' or 'Westbound: even'"
+              }
+            ],
+            "interactions": [
+              "Turning the needle across north or south flips which rungs are lit and the badge",
+              "Tapping a preset sets the needle (Seattle to Boston roughly 080 degrees, Boston to Seattle roughly 295 degrees) and highlights the level the person saw"
+            ],
+            "defaults": "Needle on the Seattle to Boston course (eastbound), FL370 highlighted.",
+            "mustBeTrue": [
+              "Under the flight-level convention used in US and most international airspace, a magnetic course of 000 to 179 degrees uses odd flight levels (FL350, FL370, FL390) and 180 to 359 degrees uses even ones (FL360, FL380, FL400)",
+              "Between FL290 and FL410 (reduced vertical separation minimum airspace) levels are 1,000 ft apart, so opposite-direction traffic is separated by 1,000 ft",
+              "The initial great-circle course Seattle to Boston is about 079 degrees true (eastbound), and Boston to Seattle about 296 degrees true (westbound)",
+              "FL370 means 37,000 ft on the standard pressure setting"
+            ]
+          }
+        },
+        {
+          "say": "how long does it take to get up there",
+          "intent": "calculate",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "They asked for one figure; it has a range and a reason, which is two sentences. A climb picture with a climb-rate dial answers a question nobody asked.",
+            "layout": "First sentence: about 20 minutes to reach 35,000 to 37,000 ft, a little longer when the plane is heavy or the day is hot, and it covers roughly 120 nautical miles over the ground doing it. Second sentence: it is not an even climb: steep and quick at first, slowest over the last few thousand feet where the thin air gives the engines less to work with. Third sentence, the other end: the descent starts about 105 to 120 miles out, roughly 25 to 30 minutes before landing.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: the time and ground distance to reach cruise height (about 20 minutes, about 120 nm) with what makes it longer; how the climb rate tails off; and when the descent begins"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "35,000 ft at an average of 1,750 ft/min takes 20 minutes; 37,000 ft at the same rate takes about 21 minutes",
+              "20 minutes at an average ground speed of 350 kt covers about 117 nm",
+              "A typical airliner climb to cruise takes roughly 15 to 25 minutes (rule of thumb; it depends on weight and temperature)",
+              "The descent rule of thumb is 3 nm per 1,000 ft: about 105 nm from 35,000 ft"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "vertical-profile",
+        "slider",
+        "metric",
+        "text",
+        "compass-rose",
+        "badge"
+      ]
+    },
+    {
+      "id": "airline-passenger-15",
+      "persona": "traveller with a tape measure and a luggage scale on the bed",
+      "register": "messy",
+      "need": "Know before leaving home whether one bag passes two airlines' rules, and what the fallback is if it goes missing.",
+      "turns": [
+        {
+          "say": "my carryon is 55 x 40 x 23 cm (measured w/ wheels). flying american JFK-LHR then BA back. ok for both??",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Three dimensions against two limits is nine comparisons; a to-scale drawing of the bag against each sizer shows the one that fails instantly, and editable sizes let them test another bag.",
+            "layout": "First sentence: fine on British Airways, but too wide for American on paper: your 40 cm is 15.7 inches and American's limit is 14. Second sentence: the other two sides pass (the depth sits exactly on the limit), so a soft bag that squashes may fit the sizer; a hard shell will not. Then the block: your bag drawn to scale inside each airline's sizer outline, with the side that sticks out coloured; next to it a small table of each dimension against each limit with a pass or fail mark; above it the three size fields with a cm/in switch.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Height, cm: 55 (cm/in switch shared by all three)"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Width, cm: 40"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Depth, cm: 23"
+              },
+              {
+                "kind": "new:size-fit-diagram",
+                "purpose": "Two panels, 'American' and 'British Airways': the bag as a box drawn to scale inside the sizer outline (56 x 36 x 23 cm and 56 x 45 x 25 cm); in the American panel the width overhangs by 4.4 cm, drawn in the warning colour with its measurement"
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows Height, Width, Depth; columns Your bag (55 / 40 / 23 cm), American limit (56 / 36 / 23 cm), British Airways limit (56 / 45 / 25 cm); each limit cell carries a pass or fail badge: American fails on width and is exactly at the limit on depth; British Airways passes all three"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Verdict per airline: 'American: over by 4.4 cm wide', 'British Airways: fits'"
+              }
+            ],
+            "interactions": [
+              "Editing any dimension redraws the box in both sizers and updates the badges (a 36 cm wide bag passes both on width)",
+              "The cm/in switch converts the fields, the table and the overhang label (21.7 x 15.7 x 9.1 in against 22 x 14 x 9 in)"
+            ],
+            "defaults": "Bag 55 x 40 x 23 cm including wheels; American limit 22 x 14 x 9 in; British Airways limit 56 x 45 x 25 cm.",
+            "mustBeTrue": [
+              "55 x 40 x 23 cm is about 21.7 x 15.7 x 9.1 inches",
+              "American Airlines' carry-on limit is 22 x 14 x 9 in (56 x 36 x 23 cm) including handles and wheels; the bag's 40 cm width exceeds 14 in (35.6 cm) by about 4.4 cm (1.7 in)",
+              "The bag's 23 cm depth equals American's published metric limit of 23 cm (9 in is 22.9 cm), so depth is at the limit, not under it",
+              "British Airways' cabin bag limit is 56 x 45 x 25 cm, which the bag fits in all three dimensions"
+            ]
+          }
+        },
+        {
+          "say": "and its 23kg checked right? my scale says 52 lbs",
+          "intent": "convert",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A unit conversion against two slightly different limits; a single weight field with both limits marked lets them repack and re-weigh.",
+            "layout": "First sentence: 52 lb is 23.6 kg, so you are over on both: 0.6 kg over British Airways' 23 kg and 2 lb over American's 50 lb. Second sentence: take out about a kilo (2 lb or a little more) and you are clear on both. Then the block: the weight field with a lb/kg switch, a bar from 0 to 32 kg with lines at 50 lb (22.7 kg) and 23 kg and the heavy-bag ceiling at 32 kg (70 lb), and the over or under figure for each airline.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Bag weight: 52 lb (lb/kg switch)"
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "A bar from 0 to 32 kg with limit lines at 22.7 kg ('American, 50 lb'), 23 kg ('British Airways') and 32 kg ('heaviest bag accepted, 70 lb'); the bag marked at 23.6 kg just past both lines"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Against American (50 lb): 'Over by 2.0 lb (0.9 kg)'"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Against British Airways (23 kg): 'Over by 0.6 kg (1.3 lb)'"
+              }
+            ],
+            "interactions": [
+              "Editing the weight moves the marker and flips each metric between 'Over by' and 'Under by' (50 lb reads 'At the limit' for American and 'Under by 0.3 kg' for British Airways)",
+              "The lb/kg switch converts the field and both metrics"
+            ],
+            "defaults": "Bag weight 52 lb; limits 50 lb (American, economy) and 23 kg (British Airways, economy).",
+            "mustBeTrue": [
+              "52 lb is about 23.59 kg",
+              "23 kg is about 50.7 lb, so the bag is about 0.6 kg (1.3 lb) over a 23 kg limit",
+              "50 lb is about 22.68 kg, so the bag is 2 lb (about 0.9 kg) over a 50 lb limit",
+              "A 50 lb bag is under 23 kg by about 0.3 kg"
+            ]
+          }
+        },
+        {
+          "say": "what do i actually get if they lose it",
+          "intent": "lookup",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The amount is one sentence, but what protects the claim is a handful of deadlines and actions at the airport, which are easier to follow as a short labelled list and a tick list than as prose.",
+            "layout": "First sentence: up to about 2,000 US dollars for the bag and its contents, and you have to show what the loss was worth: that is the cap for international trips like New York to London, set at 1,519 Special Drawing Rights per passenger. Second sentence: a bag is only officially lost after 21 days; before that it is delayed, and you can claim reasonable essentials you had to buy. Then a labelled list of the limits and deadlines, and a short tick list of what to do before leaving the baggage hall.",
+            "elements": [
+              {
+                "kind": "key-value-list",
+                "purpose": "Liability cap (international, Montreal Convention): 1,519 SDR per passenger, about US$2,000. Bag counted as lost: after 21 days. Claim for damage: in writing within 7 days of receiving the bag. Claim for delay: in writing within 21 days of receiving the bag. US domestic flights for comparison: airlines may cap at $4,700"
+              },
+              {
+                "kind": "checklist",
+                "purpose": "At the airport: report it at the airline's baggage desk before you leave the hall; get the file reference in writing; keep your bag tag receipt and boarding pass. Afterwards: keep receipts for essentials; list the contents with values; check your travel insurance and card cover for anything above the cap"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the cap is a maximum, not a payout; airlines pay proven loss, often with depreciation, and usually exclude cash, jewellery and electronics in checked bags"
+              }
+            ],
+            "interactions": [
+              "Ticking items in the checklist keeps the person's place while standing at the desk"
+            ],
+            "defaults": "International itinerary (JFK to LHR and back), one passenger.",
+            "mustBeTrue": [
+              "The Montreal Convention applies to international carriage such as New York to London; its baggage liability limit has been 1,519 Special Drawing Rights per passenger since 28 December 2024 (roughly US$2,000 to US$2,100, depending on the exchange rate)",
+              "Under the Convention a checked bag that has not arrived within 21 days may be treated as lost",
+              "Written complaints must be made within 7 days of receipt for damaged checked baggage and within 21 days of receipt for delayed baggage",
+              "For US domestic flights the minimum liability limit airlines may set is $4,700 per passenger (from 22 January 2025)"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "new:size-fit-diagram",
+        "comparison-table",
+        "badge",
+        "band-chart",
+        "metric",
+        "key-value-list",
+        "checklist",
+        "callout"
+      ]
+    },
+    {
+      "id": "airline-passenger-16",
+      "persona": "frequent flyer choosing seats on a transcontinental round trip",
+      "register": "conversational",
+      "need": "Pick the side of the cabin that keeps the sun off the window, both ways.",
+      "turns": [
+        {
+          "say": "which side of the plane should i sit on so the sun isnt in my face the whole time. LAX to JFK, leaves 8am, mid march",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is one word, but it comes from geometry that changes through the flight; a top-down plane with the sun's direction, scrubbable in time, proves it and covers 'what if I leave later'.",
+            "layout": "First sentence: the left side (seat A): you fly east-northeast and the sun spends the whole trip to the south, off the right-hand side. Then the block. Left: a schematic of the route across the US with the aircraft on it and a sun marker. Right: the aircraft seen from above with a ray coming in from the sun's direction relative to the nose, the sunlit side of the cabin tinted. A slider scrubs through the flight; a read-out gives where the sun is relative to the nose.",
+            "elements": [
+              {
+                "kind": "map-route",
+                "purpose": "Schematic LAX to JFK great-circle route with an aircraft marker that moves with the time slider and a small sun symbol placed at its compass direction"
+              },
+              {
+                "kind": "new:relative-bearing-diagram",
+                "purpose": "Top-down aircraft, nose up, with a ray drawn from the sun's direction relative to the nose and the cabin half it strikes tinted; labels 'Left (A seats)' and 'Right'"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Time into the flight, hours: 0 to 5, default 0"
+              },
+              {
+                "kind": "date-time-field",
+                "purpose": "Departure, local time: 8:00 am, 15 March"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Sun relative to the nose: '34 degrees right, 11 degrees above the horizon' at departure"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Shaded side: 'Left'"
+              }
+            ],
+            "interactions": [
+              "Dragging the time slider moves the aircraft along the route and swings the ray: from 34 degrees right of the nose at departure, to about 77 degrees right (off the right wing) mid-flight, to about 140 degrees right (behind the right wing) by landing, never crossing to the left",
+              "Changing the departure time recomputes the sun's position for the whole flight"
+            ],
+            "defaults": "LAX to JFK, departure 8:00 am PDT on 15 March, time into flight 0.",
+            "mustBeTrue": [
+              "The initial great-circle course from Los Angeles to New York JFK is about 066 degrees (east-northeast)",
+              "At 8:00 am Pacific Daylight Time in mid-March the sun at Los Angeles is at an azimuth of about 100 degrees and about 11 degrees above the horizon, which is about 34 degrees to the right of the nose",
+              "Mid-flight over Kansas (about 17:30 UTC) the sun is at about azimuth 155 degrees while the course is about 079 degrees, so it is about 77 degrees to the right, off the right wing",
+              "The sun stays on the right (south) side for the whole eastbound flight, so the left side is shaded"
+            ]
+          }
+        },
+        {
+          "say": "and coming back? 5pm departure",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Same tool, new inputs, and this time the picture earns its place twice: the sun crosses the nose part-way, so a one-word answer would be wrong for half the flight, and flying west stretches the sunset, which the time slider shows.",
+            "layout": "First sentence: the right side, but only just: leaving at 5 pm you fly almost straight at the setting sun, so neither side gets it full on. Second sentence: for the first two and a half hours it sits a little left of the nose (27 degrees at takeoff, closing to dead ahead over the Midwest), so the left windows catch it while it is still fairly high; after that it slides a few degrees to the right and sets about four hours in, so the right side gets a low, glancing last hour. Third sentence: bring sunglasses either way, because you are chasing the sun west and the sunset lasts well over twice as long as it would on the ground. The same two pictures with the route reversed, and the slider running through a long, low sun that crosses the nose.",
+            "elements": [
+              {
+                "kind": "map-route",
+                "purpose": "Schematic JFK to LAX route with the aircraft marker and the sun symbol low in the west"
+              },
+              {
+                "kind": "new:relative-bearing-diagram",
+                "purpose": "Top-down aircraft with the ray arriving from slightly left of the nose at departure; the cabin half it strikes is tinted, and the tint thins as the ray nears the nose line"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Time into the flight, hours: 0 to 6, default 0"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Sun relative to the nose: '27 degrees left, 22 degrees above the horizon' at departure"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Sunlit side now: 'Left' for the first 2.5 hours, 'Dead ahead' near 2.5 hours, 'Right (low)' until sunset, then 'Sun down'"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: at about 430 kt over the ground westbound, the sun sinks about 2.7 times more slowly than for someone standing still"
+              }
+            ],
+            "interactions": [
+              "Dragging the time slider swings the ray from 27 degrees left of the nose, through dead ahead at about 2.5 hours, to about 13 degrees right of it at sunset about 4 hours in, while the sun's height falls slowly from 22 degrees to the horizon; the badge follows",
+              "The departure field from the previous answer is still editable; a morning departure westbound puts the sun behind the aircraft"
+            ],
+            "defaults": "JFK to LAX, departure 5:00 pm EDT on 15 March, time into flight 0, even progress along the great-circle route over 6 hours.",
+            "mustBeTrue": [
+              "The initial great-circle course from New York JFK to Los Angeles is about 274 degrees (just north of west)",
+              "At 5:00 pm Eastern Daylight Time in mid-March the sun at New York is at an azimuth of about 247 degrees and about 22 degrees above the horizon: about 27 degrees left of the nose",
+              "About two and a half hours later, over the Midwest, the sun's azimuth (about 260 degrees) nearly matches the course (about 261 degrees), so it is close to dead ahead and about 9 degrees above the horizon",
+              "After that the sun is to the right of the nose, by no more than about 13 degrees before it sets roughly 4 hours into the flight, so it never shines square on to either side",
+              "The ground at 40 degrees north moves east at about 690 kt as the Earth turns; flying west at 430 kt cancels about 62% of that, so the sun's apparent motion is about 2.7 times slower"
+            ]
+          }
+        },
+        {
+          "say": "window or aisle if i want to sleep but also get up a lot",
+          "intent": "decide",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A preference trade-off with no numbers that matter; one clear recommendation and the reason is the whole answer.",
+            "layout": "First sentence: aisle: if you really do get up a lot, the window means climbing over two people each time on a three-across row, and that costs you (and them) more sleep than a wall to lean on gives back. Second sentence: take the aisle on the better side from above (left side eastbound, right side westbound) so your neighbour's window shade matters less. Third sentence: for the sleep part, a neck pillow replaces the wall, and a seat a few rows ahead of the galley and toilets avoids the queue standing next to you.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: the recommendation (aisle) with the reason, which side to take it on given the two previous answers, and two small things that recover most of the window's sleep advantage"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "On a three-across row (the usual economy layout on the single-aisle jets flown on this route) a window passenger must pass two seats to reach the aisle",
+              "The recommendation is consistent with the earlier answers: left side on the eastbound morning flight, right side (by a small margin) on the westbound evening flight"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "map-route",
+        "new:relative-bearing-diagram",
+        "slider",
+        "date-time-field",
+        "metric",
+        "badge",
+        "callout",
+        "text"
+      ]
+    },
+    {
+      "id": "airline-passenger-17",
+      "persona": "passenger at a gate window with twenty minutes to kill",
+      "register": "novice",
+      "need": "Learn to tell the two most common airliners apart, then find out what they are booked on.",
+      "turns": [
+        {
+          "say": "how do you tell a 737 from an a320. theres one of each parked next to eachother at my gate and i cant tell wich is which",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This is visual recognition; two outlines side by side with the tell-tale parts marked teach it in seconds, and words alone cannot.",
+            "layout": "First sentence: look at the nose and the cockpit windows first: the 737 has a pointed nose and side windows whose bottom edge slants up in a V, and the A320 has a rounder, blunter nose and squarer windows with one clipped corner. Then the block: the two aircraft drawn in side view, one above the other, at the same scale, with five numbered spots on each (nose, cockpit windows, engines, wheels, tail). Tapping a spot on either one highlights the same spot on both and shows a close-up pair and one line of what to look for. Below, the same five as a tick list for the window.",
+            "elements": [
+              {
+                "kind": "new:annotated-silhouette-compare",
+                "purpose": "Two side-view outlines at the same scale, 'Boeing 737' above 'Airbus A320', each with five numbered hotspots: 1 nose, 2 cockpit side windows, 3 engines, 4 main wheels, 5 tail root. The selected hotspot shows an enlarged pair of details side by side"
+              },
+              {
+                "kind": "tabs",
+                "purpose": "Variant shown: 'Older (737-800 / A320ceo)' and 'Newer (737 MAX / A320neo)'; the newer tab changes the engines and wingtips"
+              },
+              {
+                "kind": "checklist",
+                "purpose": "At the window: 1 Nose: pointed (737) or rounded (A320). 2 Cockpit side windows: V-shaped lower edge (737) or squared with a clipped top corner (A320). 3 Engines: close under the wing, flattened underneath on older 737s; round and hanging lower on the A320. 4 Wheels: no doors over the main wheels on a 737, you can see the tyres in the belly; the A320's are covered. 5 Tail: a fin with a long sloping fillet at its base on the 737; a clean straight edge on the A320"
+              },
+              {
+                "kind": "text",
+                "purpose": "One line on the newest ones: a 737 MAX has saw-tooth edges on the back of its engine casings and a split wingtip; an A320neo has very large round engines and a single tall curved wingtip"
+              }
+            ],
+            "interactions": [
+              "Tapping a hotspot on either outline highlights the matching one on the other and shows the enlarged comparison",
+              "Switching the tab swaps the outlines' engines and wingtips",
+              "Ticking a checklist item marks that hotspot as 'seen'"
+            ],
+            "defaults": "Older variants tab, hotspot 2 (cockpit windows) selected.",
+            "mustBeTrue": [
+              "The 737 has a more pointed nose; the A320 family has a rounder, blunter one",
+              "The 737 has no doors over its main wheels: when retracted the tyres stay visible in the belly; the A320's main gear is covered by doors",
+              "The 737's fin has a long dorsal fillet at its base; the A320's does not",
+              "A Boeing 737-800 is about 39.5 m long and an Airbus A320 about 37.6 m; both have wingspans of roughly 34 to 36 m, so size alone will not separate them",
+              "The 737 MAX has serrated (chevron) edges on its engine nacelles"
+            ]
+          }
+        },
+        {
+          "say": "mine says 7M8 on the booking",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A code lookup: one sentence, plus the pattern so they can read the next one themselves.",
+            "layout": "First sentence: 7M8 is the Boeing 737 MAX 8, so yours is the newer 737: look for the saw-tooth engine edges and the split wingtips. Second sentence: these three-character codes are the airline industry's aircraft labels: 738 is the older 737-800, 32N is an A320neo, 789 a 787-9. Third sentence: it seats roughly 160 to 190 people depending on the airline.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: what 7M8 means, how to read similar codes with three examples, and the typical seat count"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "7M8 is the IATA aircraft type code for the Boeing 737 MAX 8",
+              "738 is the Boeing 737-800, 32N the Airbus A320neo and 789 the Boeing 787-9",
+              "A 737 MAX 8 typically seats about 160 to 190 passengers depending on the airline's layout"
+            ]
+          }
+        },
+        {
+          "say": "wait is that the one that crashed. is it fine now?",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An anxious, factual question: answer it straight, then let a dated timeline carry the sequence (crashes, grounding, fix, return) so the reassurance rests on what was done.",
+            "layout": "First sentence: yes, it is that type: two 737 MAX 8s crashed in 2018 and 2019, killing 346 people, and the whole fleet was grounded worldwide for about 20 months. Second sentence: the cause was a flight-control feature (MCAS) that could push the nose down repeatedly on the word of a single faulty sensor; it was redesigned, pilots were retrained, and regulators in the US and Europe cleared it to fly again in late 2020 and early 2021, and it has been in daily airline service since. Then a timeline with six dated points, and a short before-and-after of what changed in the system.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "Dated points: 29 Oct 2018 Lion Air flight 610, 189 killed; 10 Mar 2019 Ethiopian Airlines flight 302, 157 killed; 13 Mar 2019 FAA grounds the type (worldwide grounding complete); 18 Nov 2020 FAA clears it to return; 27 Jan 2021 EASA clears it in Europe; 5 Jan 2024 a door plug blows out on an Alaska Airlines MAX 9 (a different fault, no deaths). The grounding is drawn as a shaded span"
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "MCAS before and after. Sensors it listens to: one / both, and it stays off if they disagree. How often it can act: repeatedly / once per event. Can the pilot overpower it with the control column: not reliably / yes. Pilot training on it: none / required"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the 2024 Alaska Airlines event was a manufacturing fault on a different model (the MAX 9) and is unrelated to the 2018 and 2019 crashes"
+              }
+            ],
+            "interactions": [
+              "Tapping a point on the timeline expands two lines about it",
+              "Tapping the shaded span shows its length: about 20 months"
+            ],
+            "defaults": "Timeline fully shown, nothing expanded.",
+            "mustBeTrue": [
+              "Lion Air flight 610 crashed on 29 October 2018 (189 killed) and Ethiopian Airlines flight 302 on 10 March 2019 (157 killed): 346 in total, both Boeing 737 MAX 8s",
+              "The FAA grounded the 737 MAX on 13 March 2019 and rescinded the grounding on 18 November 2020, about 20 months later; EASA cleared it on 27 January 2021",
+              "The revised MCAS compares both angle-of-attack sensors, does not activate if they disagree significantly, activates only once per event and cannot override the pilot's control-column input",
+              "On 5 January 2024 a door plug separated from an Alaska Airlines 737 MAX 9 in flight; nobody was killed"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:annotated-silhouette-compare",
+        "tabs",
+        "checklist",
+        "text",
+        "timeline",
+        "comparison-table",
+        "callout"
+      ]
+    },
+    {
+      "id": "airline-passenger-18",
+      "persona": "passenger typing from seat 23A with the moving map open",
+      "register": "pasted-data",
+      "need": "Make sense of the numbers on the seatback screen and of why they do not match what flying feels like.",
+      "turns": [
+        {
+          "say": "seatback map says\nground speed 1043 km/h\naltitude 11277 m\noutside air temp -58°C\nis that normal?? feels like way too fast",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They pasted three numbers in units they may not think in; convert them, say 'normal', and show the one thing that explains the big number: airspeed plus tailwind.",
+            "layout": "First sentence: completely normal: that is 648 mph at about 37,000 ft, an ordinary cruise with roughly 140 km/h (about 75 kt) of tailwind helping. Then the block: the three pasted values with their conversions in a short labelled list; then three arrows on a line (speed through the air, plus tailwind, equals 1,043 over the ground) with one slider for the aircraft's cruise Mach number, since the tailwind is whatever is left over.",
+            "elements": [
+              {
+                "kind": "key-value-list",
+                "purpose": "Ground speed: 1,043 km/h = 648 mph = 563 kt. Altitude: 11,277 m = 36,998 ft (flight level 370). Outside air temperature: -58 C = -72 F (1.5 C colder than standard for that height)"
+              },
+              {
+                "kind": "vector-diagram",
+                "purpose": "One line of arrows to scale: 'Through the air 900 km/h' then 'Tailwind 143 km/h', spanned by 'Over the ground 1,043 km/h'"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Cruise Mach number: 0.76 to 0.87, default 0.85 (typical wide-body); 0.78 is typical for an A320 or 737"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Implied tailwind: '143 km/h (77 kt)'"
+              },
+              {
+                "kind": "badge",
+                "purpose": "'Normal cruise'"
+              }
+            ],
+            "interactions": [
+              "Dragging the Mach slider changes the 'through the air' arrow and the implied tailwind (Mach 0.78 gives 826 km/h through the air and a 217 km/h tailwind)",
+              "A units switch (km/h, mph, kt) relabels the arrows and the list"
+            ],
+            "defaults": "Ground speed 1,043 km/h, altitude 11,277 m, outside air temperature -58 C, Mach 0.85.",
+            "mustBeTrue": [
+              "1,043 km/h is about 648 mph and 563 kt; 11,277 m is about 36,998 ft; -58 C is about -72 F",
+              "The speed of sound at -58 C is about 294 m/s (1,059 km/h, 572 kt)",
+              "At Mach 0.85 the speed through the air is about 900 km/h (486 kt), which implies a tailwind of about 143 km/h (77 kt)",
+              "At Mach 0.78 the speed through the air is about 826 km/h (446 kt), implying a tailwind of about 217 km/h (117 kt)"
+            ]
+          }
+        },
+        {
+          "say": "how fast is it going when it takes off and lands then",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Two typical figures with a range; a sentence each is all the question asks for.",
+            "layout": "First sentence: much slower: a typical single-aisle jet lifts off at about 150 kt, which is about 170 mph or 280 km/h, and touches down at about 140 kt, roughly 160 mph or 260 km/h. Second sentence: both go up with weight, so a full long-haul wide-body is 10 to 20 kt faster, and a light plane on a short hop is slower. Third sentence ties it back: that is about a quarter of the ground speed on your screen right now.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: liftoff speed and landing speed with conversions, how weight changes them, and the comparison with the cruise ground speed above"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "Approximate book values for a Boeing 737-800 or Airbus A320: liftoff at roughly 135 to 155 kt and approach or touchdown at roughly 125 to 145 kt, depending on weight",
+              "150 kt is about 173 mph and 278 km/h",
+              "140 kt is about 161 mph and 259 km/h",
+              "278 km/h is about 27% of the 1,043 km/h ground speed quoted earlier"
+            ]
+          }
+        },
+        {
+          "say": "then why does it feel like were barely moving up here",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A perception puzzle with a geometric answer: what the eye reads is how fast things sweep past, and a height dial that turns a crawl into a blur makes that felt, not told.",
+            "layout": "First sentence: because your eye judges speed by how quickly things cross your view, and from 11 km up the ground crosses it very slowly: about 1.5 degrees a second, where a roadside seen from a car on the motorway sweeps past at about 86 degrees a second. Then the block: a simple side view of a window looking down at the ground with the line of sight sweeping as the plane moves; a slider for height above the ground (on a stretched scale); read-outs for 'how fast the ground sweeps past' in degrees per second and for the same as a multiple of the car. A row of dots for the ground scrolls at the matching speed.",
+            "elements": [
+              {
+                "kind": "shape-drawing",
+                "purpose": "Side view: an aircraft at the chosen height, a line of sight to the ground directly below, and the angle that line sweeps in one second drawn as a wedge; beneath it a strip of ground dots that scrolls at the matching apparent rate"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Height above the ground, feet: 100 to 40,000 on a logarithmic scale, default 37,000 (the 11,277 m on the seatback screen)"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Speed over the ground, knots: 100 to 600, default 563 (the 1,043 km/h on the seatback screen)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Ground sweeps past at: '1.5 degrees per second'"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Compared with a roadside from a car (108 km/h, 20 m away): '58 times slower'"
+              }
+            ],
+            "interactions": [
+              "Dragging the height down speeds up the scrolling dots and the read-out (10,000 ft: 5.4 degrees per second; 1,000 ft at the same speed: 54 degrees per second)",
+              "Setting 1,000 ft and 140 kt (the landing speed from the previous answer) gives 13.5 degrees per second, about nine times the cruise figure, which is why speed suddenly feels real just before touchdown"
+            ],
+            "defaults": "Height 37,000 ft and ground speed 563 kt (about 290 m/s): the altitude and ground speed pasted in the first message.",
+            "mustBeTrue": [
+              "Apparent angular speed of the ground directly below is speed divided by height: 1,043 km/h (about 290 m/s) over 11,277 m is about 0.026 radians per second, about 1.5 degrees per second",
+              "A car at 30 m/s (108 km/h) passing objects 20 m away sees them sweep by at 1.5 radians per second, about 86 degrees per second: about 58 times faster",
+              "At 1,000 ft and 140 kt (72 m/s) the figure is about 13.5 degrees per second, about nine times the cruise figure"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "key-value-list",
+        "vector-diagram",
+        "slider",
+        "metric",
+        "badge",
+        "text",
+        "shape-drawing"
+      ]
+    },
+    {
+      "id": "airline-passenger-19",
+      "persona": "passenger stuck on a taxiway, typing with one thumb",
+      "register": "messy",
+      "need": "Know right now what the airline is obliged to do and when, and whether any money is owed.",
+      "turns": [
+        {
+          "say": "stuck on the plane at ohare 1h50 now. door closed, pushed back then stoped. no water nothing. when do they HAVE to let us off",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They need two deadlines measured from their own clock; a bar with 'you are here' and the countdowns is faster to read under stress than a paragraph of rules.",
+            "layout": "First sentence: by the 3-hour mark for a domestic flight (4 hours for an international one) the plane has to be heading back to a gate so you can get off, and they owe everyone water and a snack by 2 hours, which is 10 minutes from now. Second sentence: ask a flight attendant for water now and mention the 2-hour rule. Then the block: one bar from 0 to 4 hours with marks at 2:00 (food and water), 3:00 (domestic limit) and 4:00 (international limit), counted from when the door closed, a 'you are here' marker at 1:50, and two countdowns. A switch for domestic or international, and a field for time since the door closed.",
+            "elements": [
+              {
+                "kind": "progress",
+                "purpose": "A bar from 0 to 4 hours since the door closed, filled to 1 h 50 min with a 'you are here' marker; threshold marks at 2:00 'Food and water', 3:00 'Must head back to let you off (domestic)', 4:00 'Must head back to let you off (international)'"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Time since the door closed: 1 h 50 min"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Flight: Domestic, International; default Domestic"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Until food and water are owed: '10 min'"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Until they must head back to let you off: '1 h 10 min'"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the clock runs from when the doors closed and you could no longer get off. The exceptions are a safety or security reason from the pilot, or air traffic control saying a return to the gate would badly disrupt the airport"
+              }
+            ],
+            "interactions": [
+              "Editing the elapsed time moves the marker and both countdowns",
+              "Switching to International moves the deplaning deadline to the 4:00 mark and the second countdown to 2 h 10 min"
+            ],
+            "defaults": "Elapsed 1 h 50 min, Domestic.",
+            "mustBeTrue": [
+              "US DOT tarmac delay rule (14 CFR 259.4): passengers must be given the opportunity to deplane before the delay exceeds 3 hours on domestic flights and 4 hours on international flights; for a departing flight the airline complies if the aircraft has begun to return to a gate or other place to get off by that time",
+              "Adequate food and drinking water must be provided no later than 2 hours after the tarmac delay starts (for a departing flight, when the main cabin door is closed), and lavatories must stay usable",
+              "At 1 h 50 min elapsed there are 10 minutes until the food and water point and 1 h 10 min until the 3-hour domestic limit",
+              "Exceptions exist for safety or security reasons and where air traffic control advises that returning would significantly disrupt airport operations"
+            ]
+          }
+        },
+        {
+          "say": "its to toronto so international i guess?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One switch flips on the block they already have; confirm it and restate the new countdown.",
+            "layout": "First sentence: yes, a flight to Canada counts as international, so the limit for heading back to let you off is 4 hours: 2 hours 10 minutes from now. Second sentence: the water and snack deadline does not change; it is still the 2-hour mark, 10 minutes away. The same bar with International selected, the 3:00 mark greyed out and the 4:00 mark active.",
+            "elements": [
+              {
+                "kind": "progress",
+                "purpose": "The same 0 to 4 hour bar, marker at 1 h 50 min, with the 4:00 'Must head back to let you off (international)' mark active and the 3:00 mark greyed out"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Flight: International selected"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Until food and water are owed: '10 min'"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Until they must head back to let you off: '2 h 10 min' with a delta 'was 1 h 10 min'"
+              }
+            ],
+            "interactions": [
+              "Editing the elapsed time (still editable from the previous block) keeps both countdowns current as the wait goes on"
+            ],
+            "defaults": "International; elapsed 1 h 50 min as entered in the previous block.",
+            "mustBeTrue": [
+              "A flight from the United States to Canada is an international flight under the tarmac delay rule, so the limit is 4 hours",
+              "At 1 h 50 min elapsed there are 2 h 10 min to the 4-hour limit",
+              "The 2-hour food and water requirement applies to international flights as well"
+            ]
+          }
+        },
+        {
+          "say": "do i get any money for this",
+          "intent": "lookup",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Rights by jurisdiction, with a real 'it depends'; three plain sentences with the amounts are clearer than a tool that would need facts nobody on the plane has yet.",
+            "layout": "First sentence: not from the US rules: they fine the airline for breaking the tarmac limit but do not give passengers cash for a delay. Second sentence: what you can get under US rules is a full refund if the delay becomes long (6 hours or more for an international flight, 3 for domestic) and you decide not to travel. Third sentence, the useful one for Toronto: because you are flying to Canada, Canada's passenger rules also apply, and if the delay is the airline's own doing and not for safety, a large airline owes 400 Canadian dollars when you arrive 3 to 6 hours late, 700 for 6 to 9 hours and 1,000 for 9 hours or more; you claim it from the airline in writing afterwards. Last line: note the times and what the crew says the cause is.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Four sentences: no US cash compensation for delay; the US refund right and its thresholds; the Canadian compensation amounts by arrival delay and their condition; and what to note down now"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "US rules do not require airlines to pay passengers compensation for delays; the tarmac delay rule is enforced by fines on the airline",
+              "Under US refund rules a passenger who chooses not to travel is entitled to a refund when a flight is delayed 3 hours or more (domestic) or 6 hours or more (international)",
+              "Canada's Air Passenger Protection Regulations apply to flights to, from and within Canada, including those of foreign airlines",
+              "For delays within the airline's control and not required for safety, large airlines owe CAD 400 for an arrival delay of 3 to under 6 hours, CAD 700 for 6 to under 9 hours and CAD 1,000 for 9 hours or more"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "progress",
+        "number-field",
+        "segmented-control",
+        "metric",
+        "callout",
+        "text"
+      ]
+    },
+    {
+      "id": "airline-passenger-20",
+      "persona": "parent who flies a few times a year with a toddler",
+      "register": "conversational",
+      "need": "Understand ear pain on descent well enough to prevent it, and what cabin pressure really is.",
+      "turns": [
+        {
+          "say": "why do my ears kill me when we're landing but never on the way up",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A mechanism with a one-way valve in it: a cut-away of the ear stepped through climb, cruise and descent shows why one direction hurts, and the fix follows from the picture.",
+            "layout": "First sentence: because the little tube that vents your middle ear lets air out easily but needs your help to let air back in: on the climb the extra air just escapes, but on the way down the cabin pressure rises, the tube stays squeezed shut, and the eardrum gets pushed inward. Second sentence: swallowing, yawning or gently blowing against a pinched nose pulls the tube open; start early in the descent and keep doing it. Then the block: a cut-away of the ear (outer ear, eardrum, middle ear, tube to the throat) with three steps you can move through (Climb, Cruise, Descent), the eardrum bulging out, flat, then in, and a button 'Swallow' that opens the tube and flattens it.",
+            "elements": [
+              {
+                "kind": "cross-section",
+                "purpose": "Cut-away of the ear: ear canal, eardrum, air-filled middle ear, and the Eustachian tube running to the back of the throat; pressure shown as shading on each side of the eardrum, which bows toward the lower-pressure side"
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Three states with next and back: 'Climb: cabin pressure falling, air escapes down the tube by itself'; 'Cruise: equal on both sides'; 'Descent: cabin pressure rising, tube pinched shut, eardrum pushed in'"
+              },
+              {
+                "kind": "button",
+                "purpose": "'Swallow or yawn': opens the tube in the picture and lets the eardrum return to flat"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Cabin pressure change on a full descent: 'about +260 hPa (+35%)', from a cabin at 8,000 ft to sea level"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: for a toddler, a drink, a feed or a dummy during the descent does the swallowing for them; start when the engines go quieter at the top of the descent, not at touchdown"
+              }
+            ],
+            "interactions": [
+              "Stepping to Descent shows the eardrum bowing inward; pressing Swallow opens the tube and flattens it, and the eardrum slowly bows again until pressed again",
+              "Stepping to Climb shows air leaving by itself with no button needed"
+            ],
+            "defaults": "Opens on Descent with the tube closed.",
+            "mustBeTrue": [
+              "During descent the cabin pressure rises; from a cabin altitude of 8,000 ft (about 753 hPa) to sea level (about 1,013 hPa) is an increase of about 260 hPa, roughly 35%",
+              "The Eustachian tube opens passively to release excess middle-ear pressure on ascent but usually needs active opening (swallowing, yawning, the Valsalva manoeuvre) to admit air on descent",
+              "Cabins are typically brought down at about 300 to 500 ft per minute, so 8,000 ft of cabin altitude takes about 16 to 27 minutes"
+            ]
+          }
+        },
+        {
+          "say": "so what altitude is the cabin at, is it like being on a mountain",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two altitudes at once (outside and inside) is naturally a side-by-side height picture, and a plane-type switch answers the follow-up about newer aircraft.",
+            "layout": "First sentence: yes: at cruise the cabin is kept at the equivalent of about 6,000 to 8,000 ft, like a mountain town a little higher than Mexico City, while the air outside is at 35,000 to 40,000 ft. Second sentence: 8,000 ft is the most the rules allow; newer aircraft such as the 787 and A350 hold about 6,000 ft, which is part of why people feel better after them. Then the block: a height scale with two markers, 'Outside' and 'Cabin', an aircraft slider for cruise altitude and a switch for the aircraft type, with read-outs for cabin pressure and for how much oxygen each breath holds compared with sea level.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "A height scale from 0 to 45,000 ft with two markers: 'Outside' at the cruise altitude and 'Cabin' at the cabin altitude, a bracket between them, and reference labels at 7,350 ft (Mexico City) and 29,032 ft (Everest)"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Cruise altitude, feet: 30,000 to 43,000, default 38,000"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Aircraft: 'Most airliners (up to 8,000 ft cabin)', '787 / A350 (up to 6,000 ft cabin)'; default Most airliners"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Cabin altitude: '8,000 ft'"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Cabin pressure: '753 hPa (10.9 psi), 74% of sea level'"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Outside pressure: '206 hPa (3.0 psi), 20% of sea level'"
+              }
+            ],
+            "interactions": [
+              "Switching to 787 / A350 drops the cabin marker to 6,000 ft and the read-out to 812 hPa, 80% of sea level",
+              "Dragging the cruise altitude moves the outside marker and its pressure (35,000 ft: 238 hPa); below the maximum cruise altitude the cabin marker sits a little lower than its cap"
+            ],
+            "defaults": "Cruise 38,000 ft, Most airliners, cabin at 8,000 ft.",
+            "mustBeTrue": [
+              "Certification rules (14 CFR 25.841) limit cabin pressure altitude to 8,000 ft in normal operation; the Boeing 787 and Airbus A350 are designed for about 6,000 ft",
+              "Standard pressure at 8,000 ft is about 753 hPa (10.9 psi), 74% of sea level; at 6,000 ft about 812 hPa (11.8 psi), 80%",
+              "Standard pressure outside at 38,000 ft is about 206 hPa (3.0 psi), about 20% of sea level",
+              "With an 8,000 ft cabin at 38,000 ft the fuselage holds a pressure difference of about 7.9 psi"
+            ]
+          }
+        },
+        {
+          "say": "ha that explains my water bottle, it was all crushed when we landed. same thing?",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Yes, and it is the same gas law with a number on it; a bottle that visibly shrinks as the cabin 'descends' links the last answer to something they held in their hand.",
+            "layout": "First sentence: exactly the same thing: you closed the bottle at cruise, when the cabin was at about 8,000 ft, so the air inside was at that lower pressure; on the ground the outside air pressed about a third harder and squeezed it to about three quarters of its size. Then the block: a bottle drawn next to a slider for 'cabin altitude when you closed it'; the bottle's air space shrinks to the computed fraction as the destination pressure takes over. A switch flips the story: sealed on the ground and opened at cruise, where a crisp packet swells by about a third. One line of the formula.",
+            "elements": [
+              {
+                "kind": "shape-drawing",
+                "purpose": "A plastic bottle whose air space is drawn at its computed size after landing, with a faint outline of its original size and the percentage beside it"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Cabin altitude when it was closed, feet: 0 to 8,000, default 8,000"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Direction: 'Closed at cruise, opened on the ground', 'Closed on the ground, opened at cruise'; default the first"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Air volume after landing: '74% of what it was'"
+              },
+              {
+                "kind": "formula",
+                "purpose": "P1 x V1 = P2 x V2, so V2 / V1 = P1 / P2 = 753 hPa / 1,013 hPa = 0.74"
+              }
+            ],
+            "interactions": [
+              "Dragging the cabin altitude down to 6,000 ft (a 787) shows a gentler squeeze: 80%",
+              "Flipping the direction shows a sealed packet at cruise growing to 135% of its ground size at an 8,000 ft cabin (125% at 6,000 ft)"
+            ],
+            "defaults": "Closed at an 8,000 ft cabin (the setting left in the previous block), landing at sea level.",
+            "mustBeTrue": [
+              "Boyle's law at constant temperature: volume is inversely proportional to pressure",
+              "Air sealed at 753 hPa (8,000 ft cabin) and brought to 1,013 hPa (sea level) shrinks to about 74% of its volume",
+              "Sealed at a 6,000 ft cabin (812 hPa) it shrinks to about 80%",
+              "Air sealed at sea level and taken to an 8,000 ft cabin expands to about 135% of its volume"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "cross-section",
+        "step-through",
+        "button",
+        "metric",
+        "callout",
+        "vertical-profile",
+        "slider",
+        "segmented-control",
+        "shape-drawing",
+        "formula"
+      ]
+    }
+  ]
+}

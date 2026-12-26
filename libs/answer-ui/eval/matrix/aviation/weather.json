@@ -1,0 +1,2265 @@
+{
+  "domain": "aviation",
+  "area": "weather",
+  "threads": [
+    {
+      "id": "weather-01",
+      "persona": "flight-sim hobbyist on VATSIM, no real-world training",
+      "register": "pasted-data",
+      "need": "Understand a raw METAR well enough to set up the approach in the simulator and know which runway to expect.",
+      "turns": [
+        {
+          "say": "just spawned at heathrow in msfs, vpilot gave me this for the metar\n\nEGLL 251220Z 24015G27KT 9999 -SHRA SCT025 BKN040 11/07 Q1002 TEMPO 4000 SHRA\n\nwhat does all that actually mean and which runway are they gonna have me on",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A pasted code string is best answered by decoding it in place, token by token, and the runway question is a picture of wind against the runways.",
+            "layout": "One sentence first: a gusty south-westerly with light showers and good visibility, so expect the westerly runways, 27L and 27R. Then the pasted METAR shown as a row of tappable tokens with the plain-English meaning under each. Then a small runway diagram of 27L/27R with the wind arrow and the headwind and crosswind figures. Last, one metric converting the pressure for sim aircraft that use inches.",
+            "elements": [
+              {
+                "kind": "new:annotated-string",
+                "purpose": "The METAR exactly as pasted, split into tokens (EGLL, 251220Z, 24015G27KT, 9999, -SHRA, SCT025, BKN040, 11/07, Q1002, TEMPO 4000 SHRA); each token carries a short label underneath (station, day and time UTC, wind, visibility, weather, cloud, cloud, temperature/dew point, pressure, trend) and, when selected, its plain-English reading, for example Wind: from 240 degrees at 15 kt, gusting 27 kt"
+              },
+              {
+                "kind": "runway-diagram",
+                "purpose": "Heathrow's parallel runways 09L/27R and 09R/27L drawn east-west, a wind arrow from 240 degrees, and the landing direction 27 highlighted; headwind and crosswind components labelled in kt"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Steady wind (15 kt) or gust (27 kt), which switches the component figures on the diagram"
+              },
+              {
+                "kind": "metric",
+                "purpose": "QNH 1002 hPa = 29.59 inHg"
+              }
+            ],
+            "interactions": [
+              "Tap or hover a token to highlight it and show its plain-English reading under the string",
+              "Switch Steady/Gust to see the headwind and crosswind change from 13 / 7.5 kt to 23 / 13.5 kt",
+              "Tap the 09 end of the runway to see the same wind become a tailwind, which shows why 27 is in use"
+            ],
+            "defaults": "First token selected is the wind group 24015G27KT; diagram on runway 27 with the steady wind.",
+            "mustBeTrue": [
+              "24015G27KT means wind from 240 degrees at 15 kt gusting to 27 kt; 9999 means visibility 10 km or more; -SHRA is light rain showers",
+              "SCT025 BKN040 is scattered cloud at 2,500 ft and broken cloud at 4,000 ft above the aerodrome, so the ceiling is 4,000 ft",
+              "Q1002 is a QNH of 1002 hPa, which is 29.59 inHg",
+              "On a runway heading of 270 degrees the steady wind gives about 13 kt headwind and 7.5 kt crosswind from the left; in the 27 kt gust that is about 23 kt headwind and 13.5 kt crosswind",
+              "251220Z is the 25th at 12:20 UTC, and TEMPO 4000 SHRA means temporary periods of 4,000 m visibility in moderate rain showers"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:annotated-string",
+        "runway-diagram",
+        "segmented-control",
+        "metric"
+      ]
+    },
+    {
+      "id": "weather-02",
+      "persona": "student pilot reading a METAR during preflight",
+      "register": "terse",
+      "need": "Get the meaning of one abbreviation and move on.",
+      "turns": [
+        {
+          "say": "BR in a metar?",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A one-word lookup deserves one or two sentences; any block would slow the reader down.",
+            "layout": "One sentence: BR is mist. A second sentence with the visibility range that separates it from fog (FG), and the origin of the letters so it sticks.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: BR = mist (from the French brume); the visibility range for mist and the point below which it is reported as fog, FG"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "BR means mist; the letters come from the French word brume",
+              "In US METARs (FAA/NWS, FMH-1) mist is reported when visibility is at least 5/8 statute mile but less than 7 statute miles",
+              "Below 5/8 statute mile the same obscuration is reported as fog, FG",
+              "ICAO practice outside the US is mist for visibility from 1,000 m up to 5,000 m"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "weather-03",
+      "persona": "weekend VFR pilot at a grass strip",
+      "register": "conversational",
+      "need": "Estimate afternoon cumulus bases from temperature and dew point and see whether a planned altitude stays legal beneath them.",
+      "turns": [
+        {
+          "say": "its 24 out with a dewpoint of 15 at my field this afternoon, roughly how high are the cumulus bases going to be? I want to cruise around 3000 agl and stay legal under them",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The estimate is one multiplication, but the person has a second question hidden in it (does 3,000 ft fit), and temperature and dew point will change through the afternoon, so two sliders and a picture answer both.",
+            "layout": "Answer first: bases at roughly 3,600 ft above the field, which leaves 3,000 ft AGL just legal with 100 ft to spare. Then two sliders for temperature and dew point, a metric for the estimated base, and a small side-on picture with the cloud base line, the 500 ft clearance band under it and a marker at the planned 3,000 ft. A note under it says this is a rule of thumb for heat-driven cumulus only.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Surface temperature, 0 to 40 deg C, step 1, default 24"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Dew point, -10 to 30 deg C, step 1, default 15 (cannot exceed temperature)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Estimated cumulus base in ft AGL, with the spread in deg C shown beneath"
+              },
+              {
+                "kind": "vertical-profile",
+                "purpose": "Side-on altitude picture from the surface to 8,000 ft AGL: cloud base line, shaded band 500 ft deep beneath it (the required VFR clearance in Class E below 10,000 ft MSL), and a draggable marker for planned cruise altitude, default 3,000 ft AGL, turning red when it enters the band"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: rule of thumb, 400 ft per deg C of spread (2.5 deg C per 1,000 ft); it only works for cumulus built by surface heating, not for stratus or frontal cloud, and the figure is above the field, not MSL"
+              }
+            ],
+            "interactions": [
+              "Drag temperature or dew point: the base, the clearance band and the legal/not-legal state of the cruise marker update together",
+              "Drag the cruise marker to find the highest altitude that still leaves 500 ft below the base"
+            ],
+            "defaults": "Temperature 24 deg C, dew point 15 deg C, planned cruise 3,000 ft AGL.",
+            "mustBeTrue": [
+              "Spread is 9 deg C; at 400 ft per deg C the estimated base is about 3,600 ft AGL (rule of thumb)",
+              "With 500 ft required below cloud (14 CFR 91.155, Class E below 10,000 ft MSL) the highest legal cruise under that base is 3,100 ft AGL, so 3,000 ft AGL fits by 100 ft",
+              "If the dew point rises to 17 deg C (spread 7) the base drops to about 2,800 ft AGL and the highest legal cruise to 2,300 ft AGL, so 3,000 ft no longer works",
+              "The estimate is height above the reporting field, not above sea level"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "metric",
+        "vertical-profile",
+        "callout"
+      ]
+    },
+    {
+      "id": "weather-04",
+      "persona": "flight instructor checking a number from memory mid-lesson",
+      "register": "expert",
+      "need": "Confirm the basic VFR weather minimums for Class E below 10,000 ft.",
+      "turns": [
+        {
+          "say": "class e vfr cloud clearance below 10k",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "An expert in a hurry wants four numbers on one line; a block would be ceremony.",
+            "layout": "One line: 3 statute miles, 500 ft below, 1,000 ft above, 2,000 ft horizontal. A second short line with the at-or-above-10,000 values because that is the adjacent thing people confuse it with, and the regulation number.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "One line with the four values (3 SM; 500 below; 1,000 above; 2,000 horizontal), a second line with the at or above 10,000 ft MSL values, and the citation 14 CFR 91.155"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "FAA, 14 CFR 91.155: Class E below 10,000 ft MSL requires 3 statute miles flight visibility",
+              "Cloud clearance there is 500 ft below, 1,000 ft above and 2,000 ft horizontally",
+              "At or above 10,000 ft MSL in Class E it becomes 5 statute miles, 1,000 ft below, 1,000 ft above and 1 statute mile horizontally"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "weather-05",
+      "persona": "nervous airline passenger at the gate",
+      "register": "novice",
+      "need": "Be reassured, truthfully, about why the flight is delayed and whether it is safe.",
+      "turns": [
+        {
+          "say": "im at the gate at ohare and the united app just says delayed due to thunderstorms in the area. do planes actualy fly thru thunderstorms?? is it even safe to go",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a worried person, not a problem to compute; a calm, direct paragraph answers better than any diagram.",
+            "layout": "First sentence: no, airliners do not fly through thunderstorms, they go around them, and the delay is that rule being followed. Then three short points: how crews and controllers keep distance (weather radar on the aircraft, reroutes, holding departures on the ground), why that causes delays at a busy airport like O'Hare, and what to expect on board (a longer route, the seat belt sign, possibly some bumps). Close with one sentence that the delay itself is the safety system working.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "A short paragraph and three plain points; no jargon beyond 'weather radar' and 'reroute'"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "Airliners avoid thunderstorm cells rather than fly through them; FAA guidance (Aeronautical Information Manual) is to avoid severe thunderstorms by at least 20 miles",
+              "Crews use onboard weather radar and air traffic control reroutes or ground holds to keep that distance, which is what produces the delay",
+              "Transport aircraft are certified to withstand lightning strikes",
+              "The answer must not say that flying through a thunderstorm cell is routine or harmless"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "weather-06",
+      "persona": "private pilot about to depart, reading a pilot report near the route",
+      "register": "pasted-data",
+      "need": "Work out what a pasted PIREP means for a VFR flight planned at 9,500 ft.",
+      "turns": [
+        {
+          "say": "found this pirep right on my route, leaving BJC for Limon in about an hour, planning 9500\n\nUA /OV BJC090015/TM 1845/FL085/TP C172/SK BKN070-TOP090/TA M04/TB LGT/IC LGT RIME/RM IN AND OUT OF CLOUD\n\nwhat's it telling me",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The decode matters less than what it means for this flight: a side view with the reported layer and the planned altitude shows the problem in one glance.",
+            "layout": "Answer first: another 172, fifteen miles east of the BJC VOR, was picking up light rime ice at 8,500 ft in a broken layer from 7,000 to 9,000 ft; your 9,500 ft sits only 500 ft above those tops, which is not legal VFR clearance, and climbing up through a broken layer while keeping your distance from cloud is unlikely to work. Then the PIREP as tappable tokens with meanings. Then a side view of altitude against distance east of BJC with the cloud layer, the reporting aircraft, the icing mark and the planned 9,500 ft line. A warning callout on the ice.",
+            "elements": [
+              {
+                "kind": "new:annotated-string",
+                "purpose": "The PIREP split at each slash: UA, /OV BJC090015, /TM 1845, /FL085, /TP C172, /SK BKN070-TOP090, /TA M04, /TB LGT, /IC LGT RIME, /RM; each with its field name (type, location, time, altitude, aircraft, sky, air temperature, turbulence, icing, remarks)"
+              },
+              {
+                "kind": "vertical-profile",
+                "purpose": "Altitude in ft MSL (5,000 to 12,000) against distance along the route from BJC toward Limon (0 to 80 NM; the trip is about 77 NM): terrain line near 5,400 to 5,700 ft, shaded broken layer from 7,000 to 9,000 ft, a marker for the reporting C172 at 8,500 ft and 15 NM with a rime-ice symbol and -4 deg C label, and a draggable horizontal line for planned cruise altitude, default 9,500 ft, with the clearance above the tops labelled"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: light rime at -4 deg C in cloud; a Cessna 172 has no ice protection and is not approved for flight in icing"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "What it means for you: clearance above tops at planned altitude, required clearance, next usable eastbound VFR altitude"
+              }
+            ],
+            "interactions": [
+              "Tap a token to see its meaning and highlight the matching feature on the side view",
+              "Drag the cruise line: clearance above the tops updates, turning green at 10,000 ft and above and snapping suggestions to eastbound VFR altitudes (9,500, 11,500)"
+            ],
+            "defaults": "Cruise line at 9,500 ft MSL; token /SK BKN070-TOP090 selected.",
+            "mustBeTrue": [
+              "UA is a routine pilot report (UUA would be urgent); the location is 15 NM from the BJC VOR on the 090 radial, that is, east; time 1845 UTC; altitude 8,500 ft MSL; aircraft a Cessna 172",
+              "BKN070-TOP090 is a broken layer with bases at 7,000 ft MSL and tops at 9,000 ft MSL; PIREP heights are MSL, so the bases are about 1,300 ft above BJC's 5,673 ft field elevation",
+              "TA M04 is -4 deg C; TB LGT is light turbulence; IC LGT RIME is light rime icing",
+              "9,500 ft is 500 ft above the reported tops; Class E below 10,000 ft MSL needs 1,000 ft above cloud, so the lowest altitude with legal clearance is 10,000 ft and the next eastbound VFR cruising altitude that has it is 11,500 ft"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:annotated-string",
+        "vertical-profile",
+        "callout",
+        "key-value-list"
+      ]
+    },
+    {
+      "id": "weather-07",
+      "persona": "low-time private pilot who sees both products in a briefing and treats them the same",
+      "register": "conversational",
+      "need": "Know which advisories are about hazards a light aircraft can live with and which mean stay away.",
+      "turns": [
+        {
+          "say": "sigmet vs airmet, what's the actual difference and which ones should make me cancel in a 172",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two products compared on the same few attributes is a table; the cancel question is a judgment the prose has to make plainly.",
+            "layout": "Answer first: an AIRMET is moderate weather that matters most to small aircraft; a SIGMET is severe weather that matters to everyone, and a Convective SIGMET means thunderstorms. For a 172: treat any SIGMET or Convective SIGMET on the route as a no-go or a reroute, and read an AIRMET as a reason to look closely rather than an automatic cancel, except icing (Zulu) when you would be in cloud and IFR (Sierra) when you are VFR only. One sentence that over the lower 48 the AIRMET now arrives as a map product, the G-AIRMET, with the same three families. Then a three-column comparison table. Then a short list of the three AIRMET types.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns AIRMET (G-AIRMET), SIGMET, Convective SIGMET; rows: severity, what triggers it, how often issued and how far ahead it looks (every 6 hours with snapshots to 12 hours; as needed, valid up to 4 hours; hourly, valid up to 2 hours), what it means in a 172"
+              },
+              {
+                "kind": "definition-list",
+                "purpose": "AIRMET Sierra (IFR and mountain obscuration), Tango (turbulence, strong surface winds, low-level wind shear), Zulu (icing and freezing levels)"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: the absence of an advisory is not a forecast of smooth, ice-free air; they cover widespread conditions only"
+              }
+            ],
+            "interactions": [
+              "Tap a row label (for example 'what triggers it') to highlight that row across the three columns"
+            ],
+            "defaults": "Table shown in full; no controls to set.",
+            "mustBeTrue": [
+              "AIRMET criteria are moderate icing, moderate turbulence, sustained surface winds of 30 kt or more, non-convective low-level wind shear, widespread ceilings below 1,000 ft and/or visibility below 3 statute miles, and mountain obscuration",
+              "Over the contiguous US the text AIRMET was retired in January 2025; the same hazards are issued as the Graphical AIRMET (G-AIRMET) every 6 hours, as snapshots 3 hours apart reaching 12 hours ahead",
+              "A non-convective SIGMET covers severe icing, severe or extreme turbulence, dust storms or sandstorms lowering visibility below 3 statute miles, and volcanic ash; it is valid for up to 4 hours (up to 6 for volcanic ash and tropical cyclones)",
+              "A Convective SIGMET is valid for up to 2 hours and implies severe or greater turbulence, severe icing and low-level wind shear",
+              "AIRMET Sierra is IFR and mountain obscuration, Tango is turbulence, strong surface winds and low-level wind shear, Zulu is icing and freezing levels"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "definition-list",
+        "callout"
+      ]
+    },
+    {
+      "id": "weather-08",
+      "persona": "instrument-rated private pilot planning an evening IFR arrival in the northeast",
+      "register": "pasted-data",
+      "need": "Turn a five-line TAF into what the weather will be at a specific arrival time, and whether the airport works as an alternate.",
+      "turns": [
+        {
+          "say": "can you break this down for me\n\nKBOS 251730Z 2518/2624 09012KT 5SM -RA BR OVC015\n  FM252100 08015G24KT 2SM RA BR OVC007\n  TEMPO 2522/2602 1SM +RA OVC004\n  FM260400 03018G28KT 4SM -RA OVC012\n  FM261200 33014KT P6SM BKN040",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A TAF is a schedule; a timeline with one band per forecast group plus one decoded row per group is faster and less error-prone than five decoded sentences.",
+            "layout": "Answer first: a nor'easter-type evening, going from marginal to IFR by 2100Z with a four-hour window of very low ceilings and heavy rain, improving only after 1200Z on the 26th. Then a horizontal timeline from 1800Z on the 25th to 2400Z on the 26th with one band per group coloured by flight category and the TEMPO group drawn as a hatched overlay. Under it a table with one row per group: the raw line as pasted, then what it says.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "Horizontal UTC axis from 25th 1800Z to 26th 2400Z; four prevailing bands (1800-2100, 2100-0400, 0400-1200, 1200-2400) coloured MVFR, IFR, MVFR, VFR; TEMPO 2200-0200 drawn as a hatched LIFR overlay; each band labelled with wind, visibility and ceiling"
+              },
+              {
+                "kind": "table",
+                "purpose": "One row per group: the raw group as pasted (for example FM252100 08015G24KT 2SM RA BR OVC007), from/to (UTC), wind, visibility (SM), weather, ceiling (ft), flight category badge"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Flight category per group: MVFR, IFR, LIFR, MVFR, VFR"
+              }
+            ],
+            "interactions": [
+              "Tap a band on the timeline to highlight the matching table row, and the reverse",
+              "Toggle the time axis between UTC and Boston local time"
+            ],
+            "defaults": "Timeline in UTC with the first group selected.",
+            "mustBeTrue": [
+              "Issued on the 25th at 1730Z and valid from 1800Z on the 25th to 2400Z on the 26th, a 30-hour TAF",
+              "Until 2100Z: wind 090 at 12 kt, 5 SM in light rain and mist, overcast at 1,500 ft, which is MVFR",
+              "From 2100Z: wind 080 at 15 gusting 24 kt, 2 SM in rain and mist, overcast at 700 ft, which is IFR",
+              "TEMPO from 2200Z to 0200Z: 1 SM in heavy rain, overcast at 400 ft, which is LIFR because the ceiling is below 500 ft",
+              "From 0400Z: 030 at 18 gusting 28 kt, 4 SM, overcast 1,200 ft (MVFR); from 1200Z: 330 at 14 kt, more than 6 SM, broken 4,000 ft (VFR)"
+            ]
+          }
+        },
+        {
+          "say": "ok so if I'm landing about 2300z what am I actually looking at",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person wants one moment out of the schedule; a time cursor on the same timeline gives it and lets them try a later arrival without asking again.",
+            "layout": "Answer first: plan on 2 miles in rain with a 700 ft overcast and an easterly wind gusting 24 kt, and be ready for it to drop to 1 mile and 400 ft at times, because 2300Z is inside the TEMPO window. Then the same timeline with a draggable arrival cursor at 2300Z, and two result cards side by side: 'Expect' (prevailing) and 'At times' (TEMPO).",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "Same forecast timeline as before, now with a draggable arrival-time cursor, 25th 1800Z to 26th 2400Z in 15 minute steps, default 2300Z"
+              },
+              {
+                "kind": "cards",
+                "purpose": "Two cards: Expect (prevailing group at the cursor: wind, visibility, ceiling, category) and At times (the TEMPO group, shown only while the cursor is inside 2200Z to 0200Z)"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Flight category at the cursor for each card"
+              }
+            ],
+            "interactions": [
+              "Drag the arrival cursor: both cards update; the At times card disappears outside 2200Z to 0200Z",
+              "Nudge the cursor an hour at a time with the arrow keys"
+            ],
+            "defaults": "Arrival cursor at 2300Z on the 25th.",
+            "mustBeTrue": [
+              "At 2300Z the prevailing group is FM252100: wind 080 at 15 gusting 24 kt, 2 SM in rain and mist, overcast 700 ft (IFR)",
+              "2300Z is inside TEMPO 2522/2602, so temporary conditions of 1 SM in heavy rain with overcast 400 ft (LIFR) are forecast",
+              "With the cursor at 0500Z on the 26th the answer becomes 030 at 18 gusting 28 kt, 4 SM in light rain, overcast 1,200 ft (MVFR), with no TEMPO group in effect"
+            ]
+          }
+        },
+        {
+          "say": "what if I file to providence instead and just put BOS down as my alternate, getting there about the same time. is that even legal with this forecast",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A legality question is a comparison of forecast numbers against rule numbers; lining them up row by row shows exactly which one fails.",
+            "layout": "Answer first: no, not for that time. The prevailing 700 ft and 2 miles would just meet the standard alternate minimums for a precision approach, but the TEMPO group of 400 ft and 1 mile is below them, and the forecast has to show the minimums at your arrival time, so pick a different alternate for a 2300Z arrival. Then forecast against required, row by row, for the prevailing and the TEMPO lines at 2300Z. A note to check whether KBOS publishes non-standard alternate minimums.",
+            "elements": [
+              {
+                "kind": "new:limits-check",
+                "purpose": "Rows: ceiling and visibility; columns: required (standard alternate minimums: precision 600 ft and 2 SM, non-precision 800 ft and 2 SM), forecast prevailing at 2300Z (700 ft, 2 SM), forecast TEMPO at 2300Z (400 ft, 1 SM); each cell marked pass or fail"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Approach type you would fly at the alternate: Precision (600-2) or Non-precision (800-2)"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: these are the standard figures in 14 CFR 91.169(c); check the approach charts for non-standard alternate minimums at KBOS, and treat TEMPO conditions as controlling when you plan"
+              }
+            ],
+            "interactions": [
+              "Switch Precision / Non-precision to change the required column and the pass or fail marks"
+            ],
+            "defaults": "Arrival 2300Z on the 25th (carried over from the previous turn), approach type Precision.",
+            "mustBeTrue": [
+              "FAA standard alternate minimums at the estimated time of arrival (14 CFR 91.169(c)) are a 600 ft ceiling and 2 SM for a precision approach, and 800 ft and 2 SM for a non-precision approach",
+              "At 2300Z the prevailing forecast of 700 ft and 2 SM meets the precision figures (700 is at least 600; 2 is at least 2) but not the 800 ft non-precision ceiling",
+              "The TEMPO group of 400 ft and 1 SM is below both sets of minimums",
+              "With arrival moved to 0500Z the forecast 1,200 ft and 4 SM meets both the precision and non-precision standard minimums"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "timeline",
+        "table",
+        "badge",
+        "cards",
+        "new:limits-check",
+        "segmented-control",
+        "callout"
+      ]
+    },
+    {
+      "id": "weather-09",
+      "persona": "instrument pilot who trained in Spain, now flying their own Cirrus in the US",
+      "register": "messy",
+      "need": "Understand an obscured-sky METAR with RVR in US units and whether an approach can legally be attempted.",
+      "turns": [
+        {
+          "say": "KSEA 251353Z 00000KT 1/4SM R16L/2400FT FG VV002 06/06 A3021 RMK AO2 SLP236\n\nwhats the VV002?? theres no cloud group at all, never seen taht before",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The missing cloud group is the puzzle; a decoded string plus a small picture of an obscured sky explains why there is no cloud base to report.",
+            "layout": "Answer first: VV002 is vertical visibility 200 ft. The fog reaches the ground, so there is no cloud base to measure; the observer reports how far up you can see into it, and that counts as the ceiling. Then the METAR as tappable tokens. Then a small side view: runway, fog from the surface up, a dashed line at 200 ft labelled vertical visibility. A badge with the flight category.",
+            "elements": [
+              {
+                "kind": "new:annotated-string",
+                "purpose": "The METAR as pasted with tokens KSEA, 251353Z, 00000KT, 1/4SM, R16L/2400FT, FG, VV002, 06/06, A3021, RMK AO2 SLP236, each with its reading underneath (wind calm; visibility 1/4 SM; runway 16L visual range 2,400 ft; fog; vertical visibility 200 ft; temperature and dew point both 6 deg C; altimeter 30.21 inHg); VV002 selected"
+              },
+              {
+                "kind": "cross-section",
+                "purpose": "Side view of an obscured sky: ground and runway, fog filling the picture from the surface, an upward arrow from an observer ending at a dashed line labelled 200 ft vertical visibility; a toggle to compare with an ordinary OVC002 layer that has clear air beneath a defined base"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Flight category LIFR"
+              }
+            ],
+            "interactions": [
+              "Tap any token to see its meaning",
+              "Toggle the picture between 'Sky obscured (VV002)' and 'Overcast layer (OVC002)' to see the difference"
+            ],
+            "defaults": "VV002 selected; picture on Sky obscured.",
+            "mustBeTrue": [
+              "VV002 is a vertical visibility of 200 ft into a surface-based obscuration (an indefinite ceiling), and it counts as the ceiling",
+              "1/4 SM visibility and a 200 ft ceiling are both in the LIFR range (ceiling below 500 ft and/or visibility below 1 SM)",
+              "00000KT is calm wind; 06/06 is temperature 6 deg C and dew point 6 deg C, a spread of zero; A3021 is 30.21 inHg",
+              "R16L/2400FT is a runway visual range of 2,400 ft for runway 16L"
+            ]
+          }
+        },
+        {
+          "say": "the 2400 on the rvr, thats meters right? we always did meters in spain",
+          "intent": "convert",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The assumption is wrong in a way that matters for minimums, so correct it in one sentence and give a converter for the next number they meet.",
+            "layout": "Answer first: no, in the US it is feet (the FT suffix says so); 2,400 ft is about 730 m. Then a feet field with the metres beside it, and the small FAA table that equates RVR to visibility in statute miles with the 2,400 row highlighted.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "RVR in feet, 0 to 6,500, default 2400"
+              },
+              {
+                "kind": "metric",
+                "purpose": "The same distance in metres, rounded to the nearest metre"
+              },
+              {
+                "kind": "table",
+                "purpose": "FAA comparable values of RVR and visibility (14 CFR 91.175(h)): 1,600 ft = 1/4 SM, 2,400 ft = 1/2 SM, 3,200 ft = 5/8 SM, 4,000 ft = 3/4 SM, 4,500 ft = 7/8 SM, 5,000 ft = 1 SM, 6,000 ft = 1 1/4 SM; the row at or below the entered value is highlighted"
+              }
+            ],
+            "interactions": [
+              "Type a different RVR in feet to see metres and the matching table row"
+            ],
+            "defaults": "2,400 ft.",
+            "mustBeTrue": [
+              "US METARs report RVR in feet; the group ends in FT",
+              "2,400 ft is 732 m (731.5 m)",
+              "14 CFR 91.175(h) equates RVR 2,400 ft with 1/2 statute mile and RVR 1,600 ft with 1/4 statute mile",
+              "1,800 ft is 549 m"
+            ]
+          }
+        },
+        {
+          "say": "ok and the ILS 16L plate says rvr 1800. im part 91 in my own cirrus, am i even alowed to start the aproach when the vis is reported 1/4 mile??",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a rules question with a yes, a condition and a contrast; three tight sentences with the citations serve better than a block.",
+            "layout": "Answer first: yes. Under Part 91 you may begin the approach whatever visibility is reported; what you may not do is descend below the decision altitude or land unless you have the required flight visibility and runway references. Then: the reported RVR for 16L is 2,400 ft, which is above the 1,800 the chart asks for, so the 1/4 mile prevailing visibility is not the number that governs this runway. Then one sentence of contrast: airline and charter crews (Parts 121 and 135) cannot begin the approach, or continue past the final approach fix, when the reported weather is below minimums. Close with one plain sentence that legal is not the same as wise at 200 ft and half a mile in a single-pilot piston.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three or four sentences with the regulation numbers inline: 14 CFR 91.175(c) for descent below DA, 135.225 and 121.651 for the commercial approach ban"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "Under 14 CFR Part 91 there is no prohibition on beginning an instrument approach when reported weather is below minimums",
+              "14 CFR 91.175(c) forbids descent below DA and landing unless flight visibility is at least that prescribed for the approach and the required runway visual references are in sight",
+              "The reported RVR of 2,400 ft for runway 16L is above the 1,800 ft the person quotes for the ILS",
+              "Commercial operators are restricted where Part 91 is not: 14 CFR 135.225 forbids beginning the approach, and 14 CFR 121.651 forbids continuing past the final approach fix, when the latest reported weather is below the landing minimums"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:annotated-string",
+        "cross-section",
+        "badge",
+        "number-field",
+        "metric",
+        "table",
+        "text"
+      ]
+    },
+    {
+      "id": "weather-10",
+      "persona": "student pilot planning a first dual cross-country",
+      "register": "novice",
+      "need": "Learn how to obtain a weather briefing without admitting to the instructor that the term was unclear.",
+      "turns": [
+        {
+          "say": "my instructor told me to 'get a briefing' before our cross country saturday and i nodded like i knew what that meant. how do i actually do that",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A first-timer needs the steps in order and a list of what to have ready before calling; numbered steps with a tickable prep list do exactly that.",
+            "layout": "Answer first: a briefing is a structured weather and NOTAM rundown for your specific flight, and you get one free from Flight Service, by phone at 1-800-WX-BRIEF or online at 1800wxbrief.com. Then a short tickable list of what to have ready. Then numbered steps for the call or the website. Then the order a standard briefing arrives in, so nothing surprises them.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "Have ready before you call: type of flight (VFR), aircraft tail number and type, departure airport, route, destination, cruising altitude, departure time (UTC) and time en route"
+              },
+              {
+                "kind": "steps",
+                "purpose": "1 Call 1-800-WX-BRIEF or log in to 1800wxbrief.com. 2 Say you are a student pilot and ask for a standard briefing. 3 Give the items from the list. 4 Write down what the briefer says under the nine headings. 5 Ask questions; ask for anything to be repeated. 6 Bring the notes to your instructor"
+              },
+              {
+                "kind": "definition-list",
+                "purpose": "The nine parts of a standard briefing in the order delivered: adverse conditions, VFR flight not recommended, synopsis, current conditions, en route forecast, destination forecast, winds aloft, NOTAMs, ATC delays"
+              }
+            ],
+            "interactions": [
+              "Tick items on the prep list as they are gathered",
+              "Tap a briefing part to see one line on what to listen for"
+            ],
+            "defaults": "Nothing ticked.",
+            "mustBeTrue": [
+              "Flight Service is reached at 1-800-WX-BRIEF, which is 1-800-992-7433, and online at 1800wxbrief.com; the briefing is free",
+              "A standard briefing is delivered in this order: adverse conditions, VFR flight not recommended, synopsis, current conditions, en route forecast, destination forecast, winds aloft, NOTAMs, ATC delays",
+              "The briefer needs type of flight, aircraft identification and type, departure point, route, destination, altitude, estimated departure time and time en route"
+            ]
+          }
+        },
+        {
+          "say": "its only tuesday though. is it too early to do that for saturday",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The useful correction is that different products exist for different lead times; a comparison of the three briefing types plus a lead-time strip shows what is worth doing today.",
+            "layout": "Answer first: too early for a standard briefing, yes. What exists today is the big picture only; airport forecasts (TAFs) reach just 24 to 30 hours ahead, so ask for an outlook briefing on Friday and a standard briefing on Saturday morning. Then a three-column comparison of standard, abbreviated and outlook briefings. Then a strip from Tuesday to Saturday showing when each product becomes available.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns Standard, Abbreviated, Outlook; rows: when to ask for it, what you get, what it is for"
+              },
+              {
+                "kind": "timeline",
+                "purpose": "A fixed strip from Tuesday to the Saturday morning departure: the outlook-briefing period up to 6 hours before departure, the standard-briefing period after it, and a bar showing how far ahead a TAF reaches (24 to 30 hours), so it is plain that nothing airport-specific exists on Tuesday"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls; the strip is drawn for a Saturday morning departure seen from Tuesday.",
+            "mustBeTrue": [
+              "An outlook briefing is for a departure six or more hours away",
+              "A standard briefing is for a flight departing soon when no briefing has been obtained; an abbreviated briefing updates or supplements an earlier one",
+              "TAFs are valid for 24 hours, or 30 hours at some large airports, so on Tuesday no TAF covers Saturday"
+            ]
+          }
+        },
+        {
+          "say": "do i legally have to call them or is foreflight enough",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A yes-or-no about a rule, with one caveat; prose is the whole answer.",
+            "layout": "Answer first: you do not have to call. The rule requires you to become familiar with all available information about the flight, including weather reports and forecasts for a cross-country; it does not say how. An app that pulls official products meets it. Then one sentence on why a call is still worth making as a student: a briefer will tell you what you did not know to look for. Then one sentence that your instructor's requirement is separate from the regulation.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three short sentences citing 14 CFR 91.103"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "14 CFR 91.103 requires the pilot in command to become familiar with all available information concerning the flight before it begins",
+              "For a flight not in the vicinity of an airport that information must include weather reports and forecasts, fuel requirements, alternatives if the flight cannot be completed as planned, and known traffic delays",
+              "No FAA regulation requires that the weather be obtained by telephone from Flight Service"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "checklist",
+        "steps",
+        "definition-list",
+        "comparison-table",
+        "timeline",
+        "text"
+      ]
+    },
+    {
+      "id": "weather-11",
+      "persona": "ground-school student who likes to understand the mechanism",
+      "register": "conversational",
+      "need": "Understand why cold and warm fronts produce different weather, which way the wind shifts, and when an approaching front will arrive.",
+      "turns": [
+        {
+          "say": "why does a cold front give you a line of thunderstorms but a warm front is just hours of drizzle. its the same two air masses",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The whole answer is geometry: the slope of the boundary. A cross-section the reader can flip between the two fronts teaches it faster than paragraphs.",
+            "layout": "Answer first: it is the steepness of the boundary. A cold front is a steep wedge that shoves warm air up fast in a narrow band, which makes tall cumulus and storms; a warm front is a shallow ramp that lifts air slowly over hundreds of miles, which makes layered cloud and steady light precipitation. Then a cross-section with a Cold / Warm switch, the frontal surface drawn to its typical slope, cloud types along it and the width of the weather band. A small table of typical speed and slope.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Front type: Cold or Warm"
+              },
+              {
+                "kind": "cross-section",
+                "purpose": "Side view, height 0 to 40,000 ft against distance 0 to 400 NM, vertically exaggerated and labelled as such: the frontal surface, cold air shaded, arrows showing warm air rising; cold front shows a narrow band of cumulonimbus at the front; warm front shows cirrus, altostratus, nimbostratus in sequence ahead of the surface front; a draggable vertical probe reports the height of the frontal surface at that distance"
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Cold front against warm front: typical slope (about 1:100 against about 1:200), typical speed (25 to 30 mph against 10 to 25 mph), width of weather band, cloud type, precipitation type"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: slope and speed figures are textbook approximations; sources vary"
+              }
+            ],
+            "interactions": [
+              "Switch Cold / Warm: the slope, cloud and precipitation band redraw",
+              "Drag the probe to read how high the frontal surface is at a given distance from the surface front"
+            ],
+            "defaults": "Cold front shown; probe 50 NM behind the surface front.",
+            "mustBeTrue": [
+              "A cold front's surface is steeper than a warm front's; textbook slopes run roughly 1:50 to 1:150 for cold fronts and 1:100 to 1:300 for warm fronts (approximate, sources vary)",
+              "At a slope of 1:100 the frontal surface is about 3,000 ft high 50 NM from the surface front (0.5 NM is 3,038 ft); at 1:200 it is about 1,500 ft",
+              "FAA Pilot's Handbook of Aeronautical Knowledge: a typical cold front moves at 25 to 30 mph, and warm fronts typically move at 10 to 25 mph",
+              "Cold fronts favour cumuliform cloud and showery precipitation in a narrow band; warm fronts favour stratiform cloud and steady precipitation over a wide area"
+            ]
+          }
+        },
+        {
+          "say": "which way does the wind go when it passes? i always mix it up",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A direction change is easiest to remember as two arrows on a compass, before and after.",
+            "layout": "Answer first: in the northern hemisphere the wind swings clockwise as a cold front passes, typically from the south or south-west ahead of it to the west or north-west behind it. One sentence that a warm front does the same thing more gently, from south-east to south-west. Then a compass rose with a 'before' arrow and an 'after' arrow and a Before / During / After stepper. A three-row list of what else changes at the same moment: temperature, dew point, pressure.",
+            "elements": [
+              {
+                "kind": "compass-rose",
+                "purpose": "Compass with two wind arrows (wind drawn blowing from its direction): before passage from about 200 degrees, after passage from about 300 degrees, and a curved arrow showing the clockwise shift"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Before / During / After the front passes"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "At each stage: wind direction, temperature trend, dew point trend, pressure trend"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: clockwise change is called veering, anticlockwise is backing; in the southern hemisphere the shift is anticlockwise"
+              }
+            ],
+            "interactions": [
+              "Step Before, During, After: the wind arrow swings and the three trends update"
+            ],
+            "defaults": "Before selected.",
+            "mustBeTrue": [
+              "In the northern hemisphere the wind veers (shifts clockwise) with cold-front passage, typically from south or south-west to west or north-west",
+              "Temperature and dew point fall after a cold front passes",
+              "Pressure falls as the front approaches and rises after it passes",
+              "In the southern hemisphere the shift is anticlockwise (backing)"
+            ]
+          }
+        },
+        {
+          "say": "so if its 180 miles west of me now when does it get here",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer depends on a speed the person does not know; a slider across the realistic range gives a number now and shows how much it could move.",
+            "layout": "Answer first: at a typical 25 mph, in a little over seven hours; a fast one at 30 mph gets there in six. Then a slider for front speed, the distance prefilled with 180 miles, a metric for hours until arrival and the clock time. A warning that the weather often arrives before the front.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Distance to the front in statute miles, default 180"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Front speed, 10 to 60 mph, step 5, default 25, with the typical cold-front range 25 to 30 mph marked on the track"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Time until the front arrives, in hours and minutes, with the local clock time beneath"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: thunderstorms can form in a line well ahead of a fast cold front, so the weather can arrive earlier than the wind shift; check the actual movement on a current surface analysis or radar loop"
+              }
+            ],
+            "interactions": [
+              "Drag speed: arrival time updates",
+              "Edit the distance as the front gets closer"
+            ],
+            "defaults": "180 miles, 25 mph.",
+            "mustBeTrue": [
+              "180 miles at 25 mph is 7.2 hours, that is 7 h 12 min",
+              "At 30 mph it is 6 hours; at 60 mph (an extreme the FAA handbook cites) it is 3 hours",
+              "25 to 30 mph is the typical cold-front speed quoted in the FAA Pilot's Handbook of Aeronautical Knowledge; it is a typical value, not a forecast"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "segmented-control",
+        "cross-section",
+        "comparison-table",
+        "callout",
+        "compass-rose",
+        "key-value-list",
+        "number-field",
+        "slider",
+        "metric"
+      ]
+    },
+    {
+      "id": "weather-12",
+      "persona": "private pilot based in Sacramento planning an early departure in winter",
+      "register": "pasted-data",
+      "need": "Decide tonight whether fog will block a 7 am departure and what to do about it.",
+      "turns": [
+        {
+          "say": "ok so I'm supposed to fly down to Monterey tomorrow, want to be off by 7am. just checked before bed and Executive is showing\n\nKSAC 260456Z 00000KT 6SM BR CLR 09/08 A3028\n\nthats from like 9pm. it's dead calm and I can see stars out the window, but the BR is making me nervous, last winter I sat at the FBO for five hours waiting on fog. am I going to wake up to that again or is this fine",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The reasoning is a short list of ingredients, all of which are present in the pasted report; ticking them off against the METAR makes the forecast credible.",
+            "layout": "Answer first: very likely, yes. Clear sky, calm wind, mist already forming and only one degree between temperature and dew point at 9 pm, with ten more hours of cooling, is the recipe for radiation fog in the Central Valley; plan on not leaving at 7. Then the four ingredients as a list ticked from the METAR, and the spread as a figure. Then what to do: check the KSAC TAF and the 6 am METAR, and have a later departure time in mind.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "Radiation fog ingredients, each pre-ticked from the METAR and showing the token that proves it: clear sky (CLR), calm or light wind (00000KT), small spread (09/08, 1 deg C), long night ahead (about 10 hours to 7 am)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Spread now 1 deg C; relative humidity about 93 percent"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: fog is likely when the spread is within about 2 to 3 deg C (5 deg F) and closing; this is a rule of thumb"
+              }
+            ],
+            "interactions": [
+              "Tap a ticked ingredient to highlight the METAR token behind it"
+            ],
+            "defaults": "All four ingredients ticked from the pasted METAR; no controls to set.",
+            "mustBeTrue": [
+              "260456Z is 8:56 pm Pacific Standard Time on the 25th",
+              "Temperature 9 deg C and dew point 8 deg C is a spread of 1 deg C, a relative humidity of about 93 percent",
+              "BR with 6SM is mist already reducing visibility to 6 statute miles; CLR and 00000KT are clear sky and calm wind",
+              "Radiation fog forms on clear nights with calm or light wind and a small temperature and dew point spread; a spread within about 2 to 3 deg C (5 deg F) and closing is the usual rule of thumb"
+            ]
+          }
+        },
+        {
+          "say": "is that the same kind of fog SFO gets in summer",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two named things differing on a handful of attributes is a comparison table; the differences in wind and time of day are what a pilot uses.",
+            "layout": "Answer first: no. Sacramento's winter fog is radiation fog, made in place when the ground cools on a calm clear night; San Francisco's summer fog is advection fog, made when moist ocean air moves over cold water and is carried inland by the wind. Then a two-column comparison. One line on why it matters: wind clears radiation fog, but advection fog needs wind.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Radiation fog against advection fog; rows: how it forms, sky needed, wind needed, time of day, where, what clears it, local example (Central Valley tule fog; San Francisco marine layer)"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: advection fog can form and thicken in winds up to about 15 kt; above that it tends to lift into low stratus"
+              }
+            ],
+            "interactions": [
+              "Tap a row to highlight it"
+            ],
+            "defaults": "Table shown in full.",
+            "mustBeTrue": [
+              "Radiation fog forms in place over land on clear nights with calm or light wind as the ground cools the air to its dew point",
+              "Advection fog forms when moist air moves over a cooler surface; it needs wind and can occur by day or night and under cloud",
+              "FAA Pilot's Handbook of Aeronautical Knowledge: winds up to about 15 kt let advection fog form and intensify; above about 15 kt it usually lifts into low stratus"
+            ]
+          }
+        },
+        {
+          "say": "when does it normally burn off",
+          "intent": "lookup",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "There is no honest number to put in a control; the right answer is a few sentences on what governs it and where to look.",
+            "layout": "Answer first: there is no dependable hour. Shallow radiation fog often thins within a few hours of sunrise as the sun warms the ground, but Central Valley winter fog can sit all day, or for days, under a strong inversion. Then how to judge it tomorrow: the KSAC TAF, how deep the fog is (can you see blue sky overhead), and whether any wind or high cloud arrives. Then one sentence that Monterey has its own coastal stratus, so check both ends.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three or four sentences; names the TAF and the morning METAR trend as the things to check"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "Radiation fog usually dissipates after sunrise as solar heating warms the surface and mixes the layer; it does not clear at a fixed time",
+              "In California's Central Valley, winter radiation fog (tule fog) can persist all day and for several days",
+              "The answer must not give a specific burn-off time as fact"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "checklist",
+        "metric",
+        "callout",
+        "comparison-table",
+        "text"
+      ]
+    },
+    {
+      "id": "weather-13",
+      "persona": "instrument student quizzing themselves before a written test",
+      "register": "terse",
+      "need": "Classify weather into flight categories correctly, including which cloud layer counts as the ceiling.",
+      "turns": [
+        {
+          "say": "ceiling 800 vis 4, is that ifr or mvfr",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is one word, but the rule (the worse of two readings wins) is a map with four regions; a point on that map makes the rule obvious and answers the next few questions too.",
+            "layout": "Answer first: IFR. The ceiling puts it there; 4 miles on its own would be MVFR, but the lower category wins. Then a small chart with visibility across and ceiling up, four coloured regions, and a point at 4 SM and 800 ft, with two sliders.",
+            "elements": [
+              {
+                "kind": "envelope-chart",
+                "purpose": "Visibility 0 to 10 SM on the x-axis and ceiling 0 to 5,000 ft on the y-axis, divided into LIFR, IFR, MVFR and VFR regions with the boundaries labelled (500, 1,000, 3,000 ft; 1, 3, 5 SM); a point at the current values"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Ceiling, 0 to 5,000 ft, step 100, default 800"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Visibility, 0 to 10 SM, step 0.5, default 4"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Resulting flight category, with a one-line reason naming which reading governs"
+              }
+            ],
+            "interactions": [
+              "Drag either slider or the point itself: the category badge and the 'governed by' reason update"
+            ],
+            "defaults": "Ceiling 800 ft, visibility 4 SM.",
+            "mustBeTrue": [
+              "A ceiling of 800 ft with 4 SM visibility is IFR: the ceiling (500 to below 1,000 ft) governs",
+              "The US flight categories are LIFR below 500 ft and/or below 1 SM; IFR 500 to below 1,000 ft and/or 1 to below 3 SM; MVFR 1,000 to 3,000 ft and/or 3 to 5 SM; VFR above 3,000 ft and above 5 SM",
+              "The category is set by whichever of ceiling or visibility is worse; 4 SM alone would be MVFR"
+            ]
+          }
+        },
+        {
+          "say": "and 1000 and 3?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A follow-up that changes two numbers is answered by moving the same point; the boundary case is the lesson.",
+            "layout": "Answer first: MVFR, and only just: both numbers sit exactly on the bottom edge of MVFR. Then the same chart with the point moved to 3 SM and 1,000 ft, the two boundary lines it touches emphasised.",
+            "elements": [
+              {
+                "kind": "envelope-chart",
+                "purpose": "Same ceiling and visibility chart, point now at 3 SM and 1,000 ft, with the 1,000 ft and 3 SM boundary lines emphasised"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Ceiling, default now 1,000 ft"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Visibility, default now 3 SM"
+              },
+              {
+                "kind": "badge",
+                "purpose": "MVFR"
+              }
+            ],
+            "interactions": [
+              "Drag the ceiling down one step to 900 ft or the visibility down to 2.5 SM to watch the category flip to IFR"
+            ],
+            "defaults": "Ceiling 1,000 ft, visibility 3 SM.",
+            "mustBeTrue": [
+              "A 1,000 ft ceiling with 3 SM visibility is MVFR; MVFR includes 1,000 ft and 3 SM",
+              "At 900 ft and 3 SM the category is IFR",
+              "At 1,000 ft and 2.5 SM the category is IFR"
+            ]
+          }
+        },
+        {
+          "say": "hang on, the metar actually says FEW004 OVC008, i skipped the few. so the ceiling is really 400 and thats lifr?",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person has corrected their data and made a new mistake in the same breath; a drawing of the two layers shows why the lower one is not the ceiling.",
+            "layout": "Answer first: no, still IFR. A FEW layer is not a ceiling; the ceiling is the lowest layer reported broken or overcast, which here is the overcast at 800 ft. Then a side view of the sky with the two layers drawn by coverage and the ceiling marked. Then a four-row list of the coverage codes and which of them count.",
+            "elements": [
+              {
+                "kind": "cross-section",
+                "purpose": "Side view of the sky above an airport, 0 to 1,500 ft: a few scattered puffs at 400 ft labelled FEW004, a solid layer at 800 ft labelled OVC008 with a 'ceiling' marker; each layer's coverage code can be changed from a small menu (FEW, SCT, BKN, OVC) and the ceiling marker moves accordingly"
+              },
+              {
+                "kind": "definition-list",
+                "purpose": "FEW 1 to 2 eighths of the sky, not a ceiling; SCT 3 to 4 eighths, not a ceiling; BKN 5 to 7 eighths, a ceiling; OVC 8 eighths, a ceiling; VV vertical visibility, a ceiling"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Flight category IFR, ceiling 800 ft"
+              }
+            ],
+            "interactions": [
+              "Change the 400 ft layer from FEW to BKN: the ceiling marker drops to 400 ft and the badge becomes LIFR"
+            ],
+            "defaults": "FEW at 400 ft, OVC at 800 ft.",
+            "mustBeTrue": [
+              "The ceiling is the lowest layer reported as broken or overcast, or the vertical visibility into an obscuration; FEW and SCT layers are not ceilings",
+              "With FEW004 OVC008 the ceiling is 800 ft, which is IFR",
+              "FEW is 1 to 2 oktas, SCT 3 to 4, BKN 5 to 7, OVC 8",
+              "If the lower layer were BKN004 the ceiling would be 400 ft and the category LIFR"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "envelope-chart",
+        "slider",
+        "badge",
+        "cross-section",
+        "definition-list"
+      ]
+    },
+    {
+      "id": "weather-14",
+      "persona": "American private pilot flying a US-registered Cherokee in Ireland",
+      "register": "conversational",
+      "need": "Set an altimeter that only reads inches of mercury from a pressure given in hectopascals.",
+      "turns": [
+        {
+          "say": "weston tower gave me QNH 1009 and the altimeter in this cherokee only does inches. what do i set",
+          "intent": "convert",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One number is needed now, and another will be needed at the next airfield; a single-field converter gives both without any decoration.",
+            "layout": "Answer first: 29.80. Then a field for hectopascals with the setting in inches of mercury beside it, and one line with the rule of thumb.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "QNH in hPa, 950 to 1050, step 1, default 1009"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Altimeter setting in inHg to two decimals, 29.80 for 1009 hPa"
+              },
+              {
+                "kind": "text",
+                "purpose": "One line: 1013 hPa is 29.92 inHg; each hectopascal is about 0.03 inHg"
+              }
+            ],
+            "interactions": [
+              "Type a new QNH: the setting in inches of mercury updates",
+              "Use the up and down arrows to step 1 hPa at a time"
+            ],
+            "defaults": "1009 hPa.",
+            "mustBeTrue": [
+              "1009 hPa is 29.80 inHg (29.796)",
+              "1013.25 hPa is 29.92 inHg, the standard setting",
+              "1020 hPa is 30.12 inHg",
+              "1 hPa is about 0.0295 inHg"
+            ]
+          }
+        },
+        {
+          "say": "how far off would i have been if id just left it on 29.92",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The size of the error and, more importantly, its direction are the answer; a small picture of indicated against true altitude makes the direction unmistakable.",
+            "layout": "Answer first: about 120 ft, and in the dangerous direction: the altimeter would read about 120 ft higher than you really are. Then the converter's QNH carried over, a metric for the error, and a small side view with two aircraft symbols, where the altimeter says you are and where you are. One line with the memory aid.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Actual QNH in hPa, carried over from the previous answer, default 1009"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Setting left on the altimeter in inHg, default 29.92"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Altimeter error in feet, with the direction in words (reads high / reads low)"
+              },
+              {
+                "kind": "vertical-profile",
+                "purpose": "Two labelled altitude lines over flat ground: indicated altitude and true altitude, with the gap in feet between them"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: 1 inHg is about 1,000 ft and 1 hPa about 27 to 30 ft near sea level (rules of thumb). From high pressure to low, look out below"
+              }
+            ],
+            "interactions": [
+              "Change the actual QNH (try 995) to see the error grow",
+              "Change the setting left on the altimeter"
+            ],
+            "defaults": "Actual 1009 hPa (29.80 inHg), altimeter left on 29.92.",
+            "mustBeTrue": [
+              "The setting is 0.12 inHg too high, which is about 120 ft using 1 inHg to 1,000 ft (about 115 ft using 27 ft per hPa over 4.25 hPa); both are rules of thumb",
+              "With the altimeter set higher than the actual pressure it over-reads, so the aircraft is about 120 ft lower than indicated",
+              "With an actual QNH of 995 hPa (29.38 inHg) the same mistake is 0.54 inHg, about 540 ft"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "metric",
+        "text",
+        "vertical-profile",
+        "callout"
+      ]
+    },
+    {
+      "id": "weather-15",
+      "persona": "Cessna 182 owner dictating into a phone the evening before the flight",
+      "register": "voice",
+      "need": "Decide whether to make a 160 NM afternoon flight toward forecast thunderstorms with only datalink weather on board.",
+      "turns": [
+        {
+          "say": "ok so I'm planning to take the 182 from Austin Executive up to Addison tomorrow leaving around 2000 zulu and the DFW TAF has prob30 2521 slash 2601 three miles TSRA broken 040 CB and I think there's a slight risk on the convective outlook I don't have radar on board just the ADS-B nexrad in ForeFlight is that good enough to pick my way through or should I just scrub it",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The decision turns on timing (the flight arrives as the storm window opens) and on one wrong assumption about datalink radar; a timeline shows the first and a plain warning corrects the second. The options are three short lines, not a block.",
+            "layout": "Answer first: do not plan to pick your way through with ADS-B radar; it is too old by the time you see it. Leaving at 2000Z puts you at Addison around 2110Z, just as the forecast thunderstorm window opens, so either go earlier or go with a firm plan to turn around. One sentence reading the dictated group back (a 30 percent chance, 2100Z to 0100Z, of 3 miles in a thunderstorm with rain under broken cumulonimbus at 4,000 ft) so a mis-heard number shows. Then a timeline with the flight as a bar and the PROB30 window as a shaded band, with a departure-time control. Then a warning on datalink radar delay. Then the three options as three plain lines: go early; go as planned only with a hard turn-back point and an airport short of the weather; scrub if cells are already building at departure.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "UTC axis from 1000Z to 0200Z: a bar for the flight (departure to arrival, 1 h 08 min at 140 kt over 159 NM) and a shaded band for PROB30 from 2100Z to 0100Z; overlap highlighted"
+              },
+              {
+                "kind": "date-time-field",
+                "purpose": "Departure time in UTC, default 2000Z, 15 minute steps"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: datalink (FIS-B) radar is a mosaic that is minutes old when it arrives; the NTSB has warned the real age can be 15 to 20 minutes more than the age shown. Use it to avoid an area by a wide margin, never to thread between cells"
+              }
+            ],
+            "interactions": [
+              "Change the departure time: the flight bar moves and the minutes of overlap or margin against the storm window update"
+            ],
+            "defaults": "Departure 2000Z, cruise 140 kt, 159 NM.",
+            "mustBeTrue": [
+              "PROB30 2521/2601 3SM TSRA BKN040CB is a 30 percent probability, between 2100Z on the 25th and 0100Z on the 26th, of 3 SM visibility in a thunderstorm with rain and broken cumulonimbus at 4,000 ft",
+              "Austin Executive (KEDC) to Addison (KADS) is about 159 NM; at approximately 140 kt that is about 1 h 08 min, so a 2000Z departure arrives at about 2108Z, 8 minutes into the PROB30 window",
+              "FIS-B NEXRAD imagery is delayed; the NTSB has warned that the actual age can exceed the displayed age by 15 to 20 minutes, so it is for strategic avoidance only"
+            ]
+          }
+        },
+        {
+          "say": "what if I go at 7 in the morning instead thats 1200 zulu",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Same timeline, one control moved; the margin in hours is the answer.",
+            "layout": "Answer first: much better: you would land about 1310Z, nearly eight hours before the thunderstorm window opens. Then the same timeline with departure at 1200Z and the margin labelled. One note on what a morning departure adds to the list: check for low cloud or fog at both ends, and re-read the TAF when the 1200Z issue comes out.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "Same timeline, flight bar now 1200Z to 1308Z, with the gap to the 2100Z start of the PROB30 window labelled in hours and minutes"
+              },
+              {
+                "kind": "date-time-field",
+                "purpose": "Departure time in UTC, now 1200Z"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Margin before the thunderstorm window: 7 h 52 min"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: TAFs are reissued every 6 hours (0000Z, 0600Z, 1200Z, 1800Z), so the window may have moved by morning; early mornings bring their own low cloud and fog risk"
+              }
+            ],
+            "interactions": [
+              "Drag the departure time later to see the margin shrink to zero at about 1952Z"
+            ],
+            "defaults": "Departure 1200Z.",
+            "mustBeTrue": [
+              "A 1200Z departure with about 1 h 08 min en route arrives at about 1308Z",
+              "That is 7 h 52 min before the PROB30 window opens at 2100Z",
+              "Scheduled TAFs are issued four times a day, at 0000Z, 0600Z, 1200Z and 1800Z"
+            ]
+          }
+        },
+        {
+          "say": "and if one does pop up how far do I stay away from it",
+          "intent": "lookup",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "One number and three cautions; a sentence and a short list.",
+            "layout": "Answer first: at least 20 nautical miles from any storm that is severe or shows an intense radar return. Then a short list: do not fly under the anvil even in clear air; do not try to go between two cells unless they are far enough apart to keep 20 miles from each; turn back early rather than commit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "One sentence with the figure and a three-item list of cautions, citing the FAA Aeronautical Information Manual"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "FAA Aeronautical Information Manual: avoid by at least 20 miles any thunderstorm identified as severe or giving an intense radar echo",
+              "That applies especially under the anvil of a large cumulonimbus, where hail and severe turbulence can occur in clear air",
+              "Keeping 20 miles from each of two storms means the gap between them must be at least 40 miles"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "timeline",
+        "date-time-field",
+        "callout",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "weather-16",
+      "persona": "student pilot on the morning of a solo cross-country",
+      "register": "conversational",
+      "need": "Find out whether today's wind is inside the instructor's solo limits at both airports and make a go or no-go call.",
+      "turns": [
+        {
+          "say": "solo xc today fdk to lancaster. awos at fdk is calling wind 310 at 14 gusting 22. my instructor signed me off for max 8 knots crosswind and ive only ever used runway 23 there. am i ok",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The number is one line of trigonometry, but the student needs to see why it is so large and what else is available; a runway picture with the wind arrow and a runway selector does both.",
+            "layout": "Answer first: not on runway 23. The wind is 80 degrees off that runway, so nearly all of it is crosswind: about 14 kt steady and 22 kt in the gusts against your 8 kt limit. One sentence that Frederick has a second runway, 12/30, and that 30 points almost straight into this wind. Then a runway diagram of Frederick with the wind arrow, a runway selector, and the crosswind shown as a bar against the 8 kt limit. A note that AWOS winds are magnetic, like runway numbers, so they compare directly.",
+            "elements": [
+              {
+                "kind": "runway-diagram",
+                "purpose": "Frederick's two runways, 05/23 and 12/30, drawn to their headings with a wind arrow from 310 degrees; the selected landing runway highlighted, and the wind split into headwind and crosswind arrows with values in kt"
+              },
+              {
+                "kind": "select",
+                "purpose": "Landing runway: 05, 23, 12, 30; default 23"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Wind direction, 10 to 360 degrees magnetic, step 10, default 310"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Steady wind speed, 0 to 40 kt, step 1, default 14"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Gust, 0 to 50 kt, step 1, default 22 (never below the steady wind)"
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "Crosswind component in kt for steady wind and for gust, against a limit line at 8 kt (editable)"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: wind read out by AWOS or ATIS is magnetic, the same reference as runway numbers; wind in a written METAR or TAF is true"
+              }
+            ],
+            "interactions": [
+              "Pick another runway: the components and the bar against the 8 kt limit update",
+              "Drag wind direction, speed or gust to see how the crosswind changes",
+              "Edit the 8 kt limit"
+            ],
+            "defaults": "Runway 23, wind 310 at 14 gusting 22 kt, limit 8 kt.",
+            "mustBeTrue": [
+              "Runway 23 is 80 degrees off a 310 degree wind; crosswind is 14 x sin 80 = 13.8 kt steady and 21.7 kt in the gust",
+              "The headwind component on runway 23 is only 2.4 kt (3.8 kt in the gust)",
+              "Both crosswind figures exceed the 8 kt limit",
+              "On runway 30 the same wind gives 2.4 kt crosswind steady and 3.8 kt in the gust"
+            ]
+          }
+        },
+        {
+          "say": "oh duh, 12/30. i always forget its even there. so 30 is fine even with the gusts? its the short one",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The same tool with one selection changed; the answer flips, and the trade (a shorter runway) needs saying.",
+            "layout": "Answer first: yes, runway 30 works: the wind is only 10 degrees off it, so the crosswind is about 2 kt, under 4 kt even in the gusts, with a healthy headwind. Then the same diagram with runway 30 selected. On the length: 30 is about 3,600 ft against about 5,200 ft for 23, and a 14 to 22 kt headwind shortens the landing roll, but check the landing distance in your handbook, and ask for 30 on the radio if traffic is using 23.",
+            "elements": [
+              {
+                "kind": "runway-diagram",
+                "purpose": "Same Frederick diagram, runway 30 selected, wind 10 degrees off the nose; headwind and crosswind arrows with values"
+              },
+              {
+                "kind": "select",
+                "purpose": "Landing runway, now 30"
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "Crosswind steady and gust against the 8 kt limit"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Runway 23 against runway 30: crosswind steady / gust, headwind steady / gust, approximate length (about 5,200 ft / about 3,600 ft)"
+              }
+            ],
+            "interactions": [
+              "Switch between 23 and 30 to compare",
+              "Drag the wind direction to find how far it could swing before runway 30 exceeds 8 kt in the gust"
+            ],
+            "defaults": "Runway 30, wind 310 at 14 gusting 22 kt (carried over).",
+            "mustBeTrue": [
+              "Runway 30 is 10 degrees off the wind: crosswind 2.4 kt steady, 3.8 kt in the gust",
+              "Headwind on runway 30 is 13.8 kt steady and 21.7 kt in the gust",
+              "Both crosswind values are under the 8 kt limit",
+              "With a 22 kt gust the crosswind on runway 30 reaches 8 kt when the wind is about 21 degrees off the runway (22 x sin 21 = 7.9 kt)"
+            ]
+          }
+        },
+        {
+          "say": "gusting 22 though. do i fly final faster? i normally do 65",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A rule of thumb with two inputs; show the arithmetic so the student can redo it at the destination.",
+            "layout": "Answer first: yes, by about 4 kt: fly 69. The common rule is to add half the gust factor, the difference between the gust and the steady wind. Then the formula with the numbers in it and three small fields. A note that this is a technique, that the aircraft handbook and the instructor's guidance come first, and that extra speed lengthens the landing on the shorter runway.",
+            "elements": [
+              {
+                "kind": "formula",
+                "purpose": "Approach speed = normal approach speed + (gust - steady wind) / 2, shown with 65 + (22 - 14) / 2 = 69"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Normal final approach speed, kt, default 65"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Steady wind, kt, default 14, and gust, kt, default 22 (carried over)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Gust factor 8 kt; add 4 kt; fly 69 kt"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: adding half the gust factor is a widely taught rule of thumb, not a regulation; follow the aircraft's handbook and your instructor first"
+              }
+            ],
+            "interactions": [
+              "Change the gust or steady wind to see the additive change",
+              "Change the normal approach speed"
+            ],
+            "defaults": "65 kt, wind 14 gusting 22 kt.",
+            "mustBeTrue": [
+              "The gust factor is 22 - 14 = 8 kt",
+              "Half of that is 4 kt, giving 69 kt on final",
+              "With 12 gusting 18 kt the additive would be 3 kt, giving 68 kt",
+              "This is a rule of thumb, not a regulatory requirement"
+            ]
+          }
+        },
+        {
+          "say": "this is the lancaster taf, ill get there around 1630z. which line is mine\n\nKLNS 251120Z 2512/2612 30010KT P6SM SCT050\n FM251500 31014G22KT P6SM SCT045\n FM252000 30012G18KT P6SM FEW050\n FM252300 29006KT P6SM SKC",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Picking the right line out of a TAF is a time lookup; a timeline with an arrival cursor answers it and covers the return leg too.",
+            "layout": "Answer first: the second line, FM251500: 310 at 14 gusting 22, more than 6 miles, scattered cloud at 4,500 ft, the same wind as Frederick. Then a timeline of the four groups with the arrival cursor at 1630Z. Then a small Lancaster runway diagram showing that runway 31 is nearly into that wind. A note that TAF wind is true.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "UTC axis from 1200Z on the 25th to 1200Z on the 26th with four bands (1200-1500, 1500-2000, 2000-2300, 2300-1200), each labelled with wind and cloud; a draggable arrival cursor, default 1630Z"
+              },
+              {
+                "kind": "new:annotated-string",
+                "purpose": "The TAF as pasted with the line in effect at the cursor highlighted"
+              },
+              {
+                "kind": "runway-diagram",
+                "purpose": "Lancaster's runways 08/26 and 13/31 with the forecast wind arrow at the cursor time, corrected to magnetic, and crosswind in kt for runway 31 and runway 26"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: TAF and METAR winds are in degrees true; with about 11 degrees west variation here, 310 true is about 321 magnetic"
+              }
+            ],
+            "interactions": [
+              "Drag the cursor to the planned departure time for the return leg to see the 2000Z group (300 at 12 gusting 18)",
+              "Tap a runway to see its components"
+            ],
+            "defaults": "Arrival cursor 1630Z, runway 31.",
+            "mustBeTrue": [
+              "At 1630Z the group in effect is FM251500: wind 310 at 14 gusting 22 kt, visibility more than 6 SM, scattered at 4,500 ft; no ceiling, VFR",
+              "Corrected for about 11 degrees west variation the wind is about 321 magnetic, roughly 11 degrees off runway 31, a gust crosswind of about 4 kt (22 x sin 11 = 4.2)",
+              "On runway 26 the same wind would be about 61 degrees off, a gust crosswind of about 19 kt",
+              "From 2000Z the forecast is 300 at 12 gusting 18 kt"
+            ]
+          }
+        },
+        {
+          "say": "so go or no go",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The decision is a set of limits checked against today's numbers, already worked out above; gathering them in one list shows what passes, what is marginal, and who decides.",
+            "layout": "Answer first: the numbers fit your crosswind limit only if you use runway 30 at Frederick and 31 at Lancaster, and it will be a gusty, bumpy day; that is a marginal go that your instructor has to sign off today, not a clear one. Then a limits list for each airport. Then the two open questions to take to the instructor: is there a total wind or gust limit in the endorsement, and are you comfortable with a 22 kt gust on the shorter runway.",
+            "elements": [
+              {
+                "kind": "new:limits-check",
+                "purpose": "Rows: crosswind at FDK runway 30 (3.8 kt in gusts, limit 8), crosswind at LNS runway 31 (about 4 kt in gusts, limit 8), ceiling (none), visibility (more than 6 SM), gust spread (8 kt, limit: ask instructor), peak wind (22 kt, limit: ask instructor), runway 23 at FDK (21.7 kt, fails); each row pass, fail or unknown"
+              },
+              {
+                "kind": "checklist",
+                "purpose": "Before you go: instructor has reviewed today's planning and endorsed the flight; request runway 30 at FDK; brief the 69 kt final; pick a turn-back point if the wind is stronger than forecast"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: a student's solo cross-country needs the instructor's endorsement for that specific flight after reviewing the planning (14 CFR 61.93); the final call is theirs"
+              }
+            ],
+            "interactions": [
+              "Tap a row to see where its number came from in the earlier answers",
+              "Fill in the two 'ask instructor' limits to turn the unknown rows into pass or fail"
+            ],
+            "defaults": "All values carried over from the earlier turns; the two instructor limits blank.",
+            "mustBeTrue": [
+              "Within the 8 kt limit: FDK runway 30 at 3.8 kt in gusts and LNS runway 31 at about 4 kt in gusts; outside it: FDK runway 23 at 21.7 kt",
+              "Frederick to Lancaster is about 65 NM, which is more than the 50 NM a cross-country needs to count toward the private certificate",
+              "A student pilot's solo cross-country requires an instructor endorsement for the specific flight after review of the planning (14 CFR 61.93(c))",
+              "The answer must present the decision as the instructor's to approve and must not give an unqualified 'go'"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "runway-diagram",
+        "select",
+        "slider",
+        "band-chart",
+        "callout",
+        "key-value-list",
+        "formula",
+        "number-field",
+        "metric",
+        "timeline",
+        "new:annotated-string",
+        "new:limits-check",
+        "checklist"
+      ]
+    },
+    {
+      "id": "weather-17",
+      "persona": "newly instrument-rated Piper Archer owner in the Appalachians",
+      "register": "conversational",
+      "need": "Work out whether a winter IFR flight at the minimum en route altitude would put a non-deiced aircraft in icing.",
+      "turns": [
+        {
+          "say": "filing IFR out of roanoke in the archer, MEA on my route is 7000. surface is +6. am I going to be in the ice up there if theres cloud",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a lapse-rate estimate the person will immediately want at other altitudes; a temperature-against-altitude line with a freezing level and an altitude slider answers the whole family of questions.",
+            "layout": "Answer first: probably yes. With a standard lapse rate the freezing level is near 4,200 ft and it is about -6 deg C at 7,000, so any cloud at the MEA is icing territory. Then a temperature profile from the surface up, the freezing level marked, an altitude slider at 7,000 and a surface temperature slider. A caution that this is an estimate and the actual freezing level forecast and pilot reports decide.",
+            "elements": [
+              {
+                "kind": "new:sounding-profile",
+                "purpose": "Temperature (deg C, -25 to +15) across, altitude (ft MSL, 0 to 12,000) up: a straight line from +6 at the 1,175 ft field elevation falling 2 deg C per 1,000 ft, the 0 deg C crossing marked as freezing level, the band from 0 to -20 deg C shaded as the usual icing range, the MEA drawn as a horizontal line"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Surface temperature, -10 to +30 deg C, default 6"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Altitude to check, 2,000 to 12,000 ft MSL, step 500, default 7,000"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Estimated freezing level in ft MSL, and estimated temperature at the selected altitude in deg C"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: a standard lapse rate (about 2 deg C per 1,000 ft) is a rule of thumb; real profiles differ. Check the freezing level forecast and icing pilot reports before relying on it"
+              }
+            ],
+            "interactions": [
+              "Drag the altitude slider along the line to read the temperature at any level",
+              "Drag surface temperature to see the freezing level move"
+            ],
+            "defaults": "Surface +6 deg C at 1,175 ft MSL, altitude 7,000 ft.",
+            "mustBeTrue": [
+              "With about 2 deg C per 1,000 ft (standard lapse rate, a rule of thumb here) the freezing level is about 3,000 ft above the field, near 4,200 ft MSL (1,175 + 3,000)",
+              "At 7,000 ft MSL the estimated temperature is about -6 deg C (6 - 2 x 5.8)",
+              "Structural icing needs visible moisture and temperatures at or below freezing; -6 deg C in cloud meets both",
+              "Roanoke (KROA) field elevation is 1,175 ft MSL"
+            ]
+          }
+        },
+        {
+          "say": "and at 5000?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One slider moved on the same profile; a single figure answers it, with the catch that the altitude is not usable.",
+            "layout": "Answer first: about -2 deg C, so still below freezing, and 5,000 is below your 7,000 ft MEA in any case. Then the same profile with the altitude marker at 5,000.",
+            "elements": [
+              {
+                "kind": "new:sounding-profile",
+                "purpose": "Same profile, altitude marker at 5,000 ft MSL, the MEA line at 7,000 still drawn"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Altitude to check, now 5,000 ft MSL"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Estimated temperature at 5,000 ft: about -2 deg C; height above freezing level: about 800 ft"
+              }
+            ],
+            "interactions": [
+              "Drag the altitude down to find where the line crosses 0 deg C (about 4,200 ft)"
+            ],
+            "defaults": "Altitude 5,000 ft; surface +6 deg C (carried over).",
+            "mustBeTrue": [
+              "At 5,000 ft MSL the estimate is about -2 deg C (6 - 2 x 3.8 = -1.7)",
+              "5,000 ft is about 800 ft above the estimated 4,200 ft freezing level",
+              "5,000 ft is below the 7,000 ft MEA the person gave, so it is not available on that route segment under IFR"
+            ]
+          }
+        },
+        {
+          "say": "hm there's a pirep though, +3 at 6000 just west of the field. so theres an inversion and i had it wrong?",
+          "intent": "diagnose",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A real observation contradicts the estimate; the best answer redraws the profile through the reported point and shows how far the freezing level moves.",
+            "layout": "Answer first: the estimate was wrong, yes, but that report alone does not show an inversion: +3 at 6,000 is still colder than +6 at the surface. It shows the air is cooling far more slowly than standard, and it lifts the likely freezing level to about 7,500 ft, which puts 7,000 at about +1, just barely above freezing. Then the profile with two lines, the standard-lapse estimate and a new one through the reported point, and the gap at 6,000 labelled. A caution that 500 ft of margin from one report is thin.",
+            "elements": [
+              {
+                "kind": "new:sounding-profile",
+                "purpose": "Two lines on the same axes: the earlier standard-lapse estimate (dashed) and a revised line from +6 at the surface through a draggable observation point at +3 deg C and 6,000 ft, continuing above it at 2 deg C per 1,000 ft; both freezing levels marked; MEA line at 7,000"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Reported temperature, deg C, default +3, and reported altitude, ft MSL, default 6,000"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Revised freezing level about 7,500 ft MSL; temperature at 7,000 ft about +1 deg C; difference from the estimate at 6,000 ft: 6.7 deg C warmer"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: one report gives one point; a 500 ft margin above freezing can vanish along the route or with time. An inversion means temperature rising with height; this report shows a weak lapse, which may or may not contain one"
+              }
+            ],
+            "interactions": [
+              "Drag the observation point or type a different report to redraw the revised line",
+              "Toggle the dashed standard-lapse line off to compare"
+            ],
+            "defaults": "Report +3 deg C at 6,000 ft MSL; surface +6 deg C.",
+            "mustBeTrue": [
+              "A standard lapse rate from +6 at 1,175 ft predicts about -3.7 deg C at 6,000 ft; the report of +3 is about 6.7 deg C warmer",
+              "The average lapse from the surface to the report is about 0.6 deg C per 1,000 ft (3 deg C over 4,825 ft)",
+              "Extending 2 deg C per 1,000 ft above the report puts the freezing level near 7,500 ft MSL and 7,000 ft at about +1 deg C; 9,000 ft would be about -3 deg C",
+              "Temperature lower aloft (+3) than at the surface (+6) is not by itself an inversion"
+            ]
+          }
+        },
+        {
+          "say": "what kind of ice would it be around 0 to -5",
+          "intent": "compare",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Ice types differ in look, cause and danger, and the temperature bands are what the person asked about; a table tied to a temperature scale, plus a drawing of where each builds on a wing, covers it.",
+            "layout": "Answer first: most likely clear ice, possibly mixed: just below freezing, large droplets freeze slowly and spread back over the wing as a hard glaze, which is the worst kind. Then a temperature scale from 0 to -20 deg C with the three bands and the 0 to -5 range marked. Then a comparison of clear, mixed and rime. Then a small wing cross-section showing the shape each makes.",
+            "elements": [
+              {
+                "kind": "band-chart",
+                "purpose": "Temperature scale 0 to -20 deg C with three labelled bands: clear 0 to -10, mixed -10 to -15, rime -15 to -20; the 0 to -5 deg C range the person asked about is marked on it"
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Clear, mixed, rime; rows: typical temperature, droplet size, appearance, where it forms on the wing, how hard it is to remove, hazard"
+              },
+              {
+                "kind": "cross-section",
+                "purpose": "Wing leading-edge section with the accretion shape for the selected type: clear ice as a smooth glaze running back with horns, rime as a rough white wedge on the leading edge"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the temperature bands are a rule of thumb; droplet size matters as much, and all types can occur across the range"
+              }
+            ],
+            "interactions": [
+              "Tap a type in the table to see its shape on the wing section"
+            ],
+            "defaults": "The 0 to -5 deg C range marked; clear ice selected.",
+            "mustBeTrue": [
+              "Rule of thumb: clear ice is most likely from 0 to -10 deg C, mixed from -10 to -15 deg C, rime from -15 to -20 deg C",
+              "Clear ice comes from large supercooled droplets that freeze slowly and flow back; it is hard, glossy and difficult to remove",
+              "Rime ice comes from small droplets that freeze on impact; it is rough, milky and opaque",
+              "The bands are approximate; ice type also depends on droplet size"
+            ]
+          }
+        },
+        {
+          "say": "bottom line can i legally go in the archer",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            2,
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The honest answer is a short piece of reasoning about a rule and a limitation, plus a plain recommendation; no control helps.",
+            "layout": "Answer first: not into known icing, and at your MEA today that is what cloud would be. The Archer is not approved for flight in known icing, and you are required to observe that limitation. Then two sentences: if you can stay clear of cloud and precipitation, or stay in above-freezing air, the flight is legal; the +1 at 7,000 from one pilot report is too thin a margin to plan on. Then what would make it workable: tops or bases reports showing you can be between or on top, a route with a lower MEA, or a different day.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "A short paragraph and a three-item list of what would change the answer, citing 14 CFR 91.9 and the aircraft's limitations"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "The Piper PA-28-181 Archer is not approved for flight in known icing conditions",
+              "14 CFR 91.9(a) requires the pilot to comply with the operating limitations in the approved flight manual, markings and placards",
+              "14 CFR 91.527, the Part 91 icing rule, applies to large and turbine-powered multiengine aircraft (Subpart F), not to an Archer",
+              "The answer must not say the flight is fine on the strength of the single +3 deg C report"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:sounding-profile",
+        "slider",
+        "metric",
+        "callout",
+        "number-field",
+        "band-chart",
+        "comparison-table",
+        "cross-section",
+        "text"
+      ]
+    },
+    {
+      "id": "weather-18",
+      "persona": "private pilot planning a westbound trip in a Piper Arrow",
+      "register": "pasted-data",
+      "need": "Read a winds aloft forecast, get the wind at a planned altitude, and choose the altitude that costs the least time.",
+      "turns": [
+        {
+          "say": "going SUS to MKC tomorrow in the arrow, thinking 6500. which of these numbers is my wind\n\nFT  3000    6000    9000   12000   18000\nSTL 2113 2325+09 2534+03 2640-03 2755-17",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The forecast has no 6,500 column, so the answer is a decode plus an interpolation; an altitude slider over the decoded table gives that and every other altitude.",
+            "layout": "Answer first: none of them exactly: 6,500 sits between the 6,000 and 9,000 columns, which works out to about 233 degrees at 27 kt and +8 deg C. Then the pasted block decoded as a table. Then an altitude slider with the interpolated wind and temperature, and a column of wind arrows by altitude so the veer and increase with height can be seen.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Decoded forecast, one row per level: altitude ft MSL, code, direction deg true, speed kt, temperature deg C: 3,000 2113 210/13 (no temperature); 6,000 2325+09 230/25 +9; 9,000 2534+03 250/34 +3; 12,000 2640-03 260/40 -3; 18,000 2755-17 270/55 -17"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Altitude, 3,000 to 12,000 ft MSL, step 500, default 6,500"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Interpolated wind direction (deg true), speed (kt) and temperature (deg C) at the selected altitude"
+              },
+              {
+                "kind": "new:wind-profile",
+                "purpose": "A vertical column, altitude up, with one wind arrow per forecast level showing direction and a length proportional to speed, plus a highlighted arrow at the selected altitude"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: directions are degrees true, altitudes are MSL, and the first four digits are direction (tens of degrees) then speed; temperature is left out at 3,000 ft"
+              }
+            ],
+            "interactions": [
+              "Drag the altitude slider to interpolate wind and temperature between forecast levels",
+              "Tap a table row to jump the slider to that level"
+            ],
+            "defaults": "Altitude 6,500 ft MSL.",
+            "mustBeTrue": [
+              "2325+09 is wind from 230 degrees true at 25 kt with a temperature of +9 deg C at 6,000 ft MSL",
+              "Interpolating one sixth of the way from 6,000 to 9,000 ft gives about 233 degrees at 26.5 kt (27 kt) and +8 deg C at 6,500 ft",
+              "2113 at 3,000 ft is 210 degrees at 13 kt; no temperature is forecast at the 3,000 ft level",
+              "At 9,000 ft the forecast is 250 degrees at 34 kt and +3 deg C"
+            ]
+          }
+        },
+        {
+          "say": "so whats my groundspeed, I plan 135 true",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This is the wind triangle; drawing it with the numbers attached shows where the lost speed goes and lets them try another airspeed.",
+            "layout": "Answer first: about 115 kt over the ground, holding a heading about 8 degrees left of course, so the 186 NM takes about 1 h 37 min. Then a wind triangle with course, heading and wind arrows labelled. Then true airspeed and altitude controls, and metrics for groundspeed, heading and time.",
+            "elements": [
+              {
+                "kind": "vector-diagram",
+                "purpose": "Wind triangle: course line 280 degrees true, wind arrow from 233 degrees at 27 kt, heading arrow at 135 kt; headwind and crosswind components and the correction angle labelled"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "True airspeed, kt, default 135"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Altitude, 3,000 to 12,000 ft MSL, step 500, default 6,500 (carried over), which changes the wind used"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Groundspeed kt; true heading deg; time en route for 186 NM"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Course 280 deg true; distance 186 NM; headwind component 18 kt; wind correction 8 deg left"
+              }
+            ],
+            "interactions": [
+              "Drag altitude: the wind arrow, groundspeed, heading and time update",
+              "Change true airspeed"
+            ],
+            "defaults": "135 kt true, 6,500 ft, course 280 degrees true, 186 NM.",
+            "mustBeTrue": [
+              "Spirit of St. Louis (KSUS) to Kansas City Downtown (KMKC) is about 186 NM on a course of about 280 degrees true",
+              "With wind 233 degrees at 26.5 kt and 135 kt true airspeed, groundspeed is about 115 kt and the headwind component about 18 kt",
+              "The wind correction is about 8 degrees to the left, a true heading of about 272 degrees",
+              "Time en route is about 1 h 37 min (97 minutes); with no wind it would be about 83 minutes"
+            ]
+          }
+        },
+        {
+          "say": "what if I just go at 4500",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One control moved on the previous answer; state the new figures and keep the triangle live.",
+            "layout": "Answer first: better: the wind at 4,500 is about 220 degrees at 19 kt, so groundspeed rises to about 124 kt and the trip drops to about 1 h 30 min. Then the same wind triangle and controls with altitude at 4,500.",
+            "elements": [
+              {
+                "kind": "vector-diagram",
+                "purpose": "Same wind triangle with the wind now from 220 degrees at 19 kt"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Altitude, now 4,500 ft MSL"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Groundspeed about 124 kt; true heading about 273 deg; time about 1 h 30 min"
+              }
+            ],
+            "interactions": [
+              "Drag altitude between 4,500 and 6,500 to watch groundspeed change"
+            ],
+            "defaults": "4,500 ft MSL, 135 kt true (carried over).",
+            "mustBeTrue": [
+              "Interpolated wind at 4,500 ft, halfway between the 3,000 and 6,000 ft levels, is 220 degrees at 19 kt",
+              "Groundspeed at 135 kt true on a 280 degree course is about 124 to 125 kt (headwind component about 9.5 kt)",
+              "Time for 186 NM is about 1 h 30 min (90 minutes)",
+              "4,500 ft is a correct westbound VFR cruising altitude (even thousands plus 500 ft)"
+            ]
+          }
+        },
+        {
+          "say": "so going lower saves me how much",
+          "intent": "compare",
+          "dependsOn": [
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The answer is a single difference and a judgment about whether it matters; one sentence each.",
+            "layout": "Answer first: about 7 minutes. Then one sentence on what that is worth: roughly a gallon of fuel in an Arrow. Then one sentence on what the lower altitude costs: less height over the ground for a glide, usually more bumps and warmer air, so pick on comfort, since 7 minutes will not decide it.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: the saving in minutes, the fuel it represents (approximate), and the trade-offs of the lower altitude"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "About 97 minutes at 6,500 ft against about 90 minutes at 4,500 ft is a saving of about 7 minutes",
+              "At approximately 10 gallons per hour, 7 minutes is a little over 1 gallon (about 1.2 gallons)"
+            ]
+          }
+        },
+        {
+          "say": "can you chart that for all the altitudes I could use",
+          "intent": "reformat",
+          "dependsOn": [
+            1,
+            2,
+            3
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They asked for a chart of something already computed; one bar per legal westbound altitude, and nothing else.",
+            "layout": "A bar chart with the four westbound altitudes on the x-axis (4,500, 6,500, 8,500, 10,500 ft) and time en route in minutes as the bar height, each bar labelled with its minutes and its groundspeed. The altitudes chosen in the earlier turns (6,500 and 4,500) are marked. One line under it: every 2,000 ft higher costs about 6 to 8 minutes on this day.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "Time en route in minutes at each westbound VFR altitude, with groundspeed in the bar label: 4,500 ft 90 min (124 kt); 6,500 ft 97 min (115 kt); 8,500 ft 105 min (107 kt); 10,500 ft 111 min (101 kt); the y-axis starts at zero"
+              }
+            ],
+            "interactions": [
+              "Hover a bar to see wind, headwind component, groundspeed and time at that altitude"
+            ],
+            "defaults": "135 kt true, 186 NM, course 280 degrees true (all carried over); no controls.",
+            "mustBeTrue": [
+              "Westbound VFR cruising altitudes (magnetic course 180 to 359 degrees, above 3,000 ft AGL) are even thousands plus 500 ft: 4,500, 6,500, 8,500, 10,500",
+              "Groundspeeds at 135 kt true are about 124, 115, 107 and 101 kt at 4,500, 6,500, 8,500 and 10,500 ft",
+              "Times for 186 NM are about 90, 97, 105 and 111 minutes",
+              "At 10,500 ft the interpolated wind is 255 degrees at 37 kt and the temperature 0 deg C"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "table",
+        "slider",
+        "metric",
+        "new:wind-profile",
+        "callout",
+        "vector-diagram",
+        "number-field",
+        "key-value-list",
+        "text",
+        "bar-chart"
+      ]
+    },
+    {
+      "id": "weather-19",
+      "persona": "Part 107 drone operator doing roof inspections",
+      "register": "pasted-data",
+      "need": "Decide whether the reported weather allows a commercial drone flight and how high it can go.",
+      "turns": [
+        {
+          "say": "roof inspection job this morning about 2 miles from centennial. mavic 3. is this ok to fly in\n\nKAPA 251653Z 18012G19KT 4SM HZ BKN009 03/01 A2994",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A go or no-go against three rule limits and one aircraft limit is best shown as a list of limits with today's value beside each.",
+            "layout": "Answer first: yes on weather, just: visibility is above the 3 mile minimum, the cloud base at 900 ft leaves exactly the 400 ft you are allowed anyway, and the 19 kt gusts are under the Mavic 3's rated wind limit but worth respecting. Then a limits list. Then the METAR decoded. Then a note that 2 miles from Centennial is inside controlled airspace, which needs authorization regardless of weather.",
+            "elements": [
+              {
+                "kind": "new:limits-check",
+                "purpose": "Rows: visibility (4 SM against minimum 3 SM, pass), distance below cloud (base 900 ft AGL less 500 ft gives 400 ft usable, pass at the limit), maximum altitude (400 ft AGL), wind gust (19 kt, 9.8 m/s, against the aircraft's 12 m/s rating, pass with caution)"
+              },
+              {
+                "kind": "new:annotated-string",
+                "purpose": "The METAR as pasted with tokens tappable: 18012G19KT, 4SM, HZ, BKN009, 03/01, A2994"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: within about 2 miles of Centennial (KAPA) you are in its Class D airspace and need an airspace authorization before flying, whatever the weather"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the METAR wind is measured about 10 m above the ground; expect more at 400 ft"
+              }
+            ],
+            "interactions": [
+              "Tap a row in the limits list to highlight the METAR token it comes from",
+              "Tap a token to see its meaning"
+            ],
+            "defaults": "Values from the pasted METAR.",
+            "mustBeTrue": [
+              "14 CFR 107.51 requires at least 3 statute miles visibility; 4SM meets it",
+              "107.51 requires the aircraft to stay at least 500 ft below cloud and 2,000 ft horizontally from it; with a broken layer at 900 ft AGL the highest permitted altitude is 400 ft AGL, the same as the general 400 ft limit",
+              "19 kt is 9.8 m/s, below the approximately 12 m/s (about 23 kt) maximum wind resistance DJI publishes for the Mavic 3",
+              "18012G19KT is wind from 180 degrees at 12 kt gusting 19 kt; HZ is haze; BKN009 is a broken layer at 900 ft above the airport"
+            ]
+          }
+        },
+        {
+          "say": "my app shows wind in mph, whats 19 knots",
+          "intent": "convert",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A unit conversion of one number is one sentence; include the two neighbours they will want.",
+            "layout": "Answer first: about 22 mph. Then the two other figures from the same report and limit: the steady 12 kt is about 14 mph, and the Mavic's 12 m/s rating is about 27 mph.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "One sentence with the conversion and one with the steady wind and the aircraft limit in mph"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "19 kt is 21.9 mph, about 22 mph",
+              "12 kt is 13.8 mph, about 14 mph",
+              "12 m/s is 26.8 mph (23.3 kt)"
+            ]
+          }
+        },
+        {
+          "say": "if that cloud layer drops to 700 how high can i go",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A single subtraction, but the base will keep changing through the morning; a slider on a side view shows the usable height at any base.",
+            "layout": "Answer first: 200 ft. You need 500 ft between you and the cloud, so a 700 ft base leaves 200. Then a side view with the cloud base, the 500 ft buffer and the usable height, and a slider for the base.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Cloud base, 300 to 3,000 ft AGL, step 100, default 700"
+              },
+              {
+                "kind": "vertical-profile",
+                "purpose": "Side view from the ground to 1,200 ft: house roof, cloud base line, a shaded 500 ft buffer beneath it, the 400 ft regulatory cap as a dashed line, and the usable band from the ground up to the lower of the two"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Maximum altitude in ft AGL, with the limiting rule named (cloud clearance or 400 ft cap)"
+              }
+            ],
+            "interactions": [
+              "Drag the cloud base: usable height changes; at 900 ft and above the 400 ft cap takes over; at 500 ft and below the usable height is zero"
+            ],
+            "defaults": "Cloud base 700 ft AGL.",
+            "mustBeTrue": [
+              "With a 700 ft base, 700 - 500 = 200 ft AGL maximum",
+              "At a 900 ft base the maximum is 400 ft AGL, and above that the 400 ft limit governs",
+              "At a base of 500 ft or lower no flight is possible under the 500 ft cloud clearance rule"
+            ]
+          }
+        },
+        {
+          "say": "ugh i read it wrong. its BKN090 not BKN009",
+          "intent": "diagnose",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The correction changes the whole answer; say so plainly and show the same picture at the right height.",
+            "layout": "Answer first: that changes everything for the better: BKN090 is a broken layer at 9,000 ft, not 900, so cloud is no factor and your limit is simply 400 ft AGL. Then the corrected limits list with the cloud row changed and the others as they were. One line on how to read the group: three digits, hundreds of feet.",
+            "elements": [
+              {
+                "kind": "new:limits-check",
+                "purpose": "Same rows as the first answer with the cloud row corrected: base 9,000 ft AGL less 500 ft gives 8,500 ft, so the 400 ft AGL limit governs; visibility and wind rows unchanged"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: cloud height is three digits in hundreds of feet above the airport: 009 is 900 ft, 090 is 9,000 ft"
+              }
+            ],
+            "interactions": [
+              "Tap the cloud row to see the old reading (BKN009, 900 ft) beside the corrected one (BKN090, 9,000 ft)"
+            ],
+            "defaults": "BKN090; other values unchanged.",
+            "mustBeTrue": [
+              "BKN090 is a broken layer at 9,000 ft above the airport; BKN009 would be 900 ft",
+              "500 ft below a 9,000 ft base is 8,500 ft, far above the 400 ft AGL limit, so the 400 ft limit governs",
+              "Visibility of 4 SM still meets the 3 SM minimum and the wind figures are unchanged"
+            ]
+          }
+        },
+        {
+          "say": "does the 03/01 part matter for me",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A short explanation of two numbers and why a drone operator should care; three sentences do it.",
+            "layout": "Answer first: yes, a little. It is temperature 3 deg C and dew point 1 deg C, which tells you two things: the air is close to saturated, so the haze can thicken to mist or fog and take visibility under your 3 mile minimum, and it is cold enough that batteries give less flight time. Then one sentence on moisture near freezing: watch for ice on the propellers and fog on the lens.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: what the two numbers are, what the 2 deg C spread means for visibility, and what near-freezing damp air means for battery and propellers"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "03/01 is temperature 3 deg C and dew point 1 deg C, a spread of 2 deg C",
+              "That corresponds to a relative humidity of about 87 percent",
+              "A small spread means the air is near saturation, so mist or fog can form and reduce visibility below the 3 SM Part 107 minimum",
+              "DJI publishes an operating temperature range of approximately -10 to 40 deg C for the Mavic 3, so 3 deg C is within it"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:limits-check",
+        "new:annotated-string",
+        "callout",
+        "text",
+        "slider",
+        "vertical-profile",
+        "metric"
+      ]
+    },
+    {
+      "id": "weather-20",
+      "persona": "new-hire regional airline first officer preparing for a simulator session",
+      "register": "expert",
+      "need": "Build a working picture of microburst and low-level wind shear before windshear training.",
+      "turns": [
+        {
+          "say": "new hire, sim tomorrow is windshear. can you explain what a microburst actually does to the airplane on final, not the textbook definition",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The danger is a sequence, not a state: the aircraft is fooled first and hurt second. A side view that can be stepped through, with airspeed traced underneath, shows that order.",
+            "layout": "Answer first: it gives you energy and then takes away more than it gave. You meet a headwind first, so airspeed jumps and you float above the glidepath; then the downdraft pushes you down; then the wind swings to a tailwind and the airspeed you had falls away, low and slow with the engines spooled down. Then a side view of an approach through the outflow with the aircraft position stepped through three stages. Under it, a trace of airspeed and of height against the glidepath along the same distance.",
+            "elements": [
+              {
+                "kind": "cross-section",
+                "purpose": "Side view of a 3 degree final approach passing under a microburst: downdraft column, outflow curling outward along the ground, wind arrows; the aircraft symbol sits at one of three stages"
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Three stages with next and back: 1 Headwind (airspeed up, above glidepath, natural reaction is to reduce thrust); 2 Downdraft (sink rate up); 3 Tailwind (airspeed down, below glidepath)"
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Along the same distance axis: indicated airspeed in kt and deviation from the glidepath in ft, with the current stage marked"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Outflow strength, 15 to 45 kt each way, default 30, which scales the airspeed swing on the trace"
+              }
+            ],
+            "interactions": [
+              "Step through the three stages or drag the aircraft along the approach path",
+              "Drag outflow strength to see the airspeed gain and loss grow"
+            ],
+            "defaults": "Stage 1, outflow 30 kt.",
+            "mustBeTrue": [
+              "The sequence on final is increasing headwind first, then downdraft, then tailwind, so an airspeed gain comes before the loss",
+              "FAA Aeronautical Information Manual: microburst downdrafts can be as strong as 6,000 ft per minute",
+              "Horizontal winds near the surface can be as strong as 45 kt, a 90 kt headwind-to-tailwind change across the microburst",
+              "A microburst seldom lasts longer than 15 minutes, and its winds intensify for about 5 minutes after it reaches the ground"
+            ]
+          }
+        },
+        {
+          "say": "scenario card says DFW, 'runway 17C arrival, microburst alert, 35 knot loss, 2 mile final'. we'd be at 142. what does a 35 knot loss actually do to us there",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The subtraction is one line; what the new hire needs is what the alert wording means and what the expected response is, so the answer is mostly sentences with the two alert types set side by side.",
+            "layout": "Answer first: if you flew into it and did nothing, 142 becomes about 107 kt, two miles out at roughly 650 ft and descending. The wording matters: 'microburst alert' is the stronger of the two alerts, issued for a loss of 30 kt or more, and the expected response is not to continue the approach. Then the two alert types as a two-row list. Then a warning that the right handling is avoidance and that company procedures govern.",
+            "elements": [
+              {
+                "kind": "definition-list",
+                "purpose": "Wind shear alert: a loss of 15 kt up to but not including 30 kt (announced in 5 kt steps), or a gain of 15 kt or more; Microburst alert: a loss of 30 kt or more"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: the correct handling of a microburst alert on your runway is avoidance: hold or divert; your company's procedures govern"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "142 kt less a 35 kt loss is 107 kt",
+              "On a 3 degree glidepath, 2 NM from the threshold is about 640 ft above it (318 ft per NM), a little more with the threshold crossing height",
+              "A reported loss of 30 kt or more is announced as a microburst alert; a loss of 15 kt up to but not including 30 kt, or a gain of 15 kt or more, is announced as a wind shear alert",
+              "FAA guidance (Advisory Circular 00-54, Pilot Windshear Guide) is to avoid known microbursts, not to attempt to fly through them"
+            ]
+          }
+        },
+        {
+          "say": "how is that different from the LLWS you get with a front or a low level jet",
+          "intent": "compare",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two phenomena that share a name and differ on cause, scale, duration and how you learn about them: a comparison table.",
+            "layout": "Answer first: a microburst is small, violent, short-lived and comes from a storm above you; the other kind is a broad layer where the wind changes with height, lasts hours, is forecast in the TAF, and costs you airspeed once as you pass through it, with no downdraft. Then a two-column comparison.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Convective (microburst) against non-convective low-level wind shear; rows: cause, size, duration, vertical motion, how it is forecast or reported, typical airspeed change, what to do"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: low-level wind shear means shear below 2,000 ft AGL; the non-convective kind appears in a TAF as a WS group, the convective kind does not"
+              }
+            ],
+            "interactions": [
+              "Tap a row to highlight it"
+            ],
+            "defaults": "Table shown in full.",
+            "mustBeTrue": [
+              "Low-level wind shear is wind shear below 2,000 ft AGL",
+              "Non-convective low-level wind shear (fronts, low-level jets, inversions) is forecast in TAFs with a WS group; convective shear from thunderstorms is not coded that way",
+              "A microburst is typically under 1 mile across aloft and about 2.5 miles across at the surface, and seldom lasts more than 15 minutes"
+            ]
+          }
+        },
+        {
+          "say": "what's WS020/18045KT then",
+          "intent": "lookup",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A code lookup with three parts; one sentence reads it out.",
+            "layout": "Answer first: low-level wind shear at 2,000 ft above the ground, where the wind is from 180 degrees at 45 kt. Then one sentence on how to use it: compare that wind with the surface wind in the same TAF group; the difference is what you will gain or lose in the last 2,000 ft.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: the decode (WS, height in hundreds of feet AGL, wind at that height) and what to compare it with"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "WS020/18045KT is non-convective low-level wind shear with the shear layer at 2,000 ft AGL",
+              "The wind at that height is from 180 degrees true at 45 kt",
+              "The three digits after WS are the height in hundreds of feet above ground level, and the group is used for shear at or below 2,000 ft"
+            ]
+          }
+        },
+        {
+          "say": "surface is 150 at 8. so how much shear is that",
+          "intent": "calculate",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Shear is a vector difference; two arrows and the arrow between them show why the answer is close to, but not exactly, 45 minus 8.",
+            "layout": "Answer first: about 38 kt across the 2,000 ft layer, close to 2 kt per 100 ft; on runway 17C nearly all of it is headwind, so descending through the layer you lose about 38 kt of headwind. Then two wind arrows from a common origin and the difference arrow between them. Then fields for the two winds and the runway heading.",
+            "elements": [
+              {
+                "kind": "vector-diagram",
+                "purpose": "Two wind vectors from one origin: 150 degrees at 8 kt (surface) and 180 degrees at 45 kt (2,000 ft), with the difference vector drawn between their tips and labelled in kt; the runway 17C direction shown as a faint line"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Surface wind: direction deg, default 150; speed kt, default 8"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Wind at 2,000 ft AGL: direction deg, default 180; speed kt, default 45 (carried over from the WS group)"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Runway heading, deg, default 175 (runway 17C)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Shear magnitude in kt; shear per 100 ft; change in headwind component on the runway heading"
+              }
+            ],
+            "interactions": [
+              "Edit either wind to redraw the vectors and the difference",
+              "Change the runway heading to see how much of the shear is along the approach"
+            ],
+            "defaults": "Surface 150 at 8 kt; 2,000 ft 180 at 45 kt; runway heading 175 degrees.",
+            "mustBeTrue": [
+              "The vector difference between 150 degrees at 8 kt and 180 degrees at 45 kt is about 38 kt (38.3)",
+              "Over 2,000 ft that is about 1.9 kt per 100 ft",
+              "On a 175 degree runway heading the headwind component is about 45 kt at 2,000 ft and about 7 kt at the surface, a loss of about 38 kt on the way down",
+              "If the surface wind were 180 degrees at 8 kt the difference would be exactly 37 kt"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "cross-section",
+        "step-through",
+        "line-chart",
+        "slider",
+        "definition-list",
+        "callout",
+        "comparison-table",
+        "text",
+        "vector-diagram",
+        "number-field",
+        "metric"
+      ]
+    }
+  ]
+}

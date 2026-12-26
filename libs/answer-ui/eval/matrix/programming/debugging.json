@@ -1,0 +1,2397 @@
+{
+  "domain": "programming",
+  "area": "debugging",
+  "threads": [
+    {
+      "id": "debugging-01",
+      "persona": "backend developer glancing at a container that died overnight",
+      "register": "terse",
+      "need": "Know what killed the container and where to confirm it.",
+      "turns": [
+        {
+          "say": "exit code 137 docker",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a lookup with one likely cause and one command to confirm it; anything more than two sentences and a command is in the way.",
+            "layout": "First sentence: 137 is 128 + 9, meaning the process was killed with SIGKILL, and in a container that almost always means it went over its memory limit and the kernel's out-of-memory killer ended it. Second sentence: confirm with the inspect command below; if it prints false, something else sent kill -9 (docker kill, or docker stop after its 10-second grace period ran out). Then the one-line command.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: what 137 decodes to (128 + signal 9, SIGKILL), the usual cause (memory limit, OOM killer), and the other cause if the check comes back false."
+              },
+              {
+                "kind": "code",
+                "purpose": "One shell line: docker inspect -f '{{.State.OOMKilled}}' <container>, with a comment that true means the kernel's OOM killer ended it."
+              }
+            ],
+            "interactions": [
+              "Copy the command."
+            ],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "137 = 128 + 9, and signal 9 is SIGKILL.",
+              "docker inspect -f '{{.State.OOMKilled}}' <container> prints true when the container was ended by the kernel's out-of-memory killer.",
+              "143 = 128 + 15 is the code for SIGTERM, the signal docker stop sends first; docker stop follows with SIGKILL after a default grace period of 10 seconds.",
+              "On Kubernetes the same event shows as Reason: OOMKilled with Exit Code: 137 in kubectl describe pod."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "code"
+      ]
+    },
+    {
+      "id": "debugging-02",
+      "persona": "mid-level Java developer on support rotation with a ticket open",
+      "register": "pasted-data",
+      "need": "Find the one line in a long Spring stack trace that is theirs to fix.",
+      "turns": [
+        {
+          "say": "POST /invoices/8841/resend gives a 500 but only for some customers. java 21, spring boot 3.3\n\njava.lang.NullPointerException: Cannot invoke \"String.toLowerCase()\" because the return value of \"com.acme.billing.model.Customer.getEmail()\" is null\n\tat com.acme.billing.service.InvoiceMailer.recipientFor(InvoiceMailer.java:58)\n\tat com.acme.billing.service.InvoiceMailer.send(InvoiceMailer.java:41)\n\tat com.acme.billing.web.InvoiceController.resend(InvoiceController.java:77)\n\tat java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat org.springframework.web.method.support.InvocableHandlerMethod.doInvoke(InvocableHandlerMethod.java:255)\n\tat org.springframework.web.method.support.InvocableHandlerMethod.invokeForRequest(InvocableHandlerMethod.java:188)\n\tat org.springframework.web.servlet.mvc.method.annotation.ServletInvocableHandlerMethod.invokeAndHandle(ServletInvocableHandlerMethod.java:118)\n\t(about 60 more lines of spring and tomcat)\n\nwhere do i even start",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The trace already contains the answer; the person needs it folded down to the three frames that are theirs and the first line translated into plain words.",
+            "layout": "First sentence: start at the top line, not the bottom: InvoiceMailer.java line 58 called .toLowerCase() on what customer.getEmail() returned, and for this customer the email is null; the customer object itself was found fine. Then the trace, read for them: the message split into 'what was called' and 'what was null', the three com.acme.billing frames open with the top one marked 'thrown here', everything from the JDK, Spring and Tomcat folded into one line. Then the likely shape of line 58 with a guarded version. Last, one note on why only some customers fail and the product decision the code cannot make for them.",
+            "elements": [
+              {
+                "kind": "new:traceback-reader",
+                "purpose": "The pasted trace restructured. Header: exception type NullPointerException; 'called: String.toLowerCase()'; 'was null: the return value of Customer.getEmail()'. Frames grouped: 'Your code (3)' expanded, InvoiceMailer.recipientFor line 58 marked 'thrown here', then send line 41 and InvoiceController.resend line 77 as 'called from'; 'JDK and Spring (5 shown, about 60 more)' collapsed to one row."
+              },
+              {
+                "kind": "code",
+                "purpose": "Java, a plausible line 58 and its guard: String to = customer.getEmail().toLowerCase(); marked as the failing line, followed by a version that checks for null first and throws a clear 'customer 8841 has no email on file' error that the controller can turn into a 422."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 'only some customers' are the ones with no email stored. Decide what resend should do for them (refuse with a readable message, or fall back to a billing contact); the 500 is the code not having decided."
+              }
+            ],
+            "interactions": [
+              "Expand the folded 'JDK and Spring' group to see the frames that were hidden.",
+              "Click a frame in 'Your code' to highlight the class, method and line number in it."
+            ],
+            "defaults": "Opens with the three application frames expanded and the framework frames folded.",
+            "mustBeTrue": [
+              "The exception was thrown at InvoiceMailer.java line 58, in recipientFor, which was called from InvoiceMailer.send (line 41), which was called from InvoiceController.resend (line 77).",
+              "The value that was null is the return value of Customer.getEmail(); the Customer reference itself was not null, otherwise the message would say it cannot invoke Customer.getEmail().",
+              "Of the 8 frames pasted, 3 are application code (com.acme.billing) and 5 are JDK or Spring frames.",
+              "This detailed NullPointerException message (JEP 358) is switched on by default from JDK 15, so it is expected on Java 21."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:traceback-reader",
+        "code",
+        "callout"
+      ]
+    },
+    {
+      "id": "debugging-03",
+      "persona": "first-year student in an intro C course, fighting the autograder",
+      "register": "novice",
+      "need": "Understand why the same file gives a right answer at home and garbage when graded, and fix it.",
+      "turns": [
+        {
+          "say": "intro C class. this prints avg = 82 on my laptop which is right i think?? but the autograder (it says it compiles with -O2) prints avg = -262373120 and i loose the points. same file!!\n\n#include <stdio.h>\n\nint main(void) {\n    int scores[5] = {90, 85, 77, 92, 68};\n    int sum = 0;\n    for (int i = 0; i <= 5; i++) {\n        sum += scores[i];\n    }\n    printf(\"avg = %d\\n\", sum / 5);\n    return 0;\n}",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An off-by-one is easiest to believe when you watch the index walk off the end of the array; the fix itself is one character.",
+            "layout": "First sentence: the loop runs one time too many: i <= 5 also reads scores[5], which is one past the last element (the valid indexes are 0 to 4), so change <= to <. Then a picture of the array with a stepper for i, then the code with the loop line marked, then one note on why the laptop 'worked' and the autograder did not, and how to catch this class of bug every time.",
+            "elements": [
+              {
+                "kind": "array-visualizer",
+                "purpose": "Five cells labelled 0 to 4 holding 90, 85, 77, 92, 68, followed by a sixth hatched cell labelled 'index 5: not part of scores'. A pointer marks the cell that scores[i] reads; a running 'sum' shows beside it."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Next and Back over i = 0, 1, 2, 3, 4, 5. Sum reads 90, 175, 252, 344, 412; on the sixth step the pointer lands on the hatched cell and sum shows '412 + whatever is there'."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Loop condition: 'i <= 5' or 'i < 5'. With 'i < 5' the stepper has five steps and stops on index 4."
+              },
+              {
+                "kind": "code",
+                "purpose": "The program with line 6 (the for line) marked and the single change shown: i <= 5 becomes i < 5."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: reading past the end of an array is undefined behaviour. On the laptop the memory after the array happened to hold something tiny (any stray value from -2 to 2 still prints 82), so it looked right; with -O2 the compiler is allowed to produce anything. Tip: compile with -g -fsanitize=address and the program stops at the bad read and names line 7."
+              }
+            ],
+            "interactions": [
+              "Step i forward to watch the pointer leave the array on the sixth step.",
+              "Switch the condition to 'i < 5' and the sixth step disappears; the result reads avg = 82."
+            ],
+            "defaults": "Condition 'i <= 5' as written, stepper at i = 0, array 90, 85, 77, 92, 68.",
+            "mustBeTrue": [
+              "scores has 5 elements, so the valid indexes are 0 to 4; with i <= 5 the loop body runs 6 times, with i < 5 it runs 5 times.",
+              "90 + 85 + 77 + 92 + 68 = 412, and 412 / 5 in integer division is 82 (the exact mean is 82.4).",
+              "Reading scores[5] is undefined behaviour in C, which is why an unoptimised build can print 82 and an -O2 build something else.",
+              "Built with clang -g -fsanitize=address the program aborts with 'stack-buffer-overflow', a READ of size 4, at line 7 (sum += scores[i];)."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "array-visualizer",
+        "step-through",
+        "segmented-control",
+        "code",
+        "callout"
+      ]
+    },
+    {
+      "id": "debugging-04",
+      "persona": "developer at a small company who also owns the backup script",
+      "register": "conversational",
+      "need": "Stop the backup script from carrying on after the dump fails.",
+      "turns": [
+        {
+          "say": "our nightly backup script has set -e at the top. last night pg_dump failed (password authentication failed) and the script just carried on and pruned the old backups. the new file is 20 bytes. isnt set -e supposed to stop that?\n\n#!/bin/bash\nset -e\npg_dump -h db.internal -U backup shopdb | gzip > /backups/shopdb-$(date +%F).sql.gz\nfind /backups -name 'shopdb-*.sql.gz' -mtime +7 -delete",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The cause is one rule about pipelines and the fix is one line; a short explanation and the corrected header is the whole answer.",
+            "layout": "First sentence: set -e only looks at the exit status of the whole pipeline, and a pipeline's status is the status of its last command; gzip succeeded (it compressed nothing into a valid 20-byte file), so pg_dump's failure was thrown away. Second sentence: add set -o pipefail and the pipeline fails when any part of it fails, so the script stops before the find line. Then the corrected first lines of the script with the added option marked. One closing sentence: 20 bytes is what an empty gzip file weighs, so that size in the backup folder always means 'the dump produced nothing'. Last sentence: pipefail stops the pruning, but the empty file is still written under today's name; dump to a .tmp name and mv it into place only after the pipeline succeeds, so a failed run never leaves something that looks like a backup.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Four sentences: why set -e did not fire (the pipeline's status is gzip's, which was 0), what pipefail changes, what the 20-byte file is, and why the dump should go to a temporary name first."
+              },
+              {
+                "kind": "code",
+                "purpose": "Bash, the script with line 2 changed to set -euo pipefail and that line marked; the dump written to /backups/shopdb-$(date +%F).sql.gz.tmp and renamed with mv on the following line; the find line unchanged."
+              }
+            ],
+            "interactions": [
+              "Copy the corrected script."
+            ],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "Without pipefail the exit status of 'pg_dump ... | gzip > file' is gzip's status, which is 0 even when pg_dump fails, so set -e does not stop the script.",
+              "With set -o pipefail the pipeline returns the status of the rightmost command that failed, so set -e stops the script before the find ... -delete line runs.",
+              "gzip of empty input produces a valid file of exactly 20 bytes.",
+              "In bash, ${PIPESTATUS[0]} holds pg_dump's own exit status right after the pipeline."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "code"
+      ]
+    },
+    {
+      "id": "debugging-05",
+      "persona": "staff engineer who reads query plans but wants a second opinion fast",
+      "register": "expert",
+      "need": "Pick the right index for a hot query from its EXPLAIN ANALYZE output.",
+      "turns": [
+        {
+          "say": "pg 16, orders is ~4.8M rows, only index is the pkey on id. this runs on every account page, 440ms. (customer_id) or something fancier?\n\nexplain analyze select * from orders where customer_id = 88213 order by created_at desc limit 50;\n\n Limit  (cost=87412.61..87418.45 rows=50 width=97) (actual time=438.221..441.907 rows=47 loops=1)\n   ->  Gather Merge  (cost=87412.61..87418.68 rows=52 width=97) (actual time=438.219..441.896 rows=47 loops=1)\n         Workers Planned: 2\n         Workers Launched: 2\n         ->  Sort  (cost=86412.59..86412.64 rows=22 width=97) (actual time=431.870..431.872 rows=16 loops=3)\n               Sort Key: created_at DESC\n               Sort Method: quicksort  Memory: 27kB\n               ->  Parallel Seq Scan on orders  (cost=0.00..86412.10 rows=22 width=97) (actual time=9.114..431.802 rows=16 loops=3)\n                     Filter: (customer_id = 88213)\n                     Rows Removed by Filter: 1599984\n Planning Time: 0.142 ms\n Execution Time: 441.958 ms",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An expert wants the recommendation in the first line, then the plan drawn so the wasted work is visible, then the statement to run.",
+            "layout": "First sentence: go one step fancier: an index on (customer_id, created_at DESC) finds this customer's rows directly and hands them back already in order, so both the scan of all 4.8 million rows and the sort disappear. Then the plan as a tree with time on each node and the scan flagged. Then a switch between the plan now, with (customer_id) alone, and with the two-column index. Then the CREATE INDEX statement.",
+            "elements": [
+              {
+                "kind": "new:query-plan-tree",
+                "purpose": "The pasted plan as four nested nodes, outermost first: Limit, Gather Merge, Sort, Parallel Seq Scan on orders. Each node shows a bar for its share of the 441.958 ms, actual rows, and loops. The scan node is flagged: 'read 4,800,000 rows to return 47, about 102,000 read per row returned'. Per-loop figures are shown multiplied out (rows 16 x 3 loops, removed 1,599,984 x 3 loops)."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Index: 'none (now)', '(customer_id)', '(customer_id, created_at DESC)'. Redraws the tree as the expected plan shape: with (customer_id) an index scan feeding a Sort of that customer's rows; with both columns a single Index Scan under Limit and no Sort node."
+              },
+              {
+                "kind": "code",
+                "purpose": "SQL: CREATE INDEX CONCURRENTLY orders_customer_created_idx ON orders (customer_id, created_at DESC); with a comment that CONCURRENTLY keeps writes flowing while it builds and must be run outside a transaction block."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: (customer_id) alone is fine for this customer's 47 rows, but for a customer with 20,000 orders it would fetch and sort all 20,000 to return 50. The two-column index reads the newest 50 entries and stops."
+              }
+            ],
+            "interactions": [
+              "Switch the index option to see which plan nodes disappear.",
+              "Hover a plan node to see its own time, its rows and the loops multiplier spelled out."
+            ],
+            "defaults": "Opens on 'none (now)', the plan exactly as pasted, with the Parallel Seq Scan node highlighted.",
+            "mustBeTrue": [
+              "Rows returned plus rows removed is the whole table: 47 + 4,799,953 = 4,800,000, so the query reads every row to return 47 (about 0.001% of the table).",
+              "The figures on the parallel nodes are per-loop averages: 16 rows x 3 loops is about 47, and 1,599,984 removed x 3 loops is about 4,799,953.",
+              "The scan accounts for nearly all the time: it finishes at 431.802 ms of a 441.958 ms execution, about 98%.",
+              "With an index on (customer_id, created_at DESC), rows for one customer_id are stored in created_at DESC order, so ORDER BY created_at DESC LIMIT 50 needs no Sort node.",
+              "CREATE INDEX CONCURRENTLY does not block inserts and updates on the table, and it cannot run inside a transaction block."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:query-plan-tree",
+        "segmented-control",
+        "code",
+        "callout"
+      ]
+    },
+    {
+      "id": "debugging-06",
+      "persona": "full-stack developer at a startup, mid-incident and typing fast",
+      "register": "messy",
+      "need": "Find out why every freshly issued login token is treated as expired.",
+      "turns": [
+        {
+          "say": "evreyone gets kicked back to login right after logging in since this mornings deploy. token looks totally fine?? decoded it on jwt.io\n\n{\n  \"sub\": \"u_20391\",\n  \"iat\": 1797861912,\n  \"exp\": 1797948312\n}\n\nand the middleware check is literally just\n\nif (payload.exp < Date.now()) {\n  throw new TokenExpiredError('jwt expired');\n}",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The bug is a unit mismatch and the fix is one line; decoding the same number as seconds and as milliseconds side by side is what makes it obvious. Mid-incident, nothing else belongs in the answer.",
+            "layout": "First sentence: the token is fine; the check compares seconds with milliseconds: exp is in seconds since 1970 and Date.now() is in milliseconds, a number a thousand times bigger, so exp is always the smaller one and every token looks expired. Then the one-line fix as a diff. Then the token's two timestamps decoded, including what exp becomes when it is misread as milliseconds. Last, a tip about letting the library do the expiry check.",
+            "elements": [
+              {
+                "kind": "diff",
+                "purpose": "One line removed: if (payload.exp < Date.now()) {. One line added: if (payload.exp * 1000 < Date.now()) {."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Decoded token: 'iat (issued)': 2026-12-21 14:05:12 UTC; 'exp (expires)': 2026-12-22 14:05:12 UTC; 'lifetime': 24 hours; 'exp misread as milliseconds': 1970-01-21 19:25:48 UTC, marked as what the buggy check effectively sees."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: jsonwebtoken's jwt.verify(token, secret) checks exp for you and throws TokenExpiredError itself; a hand-written comparison is one more place for a unit slip."
+              }
+            ],
+            "interactions": [
+              "Copy the corrected line."
+            ],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "iat 1797861912 is 2026-12-21 14:05:12 UTC and exp 1797948312 is 2026-12-22 14:05:12 UTC.",
+              "exp - iat = 86,400 seconds, exactly 24 hours.",
+              "JWT exp and iat are seconds since the Unix epoch (RFC 7519 NumericDate); JavaScript's Date.now() returns milliseconds.",
+              "Read as milliseconds, 1797948312 is 1970-01-21 19:25:48 UTC, so payload.exp < Date.now() is true for every token.",
+              "payload.exp * 1000 < Date.now() is false for this token until 2026-12-22 14:05:12 UTC."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diff",
+        "key-value-list",
+        "callout"
+      ]
+    },
+    {
+      "id": "debugging-07",
+      "persona": "solo developer who runs their own shop on one VPS and woke up to it being down",
+      "register": "conversational",
+      "need": "Read a system log to find what actually took the site down and why it did not come back by itself.",
+      "turns": [
+        {
+          "say": "site was down from about 3:13 until i woke up and started it by hand. this is journalctl from around then. what i dont get is why it didnt just come back, the unit has Restart=always\n\nDec 14 03:13:38 web-1 kernel: Out of memory: Killed process 911 (redis-server) total-vm:1873204kB, anon-rss:1502336kB, file-rss:0kB, shmem-rss:0kB, UID:112 pgtables:3104kB oom_score_adj:0\nDec 14 03:13:38 web-1 systemd[1]: redis-server.service: Main process exited, code=killed, status=9/KILL\nDec 14 03:13:40 web-1 node[48211]: node:events:497\nDec 14 03:13:40 web-1 node[48211]:       throw er; // Unhandled 'error' event\nDec 14 03:13:40 web-1 node[48211]: Error: connect ECONNREFUSED 127.0.0.1:6379\nDec 14 03:13:40 web-1 node[48211]:     at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1606:16)\nDec 14 03:13:40 web-1 systemd[1]: shopapi.service: Main process exited, code=exited, status=1/FAILURE\nDec 14 03:13:40 web-1 systemd[1]: shopapi.service: Failed with result 'exit-code'.\nDec 14 03:13:41 web-1 systemd[1]: shopapi.service: Scheduled restart job, restart counter is at 1.\n   [the same crash + restart repeats, counter goes 2, 3, 4, 5]\nDec 14 03:13:46 web-1 systemd[1]: shopapi.service: Scheduled restart job, restart counter is at 6.\nDec 14 03:13:46 web-1 systemd[1]: shopapi.service: Start request repeated too quickly.\nDec 14 03:13:46 web-1 systemd[1]: shopapi.service: Failed with result 'exit-code'.\nDec 14 03:13:46 web-1 systemd[1]: Failed to start shopapi.service - Shop API.\nDec 14 03:13:52 web-1 systemd[1]: Started redis-server.service - Advanced key-value store.",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A log is a story told out of order by several narrators; laying the lines out per service on one time axis shows the first cause and the eight seconds in which everything else followed.",
+            "layout": "First sentence: the server ran out of memory and the kernel killed Redis at 03:13:38; your API crashed on the lost connection, systemd restarted it five times in five seconds while Redis was still down, and on the sixth attempt hit its 'too many starts' limit and stopped trying, six seconds before Redis came back. Restart=always does not override that limit. Then the log on a timeline, grouped by who wrote each line, with the root cause marked. Then the three fixes in order of value, and the unit-file lines for the middle one.",
+            "elements": [
+              {
+                "kind": "new:log-timeline",
+                "purpose": "A time axis from 03:13:38 to 03:13:52 with three lanes: kernel, redis-server, shopapi. Marks: 'OOM kill of redis-server (pid 911), 1.43 GiB resident' at :38, tagged 'root cause'; first shopapi crash (ECONNREFUSED 127.0.0.1:6379) at :40; five restart-and-crash marks from :41 to :45; 'start limit hit, systemd gives up' at :46; 'Redis started again' at :52. The repeated crash lines are folded into one row with a count of 5."
+              },
+              {
+                "kind": "steps",
+                "purpose": "Three fixes, most valuable first. 1: handle the Redis client's 'error' event so a dropped connection is retried, not thrown, and the process does not die. 2: slow systemd's restarts down so a short outage of a dependency cannot exhaust the start limit. 3: give Redis a maxmemory and an eviction policy so it stops growing until the kernel kills it."
+              },
+              {
+                "kind": "code",
+                "purpose": "systemd unit drop-in for step 2: under [Unit], StartLimitIntervalSec=0; under [Service], Restart=always and RestartSec=5. A comment says the limit setting belongs in [Unit], not [Service]."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the last error in a log is rarely the cause. Read upward to the first line that is not a consequence of an earlier one; here that is the kernel line, two seconds before your app's first error."
+              }
+            ],
+            "interactions": [
+              "Click a mark on the timeline to see the raw log line or lines behind it.",
+              "Expand the folded group to see the five repeated crash-and-restart cycles."
+            ],
+            "defaults": "Opens with the kernel OOM line selected and the repeated restart cycles folded.",
+            "mustBeTrue": [
+              "The first event in the chain is the kernel's OOM kill of redis-server (pid 911) at 03:13:38; the API's first crash follows at 03:13:40 and systemd gives up at 03:13:46, 8 seconds after the kill.",
+              "Redis is started again at 03:13:52, 6 seconds after systemd stopped retrying the API.",
+              "systemd's defaults allow 5 starts of a unit within 10 seconds (DefaultStartLimitBurst=5, DefaultStartLimitIntervalSec=10s); the sixth is refused with 'Start request repeated too quickly', and Restart=always does not override this.",
+              "RestartSec defaults to 100 ms; with RestartSec=5 a unit cannot reach 5 starts in 10 seconds, so the default limit cannot be hit.",
+              "redis-server's resident memory when killed was 1,502,336 kB, about 1.43 GiB."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:log-timeline",
+        "steps",
+        "code",
+        "callout"
+      ]
+    },
+    {
+      "id": "debugging-08",
+      "persona": "backend developer who is also the on-call for a Node service on Kubernetes",
+      "register": "conversational",
+      "need": "Work out how much time a memory leak leaves between restarts, then find what is leaking.",
+      "turns": [
+        {
+          "say": "our node api (express, node 20) on k8s keeps getting OOMKilled. container memory limit is 512MB. right after a deploy rss sits around 180MB and the grafana panel shows it climbing roughly 40MB an hour. how long do we actually have between restarts",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is one division, but all three numbers are things this person will change next (raise the limit, re-read the graph), so they should be able to move them and watch the crossing point slide.",
+            "layout": "First sentence: about 8 hours 18 minutes: (512 - 180) / 40 = 8.3 hours from deploy to the limit. Then a chart of memory against hours since deploy with the limit drawn across it, three controls for the numbers from the question, and the time-to-limit as a large figure. One note that real growth follows traffic, so expect it sooner on a busy day.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "x: hours since deploy (0 to 24); y: RSS in MB. A straight line starting at 180 MB rising 40 MB per hour, a horizontal line labelled 'limit 512 MB', and a marked crossing point labelled with the time."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'RSS after deploy', 50 to 1,000 MB, default 180."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Growth', 0 to 500 MB per hour, default 40."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Memory limit', 128 to 4,096 MB, default 512."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Time until OOM kill': 8 h 18 min."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: this assumes steady growth. A leak that grows per request climbs faster at peak traffic, so treat the figure as the average case."
+              }
+            ],
+            "interactions": [
+              "Drag the limit to 1,024 MB: the crossing moves out to 21 h 6 min.",
+              "Drag growth and the line's slope and the crossing point follow."
+            ],
+            "defaults": "RSS after deploy 180 MB, growth 40 MB per hour, limit 512 MB.",
+            "mustBeTrue": [
+              "(512 - 180) / 40 = 8.3 hours, which is 8 hours 18 minutes.",
+              "With the limit at 1,024 MB and the same growth, the time is (1,024 - 180) / 40 = 21.1 hours.",
+              "To last a full 24 hours at 40 MB per hour from 180 MB the limit would need to be at least 1,140 MB."
+            ]
+          }
+        },
+        {
+          "say": "ugh wait i misread the axis. it's 40MB per 10 minutes, not per hour",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A correction to one input: restate the answer with the new number and move the same chart, so the person sees how much worse it is than what they just read.",
+            "layout": "First sentence: then it is 240 MB an hour and you have about 83 minutes, not 8 hours. The chart from before redrawn with the steeper line, the growth control now at 240, and the previous line left as a faint trace for comparison. One sentence: at this rate raising the limit buys little; doubling it to 1,024 MB gets you about 3 and a half hours.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "Same axes as before. New line from 180 MB at 240 MB per hour crossing the 512 MB limit at 1.38 hours; the earlier 40 MB per hour line shown faintly."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Growth', 0 to 500 MB per hour, now at 240, with a unit switch."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Growth entered 'per hour' or 'per 10 min'; 40 per 10 min displays as 240 per hour."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Time until OOM kill': 1 h 23 min."
+              }
+            ],
+            "interactions": [
+              "Switch the growth unit to 'per 10 min' to enter the number as it reads on the Grafana axis.",
+              "Drag the limit up to see how little time each extra 512 MB buys at this rate."
+            ],
+            "defaults": "RSS after deploy 180 MB and limit 512 MB carried over from the previous answer; growth changed to 40 MB per 10 minutes (240 MB per hour).",
+            "mustBeTrue": [
+              "40 MB per 10 minutes is 240 MB per hour.",
+              "(512 - 180) / 240 = 1.38 hours, about 83 minutes.",
+              "At 240 MB per hour a 1,024 MB limit lasts (1,024 - 180) / 240 = 3.5 hours.",
+              "To last 24 hours at this rate the limit would need to be 5,940 MB, so a bigger limit is not a fix."
+            ]
+          }
+        },
+        {
+          "say": "took two heap snapshots 20 min apart and used the comparison view in chrome devtools, sorted by size delta. what am i looking at\n\nConstructor     # New      # Deleted   # Delta     Size Delta\n(string)        412,880    1,204       +411,676    +58.4 MB\nObject          206,512    933         +205,579    +13.2 MB\n(array)         3,310      3,105       +205        +8.5 MB\n(closure)       1,880      1,871       +9          +0.0 MB",
+          "intent": "diagnose",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The table has the answer in three of its rows; marking them, tying the total back to the graph, and saying exactly where to click next turns a wall of numbers into a lead. The table cannot name the culprit, so the answer must not pretend to.",
+            "layout": "First sentence: something long-lived is collecting about 206,000 new objects, each with two strings, and almost none of them are ever freed (0.5% of the new objects were deleted; for closures, which are healthy churn, it is 99.5%). That is the signature of an in-memory cache, registry or listener list with no eviction. The (array) row backs it up: only 205 more arrays but 8.5 MB more of them, which is what one big Map, Set or array looks like while its internal storage is regrown. Then their table with the growing rows marked and bars on the deltas, a figure showing the total matches the growth on the graph, and the clicks in DevTools that put a name on the owner. Last sentence: once it has a name, the usual fix is a size cap or an expiry on that collection, or deleting each entry when the request or connection that created it ends.",
+            "elements": [
+              {
+                "kind": "sortable-table",
+                "purpose": "The four pasted rows with columns Constructor, # New, # Deleted, # Delta, Size Delta, a bar on Size Delta, and an added column 'deleted / new' (0.3% for (string), 0.5% for Object, 93.8% for (array), 99.5% for (closure)). The (string) and Object rows are marked 'growing, never freed'; the (array) row is marked 'few more arrays, much bigger'."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Growth in these rows': 80.1 MB in 20 minutes, about 240 MB per hour, matching the Grafana slope."
+              },
+              {
+                "kind": "steps",
+                "purpose": "Find the owner in DevTools. 1: in the Comparison view expand Object and click any one of the new instances. 2: read the Retainers pane below it from the top: the first line reads like 'table in Map' or 'elements in Array', and the lines under it say what holds that collection. 3: follow the chain until a name from your own code appears (a module-level const, a field on a singleton); that collection is the leak."
+              }
+            ],
+            "interactions": [
+              "Sort the table by any column; sorting by 'deleted / new' puts the never-freed rows first.",
+              "Hover a marked row to read why it is marked."
+            ],
+            "defaults": "Table sorted by Size Delta as pasted.",
+            "mustBeTrue": [
+              "The size deltas sum to 58.4 + 13.2 + 8.5 + 0.0 = 80.1 MB in 20 minutes, which is about 240 MB per hour and agrees with the corrected graph reading.",
+              "411,676 new strings against 205,579 new objects is 2.0 strings per object.",
+              "205,579 new objects in 1,200 seconds is about 171 per second.",
+              "For (string) only 1,204 of 412,880 new instances were deleted (0.3%) and for Object 933 of 206,512 (0.5%), whereas for (closure) 1,871 of 1,880 were (99.5%).",
+              "In a V8 heap snapshot the hash table behind a Map or Set is counted under (array), not under Map: a Map object's own size is a few dozen bytes however many entries it holds. So +8.5 MB on (array) with a count delta of only +205 means existing collections' storage grew, not that many new arrays were made."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "line-chart",
+        "slider",
+        "metric",
+        "callout",
+        "segmented-control",
+        "sortable-table",
+        "steps"
+      ]
+    },
+    {
+      "id": "debugging-09",
+      "persona": "senior engineer chasing a regression before a release cut",
+      "register": "terse",
+      "need": "Decide whether bisecting is worth an afternoon and then let it run unattended.",
+      "turns": [
+        {
+          "say": "regression somewhere between v2.3.0 and v2.4.0. 412 commits. build + test is ~6 min a pop. how long is a bisect going to take",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A senior engineer asked for a number. The number, the one line of arithmetic behind it and what git itself will print are the whole answer; a strip that halves would teach something this person already knows.",
+            "layout": "First sentence: about 54 minutes at worst: 9 builds, because each test halves the range and 2^9 = 512 is the first power of two that covers 412; some outcomes finish in 8 (48 minutes). Second sentence, for scale: testing every commit would be 412 x 6 minutes, about 41 hours. Third: git confirms the estimate as soon as you start, printing 'Bisecting: 205 revisions left to test after this (roughly 8 steps)'. Last: doubling the range adds only one build, so the commit count hardly matters; the 6 minutes does.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Four short sentences: 9 builds and 54 minutes at worst (sometimes 8 and 48), the 41 hours a linear search would take, the line git prints at the start, and that doubling the range costs one more build."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "log2(412) is about 8.69, so at most 9 tests are needed; 9 x 6 = 54 minutes, and 8 x 6 = 48 minutes when the search finishes a step early.",
+              "Testing all 412 commits one by one would take 412 x 6 = 2,472 minutes, 41.2 hours.",
+              "Halving 412 repeatedly gives 206, 103, 52, 26, 13, 7, 4, 2, 1: nine halvings.",
+              "On a linear range of 412 commits git prints 'Bisecting: 205 revisions left to test after this (roughly 8 steps)' after the first checkout.",
+              "Doubling the range to 824 commits adds one test: 10 tests, 60 minutes."
+            ]
+          }
+        },
+        {
+          "say": "can it just run on its own? i have ./scripts/repro.sh that exits 1 when the bug shows up",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Three commands, in an order people get backwards; a terminal block they can copy is the answer, with the exit-code contract beside it because that is where unattended runs go wrong.",
+            "layout": "First sentence: yes: git bisect run takes your script and does the marking for you. Then the three commands in a terminal block with the expected last lines of output, a short list of what each exit code tells git, and one warning about the script disappearing when git checks out older commits.",
+            "elements": [
+              {
+                "kind": "terminal",
+                "purpose": "Commands in order: git bisect start v2.4.0 v2.3.0 (comment: bad first, then good); git bisect run ./scripts/repro.sh; then, after it finishes, git bisect reset. Sample tail of output: '<sha> is the first bad commit' followed by 'bisect found first bad commit'."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "What the script's exit code means to git: '0': this commit is good; '1 to 127, except 125': this commit is bad; '125': cannot test this commit, skip it; '128 and above': stop the whole bisect."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: git checks out a different commit for each test. If scripts/repro.sh is tracked and was added after v2.3.0, it will vanish on older commits. Copy it outside the repository first and pass that path to git bisect run. The script must also rebuild before it tests."
+              }
+            ],
+            "interactions": [
+              "Copy the commands as one block."
+            ],
+            "defaults": "Tags v2.4.0 (bad) and v2.3.0 (good) and the script path taken from the conversation.",
+            "mustBeTrue": [
+              "The order is git bisect start <bad> <good>: v2.4.0 first, then v2.3.0.",
+              "git bisect run treats exit code 0 as good, 1 to 127 except 125 as bad, 125 as skip, and anything above 127 aborts the bisect.",
+              "A script that exits 1 when the bug appears and 0 otherwise fits that contract as is.",
+              "git bisect reset returns the working tree to the commit that was checked out before the bisect started."
+            ]
+          }
+        },
+        {
+          "say": "problem: for about a day in the middle someone broke the build, maybe 30 commits don't compile at all",
+          "intent": "procedure",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a two-line wrapper and one caveat; a sentence, the wrapper, and a sentence is the complete answer.",
+            "layout": "First sentence: make the script exit 125 when the build fails; 125 tells bisect 'this commit cannot be tested, try a neighbour', so broken commits are skipped and not blamed. Then a four-line wrapper script. Then the caveat: if the commit you are hunting sits inside or right beside the unbuildable stretch, git cannot single it out and prints a short list of candidates in place of one commit; every skipped commit also costs a build attempt, so the 54 minutes grows.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences around the code: what exit 125 means and why a plain build failure must not reach git as an ordinary non-zero exit; then the caveat about the culprit being next to skipped commits."
+              },
+              {
+                "kind": "code",
+                "purpose": "Shell wrapper: #!/bin/sh; make -j8 || exit 125 (comment: does not build, skip it, do not call it bad); ./scripts/repro.sh. The exit 125 line is marked."
+              }
+            ],
+            "interactions": [
+              "Copy the wrapper."
+            ],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "Exit code 125 from the script makes git bisect run skip that commit.",
+              "If a failed build reaches git as an ordinary non-zero exit (make exits with 2), git records the commit as bad and the bisect converges on the commit that broke the build, which is the wrong answer.",
+              "When the first bad commit cannot be separated from skipped ones, git prints 'There are only 'skip'ped commits left to test.' and 'The first bad commit could be any of:' followed by the candidates."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "terminal",
+        "key-value-list",
+        "callout",
+        "code"
+      ]
+    },
+    {
+      "id": "debugging-10",
+      "persona": "developer a few months into Go, with the race detector's output in hand",
+      "register": "pasted-data",
+      "need": "Understand why a shared counter comes up short and what the smallest correct fix is.",
+      "turns": [
+        {
+          "say": "go 1.22. this should print 1000. it prints 959, 980, 946, different every time\n\npackage main\n\nimport (\n\t\"fmt\"\n\t\"sync\"\n)\n\nfunc main() {\n\tvar wg sync.WaitGroup\n\thits := 0\n\tfor i := 0; i < 1000; i++ {\n\t\twg.Add(1)\n\t\tgo func() {\n\t\t\tdefer wg.Done()\n\t\t\thits++\n\t\t}()\n\t}\n\twg.Wait()\n\tfmt.Println(hits)\n}\n\ngo run -race . says\n\n==================\nWARNING: DATA RACE\nRead at 0x00c0000a0038 by goroutine 6:\n  main.main.func1()\n      /home/dana/hits/main.go:15 +0x74\n\nPrevious write at 0x00c0000a0038 by goroutine 29:\n  main.main.func1()\n      /home/dana/hits/main.go:15 +0x84",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A lost update is an interleaving, and an interleaving is only convincing when you can step two goroutines through it and watch one increment vanish.",
+            "layout": "First sentence: hits++ on line 15 is three steps (read hits, add 1, write it back) and a thousand goroutines run those steps at once on the same variable, so two of them can read the same value and both write back value + 1: two increments, one counted. That is why the total is short and never over. Then two goroutines on a timeline you can step, the race report read for them in two lines, and the fix as a diff.",
+            "elements": [
+              {
+                "kind": "new:concurrency-timeline",
+                "purpose": "Two lanes, 'goroutine A' and 'goroutine B', and a box for the shared variable hits starting at 41. Steps: A reads 41; B reads 41; A writes 42; B writes 42. A caption counts 'increments run: 2, hits went up by: 1'."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Next and Back over the four steps, plus a switch 'with atomic add' that replays the same two goroutines as two indivisible steps ending at 43."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Reading the report: 'Read ... by goroutine 6': main.go line 15; 'Previous write ... by goroutine 29': main.go line 15; 'address': 0x00c0000a0038 in both, so both touch the same variable, hits."
+              },
+              {
+                "kind": "diff",
+                "purpose": "Removed: hits := 0, hits++ and fmt.Println(hits). Added: var hits atomic.Int64, hits.Add(1) and fmt.Println(hits.Load()), plus \"sync/atomic\" in the imports."
+              }
+            ],
+            "interactions": [
+              "Step through the interleaving to see the second write overwrite the first.",
+              "Turn on 'with atomic add' and step again: each goroutine's read-add-write is one step and the count ends at 43."
+            ],
+            "defaults": "Timeline at the first step with hits = 41, atomic switch off.",
+            "mustBeTrue": [
+              "hits++ is a read, an add and a write, not one indivisible operation, so concurrent increments can be lost.",
+              "Lost updates only lower the result: the program can print 1000 or less, never more than 1000.",
+              "Both stacks in the race report point at main.go line 15 and the same address, 0x00c0000a0038.",
+              "With var hits atomic.Int64 and hits.Add(1) the program prints 1000 on every run and go run -race reports nothing.",
+              "The typed atomic.Int64 has been in sync/atomic since Go 1.19, so it is available on Go 1.22."
+            ]
+          }
+        },
+        {
+          "say": "mutex or atomic, does it matter which",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a rule of thumb with one boundary; two sentences give it, and a table would add nothing but weight.",
+            "layout": "First sentence: for a single counter use the atomic: it is one indivisible operation and there is no lock to forget to release. Second sentence: switch to a sync.Mutex the moment two things have to change together (a count and a total, a counter and a map), because an atomic protects one variable and nothing keeps two of them in step. A last line: Go maps are not safe for concurrent writes, so anything involving a map needs the mutex anyway.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: atomic for one counter, mutex when two values must stay consistent with each other, and maps always need a lock."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "atomic.Int64's Add is a single atomic operation; two separate atomic values updated one after the other are not updated atomically as a pair.",
+              "Go's built-in map is not safe for concurrent writes; concurrent writers need a sync.Mutex (or sync.Map).",
+              "The zero value of sync.Mutex is an unlocked mutex, ready to use without initialisation."
+            ]
+          }
+        },
+        {
+          "say": "ok same thing but in rust. curious if it even lets me write the bug",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is 'no, and here is the compiler saying so'; showing the rejected version beside the accepted one is the explanation.",
+            "layout": "First sentence: no: the direct translation does not compile. Rust refuses to let a thousand threads share a plain mutable integer. Then two tabs of code: the naive version with the compiler's two errors attached to the lines they point at, and the version that compiles, which wraps the counter in an atomic inside an Arc and prints 1000. One closing note contrasting when each language tells you: Go at run time, if you run with -race and the racy path executes; Rust at compile time, always.",
+            "elements": [
+              {
+                "kind": "tabs",
+                "purpose": "Two tabs: 'does not compile' and 'compiles'."
+              },
+              {
+                "kind": "code",
+                "purpose": "Rust, the naive translation: let mut hits = 0; a loop spawning 1000 threads with thread::spawn(|| { hits += 1; }). Line marks carry the errors: E0373 'closure may outlive the current function, but it borrows `hits`' and E0499 'cannot borrow `hits` as mutable more than once at a time'."
+              },
+              {
+                "kind": "code",
+                "purpose": "Rust, the working version: let hits = Arc::new(AtomicU64::new(0)); each iteration clones the Arc and spawns move || { hits.fetch_add(1, Ordering::Relaxed); }; all handles joined; println! of hits.load(Ordering::Relaxed). The Arc::clone and fetch_add lines are marked."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: Go's race detector finds a race only on runs that use -race and happen to exercise it. Rust rejects the program before it can run."
+              }
+            ],
+            "interactions": [
+              "Switch tabs to compare the rejected and accepted versions.",
+              "Hover an error mark to read the compiler's full message for that line."
+            ],
+            "defaults": "Opens on the 'does not compile' tab.",
+            "mustBeTrue": [
+              "The naive Rust version is rejected by rustc with error E0373 (closure may outlive the current function, but it borrows `hits`) and error E0499 (cannot borrow `hits` as mutable more than once at a time); printing hits after the loop adds E0502.",
+              "The Arc<AtomicU64> version compiles and prints 1000 on every run.",
+              "Arc provides shared ownership across threads and AtomicU64 allows mutation through a shared reference; fetch_add(1, Ordering::Relaxed) is enough for a counter that is read after all threads are joined."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:concurrency-timeline",
+        "step-through",
+        "key-value-list",
+        "diff",
+        "text",
+        "tabs",
+        "code",
+        "callout"
+      ]
+    },
+    {
+      "id": "debugging-11",
+      "persona": "product manager after an incident review, not an engineer",
+      "register": "novice",
+      "need": "Understand what engineering means by p99 well enough to judge how many customers are affected.",
+      "turns": [
+        {
+          "say": "Not an engineer, I'm the PM for checkout. In the incident review yesterday our backend lead kept saying checkout p99 is 4.8 seconds. The dashboard I look at says average response time is 210ms. Which one is right? We do about 50k checkouts a day if that matters.",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The confusion is about the shape of a distribution; a picture of that shape with a marker to drag makes 'both are right' something the person can see, and the daily volume turns a percentile into a count of customers.",
+            "layout": "First sentence: both are right; they answer different questions: the average says a typical checkout is quick, and p99 says the slowest 1 in 100 takes 4.8 seconds or longer, which at 50,000 checkouts a day is about 500 customers a day. Then a histogram of response times with the average marked and a percentile marker to drag, a figure for 'checkouts a day slower than this', and one note that the drawn shape is an illustration that fits both of their numbers, not their real data.",
+            "elements": [
+              {
+                "kind": "new:histogram",
+                "purpose": "Response time on a log x-axis from 50 ms to 10 s, share of checkouts on y. An illustrative shape that matches both numbers: a tall cluster near 120 ms (98.5% of checkouts) and a thin low tail from 2.4 s to 9.6 s (1.5%). A fixed marker 'average 210 ms' and a draggable percentile marker."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Percentile', p50 to p99.9, default p99. The marker on the histogram moves and its label shows the response time at that percentile."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Checkouts a day slower than this': 500 at p99, computed from 50,000 a day."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the shape is drawn to fit your two numbers; the real histogram is on the engineering dashboard. What is certain is that an average of 210 ms and a p99 of 4.8 s do not contradict each other."
+              }
+            ],
+            "interactions": [
+              "Drag the percentile to p50: the marker sits at 120 ms and the count reads 25,000 a day slower than that.",
+              "Drag to p99.9: the marker reads about 9.1 s and the count drops to 50 a day."
+            ],
+            "defaults": "Percentile p99, 50,000 checkouts a day, average marker at 210 ms.",
+            "mustBeTrue": [
+              "p99 = 4.8 s means 1% of checkouts take 4.8 s or longer; 1% of 50,000 is 500 a day.",
+              "In the illustrative shape (98.5% at about 120 ms, 1.5% spread evenly from 2.4 s to 9.6 s) the average is 0.985 x 120 + 0.015 x 6,000 = 208 ms, the median is 120 ms and p99 is 4.8 s.",
+              "In that shape p99.9 is about 9.1 s, and 0.1% of 50,000 is 50 checkouts a day.",
+              "The 210 ms average is slower than what 98.5% of customers experience in that shape and far faster than what the remaining 1.5% experience, so it describes almost nobody."
+            ]
+          }
+        },
+        {
+          "say": "OK, that helps. But he also said every service checkout depends on has its own p99 under 1 second, and we call 5 of them. So how is ours worse than all of theirs??",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The idea is compounding odds; one control for 'how many services' and one figure for 'how often at least one is slow' teaches it in a drag, and sets up the question this person is about to ask next.",
+            "layout": "First sentence: because every checkout rolls the dice five times: the chance that at least one of 5 calls lands in its slowest 1% is 1 - 0.99^5 = 4.9%, about 1 checkout in 20. Each team's '1 in 100' becomes your '1 in 20'. Then a control for the number of services, the share of checkouts affected as a figure with the daily count, a curve of that share against the number of services, and the formula. One note on the assumption.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Services called per checkout', 1 to 50, default 5."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Checkouts that hit at least one slow call': 4.9%, with 'about 2,450 a day' beneath it."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "x: number of services called (1 to 50); y: share of checkouts hitting at least one call in its slowest 1% (0 to 40%). The curve 1 - 0.99^n with the current point marked."
+              },
+              {
+                "kind": "formula",
+                "purpose": "P(at least one slow) = 1 - 0.99^n, with n = 5 substituted: 1 - 0.951 = 0.049."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: this assumes the services are slow independently of one another and are called at the same time. If they are called one after another, the delays also add up."
+              }
+            ],
+            "interactions": [
+              "Drag the number of services: at 1 the figure is 1.0%, at 10 it is 9.6%.",
+              "Hover the curve to read the share at any number of services."
+            ],
+            "defaults": "5 services, each with a 1% chance of being slow, 50,000 checkouts a day from the first question.",
+            "mustBeTrue": [
+              "1 - 0.99^5 = 0.0490, so 4.9% of checkouts, about 1 in 20, hit at least one call in its slowest 1%.",
+              "4.9% of 50,000 checkouts is about 2,450 a day.",
+              "With 1 service the figure is 1.0%; with 10 services it is 9.6%."
+            ]
+          }
+        },
+        {
+          "say": "The recommendations project adds 15 more calls on that page, so 20 total. What does that do?",
+          "intent": "what-if",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is the same calculation at a new setting; the answer is the new figure next to the old one, plus the one thing a product person can take back to engineering.",
+            "layout": "First sentence: at 20 calls, about 18% of checkouts (roughly 1 in 5, around 9,100 a day) hit at least one slow call, up from 4.9%. The same control and curve as before, now at 20 with the earlier setting of 5 left as a ghost marker. Then two short options to raise with engineering: load recommendations after the page is usable or give them a short timeout so their slow tail cannot hold up checkout; or hold each of the 20 services to a much stricter target.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Services called per checkout', now at 20, with a ghost tick at 5."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Checkouts that hit at least one slow call': 18.2%, with 'about 9,100 a day' and 'was 4.9%' beneath it."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "The same curve 1 - 0.99^n with points marked at n = 5 (4.9%) and n = 20 (18.2%)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: to keep the combined figure at 1 in 100 with 20 calls, each service would have to be fast 99.95% of the time. Not making checkout wait for recommendations is far cheaper."
+              }
+            ],
+            "interactions": [
+              "Drag back to 5 to compare with the current page.",
+              "Drag to any count between to see what a smaller version of the project would cost."
+            ],
+            "defaults": "Services set to 20; 50,000 checkouts a day and the 1% slow chance carried over.",
+            "mustBeTrue": [
+              "1 - 0.99^20 = 0.182, so 18.2% of checkouts, about 1 in 5.5.",
+              "18.2% of 50,000 is about 9,100 checkouts a day, 3.7 times the figure at 5 calls.",
+              "For 20 independent calls to stay under 1% combined, each must be fast with probability 0.99^(1/20) = 0.9995, that is 99.95%."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:histogram",
+        "slider",
+        "metric",
+        "callout",
+        "line-chart",
+        "formula"
+      ]
+    },
+    {
+      "id": "debugging-12",
+      "persona": "developer dictating into their phone between CI runs",
+      "register": "voice",
+      "need": "Know how many green runs prove a flaky test is fixed, then fix the actual cause.",
+      "turns": [
+        {
+          "say": "okay so we have this one integration test that fails maybe one in twenty runs on CI and I think I finally fixed it but I don't know how many times I have to rerun it and see green before I can actually say it's fixed and not just that I got lucky",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is a number that depends on two things this person will second-guess (how flaky it really was, how sure they want to be), so both should be adjustable with the count updating.",
+            "layout": "First sentence: 59 green runs in a row for 95% confidence: if the test still failed 1 time in 20, a streak of 59 passes would happen less than 5% of the time. For scale, 20 green runs proves little: a still-broken test does that 36% of the time. Then a control for the failure rate, a choice of confidence, the number of runs as a large figure, and a curve of 'chance of this many straight passes if nothing was fixed'. One tip with the shortcut.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Fails 1 run in', 2 to 200, default 20."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Confidence': 90%, 95%, 99%. Default 95%."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Green runs in a row needed': 59."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "x: consecutive green runs (0 to 150); y: chance of that streak if the test is still flaky (100% falling toward 0). A horizontal line at 5% and the crossing marked at 59; a second mark at 20 runs reading 36%."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: the shortcut is the 'rule of three': about 3 times the denominator. 1 in 20 needs about 60 runs."
+              }
+            ],
+            "interactions": [
+              "Switch confidence to 99% and the count rises to 90; at 90% it is 45.",
+              "Drag the failure rate and both the count and the curve follow."
+            ],
+            "defaults": "Fails 1 in 20, confidence 95%.",
+            "mustBeTrue": [
+              "0.95^59 = 0.0485, the first streak length below 5%; 0.95^58 = 0.051 is still above it.",
+              "20 straight passes happen 35.8% of the time with a test that still fails 1 in 20.",
+              "For 90% confidence the count is 45 runs and for 99% it is 90 runs.",
+              "The rule of three gives 3 / 0.05 = 60, close to the exact 59."
+            ]
+          }
+        },
+        {
+          "say": "hmm actually I just pulled up the dashboard and it failed six times out of the last three hundred runs so it's more like one in fifty not one in twenty",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A corrected input: give the new count plainly, and keep the same control so the person sees that a rarer failure is more expensive to rule out, not cheaper.",
+            "layout": "First sentence: then you need 149 green runs for the same 95%: rarer failures take longer to rule out. Six in 300 is 2%, and at that rate the 59 runs from before would come up all green 30% of the time with nothing fixed. The same block with the rate at 1 in 50. Then one sentence of advice: at 149 runs it is cheaper to make the failure easy to reproduce and fix the cause than to wait for a streak; paste the test.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Fails 1 run in', now at 50."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Confidence': 90%, 95%, 99%, still on 95%."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Green runs in a row needed': 149, with 'was 59 at 1 in 20' beneath it."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "The streak curve for a 2% failure rate, crossing 5% at 149, with the earlier 1-in-20 curve shown faintly."
+              }
+            ],
+            "interactions": [
+              "Switch to 99% confidence: 228 runs.",
+              "Drag the rate back to 20 to compare the two curves."
+            ],
+            "defaults": "Fails 1 in 50 (6 of 300), confidence 95% carried over.",
+            "mustBeTrue": [
+              "6 failures in 300 runs is 2%, which is 1 in 50.",
+              "0.98^149 = 0.049, so 149 straight passes are needed for 95% confidence.",
+              "0.98^59 = 0.304: with a 2% flake, 59 straight passes happen about 30% of the time by luck.",
+              "At 99% confidence the count is 228 runs."
+            ]
+          }
+        },
+        {
+          "say": "heres the test btw. my fix was bumping the sleep from 0.1 to 0.5\n\ndef test_worker_processes_job():\n    q = queue.Queue()\n    results = []\n    t = threading.Thread(target=worker, args=(q, results), daemon=True)\n    t.start()\n    q.put({\"id\": 7})\n    time.sleep(0.5)\n    assert results == [{\"id\": 7, \"status\": \"done\"}]",
+          "intent": "diagnose",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The person thinks a longer sleep is a fix. Saying plainly that it is not, and showing the few lines that wait for the result, is the answer; the idea fits in a sentence and a draggable timeline would only delay the code.",
+            "layout": "First sentence: a longer sleep makes the failure rarer, not gone: the test is still guessing how long the worker will take, and on a loaded CI machine the worker can take longer than any number you pick. Wait for the result itself. Then one code block: a small wait_until helper and the test with the sleep line replaced by it, that line marked. A closing sentence ties back: with the wait in place the race is removed by construction, so you no longer need 149 lucky runs to believe it, and the test gets faster too, because it returns as soon as the result is there.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences before the code (a fixed sleep is a guess; wait for the result) and one after it (no more need for a 149-run streak, and the test is faster)."
+              },
+              {
+                "kind": "code",
+                "purpose": "Python: def wait_until(predicate, timeout=5.0, interval=0.01): loops on time.monotonic() until the predicate is true, sleeping 10 ms between checks, and raises AssertionError('condition not met within 5.0s') at the deadline. Below it the pasted test with time.sleep(0.5) replaced by wait_until(lambda: len(results) == 1), that line marked. A comment notes that if worker calls q.task_done(), q.join() does the same job in one line."
+              }
+            ],
+            "interactions": [
+              "Copy the code."
+            ],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "time.sleep(0.5) guarantees a pause of at least 0.5 s; it guarantees nothing about whether the worker thread has run and finished.",
+              "With the sleep, every run of the test takes at least 0.5 s; with wait_until it returns as soon as the result is there and spends the 5 s timeout only when the test is going to fail anyway.",
+              "queue.Queue.join() blocks until task_done() has been called once for every item that was put.",
+              "time.monotonic() is the right clock for a deadline because it cannot jump backward when the system clock is adjusted."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "segmented-control",
+        "metric",
+        "line-chart",
+        "callout",
+        "text",
+        "code"
+      ]
+    },
+    {
+      "id": "debugging-13",
+      "persona": "Python developer two weeks into learning Rust",
+      "register": "novice",
+      "need": "Understand what the borrow checker is objecting to and how to write the loop the Rust way.",
+      "turns": [
+        {
+          "say": "learning rust (coming from python). why is this an error, im just adding to a list\n\nfn main() {\n    let mut scores = vec![72, 88, 95, 61];\n    for s in &scores {\n        if *s > 90 {\n            scores.push(*s + 5);\n        }\n    }\n    println!(\"{:?}\", scores);\n}\n\nerror[E0502]: cannot borrow `scores` as mutable because it is also borrowed as immutable\n --> src/main.rs:5:13\n  |\n3 |     for s in &scores {\n  |              -------\n  |              |\n  |              immutable borrow occurs here\n  |              immutable borrow later used here\n4 |         if *s > 90 {\n5 |             scores.push(*s + 5);\n  |             ^^^^^^^^^^^^^^^^^^^ mutable borrow occurs here",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The error message talks about borrows; the newcomer needs to see where each borrow lives in their code and what would physically go wrong in memory if Rust allowed it.",
+            "layout": "First sentence: the loop on line 3 is reading scores for as long as it runs, and line 5 tries to change scores in the middle of that; Rust refuses because push may have to move the whole list to a bigger block of memory, which would leave s pointing at memory that has been freed. Then their code with the two borrows drawn as brackets in the margin, and a picture of the vector in memory with a button that performs the push.",
+            "elements": [
+              {
+                "kind": "new:borrow-spans",
+                "purpose": "The nine lines of main with two brackets in the margin: a blue bracket 'shared borrow of scores (reading)' spanning lines 3 to 7, and a red bracket 'mutable borrow of scores (writing)' on line 5. The overlap on line 5 is highlighted with the label 'not allowed at the same time'."
+              },
+              {
+                "kind": "memory-diagram",
+                "purpose": "Left: the variable scores as three fields, pointer, len 4, capacity 4. Right: a heap block of four cells holding 72, 88, 95, 61. An arrow labelled s points at the third cell (95)."
+              },
+              {
+                "kind": "button",
+                "purpose": "'Run scores.push(100)'. The block is full (len 4 = capacity 4), so a new block of eight cells appears, the four values are copied, 100 is added, the old block is greyed out as 'freed', and the s arrow, still pointing at the old block, turns red and reads 'dangling'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: this is the same class of bug as iterator invalidation in C++. Rust's rule 'many readers or one writer, never both' rules it out before the program runs."
+              }
+            ],
+            "interactions": [
+              "Press the push button to watch the vector move and s left pointing at freed memory.",
+              "Hover a bracket to highlight the expression that created that borrow (&scores on line 3, scores.push on line 5)."
+            ],
+            "defaults": "Diagram before the push: len 4, capacity 4, s pointing at 95.",
+            "mustBeTrue": [
+              "vec![72, 88, 95, 61] has length 4 and capacity 4, so the next push must reallocate; the capacity becomes 8.",
+              "The shared borrow created by &scores on line 3 lasts for the whole for loop, because the loop's iterator holds it.",
+              "Vec::push takes &mut self, a mutable borrow, which cannot coexist with a live shared borrow (error E0502)."
+            ]
+          }
+        },
+        {
+          "say": "but python lets me do exactly this and its fine?",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The assumption is wrong in a way one sentence and four lines of Python can show; a diagram would dress up what is a plain fact.",
+            "layout": "First sentence: Python lets you write it, and it is not fine: the same loop in Python never finishes. Then the four-line Python version with a comment showing the list after a few steps. 95 appends 100; the loop then reaches 100 and appends 105, then 110, and so on until memory runs out, because a Python list loop checks the list's current length at each step. A last sentence: Python does stop you for dicts and sets (RuntimeError: dictionary changed size during iteration); Rust applies that protection to everything, and at compile time.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: Python runs it but the loop is endless; why (the loop sees items appended during iteration); and that Python guards dicts and sets at run time while Rust guards every collection at compile time."
+              },
+              {
+                "kind": "code",
+                "purpose": "Python: scores = [72, 88, 95, 61]; for s in scores: if s > 90: scores.append(s + 5). A comment line: # [72, 88, 95, 61, 100, 105, 110, 115, ...] never ends. The append line is marked."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "In Python the loop appends 100, then 105, then 110 and keeps going without end, because the list iterator compares its index with the list's current length on every step.",
+              "Adding a key to a dict while iterating it raises RuntimeError: dictionary changed size during iteration.",
+              "Rust reports the equivalent mistake at compile time, before anything runs."
+            ]
+          }
+        },
+        {
+          "say": "ok fair lol. so whats the right way to write it",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The answer is code, and a short one; the only thing to add is the result it prints so the person can check it against what they wanted.",
+            "layout": "First sentence: work out what to add first, then add it: two steps, so the reading is finished before the writing starts. Then the code with the two lines marked and the output as a comment. One line on the alternative for when a plain loop reads better.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "One sentence before the code (work out what to add, then add it, so the reading is over before the writing starts) and one line between the two versions on when the plain loop reads better."
+              },
+              {
+                "kind": "code",
+                "purpose": "Rust: let bonus: Vec<i32> = scores.iter().filter(|&&s| s > 90).map(|&s| s + 5).collect(); then scores.extend(bonus); then println!(\"{:?}\", scores); with the comment // [72, 88, 95, 61, 100]. The collect line is marked 'reading ends here' and the extend line 'writing starts here'."
+              },
+              {
+                "kind": "code",
+                "purpose": "Rust, the loop form: for i in 0..scores.len() { if scores[i] > 90 { let v = scores[i] + 5; scores.push(v); } }, with a comment that 0..scores.len() is fixed at 4 before the loop starts, so the appended 100 is not visited."
+              }
+            ],
+            "interactions": [
+              "Copy either version."
+            ],
+            "defaults": "The scores from the question: 72, 88, 95, 61.",
+            "mustBeTrue": [
+              "Both versions compile and print [72, 88, 95, 61, 100].",
+              "The shared borrow taken by scores.iter() ends when collect() returns, before scores.extend runs.",
+              "In the loop form the range 0..scores.len() is evaluated once, as 0..4, so the loop runs 4 times and the appended 100 is never re-examined."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:borrow-spans",
+        "memory-diagram",
+        "button",
+        "callout",
+        "text",
+        "code"
+      ]
+    },
+    {
+      "id": "debugging-14",
+      "persona": "Java web developer staring at a one-line pull request that broke login",
+      "register": "messy",
+      "need": "Find out why changing 14 days to 30 days made the cookie expire at once, and ship 30 days correctly.",
+      "turns": [
+        {
+          "say": "remember-me cookie expires IMMEDIATLY since yesterday. only change in the PR was 14 -> 30 days i swear. java 17\n\nint maxAgeMs = 30 * 24 * 60 * 60 * 1000;\nDate expires = new Date(System.currentTimeMillis() + maxAgeMs);\n\n14 worked fine for 2 years???",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The value silently wraps at a threshold between 14 and 30; a days control with the computed value beside it lets the person find that threshold themselves and believe it.",
+            "layout": "First sentence: 30 days in milliseconds is 2,592,000,000, which is bigger than the largest int (2,147,483,647), so Java wraps it around to -1,702,967,296 and your expiry lands 19.7 days in the past. 14 days is 1,209,600,000, which fits, so it worked. Then a days control, the value Java computes next to the true value, and a number line of the int range showing the true value running off the right end and re-entering from the left.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Days', 1 to 60, default 30."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'What Java computes (int)': -1,702,967,296 ms, shown in red when it differs from the true value."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'True value': 2,592,000,000 ms."
+              },
+              {
+                "kind": "new:number-line",
+                "purpose": "The int range drawn from -2,147,483,648 to 2,147,483,647. A marker for the true value moves right as days increase; past the right end it wraps and continues from the left end, and past 49.7 days (2^32 ms) it has gone all the way round and is positive again. A tick labelled 'limit: 24.86 days'."
+              },
+              {
+                "kind": "code",
+                "purpose": "The two pasted lines with the first marked: all five numbers are ints, so the multiplication is done in int and overflows before it is stored."
+              }
+            ],
+            "interactions": [
+              "Drag days down from 30: the computed value turns correct at 24 and below.",
+              "Drag to 14 to see the old setting sitting comfortably inside the range at 1,209,600,000.",
+              "Drag to 50 days: the computed value is positive again, 25,032,704 ms (about 7 hours), wrong without looking wrong."
+            ],
+            "defaults": "Days 30, as in the pull request.",
+            "mustBeTrue": [
+              "30 x 24 x 60 x 60 x 1000 = 2,592,000,000, which exceeds Integer.MAX_VALUE (2,147,483,647); as an int it wraps to -1,702,967,296.",
+              "-1,702,967,296 ms is about 19.7 days in the past.",
+              "14 days is 1,209,600,000 ms, which fits in an int.",
+              "The largest whole number of days that fits is 24: Integer.MAX_VALUE milliseconds is about 24.86 days.",
+              "50 days is 4,320,000,000 ms, which wraps past the whole int range to +25,032,704 ms, about 7 hours: a positive, plausible-looking and wrong value."
+            ]
+          }
+        },
+        {
+          "say": "so whats the max that fits in an int, in days? pm might settle for 20",
+          "intent": "convert",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A unit conversion with a yes or no attached: one sentence gives both and a second says why staying under the limit is not the fix. The days control from the previous answer is still there for anyone who wants to try 20.",
+            "layout": "First sentence: 24 whole days: the largest int, 2,147,483,647 ms, is 24 days 20 hours 31 minutes 23.647 seconds, so 20 days (1,728,000,000 ms) fits and so does 24, while 25 wraps negative. Second sentence, the caution: staying under the limit leaves the trap in place for the next person who changes the number; the proper fix is to stop doing this arithmetic in int.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: the limit as a duration with the verdict on 20, 24 and 25 days, and why picking a number under the limit is not a fix."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "2,147,483,647 ms = 24 days 20 hours 31 minutes 23.647 seconds, about 24.86 days.",
+              "20 days is 1,728,000,000 ms and 24 days is 2,073,600,000 ms; both fit in an int.",
+              "25 days is 2,160,000,000 ms, which wraps to -2,134,967,296 as an int."
+            ]
+          }
+        },
+        {
+          "say": "nah they want 30. whats the actual fix",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The fix is one changed line, and there is a near-miss version of it that looks right and is still wrong; a diff plus a warning about the near miss is exactly what is needed.",
+            "layout": "First sentence: do the arithmetic in long, or better, let Duration do it. Then the one-line diff. Then a warning: changing only the type on the left is not enough. Then a tip for catching this class of bug.",
+            "elements": [
+              {
+                "kind": "diff",
+                "purpose": "Removed: int maxAgeMs = 30 * 24 * 60 * 60 * 1000;. Added: long maxAgeMs = Duration.ofDays(30).toMillis(); with import java.time.Duration."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: long maxAgeMs = 30 * 24 * 60 * 60 * 1000; is still wrong. The right-hand side is multiplied as int, overflows, and only then is widened to long, so it stores -1,702,967,296. Writing 30L * 24 * 60 * 60 * 1000 forces long arithmetic from the first multiplication."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: Math.multiplyExact throws ArithmeticException on overflow, so a wrapped value can never slip through silently."
+              }
+            ],
+            "interactions": [
+              "Copy the replacement line."
+            ],
+            "defaults": "30 days, as product asked.",
+            "mustBeTrue": [
+              "Duration.ofDays(30).toMillis() returns 2,592,000,000.",
+              "long maxAgeMs = 30 * 24 * 60 * 60 * 1000; stores -1,702,967,296 on Java 17, because the multiplication is done in int before the assignment.",
+              "30L * 24 * 60 * 60 * 1000 evaluates to 2,592,000,000.",
+              "A long can hold millisecond durations of roughly 292 million years, so overflow is not a concern for cookie lifetimes."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "metric",
+        "new:number-line",
+        "code",
+        "text",
+        "diff",
+        "callout"
+      ]
+    },
+    {
+      "id": "debugging-15",
+      "persona": "staff engineer tuning a Go ingest service, comfortable with profilers",
+      "register": "expert",
+      "need": "Read a CPU profile correctly and estimate what an optimisation is worth before doing it.",
+      "turns": [
+        {
+          "say": "30s cpu profile from our ingest service (go 1.22). i can never keep flat vs cum straight. where is the time actually going\n\n(pprof) top9 -cum\nShowing nodes accounting for 15.42s, 51.40% of 30s total\nShowing top 9 nodes out of 131\n      flat  flat%   sum%        cum   cum%\n     0.06s  0.20%  0.20%     28.50s 95.00%  main.(*Server).handleIngest\n     0.12s  0.40%  0.60%     18.60s 62.00%  encoding/json.Unmarshal\n     6.90s 23.00% 23.60%     15.00s 50.00%  encoding/json.(*decodeState).object\n     0.09s  0.30% 23.90%      6.00s 20.00%  main.(*Store).insertBatch\n     3.00s 10.00% 33.90%      4.80s 16.00%  runtime.mallocgc\n     1.20s  4.00% 37.90%      3.30s 11.00%  encoding/json.checkValid\n     2.70s  9.00% 46.90%      2.70s  9.00%  syscall.Syscall\n     0.90s  3.00% 49.90%      2.40s  8.00%  main.validateEvent\n     0.45s  1.50% 51.40%      1.50s  5.00%  regexp.(*Regexp).MatchString",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The listing is a flattened tree; redrawing it as nested bars makes cum versus flat visible at a glance, and a sortable copy of the table lets an expert check the reading against the raw numbers.",
+            "layout": "First sentence: JSON decoding: 62% of the CPU (18.6 s of the 30 s) is spent inside encoding/json.Unmarshal and the functions it calls. flat is time in a function's own code; cum is that plus everything it calls, which is why handleIngest shows 95% cum and 0.2% flat: it is on the stack for nearly everything and does almost none of the work itself. Then the profile drawn as nested bars, their table made sortable by either column, and a note on what the listing cannot tell them.",
+            "elements": [
+              {
+                "kind": "new:flame-graph",
+                "purpose": "An icicle chart, widest at the top: handleIngest (95%). Beneath it: json.Unmarshal (62%) containing decodeState.object (50%) and checkValid (11%); insertBatch (20%) containing syscall.Syscall (9%); validateEvent (8%) containing regexp MatchString (5%). Width is cum; a darker inner strip on each box shows flat. The nesting is inferred from the names and cum values and is labelled as inferred. runtime.mallocgc (16%) is drawn in a separate strip labelled 'callers not shown in this listing'."
+              },
+              {
+                "kind": "sortable-table",
+                "purpose": "The nine rows with columns function, flat, flat%, cum, cum%, and a bar for each of flat and cum. Sortable by flat or cum."
+              },
+              {
+                "kind": "definition-list",
+                "purpose": "'flat': time spent in the function's own instructions. 'cum': flat plus the time of everything it called. 'sum%': running total of flat% down the list as printed."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 'top' does not say who calls mallocgc. Run 'peek runtime.mallocgc' in pprof, or open the real graph with go tool pprof -http=:8080 cpu.prof, to see how much of that 16% is allocation done by the decoder."
+              }
+            ],
+            "interactions": [
+              "Sort the table by flat: decodeState.object (6.90 s), mallocgc (3.00 s) and syscall.Syscall (2.70 s) rise to the top, the places where instructions are actually executing.",
+              "Click a box in the icicle chart to zoom into that subtree; hover to read flat and cum."
+            ],
+            "defaults": "Table sorted by cum as pasted; chart showing the whole profile.",
+            "mustBeTrue": [
+              "json.Unmarshal's cum is 18.60 s, 62% of the 30 s profile; its flat is only 0.12 s.",
+              "handleIngest has flat 0.06 s (0.2%) and cum 28.50 s (95%).",
+              "The largest flat times are decodeState.object at 6.90 s (23%), runtime.mallocgc at 3.00 s (10%) and syscall.Syscall at 2.70 s (9%).",
+              "The nine listed flat times sum to 15.42 s, 51.4% of the total, matching the header line.",
+              "syscall.Syscall has flat equal to cum (2.70 s), so nothing it calls was sampled; mallocgc (3.00 s flat of 4.80 s cum) and checkValid (1.20 s of 3.30 s) spend the rest in functions they call."
+            ]
+          }
+        },
+        {
+          "say": "if we swap encoding/json for a decoder that's 2x faster, what's that worth end to end",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is Amdahl's law with two inputs the person will immediately want to vary (how much of the time, how much faster), so two sliders and one result replace a string of follow-ups.",
+            "layout": "First sentence: about 1.45 times the throughput per core, or 31% less CPU: only the 62% that is decoding gets halved, so 1 / (0.38 + 0.62 / 2) = 1.45. Then two sliders, the overall speedup and the new profile time as figures, a before-and-after stacked bar, and the formula.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Share of time in the part you speed up', 0 to 100%, default 62%."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'That part gets faster by', 1x to 20x, default 2x."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Overall speedup': 1.45x."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'CPU for the same work': 20.7 s, down from 30 s (31% less)."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "Two stacked horizontal bars in seconds. Before: decoding 18.6 s, everything else 11.4 s. After: decoding 9.3 s, everything else 11.4 s."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Overall speedup = 1 / ((1 - p) + p / s), with p = 0.62 and s = 2 substituted."
+              }
+            ],
+            "interactions": [
+              "Drag the speedup to 3x: overall 1.70x. To 10x: overall 2.26x.",
+              "Drag the share to 20% (insertBatch's share) with 2x: overall 1.11x."
+            ],
+            "defaults": "Share 62% (json.Unmarshal's cum from the profile), speedup 2x.",
+            "mustBeTrue": [
+              "1 / (0.38 + 0.62 / 2) = 1.449, about 1.45x overall.",
+              "The 30 s of CPU becomes 11.4 + 9.3 = 20.7 s, a 31% reduction.",
+              "At 3x on the same share the overall speedup is 1.70x; at 10x it is 2.26x."
+            ]
+          }
+        },
+        {
+          "say": "so even if decoding were free we top out around 2.6x?",
+          "intent": "what-if",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person has spotted the ceiling; confirm the number, show it as the line the curve flattens toward, and point at what is left once they hit it.",
+            "layout": "First sentence: yes: 1 / 0.38 = 2.63x is the ceiling, because the other 38% (11.4 s) is untouched however fast the decoder gets. Then the curve of overall speedup against decoder speedup flattening toward that ceiling, with their 2x point marked, and the share control from before so the ceiling can be moved. Then one line on what comes next: of the remaining 11.4 s, insertBatch is 6.0 s; making that free as well would lift the ceiling to 5.6x.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "x: speedup of the decoding part (1x to 50x, log scale); y: overall speedup (1x to 3x). The Amdahl curve for p = 0.62, a dashed horizontal line at 2.63x labelled 'ceiling', and marked points at 2x (1.45x) and 10x (2.26x)."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Share of time in the part you speed up', 0 to 100%, still 62%; dragging it to 82% (decoding plus insertBatch) moves the ceiling line to 5.56x."
+              }
+            ],
+            "interactions": [
+              "Hover the curve to read how much of the ceiling a given decoder speedup captures: 5x gives 1.98x, 50x gives 2.55x.",
+              "Raise the share to 82% to see the ceiling if insertBatch were also removed."
+            ],
+            "defaults": "Share 62% carried over; curve drawn from 1x to 50x with the ceiling line at 2.63x.",
+            "mustBeTrue": [
+              "With the 62% part taking no time, overall speedup is 1 / 0.38 = 2.63x and 11.4 s of the 30 s remains.",
+              "insertBatch's cum is 6.0 s, more than half of that remaining 11.4 s.",
+              "If decoding and insertBatch (62% + 20% = 82%) both took no time, the ceiling would be 1 / 0.18 = 5.56x."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:flame-graph",
+        "sortable-table",
+        "definition-list",
+        "callout",
+        "slider",
+        "metric",
+        "bar-chart",
+        "formula",
+        "line-chart"
+      ]
+    },
+    {
+      "id": "debugging-16",
+      "persona": "junior developer, first job after a bootcamp, on a Django codebase",
+      "register": "novice",
+      "need": "Find out why a simple list page runs hundreds of queries, fix it, and see how it scales.",
+      "turns": [
+        {
+          "say": "my orders page takes like 6 seconds to load. django debug toolbar says 601 queries?? i only wrote one. django 5.0\n\n# views.py\ndef order_list(request):\n    orders = Order.objects.order_by('-created_at')[:300]\n    return render(request, 'orders/list.html', {'orders': orders})\n\n# orders/list.html\n{% for order in orders %}\n  <tr>\n    <td>{{ order.id }}</td>\n    <td>{{ order.customer.name }}</td>\n    <td>{{ order.items.count }}</td>\n  </tr>\n{% endfor %}",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The queries are hidden in two innocent-looking template lines; marking those lines and showing the 601 as 1 + 300 + 300 connects the number on the toolbar to the code the person wrote.",
+            "layout": "First sentence: you wrote one query, and your template quietly runs two more for every row: 1 for the list, then 300 to fetch each order's customer and 300 to count each order's items, 601 in all. Then their view and template with the two lines marked, the count broken down as a figure, the queries drawn as a waterfall grouped by shape, and a rows control to see the count follow the page size. One line naming the pattern (the 'N+1 query' problem) so they can search for it.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "The pasted view and template. Template line {{ order.customer.name }} marked '1 query per row: SELECT ... FROM customer WHERE id = ...'; line {{ order.items.count }} marked '1 query per row: SELECT COUNT(*) FROM item WHERE order_id = ...'. The view's query line marked '1 query'."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Queries for this page': 601, with the breakdown '1 + 300 + 300' beneath it."
+              },
+              {
+                "kind": "new:query-waterfall",
+                "purpose": "Queries in the order they run, as short bars on a time axis, grouped by shape: one bar 'orders list', then a block 'customer by id x 300' and a block 'count items by order x 300', interleaved row by row. Groups collapse to one row with a count."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "'Rows on the page', steps of 50 from 50 to 1,000, default 300."
+              }
+            ],
+            "interactions": [
+              "Step rows down to 50: the count reads 101. Each row costs two queries.",
+              "Expand a group in the waterfall to see the individual, nearly identical queries."
+            ],
+            "defaults": "300 rows, as in the view's slice.",
+            "mustBeTrue": [
+              "The page runs 1 + 300 + 300 = 601 queries: one for the list, one per order for order.customer, one per order for order.items.count.",
+              "Accessing order.customer on an order loaded without select_related runs a separate SELECT for that customer.",
+              "{{ order.items.count }} runs a COUNT query each time it is evaluated.",
+              "With 50 rows the same code runs 1 + 2 x 50 = 101 queries."
+            ]
+          }
+        },
+        {
+          "say": "ok but the toolbar says the sql is about 4ms each. 601 x 4 is like 2.4 seconds. page takes 6. so its not just the queries?",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The person did the arithmetic themselves and found a gap: confirm the sum, say what the other 3.6 seconds is likely to be, and say what to do first. There is no new input here for them to vary.",
+            "layout": "First sentence: right: the SQL itself is about 2.4 of the 6 seconds (40%); the rest is Python doing the work around those 601 round trips (building objects, rendering 300 rows) plus the debug toolbar itself, which records every query and slows the page while it is on. Second sentence: the 3.6 s cannot be split further from these numbers. Third: fix the 601 first, because that removes the SQL time and most of the per-query Python overhead together, then measure again with the toolbar off.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: 2.4 s of the 6 s is SQL and the rest is Python and the toolbar; that remainder cannot be split from these numbers; fix the query count first and measure again with the toolbar off."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "601 x 4 ms = 2,404 ms, about 2.4 s.",
+              "2.4 s is 40% of the 6 s page time, leaving about 3.6 s outside the database.",
+              "The toolbar's SQL panel reports time spent executing queries, not the time Python spends preparing them or building objects from the rows."
+            ]
+          }
+        },
+        {
+          "say": "ok how do i fix the 601 thing",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The fix is a few changed lines in two files; a diff is the answer, with the before and after query count so the person knows what to look for on the toolbar.",
+            "layout": "First sentence: ask for the customer and the item count in the first query, so the template has nothing left to fetch: 601 queries become 1. Then the diff for the view and the template, what each added call does, and a tip for keeping it fixed.",
+            "elements": [
+              {
+                "kind": "diff",
+                "purpose": "views.py: removed orders = Order.objects.order_by('-created_at')[:300]; added orders = (Order.objects.select_related('customer').annotate(item_count=Count('items')).order_by('-created_at')[:300]) and the import from django.db.models import Count. list.html: removed {{ order.items.count }}; added {{ order.item_count }}."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "'select_related(\"customer\")': joins the customer table into the same query; 'annotate(item_count=Count(\"items\"))': has the database count items per order in the same query; 'order.item_count': reads the number already on the row."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: pin it with a test: with self.assertNumQueries(1): self.client.get('/orders/'). If someone adds another per-row lookup later, the test fails. (Use the number the toolbar shows after the fix if the page also loads a session or user.)"
+              }
+            ],
+            "interactions": [
+              "Copy the changed lines."
+            ],
+            "defaults": "The view and template from the first message.",
+            "mustBeTrue": [
+              "select_related('customer') fetches each order's customer with a JOIN in the same query, so order.customer.name runs no further query.",
+              "annotate(item_count=Count('items')) adds a per-order count computed by the database in that same query.",
+              "After the change the page runs 1 query in place of 601.",
+              "If the template needed the items themselves, prefetch_related('items') would add one more query for all orders together, 2 in total, still independent of the number of rows."
+            ]
+          }
+        },
+        {
+          "say": "nice its 1 query now. we also have an export view that shows 1000 per page, still the old code. how bad is that one",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Same arithmetic at a new page size; the answer is two numbers in one sentence and the fix they already know.",
+            "layout": "First sentence: 2,001 queries (1 + 2 x 1,000), and at 4 ms each about 8 seconds in the database alone, before any Python time; if the rest scales the way the list page did, expect something like 20 seconds. Second sentence: the same two changes fix it, select_related and annotate, and the export is back to 1 query however many rows it shows.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: 2,001 queries and about 8 s of database time at 1,000 rows (roughly 20 s all in), and that the same fix brings it to 1 query."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "1 + 2 x 1,000 = 2,001 queries with the old code.",
+              "2,001 x 4 ms = 8,004 ms, about 8.0 s of database time.",
+              "With select_related and annotate the export runs 1 query at 1,000 rows as well."
+            ]
+          }
+        },
+        {
+          "say": "can you chart that",
+          "intent": "reformat",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They asked for the picture; draw the two lines and let the page sizes they care about be read straight off it.",
+            "layout": "A single chart: queries against rows per page, one line for the old code climbing two queries per row and one for the fixed code flat at 1, with the two page sizes from the conversation marked. A switch changes the y-axis from queries to seconds in the database at 4 ms each.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "x: rows per page, 0 to 1,000; y: queries, 0 to 2,000. Line 'old code': 1 + 2 x rows. Line 'select_related + annotate': flat at 1. Marked points on the old-code line at 300 rows (601) and 1,000 rows (2,001)."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Show': queries, or seconds in the database (at 4 ms per query). In seconds the marked points read 2.4 s and 8.0 s."
+              }
+            ],
+            "interactions": [
+              "Hover anywhere along the x-axis to read both lines at that page size.",
+              "Switch the y-axis to seconds."
+            ],
+            "defaults": "y-axis in queries, both lines shown, points marked at 300 and 1,000 rows; 4 ms per query carried over for the seconds view.",
+            "mustBeTrue": [
+              "At 300 rows the old code runs 601 queries and the fixed code 1.",
+              "At 1,000 rows the old code runs 2,001 queries and the fixed code 1.",
+              "The old-code line rises by 2 queries for every extra row; in database time at 4 ms each that is 2.4 s at 300 rows and 8.0 s at 1,000."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "metric",
+        "new:query-waterfall",
+        "stepper",
+        "text",
+        "diff",
+        "key-value-list",
+        "callout",
+        "line-chart",
+        "segmented-control"
+      ]
+    },
+    {
+      "id": "debugging-17",
+      "persona": "second-year student in a systems programming course, on a MacBook",
+      "register": "pasted-data",
+      "need": "Learn to read a sanitizer report, understand why the bug behaves differently from run to run, and fix it.",
+      "turns": [
+        {
+          "say": "prof says we have to compile with -fsanitize=address now and my program just dies with this. what is it telling me\n\n==86820==ERROR: AddressSanitizer: heap-use-after-free on address 0x6020000000d0 at pc 0x000104a489bc bp 0x00016b3b6390 sp 0x00016b3b6388\nREAD of size 8 at 0x6020000000d0 thread T0\n    #0 0x000104a489b8 in main person.c:25\n    #1 0x00018433fdfc in start+0x1b4c (dyld:arm64e+0x1fdfc)\n\n0x6020000000d0 is located 0 bytes inside of 16-byte region [0x6020000000d0,0x6020000000e0)\nfreed by thread T0 here:\n    #0 0x00010521d258 in free+0x7c (libclang_rt.asan_osx_dynamic.dylib:arm64e+0x41258)\n    #1 0x000104a48948 in free_person person.c:19\n    #2 0x000104a48990 in main person.c:24\n\npreviously allocated by thread T0 here:\n    #0 0x00010521d164 in malloc+0x78 (libclang_rt.asan_osx_dynamic.dylib:arm64e+0x41164)\n    #1 0x000104a48830 in make_person person.c:11\n    #2 0x000104a48984 in main person.c:23\n\nSUMMARY: AddressSanitizer: heap-use-after-free person.c:25 in main\n(then a giant wall of \"shadow bytes\")\n\nperson.c:\n\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\ntypedef struct {\n    char *name;\n    int   age;\n} Person;\n\nPerson *make_person(const char *name, int age) {\n    Person *p = malloc(sizeof(Person));\n    p->name = strdup(name);\n    p->age = age;\n    return p;\n}\n\nvoid free_person(Person *p) {\n    free(p->name);\n    free(p);\n}\n\nint main(void) {\n    Person *alice = make_person(\"Alice\", 31);\n    free_person(alice);\n    printf(\"%s is %d\\n\", alice->name, alice->age);\n    return 0;\n}",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The report is three stack traces that tell a story in reverse; splitting it into 'used here, freed here, allocated here' against the source, with a picture of the memory at each of those lines, is how the report becomes readable for good.",
+            "layout": "First sentence: line 25 reads alice->name after line 24 has already freed alice. The report says so in three parts: where the bad read happened (person.c line 25), where that memory was freed (free_person, line 19, called from line 24) and where it was allocated (make_person, line 11, called from line 23). Then the report restructured into those three parts, their source with lines 23, 24 and 25 marked, and a memory picture you can step through those three lines. One note that the 'shadow bytes' section can be ignored.",
+            "elements": [
+              {
+                "kind": "new:traceback-reader",
+                "purpose": "The report in three labelled sections: 'Used here (the bug)': main, person.c line 25, a READ of 8 bytes; 'Freed here': free_person line 19, called from main line 24; 'Allocated here': make_person line 11, called from main line 23. Frames inside the sanitizer library and dyld are folded. The summary line is shown as the title: heap-use-after-free."
+              },
+              {
+                "kind": "code",
+                "purpose": "person.c with three line marks in main: line 23 'allocated', line 24 'freed', line 25 'used after free'. Lines 11 and 19 carry lighter marks for the malloc and the free."
+              },
+              {
+                "kind": "memory-diagram",
+                "purpose": "The variable alice pointing to a 16-byte block with two fields, name (a pointer to a second block holding 'Alice') and age (31). Three states: after line 23 both blocks are live; after line 24 both blocks are struck out as 'freed' while the alice arrow still points at the first; at line 25 a red arrow shows the read going through alice into the freed block."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Next and Back over lines 23, 24, 25, moving the code highlight and the memory picture together."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: skip everything from 'Shadow bytes' down. The three stacks and the SUMMARY line are the whole message."
+              }
+            ],
+            "interactions": [
+              "Step from line 23 to 25 to watch alice become a dangling pointer and then get used.",
+              "Click a section of the report to highlight the matching line in the source."
+            ],
+            "defaults": "Opens on the 'Used here' section with line 25 highlighted and the memory picture in its line-25 state.",
+            "mustBeTrue": [
+              "The invalid access is a READ of size 8 at person.c line 25: reading the pointer alice->name, which is 8 bytes on a 64-bit machine.",
+              "The memory was freed at person.c line 19 (free(p) in free_person), called from main at line 24.",
+              "It was allocated at person.c line 11 (malloc in make_person), called from main at line 23.",
+              "The 16-byte region is the Person struct: an 8-byte pointer, a 4-byte int and 4 bytes of padding.",
+              "'located 0 bytes inside' means the read is of the struct's first field, name."
+            ]
+          }
+        },
+        {
+          "say": "ok but without the flag it doesnt show any of that, it just says segmentation fault. and my lab partner has basically the same bug and his prints the name fine. how can the same mistake do different things",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Undefined behaviour is abstract until you see the freed block's bytes either left alone or overwritten; a switch between those two outcomes on the same picture explains both the crash and the partner's 'working' program.",
+            "layout": "First sentence: because once memory is freed, C makes no promise about what a read from it gives you: free does not erase the block, but the allocator is free to reuse its first bytes at once for its own bookkeeping, and whether your old data survives depends on the allocator, the block's size and what ran in between. In your run the bytes that held name were evidently no longer a valid pointer, so printf followed garbage and the program crashed; in your partner's the old bytes happened to still be there. Then the memory picture from before with a switch between those two outcomes, and a note on why the sanitizer catches it every time.",
+            "elements": [
+              {
+                "kind": "memory-diagram",
+                "purpose": "The freed 16-byte Person block in close-up, byte ranges labelled 'name (bytes 0 to 7)' and 'age (bytes 8 to 11)'. In one state the old contents are intact; in the other the first bytes show 'allocator bookkeeping' in place of the name pointer."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'After free, the allocator': 'left the block alone' or 'reused its first bytes'. The outcome line under the picture changes: 'prints Alice is 31, by luck' or 'follows a garbage pointer: segmentation fault'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: the run that prints the right name is the worse outcome. The bug is still there and will surface later, on another machine or after an unrelated change."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: AddressSanitizer catches it on every run because it marks freed blocks as off-limits and holds them back from reuse for a while, so any touch is detected."
+              }
+            ],
+            "interactions": [
+              "Flip the switch to see the same read produce a correct-looking result or a crash."
+            ],
+            "defaults": "Opens on 'reused its first bytes', the outcome the student saw.",
+            "mustBeTrue": [
+              "Using a pointer after the memory it points to has been freed is undefined behaviour in C.",
+              "free() does not clear the freed memory; allocators commonly write their own data into the start of a freed block (glibc 2.29 and later uses the first 16 bytes of a small freed block).",
+              "A segmentation fault is signal 11; the shell reports it as exit status 139 (128 + 11).",
+              "The same source can legitimately print the old values on one system and crash on another."
+            ]
+          }
+        },
+        {
+          "say": "so how do i fix it, do i just not call free_person?",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The instinct (delete the free) trades one bug for another; the right fix is two lines changing places, which a diff shows better than a description.",
+            "layout": "First sentence: keep the free; move it after the last use. Freeing is right, the order is wrong. Then the diff of main. Then a note on what removing the free would cost, and a habit that makes this mistake loud the next time.",
+            "elements": [
+              {
+                "kind": "diff",
+                "purpose": "In main: the line free_person(alice); moves from before the printf to after it, and a new line alice = NULL; follows it."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: not calling free_person makes the crash go away and leaks the memory: 16 bytes for the struct plus 6 for the string 'Alice', 22 bytes per person, every time."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: setting a pointer to NULL right after freeing it means any later use crashes at once at that line, with no chance of quietly reading stale data."
+              }
+            ],
+            "interactions": [
+              "Copy the corrected main."
+            ],
+            "defaults": "The program from the first message.",
+            "mustBeTrue": [
+              "With free_person(alice) moved after the printf, the program prints 'Alice is 31' and the sanitizer reports nothing.",
+              "strdup(\"Alice\") allocates 6 bytes (5 letters and the terminating zero); with the 16-byte struct that is 22 bytes leaked per person if free_person is never called.",
+              "free(NULL) is defined to do nothing, so a pointer set to NULL after freeing is safe to pass to free again."
+            ]
+          }
+        },
+        {
+          "say": "my roommate says rust makes this bug impossible. true or is he just being a rust guy",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A yes with one qualification, and four lines that show the compiler refusing; no control or diagram would add to that.",
+            "layout": "First sentence: true, for ordinary (safe) Rust: the equivalent program does not compile. Then four lines of Rust with the compiler's error under the offending line: dropping alice moves the value, and using it afterwards is error E0382, 'borrow of moved value'. Then two sentences: normally you would not write the drop at all, since Rust frees a value automatically when its owner goes out of scope, which is after its last use; and the qualification: code inside an unsafe block using raw pointers can still make this mistake, so 'impossible' means 'impossible without opting out'.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The answer and its qualification: safe Rust rejects use after free at compile time; values are freed automatically at end of scope; unsafe code can still do it."
+              },
+              {
+                "kind": "code",
+                "purpose": "Rust: let alice = Person { name: String::from(\"Alice\"), age: 31 }; drop(alice); println!(\"{} is {}\", alice.name, alice.age); with the last line marked and the error text beneath: error[E0382]: borrow of moved value: `alice`."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "The Rust equivalent (using alice after drop(alice)) fails to compile with error E0382: borrow of moved value: `alice`.",
+              "In Rust a value's memory is released when its owner goes out of scope; no explicit free call is written.",
+              "Raw pointers dereferenced inside an unsafe block are not checked this way, so use-after-free remains possible in unsafe Rust."
+            ]
+          }
+        },
+        {
+          "say": "the TA mentioned valgrind too. is that the same thing as asan? which should i use for this class",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two tools, a handful of attributes, and a recommendation that depends on the kind of bug: a small comparison table with the verdict in the sentence above it.",
+            "layout": "First sentence: different tools for the same job, and both would have caught your bug; use AddressSanitizer day to day, since the course already requires it and it is fast, and reach for Valgrind when you suspect an uninitialised variable, which AddressSanitizer does not check. Then a comparison table. Then a note for their machine: Valgrind's official releases do not support Apple-silicon Macs (check valgrind.org's supported platforms), so run it on the lab's Linux machines.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: AddressSanitizer, Valgrind (Memcheck). Rows: 'How you run it': recompile with -fsanitize=address / run the existing program under valgrind, no recompile. 'Slowdown (rule of thumb)': about 2x / about 20x. 'Heap use-after-free': yes / yes. 'Heap overflow': yes / yes. 'Stack and global array overflow': yes / no. 'Use of uninitialised values': no / yes. 'Memory leaks': yes on Linux, not with Apple's clang on macOS / yes."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the report on your screen shows arm64, an Apple-silicon Mac. Use the lab's Linux machines for Valgrind."
+              }
+            ],
+            "interactions": [
+              "Hover a row to see a one-line example of that kind of bug."
+            ],
+            "defaults": "Table shown in full.",
+            "mustBeTrue": [
+              "AddressSanitizer requires recompiling with -fsanitize=address; Valgrind's Memcheck runs an already-built program (line numbers need -g in both cases).",
+              "As a rule of thumb a program runs about 2 times slower under AddressSanitizer and about 20 times slower under Memcheck.",
+              "AddressSanitizer detects overflows of stack and global arrays; Memcheck does not.",
+              "Memcheck detects use of uninitialised values; AddressSanitizer does not.",
+              "Both detect heap use-after-free, the bug in this program."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:traceback-reader",
+        "code",
+        "memory-diagram",
+        "step-through",
+        "callout",
+        "segmented-control",
+        "diff",
+        "text",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "debugging-18",
+      "persona": "tech lead in the middle of a Black Friday incident, typing between dashboards",
+      "register": "expert",
+      "need": "Stop connection-pool timeouts in production without tipping over the database.",
+      "turns": [
+        {
+          "say": "prod is throwing these in bursts. spring boot 3.3, hikari on defaults, postgres 16. db cpu is at 12% so it's not the db??\n\n2026-11-27T14:02:41.118Z ERROR 1 --- [nio-8080-exec-7] o.h.engine.jdbc.spi.SqlExceptionHelper   : HikariPool-1 - Connection is not available, request timed out after 30000ms (total=10, active=10, idle=0, waiting=43)\n2026-11-27T14:02:41.530Z ERROR 1 --- [nio-8080-exec-9] o.h.engine.jdbc.spi.SqlExceptionHelper   : HikariPool-1 - Connection is not available, request timed out after 30000ms (total=10, active=10, idle=0, waiting=57)",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The four numbers in parentheses are the diagnosis; decoding them and drawing the pool as ten busy slots with a queue behind it settles 'is it the database' in one look.",
+            "layout": "First sentence: the database is quiet because the app cannot get to it: all 10 connections in the pool are checked out (active=10, idle=0) and 43, then 57, request threads are queued for one, each giving up after 30 seconds. This is pool exhaustion on the app side, not database load. Then the log line decoded field by field, a picture of the pool and its queue, the two usual causes, and the one property that will tell them which it is.",
+            "elements": [
+              {
+                "kind": "key-value-list",
+                "purpose": "The message decoded: 'total=10': pool size, Hikari's default maximumPoolSize; 'active=10': connections checked out right now; 'idle=0': none free; 'waiting=43, then 57': threads queued for a connection, growing; '30000ms': connectionTimeout, the default, how long each waits before this error."
+              },
+              {
+                "kind": "new:slot-queue",
+                "purpose": "Ten slots in a row, all filled and labelled 'in use', and behind them a queue of waiting requests with a counter reading 43. A second frame, 412 ms later, reads 57."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: two usual causes. Demand: more concurrent work than 10 connections can serve. Hold time: each request keeps its connection too long, typically a slow query or a transaction left open across a call to another service."
+              },
+              {
+                "kind": "code",
+                "purpose": "application.properties: spring.datasource.hikari.leak-detection-threshold=2000, with a comment that Hikari then logs a stack trace for any connection held longer than 2 seconds, pointing at the code that holds it."
+              }
+            ],
+            "interactions": [
+              "Hover a field in the decoded message to highlight it in the raw log line.",
+              "Toggle between the two log lines to see the queue grow from 43 to 57."
+            ],
+            "defaults": "Opens on the first log line: 10 of 10 in use, 43 waiting.",
+            "mustBeTrue": [
+              "HikariCP's default maximumPoolSize is 10 and its default connectionTimeout is 30,000 ms, matching total=10 and 'timed out after 30000ms'.",
+              "active=10 with idle=0 means every connection in the pool is checked out.",
+              "The queue grew from 43 to 57 waiting threads in 412 ms (14:02:41.118 to 14:02:41.530).",
+              "The requests that failed at 14:02:41 began waiting 30 seconds earlier, at about 14:02:11.",
+              "leak-detection-threshold is off by default (0) and its lowest accepted value is 2,000 ms."
+            ]
+          }
+        },
+        {
+          "say": "each pod takes about 120 req/s and a request holds its connection for ~150ms",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "With a rate and a hold time the shortfall is one multiplication; the person is about to try other pool sizes and hold times, so those are sliders and the capacity is a live figure.",
+            "layout": "First sentence: then 10 connections cannot keep up: 120 requests a second each holding a connection for 0.15 s keeps 18 connections busy on average, and a pool of 10 tops out at 10 / 0.15 = 67 requests a second. Everything above 67 a second joins the queue. Then three sliders, the connections needed and the pool's ceiling as figures, a bar of demand against capacity, and the formula.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Requests per second, per pod', 0 to 500, default 120."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Connection hold time', 5 to 1,000 ms, default 150."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Pool size', 1 to 100, default 10."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Connections busy on average': 18."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Most this pool can serve': 67 req/s."
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "A horizontal bar for demand (18 connections) against a limit line at the pool size (10). The part beyond the limit is red and labelled '180% of capacity: queue grows'."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Connections busy = requests per second x hold time in seconds; 120 x 0.15 = 18."
+              }
+            ],
+            "interactions": [
+              "Drag pool size to 30: the ceiling becomes 200 req/s and the bar turns green.",
+              "Drag hold time down: at 80 ms the 10-connection pool serves 125 req/s, just enough."
+            ],
+            "defaults": "120 req/s per pod, 150 ms hold time, pool size 10.",
+            "mustBeTrue": [
+              "120 req/s x 0.15 s = 18 connections in use on average, 180% of a 10-connection pool.",
+              "A pool of 10 with a 150 ms hold time serves at most 10 / 0.15 = 66.7 requests per second.",
+              "A pool of 30 at the same hold time serves up to 200 requests per second.",
+              "This is the average (Little's law); bursts need headroom on top, so a pool sized at exactly 18 would still queue at peaks."
+            ]
+          }
+        },
+        {
+          "say": "so maximumPoolSize=30 and call it a day? 4 pods, postgres max_connections is whatever the default is",
+          "intent": "decide",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A bigger pool looks free until it is multiplied by the pod count and set against the database's limit; adding those two inputs to the same calculator shows the collision, and a short table lays out the real choices.",
+            "layout": "First sentence: not as it stands: 4 pods x 30 is 120 connections, and Postgres's default max_connections is 100 with 3 held back for superusers, so 97 usable; the last pods to start would be refused connections. Then the calculator extended with pods and the database limit, a bar of total connections against that limit, and a table of the four ways out with what each costs. A closing recommendation: find out why a request holds a connection for 150 ms before spending connections on it.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Pods', default 4."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Usable database connections', default 97, labelled 'max_connections 100, minus 3 reserved'."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Pool size per pod', 1 to 100, now at 30."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Connections the app can open': 120 of 97."
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "Total app connections (pods x pool size) as a bar against a limit line at 97; red beyond the line."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows: 'Pool of 24 per pod', 'Raise max_connections', 'Put PgBouncer in front', 'Shorten the hold time'. Columns: what it gets you, what it costs. Pool of 24: 96 connections, 160 req/s per pod; no room left for migrations, cron jobs or a psql session. Raise max_connections: room for bigger pools; each connection is a server process using memory, and it needs a restart. PgBouncer: many app connections share few database ones; one more component to run. Shorten hold time: more requests per connection at no extra cost; needs finding what holds it."
+              }
+            ],
+            "interactions": [
+              "Drag pool size down until the bar turns green: 24 is the largest that fits 4 pods.",
+              "Change pods to see the per-pod maximum change."
+            ],
+            "defaults": "4 pods, pool size 30, 97 usable connections; 120 req/s and 150 ms carried over.",
+            "mustBeTrue": [
+              "4 x 30 = 120 connections, which exceeds the 97 available.",
+              "PostgreSQL's default max_connections is 100 and superuser_reserved_connections is 3, leaving 97 for ordinary roles.",
+              "The largest pool that fits 4 pods is 24 (4 x 24 = 96), which serves 24 / 0.15 = 160 req/s per pod.",
+              "Changing max_connections requires a PostgreSQL restart."
+            ]
+          }
+        },
+        {
+          "say": "correction, 6 pods not 4. forgot the two we added for black friday",
+          "intent": "what-if",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One input changed and it changes the conclusion; say so in the first sentence and move the same calculator.",
+            "layout": "First sentence: then pool size alone cannot fix it: 6 x 30 is 180 connections, and the most each pod can have is 97 / 6 = 16, which is below the 18 it needs on average and serves only 107 requests a second against your 120. With 6 pods you need a shorter hold time or a pooler in front of Postgres. The same block with pods at 6, and the two remaining rows of the options table highlighted.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Pods', now 6."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Pool size per pod', showing 30 with a marker at 16 labelled 'largest that fits'."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Connections the app can open': 180 of 97."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Largest pool per pod': 16, serving 107 req/s (need 120)."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "The same four options; 'Pool per pod' now reads '16: not enough for 120 req/s' and is greyed out, 'PgBouncer' and 'Shorten the hold time' are highlighted."
+              }
+            ],
+            "interactions": [
+              "Drag pool size to 16 to see the total fit (96) while the per-pod ceiling stays under demand.",
+              "Drag hold time down to see when 16, or even 10, becomes enough."
+            ],
+            "defaults": "Pods 6; pool size 30, 97 usable connections, 120 req/s and 150 ms carried over.",
+            "mustBeTrue": [
+              "6 x 30 = 180 connections against 97 available.",
+              "97 / 6 rounds down to 16 connections per pod.",
+              "16 connections at a 150 ms hold time serve 16 / 0.15 = 106.7 req/s, short of 120.",
+              "Total average demand is 6 x 18 = 108 busy connections, more than the 97 the database allows."
+            ]
+          }
+        },
+        {
+          "say": "found it. we were holding the connection across the stripe call, inside the transaction. moved that out, hold time is ~40ms now. so are we fine on the default pool after all?",
+          "intent": "what-if",
+          "dependsOn": [
+            1,
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One value changed and the person wants the verdict for the setup they described over the last four messages (6 pods, 120 requests a second, 97 usable connections): a sentence with the verdict and the calculator in that state.",
+            "layout": "First sentence: now the defaults are enough: 120 requests a second x 0.04 s keeps 4.8 connections busy per pod, a pool of 10 can serve 250 a second, and 6 pods x 10 is 60 connections, comfortably under the 97 limit. Then the calculator with hold time 40 ms, pool size back at 10, 6 pods. Then two things to leave in place so this is seen coming next time.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Connection hold time', now 40 ms."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Pool size per pod', back at 10."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Connections busy on average': 4.8 of 10 (48%)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Most this pool can serve': 250 req/s per pod."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Connections the app can open': 60 of 97."
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "Demand bar at 4.8 against the pool limit of 10, green, with the earlier 18 shown as a ghost mark."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: keep leak-detection-threshold on, and alert when the hikaricp.connections.pending metric stays above 0; that is the queue from the log line, visible before requests start timing out."
+              }
+            ],
+            "interactions": [
+              "Drag requests per second up: the bar reaches the pool limit at 250 req/s.",
+              "Drag hold time back toward 150 ms to see how quickly the margin disappears."
+            ],
+            "defaults": "Hold time 40 ms; 120 req/s per pod, 6 pods and 97 usable connections carried over; pool size reset to the Hikari default of 10.",
+            "mustBeTrue": [
+              "120 req/s x 0.04 s = 4.8 connections busy on average, 48% of a 10-connection pool.",
+              "A pool of 10 at a 40 ms hold time serves up to 10 / 0.04 = 250 req/s.",
+              "6 pods x 10 connections = 60, under the 97 usable connections.",
+              "If traffic doubled to 240 req/s per pod, average use would be 9.6 of 10 connections, at the edge again."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "key-value-list",
+        "new:slot-queue",
+        "callout",
+        "code",
+        "slider",
+        "metric",
+        "band-chart",
+        "formula",
+        "number-field",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "debugging-19",
+      "persona": "data analyst reconciling a revenue report with finance",
+      "register": "conversational",
+      "need": "Get a monthly total that matches finance's, which means getting the month's boundaries exactly right.",
+      "turns": [
+        {
+          "say": "my january revenue number is lower than what finance has. postgres. created_at is a timestamp\n\nSELECT sum(total) FROM orders\nWHERE created_at BETWEEN '2026-01-01' AND '2026-01-31';\n\ni spot checked and there are 1,912 orders on jan 31 that dont seem to be in my total. why would it skip a whole day",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The bug is where an interval ends; drawing the range on a time axis, with the end point where the query actually puts it, shows the missing day at a glance.",
+            "layout": "First sentence: because '2026-01-31' means 2026-01-31 00:00:00, the first instant of that day, so BETWEEN stops at midnight and everything later on the 31st is left out. End the range before February 1 instead. Then the two-line fix as a diff, and a time axis showing where each version's range ends, with the 1,912 Jan 31 orders falling outside or inside it.",
+            "elements": [
+              {
+                "kind": "diff",
+                "purpose": "Removed: WHERE created_at BETWEEN '2026-01-01' AND '2026-01-31';. Added: WHERE created_at >= '2026-01-01' and, on the next line, AND created_at < '2026-02-01';."
+              },
+              {
+                "kind": "new:interval-line",
+                "purpose": "A time axis from Jan 30 to Feb 2 with day boundaries ticked. The selected range is shaded. In 'BETWEEN' mode the shading ends at a filled dot on Jan 31 00:00 and the ticks for orders during Jan 31 sit outside it, greyed. In 'half-open' mode the shading runs to an open dot at Feb 1 00:00 and those ticks are inside. The group of ticks is labelled '1,912 orders on Jan 31' (their spot check)."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Range': 'BETWEEN ... AND 2026-01-31' or '>= Jan 1 and < Feb 1'."
+              }
+            ],
+            "interactions": [
+              "Switch between the two ranges to watch the Jan 31 orders move in and out of the shaded region.",
+              "Hover an end point to read the exact timestamp it stands for."
+            ],
+            "defaults": "Opens on the BETWEEN version, showing the range ending at Jan 31 00:00:00.",
+            "mustBeTrue": [
+              "Compared with a timestamp, the literal '2026-01-31' is 2026-01-31 00:00:00.",
+              "BETWEEN includes both end points, so the original range covers Jan 1 00:00:00 through Jan 31 00:00:00: 30 days plus one instant, not 31 days.",
+              "created_at >= '2026-01-01' AND created_at < '2026-02-01' covers exactly 31 days, 744 hours.",
+              "Orders stamped exactly 2026-01-31 00:00:00 were already included by the original query; every later order that day was not."
+            ]
+          }
+        },
+        {
+          "say": "couldnt i just change the end to '2026-01-31 23:59:59'?",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A yes-or-no with a reason that fits in two sentences; the earlier picture already carries the idea.",
+            "layout": "First sentence: almost, and the 'almost' is the problem: Postgres timestamps are stored to the microsecond, so an order at 23:59:59.4 is after your end point and still dropped. Second sentence: < '2026-02-01' has no gap, and it is the same pattern for every month, so you never have to remember whether the month ends on the 28th, 29th, 30th or 31st.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: the last second of the day is not the last instant (microsecond precision), and the half-open form works unchanged for any month."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "PostgreSQL timestamp values have 1 microsecond resolution.",
+              "An upper bound of '2026-01-31 23:59:59' with BETWEEN excludes timestamps from 23:59:59.000001 through 23:59:59.999999.",
+              "created_at < '2026-02-01' includes every instant of January 31 and nothing from February."
+            ]
+          }
+        },
+        {
+          "say": "ok that got the 31st back. still a bit under finance though. they're in new york and our db is utc. also i was wrong before, just looked and created_at is timestamptz not timestamp. does the timezone thing matter",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two calendars are being compared; drawing the UTC month and the New York month on one axis shows the two five-hour slivers where they disagree, which is the whole discrepancy.",
+            "layout": "First sentence: yes: your query counts January in UTC, and finance counts January in New York, which begins and ends 5 hours later: from 2026-01-01 05:00 UTC to 2026-02-01 05:00 UTC. So you are counting the last 5 hours of New York's December 31 and missing the last 5 hours of its January 31. Then the corrected WHERE clause, the two months drawn one above the other with the slivers marked, and the boundaries listed in UTC.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "SQL: WHERE created_at >= TIMESTAMPTZ '2026-01-01 00:00 America/New_York' AND created_at < TIMESTAMPTZ '2026-02-01 00:00 America/New_York'; with the zone name marked in both lines."
+              },
+              {
+                "kind": "new:interval-line",
+                "purpose": "One axis in UTC with two shaded bands: 'January in UTC' from Jan 1 00:00 to Feb 1 00:00, and beneath it 'January in New York' from Jan 1 05:00 to Feb 1 05:00. Two slivers are highlighted: Jan 1 00:00 to 05:00 UTC labelled 'counted by you, December for finance', and Feb 1 00:00 to 05:00 UTC labelled 'January for finance, missed by you'."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "'January in New York starts': 2026-01-01 05:00 UTC; 'ends before': 2026-02-01 05:00 UTC; 'length': 744 hours; 'offset in January': UTC-5 (Eastern Standard Time)."
+              }
+            ],
+            "interactions": [
+              "Hover a sliver to read which local hours it covers (7 pm to midnight, New York time).",
+              "Hover either end of a band to read that boundary in UTC and in New York time."
+            ],
+            "defaults": "Zone America/New_York, month January 2026.",
+            "mustBeTrue": [
+              "New York is at UTC-5 in January, so local midnight on January 1 is 05:00 UTC.",
+              "January 2026 in New York is the range from 2026-01-01 05:00 UTC up to, not including, 2026-02-01 05:00 UTC.",
+              "Both ranges are 744 hours long; they differ by a 5-hour shift.",
+              "Orders between 00:00 and 05:00 UTC on February 1 (7 pm to midnight on January 31 in New York) belong to finance's January and were missing; orders between 00:00 and 05:00 UTC on January 1 were included but belong to finance's December."
+            ]
+          }
+        },
+        {
+          "say": "does daylight saving break this for march?",
+          "intent": "what-if",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A what-if with a specific date in it; the answer is the two boundaries for March and the one way this does break, shown on the same axis as before.",
+            "layout": "First sentence: not if you keep the zone name in the query, as above: Postgres works out the offset at each boundary. March 2026 in New York runs from 2026-03-01 05:00 UTC to 2026-04-01 04:00 UTC, because clocks go forward on Sunday 8 March, so the month is 743 hours long, not 744. Then the March band on the axis with the clock change marked, the boundaries listed, and a warning about the version that does break.",
+            "elements": [
+              {
+                "kind": "new:interval-line",
+                "purpose": "A UTC axis across March 2026 with the band 'March in New York' from Mar 1 05:00 to Apr 1 04:00, and a marker on Mar 8 at 07:00 UTC labelled 'clocks go from 2:00 to 3:00, offset changes from UTC-5 to UTC-4'."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "'Starts': 2026-03-01 05:00 UTC; 'ends before': 2026-04-01 04:00 UTC; 'length': 743 hours; 'clock change': Sunday 2026-03-08."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: what breaks is a hard-coded offset. '2026-04-01 00:00-05' puts the end at 05:00 UTC, an hour late, and pulls the first hour of April into March."
+              }
+            ],
+            "interactions": [
+              "Hover the clock-change marker to see the local times on either side of it.",
+              "Step the month forward to November to see the opposite case, a 721-hour month."
+            ],
+            "defaults": "March 2026, zone America/New_York carried over.",
+            "mustBeTrue": [
+              "In 2026 US daylight saving time begins on Sunday, March 8, at 2:00 local time (07:00 UTC).",
+              "March 2026 in New York starts at 2026-03-01 05:00 UTC and ends at 2026-04-01 04:00 UTC.",
+              "That range is 743 hours, one fewer than a 31-day month without a clock change.",
+              "November 2026 in New York is 721 hours, because daylight saving time ends on Sunday, November 1."
+            ]
+          }
+        },
+        {
+          "say": "can you put the utc start and end for every month this year in a table, i'll paste it into our wiki",
+          "intent": "reformat",
+          "dependsOn": [
+            2,
+            3
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They asked for a table to paste elsewhere; give exactly that, with a copy action, and nothing in front of it.",
+            "layout": "A table of the twelve months of 2026 in New York time, each with its start and end in UTC and its length in hours, the two months with a clock change marked. Copy buttons for Markdown and CSV.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Columns: Month, Starts (UTC), Ends before (UTC), Hours. Rows: Jan 2026-01-01 05:00, 2026-02-01 05:00, 744. Feb 2026-02-01 05:00, 2026-03-01 05:00, 672. Mar 2026-03-01 05:00, 2026-04-01 04:00, 743. Apr 2026-04-01 04:00, 2026-05-01 04:00, 720. May 2026-05-01 04:00, 2026-06-01 04:00, 744. Jun 2026-06-01 04:00, 2026-07-01 04:00, 720. Jul 2026-07-01 04:00, 2026-08-01 04:00, 744. Aug 2026-08-01 04:00, 2026-09-01 04:00, 744. Sep 2026-09-01 04:00, 2026-10-01 04:00, 720. Oct 2026-10-01 04:00, 2026-11-01 04:00, 744. Nov 2026-11-01 04:00, 2026-12-01 05:00, 721. Dec 2026-12-01 05:00, 2027-01-01 05:00, 744. March and November carry a badge 'clock change'."
+              },
+              {
+                "kind": "button",
+                "purpose": "'Copy as Markdown' and 'Copy as CSV'."
+              }
+            ],
+            "interactions": [
+              "Copy the table in either format."
+            ],
+            "defaults": "Year 2026, zone America/New_York.",
+            "mustBeTrue": [
+              "January through March start at 05:00 UTC; April through November start at 04:00 UTC; December starts at 05:00 UTC.",
+              "March is 743 hours and November is 721 hours; every other month is 24 hours times its number of days.",
+              "The twelve lengths sum to 8,760 hours, 365 days.",
+              "November starts at 2026-11-01 04:00 UTC and ends before 2026-12-01 05:00 UTC."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diff",
+        "new:interval-line",
+        "segmented-control",
+        "text",
+        "code",
+        "key-value-list",
+        "callout",
+        "table",
+        "button"
+      ]
+    },
+    {
+      "id": "debugging-20",
+      "persona": "hobbyist building a first full-stack app on weekends",
+      "register": "messy",
+      "need": "Get the browser to let a React frontend talk to an Express API, and understand enough not to hit the next wall.",
+      "turns": [
+        {
+          "say": "WHY\n\nAccess to fetch at 'http://localhost:4000/api/todos' from origin 'http://localhost:5173' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.\n\nreact frontend (vite) + express backend, both on my own laptop!! its literally the same computer",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The wrong assumption is 'same computer means same origin'; lining the two addresses up part by part corrects it, and a three-arrow sequence shows that the server answered and the browser withheld the answer.",
+            "layout": "First sentence: same computer, but not the same origin: to a browser an origin is scheme + host + port, and 5173 is not 4000, so your page and your API count as two different sites. The browser will let your page's code read the API's response only if the API says so with an Access-Control-Allow-Origin header, and your Express app is not sending one yet. Then the two addresses compared part by part, the request drawn as a sequence, and the three lines that fix it.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: your page, your API. Rows: scheme: http, http (same). Host: localhost, localhost (same). Port: 5173, 4000 (different, highlighted). Bottom row: 'Same origin?': no."
+              },
+              {
+                "kind": "sequence-diagram",
+                "purpose": "Three participants: your page's code, the browser, Express on port 4000. 1: page calls fetch. 2: browser sends GET /api/todos with the header Origin: http://localhost:5173. 3: Express answers 200 with the todos and no Access-Control-Allow-Origin header. 4: browser refuses to hand the response to the page and logs the error."
+              },
+              {
+                "kind": "code",
+                "purpose": "JavaScript, in the Express app before the routes: import cors from 'cors'; app.use(cors({ origin: 'http://localhost:5173' })); with a first comment line: npm install cors."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: during development you can avoid the question entirely with Vite's proxy (server.proxy: { '/api': 'http://localhost:4000' } in vite.config.js); the page then calls /api on its own origin."
+              }
+            ],
+            "interactions": [
+              "Step through the sequence to see that the request does reach Express and is answered.",
+              "Toggle 'with cors()' on the sequence: step 3 gains Access-Control-Allow-Origin: http://localhost:5173 and step 4 becomes 'response delivered to the page'."
+            ],
+            "defaults": "Sequence shown without the header, as it is now.",
+            "mustBeTrue": [
+              "An origin is the combination of scheme, host and port; http://localhost:5173 and http://localhost:4000 differ in port, so they are different origins.",
+              "The request reaches Express and Express responds; the browser blocks the page's code from reading the response.",
+              "With app.use(cors({ origin: 'http://localhost:5173' })) the response carries Access-Control-Allow-Origin: http://localhost:5173 and the fetch succeeds."
+            ]
+          }
+        },
+        {
+          "say": "but the exact same url works in postman and curl?? so the server is fine",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a misconception cleared by two sentences; the earlier sequence already showed the mechanism.",
+            "layout": "First sentence: yes, the server is fine, and that is the clue: CORS is a rule browsers apply to web pages, not something the server enforces. Postman and curl are not browsers running someone else's page, so they show whatever comes back. Second sentence, the consequence worth knowing: CORS does not protect your API from anyone; it protects your users' browsers from other sites reading your API with their cookies. Protecting the API itself is the job of authentication.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: the check happens in the browser; Postman and curl do not perform it; CORS is not access control for the API."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Nothing to set.",
+            "mustBeTrue": [
+              "The CORS check is performed by the browser on the response; the server sends the same 200 response to curl, Postman and the browser.",
+              "curl and Postman do not enforce Access-Control-Allow-Origin.",
+              "CORS headers do not stop non-browser clients from calling an API; authentication does."
+            ]
+          }
+        },
+        {
+          "say": "added app.use(cors()) and the todos load now. then i added credentials: 'include' to the fetch so my login cookie gets sent and now its a new one\n\nAccess to fetch at 'http://localhost:4000/api/todos' from origin 'http://localhost:5173' has been blocked by CORS policy: The value of the 'Access-Control-Allow-Origin' header in the response must not be the wildcard '*' when the request's credentials mode is 'include'.",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The fix is in two response headers; showing the response before and after, with the header that fails and the one that is missing, is clearer than describing them.",
+            "layout": "First sentence: cors() with no options answers 'any site may read this' (Access-Control-Allow-Origin: *), and browsers refuse that wildcard for requests that carry cookies; name your frontend's origin exactly and say that credentials are allowed. Then the response headers before and after, and the one-line change.",
+            "elements": [
+              {
+                "kind": "new:http-exchange",
+                "purpose": "The response to GET /api/todos shown as a header list in two states. Before: Access-Control-Allow-Origin: * marked with a cross and the note 'wildcard not accepted with cookies'. After: Access-Control-Allow-Origin: http://localhost:5173 and Access-Control-Allow-Credentials: true, both ticked. The request side shows Origin: http://localhost:5173 and Cookie: (your session)."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Server config': 'cors()' or 'cors({ origin, credentials: true })'. Switches the header list between the two states."
+              },
+              {
+                "kind": "diff",
+                "purpose": "Removed: app.use(cors());. Added: app.use(cors({ origin: 'http://localhost:5173', credentials: true }));."
+              }
+            ],
+            "interactions": [
+              "Switch the server config to see which headers change.",
+              "Hover a header to read what the browser checks it against."
+            ],
+            "defaults": "Opens on 'cors()', the configuration that produces the error.",
+            "mustBeTrue": [
+              "The cors middleware with no options sends Access-Control-Allow-Origin: *.",
+              "For a request whose credentials mode is 'include', the browser requires Access-Control-Allow-Origin to be the exact origin, not *, and requires Access-Control-Allow-Credentials: true.",
+              "cors({ origin: 'http://localhost:5173', credentials: true }) sends both of those headers.",
+              "The fetch itself must keep credentials: 'include' for the cookie to be sent to another origin."
+            ]
+          }
+        },
+        {
+          "say": "works!! one weird thing, in the network tab theres an OPTIONS request to /api/todos right before my POST. i never wrote that. bug?",
+          "intent": "explain",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a protocol step the person did not know exists; a sequence with the extra round trip drawn in, and the headers each side sends, makes it ordinary.",
+            "layout": "First sentence: not a bug: that is the browser's 'preflight'. Your POST sends JSON, and for anything beyond a plain form-style request the browser first asks the server for permission with an OPTIONS request, and sends the real POST only if the answer allows it. Your GET did not need one. Then the four messages as a sequence with their headers, a short list of what triggers a preflight, and a tip for making it happen less often.",
+            "elements": [
+              {
+                "kind": "sequence-diagram",
+                "purpose": "Two participants, browser and Express. 1: OPTIONS /api/todos with Origin: http://localhost:5173, Access-Control-Request-Method: POST, Access-Control-Request-Headers: content-type. 2: 204 with Access-Control-Allow-Origin, Access-Control-Allow-Methods, Access-Control-Allow-Headers: content-type, Access-Control-Allow-Credentials: true. 3: POST /api/todos with the JSON body. 4: the API's response. Messages 1 and 2 are grouped and labelled 'preflight, sent by the browser on its own'."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "What triggers a preflight: 'method': anything other than GET, HEAD or POST; 'Content-Type': anything other than application/x-www-form-urlencoded, multipart/form-data or text/plain (application/json triggers it); 'headers': custom ones such as Authorization."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: add maxAge: 600 to the cors options and the browser reuses the permission for 10 minutes. Without it the answer is cached for only 5 seconds."
+              }
+            ],
+            "interactions": [
+              "Step through the four messages; select one to see its headers.",
+              "Toggle the request's Content-Type to 'text/plain' to see messages 1 and 2 disappear."
+            ],
+            "defaults": "Sequence for a POST with Content-Type: application/json, credentials included.",
+            "mustBeTrue": [
+              "A POST with Content-Type: application/json is not a 'simple' request, so the browser sends an OPTIONS preflight first.",
+              "The three content types that do not trigger a preflight are application/x-www-form-urlencoded, multipart/form-data and text/plain.",
+              "The cors middleware answers the preflight itself, with status 204 by default.",
+              "Without an Access-Control-Max-Age header a preflight result is cached for 5 seconds; Chromium caps the value at 7,200 seconds (2 hours) and Firefox at 86,400 seconds (24 hours)."
+            ]
+          }
+        },
+        {
+          "say": "ok last thing. when i deploy this the frontend will be at app.todolab.dev and the api at api.todolab.dev. do i still need the cors stuff or is that just a localhost problem",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A decision between two workable setups; one sentence answers the yes or no, and a two-column comparison shows what each path means for the things this person has just learned about.",
+            "layout": "First sentence: still needed: app.todolab.dev and api.todolab.dev are different hosts, so they are different origins, exactly like the two ports were. You have two good options: keep CORS and point it at the production address, or serve the API under the frontend's own address and drop CORS altogether. Then the two options compared, and the code for the first.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: 'Keep two hosts + CORS', 'One host, API at app.todolab.dev/api'. Rows: 'CORS config': origin set to https://app.todolab.dev, credentials true / none needed. 'Preflight requests': yes, for JSON POSTs / none. 'Login cookie': sent, because both hosts are under todolab.dev / sent, same origin. 'What you set up': one environment variable / a reverse proxy or rewrite rule on the frontend's host. 'Local development': keeps working as now / use the Vite proxy so the paths match."
+              },
+              {
+                "kind": "code",
+                "purpose": "JavaScript: app.use(cors({ origin: process.env.WEB_ORIGIN, credentials: true })); with a comment: WEB_ORIGIN=https://app.todolab.dev in production, http://localhost:5173 locally."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: do not 'fix' production with origin: true or by echoing back whatever Origin arrives while credentials are allowed. That lets any website make logged-in requests to your API from a visitor's browser."
+              }
+            ],
+            "interactions": [
+              "Hover a row to see why the two setups differ on it."
+            ],
+            "defaults": "Hosts app.todolab.dev and api.todolab.dev from the question.",
+            "mustBeTrue": [
+              "https://app.todolab.dev and https://api.todolab.dev have different hosts, so they are different origins and cross-origin rules apply.",
+              "The allowed origin must match exactly, scheme included and with no trailing slash: https://app.todolab.dev.",
+              "The two hosts share the site todolab.dev, so a SameSite=Lax cookie set by the API is still sent on fetches made with credentials: 'include'.",
+              "If the API is served from the same origin as the page (for example under /api), no CORS headers and no preflight requests are involved."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "sequence-diagram",
+        "code",
+        "callout",
+        "text",
+        "new:http-exchange",
+        "segmented-control",
+        "diff",
+        "key-value-list"
+      ]
+    }
+  ]
+}

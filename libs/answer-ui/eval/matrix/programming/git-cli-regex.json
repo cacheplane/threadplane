@@ -1,0 +1,2450 @@
+{
+  "domain": "programming",
+  "area": "git-cli-regex",
+  "threads": [
+    {
+      "id": "git-cli-regex-01",
+      "persona": "backend developer mid-task who has done this before and forgotten the flag",
+      "register": "terse",
+      "need": "Take back the last commit without losing the edits that were in it.",
+      "turns": [
+        {
+          "say": "git undo last commit keep changes",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A five-word lookup from someone mid-task wants the one command and one line on what it leaves behind; anything more is in the way.",
+            "layout": "One line of code: git reset --soft HEAD~1. One sentence: the commit comes off the branch and everything that was in it stays staged, ready to commit again. One closing clause: if the commit is already pushed, use git revert HEAD instead.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "A single line, git reset --soft HEAD~1, with a copy button. No line marks needed."
+              },
+              {
+                "kind": "text",
+                "purpose": "Two short sentences: the changes stay staged (plain git reset HEAD~1 would leave them unstaged instead), and for a commit that is already pushed use git revert HEAD, which undoes it with a new commit."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "git reset --soft HEAD~1 moves the branch back one commit and leaves that commit's changes staged; git status lists them under 'Changes to be committed'.",
+              "--soft does not touch the files in the working tree.",
+              "git reset HEAD~1 with no flag is --mixed: the edits are also kept, but unstaged.",
+              "git revert HEAD undoes the last commit by adding a new commit and does not rewrite history, so it is the safe form on a branch others have pulled."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "git-cli-regex-02",
+      "persona": "mid-level developer whose team is arguing about how history should look",
+      "register": "conversational",
+      "need": "Bring a feature branch up to date with main and open the PR without starting a fight or breaking a teammate's copy.",
+      "turns": [
+        {
+          "say": "feature/billing-export is 6 ahead and 14 behind main now. half the team says merge main into it, the other half says rebase first. whats actually different?? i just want to open the PR without drama",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The difference between merge and rebase is a difference in the shape of history, and a graph you can flip between the two outcomes shows it faster than any paragraph.",
+            "layout": "First sentence: both put main's 14 commits underneath your work; merge keeps your 6 commits exactly as they are and adds one merge commit, rebase rewrites your 6 commits on top of main so the history is a straight line. Then the commit graph with a three-way toggle, a short comparison table, and a one-line recommendation.",
+            "elements": [
+              {
+                "kind": "new:commit-graph",
+                "purpose": "Commit graph drawn left to right: a fork point, main continuing for 14 commits, feature/billing-export continuing for 6 (numbered 1 to 6). Branch labels sit on the tips. After merge: one new commit M on the feature branch with two parent lines, one to commit 6 and one to main's tip. After rebase: six new commits 1' to 6' drawn after main's tip, with the original six shown ghosted."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "View: 'Before' / 'After merge' / 'After rebase'. Switches the graph."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'git merge main' and 'git rebase main'. Rows: New commits created (1 merge commit / 6 rewritten commits); Your commit hashes (unchanged / all 6 change); Shape (fork and join / straight line); Conflicts (resolved once / can stop once per commit, up to 6 times); Push afterwards (normal git push / force push needed if the branch was already pushed)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: if the team squash-merges pull requests, main looks the same either way, so pick whichever keeps the PR easy to review. The one firm rule: rebase only commits that nobody else has."
+              }
+            ],
+            "interactions": [
+              "Switch the view to see the same 6 commits end up joined by a merge commit or replayed as 1' to 6'.",
+              "Hover a commit to see its hash; in the rebase view the six hashes differ from the originals."
+            ],
+            "defaults": "Opens on 'Before' with 6 commits on the branch and 14 on main, both taken from the question.",
+            "mustBeTrue": [
+              "After git merge main the branch has 21 commits since the fork point: its 6 originals, main's 14 and 1 merge commit with two parents.",
+              "After git rebase main the branch has 20 commits since the fork point: main's 14 followed by 6 rewritten commits, and no merge commit.",
+              "Rebase gives all 6 commits new hashes even when their diffs are unchanged; merge changes none of the existing hashes.",
+              "A rebase can stop for conflicts up to once per replayed commit (6 here); a merge resolves all conflicts in a single step."
+            ]
+          }
+        },
+        {
+          "say": "ok but i already pushed the branch last week and priya pulled it to add a fix on top",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One new fact flips the recommendation; showing the three copies of the branch (the server, theirs, Priya's) makes the reason visible instead of a rule to memorise.",
+            "layout": "First sentence: then merge; a rebase would replace the six commits Priya's fix is built on, and her copy and the server's would no longer line up. Then the same graph split into three lanes with a toggle for the two choices, then the four commands.",
+            "elements": [
+              {
+                "kind": "new:commit-graph",
+                "purpose": "Three lanes: 'origin', 'your laptop', 'Priya's laptop'. Priya's lane has her fix P on top of commit 6. In the rebase view origin holds 1' to 6' while P still sits on the old commit 6, and after her next fetch a label on her lane reads 'diverged: 7 and 20 different commits'. In the merge view every existing commit stays where it was and the merge commit M is added on top."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Choice: 'If you merge' / 'If you rebase and force-push'."
+              },
+              {
+                "kind": "steps",
+                "purpose": "Four numbered steps for the merge route: 1. git pull (picks up Priya's fix if she has pushed it). 2. git merge main. 3. Resolve conflicts once, git add the files, git commit. 4. git push."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: if the team insists on a rebase of a shared branch, agree the moment with Priya first; afterwards she runs git pull --rebase so her fix is replayed onto the new commits."
+              }
+            ],
+            "interactions": [
+              "Toggle between the two choices to see whether Priya's commit P still has its parent on the server.",
+              "Hover Priya's lane in the rebase view to read what git status would tell her."
+            ],
+            "defaults": "Opens on 'If you merge'. Counts (6, 14, one fix by Priya) carried from the conversation.",
+            "mustBeTrue": [
+              "After a rebase a plain git push is rejected as non-fast-forward; only a forced push goes through.",
+              "Priya's fix has the old sixth commit as its parent; the rewritten commits have different hashes, so her fix is not on top of them.",
+              "Once the rebased branch is force-pushed and Priya fetches, git status in her copy says her branch and origin/feature/billing-export have diverged, with 7 and 20 different commits each: her 7 are the 6 old commits plus her fix, the 20 are main's 14 plus the 6 rewritten commits.",
+              "git merge main rewrites nothing, so Priya's next git pull is an ordinary update."
+            ]
+          }
+        },
+        {
+          "say": "someone in the channel said just use --force-with-lease and its fine. what does that actually protect against",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This is a question about who did what in which order, so a sequence diagram with the three push variants is the honest picture, including the case where the safety net fails.",
+            "layout": "First sentence: it protects against overwriting commits you have never seen; the push goes through only if the branch on the server is still where your last fetch left it. It does not protect work Priya has not pushed, and it does not make rewriting a shared branch harmless. Then a sequence diagram with a toggle, the rejection message as git prints it, and one warning.",
+            "elements": [
+              {
+                "kind": "sequence-diagram",
+                "purpose": "Three actors: You, origin, Priya. Messages in order: you fetch (origin is at commit 6); Priya pushes her fix P (origin is at P); you rebase locally; you push. The last arrow changes with the toggle: '--force' replaces the branch and P disappears from origin; '--force-with-lease' is rejected; 'fetch, then --force-with-lease' goes through and P disappears from origin."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Your push: '--force' / '--force-with-lease' / 'fetch, then --force-with-lease'."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "git push --force-with-lease, with the output line ' ! [rejected]        feature/billing-export -> feature/billing-export (stale info)' marked, followed by 'error: failed to push some refs'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: an editor that fetches in the background moves your record of the server forward without you looking, which quietly defeats the lease. Adding --force-if-includes also checks that the server's tip is part of your local branch."
+              }
+            ],
+            "interactions": [
+              "Switch the push variant to see whether Priya's commit survives on origin.",
+              "Step through the messages one at a time to see the moment your view of origin goes stale."
+            ],
+            "defaults": "Opens on '--force-with-lease', showing the rejected push.",
+            "mustBeTrue": [
+              "--force-with-lease refuses the push when the branch on the server is not at the commit your remote-tracking ref (origin/feature/billing-export) records; git prints '! [rejected] ... (stale info)'.",
+              "Plain --force replaces the server's branch whatever is on it, including a commit pushed a minute earlier.",
+              "If you run git fetch after Priya's push and then push with --force-with-lease, the push succeeds and her commit is no longer on the server's branch.",
+              "--force-if-includes, used together with --force-with-lease, additionally requires that the remote tip has been integrated into the local branch."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:commit-graph",
+        "segmented-control",
+        "comparison-table",
+        "callout",
+        "steps",
+        "sequence-diagram",
+        "terminal"
+      ]
+    },
+    {
+      "id": "git-cli-regex-03",
+      "persona": "technical writer on a MacBook following a tutorial written for Linux",
+      "register": "pasted-data",
+      "need": "Replace http with https across a docs folder and understand an error that mentions a command they never typed.",
+      "turns": [
+        {
+          "say": "trying to switch all our doc links to https, tutorial said to run this but on my mac i get\n\n$ sed -i 's|http://|https://|g' docs/*.md\nsed: 1: \"docs/api.md\": extra characters at the end of d command\n\nwhat is the d command, i never typed d",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The fix is two characters, but the question is 'where did d come from', and showing how each sed read the same words answers that in one look.",
+            "layout": "First sentence: the d is the first letter of docs/api.md; the sed on macOS expects a backup suffix straight after -i, so it took your s|...| expression as the suffix and then tried to run the first file name as the program. Then the corrected command, and the original command annotated twice, once as Linux reads it and once as macOS reads it.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Two lines. Line 1, marked: sed -i '' 's|http://|https://|g' docs/*.md (the added '' is highlighted). Line 2, as an alternative that works on both systems: sed -i.bak 's|http://|https://|g' docs/*.md, with a comment that it leaves api.md.bak beside each file."
+              },
+              {
+                "kind": "new:annotated-command",
+                "purpose": "The original command laid out as tokens with a label under each, in two rows that are both visible. Row 'BSD sed (macOS), your machine': -i = edit in place, next word is the backup suffix; 's|http://|https://|g' = backup suffix; docs/api.md = the script, read as d (delete line) followed by 'ocs/api.md', the 'extra characters'. Row 'GNU sed (Linux), the tutorial's machine': -i = edit in place; 's|http://|https://|g' = the script; docs/api.md = first file."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: check before committing with grep -rn 'http://' docs/ ; it should print nothing once every link is switched."
+              }
+            ],
+            "interactions": [
+              "Hover a token to light it up in both rows and compare the role each sed gives it.",
+              "Hover the token docs/api.md in the macOS row to see it split into 'd' and 'ocs/api.md'."
+            ],
+            "defaults": "No controls. Both readings are shown, the macOS row first since that is the machine in the question.",
+            "mustBeTrue": [
+              "BSD sed on macOS requires an argument after -i, the backup suffix; -i '' means edit in place and keep no backup.",
+              "sed -i '' 's|http://|https://|g' docs/*.md runs without error on macOS and rewrites the files in place.",
+              "With the original command BSD sed uses the s|...| expression as the suffix and docs/api.md as the script; d is sed's delete command, which is why the message says 'extra characters at the end of d command'.",
+              "sed -i.bak 's|http://|https://|g' docs/*.md works on both GNU and BSD sed and leaves docs/api.md.bak next to docs/api.md.",
+              "The same mistake with a file named README.md fails with 'invalid command code R'."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "new:annotated-command",
+        "callout"
+      ]
+    },
+    {
+      "id": "git-cli-regex-04",
+      "persona": "freelance developer looking after one client's Ubuntu server",
+      "register": "conversational",
+      "need": "Get a nightly backup scheduled correctly, then keep it correct as the client changes the requirement and the time zone gets in the way.",
+      "turns": [
+        {
+          "say": "need a cron line that runs /usr/local/bin/backup.sh at 2:30am every night except sunday",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The line itself is the answer; the five fields shown with their names, a plain-English reading and the next few run times let the person confirm it does what they meant without waiting until 2:30 am.",
+            "layout": "First sentence: 30 2 * * 1-6 /usr/local/bin/backup.sh runs at 02:30 every day from Monday to Saturday. Then the line as code, the five fields laid out and labelled, and the next five run times.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "One crontab line: 30 2 * * 1-6 /usr/local/bin/backup.sh, with a comment above it: add with crontab -e."
+              },
+              {
+                "kind": "new:cron-fields",
+                "purpose": "Five labelled boxes in order: Minute 30, Hour 2, Day of month *, Month *, Day of week 1-6. Under them one sentence that updates as the boxes change: 'At 02:30, Monday through Saturday'. Each box is editable."
+              },
+              {
+                "kind": "table",
+                "purpose": "Next 5 runs, counted from the reader's current date: weekday, date and 02:30, with any Sunday visibly skipped between a Saturday and a Monday."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: cron uses the server's time zone, which timedatectl shows. In the day-of-week field 0 and 7 are both Sunday."
+              }
+            ],
+            "interactions": [
+              "Edit any of the five boxes; the sentence and the next-runs table update. Changing day of week to 1-5 reads 'Monday through Friday'.",
+              "Hover a box to see its allowed range (minute 0 to 59, hour 0 to 23, day of month 1 to 31, month 1 to 12, day of week 0 to 7)."
+            ],
+            "defaults": "Minute 30, hour 2, day of month *, month *, day of week 1-6, all taken from the question.",
+            "mustBeTrue": [
+              "Crontab field order is minute, hour, day of month, month, day of week, so 02:30 is written '30 2'.",
+              "In the day-of-week field 0 and 7 both mean Sunday, 1 is Monday and 6 is Saturday; 1-6 leaves out only Sunday.",
+              "30 2 * * 1-6 fires 6 times a week.",
+              "Changing the last field to 1-5 gives 5 runs a week, Monday to Friday."
+            ]
+          }
+        },
+        {
+          "say": "oh wait the server is on UTC and the client is in chicago. they want 2:30 their time. what do i put",
+          "intent": "convert",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The conversion has two right answers depending on the season, and a fixed line drifts; a season toggle and a two-scale clock strip show the drift instead of asking the person to trust it.",
+            "layout": "First sentence: on standard time (CST, UTC-6) 2:30 am in Chicago is 08:30 UTC, so the line is 30 8 * * 1-6; on daylight time (CDT, UTC-5) it is 07:30 UTC, so a fixed UTC line runs an hour late by the client's clock all summer. Then the season toggle, the converted fields, a 24-hour strip with both scales, and the two ways to deal with the drift.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Season: 'Standard time (CST, UTC-6)' / 'Daylight time (CDT, UTC-5)'."
+              },
+              {
+                "kind": "new:cron-fields",
+                "purpose": "The schedule from the previous answer, converted: Minute 30, Hour 8, Day of month *, Month *, Day of week 1-6, with the reading 'At 08:30 UTC, which is 02:30 in Chicago, Monday through Saturday'. Hour becomes 7 when the season is switched to daylight time."
+              },
+              {
+                "kind": "timeline",
+                "purpose": "One 24-hour strip with two scales, UTC on top and Chicago time below, and a single marker for the run that sits at 08:30 on the top scale and 02:30 on the bottom scale."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Two options. 'Keep one UTC line (30 8 * * 1-6)': runs at 02:30 in winter and 03:30 in summer, nothing else to set up. 'Make the schedule follow Chicago': on Ubuntu, a systemd timer with OnCalendar=Mon..Sat *-*-* 02:30:00 America/Chicago, which stays at 02:30 all year. A footnote under the table: putting CRON_TZ=America/Chicago above the line does the same on cronie (RHEL, Fedora), but the cron that ships with Ubuntu ignores it."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the day-of-week field does not change, because 08:30 UTC and 02:30 Chicago fall on the same calendar day. US clocks change at 2 am on a Sunday, the one night this job does not run."
+              }
+            ],
+            "interactions": [
+              "Switch the season; the hour box flips between 8 and 7 and the marker moves on the UTC scale while staying at 02:30 on the Chicago scale."
+            ],
+            "defaults": "Chicago on standard time, and the 30 2 * * 1-6 schedule carried over from the first answer.",
+            "mustBeTrue": [
+              "Chicago is UTC-6 on standard time (CST) and UTC-5 on daylight time (CDT), so 02:30 CST is 08:30 UTC and 02:30 CDT is 07:30 UTC, each on the same calendar day.",
+              "A fixed 30 8 * * 1-6 on a UTC server runs at 02:30 Chicago time in winter and at 03:30 in summer.",
+              "In 2027 US daylight time begins on Sunday 14 March and ends on Sunday 7 November.",
+              "Because the UTC time falls later on the same calendar day, the day-of-week field stays 1-6.",
+              "The cron that ships with Debian and Ubuntu schedules in the system time zone only and does not honour CRON_TZ; cronie does, and a systemd timer accepts a time zone at the end of OnCalendar."
+            ]
+          }
+        },
+        {
+          "say": "actually scratch the no-sunday thing. client now wants it every 6 hours, every day",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person reversed their own requirement; the answer should replace the line cleanly and show exactly which four hours 'every 6 hours' means, in both time zones, because that is the next thing the client will ask.",
+            "layout": "First sentence: 0 */6 * * * /usr/local/bin/backup.sh runs at 00:00, 06:00, 12:00 and 18:00 UTC every day, which in Chicago in winter is 6 pm, midnight, 6 am and noon. If one of the four has to stay at 2:30 am Chicago time, use 30 2,8,14,20 * * * instead. Then the fields, the 24-hour strip with four markers, and an interval stepper.",
+            "elements": [
+              {
+                "kind": "new:cron-fields",
+                "purpose": "Minute 0, Hour */6, Day of month *, Month *, Day of week *, with the reading 'At minute 0 of every 6th hour, every day'."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "Every N hours: 6 by default, range 1 to 12. Rewrites the hour box as */N and lists the hours that fire."
+              },
+              {
+                "kind": "timeline",
+                "purpose": "The 24-hour strip with UTC and Chicago scales from the previous answer, now with four markers at 00:00, 06:00, 12:00 and 18:00 UTC (18:00, 00:00, 06:00 and 12:00 CST)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Runs per week: 28 (the earlier schedule ran 6)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: */N counts from hour 0 of each day, not from the moment you save the crontab. An N that does not divide 24 leaves an uneven gap: */7 fires at 0, 7, 14 and 21, then only 3 hours pass before midnight's run."
+              }
+            ],
+            "interactions": [
+              "Step the interval; the fired hours, the markers and the runs-per-week figure update. At 7 the uneven last gap is flagged.",
+              "The season toggle from the previous answer still applies and shifts the Chicago scale by an hour."
+            ],
+            "defaults": "Every 6 hours, minute 0, every day; Chicago on standard time as set in the previous answer.",
+            "mustBeTrue": [
+              "*/6 in the hour field means hours 0, 6, 12 and 18: 4 runs a day and 28 a week, against 6 a week for the earlier line.",
+              "00:00, 06:00, 12:00 and 18:00 UTC are 18:00 (the previous day), 00:00, 06:00 and 12:00 CST.",
+              "30 2,8,14,20 * * * on the UTC server runs at 20:30, 02:30, 08:30 and 14:30 CST, so one run stays at 2:30 am Chicago time in winter.",
+              "With * in the minute field (* */6 * * *) the job would start every minute of those four hours, 240 times a day.",
+              "*/7 in the hour field fires at 0, 7, 14 and 21, leaving 3 hours between the 21:00 run and the next at 00:00."
+            ]
+          }
+        },
+        {
+          "say": "how do i know it actually ran last night",
+          "intent": "lookup",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A short factual answer with two commands; there is nothing to vary or picture, and the useful extra is one sentence on what the log does not prove.",
+            "layout": "First sentence: cron writes a line to the system log every time it starts a job, so on Ubuntu journalctl -u cron --since yesterday (or grep CRON /var/log/syslog) shows each run. Second sentence: that proves the job started, not that the backup worked, so send the script's own output to a log file as well. Then two lines of code.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: where cron's own record is, and why the script's output should be captured too."
+              },
+              {
+                "kind": "code",
+                "purpose": "Two lines. journalctl -u cron --since yesterday | grep backup.sh . Then the crontab line with logging added, marked: 0 */6 * * * /usr/local/bin/backup.sh >> /var/log/backup.log 2>&1"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "On Debian and Ubuntu the service unit is called cron (journalctl -u cron); on RHEL-family systems it is crond and the log file is /var/log/cron.",
+              "Each start is logged in the form CRON[pid]: (user) CMD (command).",
+              "By default Debian's cron logs the start of each job, not its exit status.",
+              ">> appends to /var/log/backup.log instead of overwriting it, and 2>&1 sends error output to the same file."
+            ]
+          }
+        },
+        {
+          "say": "the backup takes like 7 hours on a bad day. what happens when the next one kicks off",
+          "intent": "what-if",
+          "dependsOn": [
+            2,
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Overlap is a picture: bars on a day-long track that run into each other. A duration slider lets the person find where the trouble starts, and a checkbox shows what the lock changes.",
+            "layout": "First sentence: cron does not check; the 06:00 run starts while the 00:00 run is still going, and for an hour two backups work on the same files. Wrap the command in flock so a run that finds the lock taken exits at once. Then the duration slider, the day track with overlaps shaded, two results, and the crontab line.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Backup duration: 1 to 12 hours in half-hour steps, default 7."
+              },
+              {
+                "kind": "timeline",
+                "purpose": "A 24-hour track (UTC) with one bar per run starting at 00:00, 06:00, 12:00 and 18:00, each as long as the slider value. Where two bars coincide the overlap is shaded red. With the lock on, a start that finds the previous run still going is drawn as a hollow marker labelled 'skipped'."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "With flock -n (off by default)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Overlap per run: 1 h."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Backups completed per day: 4 without the lock (overlapping); 2 with it."
+              },
+              {
+                "kind": "code",
+                "purpose": "0 */6 * * * flock -n /var/lock/backup.lock /usr/local/bin/backup.sh >> /var/log/backup.log 2>&1 , with 'flock -n /var/lock/backup.lock' marked."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: if 7 hours happens often, the schedule is too tight; every 8 or every 12 hours gives each run room to finish."
+              }
+            ],
+            "interactions": [
+              "Drag the duration: at 6 hours or less the red overlap disappears; above 6 it grows by the amount over 6.",
+              "Tick 'With flock -n' to see the 06:00 and 18:00 starts turn into skipped markers at 7 hours."
+            ],
+            "defaults": "Duration 7 hours from the question, the every-6-hours schedule from earlier, lock off.",
+            "mustBeTrue": [
+              "Cron starts each run on schedule whether or not the previous one has finished.",
+              "With a 7-hour run every 6 hours, each run overlaps the next by 1 hour.",
+              "flock -n exits immediately with status 1 when the lock is already held, so at 7 hours the 06:00 and 18:00 starts are skipped and 2 backups complete per day (00:00 to 07:00 and 12:00 to 19:00).",
+              "At 5 hours there is no overlap and all 4 runs complete with or without the lock.",
+              "The lock is held on an open file and is released when the script exits, including when it crashes."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "new:cron-fields",
+        "table",
+        "callout",
+        "segmented-control",
+        "timeline",
+        "comparison-table",
+        "stepper",
+        "metric",
+        "text",
+        "slider",
+        "checkbox"
+      ]
+    },
+    {
+      "id": "git-cli-regex-05",
+      "persona": "junior developer who inherited a signup form and a support ticket",
+      "register": "pasted-data",
+      "need": "Find out what an inherited password rule really demands and why one customer's password is being rejected.",
+      "turns": [
+        {
+          "say": "inherited this in our signup validation and a user is complaining her password gets rejected. what does it actually require?\n\n^(?=.*[A-Z])(?=.*[a-z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{8,}$\n\nher password is like Summer2026# (not the real one obviously)",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A dense regex is best read in pieces with a plain sentence under each, and a live test of the failing password points at the exact character and rule that reject it.",
+            "layout": "First sentence: it requires at least 8 characters with one uppercase letter, one lowercase letter, one digit and one of the seven symbols @ $ ! % * ? &, and, the part that is biting her, it allows nothing outside those sets, so # is rejected. Then the pattern broken into labelled pieces, a tester opened on Summer2026#, and the one-line change that would accept any symbol.",
+            "elements": [
+              {
+                "kind": "new:regex-breakdown",
+                "purpose": "The pattern split into seven coloured segments with a sentence under each: ^ 'start of the password'; (?=.*[A-Z]) 'somewhere ahead there is an uppercase letter'; (?=.*[a-z]) 'a lowercase letter'; (?=.*\\d) 'a digit'; (?=.*[@$!%*?&]) 'one of these seven symbols'; [A-Za-z\\d@$!%*?&]{8,} '8 or more characters, every one a letter, a digit or one of those seven symbols'; $ 'end of the password'. The sixth segment carries a marker: 'this is what rejects #'."
+              },
+              {
+                "kind": "new:regex-tester",
+                "purpose": "A text field holding Summer2026# with the # underlined and labelled 'not in the allowed set'. Beside it a five-row rule list with a pass or fail mark on each: at least 8 characters (pass, 11), an uppercase letter (pass), a lowercase letter (pass), a digit (pass), only letters, digits and @$!%*?& (fail). Preset buttons load Summer2026!, summer2026! and Sum26!."
+              },
+              {
+                "kind": "diff",
+                "purpose": "One changed line. Removed: (?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{8,} . Added: (?=.*[^A-Za-z\\d]).{8,} , with the note 'any character that is not a letter or digit counts as the symbol, and any character is allowed'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: current NIST guidance (SP 800-63B) advises against composition rules like these and in favour of a minimum length; that is a product decision, but worth raising with whoever owns the form."
+              }
+            ],
+            "interactions": [
+              "Type any password into the tester; each rule's mark and the overall result update as you type.",
+              "Click a segment of the pattern to highlight the characters of the test password it is responsible for.",
+              "Press a preset to see a passing and two failing examples."
+            ],
+            "defaults": "Tester opens on Summer2026# from the question, showing the failure.",
+            "mustBeTrue": [
+              "Summer2026# (11 characters) is rejected and Summer2026! (11 characters) is accepted.",
+              "The only symbols the pattern accepts are @ $ ! % * ? & ; any other character, including #, _, a space or a non-ASCII letter such as ä, makes the whole password fail.",
+              "summer2026! fails (no uppercase letter), Summer2026 fails (no symbol) and Sum26! fails (6 characters).",
+              "Each (?=...) is a lookahead: it checks a condition from the start of the string without consuming characters.",
+              "With the change, ^(?=.*[A-Z])(?=.*[a-z])(?=.*\\d)(?=.*[^A-Za-z\\d]).{8,}$ accepts Summer2026# and still rejects Summer2026."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:regex-breakdown",
+        "new:regex-tester",
+        "diff",
+        "callout"
+      ]
+    },
+    {
+      "id": "git-cli-regex-06",
+      "persona": "frontend developer on a Node monorepo, on release day",
+      "register": "messy",
+      "need": "Find the commit that broke the auth tests without checking out hundreds of commits by hand.",
+      "turns": [
+        {
+          "say": "auth tests pass on the v2.3.0 tag and fail on main. theres 340 commits inbetween and nobody has a clue which one did it.. is there a smarter way then checking them out one by one",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person needs the procedure and, just as much, the reassurance that it is short; the number of test runs is a calculation they will want to redo for other ranges.",
+            "layout": "First sentence: yes, git bisect runs a binary search over those 340 commits and finds the first bad one in 8 or 9 test runs. Then the numbered commands, the line git prints after the third, an input for the size of the range with the resulting number of runs, and a strip that shows the range halving.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "Six numbered steps with the command in each: 1. git bisect start. 2. git bisect bad main. 3. git bisect good v2.3.0. 4. Git checks out a commit in the middle: run the auth tests, then type git bisect good or git bisect bad. 5. Repeat until git prints '<hash> is the first bad commit'. 6. git bisect reset to return to main."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "What git prints after step 3: 'Bisecting: 169 revisions left to test after this (roughly 7 steps)'."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Commits between good and bad: 340 by default, range 1 to 1,000,000."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Test runs needed: 8 to 9."
+              },
+              {
+                "kind": "array-visualizer",
+                "purpose": "A strip of 340 cells, good end on the left and bad end on the right. Pressing 'next' halves the highlighted span: 340, 170, 85, about 42, about 21, about 10, 5, 2 or 3, 1. The cell being tested at each step is marked."
+              }
+            ],
+            "interactions": [
+              "Change the number of commits; the test-run figure and the strip update (1,000 commits gives 9 to 10 runs).",
+              "Press next on the strip to watch the candidate range shrink by half at each test."
+            ],
+            "defaults": "340 commits, from the question.",
+            "mustBeTrue": [
+              "log2(340) is about 8.4, so bisect needs 8 or 9 test runs; checking one by one could take up to 340.",
+              "With main marked bad and a good commit 340 commits earlier, git prints 'Bisecting: 169 revisions left to test after this (roughly 7 steps)'.",
+              "git bisect reset ends the session and returns to the branch that was checked out at the start.",
+              "With 1,000 commits in the range the count is 9 or 10 runs (log2(1000) is about 9.97)."
+            ]
+          }
+        },
+        {
+          "say": "sorry, checked the release notes, the last version where auth definitely worked is v2.1.0 not 2.3.0. thats 2,100 commits. and the auth suite takes 4 min a run. is this still worth doing or is it going to eat my afternoon",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They corrected the range and added a cost per run; two inputs and a time result answer today's question, and a curve of runs against range size shows why going six times further back barely matters.",
+            "layout": "First sentence: still worth it; 2,100 commits is 11 or 12 runs, about 45 minutes at 4 minutes each, only three runs more than the 340-commit range. Then the two inputs, the two results, and a curve of test runs against commits with both ranges marked.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Commits in range: 2,100 by default (replaces the 340 from the previous answer), range 1 to 1,000,000."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Minutes per test run: 4 by default, range 0.1 to 120."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Test runs: 11 to 12."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Total testing time: 44 to 48 min."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "X axis: commits in range on a log scale from 10 to 100,000. Y axis: test runs, 0 to 18. One curve, log2 of the commit count. Two marked points: 340 commits (8.4) and 2,100 commits (11.0)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: testing all 2,100 one after another at 4 minutes each would take 8,400 minutes, which is 140 hours."
+              }
+            ],
+            "interactions": [
+              "Change either input; runs and total time recompute. At 100,000 commits and 4 minutes: 16 to 17 runs, 64 to 68 minutes.",
+              "Hover the curve to read the number of runs for any range size."
+            ],
+            "defaults": "2,100 commits and 4 minutes per run, from the question; the earlier 340 stays on the chart as a reference point.",
+            "mustBeTrue": [
+              "log2(2100) is about 11.04, so 11 or 12 runs; at 4 minutes each that is 44 to 48 minutes.",
+              "For a 2,100-commit range git prints 'Bisecting: 1049 revisions left to test after this (roughly 10 steps)'.",
+              "The 340-commit range needed 8 or 9 runs (32 to 36 minutes), so a range about six times larger costs about 3 more runs.",
+              "Testing 2,100 commits one at a time at 4 minutes each takes 8,400 minutes, 140 hours.",
+              "A 100,000-commit range needs 16 or 17 runs (log2 is about 16.6): 64 to 68 minutes at 4 minutes a run."
+            ]
+          }
+        },
+        {
+          "say": "can it just run the test itself? the command is npm test -- auth.spec.ts",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The answer is three lines of shell and one rule about exit codes; the code is the element and nothing here needs adjusting.",
+            "layout": "First sentence: yes, git bisect run takes a command and marks each commit good or bad from its exit code, so you can start it and leave it alone for the 45 minutes. Then three lines of code with the second marked, then the exit-code rule as a three-item list.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Three lines. git bisect start main v2.1.0 . Then, marked: git bisect run sh -c 'npm ci --silent || exit 125; npm test -- auth.spec.ts' . Then git bisect reset ."
+              },
+              {
+                "kind": "text",
+                "purpose": "A three-item list of what the exit code means to bisect: 0 marks the commit good; 1 to 127 except 125 marks it bad; 125 means 'cannot test this commit, skip it', used here when the install fails. One more sentence: the start line names the bad commit first and the good one second."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "git bisect start <bad> <good> sets both ends at once: git bisect start main v2.1.0.",
+              "git bisect run treats exit code 0 as good, any code from 1 to 127 except 125 as bad, and 125 as skip; any other exit code aborts the bisect.",
+              "npm test exits non-zero when a test fails, so it can be used directly as the bisect command.",
+              "Exiting 125 when npm ci fails skips a commit whose dependencies cannot be installed instead of marking it bad."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "steps",
+        "terminal",
+        "number-field",
+        "metric",
+        "array-visualizer",
+        "line-chart",
+        "callout",
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "git-cli-regex-07",
+      "persona": "product manager sitting in on an incident call",
+      "register": "conversational",
+      "need": "Understand a word the engineers keep using, without a lecture.",
+      "turns": [
+        {
+          "say": "quick dumb question, the engineers keep saying \"just grep for it\" on this call. what does grep actually mean? is it an acronym",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A curious outsider wants two sentences they can follow while the call continues; a tool to play with would miss the point.",
+            "layout": "First sentence: grep is a command-line tool that searches text for lines matching a pattern, so 'grep for it' just means 'search the files for it'. Second sentence: the name is not quite an acronym; it comes from g/re/p, a command in the old Unix editor ed that meant 'globally search for a regular expression and print'. Then one example line.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: what it does and where the name comes from."
+              },
+              {
+                "kind": "code",
+                "purpose": "One line with a comment: grep -rn \"timeout\" logs/   # print every line containing timeout under logs/, with file name and line number"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "grep prints the lines of its input that match a pattern.",
+              "The name comes from the ed editor command g/re/p: global, regular expression, print.",
+              "grep -r searches a directory and everything under it; -n adds line numbers; -i ignores upper and lower case.",
+              "grep was written by Ken Thompson at Bell Labs in the early 1970s."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "code"
+      ]
+    },
+    {
+      "id": "git-cli-regex-08",
+      "persona": "frontend developer who just watched a day of commits vanish",
+      "register": "messy",
+      "need": "Get three lost commits back, then understand reset well enough not to do it again.",
+      "turns": [
+        {
+          "say": "i ran git reset --hard HEAD~3 trying to undo ONE thing and now three commits are just gone from git log. thats my whole day. please tell me theres a way to get them back",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A frightened person needs the answer 'yes' first, then four steps; a small graph showing the commits still exist turns the reassurance into something they can see.",
+            "layout": "First sentence: they are not gone; git keeps a log of every commit your branch has pointed at, and git reflog will show the one from just before the reset. Then four numbered steps, a sample of what the reflog looks like with the right line marked, a graph of the branch label moved back with the three commits still there, and a warning about the one thing that cannot be recovered.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "Four numbered steps: 1. git reflog. 2. Find the line that says 'reset: moving to HEAD~3'; the line directly below it, HEAD@{1}, is where the branch was. 3. git reset --hard HEAD@{1}. 4. git log --oneline to confirm the three commits are back."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "A sample git reflog with three lines: HEAD@{0}: reset: moving to HEAD~3; HEAD@{1}: commit: (your last commit message), marked 'this is the one'; HEAD@{2}: commit: (the one before)."
+              },
+              {
+                "kind": "new:commit-graph",
+                "purpose": "A branch of five commits. The branch label sits on the second; the last three are drawn greyed with the caption 'not on the branch any more, still in the repository'. A button 'apply step 3' moves the label forward to the fifth commit and the three turn solid."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: what reset --hard does destroy is edits to tracked files that were never committed. Those are not in the reflog. Untracked files were left alone, and files you had staged with git add can sometimes be found with git fsck --lost-found."
+              }
+            ],
+            "interactions": [
+              "Press 'apply step 3' on the graph to see the branch label move back onto the last commit.",
+              "Hover the marked reflog line to see why HEAD@{1} is the target."
+            ],
+            "defaults": "Graph opens in the after-the-reset state: label three commits back.",
+            "mustBeTrue": [
+              "git reset --hard HEAD~3 moves the branch back three commits; the commits themselves stay in the repository.",
+              "The reset is recorded as HEAD@{0} ('reset: moving to HEAD~3') and HEAD@{1} is the commit the branch was on before it.",
+              "git reset --hard HEAD@{1} restores all three commits.",
+              "Uncommitted edits to tracked files at the time of the reset are not recorded in the reflog; untracked files are not touched by reset --hard.",
+              "Content that had been staged with git add survives as a dangling blob that git fsck --lost-found lists."
+            ]
+          }
+        },
+        {
+          "say": "ok this is what i get. which one??\n\n6ee696d (HEAD -> feature/checkout, main) HEAD@{0}: reset: moving to HEAD~3\n4450441 HEAD@{1}: commit: wire up stripe webhook\n4b34047 HEAD@{2}: commit: cart totals with tax\n3911d2c HEAD@{3}: commit: add checkout form\n6ee696d (HEAD -> feature/checkout, main) HEAD@{4}: checkout: moving from main to feature/checkout\n6ee696d (HEAD -> feature/checkout, main) HEAD@{5}: commit: add product list",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They pasted the exact output and asked 'which one'; the best answer names the hash and marks it on their own lines.",
+            "layout": "First sentence: 4450441, 'wire up stripe webhook'; it is the last commit you made, and the two before it come back with it. Then the command, their six lines shown again with the target and the reset marked, and what git log should show afterwards.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Two lines. Marked: git reset --hard 4450441 . Then: git log --oneline -4 ."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "Their six reflog lines as pasted. Line 1 labelled 'the reset'. Line 2 (4450441) marked 'go here'. Lines 2 to 4 bracketed 'the three commits you lost'. Lines 5 and 6 dimmed."
+              },
+              {
+                "kind": "text",
+                "purpose": "Expected git log --oneline afterwards, newest first: 4450441 wire up stripe webhook, 4b34047 cart totals with tax, 3911d2c add checkout form, 6ee696d add product list."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: to be safe before anything else, git branch rescue 4450441 puts a name on that commit so nothing can lose it again."
+              }
+            ],
+            "interactions": [
+              "Click any reflog line to see which commits a reset to it would bring back (3911d2c would restore only one of the three)."
+            ],
+            "defaults": "Line 4450441 selected.",
+            "mustBeTrue": [
+              "HEAD@{1}, 4450441, is the tip from before the reset; resetting to it restores 4450441, 4b34047 and 3911d2c.",
+              "6ee696d appears three times because the reset returned the branch to the commit it started from, 'add product list', which is also where main still points.",
+              "Resetting to 3911d2c instead would bring back only 'add checkout form'.",
+              "The reflog lists the newest movement first: HEAD@{0} is the most recent."
+            ]
+          }
+        },
+        {
+          "say": "got them back thank god. ok i clearly dont understand reset. whats the actual difference between --soft --mixed and --hard",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The three modes differ in which of three places they overwrite; a three-column picture with a mode switch teaches that in one go, where a table alone would be memorised and forgotten.",
+            "layout": "First sentence: all three move the branch to the commit you name; they differ in how much else they overwrite. --soft overwrites nothing else, --mixed (the default) also clears the staging area, --hard also overwrites your files. Then a three-column diagram with a mode switch, and a table of what happens to your changes in each mode.",
+            "elements": [
+              {
+                "kind": "new:git-areas-diagram",
+                "purpose": "Three columns: 'History (where the branch points)', 'Staging area (index)', 'Working files'. The example is a reset one commit back from 'wire up stripe webhook', with one uncommitted edit in the working files. For the chosen mode, the columns that get overwritten flash and show their new content, and a line underneath says what git status reports."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Mode: '--soft' / '--mixed' / '--hard'."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns --soft, --mixed, --hard. Rows: Branch moves (yes / yes / yes); Staging area reset (no / yes / yes); Files on disk reset (no / no / yes); The undone commit's changes end up (staged / in your files, unstaged / removed from your files, still in the reflog); Uncommitted edits to tracked files (kept / kept / lost)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: 'undo one thing' this morning was probably git reset --soft HEAD~1 for an unpushed commit, or git revert for a pushed one."
+              }
+            ],
+            "interactions": [
+              "Switch the mode to see which of the three columns is overwritten: one, two or all three.",
+              "Hover a column to read what it holds before and after."
+            ],
+            "defaults": "Opens on --mixed, labelled as the default.",
+            "mustBeTrue": [
+              "--soft moves only the branch; the undone commit's changes are left staged.",
+              "--mixed is the default when no flag is given; it also resets the index, so the changes appear as unstaged modifications.",
+              "--hard resets the index and the working tree; tracked files match the target commit and uncommitted edits to them are discarded.",
+              "None of the three modes deletes untracked files.",
+              "In every mode the previous commit stays reachable through the reflog."
+            ]
+          }
+        },
+        {
+          "say": "and git revert? someone said i should have used that instead",
+          "intent": "compare",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Reset and revert differ in whether history shrinks or grows, which is a before-and-after picture of the same branch; the table then gives the rule for choosing.",
+            "layout": "First sentence: revert removes nothing; it adds a new commit that applies the opposite change, so history only gets longer. Use it for commits that are already pushed; reset is for commits only you have. Then the branch drawn with a toggle between the two commands, and a comparison table.",
+            "elements": [
+              {
+                "kind": "new:commit-graph",
+                "purpose": "The four commits from the reflog (add product list, add checkout form, cart totals with tax, wire up stripe webhook). With 'git reset --hard HEAD~1' the last commit drops off and three remain. With 'git revert HEAD' a fifth commit labelled Revert \"wire up stripe webhook\" is added and all four originals stay."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Undo with: 'git reset --hard HEAD~1' / 'git revert HEAD'."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns reset and revert. Rows: History (rewritten / added to); Commits on the branch after undoing one of four (3 / 5); Safe on a branch others have pulled (no, needs a force push / yes, normal push); Undo a commit in the middle (awkward / yes, git revert <hash>); Leaves a record of the undo (no / yes)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 'should have used revert' is right only if the commit was pushed. For one local commit, reset was a fine tool; the slip was HEAD~3 combined with --hard."
+              }
+            ],
+            "interactions": [
+              "Toggle the command to watch the branch shrink to 3 commits or grow to 5."
+            ],
+            "defaults": "Opens on 'git revert HEAD'.",
+            "mustBeTrue": [
+              "git revert HEAD creates one new commit whose default message is Revert \"wire up stripe webhook\".",
+              "Starting from the four commits shown, the branch has 5 commits after a revert and 3 after git reset --hard HEAD~1.",
+              "A branch with a revert can be pushed normally; a branch that was reset after being pushed needs a force push.",
+              "git revert <hash> can undo a commit that is not the latest while leaving later commits in place."
+            ]
+          }
+        },
+        {
+          "say": "how long does the reflog keep stuff? like if i'd only noticed next month",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A factual question with two numbers; two sentences and the setting name are the whole answer.",
+            "layout": "First sentence: by default 90 days for entries that are still part of the branch, but only 30 days for commits that a reset has cut loose, which is what yours were; after that a clean-up (git gc) may delete them, so next month would have been a gamble. Second sentence: the reflog exists only in your copy; it is not on GitHub, and a fresh clone knows nothing about it. Then the one-line setting for a longer safety net.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: the 90-day and 30-day defaults and which applied here; and that the reflog is local to this clone."
+              },
+              {
+                "kind": "code",
+                "purpose": "One line: git config --global gc.reflogExpireUnreachable 90.days"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "gc.reflogExpire defaults to 90 days.",
+              "gc.reflogExpireUnreachable, for entries not reachable from the current tip of the branch, defaults to 30 days.",
+              "Expired entries are removed when git gc or git reflog expire runs, so they can survive longer than the limit but are not guaranteed to.",
+              "The reflog is local: it is not pushed, and a fresh clone's reflog holds a single entry, the clone itself."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "steps",
+        "terminal",
+        "new:commit-graph",
+        "callout",
+        "code",
+        "text",
+        "new:git-areas-diagram",
+        "segmented-control",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "git-cli-regex-09",
+      "persona": "junior developer three weeks into a first job",
+      "register": "novice",
+      "need": "Get package.json working again after a pull left conflict markers in it, and understand which side is whose.",
+      "turns": [
+        {
+          "say": "i did git pull and now package.json has this in it and npm install just explodes. what am i supposed to do\n\n  \"dependencies\": {\n<<<<<<< HEAD\n    \"react\": \"^19.0.0\",\n    \"react-dom\": \"^19.0.0\",\n=======\n    \"react\": \"^18.3.1\",\n    \"react-dom\": \"^18.3.1\",\n>>>>>>> cfea75c (Bump react to 18.3.1)\n    \"zod\": \"^3.23.8\"\n  }",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A first conflict is alarming because the file looks corrupted; letting the person pick a side and see the clean file appear makes the task concrete, and the steps finish it.",
+            "layout": "First sentence: nothing is broken; git found two different edits to the same two lines and is asking you to choose, and the file is not valid JSON until the three marker lines are gone. Then a picker showing the two versions with the resulting file, and four steps to finish.",
+            "elements": [
+              {
+                "kind": "new:conflict-picker",
+                "purpose": "The conflicting lines shown as two panes. Top pane, 'between <<<<<<< HEAD and =======': react ^19.0.0, react-dom ^19.0.0. Bottom pane, 'between ======= and >>>>>>> cfea75c (Bump react to 18.3.1)': react ^18.3.1, react-dom ^18.3.1. Buttons 'Keep top' and 'Keep bottom'. Below, the resulting dependencies block with the marker lines removed and the zod line unchanged."
+              },
+              {
+                "kind": "badge",
+                "purpose": "State of the file: 'not valid JSON' while the markers are present, 'valid JSON' once a side is chosen."
+              },
+              {
+                "kind": "steps",
+                "purpose": "Four numbered steps: 1. Edit package.json so it looks like the result above: one version of the two lines, no marker lines. 2. git add package.json. 3. git status, which names the command that finishes the job (here git rebase --continue). 4. npm install."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: git status always shows the way out, including git rebase --abort, which puts everything back to how it was before the pull."
+              }
+            ],
+            "interactions": [
+              "Press 'Keep top' or 'Keep bottom'; the result pane shows the cleaned file and the badge turns to 'valid JSON'.",
+              "Hover a marker line to read what it means: start of one version, divider, end of the other version."
+            ],
+            "defaults": "Opens with neither side chosen: the file as pasted, with the three marker lines highlighted.",
+            "mustBeTrue": [
+              "The conflict has three marker lines, '<<<<<<< HEAD', '=======' and '>>>>>>> cfea75c (Bump react to 18.3.1)', and all three must be removed.",
+              "With the markers in place package.json is not valid JSON, which is why npm install fails.",
+              "Keeping the top leaves react and react-dom at ^19.0.0; keeping the bottom leaves both at ^18.3.1; the zod line is outside the conflict and stays ^3.23.8.",
+              "git add package.json marks the conflict as resolved."
+            ]
+          }
+        },
+        {
+          "say": "which one is mine tho? HEAD is my stuff right, so the top one",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The assumption is reasonable and wrong for this case; the correction has to be gentle and shown, since 'HEAD is mine' is true during a merge and reversed during a rebase.",
+            "layout": "First sentence: here it is the other way round. Your pull is replaying your commit on top of the server's commits (a rebase), so HEAD is your teammate's change from the server, React 19, and the bottom block, the one labelled with your commit message 'Bump react to 18.3.1', is yours. Then a small graph of the replay, the picker relabelled with whose change is whose, and a two-column table for merge against rebase.",
+            "elements": [
+              {
+                "kind": "new:commit-graph",
+                "purpose": "The shared starting commit, then the server's commit 'Upgrade to React 19' on top of it with the HEAD arrow pointing at it, and your commit cfea75c 'Bump react to 18.3.1' drawn lifted off and being placed on top, marked 'being replayed, conflict here'."
+              },
+              {
+                "kind": "new:conflict-picker",
+                "purpose": "The same two panes as before, now labelled 'From the server (React 19)' on top and 'Your commit cfea75c (React 18.3.1)' at the bottom."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'During a merge' and 'During a rebase (your case)'. Rows: the '<<<<<<< HEAD' block is (your branch / the commits you are being replayed onto); the '>>>>>>>' block is (the branch being merged in / your commit being replayed); git checkout --ours takes (your branch's version / the server's version); git checkout --theirs takes (the incoming version / your commit's version)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the label gives it away. During a rebase the last marker shows a short hash and your commit message; after a plain merge pull it would show the full 40-character hash of the server's commit. git status also says 'rebase in progress'."
+              }
+            ],
+            "interactions": [
+              "Hover either pane of the picker to light up the commit it came from on the graph."
+            ],
+            "defaults": "Opens with the rebase column of the table highlighted.",
+            "mustBeTrue": [
+              "During a rebase git first checks out the upstream commits and then replays your commits on top, so HEAD is the upstream side.",
+              "In this conflict the top block (^19.0.0) came from the server and the bottom block (^18.3.1) is from the person's own commit cfea75c.",
+              "During a rebase git checkout --ours package.json takes the upstream version (^19.0.0) and --theirs takes the version from your commit (^18.3.1); during a merge the two are the other way round.",
+              "A conflict from a rebase labels the last marker with a short hash and the commit subject; a conflict from a merge pull labels it with the full 40-character hash of the remote commit."
+            ]
+          }
+        },
+        {
+          "say": "ok so the teammate already moved us to 19 and my bump is pointless now. how do i just drop mine and be done",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "With the picture already on screen, the answer is one command and a caution about what else was in the commit; a short code sample is the right size.",
+            "layout": "First sentence: run git rebase --skip; it throws away the commit being replayed (your bump) and finishes the pull, leaving you exactly on what the server has. Second sentence: skip drops everything in that commit, so if it contained anything besides the version bump, keep the top block instead, git add, and git rebase --continue. Then three lines of code.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Three lines. Marked: git rebase --skip . Then git status (expect: up to date with origin/main, nothing to commit). Then npm install ."
+              },
+              {
+                "kind": "text",
+                "purpose": "Two sentences: what --skip discards, and the escape hatch git rebase --abort, which returns the branch to how it was before the pull with the bump commit intact."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "git rebase --skip discards the commit currently being replayed (cfea75c) and continues; with no other commits to replay, the rebase finishes.",
+              "Afterwards the branch is identical to origin/main: react and react-dom are at ^19.0.0 and there is nothing to push.",
+              "--skip drops every change in that commit, not only the two conflicting lines; anything else the commit touched, such as package-lock.json, is dropped with it.",
+              "git rebase --abort instead restores the branch to its state before the pull, with the local commit still there."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:conflict-picker",
+        "badge",
+        "steps",
+        "callout",
+        "new:commit-graph",
+        "comparison-table",
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "git-cli-regex-10",
+      "persona": "data scientist who copied her SSH keys to a new laptop from a USB stick",
+      "register": "pasted-data",
+      "need": "Get GitHub access working again on a new machine after a scary-looking warning.",
+      "turns": [
+        {
+          "say": "moved my ssh keys over to the new laptop and now github wont take them\n\n@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n@         WARNING: UNPROTECTED PRIVATE KEY FILE!          @\n@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\nPermissions 0644 for '/Users/maya/.ssh/id_ed25519' are too open.\nIt is required that your private key files are NOT accessible by others.\nThis private key will be ignored.\nLoad key \"/Users/maya/.ssh/id_ed25519\": bad permissions\ngit@github.com: Permission denied (publickey).\n\ndid the copy corrupt the key?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The message already contains the diagnosis; the person needs it translated into one reassuring sentence and one command, with the path from their own paste.",
+            "layout": "First sentence: the key is fine; the copy left the file readable by every account on the laptop (mode 644), and ssh refuses to use a private key that anyone else can read. Then the fix as code with the path from the paste, then one sentence on what the numbers mean and how to confirm it worked.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Three lines. Marked: chmod 600 ~/.ssh/id_ed25519 . Then chmod 700 ~/.ssh . Then ssh -T git@github.com ."
+              },
+              {
+                "kind": "text",
+                "purpose": "Two sentences: 600 means only you can read and write the file, which is what ssh insists on for private keys (the .pub file can stay as it is); the last command should greet you by GitHub username and say you have successfully authenticated."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "Mode 0644 is rw-r--r--: the group and all other users can read the file. Mode 0600 is rw-------: only the owner can read or write it.",
+              "ssh ignores a private key file that is accessible by others; chmod 600 ~/.ssh/id_ed25519 makes it usable again.",
+              "The public key file id_ed25519.pub does not need to be private and may stay 644.",
+              "ssh -T git@github.com answers 'Hi <username>! You've successfully authenticated, but GitHub does not provide shell access.' when the key is accepted."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "git-cli-regex-11",
+      "persona": "hobbyist hosting a static site from a home Ubuntu server",
+      "register": "pasted-data",
+      "need": "Make nginx serve the site without opening the whole home directory to everyone.",
+      "turns": [
+        {
+          "say": "nginx gives me 403 forbidden on my site. error log says\n\nopen() \"/home/dani/site/index.html\" failed (13: Permission denied)\n\nbut the file is readable??\n\n$ ls -ld /home/dani /home/dani/site /home/dani/site/index.html\ndrwxr-x--- 12 dani dani 4096 Nov  3 21:14 /home/dani\ndrwxrwxr-x  5 dani dani 4096 Nov  3 21:40 /home/dani/site\n-rw-rw-r--  1 dani dani 2143 Nov  3 21:38 /home/dani/site/index.html",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The cause is not the file they looked at but a directory above it; walking the path one level at a time as the nginx user shows where the door is shut, which a sentence can only assert.",
+            "layout": "First sentence: the file is readable, but nginx never gets to it. It runs as the user www-data, and /home/dani is drwxr-x---, which gives everyone outside your group no right to pass through. One command fixes it: chmod o+x /home/dani. Then the path walked level by level as www-data, the permission grid for /home/dani, and the command with a check.",
+            "elements": [
+              {
+                "kind": "new:path-walk",
+                "purpose": "The path as a chain of five links, each with its mode string and a pass or fail mark for the chosen user: / (pass), /home (pass), /home/dani drwxr-x--- (FAIL: 'others have ---, need x to pass through'), /home/dani/site drwxrwxr-x (pass), index.html -rw-rw-r-- (pass: others have r). Everything after the failed link is dimmed. The two top levels are marked 'typical, not in your paste'."
+              },
+              {
+                "kind": "select",
+                "purpose": "Access as: www-data (default) or dani."
+              },
+              {
+                "kind": "new:permission-grid",
+                "purpose": "For /home/dani: a 3 by 3 grid of ticks, rows Owner (dani), Group (dani), Others, columns Read, Write, Execute. It opens as rwx / r-x / --- with the octal 750 and the string drwxr-x--- beside it. Ticking Others-Execute changes them to 751 and drwxr-x--x and turns the failed link in the path walk to a pass."
+              },
+              {
+                "kind": "code",
+                "purpose": "Two lines. Marked: chmod o+x /home/dani . Then, to see every level at once: namei -l /home/dani/site/index.html ."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: on a directory, x means 'may pass through' and r means 'may list the names inside'. o+x lets nginx through without letting anyone list your home folder. Recent Ubuntu releases create home folders as 750, which is why this catches people."
+              }
+            ],
+            "interactions": [
+              "Tick Others-Execute in the grid: the octal becomes 751 and the whole path turns to pass for www-data.",
+              "Switch 'Access as' to dani to see that every level passes for the owner, which is why it worked when tested by hand."
+            ],
+            "defaults": "Modes exactly as pasted: /home/dani 750, site 775, index.html 664; access as www-data.",
+            "mustBeTrue": [
+              "drwxr-x--- is mode 750: owner rwx, group r-x, others nothing.",
+              "Opening a file needs execute (search) permission on every directory along the path and read permission on the file.",
+              "www-data is not dani and not in group dani, so the 'others' bits apply: /home/dani gives it no access, while index.html's rw-rw-r-- (664) would allow reading.",
+              "chmod o+x /home/dani changes the mode from 750 to 751 (drwxr-x--x).",
+              "With 751 other users can pass through /home/dani but cannot list its contents, because they still lack r."
+            ]
+          }
+        },
+        {
+          "say": "so basically chmod -R 777 /home/dani would have fixed it too right? thats what the first stackoverflow answer said",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They are right that it would work, and the answer has to honour that while showing the cost; two grids side by side make 'one bit' against 'every bit on every file' obvious.",
+            "layout": "First sentence: it would have made the 403 go away, and it would also let every account and every program on the machine change or delete everything you own, and it would break your SSH key login. One bit was missing; 777 sets all nine on every file and folder. Then the two grids side by side and a table of who can do what in each case.",
+            "elements": [
+              {
+                "kind": "new:permission-grid",
+                "purpose": "Two grids side by side for /home/dani: '751 (the fix)' with the single added tick outlined in green, and '777' with the three ticks it adds beyond 751 (group write, others read, others write) outlined in red."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'chmod o+x /home/dani' and 'chmod -R 777 /home/dani'. Rows: nginx can serve the site (yes / yes); other users can list your home folder (no / yes); other users can change or delete your files (no / yes); a compromised web app running as www-data can rewrite index.html (no / yes); SSH key login keeps working (yes / no); every file marked executable (no / yes)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: the tidier long-term setup is to serve the site from /var/www/site, owned by you, so the home folder can stay private at 750."
+              }
+            ],
+            "interactions": [
+              "Hover a red tick in the 777 grid to read what that bit allows and for whom."
+            ],
+            "defaults": "Opens with both grids visible: 751 on the left, 777 on the right.",
+            "mustBeTrue": [
+              "777 is rwxrwxrwx: read, write and execute for owner, group and others. 751 differs from the original 750 by exactly one bit.",
+              "Write permission on a directory lets a user delete or replace the files in it, whatever the files' own modes are.",
+              "sshd with StrictModes yes, the default, refuses public-key login when the home directory, ~/.ssh or authorized_keys is writable by group or others.",
+              "chmod -R 777 also sets the execute bit on every regular file under the folder, index.html included."
+            ]
+          }
+        },
+        {
+          "say": "ok did the o+x and it works. but half the stuff in site/ came out of a zip and its a mess, some files are 600 some are 777. theres like 400 files. how do i make them all normal in one go",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two commands are the answer; a small before-and-after sample shows what 'normal' means for folders against files, and the tempting one-liner needs a caveat that only makes sense next to an example.",
+            "layout": "First sentence: 'normal' for a static site is 755 for folders and 644 for files, and these two commands set exactly that on everything under site/. Then the two commands, a five-row before-and-after sample, and a note on the shorter command people usually suggest.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Two marked lines: find /home/dani/site -type d -exec chmod 755 {} + and find /home/dani/site -type f -exec chmod 644 {} + . A third, unmarked preview line: find /home/dani/site -type f ! -perm 644 , commented 'lists the files that will change'."
+              },
+              {
+                "kind": "table",
+                "purpose": "Five sample rows, columns Path, Before, After: site/ (drwxrwxr-x, drwxr-xr-x); site/css/ (drwx------, drwxr-xr-x); site/index.html (-rw-rw-r--, -rw-r--r--); site/css/main.css (-rwxrwxrwx, -rw-r--r--); site/img/logo.png (-rw-------, -rw-r--r--)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the one-line alternative chmod -R u=rwX,go=rX site fixes the 600 files but leaves the 777 files executable (rwxr-xr-x), because capital X keeps execute wherever an execute bit is already set. And chmod -R 644 site would lock you out of the folders."
+              }
+            ],
+            "interactions": [
+              "Hover a row in the sample to see which of the two commands changed it."
+            ],
+            "defaults": "No controls; path /home/dani/site from the conversation.",
+            "mustBeTrue": [
+              "755 is rwxr-xr-x and 644 is rw-r--r--.",
+              "find -type d matches only directories and -type f only regular files, so folders keep the x needed to enter them and files lose it.",
+              "chmod -R 644 on the tree would remove x from the directories as well, making their contents unreachable.",
+              "chmod -R u=rwX,go=rX turns a 600 file into 644 but a 777 file into 755, since X adds execute only to directories and to files that already have an execute bit.",
+              "-exec ... {} + hands many paths to each chmod call, so about 400 files are handled by one or two chmod processes instead of 400."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:path-walk",
+        "select",
+        "new:permission-grid",
+        "code",
+        "callout",
+        "comparison-table",
+        "table"
+      ]
+    },
+    {
+      "id": "git-cli-regex-12",
+      "persona": "bootcamp student building a contact form",
+      "register": "novice",
+      "need": "Validate US phone numbers typed in several common ways, then use the result in JavaScript.",
+      "turns": [
+        {
+          "say": "i need a regex for US phone numbers. people type them like (555) 123-4567 or 555-123-4567 or just 5551234567",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A regex is only trusted once it has been seen accepting the good inputs and refusing the bad ones; the three formats from the question become the first test rows, and a labelled breakdown makes the pattern readable to a beginner.",
+            "layout": "First sentence: ^(?:\\(\\d{3}\\)\\s?|\\d{3}[-.\\s]?)\\d{3}[-.\\s]?\\d{4}$ accepts all three of those. Then the pattern as code, a tester loaded with the three examples plus three that should fail, and the pattern broken into labelled pieces.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "One line: ^(?:\\(\\d{3}\\)\\s?|\\d{3}[-.\\s]?)\\d{3}[-.\\s]?\\d{4}$"
+              },
+              {
+                "kind": "new:regex-tester",
+                "purpose": "The pattern in an editable field above a list of test strings, each with a match or no-match mark: (555) 123-4567 (match), 555-123-4567 (match), 5551234567 (match), 555.123.4567 (match), 555-1234 (no match), (555-123-4567 (no match). A text field adds a row."
+              },
+              {
+                "kind": "new:regex-breakdown",
+                "purpose": "Six segments with a sentence each: ^ 'start'; (?:\\(\\d{3}\\)\\s?|\\d{3}[-.\\s]?) 'area code: either three digits in parentheses and an optional space, or three digits and an optional dash, dot or space'; \\d{3} 'three digits'; [-.\\s]? 'an optional dash, dot or space'; \\d{4} 'four digits'; $ 'end'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: if the goal is only 'did they give ten digits', it is simpler to strip everything that is not a digit and count what is left."
+              }
+            ],
+            "interactions": [
+              "Type a number into the tester to add it to the list and see whether it matches.",
+              "Click a segment of the breakdown to highlight the part of each test string it matched.",
+              "Edit the pattern and watch every row re-evaluate."
+            ],
+            "defaults": "Tester opens with the three formats from the question at the top of the list.",
+            "mustBeTrue": [
+              "The pattern matches (555) 123-4567, 555-123-4567 and 5551234567.",
+              "It also matches 555.123.4567, 555 123 4567 and (555)123-4567.",
+              "It rejects 555-1234 (seven digits), (555-123-4567 (unbalanced parenthesis) and 1-555-123-4567 (leading country code).",
+              "\\d{3} means exactly three digits and [-.\\s]? means one optional dash, dot or whitespace character."
+            ]
+          }
+        },
+        {
+          "say": "hm i tried a shorter one from a blog first, \\(?\\d{3}\\)?[-.\\s]?\\d{3}[-.\\s]?\\d{4} and it says 555-123-45678 is valid. yours doesnt. why, they look the same to me",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The difference is which part of the text gets matched, and highlighting the matched span on the failing input shows it at once: twelve characters lit, one left over.",
+            "layout": "First sentence: the blog's pattern has no ^ and $, so it is allowed to match just part of the text; it finds 555-123-4567 inside 555-123-45678 and stops, ignoring the final 8. Then both patterns run on the same strings with the matched part highlighted, and the change as a diff.",
+            "elements": [
+              {
+                "kind": "new:regex-tester",
+                "purpose": "Two patterns over the same rows, 'Blog pattern' and 'Anchored pattern'. For 555-123-45678 the blog column highlights the first 12 characters and leaves the last 8 plain, marked 'partial match'; the anchored column shows no match. For (555-123-4567 the blog column matches all 13 characters and the anchored column shows no match. For 555-123-4567 both match."
+              },
+              {
+                "kind": "diff",
+                "purpose": "Removed: \\(?\\d{3}\\)?[-.\\s]?\\d{3}[-.\\s]?\\d{4} . Added: ^(?:\\(\\d{3}\\)\\s?|\\d{3}[-.\\s]?)\\d{3}[-.\\s]?\\d{4}$ , with the added ^ and $ and the rewritten area-code group highlighted."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: whether anchors are needed depends on how the pattern is used. A search for the pattern anywhere in the text needs them; Python's re.fullmatch and the HTML pattern attribute already require the whole value to match."
+              }
+            ],
+            "interactions": [
+              "Type a string into the tester to compare the two patterns on it; the highlighted span shows exactly what each one matched."
+            ],
+            "defaults": "Opens on the row 555-123-45678 from the question.",
+            "mustBeTrue": [
+              "Without anchors a search finds the 12-character substring 555-123-4567 inside 555-123-45678, so the test reports a match.",
+              "With ^ and $ the whole string has to match, and 555-123-45678 fails.",
+              "The blog pattern also accepts (555-123-4567 and 555)123-4567, because \\(? and \\)? are optional independently of each other.",
+              "Python's re.fullmatch and the HTML pattern attribute require the entire value to match without written anchors."
+            ]
+          }
+        },
+        {
+          "say": "ok same thing but in javascript, and i need the area code pulled out seperately so we can route to the right office",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Code is the answer, with the two lines that do the work marked; a single input showing the captured pieces lets the student check it against numbers from their own form.",
+            "layout": "First sentence: here it is as a JavaScript function that returns the area code, or null when the number is not valid. Then the function with two lines marked, an input that shows the three captured parts, and the digits-only alternative.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "JavaScript, about ten lines. Line 1, marked: const US_PHONE = /^(?:\\((?<a1>\\d{3})\\)\\s?|(?<a2>\\d{3})[-.\\s]?)(?<prefix>\\d{3})[-.\\s]?(?<line>\\d{4})$/; Then function areaCode(input) { const m = input.trim().match(US_PHONE); if (!m) return null; return m.groups.a1 ?? m.groups.a2; } with the return line marked. Two usage lines: areaCode('(415) 555-0132') // '415' and areaCode('555-123-45678') // null."
+              },
+              {
+                "kind": "text-field",
+                "purpose": "Phone number: opens with (415) 555-0132."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "For the number in the field: Area code 415; Prefix 555; Line 0132. Shows 'not a valid number' in place of the three values when there is no match."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: the shortest robust version skips the pattern: const d = input.replace(/\\D/g, ''); return d.length === 10 ? d.slice(0, 3) : null;"
+              }
+            ],
+            "interactions": [
+              "Type a number in the field; the three captured parts update, or the block says the number is not valid.",
+              "Hover a named group in the code to highlight the part of the input it captured."
+            ],
+            "defaults": "Field opens with (415) 555-0132.",
+            "mustBeTrue": [
+              "areaCode('(415) 555-0132') returns '415' through group a1; areaCode('415-555-0132') returns '415' through group a2; areaCode('555-123-45678') returns null.",
+              "Named groups, (?<name>...), and the groups property on a match are ES2018 and work in every current version of Node.",
+              "The two alternatives use different group names (a1 and a2) because reusing one name in both is newer syntax (ES2025) that older runtimes such as Node 20 reject.",
+              "'(415) 555-0132'.replace(/\\D/g, '') is '4155550132', which has 10 digits and starts with 415.",
+              "?? returns its right-hand side only when the left is null or undefined, so an unmatched a1 falls through to a2."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "new:regex-tester",
+        "new:regex-breakdown",
+        "callout",
+        "diff",
+        "text-field",
+        "key-value-list"
+      ]
+    },
+    {
+      "id": "git-cli-regex-13",
+      "persona": "designer whose MacBook says the disk is almost full",
+      "register": "voice",
+      "need": "Find what is eating the disk, from the terminal, without breaking anything.",
+      "turns": [
+        {
+          "say": "hey so my macbook keeps telling me the disk is almost full and i want to find like all the files that are bigger than a hundred megabytes in my home folder and see the biggest ones first how do i do that from the terminal",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They need one line to paste and enough understanding to trust it; labelling each piece of the command does that, and the size threshold is the one thing they will want to change.",
+            "layout": "First sentence: paste this into Terminal; it lists the 20 largest files over 100 MB in your home folder, biggest first, and deletes nothing. Then the command, the same command with each piece labelled in plain words, and one small input for the size threshold.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "One line with a copy button: find ~ -type f -size +100M -exec du -h {} + 2>/dev/null | sort -rh | head -20"
+              },
+              {
+                "kind": "new:annotated-command",
+                "purpose": "The command split into five labelled pieces: 'find ~ -type f -size +100M' = every file under your home folder larger than 100 MB; '-exec du -h {} +' = show each one's size in readable units; '2>/dev/null' = hide permission-denied messages from protected folders; '| sort -rh' = largest first, understanding K, M and G; '| head -20' = keep the first 20."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Larger than (MB): 100 by default, range 1 to 100,000. Rewrites the -size part of the command."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: this only lists files. macOS may ask whether Terminal can access Desktop, Documents and Downloads the first time. Large items under ~/Library usually belong to an app; remove them through the app, not by hand."
+              }
+            ],
+            "interactions": [
+              "Change the size threshold; the command and the copied text update (500 gives -size +500M).",
+              "Hover a labelled piece to highlight it in the command."
+            ],
+            "defaults": "100 MB, taken from the question; the list stays at the 20 largest.",
+            "mustBeTrue": [
+              "In find, the M suffix means 1,048,576 bytes, so -size +100M selects files larger than 104,857,600 bytes; a file of exactly that size is not listed.",
+              "sort -h understands size suffixes, so 1.2G sorts above 150M, and -r puts the largest first.",
+              "-type f limits the search to regular files, so folders are not reported.",
+              "Setting the threshold to 500 gives -size +500M; a one-gigabyte threshold can be written -size +1G.",
+              "The command works with the find, du and sort that ship with macOS."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "new:annotated-command",
+        "number-field",
+        "callout"
+      ]
+    },
+    {
+      "id": "git-cli-regex-14",
+      "persona": "computer science student on a first group project",
+      "register": "novice",
+      "need": "Get accidental work off main and onto a feature branch, then make sense of what GitHub says about it.",
+      "turns": [
+        {
+          "say": "ok i think i messed up. group project, the TA told us never commit straight to main, always branch first. i forgot and ive been coding on main all afternoon, 3 commits so far. havent pushed anything. can i move those 3 onto a branch (its supposed to be called feature/login) and put main back how it was before anyone notices",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The commands are short, but they only feel safe once the student sees that branches are labels and the commits never move; a graph stepped through one command at a time shows that.",
+            "layout": "First sentence: make the new branch where you are now, then move main back; the three commits stay exactly where they are and only the labels change. Then three commands, and a graph that steps through them.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Three lines: git branch feature/login (a new label on your current commit); git reset --hard origin/main (move main back to what GitHub has); git switch feature/login (carry on working there)."
+              },
+              {
+                "kind": "new:commit-graph",
+                "purpose": "A base commit with the label origin/main, then three commits A, B, C with the label main and the HEAD marker on C. Step 1 adds the label feature/login on C. Step 2 slides the label main back to the base commit. Step 3 moves HEAD to feature/login. The commits A, B, C never move or change."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Next and back buttons over four states: start, after each of the three commands. The command for the current state is highlighted in the code."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: commit or stash anything unsaved first; reset --hard discards uncommitted edits to tracked files."
+              }
+            ],
+            "interactions": [
+              "Press next to apply one command at a time and watch which label moves.",
+              "Hover a commit to see its hash stay the same through all four states."
+            ],
+            "defaults": "Opens on the start state: main on C, three commits ahead of origin/main.",
+            "mustBeTrue": [
+              "A branch is a movable label on a commit; git branch feature/login adds a second label at the current commit and copies nothing.",
+              "With nothing pushed, git reset --hard origin/main moves main back 3 commits, the same place as HEAD~3.",
+              "After the three commands feature/login is 3 commits ahead of main, and main is level with origin/main.",
+              "The three commits keep their hashes; nothing is rewritten."
+            ]
+          }
+        },
+        {
+          "say": "wait. i just checked github and the first one IS there, i must have pushed after the first commit. does that break it",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They contradicted their first message; the good news is that the same commands still work, and the graph redrawn with origin/main one commit further along shows why and what is left to decide.",
+            "layout": "First sentence: it does not break anything and the same three commands still work; origin/main now includes your first commit, so main moves back two commits instead of three and that first commit stays on main. Whether that is a problem depends on whether it should be there. Then the graph redrawn, and the two choices for the commit that is already public.",
+            "elements": [
+              {
+                "kind": "new:commit-graph",
+                "purpose": "Base, then A with the label origin/main, then B and C. After the commands: main and origin/main both on A; feature/login on C, two commits ahead."
+              },
+              {
+                "kind": "cards",
+                "purpose": "Two cards for 'what about commit A on main'. 'Leave it': fine if it is harmless or the team does not mind; nothing to do. 'Undo it on main': git switch main, git revert <hash of A>, git push; adds a commit that reverses A and rewrites nothing."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: do not move main back behind A and force-push; teammates may already have pulled it. And if you do revert A on main, merging feature/login later will not bring A's changes back on its own, because main already contains A; the revert itself has to be reverted then."
+              }
+            ],
+            "interactions": [
+              "Step through the three commands again on the redrawn graph; main now stops at A."
+            ],
+            "defaults": "Graph opens after the three commands, with origin/main on A.",
+            "mustBeTrue": [
+              "origin/main now points at the first commit, so git reset --hard origin/main moves local main back 2 commits, not 3.",
+              "feature/login still contains all three commits and is 2 ahead of main.",
+              "git revert on main adds a new commit that undoes A without rewriting anything teammates have pulled.",
+              "If A is reverted on main, a later merge of feature/login does not reapply A's changes, because A is already in main's history."
+            ]
+          }
+        },
+        {
+          "say": "whats the difference between main and origin/main, i thought they were the same thing",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This is a model of two machines and a bookmark that goes stale; pressing 'teammate pushes' and 'git fetch' and watching which label moves teaches it better than a definition.",
+            "layout": "First sentence: main is your copy of the branch; origin/main is git's note of where main was on GitHub the last time you talked to it (fetch, pull or push). They match only when you are in sync. Then two panels, GitHub and your laptop, with buttons for the things that move each label, and three short definitions.",
+            "elements": [
+              {
+                "kind": "new:commit-graph",
+                "purpose": "Two panels. 'GitHub (origin)' with its own main label. 'Your laptop' with two labels on the same history: main and origin/main. Actions move the labels: a local commit advances only main; a teammate's push advances only GitHub's main, leaving your origin/main behind and marked 'stale'; git fetch moves origin/main up to match GitHub; git push moves GitHub's main and origin/main up to your main."
+              },
+              {
+                "kind": "button",
+                "purpose": "Four buttons: 'Commit locally', 'Teammate pushes', 'git fetch', 'git push'."
+              },
+              {
+                "kind": "definition-list",
+                "purpose": "main: your local branch, moved by your commits. origin: the short name for the GitHub address this project was cloned from. origin/main: a remote-tracking branch, a bookmark kept on your laptop that only fetch, pull and push update."
+              },
+              {
+                "kind": "text",
+                "purpose": "One sentence: 'Your branch is up to date with origin/main' in git status compares your main with that bookmark, not with GitHub at this moment."
+              }
+            ],
+            "interactions": [
+              "Press 'Teammate pushes' and see that nothing on the laptop changes until 'git fetch' is pressed.",
+              "Press 'Commit locally' twice and read the status line: ahead 2."
+            ],
+            "defaults": "Opens in sync: all three labels on the same commit.",
+            "mustBeTrue": [
+              "origin/main is stored in the local repository and changes only on fetch, pull or push.",
+              "git status compares main with origin/main without contacting the server, so 'up to date' can be out of date until the next fetch.",
+              "git fetch updates origin/main and leaves main and the working files untouched; git pull is a fetch followed by a merge or rebase into the current branch.",
+              "origin is only the default name git clone gives to the remote."
+            ]
+          }
+        },
+        {
+          "say": "ok. how do i get feature/login onto github then",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "One command and one sentence on the flag; the student has just seen the model and needs nothing else.",
+            "layout": "One line of code: git push -u origin feature/login. One sentence: -u links your branch to the new one on GitHub, so from now on plain git push and git pull work on it, and the output includes a link for opening a pull request.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "One line: git push -u origin feature/login"
+              },
+              {
+                "kind": "text",
+                "purpose": "One sentence on what -u does and what to expect in the output."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "git push -u origin feature/login creates the branch on GitHub and sets it as the upstream; git prints: branch 'feature/login' set up to track 'origin/feature/login'.",
+              "After that, git push and git pull on this branch need no arguments.",
+              "-u is short for --set-upstream.",
+              "Commit A is already on GitHub, so only the two newer commits are uploaded."
+            ]
+          }
+        },
+        {
+          "say": "the github page for my branch says its 2 commits ahead and 1 commit behind main. behind?? i just pushed it",
+          "intent": "explain",
+          "dependsOn": [
+            1,
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "'Ahead' and 'behind' are two sets of commits on a forked graph; lighting up each set in turn answers the surprise, and the numbers follow from the earlier turns.",
+            "layout": "First sentence: 'behind' is not about your push; a teammate added 1 commit to main after the point your branch grew from, and your branch does not have it yet. '2 ahead' is your two commits that main does not have. Then the graph with each set highlighted in turn, and how to catch up.",
+            "elements": [
+              {
+                "kind": "new:commit-graph",
+                "purpose": "Base, then A, then a fork: main continues to D (a teammate's commit) and feature/login continues to B and C. Choosing 'ahead' lights B and C; choosing 'behind' lights D. An 'apply merge' button adds the merge commit that joins D into the branch."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Highlight: 'Ahead (2)' / 'Behind (1)'."
+              },
+              {
+                "kind": "code",
+                "purpose": "Three lines: git fetch origin ; git rev-list --left-right --count origin/main...feature/login (prints 1 and 2); and, to catch up, git merge origin/main ."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: being behind is normal on a shared project and does not block the pull request unless the two sides conflict."
+              }
+            ],
+            "interactions": [
+              "Switch the highlight to see which commits each number counts.",
+              "Press 'apply merge' on the graph to add the merge commit and see behind drop to 0."
+            ],
+            "defaults": "Opens with 'Behind (1)' highlighted, since that is the number that surprised them.",
+            "mustBeTrue": [
+              "Ahead 2 counts the commits on feature/login that are not on main (B and C; A is already on main). Behind 1 counts the commits on main that are not on feature/login.",
+              "git rev-list --left-right --count origin/main...feature/login prints '1 2': one commit only on main, two only on the branch.",
+              "After git merge origin/main the branch is 0 behind and 3 ahead (B, C and the merge commit); after git rebase origin/main it is 0 behind and 2 ahead.",
+              "The behind count changes whenever anyone pushes to main, with no action on the branch."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "new:commit-graph",
+        "step-through",
+        "callout",
+        "cards",
+        "button",
+        "definition-list",
+        "text",
+        "segmented-control"
+      ]
+    },
+    {
+      "id": "git-cli-regex-15",
+      "persona": "self-taught developer following a Stripe tutorial on a Mac",
+      "register": "novice",
+      "need": "Make an API key visible to a Node program, keep it between terminal sessions, and store it safely.",
+      "turns": [
+        {
+          "say": "i set STRIPE_KEY=sk_test_51Nx in my terminal and then ran node server.js and process.env.STRIPE_KEY is undefined. echo $STRIPE_KEY prints it fine though?? node 22",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The puzzle is that the shell can see the value and the program cannot; a picture of the shell with two compartments, only one of which is handed to child programs, resolves it.",
+            "layout": "First sentence: you made a shell variable, which only the shell itself can see; programs you start receive only exported variables. Run export STRIPE_KEY=sk_test_51Nx and start node again. Then a diagram of the shell and the node process with a toggle, and a table of the three ways to write it.",
+            "elements": [
+              {
+                "kind": "new:process-env-diagram",
+                "purpose": "Two boxes joined by an arrow labelled 'starts': 'zsh (your terminal)' containing two compartments, 'shell variables' and 'environment', and its child 'node server.js' containing 'process.env'. The arrow carries a copy of the environment compartment only. With the plain assignment STRIPE_KEY sits in 'shell variables' and process.env.STRIPE_KEY reads undefined; with export it sits in 'environment' and appears in the child."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "You typed: 'STRIPE_KEY=sk_test_51Nx' / 'export STRIPE_KEY=sk_test_51Nx'."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Three rows, columns 'echo $STRIPE_KEY shows it' and 'node sees it'. STRIPE_KEY=sk_test_51Nx (yes / no). export STRIPE_KEY=sk_test_51Nx (yes / yes, and so does every later command in this terminal). STRIPE_KEY=sk_test_51Nx node server.js on one line (no, afterwards / yes, for that one command)."
+              }
+            ],
+            "interactions": [
+              "Switch between the two forms to see the variable move between compartments and appear in, or vanish from, the node box."
+            ],
+            "defaults": "Opens on the plain assignment, the situation in the question.",
+            "mustBeTrue": [
+              "A plain NAME=value creates a shell variable that is not passed to child processes; echo $NAME works because the shell itself substitutes the value.",
+              "After export STRIPE_KEY=sk_test_51Nx, process.env.STRIPE_KEY in a newly started node is 'sk_test_51Nx'.",
+              "STRIPE_KEY=sk_test_51Nx node server.js sets the variable for that single command only.",
+              "A process gets a copy of the environment when it starts; exporting the variable does not change a server that is already running."
+            ]
+          }
+        },
+        {
+          "say": "ok export works. but i opened a new terminal tab and its gone again",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A one-step follow-up to the picture already shown; one sentence of why and one line to paste is the right weight.",
+            "layout": "First sentence: export lasts only as long as that one shell; every new tab starts a fresh one. To have it in every tab, put the export line in ~/.zshrc, the file zsh reads each time a terminal opens. Then two lines of code and a closing sentence that for a secret belonging to one project there is a better home.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Two lines: echo 'export STRIPE_KEY=sk_test_51Nx' >> ~/.zshrc ; source ~/.zshrc"
+              },
+              {
+                "kind": "text",
+                "purpose": "Two sentences: why the variable disappeared, and a pointer that a key for a single project is better kept in that project than in a file every program on the machine inherits."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "Exported variables live in the shell process and end with it; a new tab is a new shell.",
+              "zsh has been the default shell on macOS since Catalina (10.15) and reads ~/.zshrc for every interactive shell.",
+              "source ~/.zshrc applies the file to the current tab without reopening it.",
+              "On bash the equivalent file is ~/.bashrc, or ~/.bash_profile for login shells."
+            ]
+          }
+        },
+        {
+          "say": "tutorial uses a .env file instead. is that better? and do i commit it",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A two-part decision with a firm answer to each; a file tree showing which files are committed and which are ignored makes the rule something to copy.",
+            "layout": "First sentence: for a project secret, yes; a .env file keeps the key with the project and out of every other program you run. And no, never commit it; commit a .env.example with the variable names and no values. Then the project's file tree with the status of each file, the three small file contents, and a short comparison with the ~/.zshrc approach.",
+            "elements": [
+              {
+                "kind": "file-tree",
+                "purpose": "The project folder with four entries and a badge on each: .env ('ignored by git, holds the real key'); .env.example ('committed, names only'); .gitignore ('committed, contains the line .env'); server.js ('committed')."
+              },
+              {
+                "kind": "code",
+                "purpose": "Three small blocks: .env containing STRIPE_KEY=sk_test_51Nx ; .gitignore containing .env ; and the run command, marked: node --env-file=.env server.js"
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'export in ~/.zshrc' and '.env in the project'. Rows: Who sees the key (every program you start / only this app); Teammates learn which variables are needed (no / yes, from .env.example); Main risk (leaks into unrelated tools / leaks if committed by mistake)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: if .env has already been committed, adding it to .gitignore does not untrack it. Run git rm --cached .env, commit, and if it was pushed, replace the key in the Stripe dashboard; old commits still contain it."
+              }
+            ],
+            "interactions": [
+              "Click a file in the tree to see its contents."
+            ],
+            "defaults": "Tree opens with .env selected.",
+            "mustBeTrue": [
+              "Node 20.6.0 and later can load the file with node --env-file=.env server.js, so on Node 22 no extra package is needed.",
+              "A .env file is plain NAME=value lines, one per variable; the export keyword is not needed.",
+              ".gitignore affects only untracked files; a .env that is already tracked stays tracked until git rm --cached .env.",
+              "A key that was pushed stays in the repository's history after the file is deleted, so it has to be rotated.",
+              "Stripe test-mode secret keys begin with sk_test_ and live-mode keys with sk_live_."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:process-env-diagram",
+        "segmented-control",
+        "comparison-table",
+        "code",
+        "text",
+        "file-tree",
+        "callout"
+      ]
+    },
+    {
+      "id": "git-cli-regex-16",
+      "persona": "site reliability engineer reading a pager alert",
+      "register": "expert",
+      "need": "Understand why a twice-monthly cron job is firing every weekday, and fix it.",
+      "turns": [
+        {
+          "say": "0 9 1,15 * 1-5 /opt/payroll/remind.sh\n\nthis is supposed to fire on the 1st and 15th but only if its a weekday. it's been firing every morning this week. debian 12, stock cron. why",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An expert wants the rule in one sentence; a month calendar with the days that fire against the days that were meant makes the size of the mistake plain and lets them check other months.",
+            "layout": "First sentence: when both day-of-month and day-of-week are restricted, cron runs the job when either one matches, so this line means 'the 1st, the 15th, and every Monday to Friday'. Then a month calendar with fired and intended days marked, the two counts, and the corrected line.",
+            "elements": [
+              {
+                "kind": "new:calendar-grid",
+                "purpose": "A month grid, Monday to Sunday, opening on the current month. Days on which the line fires are filled; days the author meant (the 1st and the 15th when they fall on a weekday) are ringed. Previous and next arrows change the month. For reference: November 2026 has 23 filled and none ringed, since the 1st and the 15th are both Sundays; December 2026 has 23 filled and 2 ringed."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Show: 'Original line' / 'Fixed line'. With the fixed line only the ringed days are filled."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Fires this month: 23 (November and December 2026 both)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Intended this month: 0 in November 2026, 2 in December 2026."
+              },
+              {
+                "kind": "diff",
+                "purpose": "Removed: 0 9 1,15 * 1-5 /opt/payroll/remind.sh . Added: 0 9 1,15 * * [ \"$(date +\\%u)\" -le 5 ] && /opt/payroll/remind.sh"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: inside a crontab an unescaped % ends the command, so it is written \\%. Also decide what should happen when the 1st falls on a Saturday; this fix skips that month's first reminder, it does not move it to Friday."
+              }
+            ],
+            "interactions": [
+              "Step to another month; the filled days and both counts update (January 2027: fires 21, intended 2).",
+              "Switch to the fixed line to see only the intended days remain."
+            ],
+            "defaults": "The current month, original line.",
+            "mustBeTrue": [
+              "In Vixie cron, when both the day-of-month and day-of-week fields are restricted (not *), the command runs when either field matches.",
+              "In November 2026 the original line fires on 23 days: the 21 weekdays plus Sunday the 1st and Sunday the 15th. The intended count is 0.",
+              "In December 2026 it fires on 23 days, every weekday, and the intended count is 2 (the 1st and 15th are Tuesdays). In January 2027 it fires on 21 days and the intended count is 2 (both are Fridays).",
+              "date +%u prints 1 for Monday through 7 for Sunday; in a crontab the % must be escaped as \\%.",
+              "0 9 1,15 * * on its own fires at 09:00 on the 1st and 15th of every month, 24 times a year."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:calendar-grid",
+        "segmented-control",
+        "metric",
+        "diff",
+        "callout"
+      ]
+    },
+    {
+      "id": "git-cli-regex-17",
+      "persona": "on-call developer staring at an nginx access log",
+      "register": "pasted-data",
+      "need": "Summarise a log by status code, see who is causing the errors, and get a picture to paste into the incident channel.",
+      "turns": [
+        {
+          "say": "how do i count how many requests got each status code from an nginx access log? lines look like this\n\n203.0.113.7 - - [14/Oct/2026:09:12:01 +0000] \"GET /api/orders HTTP/1.1\" 200 1532 \"-\" \"Mozilla/5.0\"\n203.0.113.7 - - [14/Oct/2026:09:12:03 +0000] \"GET /api/orders/881 HTTP/1.1\" 200 742 \"-\" \"Mozilla/5.0\"\n198.51.100.23 - - [14/Oct/2026:09:12:04 +0000] \"GET /wp-login.php HTTP/1.1\" 404 153 \"-\" \"curl/8.4.0\"\n198.51.100.23 - - [14/Oct/2026:09:12:04 +0000] \"GET /.env HTTP/1.1\" 404 153 \"-\" \"curl/8.4.0\"\n192.0.2.61 - - [14/Oct/2026:09:12:09 +0000] \"POST /api/checkout HTTP/1.1\" 502 166 \"-\" \"Mozilla/5.0\"\n203.0.113.7 - - [14/Oct/2026:09:12:10 +0000] \"GET /favicon.ico HTTP/1.1\" 404 153 \"-\" \"Mozilla/5.0\"\n192.0.2.61 - - [14/Oct/2026:09:12:11 +0000] \"POST /api/checkout HTTP/1.1\" 502 166 \"-\" \"Mozilla/5.0\"\n198.51.100.23 - - [14/Oct/2026:09:12:12 +0000] \"GET /admin HTTP/1.1\" 404 153 \"-\" \"curl/8.4.0\"\n192.0.2.61 - - [14/Oct/2026:09:12:15 +0000] \"POST /api/checkout HTTP/1.1\" 200 311 \"-\" \"Mozilla/5.0\"\n203.0.113.99 - - [14/Oct/2026:09:12:18 +0000] \"GET / HTTP/1.1\" 301 169 \"-\" \"Googlebot/2.1\"\n198.51.100.23 - - [14/Oct/2026:09:12:19 +0000] \"GET /phpmyadmin HTTP/1.1\" 404 153 \"-\" \"curl/8.4.0\"\n203.0.113.7 - - [14/Oct/2026:09:12:22 +0000] \"GET /api/orders HTTP/1.1\" 200 1532 \"-\" \"Mozilla/5.0\"",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A four-stage pipeline is easiest to trust when the data leaving each stage is visible; running it on the twelve pasted lines turns the command into a worked example with a real result.",
+            "layout": "First sentence: awk '{print $9}' access.log | sort | uniq -c | sort -rn ; the status code is the 9th space-separated field. On the 12 lines you pasted it gives 5 of 404, 4 of 200, 2 of 502 and 1 of 301. Then the command, and a view of the pipeline showing what comes out of each stage for those 12 lines.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "One line with a copy button: awk '{print $9}' access.log | sort | uniq -c | sort -rn"
+              },
+              {
+                "kind": "new:pipeline-view",
+                "purpose": "Four stages in a row with the data leaving each, computed from the 12 pasted lines. Before the first stage, one sample line with its space-separated fields numbered 1 to 12 and field 9 (the status) marked. awk '{print $9}': 12 codes in log order (200 200 404 404 502 404 502 404 200 301 404 200). sort: the same 12 grouped (200 x4, 301, 404 x5, 502 x2). uniq -c: four rows (4 200; 1 301; 5 404; 2 502). sort -rn: the final four rows (5 404; 4 200; 2 502; 1 301). A stage can be switched off to see what breaks."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "The final output as the shell prints it, counts right-aligned the way uniq -c pads them: four lines, '      5 404', '      4 200', '      2 502', '      1 301'."
+              }
+            ],
+            "interactions": [
+              "Click a stage to see its output in full.",
+              "Switch off the first sort: uniq -c then produces 10 rows instead of 4, because it merges only neighbouring equal lines."
+            ],
+            "defaults": "All four stages on, run on the 12 lines from the question.",
+            "mustBeTrue": [
+              "In nginx's default 'combined' log format the status code is the 9th whitespace-separated field and the client address is the 1st.",
+              "On the 12 pasted lines the result is 5 of 404, 4 of 200, 2 of 502 and 1 of 301.",
+              "uniq -c merges only adjacent equal lines, which is why sort comes first; without it these 12 lines produce 10 rows instead of 4.",
+              "sort -rn sorts numerically with the largest count first."
+            ]
+          }
+        },
+        {
+          "say": "ok 404s are the biggest. which IPs are they coming from",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The command is a small change to the last one; the more useful part of the answer is reading the result, which a short table of the five 404 requests makes self-evident.",
+            "layout": "First sentence: awk '$9 == 404 {print $1}' access.log | sort | uniq -c | sort -rn | head ; in your sample 4 of the 5 come from 198.51.100.23, and what it is asking for (/wp-login.php, /.env, /admin, /phpmyadmin) is a scanner probing for common weak spots, not broken links on your site. Then the command, its output, and the five 404 requests as a table.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "One line: awk '$9 == 404 {print $1}' access.log | sort | uniq -c | sort -rn | head , with the added condition $9 == 404 and the changed field $1 marked."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "Output for the pasted lines: '4 198.51.100.23' and '1 203.0.113.7'."
+              },
+              {
+                "kind": "table",
+                "purpose": "The five 404 requests, columns Client, Path, User agent: 198.51.100.23, /wp-login.php, curl/8.4.0; 198.51.100.23, /.env, curl/8.4.0; 198.51.100.23, /admin, curl/8.4.0; 198.51.100.23, /phpmyadmin, curl/8.4.0; 203.0.113.7, /favicon.ico, Mozilla/5.0."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the single 404 from 203.0.113.7 is a browser asking for /favicon.ico, which is harmless. The two 502s on POST /api/checkout are the lines that affect real customers."
+              }
+            ],
+            "interactions": [
+              "Change 404 in the command to another status code to see which clients received it (502 gives 192.0.2.61 twice)."
+            ],
+            "defaults": "Status 404, run on the 12 pasted lines.",
+            "mustBeTrue": [
+              "awk '$9 == 404 {print $1}' prints the first field, the client address, only for lines whose status is 404.",
+              "On the pasted lines 198.51.100.23 has 4 and 203.0.113.7 has 1.",
+              "The four paths requested by 198.51.100.23 are /wp-login.php, /.env, /admin and /phpmyadmin, all with the user agent curl/8.4.0.",
+              "With 502 in place of 404 the output is 192.0.2.61 with a count of 2, both POST /api/checkout."
+            ]
+          }
+        },
+        {
+          "say": "ran it on todays whole log, got\n\n   9412 200\n   2877 404\n   1120 502\n    406 301\n     91 499\n\nneed to put this in the incident channel and nobody there reads raw numbers. also whats 499, never seen that one",
+          "intent": "visualize",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The counts are theirs and already computed; what they need is a picture colleagues take in at a glance and a line of text to post beside it. The 499 question is one sentence, answered first.",
+            "layout": "First sentence: 499 is nginx's own code for a client that gave up and closed the connection before nginx answered; in an incident it usually means people abandoning slow requests. Second sentence: of 13,906 requests today, 1,120 (8.1%) were 502s. Then a horizontal bar chart of the five codes with a count or share toggle, a two-line plain-text summary to paste, and one note on the 404s.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "Five horizontal bars sorted by size with value labels: 200 (9,412), 404 (2,877), 502 (1,120), 301 (406), 499 (91). Bars are coloured by class (2xx, 3xx, 4xx, 5xx), the 502 bar in the alert colour. Title: 'Requests by status code, today, 13,906 total'."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Show: 'Count' / 'Share'. Share relabels the bars 67.7%, 20.7%, 8.1%, 2.9% and 0.7%."
+              },
+              {
+                "kind": "code",
+                "purpose": "A plain-text summary with a copy button, two lines: 'Today so far: 13,906 requests. 502: 1,120 (8.1%). 404: 2,877 (20.7%). 499: 91 (0.7%).' and '200: 9,412 (67.7%). 301: 406 (2.9%).'"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: in the 12 sample lines four of the five 404s were one scanner. Run the per-IP command from the last answer on the full log before reading 2,877 as broken links; if it is the same story, the 502s are the number that matters to customers."
+              }
+            ],
+            "interactions": [
+              "Switch between count and share.",
+              "Hover a bar to read its count and its share together."
+            ],
+            "defaults": "Counts, exactly as pasted.",
+            "mustBeTrue": [
+              "The five pasted counts are 200 = 9,412, 404 = 2,877, 502 = 1,120, 301 = 406 and 499 = 91, a total of 13,906.",
+              "As shares of 13,906 they are 67.7%, 20.7%, 8.1%, 2.9% and 0.7%.",
+              "Error responses (4xx and 5xx together) are 4,088 of 13,906, 29.4%; the 502s alone are 8.1%.",
+              "499 is not a standard HTTP status code; nginx logs it when the client closes the connection before a response has been sent."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "new:pipeline-view",
+        "terminal",
+        "table",
+        "callout",
+        "bar-chart",
+        "segmented-control"
+      ]
+    },
+    {
+      "id": "git-cli-regex-18",
+      "persona": "staff engineer debugging a production CPU spike in a Node service",
+      "register": "expert",
+      "need": "Explain and remove a regex that hangs the event loop on one user's input, without changing what the validation accepts.",
+      "turns": [
+        {
+          "say": "node 22 service pegs a core at 100% and stops answering when someone submits this display name:\n\nxXx_Dark_Shadow_Slayer_2009_xXx!\n\nvalidation is just /^(\\w+\\s?)+$/.test(name). shorter names with a ! are rejected instantly. what is going on",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The cause is exponential growth, and a curve of work against input length with their own 31 characters marked on it explains both the hang and why shorter names seemed fine.",
+            "layout": "First sentence: catastrophic backtracking. (\\w+\\s?)+ can divide a run of word characters into groups in exponentially many ways, and when the final ! makes the match fail the engine tries every one of them before giving up; your name has 31 word characters before the !, about a billion ways. Then a length slider with a curve of the number of ways, two results, the replacement pattern as a diff, and a warning about the event loop.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Word characters before the '!': 1 to 40, default 31."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "X axis: number of word characters, 1 to 40. Y axis, log scale: ways the original pattern can split them. One rising straight line (2 to the power n minus 1) for the original pattern and one flat line near the bottom for the replacement. A marker sits at the slider value. Reference labels on the rising line mark where it starts to hurt: around a second at 26 characters, tens of seconds by 31 (rough, machine-dependent)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Ways to split: 1,073,741,824."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Rough time to reject: tens of seconds (machine-dependent)."
+              },
+              {
+                "kind": "diff",
+                "purpose": "Removed: /^(\\w+\\s?)+$/ . Added: /^\\w+(?:\\s\\w+)*\\s?$/ ."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: test() is synchronous, so while it runs the process handles no other request; one such name stalls the whole service. Also cap the length of the field (for example 64 characters) before validating."
+              }
+            ],
+            "interactions": [
+              "Drag the length: each extra character doubles the count; at 20 it is 524,288, at 40 it is about 550 billion.",
+              "Hover the flat line to see that the replacement's work grows only in proportion to the length."
+            ],
+            "defaults": "31 word characters, counted from the name in the question.",
+            "mustBeTrue": [
+              "The submitted name is 32 characters: 31 word characters (letters, digits and underscores) followed by '!'.",
+              "A run of n word characters can be divided among repetitions of (\\w+\\s?) in 2^(n-1) ways; for n = 31 that is 2^30 = 1,073,741,824.",
+              "Each added word character doubles the number of ways, so the time to reject roughly doubles too: 30 characters take about 1,000 times as long as 20 (2^10 = 1,024). The 32-character name in the question takes tens of seconds (about 40 s measured on Node 24 on one laptop; machine-dependent).",
+              "Without the trailing '!' the same name matches on the first attempt with no backtracking, which is why valid names are fast.",
+              "/^\\w+(?:\\s\\w+)*\\s?$/ rejects the same input in microseconds."
+            ]
+          }
+        },
+        {
+          "say": "why exponential though, it's one loop over a string",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The misconception is that there is one loop; playing through the engine's attempts on a five-character input shows the two nested choices and lets the reader count the doubling.",
+            "layout": "First sentence: it is two loops, one inside the other, both able to consume the same characters. \\w+ chooses how long each group is, the outer + chooses how many groups there are, and because \\s? may match nothing, no character forces a boundary between groups. Then a tree of every attempt on a short input that can be played through, a length stepper, and the shape to look for in other patterns.",
+            "elements": [
+              {
+                "kind": "tree-diagram",
+                "purpose": "For the input aaaa! a tree whose 8 leaves are the groupings the engine tries, each shown as brackets on the string and each ending in a failure at '!': [aaaa], [aaa][a], [aa][aa], [aa][a][a], [a][aaa], [a][aa][a], [a][a][aa], [a][a][a][a]. Branch points are labelled 'give one character back'."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Play, next and back over the 8 attempts in the order the engine makes them; the current grouping is drawn on the string and its leaf is lit in the tree. A counter shows 'attempt 3 of 8'."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "Length of the run of a's: 2 to 6, default 4. The tree redraws with 2, 4, 8, 16 or 32 leaves."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the shape to look for is a repeated group whose inside can match the same text in more than one way, such as (a+)+, (\\w+\\s?)+ or (.*,)*. If the separator were required, (\\w+\\s)+, a run of word characters could be grouped only one way and the blow-up would be gone."
+              }
+            ],
+            "interactions": [
+              "Press next to watch the engine give one character back and try the next grouping.",
+              "Step the length up by one and see the number of leaves double."
+            ],
+            "defaults": "Input aaaa!, attempt 1 of 8.",
+            "mustBeTrue": [
+              "For aaaa! there are 8 ways (2^3) to cut aaaa into consecutive non-empty groups, and the engine tries all 8 before reporting no match.",
+              "Each added character doubles the count: 5 characters give 16, 10 give 512, 20 give 524,288.",
+              "The ambiguity exists because \\s? can match the empty string, so two adjacent groups need nothing between them.",
+              "With a required separator, (\\w+\\s)+, the 31-character input is rejected without exponential work."
+            ]
+          }
+        },
+        {
+          "say": "is your replacement actually equivalent? i dont want to change what we accept",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A careful engineer will not take 'yes' on trust; both patterns side by side on the edge cases, plus a test they can keep in the suite, is the evidence they are asking for.",
+            "layout": "First sentence: yes; both accept one or more words separated by single whitespace characters, with at most one trailing whitespace character, and nothing else. Then both patterns run over the edge cases with an agreement column, a short exhaustive test to keep, and one quirk the two share.",
+            "elements": [
+              {
+                "kind": "new:regex-tester",
+                "purpose": "Two patterns, 'Original' and 'Replacement', over the same rows with a third column 'Agree': 'Dark Shadow' (accept, accept); 'Dark Shadow ' with a trailing space (accept, accept); 'Dark<tab>Shadow' (accept, accept); 'Dark  Shadow' with two spaces (reject, reject); ' Dark' with a leading space (reject, reject); empty string (reject, reject); 'xXx_Dark_Shadow_Slayer_2009_xXx' (accept, accept); the same with '!' (reject after seconds, reject at once). A text field adds a row."
+              },
+              {
+                "kind": "code",
+                "purpose": "JavaScript, about ten lines: a loop that builds every string of length 0 to 7 from the five characters 'a', '_', ' ', '!' and '\\n', runs both patterns on each, and throws on the first disagreement. A comment gives the count: 97,656 strings, 0 differences."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: one behaviour both share and you may not want: \\s also matches tab and newline, so 'Dark\\nShadow' is accepted. If only an ordinary space is meant, write a literal space in the pattern."
+              }
+            ],
+            "interactions": [
+              "Type any string into the tester to compare the two verdicts.",
+              "Hover a row to see how long each pattern took on it."
+            ],
+            "defaults": "Tester opens with the eight rows listed.",
+            "mustBeTrue": [
+              "Both patterns accept 'Dark Shadow', 'Dark Shadow ' (one trailing space) and 'Dark<tab>Shadow'; both reject 'Dark  Shadow' (two spaces), ' Dark', the empty string and any string containing '!'.",
+              "Over all 97,656 strings of length 0 to 7 drawn from the characters a, underscore, space, '!' and newline, the two patterns give identical results.",
+              "5^0 + 5^1 + ... + 5^7 = 97,656.",
+              "\\s matches space, tab and newline, so both patterns accept 'Dark\\nShadow'."
+            ]
+          }
+        },
+        {
+          "say": "we're porting this service to go next quarter anyway. does the problem go away there",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A yes-with-conditions answer about a future port; three sentences carry it and no figure would add anything.",
+            "layout": "First sentence: yes for this class of bug; Go's regexp package uses the RE2 approach and matches in time proportional to the input length whatever the pattern, so even the original (\\w+\\s?)+ would be safe there. Second sentence: the price is that it has no backreferences and no lookahead or lookbehind, so patterns that use them will not compile and need rewriting. Third sentence: fix it in Node now anyway, since the service runs there for another quarter. Then a three-item list of things to carry over.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences as above, then a three-item list: keep the input length cap; add a ReDoS lint rule to the Node codebase until the port lands; check \\s when porting, because in Go it is ASCII-only while in JavaScript it also matches characters such as the non-breaking space."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "Go's regexp package guarantees matching in time linear in the size of the input.",
+              "RE2 syntax, which Go's regexp uses, supports neither backreferences such as \\1 nor lookaround such as (?=...), (?!...) and (?<=...).",
+              "Node's built-in RegExp is a backtracking engine, so the vulnerable pattern stays vulnerable there until it is rewritten.",
+              "In Go \\s matches only tab, newline, form feed, carriage return and space; in JavaScript \\s also matches Unicode spaces such as U+00A0."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "line-chart",
+        "metric",
+        "diff",
+        "callout",
+        "tree-diagram",
+        "step-through",
+        "stepper",
+        "new:regex-tester",
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "git-cli-regex-19",
+      "persona": "hobbyist with a Raspberry Pi 4 on the home network, working from Windows 11",
+      "register": "conversational",
+      "need": "Log in to the Pi without typing a password, and then with fewer keystrokes.",
+      "turns": [
+        {
+          "say": "how do i stop having to type my password every single time i ssh into my rasberry pi? im on windows 11 using powershell, i connect with ssh pi@raspberrypi.local",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Three steps with exact commands for their shell are the answer; a short list of which file lives where shows the one file that must never leave the PC. A diagram of the login exchange would answer a question they did not ask.",
+            "layout": "First sentence: make a key pair on your PC and put the public half on the Pi; after that ssh proves who you are with the key and does not ask for the password. Then three numbered steps with PowerShell commands, and a list of the files involved.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "Three numbered steps. 1. Create the key: ssh-keygen -t ed25519 (press Enter to accept the default location; a passphrase is optional). 2. Copy the public key to the Pi, typing the password one last time: type $env:USERPROFILE\\.ssh\\id_ed25519.pub | ssh pi@raspberrypi.local \"mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys\" 3. Test: ssh pi@raspberrypi.local should log in without asking."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Three files and where they live. C:\\Users\\<you>\\.ssh\\id_ed25519: private key, stays on the PC, never shared. C:\\Users\\<you>\\.ssh\\id_ed25519.pub: public key, safe to copy anywhere. /home/pi/.ssh/authorized_keys on the Pi: the list of public keys allowed to log in as pi."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the private key never leaves the PC; at login the PC signs a challenge with it and the Pi checks the signature against the public key. Linux and macOS have ssh-copy-id for step 2; the OpenSSH that ships with Windows does not, which is why the command is long."
+              }
+            ],
+            "interactions": [
+              "Copy each command with its own button."
+            ],
+            "defaults": "User pi and host raspberrypi.local, from the question.",
+            "mustBeTrue": [
+              "ssh-keygen -t ed25519 writes the private key to .ssh\\id_ed25519 and the public key to .ssh\\id_ed25519.pub in the user's profile folder.",
+              "The public key is a single line beginning with ssh-ed25519; that line is what goes into ~/.ssh/authorized_keys on the Pi.",
+              "The private key is never sent to the Pi; the PC proves it holds the key by signing a challenge.",
+              "The OpenSSH client included with Windows 10 and 11 does not provide ssh-copy-id.",
+              "On the Pi, ~/.ssh should be mode 700 and authorized_keys mode 600."
+            ]
+          }
+        },
+        {
+          "say": "so i'd actually already made the .ssh folder on the pi myself earlier and pasted the key in with nano, before asking. keygen is done. it STILL asks for the password every time. this is what the pi shows\n\npi@raspberrypi:~ $ ls -la ~/.ssh\ntotal 12\ndrwxrwxr-x 2 pi pi 4096 Oct 12 19:02 .\ndrwxr-xr-x 9 pi pi 4096 Oct 12 19:01 ..\n-rw-rw-r-- 1 pi pi   98 Oct 12 19:02 authorized_keys",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The listing they pasted contains the answer in two letters; marking those two bits on a permission grid shows what sshd objects to and what the fix changes.",
+            "layout": "First sentence: the key is in the right place; the problem is the second w in drwxrwxr-x and in -rw-rw-r--. The folder and the file can be written by the group, and the SSH server refuses to trust a key list that anyone but you could have edited, so it falls back to the password. Then the two grids with the offending bits marked, two commands to run on the Pi, and how to confirm the cause in the server's log.",
+            "elements": [
+              {
+                "kind": "new:permission-grid",
+                "purpose": "Two grids, each Owner, Group, Others by Read, Write, Execute. '~/.ssh' opens as rwx / rwx / r-x (775) with a target of rwx / --- / --- (700). 'authorized_keys' opens as rw- / rw- / r-- (664) with a target of rw- / --- / --- (600). The Group-Write tick in each is outlined in red and labelled 'this is what sshd rejects'. An 'apply fix' button on each grid clears the ticks that are not in the target."
+              },
+              {
+                "kind": "code",
+                "purpose": "Two lines to run on the Pi, both marked: chmod 700 ~/.ssh and chmod 600 ~/.ssh/authorized_keys"
+              },
+              {
+                "kind": "terminal",
+                "purpose": "On the Pi: sudo journalctl -u ssh -n 20 , with the line 'Authentication refused: bad ownership or modes for file /home/pi/.ssh/authorized_keys' marked. A caption: fix only the file and the same line comes back naming 'directory /home/pi/.ssh', so run both commands."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the rest looks right. 98 bytes is the size of one ed25519 key line with a short comment, so the paste did not get wrapped or cut, and the home folder ('..', drwxr-xr-x) is fine."
+              }
+            ],
+            "interactions": [
+              "Press 'apply fix' on a grid to clear the extra ticks and see the mode change to 700 or 600.",
+              "Hover a tick to read what that bit allows."
+            ],
+            "defaults": "Grids open with the modes from the paste: 775 and 664.",
+            "mustBeTrue": [
+              "drwxrwxr-x is mode 775 and -rw-rw-r-- is mode 664; both give write permission to the group. chmod 700 ~/.ssh gives drwx------ and chmod 600 ~/.ssh/authorized_keys gives -rw-------.",
+              "With StrictModes yes, the default, sshd ignores authorized_keys when that file, ~/.ssh or the home directory is writable by group or others.",
+              "sshd checks the key file first and then each directory up to the home folder, so with these modes the log reads 'Authentication refused: bad ownership or modes for file /home/pi/.ssh/authorized_keys'; with only the file fixed it would name the directory /home/pi/.ssh.",
+              "The home directory, shown as '..', is drwxr-xr-x (755): not writable by group or others, so it passes the check.",
+              "An ed25519 public key line is 'ssh-ed25519', a space, 68 base64 characters and an optional comment; with a 16-character comment and a newline it is 98 bytes."
+            ]
+          }
+        },
+        {
+          "say": "that was it!! last thing, can i make it so i just type ssh pi",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A four-line config file is the whole answer; code with one sentence on where the file goes.",
+            "layout": "First sentence: yes; add this entry to the file C:\\Users\\<you>\\.ssh\\config (create it if it is not there, with no .txt on the end) and ssh pi expands to the full command. Then the four lines, then one sentence that scp and editors that connect over SSH use the same nickname.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Four lines: Host pi / HostName raspberrypi.local / User pi / IdentityFile ~/.ssh/id_ed25519 , the last three indented."
+              },
+              {
+                "kind": "text",
+                "purpose": "Two sentences: where the file lives and that it has no extension; and that scp notes.txt pi:~/ and remote-editing tools pick up the same entry."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "The client configuration file is ~/.ssh/config, which on Windows is C:\\Users\\<name>\\.ssh\\config, with no file extension.",
+              "With this entry, ssh pi is equivalent to ssh -i ~/.ssh/id_ed25519 pi@raspberrypi.local.",
+              "scp and sftp read the same file, so scp notes.txt pi:~/ works.",
+              "Host is the nickname typed on the command line; HostName is the real address it stands for."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "steps",
+        "key-value-list",
+        "callout",
+        "new:permission-grid",
+        "code",
+        "terminal",
+        "text"
+      ]
+    },
+    {
+      "id": "git-cli-regex-20",
+      "persona": "university student in a first systems course, using Ubuntu under WSL",
+      "register": "novice",
+      "need": "Understand where a command's output goes and how commands are chained, well enough to capture a build log.",
+      "turns": [
+        {
+          "say": "whats the difference between | and > in the terminal, they both seem to send output somewhere",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Both symbols are plumbing, and a picture of a command with its output wire going to the screen, a file or another command makes the difference immediate.",
+            "layout": "First sentence: > sends a command's output into a file; | sends it into another command. Then a diagram of one command with its output wire and a three-way toggle, a three-row table that also covers >>, and three example lines.",
+            "elements": [
+              {
+                "kind": "new:stream-diagram",
+                "purpose": "A box for the command ls with one wire in (stdin, 0) and two wires out (stdout, 1 and stderr, 2). Each output wire ends at a destination: the terminal, a file icon, or the input of a second command box. For 'ls' both outputs reach the terminal; for 'ls > files.txt' stdout ends at the file; for 'ls | wc -l' stdout ends at the input of wc, whose own output reaches the terminal."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Command: 'ls' / 'ls > files.txt' / 'ls | wc -l'."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Three rows, columns 'What is on the right' and 'What happens'. > (a file name / the file is created or replaced with the output). >> (a file name / the output is added to the end of the file). | (a command / the output becomes that command's input; nothing is saved)."
+              },
+              {
+                "kind": "code",
+                "purpose": "Three lines: ls > files.txt ; ls | wc -l ; ls | sort -r > files.txt (both at once)."
+              }
+            ],
+            "interactions": [
+              "Switch the command to see the stdout wire move between the screen, a file and another command."
+            ],
+            "defaults": "Opens on plain ls, both outputs going to the terminal.",
+            "mustBeTrue": [
+              "> writes a command's standard output to a file, replacing whatever the file held; >> appends instead.",
+              "| connects the standard output of the command on the left to the standard input of the command on the right.",
+              "The right-hand side of > is a file name and the right-hand side of | is a command: ls > wc creates a file called wc.",
+              "echo first > e.log; echo second > e.log; echo third >> e.log leaves the file with two lines, second and third."
+            ]
+          }
+        },
+        {
+          "say": "ok then why does `npm run build > build.log` still print the errors on my screen. the log only has the normal stuff",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The same diagram with the second output wire brought into play answers this exactly; the student can see that > moved one wire and left the other on the screen.",
+            "layout": "First sentence: a program has two output streams, normal output (stdout, number 1) and errors (stderr, number 2), and > moves only the first, so the errors still go to the screen. Add 2>&1 to send both to the file. Then the diagram for npm run build with a toggle over four ways of writing it, the corrected command, and a tip for watching and saving at once.",
+            "elements": [
+              {
+                "kind": "new:stream-diagram",
+                "purpose": "The command box 'npm run build' with stdout (1) and stderr (2). '> build.log': 1 goes to build.log, 2 to the terminal. '> build.log 2>&1': both go to build.log. '2> errors.log': 1 to the terminal, 2 to errors.log. '> build.log 2> errors.log': one stream to each file."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Redirection: '> build.log' / '> build.log 2>&1' / '2> errors.log' / '> build.log 2> errors.log'."
+              },
+              {
+                "kind": "code",
+                "purpose": "One line, marked: npm run build > build.log 2>&1"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: to see the output and save it at once, npm run build 2>&1 | tee build.log"
+              }
+            ],
+            "interactions": [
+              "Switch the redirection to see where each of the two streams ends up."
+            ],
+            "defaults": "Opens on '> build.log', the command from the question, with stderr still going to the terminal.",
+            "mustBeTrue": [
+              "File descriptor 1 is standard output and 2 is standard error; > file is short for 1> file.",
+              "cmd > build.log 2>&1 puts both streams in build.log.",
+              "cmd 2> errors.log sends only standard error to the file and leaves standard output on the terminal.",
+              "tee copies its input both to a file and to its own standard output.",
+              "In bash, &> build.log is shorthand for > build.log 2>&1."
+            ]
+          }
+        },
+        {
+          "say": "does the order matter? a guy in my lab wrote 2>&1 > build.log and says its the same",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Order of redirection is a sequence of small state changes; stepping through both orderings side by side shows where the labmate's version leaves stderr.",
+            "layout": "First sentence: it matters, and his version does not capture the errors. Redirections are applied left to right, and 2>&1 means 'point 2 at wherever 1 points right now', which at that moment is still the terminal. Then the two orderings stepped through side by side, and a three-command demonstration to run.",
+            "elements": [
+              {
+                "kind": "step-through",
+                "purpose": "Two columns stepped together, each with a small table of where 1 and 2 point. Column A, '> build.log 2>&1': start 1 terminal, 2 terminal; after '> build.log' 1 build.log, 2 terminal; after '2>&1' 1 build.log, 2 build.log. Column B, '2>&1 > build.log': start 1 terminal, 2 terminal; after '2>&1' 1 terminal, 2 terminal; after '> build.log' 1 build.log, 2 terminal."
+              },
+              {
+                "kind": "new:stream-diagram",
+                "purpose": "The wiring for the current step of each column, drawn under its table, so the final state shows both wires at the file in A and the stderr wire still at the terminal in B."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "A demonstration using a two-line script both.sh that prints 'out' normally and 'err' as an error: sh both.sh > a.log 2>&1 then cat a.log shows out and err; sh both.sh 2>&1 > b.log prints err on the screen, and cat b.log shows only out."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 2>&1 copies where 1 points at that moment; it does not tie 2 to 1 from then on."
+              }
+            ],
+            "interactions": [
+              "Press next to apply one redirection at a time in both columns and compare the final rows."
+            ],
+            "defaults": "Both columns at the start state: 1 and 2 pointing at the terminal.",
+            "mustBeTrue": [
+              "The shell processes redirections from left to right.",
+              "cmd > build.log 2>&1 sends both standard output and standard error to build.log.",
+              "cmd 2>&1 > build.log leaves standard error on the terminal and sends only standard output to build.log.",
+              "2>&1 duplicates the current target of descriptor 1 onto descriptor 2; redirecting 1 afterwards does not move 2."
+            ]
+          }
+        },
+        {
+          "say": "and whats && vs ; vs ||  i keep seeing all three between commands in the lab handouts",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Three operators that differ on one question, whether the second command runs, fit a three-column table; a success-or-failure switch for the first command turns the table into something they can test their understanding against.",
+            "layout": "First sentence: all three run one command after another; they differ in whether the second one runs. With ; it always does, with && only if the first succeeded, with || only if the first failed. Then the three side by side with a switch for whether the first command succeeds, and two everyday examples.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'A ; B', 'A && B', 'A || B'. Rows: B runs when A succeeds (yes / yes / no); B runs when A fails (yes / no / yes); Read it as (then / and then, if that worked / or else); Typical use (cd build ; ls / npm run build && npm run deploy / mkdir out || echo 'could not create out')."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "First command: 'succeeds (exit code 0)' / 'fails (exit code 1)'. Highlights, in each column, whether B runs."
+              },
+              {
+                "kind": "code",
+                "purpose": "Two lines: npm test && git push ; ping -c1 example.com || echo offline"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 'succeeds' means the command finished with exit code 0. A && B || C is not a full if-else: C also runs when A succeeds and B fails."
+              }
+            ],
+            "interactions": [
+              "Flip the first command between succeeds and fails to see which of the three forms go on to run B."
+            ],
+            "defaults": "First command set to 'succeeds'.",
+            "mustBeTrue": [
+              "A ; B runs B whatever A's exit code is.",
+              "A && B runs B only when A exits with 0; A || B runs B only when A exits with a non-zero code.",
+              "false && echo yes prints nothing; false || echo yes prints yes; false ; echo yes prints yes.",
+              "true && echo D || echo E prints D; false && echo D || echo E prints E.",
+              "In A && B || C, C runs when A fails and also when A succeeds but B fails."
+            ]
+          }
+        },
+        {
+          "say": "how do i see what the exit code was",
+          "intent": "lookup",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A one-line lookup that closes the thread; the command, what the number means, and the one trap.",
+            "layout": "One line of code: echo $? straight after the command. One sentence: it prints the exit code of the last command, 0 for success and anything else for failure. A short list of codes worth recognising, and one caution: $? is replaced by every command, so read it immediately.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Two lines: ls /nope ; echo $?   # prints 2 on Ubuntu"
+              },
+              {
+                "kind": "text",
+                "purpose": "One sentence on what $? holds, then a four-item list: 0 success; 1 a general failure, and also what grep returns when it finds nothing; 127 command not found; 130 stopped with Ctrl-C. A closing caution that running any other command first, even echo, overwrites it."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "$? holds the exit status of the most recently finished command; 0 means success.",
+              "A command that cannot be found gives 127; a process stopped with Ctrl-C gives 130 (128 plus signal number 2).",
+              "grep exits with 1 when it finds no match, which counts as failure for && even though nothing went wrong.",
+              "For a pipeline, $? is the exit status of the last command in it: false | true gives 0.",
+              "On Ubuntu, ls on a path that does not exist exits with 2."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:stream-diagram",
+        "segmented-control",
+        "comparison-table",
+        "code",
+        "callout",
+        "step-through",
+        "terminal",
+        "text"
+      ]
+    }
+  ]
+}

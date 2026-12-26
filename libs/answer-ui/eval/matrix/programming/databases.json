@@ -1,0 +1,2413 @@
+{
+  "domain": "programming",
+  "area": "databases",
+  "threads": [
+    {
+      "id": "databases-01",
+      "persona": "backend engineer in the middle of writing a migration",
+      "register": "terse",
+      "need": "Find out the name-length limit and whether the truncated index name is a problem.",
+      "turns": [
+        {
+          "say": "pg identifier max length? just got\nNOTICE:  identifier \"idx_customer_subscription_invoices_on_customer_id_and_billing_period_start\" will be truncated to \"idx_customer_subscription_invoices_on_customer_id_and_billing_p\"",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "One number and one consequence; anything more than two sentences and a rename line would slow down someone mid-migration.",
+            "layout": "First sentence: PostgreSQL names are limited to 63 bytes; yours is 74, so the index was created under the first 63. Second sentence: it is only a notice, the index exists and works, but you must refer to it by the shortened name, and two long names that share their first 63 bytes would collide. Then one line that renames it to something short.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: the 63-byte limit, and that the statement succeeded under the truncated name."
+              },
+              {
+                "kind": "code",
+                "purpose": "ALTER INDEX idx_customer_subscription_invoices_on_customer_id_and_billing_p RENAME TO idx_cust_sub_invoices_cust_period;"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "PostgreSQL identifiers are limited to 63 bytes (NAMEDATALEN is 64, which includes the terminating byte).",
+              "The pasted name is 74 characters long; its first 63 characters are exactly idx_customer_subscription_invoices_on_customer_id_and_billing_p.",
+              "The message is a NOTICE, not an ERROR: the CREATE INDEX succeeded and the index is stored under the truncated name.",
+              "The limit counts bytes, not characters, so names with multibyte characters hit it sooner.",
+              "Raising the limit means recompiling PostgreSQL with a larger NAMEDATALEN; there is no setting for it."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "code"
+      ]
+    },
+    {
+      "id": "databases-02",
+      "persona": "product manager teaching herself SQL to pull her own reports",
+      "register": "novice",
+      "need": "Understand when a filter goes in WHERE and when it goes in HAVING, so the errors stop.",
+      "turns": [
+        {
+          "say": "whats the difference between where and having? i keep getting an error when i put sum() in my where",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The difference is about when each filter runs; watching six rows pass through the query one stage at a time makes that obvious in a way a definition does not.",
+            "layout": "First sentence: WHERE throws away rows before they are grouped, HAVING throws away whole groups after the totals exist, which is why SUM() can only be tested in HAVING. Then a small query with the two filter lines marked, and beside it a six-row orders table that the reader steps through the query's four stages. Last, a note quoting the error they hit.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "SELECT customer, SUM(total) FROM orders WHERE status = 'paid' GROUP BY customer HAVING SUM(total) > 100; with the WHERE line marked 'filters rows' and the HAVING line marked 'filters groups'. The line for the current stage is highlighted as the reader steps."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Four stages over six sample rows (Ana paid 120, Ana paid 80, Ana refunded 50, Ben paid 40, Ben refunded 200, Chloe paid 300). Stage 1 FROM: 6 rows. Stage 2 WHERE status = 'paid': the two refunded rows fade out, 4 rows left. Stage 3 GROUP BY customer: rows collapse into Ana 200, Ben 40, Chloe 300. Stage 4 HAVING SUM(total) > 100: Ben's group fades out, leaving Ana 200 and Chloe 300."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "'Keep the WHERE status = paid line', on by default. Turning it off reruns the stages with all six rows."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: putting SUM() in WHERE fails in PostgreSQL with 'aggregate functions are not allowed in WHERE', because at that point the totals have not been computed yet."
+              }
+            ],
+            "interactions": [
+              "Press Next or Back to move through the four stages; rows and groups that a filter removes fade out and the matching line of the query lights up.",
+              "Untick the WHERE checkbox: the refunded rows stay, the group totals change to Ana 250, Ben 240, Chloe 300, and all three groups pass."
+            ],
+            "defaults": "Opens on stage 1 with all six rows and the WHERE line kept.",
+            "mustBeTrue": [
+              "SQL evaluates the clauses in the order FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY.",
+              "With the sample rows and WHERE status = 'paid', 4 rows reach GROUP BY and the groups are Ana 200, Ben 40, Chloe 300; HAVING SUM(total) > 100 keeps 2 groups, Ana and Chloe.",
+              "Without the WHERE line the groups are Ana 250, Ben 240, Chloe 300 and all 3 pass the threshold of 100.",
+              "A plain row condition such as status = 'paid' belongs in WHERE; written as HAVING status = 'paid' this query fails, because status is neither grouped nor inside an aggregate.",
+              "PostgreSQL rejects an aggregate in WHERE with the message 'aggregate functions are not allowed in WHERE'."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "step-through",
+        "checkbox",
+        "callout"
+      ]
+    },
+    {
+      "id": "databases-03",
+      "persona": "developer moving an app from an old MySQL server to PostgreSQL 16",
+      "register": "pasted-data",
+      "need": "Get a query that ran on MySQL to run on Postgres, and understand what Postgres is objecting to.",
+      "turns": [
+        {
+          "say": "SELECT customer_id, created_at, SUM(total)\nFROM orders\nGROUP BY customer_id;\n\nERROR:  column \"orders.created_at\" must appear in the GROUP BY clause or be used in an aggregate function\nLINE 1: SELECT customer_id, created_at, SUM(total)\n                            ^\nthis exact query worked on our old mysql box, we just moved to postgres 16. whats wrong with it",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The fix depends on what they meant by created_at, which only they know; letting them pick the meaning and see the corrected query is faster than a round of questions.",
+            "layout": "First sentence: each customer has many created_at values and the query does not say which one to show; old MySQL quietly picked one at random, Postgres refuses. Then a three-way choice of what the column was meant to be, a diff of their query that changes with the choice, and a tiny table of one customer's three orders showing the ambiguity. A closing note that current MySQL rejects it too.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Three sample orders for customer 17: 2026-11-02 for 40.00, 2026-11-19 for 25.50, 2026-12-04 for 34.50, collapsing into one output row whose total cell reads 100.00 and whose created_at cell reads 'which of the three?'. The cell fills in once a choice is made."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'What should the date column show?' with options: Most recent order, First order, One row per customer per day. Default: Most recent order."
+              },
+              {
+                "kind": "diff",
+                "purpose": "Their query against the fixed one. Most recent: created_at becomes MAX(created_at) AS last_order_at. First: MIN(created_at) AS first_order_at. Per day: created_at becomes created_at::date AS day and GROUP BY becomes customer_id, created_at::date."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: MySQL has rejected this query by default since 5.7.5 (ONLY_FULL_GROUP_BY); the old server ran without that mode and returned an arbitrary created_at per customer, so the old report's dates were never reliable."
+              }
+            ],
+            "interactions": [
+              "Pick a meaning: the diff and the sample output row update (Most recent shows 2026-12-04, First shows 2026-11-02, Per day shows three rows).",
+              "Copy the fixed query."
+            ],
+            "defaults": "Opens with 'Most recent order' selected, the diff showing MAX(created_at), and the sample row for customer 17 reading 100.00 and 2026-12-04.",
+            "mustBeTrue": [
+              "PostgreSQL requires every selected column to be either inside an aggregate or listed in GROUP BY (or functionally dependent on a grouped primary key).",
+              "For the sample customer 17 (40.00, 25.50, 34.50) the sum is 100.00, MAX(created_at) is 2026-12-04 and MIN(created_at) is 2026-11-02.",
+              "Grouping by customer_id and created_at::date returns 3 rows for customer 17, one per day.",
+              "MySQL enables ONLY_FULL_GROUP_BY by default from version 5.7.5; before that it returned a value from an arbitrary row of each group."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "table",
+        "segmented-control",
+        "diff",
+        "callout"
+      ]
+    },
+    {
+      "id": "databases-04",
+      "persona": "senior engineer on call who just noticed the id column type",
+      "register": "expert",
+      "need": "Know how long there is before the integer primary key runs out, to decide how urgent the migration is.",
+      "turns": [
+        {
+          "say": "just noticed events.id is a serial, not bigserial. max(id) is 1.3 billion and we insert ~40 rows/sec. how long have we got",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is one figure, but the insert rate is an average they will want to push up to their peak, so the rate has to be movable.",
+            "layout": "First sentence: about 245 days at 40 rows a second, roughly eight months. Then the two inputs, the days-left figure, and a projection line climbing to the int4 ceiling. Last, a warning about what eats ids faster than row count suggests.",
+            "elements": [
+              {
+                "kind": "metric",
+                "purpose": "'Time until overflow': 245 days at the opening values, with the ids remaining (847,483,647) underneath."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Current max(id)', default 1,300,000,000, range 0 to 2,147,483,647."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Inserts per second (average)', 1 to 500, default 40."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "x: days from today, y: highest id. A straight line from 1.3 billion at the chosen rate, a horizontal limit line at 2,147,483,647 labelled 'int4 max', and a marker where they cross."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: sequences never reuse values, so rolled-back inserts and INSERT ... ON CONFLICT DO NOTHING burn ids without adding rows; measure the rate from the sequence's last_value over a day, not from row counts. Once the limit is reached every insert fails until the column is bigint, so start the migration now."
+              }
+            ],
+            "interactions": [
+              "Drag the rate: the days-left figure, the slope of the line and the crossing marker move together.",
+              "Edit the current max(id): the line's starting point and the remaining ids update."
+            ],
+            "defaults": "Opens with max(id) 1,300,000,000 and 40 inserts per second, showing 245 days.",
+            "mustBeTrue": [
+              "A 4-byte integer tops out at 2,147,483,647, so 847,483,647 ids remain above 1.3 billion.",
+              "At 40 ids per second that is 21,187,091 seconds, about 245 days.",
+              "At 100 per second it is about 98 days; at 10 per second about 981 days (2.7 years).",
+              "bigint tops out at 9,223,372,036,854,775,807; at 40 ids per second that lasts about 7.3 billion years.",
+              "When the range is exhausted every insert into the table fails until the column is widened."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "metric",
+        "number-field",
+        "slider",
+        "line-chart",
+        "callout"
+      ]
+    },
+    {
+      "id": "databases-05",
+      "persona": "complete beginner working through an online SQL tutorial",
+      "register": "novice",
+      "need": "See when INNER JOIN and LEFT JOIN give different results, because the tutorial data hides the difference.",
+      "turns": [
+        {
+          "say": "i dont get inner join vs left join. my tutorial uses customers and orders and both querys give the exact same result?? when are they actualy different",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The tutorial's data has no unmatched rows, which is exactly why the two look alike; two tiny tables where some rows have no partner, with the join type switchable, shows the difference in seconds.",
+            "layout": "First sentence: they only differ when a customer has no orders; INNER drops that customer, LEFT keeps them with empty order columns, and your tutorial data has no such customer. Then two small tables with lines between matching rows, a switch for the join type, and the result table underneath, with the query text above it.",
+            "elements": [
+              {
+                "kind": "new:join-visualizer",
+                "purpose": "Two tables side by side. customers: 1 Ana, 2 Ben, 3 Chloe, 4 Dev. orders: 101 (customer 1), 102 (customer 1), 103 (customer 3), 104 (customer 3), 105 (customer 9, a deleted customer). Lines connect each order to its customer. Rows with no partner (Ben, Dev, order 105) are outlined; whether they are kept or greyed out depends on the join type."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Join type': INNER, LEFT, RIGHT, FULL. Default INNER."
+              },
+              {
+                "kind": "code",
+                "purpose": "SELECT c.name, o.id FROM customers c INNER JOIN orders o ON o.customer_id = c.id; the join keyword changes with the control and is the marked part."
+              },
+              {
+                "kind": "table",
+                "purpose": "The result rows for the chosen join, with a row count in the caption. NULL cells are shown as a dim 'NULL' so the kept-but-unmatched rows stand out."
+              },
+              {
+                "kind": "button",
+                "purpose": "Three buttons: 'Give Ben an order' adds order 106 for customer 2, 'Give Dev an order' adds order 107 for customer 4, and 'Remove order 105' deletes the orphan. With all three pressed, all four joins return the same 6 rows, which is the tutorial's situation."
+              }
+            ],
+            "interactions": [
+              "Switch the join type: unmatched rows on the kept side light up, and the result table and its row count change (4, 6, 5, 7).",
+              "Hover a customer to highlight its orders and the result rows they produce.",
+              "Add or remove orders with the buttons to see the results converge when every row has a partner."
+            ],
+            "defaults": "Opens on INNER with the four customers and five orders above, result showing 4 rows.",
+            "mustBeTrue": [
+              "With the sample data INNER JOIN returns 4 rows (Ana twice, Chloe twice).",
+              "LEFT JOIN from customers returns 6 rows: the same 4 plus Ben and Dev with NULL in the order columns.",
+              "RIGHT JOIN returns 5 rows (the 4 matches plus order 105 with a NULL customer) and FULL JOIN returns 7.",
+              "INNER and LEFT return identical rows exactly when every row of the left table has at least one match.",
+              "LEFT JOIN ... WHERE o.id IS NULL returns the 2 customers with no orders, Ben and Dev."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:join-visualizer",
+        "segmented-control",
+        "code",
+        "table",
+        "button"
+      ]
+    },
+    {
+      "id": "databases-06",
+      "persona": "staff engineer checking a deploy plan an hour before it ships",
+      "register": "expert",
+      "need": "Confirm that tonight's ALTER TABLE will not lock a 400-million-row table for a rewrite.",
+      "turns": [
+        {
+          "say": "pg16. ALTER TABLE shipments ADD COLUMN priority smallint NOT NULL DEFAULT 0; table is 400M rows. does that rewrite the table or is it instant? deploying tonight",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "An expert in a hurry wants yes or no, the one condition that flips it, and the one thing that can still hurt; that is three sentences.",
+            "layout": "First sentence: no rewrite; since PostgreSQL 11 a constant default is stored in the catalog, so this takes milliseconds whatever the row count, NOT NULL included. Second: it would rewrite only if the default were volatile, such as random(), clock_timestamp() or gen_random_uuid(). Third: it still needs a brief ACCESS EXCLUSIVE lock, so if a long transaction is holding the table your ALTER waits and every query queues behind it; set a lock timeout and retry. One line of SQL shows that.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: instant since PG 11, the volatile-default exception, the lock-queue risk."
+              },
+              {
+                "kind": "code",
+                "purpose": "SET lock_timeout = '3s'; ALTER TABLE shipments ADD COLUMN priority smallint NOT NULL DEFAULT 0;"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "Since PostgreSQL 11, ADD COLUMN with a non-volatile DEFAULT does not rewrite the table; the default is stored in the catalog (pg_attribute.attmissingval) and existing rows are read as having it.",
+              "The run time therefore does not depend on the 400 million rows.",
+              "A volatile default such as random(), clock_timestamp() or gen_random_uuid() does force a full table rewrite.",
+              "ALTER TABLE ADD COLUMN takes an ACCESS EXCLUSIVE lock; while it waits for that lock, new reads and writes on the table queue behind it.",
+              "With lock_timeout set to 3s the statement fails after 3 seconds of waiting instead of blocking traffic indefinitely."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "code"
+      ]
+    },
+    {
+      "id": "databases-07",
+      "persona": "Rails developer looking at a production error report",
+      "register": "pasted-data",
+      "need": "Stop profile saves from failing for some users.",
+      "turns": [
+        {
+          "say": "Mysql2::Error: Incorrect string value: '\\xF0\\x9F\\x98\\x80' for column 'bio' at row 1\n\nusers get a 500 when they save their profile. only some users. mysql 5.7",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The cause is one fact and the fix is two statements; a diagram of byte encodings would be decoration, and the caution fits in a sentence.",
+            "layout": "First sentence: those four bytes are an emoji (U+1F600, the grinning face), and the column's utf8 character set in MySQL stores at most three bytes per character, so only users who type an emoji fail. Second: convert the table and the connection to utf8mb4. Then the statement and the config line, and one sentence of caution about indexed VARCHAR(255) columns on older row formats.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences naming the cause (a 4-byte character in a 3-byte character set) and the fix (utf8mb4 everywhere)."
+              },
+              {
+                "kind": "code",
+                "purpose": "ALTER TABLE users CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; and in config/database.yml, encoding: utf8mb4. The two changed places are the marked lines."
+              },
+              {
+                "kind": "text",
+                "purpose": "One sentence of caution: the ALTER rebuilds the table, so run it off-peak, and if an indexed VARCHAR(255) fails with 'Specified key was too long; max key length is 767 bytes', the table is on an old row format where utf8mb4 keys fit only 191 characters."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "The bytes F0 9F 98 80 are the UTF-8 encoding of U+1F600, which needs 4 bytes.",
+              "MySQL's utf8 is an alias for utf8mb3, which stores at most 3 bytes per character and so cannot hold characters above U+FFFF.",
+              "utf8mb4 stores up to 4 bytes per character and has been the default character set since MySQL 8.0.",
+              "With a 767-byte index key limit, a utf8mb4 column can index at most 191 characters (767 / 4 = 191.75); with the 3072-byte limit it is 768 characters.",
+              "Both the column and the client connection must use utf8mb4, otherwise the emoji is still rejected or mangled on the way in."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "code"
+      ]
+    },
+    {
+      "id": "databases-08",
+      "persona": "data analyst writing a report query against the orders table",
+      "register": "terse",
+      "need": "Write correct per-customer window queries without re-reading the docs each time.",
+      "turns": [
+        {
+          "say": "postgres top 3 biggest orders per customer",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The query is the answer; marking the two lines that do the work and showing a few result rows is all the explanation a terse asker wants.",
+            "layout": "One sentence: number each customer's orders from biggest to smallest with ROW_NUMBER(), then keep numbers 1 to 3. Then the query with the window line and the filter line marked, and a five-row sample of what comes back.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "WITH ranked AS (SELECT o.*, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY total DESC, id) AS rn FROM orders o) SELECT * FROM ranked WHERE rn <= 3; marks on the OVER (...) line ('restart numbering for each customer, biggest first') and on WHERE rn <= 3."
+              },
+              {
+                "kind": "table",
+                "purpose": "Sample output: customer_id, id, total, rn. Customer 17 with rn 1, 2, 3 (totals 500.00, 450.00, 300.00) and customer 18 with rn 1, 2 (only two orders), to show customers with fewer than three still appear."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the filter has to sit outside the subquery; WHERE ROW_NUMBER() ... <= 3 in the same SELECT fails with 'window functions are not allowed in WHERE'."
+              }
+            ],
+            "interactions": [
+              "Copy the query."
+            ],
+            "defaults": "No controls; the sample shows customers 17 and 18.",
+            "mustBeTrue": [
+              "ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY total DESC) restarts at 1 for each customer and numbers that customer's orders from the largest total down.",
+              "A customer with only 2 orders returns 2 rows, not 3.",
+              "PostgreSQL does not allow a window function in WHERE; the error text is 'window functions are not allowed in WHERE', so the filter goes in an outer query.",
+              "Adding id to the ORDER BY makes the numbering deterministic when two orders have the same total."
+            ]
+          }
+        },
+        {
+          "say": "what if two orders have the same total, do i want rank() instead? never remember how rank and dense_rank differ from row_number",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The three functions only differ on tied values, so one small table with ties and a column per function, plus a movable cut-off, shows the whole difference; three definitions in a row would not.",
+            "layout": "First sentence: on ties ROW_NUMBER picks an order arbitrarily, RANK gives ties the same number and then skips, DENSE_RANK gives ties the same number and does not skip; which you want depends on whether 'top 3' means three rows or three distinct amounts. Then one table of six orders with a column per function, a stepper for N, and a count of rows each function keeps.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Six orders for one customer, totals 500, 450, 450, 300, 300, 120, with columns row_number (1, 2, 3, 4, 5, 6), rank (1, 2, 2, 4, 4, 6) and dense_rank (1, 2, 2, 3, 3, 4). Tied totals share a background tint. In each function's column, cells at or under N are filled and the rest are dim."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "'Keep top N', 1 to 6, default 3."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Three small figures, 'Rows kept' per function: 3, 3 and 5 at N = 3."
+              }
+            ],
+            "interactions": [
+              "Change N: the filled cells in each column and the three row counts update."
+            ],
+            "defaults": "Opens with totals 500, 450, 450, 300, 300, 120 and N = 3.",
+            "mustBeTrue": [
+              "For totals 500, 450, 450, 300, 300, 120 in descending order: row_number is 1, 2, 3, 4, 5, 6; rank is 1, 2, 2, 4, 4, 6; dense_rank is 1, 2, 2, 3, 3, 4.",
+              "Filtering <= 3 keeps 3 rows with row_number, 3 rows with rank (ranks 1, 2, 2) and 5 rows with dense_rank.",
+              "Filtering <= 2 keeps 2 rows with row_number and 3 rows with both rank and dense_rank.",
+              "Filtering <= 4 keeps 4 rows with row_number, 5 with rank and all 6 with dense_rank.",
+              "Which of two tied rows gets the lower row_number is not defined unless the ORDER BY includes a tie-breaker such as id."
+            ]
+          }
+        },
+        {
+          "say": "ok and a running total of what each customer has spent over time",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The query is short, but the default window frame has a trap on tied dates that they just learned to look for; a toggle on four rows shows it without a lecture.",
+            "layout": "One sentence: SUM(total) OVER the customer's orders in date order gives the running total. Then the query with the frame clause marked, a four-row table with the running_total column, and a switch between the default frame and ROWS.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "SELECT customer_id, created_at, total, SUM(total) OVER (PARTITION BY customer_id ORDER BY created_at ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_total FROM orders; the ROWS BETWEEN ... part is marked and is removed when the control is set to the default frame."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Frame': Default (RANGE) or ROWS. Default selection: ROWS."
+              },
+              {
+                "kind": "table",
+                "purpose": "Four orders for customer 17: Jan 3 for 500, Jan 9 for 450, Jan 9 for 450, Jan 20 for 300, with running_total. ROWS shows 500, 950, 1400, 1700. Default frame shows 500, 1400, 1400, 1700, with the two Jan 9 rows highlighted as peers."
+              }
+            ],
+            "interactions": [
+              "Switch the frame: the running_total column and the marked clause in the query change together, and the two Jan 9 rows are highlighted as peers under the default frame."
+            ],
+            "defaults": "Opens on ROWS with the four sample orders; final running total 1700.",
+            "mustBeTrue": [
+              "With an ORDER BY and no frame clause, the default frame is RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW, which includes all rows tied with the current row on the ORDER BY value.",
+              "For totals 500, 450, 450, 300 on Jan 3, Jan 9, Jan 9, Jan 20 the default frame gives 500, 1400, 1400, 1700.",
+              "With ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW the same data gives 500, 950, 1400, 1700.",
+              "Both frames end at the same final total, 1700."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "table",
+        "callout",
+        "comparison-table",
+        "stepper",
+        "metric",
+        "segmented-control"
+      ]
+    },
+    {
+      "id": "databases-09",
+      "persona": "full-stack developer who was handed the slow-query log",
+      "register": "pasted-data",
+      "need": "Find out why specific queries on an 18-million-row table are slow and which indexes to create.",
+      "turns": [
+        {
+          "say": "explain analyze select * from orders where customer_id = 48213;\n\nGather  (cost=1000.00..369934.00 rows=1840 width=97) (actual time=3.118..1204.602 rows=1792 loops=1)\n  Workers Planned: 2\n  Workers Launched: 2\n  ->  Parallel Seq Scan on orders  (cost=0.00..368750.00 rows=767 width=97) (actual time=1.904..1187.331 rows=597 loops=3)\n        Filter: (customer_id = 48213)\n        Rows Removed by Filter: 5999403\nPlanning Time: 0.121 ms\nExecution Time: 1204.911 ms\n\nwhy is this taking over a second, its a simple lookup. pg 15",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They pasted a plan they cannot read; drawing it as a tree with the expensive node and the telling numbers pointed out teaches them to read the next one themselves.",
+            "layout": "First sentence: there is no index on customer_id, so Postgres read all 18 million rows across three processes to find 1,792. Then the pasted plan redrawn as a small tree with time bars, a read-versus-returned figure, and the one-line fix. A tip on reading loops=3.",
+            "elements": [
+              {
+                "kind": "new:query-plan-tree",
+                "purpose": "The plan as two nodes, Gather above Parallel Seq Scan on orders. Each node shows a bar for its actual time (1,204.6 ms and 1,187.3 ms), estimated against actual rows (1,840 vs 1,792), and loops. The Seq Scan node is flagged as where the time goes, and its 'Rows Removed by Filter: 5999403' line is flagged as the symptom. Clicking a node or a line gives a one-sentence plain-English reading of it."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Rows read to rows returned': about 18,000,000 to 1,792, labelled 0.01% kept."
+              },
+              {
+                "kind": "code",
+                "purpose": "CREATE INDEX CONCURRENTLY orders_customer_id_idx ON orders (customer_id); then rerun the EXPLAIN ANALYZE and expect an Index Scan or Bitmap Heap Scan node in place of the Seq Scan."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: numbers on a node with loops=3 are per loop. Multiply rows and 'Rows Removed' by 3 to get the totals."
+              }
+            ],
+            "interactions": [
+              "Click a plan node or one of its lines to read what it means; the matching text in the pasted plan is highlighted.",
+              "Copy the CREATE INDEX statement."
+            ],
+            "defaults": "Opens with the Parallel Seq Scan node selected and its explanation shown.",
+            "mustBeTrue": [
+              "Rows Removed by Filter is 5,999,403 per loop over 3 loops: 3 x 5,999,403 = 17,998,209 rows discarded (the per-loop figure is a rounded average). With the 1,792 returned, the scan read about 18,000,000 rows.",
+              "1,792 of 18,000,000 rows is about 0.01% of the table.",
+              "rows=597 with loops=3 is a per-loop average: 3 x 597 is 1,791, matching the 1,792 at the Gather node after rounding.",
+              "The planner estimated 1,840 rows and got 1,792, within 3%, so stale statistics are not the problem; the missing index is.",
+              "Of the 1,204.9 ms execution time, about 1,187 ms is spent in the Parallel Seq Scan node."
+            ]
+          }
+        },
+        {
+          "say": "index helped, 3ms now. but this one is still a seq scan even though I created an index on status yesterday:\n\nexplain select * from orders where status = 'shipped';\nSeq Scan on orders  (cost=0.00..500000.00 rows=16560000 width=97)\n  Filter: (status = 'shipped'::text)\n\nis the index broken?",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The index is not broken and nothing needs drawing: one percentage from their own plan explains the choice. A cost curve would have to invent the index-scan numbers, and they did not ask where the crossover is.",
+            "layout": "First sentence: the index is fine; the planner expects 16.56 million of your 18 million rows (92%) to be 'shipped', and reading the whole table in order is cheaper than hopping through an index to fetch 92% of it. Second: an index only pays when the filter keeps a small share of the table, usually a few percent or less, like the customer lookup that kept 0.01%. Then a partial index for the rare statuses, in case those are what the app really looks up, and two lines to prove the point to themselves by switching sequential scans off and comparing the estimated cost.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two or three sentences: 92% of the table matches so the sequential scan is the cheaper plan; indexes pay only for selective filters (rule of thumb: under roughly 5 to 10% of the table with default settings); what to do if the rare statuses matter."
+              },
+              {
+                "kind": "code",
+                "purpose": "CREATE INDEX CONCURRENTLY orders_open_idx ON orders (created_at) WHERE status IN ('pending', 'processing'); and, separately, SET enable_seqscan = off; EXPLAIN SELECT * FROM orders WHERE status = 'shipped'; RESET enable_seqscan; to see the index plan and its higher estimated cost."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "16,560,000 of 18,000,000 rows is 92% of the table.",
+              "The planner picks the plan it estimates as cheapest; with enable_seqscan = off the same query uses the status index and reports a higher estimated cost than the 500,000 of the sequential scan.",
+              "For a filter matching 0.01% of rows, as in the previous turn, the planner chooses the index.",
+              "A partial index (CREATE INDEX ... WHERE ...) contains only the rows that satisfy its predicate, so one on the rare statuses stays small.",
+              "The percentage at which the planner switches is not fixed; 5 to 10% is a rule of thumb for default settings."
+            ]
+          }
+        },
+        {
+          "say": "ok makes sense. for the customer one, most of our queries are customer_id plus a created_at range, but the reporting ones are just a created_at range. is one index on (customer_id, created_at) enough or does the order matter",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Column order in a composite index is a sorting question; seeing the entries sorted one way and then the other, with the query's matches lit up, answers it without anyone memorising a rule.",
+            "layout": "First sentence: order matters; (customer_id, created_at) is ideal for the customer-plus-dates query and no use for the date-only reports, which need their own index on created_at. Then a strip of index entries sorted by the chosen column order, with the rows a query wants highlighted, switches for the order and the query, and the two statements to run.",
+            "elements": [
+              {
+                "kind": "new:index-order-explorer",
+                "purpose": "About 16 sample index entries drawn as a sorted list, each a pair such as (48213, 2026-11-03). Entries the chosen query needs are highlighted; a bracket shows the part of the index the scan has to read. A caption says 'one contiguous slice' or 'scattered: whole index read'."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Index columns': (customer_id, created_at) or (created_at, customer_id). Default: (customer_id, created_at)."
+              },
+              {
+                "kind": "select",
+                "purpose": "'Query': customer_id = 48213 AND created_at in November; created_at in November only; customer_id = 48213 only. Default: the first."
+              },
+              {
+                "kind": "code",
+                "purpose": "CREATE INDEX CONCURRENTLY orders_customer_created_idx ON orders (customer_id, created_at); CREATE INDEX CONCURRENTLY orders_created_idx ON orders (created_at); DROP INDEX CONCURRENTLY orders_customer_id_idx; with a comment that the first one makes the single-column customer_id index from earlier redundant."
+              }
+            ],
+            "interactions": [
+              "Flip the column order: the entries re-sort and the highlighted matches either gather into one block or scatter.",
+              "Change the query: the highlight and the bracket of what must be read update, with the caption."
+            ],
+            "defaults": "Opens on (customer_id, created_at) with the customer-plus-November query: the matches form one contiguous block.",
+            "mustBeTrue": [
+              "A B-tree on (customer_id, created_at) is sorted by customer_id first and by created_at within each customer, so customer_id = X AND created_at BETWEEN a AND b is one contiguous range of the index.",
+              "Rows for a created_at-only range are scattered through that index, one small run per customer; PostgreSQL 15 would have to read the whole index to find them, so the planner will not use it for the date-only reports.",
+              "The rule of thumb is equality columns first, range column last.",
+              "An index on (customer_id, created_at) also serves queries on customer_id alone, so a separate index on customer_id is redundant.",
+              "PostgreSQL 18 added skip scan, which can use a multicolumn B-tree without its leading column, but it only pays off when the leading column has few distinct values, which customer_id does not."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:query-plan-tree",
+        "metric",
+        "code",
+        "callout",
+        "text",
+        "new:index-order-explorer",
+        "segmented-control",
+        "select"
+      ]
+    },
+    {
+      "id": "databases-10",
+      "persona": "junior Django developer on their first real project",
+      "register": "messy",
+      "need": "Make a slow list page fast and keep it from regressing.",
+      "turns": [
+        {
+          "say": "why is my book list page so slow, like 4 secs for 500 books?? django 5.0 + postgres. debug toolbar says 501 queries which cant be right\n\ndef book_list(request):\n    books = Book.objects.all()\n    return render(request, \"books/list.html\", {\"books\": books})\n\n{% for book in books %}\n  <li>{{ book.title }} by {{ book.author.name }}</li>\n{% endfor %}",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The fix is one line, but the reason is a pattern they will meet again; seeing 500 near-identical queries collapse into one join makes it stick. The 501 and the 4 seconds are their own measurements, so nothing here needs a control.",
+            "layout": "First sentence: 501 is right; the template asks for book.author once per book, and each ask is its own query: 1 for the books plus 500 for the authors. Then a one-line diff, the before and after query lists, and the query count and time before and after.",
+            "elements": [
+              {
+                "kind": "diff",
+                "purpose": "views.py: Book.objects.all() becomes Book.objects.select_related(\"author\"). One changed line."
+              },
+              {
+                "kind": "new:query-trace",
+                "purpose": "The SQL the page sends, grouped. Before: 'SELECT ... FROM book' once, then 'SELECT ... FROM author WHERE id = %s' shown once with a x500 count and a bar for total time. After: a single 'SELECT ... FROM book INNER JOIN author ON ...'. A Before/After toggle switches the list."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Queries': 501 before, 1 after. 'Database time': about 4 s before (their figure, roughly 8 ms a query), a few milliseconds after."
+              }
+            ],
+            "interactions": [
+              "Toggle Before/After to see the 500 repeated queries replaced by one join."
+            ],
+            "defaults": "Opens on Before: 501 queries, about 4 s.",
+            "mustBeTrue": [
+              "Book.objects.all() runs 1 query, and each book.author access in the loop runs 1 more: 1 + 500 = 501 queries.",
+              "4 seconds over 501 queries is about 8 ms a query; the page is slow because of the number of round trips, not because any one query is slow.",
+              "With select_related(\"author\") the page runs 1 query, a join of book and author.",
+              "Book.objects.all() is lazy: no query runs in the view; the books query runs when the template starts the for loop."
+            ]
+          }
+        },
+        {
+          "say": "that worked!! 1 query. but now i added tags to the template, {{ book.tags.all|join:\", \" }}, and its back up to 501. tags is a ManyToManyField. i tried select_related('tags') and it just errors",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Same pattern, different relation type; reusing the same before-and-after view shows it is the same problem with a different one-line fix.",
+            "layout": "First sentence: select_related only follows single-valued relations (foreign keys); for a many-to-many use prefetch_related, which fetches all the tags in one extra query. Then the one-line diff, the query list now showing two queries, and a warning about the way people accidentally undo it.",
+            "elements": [
+              {
+                "kind": "diff",
+                "purpose": "views.py: Book.objects.select_related(\"author\") becomes Book.objects.select_related(\"author\").prefetch_related(\"tags\")."
+              },
+              {
+                "kind": "new:query-trace",
+                "purpose": "Before: the book and author join once, then 'SELECT ... FROM tag INNER JOIN book_tags ... WHERE book_tags.book_id = %s' with a x500 count. After: the join, then one 'SELECT ... WHERE book_tags.book_id IN (...)' listing all 500 ids. Before/After toggle."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Queries': 501 before, 2 after."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: book.tags.filter(...) or .order_by(...) inside the loop ignores the prefetched tags and queries again for every book. Use book.tags.all in the template, or a Prefetch object with the queryset you want."
+              }
+            ],
+            "interactions": [
+              "Toggle Before/After to compare the 500 per-book tag queries with the single IN query."
+            ],
+            "defaults": "Opens on After: 2 queries for 500 books.",
+            "mustBeTrue": [
+              "select_related works only for foreign-key and one-to-one relations; passing a many-to-many field raises FieldError ('Invalid field name(s) given in select_related').",
+              "prefetch_related(\"tags\") runs one additional query for all the books' tags and matches them to books in Python.",
+              "With both select_related(\"author\") and prefetch_related(\"tags\") the page runs 2 queries, however many books are listed.",
+              "With neither, 500 books would cost 1 + 500 + 500 = 1,001 queries."
+            ]
+          }
+        },
+        {
+          "say": "is there a way to make a test fail if someone brings the n+1 back",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A short test is the whole answer; it is code to paste, with one sentence on the number in it.",
+            "layout": "One sentence: assert the number of queries the page runs; if someone removes the select_related or prefetch_related, the count jumps and the test fails with the list of queries. Then a ten-line test. One closing sentence: create more than one book in the test so a per-book query shows up, and use the count you measure, since sessions or auth add their own queries.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "class BookListTests(TestCase): setUp creates 5 books, each with an author and 2 tags; test_query_count runs 'with self.assertNumQueries(2): self.client.get(\"/books/\")'. The assertNumQueries line is marked."
+              },
+              {
+                "kind": "text",
+                "purpose": "Two sentences: why the test needs several books, and that the expected number should be whatever the fixed page actually runs."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "assertNumQueries is available on django.test.TestCase and works as a context manager.",
+              "For the fixed view the expected count is 2: the book and author join, and the tags prefetch.",
+              "If the prefetch is removed, a test with 5 books runs 6 queries (1 + 5) and the assertion fails, printing the captured queries.",
+              "The count for the fixed view is the same with 5 books or 500."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diff",
+        "new:query-trace",
+        "metric",
+        "callout",
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "databases-11",
+      "persona": "computer science student revising for a databases exam",
+      "register": "conversational",
+      "need": "Actually understand what each isolation level allows, not just memorise the textbook grid.",
+      "turns": [
+        {
+          "say": "explain isolation levels like im 5. read committed vs repeatable read vs serializable. exam is thursday and the table in the textbook with dirty read / non repeatable read / phantom read makes zero sense to me",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The textbook grid is a summary of what happens when two transactions interleave; letting the student run the interleaving at each level turns the grid from something to memorise into something they watched happen.",
+            "layout": "First sentence: an isolation level decides what one transaction can see of another's changes while both are running; the three 'anomalies' in the textbook table are just three specific things you might see. Then two transactions on a shared timeline that the reader steps through, with a switch for the isolation level and a picker for the anomaly, and under it the textbook grid with the cell for the current anomaly and level lit. A closing note on where PostgreSQL is stricter than the grid.",
+            "elements": [
+              {
+                "kind": "new:transaction-timeline",
+                "purpose": "Two lanes, T1 and T2, with statements placed in time order and the value each SELECT returns shown beside it. Non-repeatable read: T1 BEGIN; T1 SELECT balance returns 100; T2 UPDATE balance = 150; T2 COMMIT; T1 SELECT balance again; T1 COMMIT. Dirty read: T2 UPDATE balance = 150 without committing; T1 SELECT balance; T2 ROLLBACK. Phantom read: T1 SELECT count(*) WHERE balance > 50 returns 2; T2 INSERT a third matching row and COMMIT; T1 runs the same count again and gets 3 where phantoms are possible, 2 where they are not. In the dirty read T1 sees 150 only under Read Uncommitted, a value that never officially existed once T2 rolls back. The read that the anomaly is about is flagged when the chosen level lets it happen."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Next, Back and Play over the statements of the timeline, one at a time, with the row's current committed value shown at each step."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'T1 isolation level': Read Uncommitted, Read Committed, Repeatable Read, Serializable. Default Read Committed."
+              },
+              {
+                "kind": "select",
+                "purpose": "'Anomaly': Dirty read, Non-repeatable read, Phantom read. Default Non-repeatable read."
+              },
+              {
+                "kind": "heatmap-table",
+                "purpose": "The textbook grid. Rows: Read Uncommitted, Read Committed, Repeatable Read, Serializable. Columns: Dirty read, Non-repeatable read, Phantom read. Cells 'possible' or 'prevented' per the SQL standard. The cell for the selected anomaly and level is outlined."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: real databases may be stricter than the grid. PostgreSQL gives you Read Committed when you ask for Read Uncommitted, and its Repeatable Read also prevents phantoms. For the exam, answer from the grid."
+              }
+            ],
+            "interactions": [
+              "Step through the statements and watch what T1's flagged read returns.",
+              "Change the isolation level: the same steps replay and the flagged read changes (the second read of the default scenario is 150 under Read Uncommitted and Read Committed, 100 under the other two).",
+              "Pick another anomaly: the timeline swaps to that interleaving and the outlined grid cell moves."
+            ],
+            "defaults": "Opens on the non-repeatable read at Read Committed, before the first step.",
+            "mustBeTrue": [
+              "In the non-repeatable read scenario T1 reads 100, T2 commits 150, and T1's second read returns 150 under Read Committed and 100 under Repeatable Read and Serializable.",
+              "Per the SQL standard: Read Uncommitted permits dirty, non-repeatable and phantom reads; Read Committed prevents dirty reads only; Repeatable Read prevents dirty and non-repeatable reads but permits phantoms; Serializable prevents all three.",
+              "In the dirty read scenario T1 sees the uncommitted 150 only under Read Uncommitted; at Read Committed and above it reads 100.",
+              "PostgreSQL treats Read Uncommitted as Read Committed, so dirty reads never happen in PostgreSQL.",
+              "PostgreSQL's Repeatable Read also prevents phantom reads, which is stricter than the standard requires."
+            ]
+          }
+        },
+        {
+          "say": "which one do you get by default in postgres? and mysql",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Two facts; a sentence is the right size.",
+            "layout": "One sentence: PostgreSQL defaults to Read Committed and MySQL's InnoDB defaults to Repeatable Read. A second: how to check on your own server, with the two one-line commands inline.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: the two defaults, then SHOW default_transaction_isolation; for PostgreSQL and SELECT @@transaction_isolation; for MySQL 8.0."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "PostgreSQL's default isolation level is Read Committed.",
+              "MySQL's InnoDB default is Repeatable Read.",
+              "SHOW default_transaction_isolation; reports the PostgreSQL setting and SELECT @@transaction_isolation; reports it on MySQL 8.0.",
+              "SQL Server and Oracle also default to Read Committed."
+            ]
+          }
+        },
+        {
+          "say": "so on read committed could two people both buy the last ticket? like both check theres 1 left at the exact same time",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This is the practical consequence of everything above; replaying their exact scenario with the naive code and with each fix shows which line of code makes the difference.",
+            "layout": "First sentence: yes, if the code checks the count and then updates in separate statements; both checks see 1 and both sales go through. Then the two-buyer timeline with a switch between the naive code and two fixes, a figure for tickets sold, and the fixed statement.",
+            "elements": [
+              {
+                "kind": "new:transaction-timeline",
+                "purpose": "Two lanes, Buyer A and Buyer B, on ticket row id 42 with remaining = 1. Naive: both SELECT remaining return 1, both UPDATE remaining = remaining - 1, both COMMIT. Waiting is drawn as a gap in B's lane. The row's committed value is shown after each step."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Code': Check then update; UPDATE ... WHERE remaining > 0; SELECT ... FOR UPDATE. Default: Check then update."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Next, Back and Play over the interleaved statements."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Tickets sold': 2 of 1 for the naive code (remaining ends at -1); 1 of 1 for either fix (remaining ends at 0)."
+              },
+              {
+                "kind": "code",
+                "purpose": "UPDATE tickets SET remaining = remaining - 1 WHERE id = 42 AND remaining > 0; with a comment: if 0 rows were updated, the ticket is gone, tell the buyer. A second line adds CHECK (remaining >= 0) as a backstop."
+              }
+            ],
+            "interactions": [
+              "Step through the naive code and watch both buyers read 1.",
+              "Switch to either fix: Buyer B's statement waits for A's commit, then finds nothing left."
+            ],
+            "defaults": "Opens on 'Check then update' at Read Committed, remaining = 1, before the first step.",
+            "mustBeTrue": [
+              "With check-then-update at Read Committed both buyers read remaining = 1 and both updates succeed; the second waits for the first to commit and then subtracts again, leaving remaining = -1 and 2 tickets sold.",
+              "With UPDATE ... WHERE id = 42 AND remaining > 0, the second UPDATE waits, re-checks the condition against the committed row (remaining = 0) and updates 0 rows.",
+              "With SELECT ... FOR UPDATE, Buyer B's SELECT blocks until Buyer A commits and then returns remaining = 0.",
+              "Under PostgreSQL's Repeatable Read the second buyer's UPDATE fails with 'could not serialize access due to concurrent update' instead of silently overselling."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:transaction-timeline",
+        "step-through",
+        "segmented-control",
+        "select",
+        "heatmap-table",
+        "callout",
+        "text",
+        "metric",
+        "code"
+      ]
+    },
+    {
+      "id": "databases-12",
+      "persona": "IoT startup engineer sizing a database volume",
+      "register": "messy",
+      "need": "Pick a disk size for a sensor-readings table before provisioning the server.",
+      "turns": [
+        {
+          "say": "roughly how much disk does a postgres table take w/ 200 million rows? cols are id bigint, device_id uuid, recorded_at timestamptz, reading int, label text (usualy around 40 chars). trying to size the volume",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They gave an exact shape and a row count that is certain to change; a figure with the row count and text length adjustable, and a picture of where the bytes in one row go, saves the next three questions.",
+            "layout": "First sentence: about 22 GB for the table and about 4.5 GB for the primary-key index, so roughly 26 GB before any other indexes. Then the row count and label length as controls, three size figures, and a byte map of one row. A note on headroom.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Rows', default 200,000,000, range 1,000,000 to 10,000,000,000."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Average label length (characters)', 0 to 120, default 40."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Table': 21.8 GB. 'Primary key index': 4.5 GB. 'Total': 26.3 GB. Under the table figure: 108 bytes per row, 75 rows per 8 kB page."
+              },
+              {
+                "kind": "memory-diagram",
+                "purpose": "One row as a strip of bytes: 24 row header, 8 id, 16 device_id, 8 recorded_at, 4 reading, 41 label (1 length byte + 40 characters), 3 padding, and 4 for the page's pointer to the row: 108 in all. Segments are labelled and to scale; the label segment grows with the slider."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: these are freshly loaded sizes. Leave 20 to 30% on top for updates, deletes and free space (a rule of thumb), plus room for WAL and any further indexes."
+              }
+            ],
+            "interactions": [
+              "Edit the row count: all three size figures scale.",
+              "Drag the label length: the label segment in the byte map, the bytes per row, rows per page and sizes update.",
+              "Hover a segment of the byte map to see what it is and why it is that size."
+            ],
+            "defaults": "Opens with 200,000,000 rows and a 40-character label: 21.8 GB + 4.5 GB = 26.3 GB.",
+            "mustBeTrue": [
+              "One row is a 24-byte header plus 77 bytes of data (8 + 16 + 8 + 4 + 41), padded from 101 to 104 bytes, plus a 4-byte line pointer: 108 bytes.",
+              "An 8 kB page holds 75 such rows ((8192 - 24) / 108, rounded down).",
+              "200,000,000 rows need 2,666,667 pages, about 21.8 GB (20.3 GiB).",
+              "The bigint primary-key index holds about 366 entries per leaf page at the default 90% fill, about 4.5 GB for 200 million rows.",
+              "With a 100-character label a row takes 172 bytes, 47 fit per page, and the table grows to about 34.9 GB."
+            ]
+          }
+        },
+        {
+          "say": "sorry, 200M was the staging count. prod will be more like 2 billion over the first year",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They corrected an input, so the same calculator should simply move to the new value; the only new figure worth adding is how fast the disk fills, which is one number per month.",
+            "layout": "First sentence: ten times the rows is ten times the space: about 218 GB of table and 45 GB of primary-key index, 263 GB in all, arriving at about 22 GB a month. Then the same controls set to 2 billion and the figures, with growth per month added. A note that bigint was the right call, and a pointer to partitioning.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Rows after 12 months', now 2,000,000,000."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Table': 218 GB. 'Primary key index': 45 GB. 'Total': 263 GB. 'Growth': about 22 GB per month."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 2 billion ids is 93% of what a 4-byte integer could hold, so bigint for id was the right choice. At this size consider partitioning by recorded_at month, so old data can be dropped a month at a time."
+              }
+            ],
+            "interactions": [
+              "Edit the 12-month row count: the three sizes and the growth per month update."
+            ],
+            "defaults": "Opens with 2,000,000,000 rows and the 40-character label carried over from the previous turn.",
+            "mustBeTrue": [
+              "At 108 bytes per row and 75 rows per page, 2,000,000,000 rows take about 218 GB (203 GiB).",
+              "The primary-key index is about 45 GB, for a total of about 263 GB.",
+              "Spread evenly over 12 months that is about 167 million rows and about 22 GB per month.",
+              "2,000,000,000 is 93% of 2,147,483,647, the largest 4-byte integer."
+            ]
+          }
+        },
+        {
+          "say": "and how much does an index on device_id add on top of that",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The honest answer is a range that depends on one thing they have not said (how many readings each device has), so that one thing should be the control.",
+            "layout": "First sentence: between roughly 13 GB and 63 GB at 2 billion rows; near the low end if each device has many readings, because Postgres stores a repeated value once with a compact list of row pointers. Then a switch for the two cases, the index size, the new total, and a bar comparing them.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "'device_id values': Many readings per device, or Almost every row a different device. Default: Many readings per device."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'device_id index': about 13 GB (many readings per device) or 62.5 GB (all different). 'New total': about 276 GB or 326 GB."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "Stacked horizontal bar of the total: table 218 GB, primary-key index 45 GB, device_id index 13 or 62.5 GB, so the reader sees the new index's share."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the low figure relies on B-tree deduplication, on by default since PostgreSQL 13, and is approximate (about 6 bytes per row plus overhead). Readings arrive in time order but device ids do not, so inserts land all over this index; expect it to run larger than a freshly built one."
+              }
+            ],
+            "interactions": [
+              "Switch between the two cases: the index figure, the total and the bar change.",
+              "The row count stays linked to the previous answer; changing it there changes these figures."
+            ],
+            "defaults": "Opens with 2,000,000,000 rows from the previous turn and 'Many readings per device'.",
+            "mustBeTrue": [
+              "Without deduplication each entry is 28 bytes (8 header + 16 uuid + 4 line pointer), about 262 entries per leaf page at 90% fill; 2 billion entries take about 62.5 GB.",
+              "With many rows per device, deduplication stores each extra row as a 6-byte pointer, so the index is roughly 13 GB at 2 billion rows (approximate).",
+              "The new totals are about 276 GB with deduplication and about 326 GB without.",
+              "At the original 200 million rows the undeduplicated index would be about 6.3 GB.",
+              "B-tree deduplication is enabled by default from PostgreSQL 13."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "slider",
+        "metric",
+        "memory-diagram",
+        "callout",
+        "segmented-control",
+        "bar-chart"
+      ]
+    },
+    {
+      "id": "databases-13",
+      "persona": "bootcamp student designing the database for a capstone project",
+      "register": "novice",
+      "need": "Find out whether a one-table design is acceptable and what a better one looks like.",
+      "turns": [
+        {
+          "say": "is this table design ok? its for my bootcamp capstone, a little online shop\n\norder_id | customer_name | customer_email    | customer_city | items\n1001     | Priya Shah    | priya@example.com | Leeds         | 2x USB-C cable, 1x Laptop stand\n1002     | Priya Shah    | priya@exmaple.com | Leeds         | 1x Webcam\n1003     | Tom Becker    | tom@example.com   | Bristol       | 1x Laptop stand, 1x Webcam, 3x USB-C cable",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Their own three rows already contain the problems; pointing at them, then showing the same data redistributed into linked tables, teaches normalization without the vocabulary.",
+            "layout": "First sentence: it works for three rows but will hurt quickly; the items column cannot be searched or summed, and customer details are retyped on every order, which is how row 1002 already ended up with a misspelled email. Then their table with those cells marked, a diagram of the four tables it should become, with their data inside, and the CREATE TABLE statements.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Their three rows as pasted, with three kinds of mark: the items cells ('several values in one cell'), the repeated Priya Shah / Leeds cells ('same fact stored twice'), and 'priya@exmaple.com' in row 1002 ('the two copies already disagree')."
+              },
+              {
+                "kind": "new:er-diagram",
+                "purpose": "Four boxes with columns and key markers: customers (id, name, email, city), products (id, name, price), orders (id, customer_id, created_at), order_items (order_id, product_id, quantity, unit_price). Lines with one-to-many ends: customers to orders, orders to order_items, products to order_items. Clicking a box shows that table filled with their data: 2 customers, 3 products, 3 orders, 6 order_items."
+              },
+              {
+                "kind": "code",
+                "purpose": "Four CREATE TABLE statements with PRIMARY KEY and REFERENCES clauses; the foreign-key lines are marked, and email carries UNIQUE."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: unit_price is copied onto order_items on purpose. The price of a webcam can change later; what the customer paid on order 1002 must not."
+              }
+            ],
+            "interactions": [
+              "Click a table in the diagram to see their rows as they would be stored in it.",
+              "Hover a marked cell in the original table to see which new table that fact moves to."
+            ],
+            "defaults": "Opens with the original table marked up and the diagram showing all four tables, none expanded.",
+            "mustBeTrue": [
+              "The items column holds several values in one cell, which breaks first normal form: 'how many webcams were sold' cannot be answered with a simple query.",
+              "Customer name, email and city depend on the customer, not the order, so they repeat on every order; rows 1001 and 1002 already disagree (example.com vs exmaple.com).",
+              "The three pasted orders become 2 customers, 3 products, 3 orders and 6 order_items rows (2 + 1 + 3).",
+              "The six order_items rows carry 9 units in total: 5 USB-C cables, 2 laptop stands and 2 webcams."
+            ]
+          }
+        },
+        {
+          "say": "my teammate says joins are slow tho and we should just keep it in one table for speed",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a judgement call that needs a clear, kind correction and a reason, not a benchmark widget; a chart would give the claim more weight than it deserves at this scale.",
+            "layout": "First sentence: for a shop this size, no; joining on primary keys is something databases do in well under a millisecond, and you will lose far more time to bugs from duplicated data than you could ever gain. Second: your teammate's rule is a real technique for very large systems, applied after measuring a slow query, not before. Third: the one thing to do for speed is index the foreign-key columns, with the statement inline.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: the answer, where the teammate's idea legitimately applies, and the index advice with CREATE INDEX ON orders (customer_id); inline."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "A primary-key lookup walks a B-tree whose depth grows with the logarithm of the row count; with a few hundred entries per page, 3 levels cover tens of millions of rows (366 x 366 x 366 is about 49 million).",
+              "PostgreSQL creates an index automatically for PRIMARY KEY and UNIQUE constraints but not for the referencing column of a FOREIGN KEY, so orders.customer_id and order_items.order_id need their own.",
+              "Denormalizing trades write-time consistency for read speed; it is a measured optimisation for specific slow queries, not a starting design."
+            ]
+          }
+        },
+        {
+          "say": "ok im convinced. can you turn my 3 rows into inserts for the new tables",
+          "intent": "convert",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They asked for their data in another form; the statements are the answer, and marking the two places where the old table did not contain what the new one needs keeps them from pasting something wrong.",
+            "layout": "One sentence: here are your three orders as rows for the four tables, in the order they have to be inserted; two things needed a decision, which are marked. Then the INSERT statements grouped by table, and a note on the two marked spots.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Four INSERT statements in dependency order. customers: (1, 'Priya Shah', 'priya@example.com', 'Leeds'), (2, 'Tom Becker', 'tom@example.com', 'Bristol'). products: (1, 'USB-C cable'), (2, 'Laptop stand'), (3, 'Webcam') with price left as a placeholder to fill in. orders: (1001, 1), (1002, 1), (1003, 2). order_items: (1001, 1, 2), (1001, 2, 1), (1002, 3, 1), (1003, 2, 1), (1003, 3, 1), (1003, 1, 3). Marked: Priya's email line ('row 1002 had exmaple.com; kept the spelling from row 1001') and the price placeholders ('your table had no prices')."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the original table never recorded prices, so products.price and order_items.unit_price are yours to fill in. After inserting explicit ids, reset each identity sequence or the next automatic id will collide."
+              }
+            ],
+            "interactions": [
+              "Copy the statements."
+            ],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "The three pasted orders become 2 customers rows, 3 products rows, 3 orders rows and 6 order_items rows.",
+              "Orders 1001 and 1002 both point at customer 1 (Priya Shah) and order 1003 at customer 2 (Tom Becker).",
+              "Because of the foreign keys, customers and products must be inserted before orders, and orders before order_items.",
+              "The quantities in order_items add up to 9: order 1001 has 3 units, order 1002 has 1 and order 1003 has 5."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "table",
+        "new:er-diagram",
+        "code",
+        "callout",
+        "text"
+      ]
+    },
+    {
+      "id": "databases-14",
+      "persona": "Rails developer at a small SaaS company chasing a bug report",
+      "register": "conversational",
+      "need": "Stop users seeing stale data right after they save.",
+      "turns": [
+        {
+          "say": "weird bug, been chasing it all morning. users change their display name, hit save, the page reloads and shows the OLD name. refresh again and its right. only happens sometimes and i cant reproduce it locally at all. we're on RDS postgres with one writer and 2 read replicas, reads go to the replicas through the rails multi-db setup (set up by someone who left, so i dont really know how its configured)",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The bug is a race between two things with durations; a sequence the reader can re-time shows why it happens only sometimes, which a paragraph struggles to do.",
+            "layout": "First sentence: the save goes to the primary, the reload reads from a replica that has not received the change yet; replicas run a little behind, and when the reload beats the replication you see the old name. Then a sequence diagram of the save and the reload, with sliders for the replica's delay and how soon the reload happens, and a badge for stale or fresh. A tip on what to check.",
+            "elements": [
+              {
+                "kind": "sequence-diagram",
+                "purpose": "Lanes: Browser, Rails app, Primary, Replica. Messages in time order: POST /profile; UPDATE users on Primary; commit; redirect; GET /profile; SELECT on Replica; response. A separate arrow, 'change replicated', runs from Primary to Replica and lands after the chosen lag. If the SELECT arrow reaches the Replica before the replication arrow, the response is labelled 'old name' in red."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Replica lag (ms)', 0 to 5,000, default 500."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Reload arrives after save (ms)', 0 to 5,000, default 200."
+              },
+              {
+                "kind": "badge",
+                "purpose": "'Stale read' or 'Fresh read', following the two sliders."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: look at the ReplicaLag metric in CloudWatch for both replicas, and check whether config.active_record.database_selector is set. With { delay: 2.seconds } Rails sends a user's reads to the primary for 2 seconds after their last write."
+              }
+            ],
+            "interactions": [
+              "Drag the lag or the reload timing: the replication arrow and the read arrow move, and the badge flips when their order changes."
+            ],
+            "defaults": "Opens with lag 500 ms and the reload arriving 200 ms after the save: Stale read.",
+            "mustBeTrue": [
+              "The read is stale whenever the reload reaches the replica sooner than the lag: at 500 ms lag, a reload after 200 ms is stale and one after 800 ms is fresh.",
+              "RDS read replicas replicate asynchronously, so some lag is always possible.",
+              "The second refresh is correct because by then the replica has applied the change.",
+              "Rails' automatic role switching with database_selector = { delay: 2.seconds } keeps a session's reads on the primary for 2 seconds after that session's last write."
+            ]
+          }
+        },
+        {
+          "say": "ok checked cloudwatch. lag sits around 80ms normally but during the nightly import it climbs to 3-4 seconds. and we already have that 2 second delay thing on, so why does it still happen",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They came back with the real values for the controls they were just using; setting them, and showing the gap between a 2-second safety window and a 3.5-second lag, is the diagnosis.",
+            "layout": "First sentence: that explains 'sometimes': at 80 ms the 2-second window covers you completely, but during the import the replica is 3 to 4 seconds behind, so a read made between 2 and 3.5 seconds after a save goes to a replica that has not caught up. Then the sequence diagram from before with the 2-second window drawn on it, a switch between normal and import conditions, the window length as a field, and the size of the stale window.",
+            "elements": [
+              {
+                "kind": "sequence-diagram",
+                "purpose": "The diagram from the previous answer with the lag set to their figures, the 2-second primary window drawn as a band on the Rails app lane, and a read at 2.5 s falling after the band but before the 'change replicated' arrow, labelled 'old name'."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Conditions': Normal (80 ms lag) or Nightly import (3,500 ms lag). Default: Nightly import."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Reads stay on primary after a write (s)', default 2, range 0 to 30."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Stale window after a save': 0 ms in normal conditions; 1.5 s during the import (from 2.0 s to 3.5 s after the write)."
+              }
+            ],
+            "interactions": [
+              "Switch conditions: the 'change replicated' arrow moves and the stale-window figure changes (0 ms normal, 1.5 s during the import).",
+              "Raise the window: the band on the diagram lengthens, and at 4 s or more the stale window is 0."
+            ],
+            "defaults": "Opens on Nightly import: lag 3,500 ms, pin 2 s, stale window 1.5 s.",
+            "mustBeTrue": [
+              "At 80 ms lag with a 2-second primary pin there is no stale window: by the time reads return to the replica it is long caught up.",
+              "At 3,500 ms lag with a 2-second pin, reads between 2.0 s and 3.5 s after the write are stale, a 1.5-second window.",
+              "At 4,000 ms lag the window is 2.0 seconds.",
+              "Raising the delay to 5 seconds covers any lag up to 5 seconds, at the cost of sending more of active users' reads to the primary."
+            ]
+          }
+        },
+        {
+          "say": "should we just make replication synchronous so this cant happen",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A decision between a few options with different costs reads best as a short verdict followed by a small table, so they can show the reasoning to a teammate.",
+            "layout": "First sentence: no; RDS read replicas cannot be made synchronous, and even where you can, every save would wait on the replicas. Second: the cheaper fixes are to make the import gentler and widen the window. Then a three-row table of the options.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows: Raise the primary pin to 5 s; Run the import in small batches with pauses so lag stays low; Synchronous replication. Columns: Removes the stale read?, Cost, Effort. Cells: pin: yes while lag stays under 5 s / a little more load on the primary / one config line. Import: yes, at the cause / import takes longer / a code change to the job. Synchronous: not available for RDS read replicas; on self-managed Postgres only with synchronous_commit = remote_apply / every commit waits for the replicas and stalls if one is down / a different architecture."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Recommendation: do the first two. Add an alarm on ReplicaLag above 2 seconds so you hear about it before users do."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "RDS read replicas use asynchronous replication only.",
+              "On self-managed PostgreSQL, only synchronous_commit = remote_apply makes a commit wait until the standby has applied the change; the plain 'on' setting waits only for the standby to flush the WAL, so a read there can still be stale.",
+              "With synchronous replication, a standby that stops responding blocks commits on the primary until it recovers or is removed from the synchronous set.",
+              "A 5-second pin covers the observed 3 to 4 second lag with at least 1 second to spare."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "sequence-diagram",
+        "slider",
+        "badge",
+        "callout",
+        "segmented-control",
+        "number-field",
+        "metric",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "databases-15",
+      "persona": "mid-level Rails engineer preparing a production schema change",
+      "register": "conversational",
+      "need": "Change a column on a 60-million-row table without taking the site down.",
+      "turns": [
+        {
+          "say": "need to rename a column on a big table without downtime. accounts.fname -> first_name, about 60M rows, postgres 15, rails 7.1, we deploy with rolling restarts. worried the rename will lock the table for ages",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The worry is aimed at the wrong thing, and the real fix is a sequence spread over several deploys; a numbered procedure with the code for each step and a picture of which app versions overlap is what they will follow on the day.",
+            "layout": "First sentence: the rename itself is instant in Postgres whatever the row count; the danger is your own app, because during a rolling restart old processes still ask for fname and fail. So do it in stages. Then six numbered steps with code, grouped by deploy, and a timeline showing which columns exist and which code is running in each stage.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "1. Add first_name (nullable, no default): add_column :accounts, :first_name, :string. 2. Write both: a before_save that copies fname into first_name. Deploy. 3. Backfill old rows in batches. 4. Read from first_name everywhere; keep writing both. Deploy. 5. Stop writing fname and add self.ignored_columns += [\"fname\"]. Deploy. 6. Drop fname: remove_column :accounts, :fname. Each step has its code and a tag for which deploy it belongs to."
+              },
+              {
+                "kind": "timeline",
+                "purpose": "Five phases left to right, with three rows: 'columns in the table' (fname only; both; both; both; first_name only), 'code reads' (fname; fname; first_name; first_name; first_name) and 'code writes' (fname; both; both; first_name; first_name). Deploy boundaries are vertical lines, so the reader can see old and new code are both valid on either side of each."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: the strong_migrations gem flags rename_column for exactly this reason. A direct rename is only safe if you can stop every app process first."
+              }
+            ],
+            "interactions": [
+              "Click a step to highlight the phase of the timeline it produces.",
+              "Tick steps off as they are done."
+            ],
+            "defaults": "Opens with all six steps collapsed to their titles and the timeline on phase 1.",
+            "mustBeTrue": [
+              "ALTER TABLE ... RENAME COLUMN changes only the catalog; it does not rewrite the 60 million rows, though it briefly takes an ACCESS EXCLUSIVE lock.",
+              "A direct rename breaks any running process that still selects or inserts fname, which during a rolling restart is every not-yet-restarted process.",
+              "Adding a nullable column with no default is also a catalog-only change.",
+              "The column must be listed in ignored_columns (and that deployed) before it is dropped, because running Rails processes cache the column list and would still reference fname.",
+              "The strong_migrations gem reports rename_column as an unsafe operation and recommends this add, write both, backfill, switch, drop sequence."
+            ]
+          }
+        },
+        {
+          "say": "how long is step 3 going to take on 60M rows",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The time depends on three knobs they control and one they must measure; a small calculator makes the tradeoff visible and gives them a number to put in the change ticket.",
+            "layout": "First sentence: about 25 minutes with 10,000-row batches, assuming each batch takes around 150 ms plus a 100 ms pause; measure the first few batches and adjust. Then the three sliders, the batch count and total time, and the backfill loop itself.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Rows to backfill', default 60,000,000."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Batch size (rows)', 1,000 to 50,000, default 10,000."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Time per batch (ms)', 20 to 2,000, default 150."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Pause between batches (ms)', 0 to 1,000, default 100."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Batches': 6,000. 'Total time': 25 min."
+              },
+              {
+                "kind": "code",
+                "purpose": "Account.where(first_name: nil).in_batches(of: 10_000) { |batch| batch.update_all(\"first_name = fname\"); sleep 0.1 }, run from a script or job, not inside a migration transaction. The batch size and sleep values follow the sliders."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 150 ms per batch is a placeholder. Run ten batches, read the real figure from the log and set the slider to it."
+              }
+            ],
+            "interactions": [
+              "Drag any slider: batches and total time update, and the numbers in the code follow."
+            ],
+            "defaults": "Opens with 60,000,000 rows, batch size 10,000, 150 ms per batch, 100 ms pause: 6,000 batches, 25 minutes.",
+            "mustBeTrue": [
+              "60,000,000 rows in batches of 10,000 is 6,000 batches.",
+              "6,000 batches at 150 ms plus a 100 ms pause each is 1,500 seconds, 25 minutes.",
+              "With batches of 1,000 at 20 ms each and the same 100 ms pause it is 60,000 batches and 7,200 seconds, 2 hours.",
+              "Total time = (rows / batch size) x (time per batch + pause)."
+            ]
+          }
+        },
+        {
+          "say": "ugh wait i misread the ticket. its not a rename, its changing accounts.id from int to bigint. same plan?",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They changed the task; the helpful answer shows what carries over from the plan they already have and what is new, because this change is riskier than the one they prepared for.",
+            "layout": "First sentence: same shape (new column, keep both in sync, backfill, switch), but two things are different: changing the type in place really does rewrite all 60 million rows under an exclusive lock, and because id is the primary key, every column that references it has to change too. Then the revised steps, each tagged 'same as before' or 'new', and a warning about the one-line version.",
+            "elements": [
+              {
+                "kind": "callout",
+                "purpose": "Warning: ALTER TABLE accounts ALTER COLUMN id TYPE bigint rewrites the whole table and all its indexes while holding an ACCESS EXCLUSIVE lock. On 60 million rows that is minutes of nothing being able to read or write accounts."
+              },
+              {
+                "kind": "steps",
+                "purpose": "1. Add id_new bigint (same as before). 2. A trigger copies id into id_new on every insert and update (new: a trigger, not a model callback, so nothing is missed). 3. Backfill in batches (same as before; the timing calculator above applies). 4. CREATE UNIQUE INDEX CONCURRENTLY on id_new, and add CHECK (id_new IS NOT NULL) NOT VALID then VALIDATE it, so the later primary-key switch does not scan the table under lock (new). 5. Repeat steps 1 to 4 for each foreign-key column that points at accounts.id (new). 6. In one short transaction: rename id to id_old and id_new to id, make it the primary key using the index, move the sequence, recreate the foreign keys as NOT VALID then validate them (new). 7. Drop id_old (same as before). Each step has its SQL."
+              },
+              {
+                "kind": "code",
+                "purpose": "The swap transaction for step 6, with SET lock_timeout = '3s' at the top and the ALTER TABLE ... ADD CONSTRAINT accounts_pkey PRIMARY KEY USING INDEX line marked."
+              }
+            ],
+            "interactions": [
+              "Click a step to see its SQL.",
+              "Filter the steps to 'new' to see only what differs from the rename plan."
+            ],
+            "defaults": "Opens with the warning and all seven steps listed, tags visible.",
+            "mustBeTrue": [
+              "Changing a column from integer to bigint in place rewrites the table and its indexes and holds an ACCESS EXCLUSIVE lock for the whole rewrite.",
+              "Every foreign-key column referencing accounts.id must also become bigint.",
+              "CREATE INDEX CONCURRENTLY cannot run inside a transaction block; a Rails migration that uses it needs disable_ddl_transaction!.",
+              "integer tops out at 2,147,483,647 and bigint at 9,223,372,036,854,775,807; 60 million sequential ids is under 3% of the integer range, so there is time to do this carefully.",
+              "The backfill estimate from the previous turn is unchanged: 6,000 batches, about 25 minutes at the same settings."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "steps",
+        "timeline",
+        "callout",
+        "number-field",
+        "slider",
+        "metric",
+        "code"
+      ]
+    },
+    {
+      "id": "databases-16",
+      "persona": "business analyst who writes SQL for monthly finance reports",
+      "register": "pasted-data",
+      "need": "Get a revenue report whose totals can be trusted, then read the trend from it.",
+      "turns": [
+        {
+          "say": "my revenue report is way too high and i cant see why\n\nSELECT o.id,\n       SUM(oi.quantity * oi.unit_price) AS items_total,\n       SUM(p.amount) AS paid\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.id\nJOIN payments p ON p.order_id = o.id\nWHERE o.created_at >= '2026-11-01'\nGROUP BY o.id;\n\norder 5512 comes back with paid = 360.00 but the customer paid 120 once. and 5530 shows items_total 160 when the order was 80",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The bug is invisible in the query text and obvious in the intermediate rows; showing the joined rows for their own order number, with the payment repeated three times, is the explanation.",
+            "layout": "First sentence: joining both order_items and payments to the same order pairs every item with every payment, so order 5512's single 120.00 payment appears once per item row (three times) before SUM adds it up. Then the joined rows for order 5512 drawn out, a picker for the other order, and the multiplication stated as a figure.",
+            "elements": [
+              {
+                "kind": "new:join-visualizer",
+                "purpose": "Three small tables for the selected order: its order_items rows, its payments rows and, below, the joined rows before GROUP BY. For 5512: three item rows (the count their numbers imply, 360 / 120; the amounts are examples that add up to 120.00, such as 60.00, 45.00 and 15.00, and are labelled as examples) and the one 120.00 payment. Lines run from each item and each payment to the joined rows they produce; the payment amount repeated in the joined rows is highlighted, with the SUM under the column (paid 360.00)."
+              },
+              {
+                "kind": "select",
+                "purpose": "'Order': 5512 or 5530. Default 5512. For 5530 the view shows two payment rows (what a doubled items_total implies) and example item rows adding up to 80.00, so every item appears twice in the joined rows."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Joined rows = item rows x payment rows': 3 x 1 = 3 for order 5512. 'paid reported / actually paid': 360.00 / 120.00."
+              }
+            ],
+            "interactions": [
+              "Switch to order 5530: every item row appears twice, once per payment, and items_total doubles from 80.00 to 160.00.",
+              "Hover a joined row to see which item and which payment it came from."
+            ],
+            "defaults": "Opens on order 5512 with 3 item rows and 1 payment: 3 joined rows, paid shown as 360.00.",
+            "mustBeTrue": [
+              "Order 5512's paid of 360.00 is its single 120.00 payment counted 3 times, which means the order has 3 order_items rows: 3 x 1 = 3 joined rows.",
+              "items_total for 5512 is not inflated, because the order has only one payment row.",
+              "Order 5530's items_total of 160.00 is the true 80.00 doubled, which means the order has 2 payment rows.",
+              "In general each SUM is multiplied by the number of rows in the other child table for that order.",
+              "Because both joins are inner joins, orders with no payment rows are missing from the report altogether."
+            ]
+          }
+        },
+        {
+          "say": "ok that makes sense. how do i write it so it doesnt do that",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They need the corrected query and to know it fixes the two orders they checked; a diff against their own query does the first, and one sentence naming the figures those two orders will now show does the second.",
+            "layout": "One sentence: total each child table on its own first, so there is one row per order on each side, then join those. Then the diff, one line saying what to expect when they rerun it (5512 paid 120.00, 5530 items_total 80.00), and a warning about the tempting shortcut.",
+            "elements": [
+              {
+                "kind": "diff",
+                "purpose": "Their query against the fixed one: WITH items AS (SELECT order_id, SUM(quantity * unit_price) AS items_total FROM order_items GROUP BY order_id), paid AS (SELECT order_id, SUM(amount) AS paid FROM payments GROUP BY order_id) SELECT o.id, i.items_total, COALESCE(p.paid, 0) AS paid FROM orders o JOIN items i ON i.order_id = o.id LEFT JOIN paid p ON p.order_id = o.id WHERE o.created_at >= '2026-11-01'; the two CTEs and the LEFT JOIN are the marked additions, the outer GROUP BY is the marked removal."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: SUM(DISTINCT p.amount) looks like a quick fix and is wrong. An order paid in two equal instalments, say 40.00 and 40.00, would be counted once, giving 40.00 instead of 80.00."
+              }
+            ],
+            "interactions": [
+              "Copy the fixed query."
+            ],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "With each child table aggregated to one row per order before the join, order 5512 returns paid 120.00 and order 5530 returns items_total 80.00.",
+              "SUM(DISTINCT p.amount) is not a fix: two genuine payments of the same amount, for example 40.00 and 40.00, would be counted once, giving 40.00 instead of 80.00.",
+              "The LEFT JOIN to the payments subquery keeps orders with no payments, with paid shown as 0 through COALESCE.",
+              "The outer GROUP BY is no longer needed, because each subquery already returns one row per order."
+            ]
+          }
+        },
+        {
+          "say": "different thing, on the orders table count(*) gives 7 for one customer and count(coupon_id) gives 4. bug?",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A one-fact answer; two sentences and a line of SQL to confirm it beat any picture.",
+            "layout": "First sentence: not a bug; COUNT(*) counts rows and COUNT(coupon_id) counts only rows where coupon_id is not NULL, so 3 of that customer's 7 orders had no coupon. Second: one line to confirm it.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: what each count counts, and that the difference (3) is the number of NULLs."
+              },
+              {
+                "kind": "code",
+                "purpose": "SELECT COUNT(*) AS orders, COUNT(coupon_id) AS with_coupon, COUNT(*) FILTER (WHERE coupon_id IS NULL) AS without_coupon FROM orders WHERE customer_id = ...;  -- expect 7, 4, 3"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "COUNT(*) counts rows; COUNT(column) counts rows where that column is not NULL.",
+              "7 rows with 4 non-NULL coupon_id values means 3 rows have a NULL coupon_id.",
+              "COUNT(DISTINCT coupon_id) can be lower still, at most 4, if a coupon was used on more than one order.",
+              "The FILTER clause on aggregates is available in PostgreSQL 9.4 and later."
+            ]
+          }
+        },
+        {
+          "say": "fixed query, monthly numbers look sane now. can you chart that\n\nmonth    | revenue\n2026-06  | 41230.50\n2026-07  | 38915.00\n2026-08  | 44870.25\n2026-09  | 52310.75\n2026-10  | 49980.00\n2026-11  | 61475.50",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They asked for a chart of six numbers they supplied; the chart is the answer, with no preamble beyond a caption.",
+            "layout": "A bar chart of the six months with the value on each bar and a one-line caption with the total.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "Six vertical bars, June to November 2026, y axis 'Revenue' starting at zero, each bar labelled with its value (41,230.50; 38,915.00; 44,870.25; 52,310.75; 49,980.00; 61,475.50). November, the highest, is drawn in the accent colour."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Six-month total': 288,782.00."
+              }
+            ],
+            "interactions": [
+              "Hover a bar to read the exact figure."
+            ],
+            "defaults": "Opens on the chart with all six months.",
+            "mustBeTrue": [
+              "The chart has 6 bars in calendar order, June to November 2026.",
+              "The highest month is November at 61,475.50 and the lowest is July at 38,915.00.",
+              "The six months sum to 288,782.00.",
+              "The value axis starts at zero, so bar heights are proportional to revenue."
+            ]
+          }
+        },
+        {
+          "say": "which month had the biggest jump percentage wise",
+          "intent": "calculate",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is one month and one percentage; putting the month-over-month change on the chart they already have confirms it at a glance and answers 'and the others?' too.",
+            "layout": "First sentence: November, up 23.0% on October (an increase of 11,495.50). Then the same chart with the percentage change written above each bar and November highlighted, and the short SQL that computes it.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "The chart from the previous answer with a change label above each bar from July on: -5.6%, +15.3%, +16.6%, -4.5%, +23.0%; June has none. Rises and falls are distinguished by an arrow as well as colour; November's label is emphasised. Hovering a bar gives the absolute change too: -2,315.50; +5,955.25; +7,440.50; -2,330.75; +11,495.50."
+              },
+              {
+                "kind": "code",
+                "purpose": "SELECT month, revenue, ROUND(100.0 * (revenue - LAG(revenue) OVER (ORDER BY month)) / LAG(revenue) OVER (ORDER BY month), 1) AS pct_change FROM monthly_revenue; with the LAG(...) expression marked."
+              }
+            ],
+            "interactions": [
+              "Hover a bar to see the absolute and percentage change from the month before."
+            ],
+            "defaults": "Opens with November highlighted.",
+            "mustBeTrue": [
+              "October to November: 49,980.00 to 61,475.50 is +11,495.50, or +23.0%, the largest percentage rise.",
+              "August is +15.3% on July and September is +16.6% on August.",
+              "July is -5.6% on June and October is -4.5% on September.",
+              "June has no previous month in the data, so its change is NULL (LAG returns NULL for the first row)."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:join-visualizer",
+        "select",
+        "metric",
+        "diff",
+        "callout",
+        "text",
+        "code",
+        "bar-chart"
+      ]
+    },
+    {
+      "id": "databases-17",
+      "persona": "CTO of a 15-person analytics startup, under pressure from an investor",
+      "register": "expert",
+      "need": "Decide whether to shard now, and what to do instead if not.",
+      "turns": [
+        {
+          "say": "800GB postgres 14 on one r6g.4xlarge. events table is 1.2B rows (we keep 90 days), peaks around 3k inserts/sec. investor keeps asking when we're going to shard. do we actually need to?",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They need a defensible no with reasons they can repeat to an investor; a decision path with their own numbers on it, and the signs that would change the answer, serves that better than paragraphs.",
+            "layout": "First sentence: no, not at this size; one time-ordered table with a 90-day retention is a partitioning problem, and you have about four times more machine available before a single node runs out. Then a short decision path with their route highlighted, their numbers restated with the derived ones, and a note listing what would make sharding the right call.",
+            "elements": [
+              {
+                "kind": "flow-diagram",
+                "purpose": "Four questions top to bottom, each with a yes/no exit: 'Is most of the data one time-ordered table with a retention window?' (yes: partition by time); 'Are reads the bottleneck?' (yes: add read replicas); 'Is the primary out of CPU or I/O at peak, with a bigger instance still available?' (yes: scale up); 'Is the write rate beyond the largest single node, or do you need per-tenant or per-region isolation?' (yes: shard). Their path stops at the first box, which is highlighted; clicking any box shows why it does or does not apply to them."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Their numbers and what follows from them: Rows 1.2 billion over 90 days; Average insert rate about 154 per second; Peak 3,000 per second (about 19 times the average); Rows per day about 13.3 million; Current instance 16 vCPU, 128 GiB; Largest in the same family (r6g.16xlarge) 64 vCPU, 512 GiB."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Sharding becomes the right answer when sustained writes exceed what the largest instance can take, when one tenant needs physical isolation, or when data must live in several regions. None of those is true here."
+              }
+            ],
+            "interactions": [
+              "Click a box in the decision path to read why it applies or not, with the relevant number of theirs quoted."
+            ],
+            "defaults": "Opens with the first decision box highlighted as the recommendation.",
+            "mustBeTrue": [
+              "1.2 billion rows over 90 days is an average of about 154 inserts per second and about 13.3 million rows per day.",
+              "The 3,000 per second peak is about 19 times the average rate.",
+              "An r6g.4xlarge has 16 vCPUs and 128 GiB of memory; the r6g.16xlarge has 64 vCPUs and 512 GiB, four times as much.",
+              "A few thousand single-row inserts per second is within what a single PostgreSQL primary of this size handles (a rule of thumb; batching raises it further)."
+            ]
+          }
+        },
+        {
+          "say": "what would partitioning events look like? right now a cron job does a giant DELETE every night to trim to 90 days and it hammers the db",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They need the DDL and one design choice (how wide each partition is) that has consequences for retention; a strip of partitions against the 90-day window makes that choice visible.",
+            "layout": "First sentence: make events a table partitioned by created_at with one partition per day; the nightly job then drops the oldest partition, which is near-instant, in place of deleting 13 million rows. Then the DDL, a strip of partitions along a date axis with the retention window, a day/week/month switch, and figures for how many partitions and how big.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "CREATE TABLE events (id bigint GENERATED ALWAYS AS IDENTITY, tenant_id bigint NOT NULL, created_at timestamptz NOT NULL, payload jsonb, PRIMARY KEY (id, created_at)) PARTITION BY RANGE (created_at); CREATE TABLE events_2026_12_25 PARTITION OF events FOR VALUES FROM ('2026-12-25') TO ('2026-12-26'); and the nightly job: ALTER TABLE events DETACH PARTITION events_2026_09_26 CONCURRENTLY; DROP TABLE events_2026_09_26; The PARTITION BY line, the primary key that includes created_at, and the DETACH line are marked."
+              },
+              {
+                "kind": "new:partition-timeline",
+                "purpose": "A date axis with one block per partition. The 90-day retention window is a shaded span ending today; blocks inside it are solid, the block about to be dropped is outlined, and a few empty future blocks are shown ahead of today. A 'next night' button advances a day: a new block appears on the right and the oldest drops off the left."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Partition width': Day, Week, Month. Default Day."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Partitions kept': about 90. 'Each': about 13.3 million rows, about 8.9 GB. 'Data kept': 90 to 91 days."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the existing table cannot be converted in place. Create the partitioned table, attach or copy the old data, and switch over; and remember any primary key or unique index must include created_at."
+              }
+            ],
+            "interactions": [
+              "Switch the partition width: the blocks redraw and the count, size and actual retention range update (Week: 13 to 14 partitions, 90 to 97 days kept; Month: 3 to 4 partitions, 90 to about 120 days kept).",
+              "Press 'next night' to watch the oldest partition drop and a new one get created."
+            ],
+            "defaults": "Opens on Day: about 90 partitions of about 13.3 million rows each.",
+            "mustBeTrue": [
+              "With daily partitions and 90 days kept there are about 90 partitions of about 13.3 million rows each, about 8.9 GB each if the 800 GB is mostly this table.",
+              "Dropping or detaching a partition removes a day's rows without scanning them and leaves no dead rows for vacuum, unlike DELETE.",
+              "With monthly partitions you can only drop a whole month, so the data actually kept swings between 90 and about 120 days; with weekly, between 90 and 97 days.",
+              "ALTER TABLE ... DETACH PARTITION ... CONCURRENTLY is available from PostgreSQL 14.",
+              "A primary key or unique constraint on a partitioned table must include the partition key column."
+            ]
+          }
+        },
+        {
+          "say": "is 90 partitions a lot? how many is too many",
+          "intent": "lookup",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A reassurance with one rule of thumb and one caveat; three sentences, no control worth having.",
+            "layout": "First sentence: 90 is comfortable. Second: PostgreSQL's own guidance is that the planner copes with up to a few thousand partitions as long as queries filter on the partition key so most are skipped; daily partitions for five years would be about 1,800. Third: the thing to watch is queries with no created_at filter, which have to visit all 90.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: 90 is fine, the few-thousand guideline, and the caveat about queries that cannot prune."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "The PostgreSQL documentation says the planner generally handles partition hierarchies of up to a few thousand partitions fairly well, provided typical queries let it prune all but a small number.",
+              "Daily partitions kept for 5 years would be about 1,826 partitions; kept for 90 days, about 90.",
+              "A query without a condition on created_at cannot be pruned and must plan and scan every partition."
+            ]
+          }
+        },
+        {
+          "say": "say we do end up sharding by tenant_id down the road. how many shards should we start with? fyi our biggest tenant is about 30% of all events",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The 30% tenant changes the question; a bar per shard that they can re-cut with a slider shows immediately that more shards do not fix a hot tenant, which is the insight they need before choosing a number.",
+            "layout": "First sentence: the number matters less than that one tenant; wherever it lands, that shard carries at least 30% of the load, so with 8 shards the hottest holds about 39% while the rest hold about 9% each. Then a slider for shards, one for the big tenant's share, a bar per shard, a figure for the hottest shard, and a checkbox to give the big tenant a shard to itself.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Shards', 2 to 64, default 8."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Biggest tenant's share of events (%)', 0 to 60, default 30."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "One bar per shard showing its share of all events. The hot shard's bar is stacked: the big tenant's 30% plus that shard's slice of everyone else. A horizontal line marks an even share (12.5% at 8 shards)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Hottest shard': 38.75% of events, 3.1 times an even share. 'Other shards': 8.75% each."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "'Give the biggest tenant its own shard', off by default. On: that shard holds 30% and the other seven hold 10% each."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: this assumes the remaining tenants spread evenly. Start with more logical shards than machines, so shards can be moved between machines later without re-hashing, and plan to split the big tenant's data by a second key if it keeps growing."
+              }
+            ],
+            "interactions": [
+              "Drag 'Shards': bars are added or removed; the hot bar never drops below the big tenant's share while the others shrink.",
+              "Drag the tenant's share to see when a tenant becomes a problem.",
+              "Tick the checkbox to compare isolating the big tenant."
+            ],
+            "defaults": "Opens with 8 shards and a 30% tenant: hottest shard 38.75%, others 8.75%.",
+            "mustBeTrue": [
+              "With 8 shards and a 30% tenant, the tenant's shard holds 30% + 70% / 8 = 38.75% of events; an even share would be 12.5%, so it is 3.1 times overloaded. The other shards hold 8.75% each.",
+              "With 16 shards the hot shard holds 34.375% against an even share of 6.25%, 5.5 times overloaded.",
+              "No number of shards brings the hot shard below 30%.",
+              "With the tenant on a dedicated shard out of 8, it holds 30% and the other 7 hold 10% each."
+            ]
+          }
+        },
+        {
+          "say": "ok say we go with 8. what happens when we need a 9th, does all the data have to move",
+          "intent": "what-if",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "How much data moves depends on the routing scheme, and the difference between schemes is dramatic and visual; a ring of keys where adding a node lights up what moves makes the case for choosing the scheme up front.",
+            "layout": "First sentence: it depends on how you route; with tenant_id mod 8 becoming mod 9, almost nine keys in ten change shard, while with consistent hashing or a fixed set of logical buckets only about one in nine moves. Then a ring of keys and shards, a switch for the routing scheme, a stepper for the new shard count, and the share of keys that move.",
+            "elements": [
+              {
+                "kind": "new:hash-ring",
+                "purpose": "A circle with about 200 key dots coloured by the shard that owns them. In 'mod N' mode keys are recoloured by tenant_id mod N; in 'consistent hashing' mode shards sit at points on the ring and each key belongs to the next shard clockwise. When the shard count changes, keys that change owner flash and stay outlined."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Routing': tenant_id mod N, or Consistent hashing / fixed buckets. Default: tenant_id mod N."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "'Shards after the change', 9 to 16, default 9, starting from the 8 set in the previous answer."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Keys that move': 88.9% with mod N, 11.1% with consistent hashing."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: the common practical version is a fixed number of logical shards, for example 1,024 schemas or buckets, mapped to machines in a lookup table. Adding a machine means moving some buckets and updating the table; no key is ever re-hashed."
+              }
+            ],
+            "interactions": [
+              "Switch the routing scheme: the same change from 8 to 9 recolours most of the ring in one mode and a thin slice in the other.",
+              "Step the new shard count up to 16: with mod N the moved share falls to 50%; with consistent hashing it rises to 50%, since half the data belongs on the 8 new shards."
+            ],
+            "defaults": "Opens with 8 shards going to 9 under tenant_id mod N: 88.9% of keys move.",
+            "mustBeTrue": [
+              "Going from mod 8 to mod 9, a key stays put only if its value mod 72 is below 8, so 8 of every 9 keys (88.9%) change shard.",
+              "With consistent hashing, adding a 9th shard moves about 1 key in 9 (11.1%), all of them to the new shard.",
+              "Doubling from 8 to 16 moves 50% of keys under mod N, and also about 50% under consistent hashing, which is the minimum possible when half the shards are new.",
+              "With a fixed set of logical buckets mapped to machines, no key changes bucket when a machine is added; only whole buckets are reassigned."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "flow-diagram",
+        "key-value-list",
+        "callout",
+        "code",
+        "new:partition-timeline",
+        "segmented-control",
+        "metric",
+        "text",
+        "slider",
+        "bar-chart",
+        "checkbox",
+        "new:hash-ring",
+        "stepper"
+      ]
+    },
+    {
+      "id": "databases-18",
+      "persona": "hobbyist building a first app on weekends",
+      "register": "conversational",
+      "need": "Choose a database for a workout tracker and get a schema that will not need rethinking.",
+      "turns": [
+        {
+          "say": "should i use mongodb or postgres for a workout tracker app? users log workouts, each workout has exercises, each exercise has sets w/ reps and weight. react native + node, its just me building it on weekends",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A solo builder needs a clear pick and a reason tied to their app, not a generic feature grid; comparing the two on the screens they will actually build makes the choice concrete.",
+            "layout": "First sentence: Postgres; your data is a set of things that refer to each other (users, workouts, exercises, sets), and every interesting screen in a workout app is a question across them, which is what SQL is for. Then a small table that takes four screens the app will need and says what each costs in either database. One closing sentence that either would work and the choice is about what is easier later.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows are things the app will do: Show my last workout; My bench press personal record; Weekly volume chart for one exercise; Rename an exercise everywhere. Columns: Postgres, MongoDB. Cells are one short phrase: e.g. PR in Postgres 'one query: MAX(weight) with two joins'; in MongoDB with sets nested in workout documents 'aggregation pipeline that unwinds exercises, then sets'. Rename: 'update one row' vs 'update every workout document that embeds the name'. Last workout: 'three joins' vs 'one document read' (MongoDB's best case)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: both have free hosted tiers. The deciding factor for a solo project is which one keeps new features cheap, and here that is the one that can join."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "The data has four levels that reference each other (user, workout, exercise entry, set) plus a shared exercise catalogue, which is a relational shape.",
+              "In SQL a personal record is a single aggregate query (MAX of weight) filtered by user and exercise.",
+              "In MongoDB with sets embedded in workout documents, the same question needs an aggregation pipeline with two $unwind stages (exercises, then sets).",
+              "Reading one whole workout is MongoDB's strongest case: a single document fetch."
+            ]
+          }
+        },
+        {
+          "say": "but i keep reading mongo is faster and scales better than sql",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a belief to correct kindly and specifically; a benchmark chart would imply the difference matters at their size, and it does not.",
+            "layout": "First sentence: at your size neither is true in a way you would notice; fetching one user's workouts by an indexed key takes milliseconds in both. Second: the 'scales better' reputation comes from MongoDB's built-in sharding, which matters when one server can no longer hold the data or the writes, far beyond a weekend app. Third: the old gaps have narrowed from both sides; MongoDB has had multi-document transactions since 4.0 and Postgres has had a JSON document type since 9.4, so pick for how your data is shaped.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: speed is equivalent at this scale, what the scaling claim really refers to, and how the two have converged."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "MongoDB has supported multi-document ACID transactions since version 4.0 (2018), and across sharded clusters since 4.2.",
+              "PostgreSQL has had the jsonb type since version 9.4 (2014).",
+              "MongoDB's scaling advantage is built-in horizontal sharding; a single PostgreSQL server handles tables of hundreds of millions of rows.",
+              "A single MongoDB document is limited to 16 MB."
+            ]
+          }
+        },
+        {
+          "say": "ok postgres it is. what would the tables look like",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A schema is a structure; the diagram shows how the five tables hang together, the DDL is what they will paste, and one real workout spread across the tables proves the design to a beginner.",
+            "layout": "One sentence: five tables; the only non-obvious one is workout_exercises, which records that a workout included an exercise and gives the sets something to belong to. Then the diagram, the CREATE TABLE statements, and one sample workout shown as the rows it becomes.",
+            "elements": [
+              {
+                "kind": "new:er-diagram",
+                "purpose": "Five boxes with columns and key markers: users (id, email), exercises (id, name, a shared catalogue), workouts (id, user_id, started_at), workout_exercises (id, workout_id, exercise_id, position), sets (id, workout_exercise_id, set_number, reps, weight_kg). One-to-many lines: users to workouts, workouts to workout_exercises, exercises to workout_exercises, workout_exercises to sets. Clicking a box highlights its rows in the sample below."
+              },
+              {
+                "kind": "code",
+                "purpose": "Five CREATE TABLE statements with bigint identity keys, REFERENCES clauses with ON DELETE CASCADE from workouts downward, and three CREATE INDEX lines on workouts (user_id, started_at DESC), workout_exercises (workout_id) and sets (workout_exercise_id). The index lines are marked 'Postgres does not create these for you'."
+              },
+              {
+                "kind": "table",
+                "purpose": "One sample workout exploded into rows: 'Monday push day' is 1 workouts row; Bench Press, Overhead Press and Dips are 3 workout_exercises rows; 3 sets each are 9 sets rows (for example Bench Press set 1: 8 reps at 80 kg). Grouped by table."
+              }
+            ],
+            "interactions": [
+              "Click a table in the diagram to highlight its rows in the sample workout.",
+              "Copy the DDL."
+            ],
+            "defaults": "Opens with the full diagram and the sample workout grouped by table.",
+            "mustBeTrue": [
+              "The schema has 5 tables: users, exercises, workouts, workout_exercises and sets.",
+              "A workout of 3 exercises with 3 sets each is stored as 1 workouts row, 3 workout_exercises rows and 9 sets rows.",
+              "PostgreSQL does not automatically index the referencing side of a foreign key, so workouts.user_id, workout_exercises.workout_id and sets.workout_exercise_id each need an index.",
+              "Because exercises is a shared catalogue, 'Bench Press' is stored once and renaming it is a one-row update."
+            ]
+          }
+        },
+        {
+          "say": "hmm what about exercises that arent reps and weight. running is distance and time, planks are just time",
+          "intent": "what-if",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They found the weak spot in the schema; the change is small, and three example rows show it handling all three exercise types better than a description would.",
+            "layout": "First sentence: keep the one sets table and give it four optional measurement columns (reps, weight_kg, distance_m, duration_s); each exercise fills the ones that apply and leaves the rest empty. Then three example rows, the ALTER TABLE, and a note on when a JSON column would be the better choice.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Three rows of sets with columns exercise, reps, weight_kg, distance_m, duration_s: Bench Press 8, 80, empty, empty; Run empty, empty, 5000, 1500; Plank empty, empty, empty, 90. Empty cells are shown dim. A derived column shows what the app can compute: volume 640 kg; pace 5:00 per km; hold 1:30."
+              },
+              {
+                "kind": "code",
+                "purpose": "ALTER TABLE sets ALTER COLUMN reps DROP NOT NULL, ALTER COLUMN weight_kg DROP NOT NULL, ADD COLUMN distance_m integer, ADD COLUMN duration_s integer, ADD CONSTRAINT sets_has_a_measure CHECK (num_nonnulls(reps, distance_m, duration_s) >= 1); and ALTER TABLE exercises ADD COLUMN kind text NOT NULL DEFAULT 'strength'; the CHECK line is marked."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: with four measures, plain columns are easier to sum, chart and validate. Move to a jsonb column only if you end up with dozens of sport-specific fields."
+              }
+            ],
+            "interactions": [
+              "Hover a derived value to see the columns it was computed from."
+            ],
+            "defaults": "No controls; the three example rows are Bench Press, Run and Plank.",
+            "mustBeTrue": [
+              "A 5 km run in 25 minutes is stored as distance_m 5000 and duration_s 1500, which is a pace of 300 seconds (5:00) per km.",
+              "8 reps at 80 kg is a volume of 640 kg; a 90-second plank is 1:30.",
+              "In PostgreSQL a NULL column takes no space in the row beyond one bit in the row's null bitmap.",
+              "num_nonnulls() is available from PostgreSQL 9.6."
+            ]
+          }
+        },
+        {
+          "say": "how much data is this if i somehow got to 10k users",
+          "intent": "calculate",
+          "dependsOn": [
+            2,
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Only the user count came from them; the rest are guesses about behaviour, so those guesses should be sliders, and the reassuring conclusion should survive moving them.",
+            "layout": "First sentence: small; at 10,000 users logging 4 workouts a week you would add about 50 million set rows a year, roughly 3 GB, which the smallest hosted Postgres handles. Then four sliders for the guesses, the rows added per table per year, and a size figure.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Users', 100 to 1,000,000 (log scale), default 10,000."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Workouts per user per week', 1 to 7, default 4."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Exercises per workout', 1 to 12, default 6."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Sets per exercise', 1 to 8, default 4."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Rows added per year: workouts 2,080,000; workout_exercises 12,480,000; sets 49,920,000."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'sets table growth': about 3.0 GB per year, at about 60 bytes per row."
+              }
+            ],
+            "interactions": [
+              "Drag any slider: the three row counts and the size update.",
+              "Push users to 100,000 to see the figures scale tenfold."
+            ],
+            "defaults": "Opens with 10,000 users, 4 workouts a week, 6 exercises per workout, 4 sets per exercise.",
+            "mustBeTrue": [
+              "10,000 users x 4 workouts x 52 weeks is 2,080,000 workouts a year.",
+              "At 6 exercises per workout that is 12,480,000 workout_exercises rows, and at 4 sets each 49,920,000 sets rows a year.",
+              "At about 60 bytes per row (a rule of thumb for this narrow table, before indexes) that is about 3.0 GB a year.",
+              "At 100,000 users the sets table grows by 499,200,000 rows, about 30 GB, a year."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "callout",
+        "text",
+        "new:er-diagram",
+        "code",
+        "table",
+        "slider",
+        "key-value-list",
+        "metric"
+      ]
+    },
+    {
+      "id": "databases-19",
+      "persona": "backend developer at a fintech startup reading production logs",
+      "register": "pasted-data",
+      "need": "Understand a recurring deadlock in a money-transfer endpoint and make it stop.",
+      "turns": [
+        {
+          "say": "ERROR:  deadlock detected\nDETAIL:  Process 21874 waits for ShareLock on transaction 9812734; blocked by process 21902.\nProcess 21902 waits for ShareLock on transaction 9812731; blocked by process 21874.\nHINT:  See server log for query details.\nCONTEXT:  while updating tuple (0,42) in relation \"accounts\"\n\ngetting this a few times a day in our transfer endpoint. what does it actually mean",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The message describes a cycle; drawing that cycle from their own process numbers, and stepping through how it formed, turns four cryptic lines into something obvious.",
+            "layout": "First sentence: two transfers each locked one account row and then each asked for the row the other holds, so neither could ever finish; Postgres noticed and cancelled one of them. Then the cycle drawn with their process numbers, a four-step replay of how it formed, and their message decoded line by line.",
+            "elements": [
+              {
+                "kind": "new:lock-wait-graph",
+                "purpose": "Two transaction nodes (process 21874, transaction 9812731; process 21902, transaction 9812734) and two row nodes in accounts. Solid arrows mean 'holds a lock on', dashed arrows mean 'is waiting for'. The four arrows form a loop, which is highlighted, with the cancelled transaction marked once the replay finishes."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Four steps: 1. 21874 updates one accounts row and holds its lock. 2. 21902 updates a different row and holds its lock. 3. 21874 tries to update the row 21902 holds, and waits. 4. 21902 tries to update the row 21874 holds: a cycle. Then, after one second, Postgres cancels one transaction and the other proceeds."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "The message decoded: 'Process 21874 waits for ShareLock on transaction 9812734' means 21874 needs a row that transaction 9812734 (process 21902) has locked; the second DETAIL line is the reverse; 'tuple (0,42) in relation accounts' means the row at page 0, item 42 of the accounts table; SQLSTATE 40P01."
+              }
+            ],
+            "interactions": [
+              "Step through the four steps and watch the arrows appear until the loop closes.",
+              "Hover a line of the decoded message to highlight the arrow it describes."
+            ],
+            "defaults": "Opens on step 1 with only the first lock drawn.",
+            "mustBeTrue": [
+              "The two DETAIL lines describe a two-way cycle: process 21874 waits on 21902's transaction (9812734) and process 21902 waits on 21874's transaction (9812731).",
+              "PostgreSQL runs its deadlock check after a lock wait has lasted deadlock_timeout, which defaults to 1 second.",
+              "It resolves the deadlock by aborting one of the transactions with SQLSTATE 40P01 (deadlock_detected); the other continues.",
+              "Tuple (0,42) identifies page 0, item 42 of the accounts table."
+            ]
+          }
+        },
+        {
+          "say": "this is the whole function. psycopg 3. it looks fine to me??\n\ndef transfer(conn, from_id, to_id, amount):\n    with conn.transaction():\n        conn.execute(\"UPDATE accounts SET balance = balance - %s WHERE id = %s\", (amount, from_id))\n        conn.execute(\"UPDATE accounts SET balance = balance + %s WHERE id = %s\", (amount, to_id))",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The function is fine alone and broken in pairs; showing two calls with the arguments swapped running side by side is the only way the bug becomes visible, and the fix is a short diff.",
+            "layout": "First sentence: one call is fine; the deadlock needs two calls at once in opposite directions, say account 7 to 12 and 12 to 7, because each locks its from-account first. Then the two calls on a shared timeline, and a diff that makes every transfer lock its two rows in the same order.",
+            "elements": [
+              {
+                "kind": "new:transaction-timeline",
+                "purpose": "Two lanes: transfer(7, 12, 50) and transfer(12, 7, 20). Lane 1 updates row 7 then wants row 12; lane 2 updates row 12 then wants row 7. Lock holds are drawn as bars per row, waits as hatched gaps, and the point where both are waiting is marked 'deadlock'. A Before/After toggle replays it with the fix: both lock row 7 first, so lane 2 simply waits and then completes."
+              },
+              {
+                "kind": "diff",
+                "purpose": "Adds one statement at the top of the transaction: conn.execute(\"SELECT id FROM accounts WHERE id IN (%s, %s) ORDER BY id FOR UPDATE\", (from_id, to_id)). The two UPDATE lines are unchanged."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: balances come out the same either way. Starting from 100 each, after both transfers account 7 holds 70 and account 12 holds 130; the fix changes only the order locks are taken in."
+              }
+            ],
+            "interactions": [
+              "Toggle Before/After to replay the two transfers without and with the lock-ordering line.",
+              "Step through the timeline to see which row each call holds at each moment."
+            ],
+            "defaults": "Opens on Before with transfer(7, 12, 50) and transfer(12, 7, 20) interleaved up to the deadlock.",
+            "mustBeTrue": [
+              "transfer(7, 12, ...) locks row 7 and then row 12; transfer(12, 7, ...) locks row 12 and then row 7; run concurrently, each can end up holding one row and waiting for the other.",
+              "Locking both rows first in ascending id order (ORDER BY id FOR UPDATE) means both calls lock row 7 before row 12, so one waits for the other and no cycle can form.",
+              "Starting from balances of 100 and 100, after transfer(7, 12, 50) and transfer(12, 7, 20) account 7 holds 70 and account 12 holds 130; the total stays 200.",
+              "conn.transaction() is the psycopg 3 context manager; it commits on success and rolls back if the block raises."
+            ]
+          }
+        },
+        {
+          "say": "would switching the transaction to serializable fix this instead",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A misconception to clear up in two or three sentences; the earlier picture already explains why.",
+            "layout": "First sentence: no; isolation level controls what a transaction can see, not the order it takes row locks in, so the same two transfers deadlock at any level. Second: Serializable would add a second kind of failure to handle, serialization errors, which also need a retry. Third: keep Read Committed, keep the lock ordering.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: why isolation level is unrelated, what Serializable adds, and the recommendation."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "Deadlocks come from the order in which row locks are acquired, which is the same at every isolation level.",
+              "At Serializable (and Repeatable Read) PostgreSQL can additionally abort a transaction with SQLSTATE 40001 (serialization_failure).",
+              "Both 40P01 and 40001 are handled the same way: roll back and rerun the whole transaction.",
+              "Consistent lock ordering removes this deadlock at any isolation level."
+            ]
+          }
+        },
+        {
+          "say": "fine. ill add the ordering but i want a retry too just in case. what should that look like",
+          "intent": "procedure",
+          "dependsOn": [
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is a short function; the lines that carry the reasoning (which errors, what gets retried, the backoff) should be marked so they survive a copy-paste review.",
+            "layout": "One sentence: wrap the whole transaction, not the failing statement, and retry only on the two error types that mean 'try again'. Then about fifteen lines of Python with four marked lines, and a warning about side effects.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Python, psycopg 3: RETRYABLE = (errors.DeadlockDetected, errors.SerializationFailure); MAX_ATTEMPTS = 5; BASE_DELAY = 0.05. def run_with_retry(conn, fn): for attempt in range(1, MAX_ATTEMPTS + 1): try: with conn.transaction(): return fn(conn); except RETRYABLE: if attempt == MAX_ATTEMPTS: raise; time.sleep(random.uniform(0, BASE_DELAY * 2 ** (attempt - 1))). Marks: the RETRYABLE tuple ('only these two'), the with conn.transaction() line ('the whole transaction is rerun'), the re-raise on the last attempt, and the sleep ('50, 100, 200, 400 ms at most, randomised')."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: fn may run up to five times. Keep emails, HTTP calls and anything else that cannot be rolled back outside it."
+              }
+            ],
+            "interactions": [
+              "Copy the function."
+            ],
+            "defaults": "No controls; the constants are 5 attempts and a 50 ms base delay.",
+            "mustBeTrue": [
+              "psycopg.errors.DeadlockDetected corresponds to SQLSTATE 40P01 and psycopg.errors.SerializationFailure to 40001.",
+              "After either error the transaction has been rolled back, so the retry must rerun every statement in it, not only the one that failed.",
+              "With 5 attempts there are at most 4 sleeps, capped at 50, 100, 200 and 400 ms.",
+              "random.uniform(0, delay) spreads retries out so the two colliding transactions do not retry in step."
+            ]
+          }
+        },
+        {
+          "say": "worst case how long can a request hang with those settings",
+          "intent": "calculate",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They want a bound they can compare with their request timeout; the bound has two parts (waiting to be told about the deadlock, and sleeping), and seeing both per attempt shows which setting to change.",
+            "layout": "First sentence: about 5.75 seconds before it gives up: each of the 5 attempts can wait about a second for Postgres to detect the deadlock, and the sleeps between them add up to at most 0.75 seconds. Then sliders for attempts and base delay taken from the code above, the deadlock timeout as a field, a bar per attempt split into waiting and sleeping, and the total.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Max attempts', 1 to 10, default 5 (from the code above)."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Base delay (ms)', 10 to 500, default 50 (from the code above)."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'deadlock_timeout (s)', default 1, the PostgreSQL default."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "One horizontal stacked bar per attempt on a shared time axis: a 'waiting for deadlock detection' segment (1 s) followed by a 'sleep before retry' segment (up to 50, 100, 200, 400 ms; none after the last). Laid end to end they reach 5.75 s."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Worst case before giving up': 5.75 s. 'Of which sleeping': 0.75 s at most, about 0.375 s on average with the random jitter."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: nearly all of it is the 1-second detection wait, not your backoff. If 5.75 s is longer than the request timeout, lower the attempt count, not the base delay."
+              }
+            ],
+            "interactions": [
+              "Drag 'Max attempts': bars are added or removed and the total changes (8 attempts: 14.35 s).",
+              "Drag 'Base delay': only the sleep segments change, and the total barely moves.",
+              "Edit deadlock_timeout to match the server's setting."
+            ],
+            "defaults": "Opens with 5 attempts, 50 ms base delay and a 1 s deadlock_timeout: 5.75 s.",
+            "mustBeTrue": [
+              "With 5 attempts the sleeps are at most 50 + 100 + 200 + 400 = 750 ms.",
+              "Each attempt can wait about 1 second (deadlock_timeout) before the deadlock is detected, so 5 attempts add up to about 5 seconds of waiting; the worst case is about 5.75 seconds plus query time.",
+              "With uniform jitter between 0 and the cap, the expected total sleep is half the maximum, about 375 ms.",
+              "With 8 attempts the sleeps total at most 6,350 ms and the worst case is about 14.35 seconds."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:lock-wait-graph",
+        "step-through",
+        "key-value-list",
+        "new:transaction-timeline",
+        "diff",
+        "callout",
+        "text",
+        "code",
+        "slider",
+        "number-field",
+        "bar-chart",
+        "metric"
+      ]
+    },
+    {
+      "id": "databases-20",
+      "persona": "solo developer dictating a question while looking at a slow admin page",
+      "register": "voice",
+      "need": "Make deep pages of a long list load as fast as the first page.",
+      "turns": [
+        {
+          "say": "okay so I've got this admin page that lists all the transactions fifty per page and it's fine for the first few pages but somebody went to like page five thousand and the query took eight seconds and I don't understand why because it's still only returning fifty rows it's just limit fifty offset whatever with an order by id",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The surprise is that returning 50 rows can mean reading a quarter of a million; a line that climbs with the page number, with their page marked, makes that click, and the replacement query is short.",
+            "layout": "First sentence: OFFSET does not jump; to return rows 249,951 to 250,000 the database reads and throws away the 249,950 before them, every time. Then a chart of rows read against page number with their page marked, a page slider, two figures, and the query to use instead. A note on what you give up.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "x: page number 1 to 10,000, y: rows the database reads, at 50 rows per page. A straight rising line for LIMIT/OFFSET and a flat line at 50 for the 'continue after the last id' query. A marker on the chosen page."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Page', 1 to 10,000, default 5,000."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Rows read and thrown away': 249,950. 'Rows returned': 50."
+              },
+              {
+                "kind": "code",
+                "purpose": "Before: SELECT * FROM transactions ORDER BY id LIMIT 50 OFFSET 249950; After: SELECT * FROM transactions WHERE id > :last_id_on_previous_page ORDER BY id LIMIT 50; the WHERE id > line is marked 'starts where the last page ended, using the primary-key index'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the trade-off is that you can go to the next or previous page but cannot jump straight to page 5,000."
+              }
+            ],
+            "interactions": [
+              "Drag the page slider: the marker climbs the OFFSET line, the 'thrown away' figure and the OFFSET value in the code update; the flat line stays at 50."
+            ],
+            "defaults": "Opens on page 5,000 at 50 rows per page: 249,950 rows discarded to return 50.",
+            "mustBeTrue": [
+              "Page 5,000 at 50 per page is OFFSET 249,950: the database produces 250,000 rows in order and discards 249,950 of them.",
+              "Page 1 discards 0 rows; page 10,000 discards 499,950.",
+              "The work grows in a straight line with the page number.",
+              "The WHERE id > last_id query reads about 50 index entries whichever page it is, because the primary-key index can start at that id."
+            ]
+          }
+        },
+        {
+          "say": "right but the page is sorted by amount biggest first not by id",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Sorting by a column with repeated values is where this technique silently loses or repeats rows; a six-row example with a page boundary through a run of equal amounts shows the failure and the fix.",
+            "layout": "First sentence: same idea, but amounts repeat, so the cursor has to be the pair (amount, id); on amount alone, rows that share the boundary amount get skipped or shown twice. Then the query, and six sample rows split into two pages with a switch between three ways of writing the cursor.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "SELECT * FROM transactions WHERE (amount, id) < (:last_amount, :last_id) ORDER BY amount DESC, id DESC LIMIT 50; the row comparison in WHERE and the id DESC tie-breaker in ORDER BY are marked."
+              },
+              {
+                "kind": "table",
+                "purpose": "Six rows sorted by amount DESC, id DESC, shown with a page size of 3: (id 9, 80.00), (id 7, 49.99), (id 4, 49.99) on page 1; then (id 2, 49.99), (id 5, 20.00), (id 1, 12.50). The rows the chosen cursor returns for page 2 are highlighted; skipped rows are struck through and repeated rows flagged."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Page 2 cursor': amount < 49.99; amount <= 49.99; (amount, id) < (49.99, 4). Default: amount < 49.99."
+              },
+              {
+                "kind": "badge",
+                "purpose": "'1 row skipped', '2 rows repeated' or 'Correct', following the control."
+              }
+            ],
+            "interactions": [
+              "Switch the cursor: the highlighted page-2 rows change, with the skipped or repeated rows called out."
+            ],
+            "defaults": "Opens on 'amount < 49.99', showing id 2 skipped.",
+            "mustBeTrue": [
+              "With page 1 ending at (id 4, 49.99), the cursor amount < 49.99 starts page 2 at (id 5, 20.00) and never shows id 2 (49.99): 1 row skipped.",
+              "The cursor amount <= 49.99 returns ids 7, 4 and 2 for page 2, repeating 2 rows from page 1.",
+              "The cursor (amount, id) < (49.99, 4) returns ids 2, 5 and 1, which is correct.",
+              "The ORDER BY must include the same tie-breaker (id) as the cursor for the pages to line up."
+            ]
+          }
+        },
+        {
+          "say": "and they want it to say page one of however many but select count star takes six seconds its ninety million rows",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Three short queries and a verdict; each option is one line of SQL and one line of cost, which reads faster as a short list than hidden behind tabs.",
+            "layout": "First sentence: an exact count is slow in Postgres because it has to visit every row, and at 90 million rows it would say 'page 1 of 1,800,000', which nobody will ever click through; show an estimate or a capped count. Then the three options as a short list, each a query with one line on what it costs, recommended one first.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: why the exact count is slow and pointless here (1,800,000 pages), and the recommendation. One closing sentence: the estimate lags a little behind reality and only works for the whole table, not a filtered list."
+              },
+              {
+                "kind": "code",
+                "purpose": "Three labelled queries. Estimate: SELECT reltuples::bigint FROM pg_class WHERE relname = 'transactions'; (instant, approximate). Capped: SELECT count(*) FROM (SELECT 1 FROM transactions LIMIT 10001) t; (stops early; show '10,000+'). Exact: SELECT count(*) FROM transactions; (the 6-second one; cache the result for a few minutes if they insist)."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "90,000,000 rows at 50 per page is 1,800,000 pages.",
+              "PostgreSQL keeps no running row count; count(*) has to scan the table or an index and check each row's visibility, which is why it takes seconds.",
+              "pg_class.reltuples is an estimate maintained by VACUUM, ANALYZE and autovacuum, and reads instantly.",
+              "The capped query reads at most 10,001 rows however large the table is."
+            ]
+          }
+        },
+        {
+          "say": "actually never mind product just said a load more button is fine no page numbers",
+          "intent": "what-if",
+          "dependsOn": [
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The requirement got simpler, so the answer should too: drop the count, keep the cursor query, one small trick.",
+            "layout": "First sentence: then drop the count entirely; the cursor query from before is all you need. Second: ask for 51 rows, not 50; if 51 come back there is more to load, so show the first 50 and keep the 50th row's amount and id as the cursor for the next click. One line of SQL.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: no count needed, and the fetch-one-extra trick for knowing whether to show the button."
+              },
+              {
+                "kind": "code",
+                "purpose": "SELECT * FROM transactions WHERE (amount, id) < (:last_amount, :last_id) ORDER BY amount DESC, id DESC LIMIT 51;  -- 51 rows back means has_more = true"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "A load-more list needs no total count, so the 6-second count(*) can be removed.",
+              "Fetching page size + 1 rows (51) tells you whether another page exists: 51 returned means there is more, 50 or fewer means the end.",
+              "The cursor for the next request is the (amount, id) of the 50th row shown, not the 51st.",
+              "Each click costs about the same however far down the list the user is."
+            ]
+          }
+        },
+        {
+          "say": "what index does the amount one need",
+          "intent": "lookup",
+          "dependsOn": [
+            1,
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One statement, plus what a correct query plan looks like so they can confirm it took; the plan output is the proof.",
+            "layout": "One sentence: an index on the same two columns in the same order as the ORDER BY. Then the CREATE INDEX statement and the plan they should see afterwards, with the lines to look for marked.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "CREATE INDEX CONCURRENTLY transactions_amount_id_idx ON transactions (amount DESC, id DESC);"
+              },
+              {
+                "kind": "terminal",
+                "purpose": "EXPLAIN for the cursor query, showing the shape to expect: a Limit node over 'Index Scan using transactions_amount_id_idx on transactions' with an Index Cond on the (amount, id) row comparison. Marked: the index name, and the absence of any Sort node."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: CONCURRENTLY keeps writes flowing while the index builds on 90 million rows, but it cannot run inside a transaction block, and if it fails it leaves an INVALID index behind that you must drop before retrying."
+              }
+            ],
+            "interactions": [
+              "Copy the statement."
+            ],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "An index on (amount DESC, id DESC) returns rows already in the query's order, so the plan has no Sort step and stops after 51 rows.",
+              "A plain (amount, id) index works equally well, because PostgreSQL can scan a B-tree backward when every column's direction is reversed.",
+              "A mixed order such as ORDER BY amount DESC, id ASC needs an index declared with that same mix (or its exact reverse).",
+              "CREATE INDEX CONCURRENTLY does not block inserts and updates, and cannot be run inside a transaction block."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "line-chart",
+        "slider",
+        "metric",
+        "code",
+        "callout",
+        "table",
+        "segmented-control",
+        "badge",
+        "text",
+        "terminal"
+      ]
+    }
+  ]
+}

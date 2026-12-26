@@ -1,0 +1,2432 @@
+{
+  "domain": "aviation",
+  "area": "performance",
+  "threads": [
+    {
+      "id": "performance-01",
+      "persona": "private pilot filling in a nav log at the kitchen table",
+      "register": "terse",
+      "need": "Get one number for the performance chart without opening an app.",
+      "turns": [
+        {
+          "say": "pressure alt for field elev 1250 altimeter 29.45",
+          "intent": "convert",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "It is one subtraction; a sentence with the arithmetic shown is faster to read and to check than any control.",
+            "layout": "One sentence: 'Pressure altitude is 1,720 ft.' A second line shows the working: (29.92 - 29.45) x 1,000 = 470 ft, added to 1,250 ft. A closing clause says the direction: altimeter below 29.92 means pressure altitude is above field elevation.",
+            "elements": [],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Pressure altitude = 1,250 + (29.92 - 29.45) x 1,000 = 1,720 ft.",
+              "The correction is +470 ft, using the rule of thumb of 1,000 ft per 1.00 inHg (about 10 ft per 0.01 inHg).",
+              "The sign must be right: with an altimeter setting of 30.39 the same field would have a pressure altitude of 780 ft.",
+              "Pressure altitude equals field elevation only when the altimeter setting is 29.92 inHg (1013.25 hPa)."
+            ]
+          }
+        }
+      ],
+      "primitives": []
+    },
+    {
+      "id": "performance-02",
+      "persona": "student pilot hoping to solo this afternoon at Centennial (KAPA)",
+      "register": "messy",
+      "need": "Find out whether today's wind is inside the crosswind limit the instructor set for solo flight.",
+      "turns": [
+        {
+          "say": "crosswnd for rwy 26 wind 300 at 15 gusting 24??",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is two numbers, but the picture of the wind arrow against the runway is what makes a student trust them, and the runway and wind will change within the hour.",
+            "layout": "First sentence: 'Crosswind is about 10 kt from the right, 15 kt in the gusts; headwind is about 11 kt, 18 in the gusts.' Then a top-down vector diagram of runway 26 with the wind arrow from 300 split into its headwind and crosswind arrows. Under it two metrics (crosswind, headwind) each showing steady and gust. Three inputs sit beside the diagram: runway, wind direction, wind speed with gust.",
+            "elements": [
+              {
+                "kind": "vector-diagram",
+                "purpose": "Top-down runway 26 with the wind arrow from 300 degrees resolved into a crosswind arrow (from the right) and a headwind arrow, each labelled in knots; a lighter second set of arrows shows the gust value."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Runway number, 01 to 36, default 26."
+              },
+              {
+                "kind": "dial",
+                "purpose": "Wind direction, 0 to 360 degrees in 10 degree steps, default 300; turning it rotates the wind arrow."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Wind speed 0 to 40 kt (default 15) and gust 0 to 50 kt (default 24) on one two-handle track."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Crosswind component: 9.6 kt steady, 15.4 kt gust, 'from the right'."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Headwind component: 11.5 kt steady, 18.4 kt gust."
+              }
+            ],
+            "interactions": [
+              "Turning the wind dial or dragging the arrow tip rotates the wind; both components and both arrows update as it moves.",
+              "Changing the runway number rotates the runway under the wind and flips the 'from the left / from the right' label when the wind crosses the centreline.",
+              "Dragging the gust handle changes only the lighter gust arrows and the gust figures."
+            ],
+            "defaults": "Runway 26, wind 300 degrees at 15 kt gusting 24 kt.",
+            "mustBeTrue": [
+              "The wind is 40 degrees off runway 26 (300 - 260).",
+              "Crosswind = 15 x sin 40 = 9.6 kt steady and 24 x sin 40 = 15.4 kt in gusts, from the right.",
+              "Headwind = 15 x cos 40 = 11.5 kt steady and 18.4 kt in gusts.",
+              "With the runway changed to 28 the angle is 20 degrees and the crosswind falls to 5.1 kt steady, 8.2 kt gust."
+            ]
+          }
+        },
+        {
+          "say": "sorry its runway 28 not 26, theres no 26 at KAPA lol",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person corrected an input; the answer should restate the result for the right runway and keep the same picture so they can see why it got better.",
+            "layout": "First sentence: 'On runway 28 the wind is only 20 degrees off the nose: crosswind about 5 kt from the right (8 in the gusts), headwind 14 kt (23 in the gusts).' The same vector diagram, now drawn for runway 28, with a four-option control for the runway directions KAPA has. One closing sentence in the text: with the wind from 300, 28 is the best-aligned runway on the field; on 35L or 35R the crosswind would be about 11.5 kt, 18 in the gusts.",
+            "elements": [
+              {
+                "kind": "vector-diagram",
+                "purpose": "The selected KAPA runway with the wind from 300 resolved into crosswind and headwind arrows, steady solid and gust lighter, each labelled in knots."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Runway: 10 | 17 | 28 | 35, default 28; 17 and 35 each stand for the parallel pair (17L/17R, 35L/35R), which share a heading."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Crosswind: 5.1 kt steady, 8.2 kt gust, from the right."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Headwind: 14.1 kt steady, 22.6 kt gust."
+              }
+            ],
+            "interactions": [
+              "Switching to runway 10 shows the same crosswind from the left and a tailwind of 14.1 kt (22.6 gust), with the headwind metric relabelled 'Tailwind' in a warning colour.",
+              "Switching to 35 shows 11.5 kt of crosswind from the left (18.4 gust) and 9.6 kt of headwind (15.4 gust); switching to 17 shows the same crosswind from the right with a tailwind."
+            ],
+            "defaults": "Runway 28, wind 300 degrees at 15 kt gusting 24 kt (wind carried over from the previous turn).",
+            "mustBeTrue": [
+              "The wind is 20 degrees off runway 28.",
+              "Crosswind = 15 x sin 20 = 5.1 kt steady, 24 x sin 20 = 8.2 kt in gusts, from the right.",
+              "Headwind = 14.1 kt steady, 22.6 kt in gusts.",
+              "KAPA has runways 17L/35R, 17R/35L and 10/28; for wind from 300, runway 35 gives 11.5 kt crosswind steady and 18.4 kt gust, so 28 has the smallest crosswind."
+            ]
+          }
+        },
+        {
+          "say": "my cfi signed me off for 8 kt xwind solo. am i good or no",
+          "intent": "decide",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The numbers are already on screen above; what the student needs now is a clear verdict in a sentence, with the one number that decides it.",
+            "layout": "First sentence: 'No, not with these gusts.' Then two short sentences: the steady crosswind on 28 is 5 kt, inside the 8 kt limit, but the gusts bring it to 8.2 kt, which is over; a limit is judged against the gust value. A last sentence: the gust spread of 9 kt is itself a reason to wait or to ask the instructor, who set the limit and can say how to treat gusts.",
+            "elements": [],
+            "interactions": [],
+            "defaults": "Uses the runway 28 values from the previous answer: 5.1 kt steady, 8.2 kt gust.",
+            "mustBeTrue": [
+              "Steady crosswind 5.1 kt is below the 8 kt limit; gust crosswind 8.2 kt is above it.",
+              "The answer must judge against the gust value and must not round 8.2 down to 8 to make it pass.",
+              "The gust spread is 24 - 15 = 9 kt.",
+              "Under 14 CFR 61.89(a)(8) a student pilot may not act contrary to limitations an instructor has placed in the logbook; the answer defers to the CFI on how gusts count against the 8 kt limit."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "vector-diagram",
+        "number-field",
+        "dial",
+        "slider",
+        "metric",
+        "segmented-control"
+      ]
+    },
+    {
+      "id": "performance-03",
+      "persona": "private pilot applicant the night before the checkride, flying a 172S",
+      "register": "pasted-data",
+      "need": "Work the takeoff and climb performance for tomorrow's conditions and be ready for the examiner's what-if questions.",
+      "turns": [
+        {
+          "say": "KAPA 251653Z 17008KT 10SM CLR 27/03 A3012\nwhats my density altitude for this",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An applicant has to show the working to an examiner, so the two-step sum must be visible, and temperature is the input they will be asked to change.",
+            "layout": "First sentence: 'Density altitude is about 8,500 ft.' Then the working as three numbered lines that name each input as it is used (field elevation, which is not in the METAR; altimeter; temperature): pressure altitude, standard temperature at that altitude, density altitude. Then a temperature slider and an altimeter field driving one large metric. One closing clause: the dew point is not used, and the wind (170 at 8) matters for the takeoff numbers, not for this.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "The working, with each input named: 1) Pressure altitude = KAPA field elevation 5,885 ft + (29.92 - 30.12) x 1,000 = 5,685 ft. 2) Standard temperature at 5,685 ft = 15 - 1.98 x 5.685 = 3.7 C. 3) Density altitude = 5,685 + 120 x (27 - 3.7) = about 8,480 ft."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Temperature, -20 to 45 C, default 27."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Altimeter setting, 28.50 to 31.00 inHg, default 30.12."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Density altitude: 8,480 ft, with the caption '2,600 ft above the field'."
+              }
+            ],
+            "interactions": [
+              "Moving the temperature slider rewrites step 3 and the metric as it moves.",
+              "Editing the altimeter setting rewrites steps 1 to 3."
+            ],
+            "defaults": "Field elevation 5,885 ft, altimeter 30.12, temperature 27 C.",
+            "mustBeTrue": [
+              "Pressure altitude = 5,885 - 200 = 5,685 ft.",
+              "ISA temperature at 5,685 ft is about 3.7 C, so the day is about 23 C warmer than standard.",
+              "Density altitude by the 120 ft per degree C rule of thumb is about 8,480 ft (round to 8,500); the exact ISA density calculation gives about 8,300 ft, and either is acceptable if labelled.",
+              "At 35 C the rule gives about 9,440 ft.",
+              "KAPA field elevation is 5,885 ft; it is not in the METAR and has to be supplied."
+            ]
+          }
+        },
+        {
+          "say": "ok takeoff distance at that. 172S at max gross, short field",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The real task is reading and interpolating a POH table; showing the four cells used and the point between them teaches the method the examiner will ask for.",
+            "layout": "First sentence: 'About 1,780 ft of ground roll and 3,140 ft to clear a 50 ft obstacle in calm air; with the 8 kt headwind on runway 17, about 1,625 ft and 2,860 ft.' One clause of gentle correction: the table is entered with pressure altitude (5,685 ft) and temperature (27 C), not with density altitude. Then the excerpt of the 2,550 lb table with the four bracketing cells highlighted and the interpolated point marked. Then a headwind slider and two metrics. Then a note with the table's conditions.",
+            "elements": [
+              {
+                "kind": "new:interpolation-grid",
+                "purpose": "Excerpt of the 172S 'Short Field Takeoff Distance at 2550 Pounds' table: rows 5,000 and 6,000 ft, columns 20 C and 30 C, each cell showing ground roll / total over 50 ft. The four cells are highlighted, a crosshair sits at 5,685 ft and 27 C, and the interpolated pair is printed at the crosshair."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Headwind component, -10 (tailwind) to 20 kt, default 8."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Ground roll: 1,625 ft (1,780 ft calm)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Total over 50 ft obstacle: 2,860 ft (3,140 ft calm)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: book conditions are flaps 10, full throttle before brake release, paved level dry runway, mixture leaned for maximum RPM (the POH calls for this at fields above 3,000 ft elevation). These are test-pilot numbers in a new airplane; add your own margin."
+              }
+            ],
+            "interactions": [
+              "Dragging the crosshair in the grid to another altitude or temperature re-interpolates both distances.",
+              "Moving the headwind slider applies the POH note (minus 10% per 9 kt headwind, plus 10% per 2 kt tailwind up to 10 kt) and updates both metrics.",
+              "Tapping a highlighted cell shows its two raw book values."
+            ],
+            "defaults": "Pressure altitude 5,685 ft and 27 C from the previous answer, weight 2,550 lb, headwind 8 kt (wind 170 at 8 on runway 17L or 17R).",
+            "mustBeTrue": [
+              "172S POH, 2,550 lb, ground roll / total over 50 ft: 5,000 ft at 20 C 1,585 / 2,755; 5,000 ft at 30 C 1,705 / 2,975; 6,000 ft at 20 C 1,745 / 3,075; 6,000 ft at 30 C 1,875 / 3,320.",
+              "Interpolated to 5,685 ft and 27 C: approximately 1,783 ft ground roll and 3,140 ft over 50 ft, zero wind.",
+              "An 8 kt headwind reduces both by 8.9% (10% per 9 kt): approximately 1,625 ft and 2,860 ft.",
+              "The table is entered with pressure altitude and outside air temperature; using 8,477 ft as the altitude row would double-count temperature.",
+              "The POH tailwind correction is plus 10% for each 2 kt, valid up to 10 kt."
+            ]
+          }
+        },
+        {
+          "say": "wait actually itll just be me and the examiner with fuel at the tabs, more like 2300 not gross. redo it",
+          "intent": "what-if",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person changed their own input; weight is a second axis of the same lookup, so the same grid with a weight slider gives the new answer and shows how much the lighter weight buys.",
+            "layout": "First sentence: 'At 2,300 lb: about 1,390 ft of ground roll and 2,400 ft over a 50 ft obstacle in calm air, or about 1,265 ft and 2,185 ft with the 8 kt headwind. That is 22% less roll than at max gross.' Then the grid for the two sheets that bracket 2,300 lb (2,200 and 2,400 lb) and a weight slider that interpolates between sheets. Then two metrics, each captioned with the saving against 2,550 lb. Then a two-row list of the lower liftoff and 50 ft speeds.",
+            "elements": [
+              {
+                "kind": "new:interpolation-grid",
+                "purpose": "The same four cells at 5,000/6,000 ft and 20/30 C, shown for the 2,400 lb and 2,200 lb sheets that bracket the chosen weight, with each sheet's interpolated value at 5,685 ft and 27 C (1,532 / 2,662 ft and 1,247 / 2,132 ft) and the value between the sheets."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Takeoff weight, 2,200 to 2,550 lb in 10 lb steps, default 2,300; marks at the three POH sheets 2,200, 2,400 and 2,550 lb."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Ground roll: 1,265 ft with the 8 kt headwind (1,390 ft calm), captioned '22% less than at 2,550 lb'."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Total over 50 ft obstacle: 2,185 ft with the 8 kt headwind (2,400 ft calm), captioned '24% less than at 2,550 lb'."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Speeds for this weight: Lift off about 46 KIAS (51 at 2,550), Speed at 50 ft about 52 KIAS (56 at 2,550)."
+              }
+            ],
+            "interactions": [
+              "Moving the weight slider interpolates between the two nearest sheets and updates the grid, both metrics and the speeds.",
+              "The headwind slider from the previous answer still applies and is repeated here at 8 kt."
+            ],
+            "defaults": "Weight 2,300 lb, pressure altitude 5,685 ft, 27 C, headwind 8 kt.",
+            "mustBeTrue": [
+              "172S POH at 5,685 ft and 27 C, zero wind: 2,400 lb sheet interpolates to about 1,532 / 2,662 ft; 2,200 lb sheet to about 1,247 / 2,132 ft.",
+              "2,300 lb is midway: approximately 1,390 ft ground roll and 2,397 ft over 50 ft, zero wind.",
+              "With 8 kt headwind (minus 8.9%): approximately 1,265 ft and 2,185 ft.",
+              "Ground roll at 2,300 lb is about 22% less than at 2,550 lb (1,390 against 1,783 ft) and the distance over 50 ft about 24% less (2,397 against 3,140 ft).",
+              "POH liftoff speeds: 44 KIAS at 2,200 lb, 48 at 2,400 lb, 51 at 2,550 lb."
+            ]
+          }
+        },
+        {
+          "say": "and climb rate once im off the ground?",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Climb rate falls along a curve with altitude and temperature; one chart with a point on it answers this and the next what-if at a glance.",
+            "layout": "First sentence: 'About 445 ft/min at 73 KIAS, by the book for max gross; the POH publishes climb only at 2,550 lb, so at 2,300 lb you will do a little better.' Then a line chart of rate of climb against pressure altitude with the POH's temperature lines and a point at tomorrow's conditions. Then two metrics: rate of climb, and the same as a gradient in ft per NM.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "Rate of climb (ft/min, 0 to 900) against pressure altitude (0 to 12,000 ft) for the four POH temperatures -20, 0, 20 and 40 C at 2,550 lb, with a marked point at 5,685 ft and 27 C."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Temperature, -20 to 40 C, default 27; moves the point between the lines."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Rate of climb: 445 ft/min, captioned '39% less than the 730 ft/min at sea level on a standard day'."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Climb gradient: about 325 ft per NM in still air, about 360 with the 8 kt headwind."
+              }
+            ],
+            "interactions": [
+              "Moving the temperature slider slides the point between the temperature lines and updates both metrics.",
+              "Dragging the point along the altitude axis shows the climb rate at other altitudes on the way up.",
+              "Hovering a line shows the POH values at each 2,000 ft."
+            ],
+            "defaults": "Pressure altitude 5,685 ft, 27 C, weight shown as 2,550 lb (the only published climb table), headwind 8 kt.",
+            "mustBeTrue": [
+              "172S POH maximum rate of climb at 2,550 lb: 4,000 ft 555 ft/min at 20 C and 495 at 40 C; 6,000 ft 450 at 20 C and 390 at 40 C.",
+              "Interpolated to 5,685 ft and 27 C: approximately 445 ft/min at a climb speed of 73 KIAS.",
+              "Sea level standard day is 730 ft/min, so this is about 39% less.",
+              "73 KIAS at this density is a true airspeed of about 82 kt, so 445 ft/min is about 325 ft per NM in still air and about 360 ft per NM with an 8 kt headwind (74 kt ground speed).",
+              "The POH has no climb table for lighter weights; the answer must not invent a 2,300 lb figure."
+            ]
+          }
+        },
+        {
+          "say": "dpe likes to ask what if its 35 out instead. what changes",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            2,
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A what-if across three earlier answers is a before-and-after comparison; a small table with the change column is the form an examiner answer takes.",
+            "layout": "First sentence: 'Density altitude rises about 1,000 ft to roughly 9,440 ft; the takeoff gets about 6% longer and the climb about 5% weaker.' Then a comparison table, 27 C against 35 C, with a change column. Then the temperature slider so any other value can be tried.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows: Density altitude (8,480 -> 9,440 ft), Ground roll at 2,300 lb calm (1,390 -> 1,470 ft), Total over 50 ft at 2,300 lb calm (2,400 -> 2,535 ft), Rate of climb at 2,550 lb (445 -> 420 ft/min). Columns: 27 C | 35 C | change in units and percent."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Comparison temperature, 0 to 40 C, default 35; the 27 C column stays fixed as the baseline."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: each 1 C adds about 120 ft of density altitude; the POH table stops at 40 C, so do not extrapolate past it."
+              }
+            ],
+            "interactions": [
+              "Moving the slider recomputes the second column and the change column."
+            ],
+            "defaults": "Baseline 27 C, comparison 35 C, pressure altitude 5,685 ft, 2,300 lb for distances, calm wind.",
+            "mustBeTrue": [
+              "Density altitude at 35 C = 5,685 + 120 x (35 - 3.7) = about 9,440 ft by the rule of thumb, 960 ft more than at 27 C.",
+              "At 2,300 lb and 35 C the interpolated book figures are about 1,469 ft ground roll and 2,535 ft over 50 ft, zero wind, an increase of about 6% over 27 C.",
+              "At 2,550 lb and 35 C: about 1,887 ft and 3,338 ft.",
+              "Rate of climb at 2,550 lb falls from about 445 to about 422 ft/min (about 5%).",
+              "The 172S takeoff tables end at 40 C and 8,000 ft pressure altitude."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "steps",
+        "slider",
+        "number-field",
+        "metric",
+        "new:interpolation-grid",
+        "callout",
+        "key-value-list",
+        "line-chart",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "performance-04",
+      "persona": "renter pilot reading the flying club's rules",
+      "register": "terse",
+      "need": "Settle whether 15 kt is a hard limit on the airplane or something else.",
+      "turns": [
+        {
+          "say": "is 15 kts the crosswind limit on a 172S",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a yes/no question with one number and one distinction; two sentences answer it completely.",
+            "layout": "First sentence: 'No. 15 kt is the maximum demonstrated crosswind in the 172S POH, and the POH says in so many words that it is not a limitation.' Second: it is the crosswind a test pilot handled during certification, for takeoff or landing. Third: a club rule, an insurance policy or your own minimums can be lower, and those are the ones that bind you.",
+            "elements": [],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The 172S POH lists maximum demonstrated crosswind velocity as 15 knots for takeoff or landing.",
+              "The POH note reads 'Maximum demonstrated crosswind velocity is 15 knots (not a limitation)'.",
+              "Under the older 14 CFR 23.233 the demonstrated 90 degree crosswind had to be at least 0.2 Vs0; for the 172S that minimum is 0.2 x 48 KCAS = 9.6 kt.",
+              "The answer must not present 15 kt as a certified operating limitation in Section 2 of the POH."
+            ]
+          }
+        }
+      ],
+      "primitives": []
+    },
+    {
+      "id": "performance-05",
+      "persona": "flying club member planning a summer weekend at Big Bear",
+      "register": "conversational",
+      "need": "Know whether the airplane will get out of a high airport on a hot afternoon, and what to change if it is tight.",
+      "turns": [
+        {
+          "say": "Taking the club 172S up to Big Bear (L35) Saturday, leaving around 2pm when its supposed to be 29C. Me, my wife, bags and full tanks, I figure about 2450 lbs. How much runway am I going to need to get out of there?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person will want to try an earlier departure and a lighter airplane; a drawing of the distance against the real runway makes the margin obvious in a way a number does not.",
+            "layout": "First sentence: 'By the book, about 1,800 ft of ground roll and about 3,200 ft to clear a 50 ft obstacle with no wind; density altitude will be about 10,000 ft.' Then a to-scale drawing of the 5,850 ft runway with the ground roll, the 50 ft point and a 50% margin point marked. Then three sliders (temperature, weight, headwind) and four metrics, the last being the climb rate once airborne, which is the number that matters with rising ground around the lake. Then a tip about leaning and a warning that the book table ends not far above these conditions.",
+            "elements": [
+              {
+                "kind": "runway-diagram",
+                "purpose": "Runway 8/26 at L35 drawn to scale, 5,850 ft, with a bar from brake release to liftoff (1,815 ft), a marker at the 50 ft point (3,215 ft) and a dashed marker at 150% of that (4,825 ft)."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Outside temperature, 0 to 40 C, default 29."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Takeoff weight, 2,200 to 2,550 lb, default 2,450."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Headwind component, -10 to 20 kt, default 0."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Density altitude: about 10,040 ft."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Ground roll: about 1,815 ft."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Total over 50 ft obstacle: about 3,215 ft, captioned '55% of the runway'."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Climb after liftoff: about 385 ft/min at max gross by the book, captioned 'about half the sea-level 730 ft/min'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: lean for maximum RPM in a full-throttle run-up before takeoff (the POH calls for it at fields above 3,000 ft elevation). Warning: the 172S table stops at 8,000 ft pressure altitude and 40 C; these are new-airplane, test-pilot figures."
+              }
+            ],
+            "interactions": [
+              "Moving the temperature slider changes density altitude, both distances, the climb rate and the markers on the runway.",
+              "Moving the weight slider interpolates between the 2,200, 2,400 and 2,550 lb sheets.",
+              "Moving the headwind slider applies minus 10% per 9 kt, or plus 10% per 2 kt of tailwind.",
+              "The 150% marker turns red if it passes the end of the runway."
+            ],
+            "defaults": "Big Bear City (L35) elevation 6,752 ft, altimeter assumed 29.92, 29 C, 2,450 lb, calm wind, runway 5,850 ft.",
+            "mustBeTrue": [
+              "L35 field elevation is 6,752 ft and runway 8/26 is 5,850 ft long; standard temperature at 6,752 ft is about 1.6 C, so density altitude at 29 C is about 10,040 ft by the 120 ft per degree rule (about 9,800 ft by exact calculation).",
+              "172S POH interpolated to 6,752 ft pressure altitude and 29 C, zero wind: about 2,005 / 3,600 ft at 2,550 lb and about 1,720 / 3,025 ft at 2,400 lb (ground roll / over 50 ft), so at 2,450 lb approximately 1,815 ft and 3,215 ft.",
+              "150% of the 3,215 ft obstacle distance is about 4,825 ft, inside the 5,850 ft runway; 3,215 ft is 55% of the runway.",
+              "At 15 C (early morning) and 2,450 lb: approximately 1,640 ft and 2,890 ft.",
+              "172S POH maximum rate of climb at 2,550 lb interpolated to 6,752 ft and 29 C is about 385 ft/min (6,000 ft: 450 at 20 C, 390 at 40 C; 8,000 ft: 345 and 285), roughly half the 730 ft/min at sea level."
+            ]
+          }
+        },
+        {
+          "say": "what if I only take half tanks",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This is one input changed on the same calculation; restating the result and showing the before/after bars answers it and the obvious next question (is it worth it).",
+            "layout": "First sentence: 'Half tanks takes off 159 lb, so about 2,290 lb: ground roll drops to about 1,540 ft and the 50 ft distance to about 2,685 ft, roughly 15% and 17% shorter.' Then a fuel slider tied to weight, the runway drawing with the old markers ghosted behind the new ones, and a reminder to check that half tanks still covers the flight home with reserve.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Fuel on board, 0 to 53 gal usable, default 26.5; shows the resulting takeoff weight (2,291 lb)."
+              },
+              {
+                "kind": "runway-diagram",
+                "purpose": "The same 5,850 ft runway with the full-fuel markers ghosted (1,815 / 3,215 ft) and the half-fuel markers solid (1,540 / 2,685 ft)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Ground roll: about 1,540 ft, captioned '-275 ft'."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Total over 50 ft obstacle: about 2,685 ft, captioned '-530 ft'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 26.5 gal has to cover the trip home plus your reserve; check the fuel plan before trading fuel for runway."
+              }
+            ],
+            "interactions": [
+              "Moving the fuel slider changes weight at 6 lb per gallon and updates distances and markers.",
+              "The temperature and headwind sliders from the previous answer remain and keep their values."
+            ],
+            "defaults": "26.5 gal (half of 53 usable), weight 2,291 lb, 29 C, calm, pressure altitude 6,752 ft.",
+            "mustBeTrue": [
+              "The 172S holds 53 gal usable; half is 26.5 gal, and at 6 lb per gal that removes 159 lb, giving 2,291 lb.",
+              "Interpolated between the 2,200 and 2,400 lb sheets at 6,752 ft and 29 C: approximately 1,540 ft ground roll and 2,685 ft over 50 ft, zero wind.",
+              "That is about 275 ft (15%) less ground roll and about 530 ft (17%) less obstacle distance than at 2,450 lb.",
+              "The 2,200 lb sheet at these conditions gives about 1,395 / 2,400 ft."
+            ]
+          }
+        },
+        {
+          "say": "ok half tanks it is. runway is 5850. where do I give up if its not accelerating like it should",
+          "intent": "procedure",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An abort point is a place on a runway and a speed; drawing it on the same runway turns a rule into something the pilot can brief and look for. The briefing itself is four short lines and reads best as a numbered list in the text.",
+            "layout": "First sentence: 'Use the 50/70 rule of thumb: if you do not have 70% of liftoff speed, about 32 KIAS, by the halfway point at 2,925 ft, close the throttle and stop.' Then the runway drawing with the halfway line and the expected liftoff point. Then a four-line numbered briefing in the text: 1) pick a landmark abeam the halfway point before taxiing out; 2) full throttle, check RPM and airspeed alive; 3) at the landmark, 32 KIAS or more, continue; 4) less than 32 KIAS, throttle idle, brakes, stop straight ahead. Then a note that the book says you should be flying long before halfway, so reaching halfway on the ground is already the warning.",
+            "elements": [
+              {
+                "kind": "runway-diagram",
+                "purpose": "The 5,850 ft runway with a line at 2,925 ft labelled '32 KIAS or abort', the expected liftoff point at about 1,540 ft, and the remaining 2,925 ft shaded as stopping distance."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the 50/70 rule is a rule of thumb, not a POH procedure. With an expected ground roll near 1,540 ft you should lift off about a quarter of the way down; still being on the ground at halfway means something is wrong."
+              }
+            ],
+            "interactions": [
+              "Dragging the abort line along the runway shows its distance from brake release and the stopping distance left."
+            ],
+            "defaults": "Runway 5,850 ft, weight 2,291 lb from the previous answer, liftoff speed 46 KIAS (interpolated between 44 KIAS at 2,200 lb and 48 KIAS at 2,400 lb).",
+            "mustBeTrue": [
+              "Half of 5,850 ft is 2,925 ft.",
+              "70% of a 46 KIAS liftoff speed is 32 KIAS; at max gross (51 KIAS liftoff) it would be 36 KIAS.",
+              "The expected ground roll of about 1,540 ft is about 26% of the runway.",
+              "The 50/70 rule is a rule of thumb and must be described as one."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "runway-diagram",
+        "slider",
+        "metric",
+        "callout"
+      ]
+    },
+    {
+      "id": "performance-06",
+      "persona": "owner-pilot of a turbocharged 182 on the ramp at Telluride",
+      "register": "pasted-data",
+      "need": "Check a weather report for anything that should change the plan before departing a very high airport.",
+      "turns": [
+        {
+          "say": "KTEX 252053Z AUTO 24012G22KT 10SM CLR 24/M02 A3018\n\ndeparting 27 in a T182T, 2 of us and half fuel. anything in here I should worry about",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The pasted line hides two derived numbers that matter (density altitude and gust crosswind); pulling those two out is the diagnosis. This pilot can read a METAR, so decoding the rest would be noise.",
+            "layout": "First sentence: 'Two things: density altitude is about 12,000 ft, and the gusts give you up to 11 kt of crosswind from the left; otherwise the wind is mostly down runway 27.' Then one metric for density altitude with its working in the caption, and a small wind diagram for runway 27 with steady and gust arrows. Then a warning about what the turbocharger does and does not fix. A closing line: nothing else in the report is a concern (clear, 10 miles, 26 C between temperature and dew point).",
+            "elements": [
+              {
+                "kind": "metric",
+                "purpose": "Density altitude: about 12,000 ft, captioned 'field 9,070 ft; pressure altitude 8,810 ft; 26 C warmer than standard'."
+              },
+              {
+                "kind": "vector-diagram",
+                "purpose": "Runway 27 with the wind from 240 resolved: headwind 10 kt (19 gust), crosswind from the left 6 kt (11 gust); steady arrows solid, gust arrows lighter."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: the turbocharger keeps engine power up, but the wing and propeller still work in 12,000 ft air. True airspeed is about 20% above indicated, so the ground roll is longer and the climb angle shallower than at home. A 10 kt gust spread adds workload on rotation."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Field elevation about 9,070 ft, altimeter 30.18, 24 C, runway 27, wind 240 at 12 gusting 22.",
+            "mustBeTrue": [
+              "Pressure altitude = 9,070 - 260 = 8,810 ft; standard temperature there is about -2.4 C.",
+              "Density altitude is about 11,985 ft by the 120 ft per degree rule (about 11,800 ft by exact calculation).",
+              "Wind is 30 degrees left of runway 27: headwind 10.4 kt steady and 19.1 kt in gusts; crosswind 6.0 kt steady and 11.0 kt in gusts, from the left.",
+              "At that density, true airspeed is about 1.20 times indicated airspeed.",
+              "The gust spread is 10 kt and the temperature/dew point spread is 26 C (no cloud or fog concern)."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "metric",
+        "vector-diagram",
+        "callout"
+      ]
+    },
+    {
+      "id": "performance-07",
+      "persona": "student pilot with six hours, training at Prescott, Arizona",
+      "register": "novice",
+      "need": "Understand a term the instructor uses every lesson, well enough to know why it matters.",
+      "turns": [
+        {
+          "say": "my instructor keeps saying density altitude is high today and i just nod. what is it actually",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The idea clicks when the learner moves the temperature and watches the airplane's 'felt' altitude climb away from the real one.",
+            "layout": "First two sentences: 'Density altitude is the altitude the airplane feels. Hot air is thinner, so on a hot day the wing, propeller and engine behave as if the airport were much higher than it is.' Then a tall altitude scale with two markers, the real field elevation and the density altitude, and a temperature slider that moves the second marker. Then one metric. Then three short lines on what thin air does: less engine power, less propeller thrust, more ground speed needed for the same indicated airspeed.",
+            "elements": [
+              {
+                "kind": "new:altitude-ladder",
+                "purpose": "A vertical altitude scale from 0 to 12,000 ft with a fixed marker 'Prescott airport, 5,045 ft' and a moving marker 'Where the airplane thinks it is', joined by a shaded gap labelled with the difference."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Outside temperature, -10 to 45 C, default 32."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Density altitude: about 8,300 ft, captioned '3,200 ft above the airport'."
+              },
+              {
+                "kind": "definition-list",
+                "purpose": "Three effects of thin air: Engine (makes less power), Propeller (grips less air), Wing (needs more speed over the ground to make the same lift), each with one line."
+              }
+            ],
+            "interactions": [
+              "Moving the temperature slider moves the upper marker and the metric; at 5 C the two markers meet and a caption says 'standard day: density altitude equals the real altitude'."
+            ],
+            "defaults": "Prescott (KPRC) elevation 5,045 ft, standard pressure, temperature 32 C.",
+            "mustBeTrue": [
+              "KPRC field elevation is 5,045 ft; the standard temperature at that elevation is about 5 C.",
+              "At 32 C the density altitude is about 8,280 ft by the 120 ft per degree rule (about 8,070 ft by exact calculation).",
+              "At 10 C it is about 5,640 ft.",
+              "Density altitude equals pressure altitude when the temperature is exactly standard.",
+              "Density altitude is pressure altitude corrected for non-standard temperature."
+            ]
+          }
+        },
+        {
+          "say": "does humidity matter too? its monsoon season here",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The honest answer is 'a little, here is how much'; a control for an effect this small would overstate it.",
+            "layout": "First sentence: 'A little: humid air is slightly thinner than dry air, so add a few hundred feet.' Second: with today's 32 C and a monsoon dew point around 15 C at Prescott, humidity adds roughly 250 to 300 ft on top of the 8,300 ft. Third: the POH charts ignore humidity, and the engine loses a bit more power in moist air than the density number alone suggests, so treat a humid day as somewhat worse than the calculated figure. Last: temperature is still the big lever, about 3,200 ft of the total here.",
+            "elements": [],
+            "interactions": [],
+            "defaults": "Uses 32 C and 5,045 ft from the previous answer; assumes a dew point of about 15 C.",
+            "mustBeTrue": [
+              "Water vapour is lighter than dry air (molar mass about 18 against about 29), so humid air is less dense at the same temperature and pressure.",
+              "At 32 C with a 15 C dew point and a station pressure near 842 hPa, the virtual temperature is about 2.4 C above the air temperature, which adds roughly 250 to 300 ft of density altitude; even a 20 C dew point adds only about 350 to 400 ft.",
+              "The temperature effect at 32 C is about 3,240 ft (27 C above standard x 120), far larger than the humidity effect.",
+              "Standard light-aircraft POH performance charts do not account for humidity."
+            ]
+          }
+        },
+        {
+          "say": "ok so how much climb am i actually losing in the 172 on a day like that",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Loss of climb is a curve, and seeing today's point on the airplane's own chart lets the student see how fast it falls on hotter days.",
+            "layout": "First sentence: 'About a third: a 172S at max weight climbs about 465 ft/min in those conditions against 730 ft/min at sea level on a standard day.' One clause says the figures are for the 172S; say so if it is another model. Then the POH climb chart with today's point. Then a temperature slider and one metric with the percentage.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "Rate of climb (ft/min) against pressure altitude (0 to 12,000 ft) for 0, 20 and 40 C from the 172S POH at 2,550 lb, with a movable point at 5,045 ft and 32 C and a reference dot at sea level, 730 ft/min."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Outside temperature, -20 to 40 C, default 32."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Rate of climb: about 465 ft/min, captioned '36% less than sea level standard'."
+              }
+            ],
+            "interactions": [
+              "Moving the temperature slider moves the point between the temperature lines and updates the metric.",
+              "Dragging the point up the altitude axis shows how climb keeps falling during the climb itself, to 135 ft/min at 12,000 ft and 20 C."
+            ],
+            "defaults": "172S at 2,550 lb, pressure altitude 5,045 ft, 32 C.",
+            "mustBeTrue": [
+              "172S POH at 2,550 lb: sea level standard day 730 ft/min; 4,000 ft 555 ft/min at 20 C and 495 at 40 C; 6,000 ft 450 at 20 C and 390 at 40 C.",
+              "Interpolated to 5,045 ft and 32 C: approximately 464 ft/min, about 36% less than 730.",
+              "At 10 C the same altitude gives approximately 533 ft/min.",
+              "At 12,000 ft and 20 C the book shows 135 ft/min, and the published service ceiling is 14,000 ft."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:altitude-ladder",
+        "slider",
+        "metric",
+        "definition-list",
+        "line-chart"
+      ]
+    },
+    {
+      "id": "performance-08",
+      "persona": "ATPL theory student in an EASA integrated course, revising performance",
+      "register": "conversational",
+      "need": "Replace a half-right classroom definition of V1 with the real one, then nail the numbers the exam asks for.",
+      "turns": [
+        {
+          "say": "can you explain V1 properly. everyone says its the speed where you cant stop anymore but my instructor says thats not quite right",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "V1 only makes sense as the meeting point of two distances; letting the student slide V1 and watch the stop distance grow while the go distance shrinks is the explanation.",
+            "layout": "First two sentences: 'V1 is the highest speed at which the first stopping action (brakes on) must already have been taken for the reject to fit in the accelerate-stop distance, and the lowest speed from which, after an engine failure, the takeoff can be continued within the takeoff distance. So nothing is decided at V1: by V1 the decision has been made.' Then a runway drawing with two bars, stop and go, driven by a V1 slider. Then a chart of both distances against V1 with their crossing marked 'balanced field'. Then a note that the figures are illustrative.",
+            "elements": [
+              {
+                "kind": "runway-diagram",
+                "purpose": "A runway strip with two bars from brake release: 'Accelerate, reject at V1, stop' and 'Engine fails at VEF, continue, reach 35 ft', each labelled with its length in metres; the available runway end is marked."
+              },
+              {
+                "kind": "slider",
+                "purpose": "V1, 120 to 150 kt, default 135 (illustrative aircraft)."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Distance (m) against V1 (kt): a rising accelerate-stop curve and a falling one-engine-inoperative takeoff-distance curve, crossing at the balanced V1; a vertical cursor follows the slider."
+              },
+              {
+                "kind": "badge",
+                "purpose": "Shows 'Balanced' when the two distances are equal, otherwise 'Stop-limited' or 'Go-limited'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: numbers are illustrative, not for any aircraft. The engine is assumed to fail at VEF, about one second before V1, to allow recognition time."
+              }
+            ],
+            "interactions": [
+              "Dragging the V1 slider lengthens the stop bar and shortens the go bar; the cursor moves along both curves.",
+              "Dragging the runway end marker shows the range of V1 values for which both bars fit.",
+              "Hovering either curve shows the distance at that V1."
+            ],
+            "defaults": "Illustrative twin jet, dry runway, V1 135 kt at the balanced point.",
+            "mustBeTrue": [
+              "V1 is the maximum speed in the takeoff at which the pilot must take the first action (brakes, thrust reduction, speed brakes) to stop within the accelerate-stop distance; it is also the minimum speed, following failure of the critical engine at VEF, at which the takeoff can be continued to the screen height within the takeoff distance (CS-25 / CS-Definitions wording, same in 14 CFR 1.2).",
+              "VEF is before V1; the interval covers pilot recognition, and the certified accelerate-stop distance also includes the distance covered in 2 seconds at V1 (CS 25.109).",
+              "Screen height on a dry runway is 35 ft.",
+              "Increasing V1 increases accelerate-stop distance and decreases the one-engine-inoperative takeoff distance; the balanced field length is where they are equal.",
+              "V1 may not be greater than VR."
+            ]
+          }
+        },
+        {
+          "say": "so why is V1 lower on a wet runway then",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is the same picture with one curve moved; a dry/wet switch on the chart shows the crossing slide to a lower speed.",
+            "layout": "First sentence: 'Because stopping takes longer on a wet surface, the highest speed you can still stop from comes down; and the rules let the continued takeoff cross the end of the runway at 15 ft, not 35 ft, which is what makes a lower V1 usable.' Then the same chart with a Dry/Wet switch. Then a three-row list of what the rules change on a wet runway.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Runway: Dry | Wet, default Wet."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "The stop and go curves from the previous answer; on Wet the stop curve moves up, the go curve moves down, and the crossing moves left to a lower V1. The dry curves stay as faint lines."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "What changes on a wet runway: Screen height 15 ft (35 ft dry); Reverse thrust may be credited in the stop distance (not on dry); Takeoff mass may never be more than the dry-runway mass for the same conditions."
+              }
+            ],
+            "interactions": [
+              "Switching Dry/Wet animates the two curves and the balanced V1 marker.",
+              "The V1 slider from the previous answer still drives the cursor."
+            ],
+            "defaults": "Wet selected; same illustrative aircraft; dry balanced V1 135 kt shown faintly for reference.",
+            "mustBeTrue": [
+              "On a wet runway the takeoff distance is measured to a 15 ft screen height (CS 25.113), against 35 ft dry.",
+              "Reverse thrust may be credited in the wet-runway accelerate-stop distance but not in the dry one (CS 25.109).",
+              "Wet V1 is equal to or lower than dry V1 for the same weight and runway.",
+              "EASA Air Operations rule CAT.POL.A.205: on a wet or contaminated runway the takeoff mass must not exceed that permitted for a dry runway under the same conditions."
+            ]
+          }
+        },
+        {
+          "say": "and VR and V2, what do they have to be above? i can never remember the margins",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This is a set of fixed ratios to memorise; one sentence with the two the student asked for, then a compact table plus the speeds in order on one axis, is the form that sticks.",
+            "layout": "One lead sentence: 'For a twin jet: V2 is at least 1.13 VSR and 1.10 VMC; VR is at least V1 and 1.05 VMC.' Then a five-row table of each speed and its minimums. Then a horizontal speed axis showing the speeds in order.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Columns: Speed | Must be at least | Notes. Rows: V1 (VEF at or above VMCG; V1 not above VR), VR (V1; 1.05 VMC), VLOF (1.10 VMU all engines; 1.05 VMU one engine inoperative), V2 (1.13 VSR for two- and three-engine turboprops and for jets without a power-on stall-speed reduction; 1.10 VMC), V2 on four-engine turboprops and on jets with a significant power-on stall-speed reduction (1.08 VSR)."
+              },
+              {
+                "kind": "new:speed-ladder",
+                "purpose": "A horizontal airspeed axis with markers in order: VMCG, VEF, V1, VR, VLOF, V2, with the required gaps (1.05 VMC, 1.10 VMC, 1.13 VSR) drawn as brackets."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Optional: VSR and VMC in knots (defaults 120 and 110) to turn the ratios into speeds."
+              }
+            ],
+            "interactions": [
+              "Entering VSR and VMC fills a fourth column with the resulting minimum speeds in knots.",
+              "Hovering a bracket on the ladder highlights the matching table row."
+            ],
+            "defaults": "Twin jet; example VSR 120 kt and VMC 110 kt.",
+            "mustBeTrue": [
+              "CS 25.107: V2min is not less than 1.13 VSR for two- and three-engine turbopropeller aeroplanes and for turbojets without provisions for a significant reduction in one-engine-inoperative power-on stall speed (which covers ordinary twin jets), and not less than 1.10 VMC.",
+              "VR is not less than V1 and not less than 1.05 VMC.",
+              "VLOF is not less than 1.10 VMU with all engines operating and 1.05 VMU with one engine inoperative.",
+              "With VSR 120 kt and VMC 110 kt: V2 at least 135.6 kt (and at least 121 kt from VMC), VR at least 115.5 kt.",
+              "1.13 VSR is the modern equivalent of the older 1.2 VS requirement."
+            ]
+          }
+        },
+        {
+          "say": "and once youre climbing out on one engine, what gradient does a twin actually have to make",
+          "intent": "lookup",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The requirement is different in each segment of the takeoff path; a side-view profile with the segments labelled carries the numbers and their order together.",
+            "layout": "First sentence: '2.4% gross in the second segment (gear up, takeoff flap, V2); that is the one that usually limits weight. The first segment only has to be positive and the final segment 1.2%.' Then a side-view profile of the takeoff path from 35 ft to 1,500 ft with the four segments. Then a control for number of engines and a gross/net switch.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "Side view of the one-engine-inoperative takeoff path from the 35 ft screen to 1,500 ft: segment 1 (gear retracting), segment 2 (V2 climb to acceleration height, at least 400 ft), segment 3 (level acceleration, flaps up), final segment (climb to 1,500 ft), each labelled with its required gradient."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Engines: 2 | 3 | 4, default 2; changes the required gradients."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Path: Gross | Net, default Gross; Net lowers the line by the regulatory reduction."
+              },
+              {
+                "kind": "table",
+                "purpose": "Required gross gradients by engines. Twin: first positive, second 2.4%, final 1.2%. Three engines: 0.3%, 2.7%, 1.5%. Four engines: 0.5%, 3.0%, 1.7%. Net reduction: 0.8%, 0.9%, 1.0%."
+              }
+            ],
+            "interactions": [
+              "Switching the number of engines relabels the profile and highlights the table row.",
+              "Switching to Net draws the lower net path and a 35 ft clearance marker over a sample obstacle.",
+              "Tapping a segment shows its configuration (gear, flap, thrust, speed)."
+            ],
+            "defaults": "Two engines, gross path.",
+            "mustBeTrue": [
+              "CS 25.121, one engine inoperative, two-engine aeroplanes: first segment positive gradient, second segment 2.4%, final segment 1.2%.",
+              "Three-engine: 0.3%, 2.7%, 1.5%. Four-engine: 0.5%, 3.0%, 1.7%.",
+              "The net takeoff flight path is the gross path reduced by 0.8% (two engines), 0.9% (three) or 1.0% (four), and must clear obstacles by at least 35 ft.",
+              "The takeoff path extends to 1,500 ft above the takeoff surface; acceleration height is not below 400 ft."
+            ]
+          }
+        },
+        {
+          "say": "2.4% doesnt sound like much. whats that in feet per minute at say 150 knots",
+          "intent": "convert",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a one-line conversion the student will repeat for other speeds and gradients, so two sliders and two results replace a string of follow-ups.",
+            "layout": "First sentence: 'About 365 ft/min at 150 kt ground speed, which is 146 ft per nautical mile. It is not much: that is the point of the rule.' Then two sliders (gradient, ground speed) and two metrics. Then the formula in one line with the mental shortcut.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Climb gradient, 0 to 6% in 0.1 steps, default 2.4."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Ground speed, 100 to 220 kt, default 150."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Rate of climb: 365 ft/min."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Gradient: 146 ft per NM."
+              },
+              {
+                "kind": "formula",
+                "purpose": "ft/min = gradient (%) x ground speed (kt) x 1.013; shortcut: ft/min is about gradient % x ground speed."
+              }
+            ],
+            "interactions": [
+              "Moving either slider updates both metrics.",
+              "The gradient slider has a mark at 1.6%, the net second-segment value for a twin, which reads 243 ft/min at 150 kt."
+            ],
+            "defaults": "Gradient 2.4%, ground speed 150 kt, still air.",
+            "mustBeTrue": [
+              "2.4% at 150 kt ground speed = 364.6 ft/min (150 kt is 15,190 ft/min).",
+              "2.4% = 145.8 ft per NM.",
+              "At 180 kt the same gradient is about 437 ft/min.",
+              "The net gradient of 1.6% at 150 kt is about 243 ft/min.",
+              "The mental rule 'gradient % x ground speed' gives 360 ft/min, within about 1.3% of the exact figure."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "runway-diagram",
+        "slider",
+        "line-chart",
+        "badge",
+        "callout",
+        "segmented-control",
+        "key-value-list",
+        "table",
+        "new:speed-ladder",
+        "number-field",
+        "vertical-profile",
+        "metric",
+        "formula"
+      ]
+    },
+    {
+      "id": "performance-09",
+      "persona": "airline passenger, not a pilot, curious after a delayed summer flight",
+      "register": "voice",
+      "need": "Find out whether 'too hot to take off' is a real reason or an excuse.",
+      "turns": [
+        {
+          "say": "so last summer i was on a flight out of phoenix and they had like ten people get off because they said it was too hot for the plane to take off with everybody on it is that actually a real thing or was the flight just oversold",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A non-pilot asked a yes-or-no question out of curiosity. Five plain sentences and one real event answer it, and there is nothing here this person would want to adjust.",
+            "layout": "First sentence: 'It is real.' Then three sentences: hot air is thinner; in thin air the wings lift less and the engines push less at a given speed, so the plane needs more runway and climbs more slowly; when the runway it needs is longer than the runway it has, the only quick fix is to be lighter, and passengers and bags are the weight that can come off at the gate. One sentence of scale: at 115 F the air at Phoenix is about 10% thinner than on a mild day, so the plane behaves as if the airport sat at about 5,000 ft, not 1,135 ft. One line of context: in June 2017 dozens of regional flights were cancelled at Phoenix when the forecast reached about 120 F, above the roughly 118 F limit in that aircraft type's charts. Last: flights do get oversold too, but ten people coming off on a very hot afternoon in Phoenix fits the weight explanation.",
+            "elements": [],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Phoenix Sky Harbor (KPHX) elevation is 1,135 ft; the standard temperature there is about 12.8 C.",
+              "At 46 C the density altitude is about 5,100 ft by the 120 ft per degree rule (5,125 ft; about 4,800 ft by exact calculation).",
+              "At 46 C the air is about 10% less dense than on a standard day at the same airport; at 30 C about 6%.",
+              "It was widely reported that on 20 June 2017 roughly 40 to 50 American Eagle regional-jet flights were cancelled at Phoenix because the forecast high (about 119 to 120 F) exceeded the Bombardier CRJ's approximately 118 F maximum operating temperature, while larger Boeing and Airbus types had higher limits (about 126 to 127 F).",
+              "Removing passengers (weight) reduces the runway needed; the answer must not say the aircraft cannot fly in heat at all."
+            ]
+          }
+        }
+      ],
+      "primitives": []
+    },
+    {
+      "id": "performance-10",
+      "persona": "instrument-rated Piper Archer owner planning an IFR departure from a mountain airport",
+      "register": "expert",
+      "need": "Decide whether the airplane can legally and safely fly a departure procedure's climb requirement.",
+      "turns": [
+        {
+          "say": "departure procedure wants 420 ft/nm to 9000. Archer does maybe 500 fpm at 85 kts up there. good enough?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The pilot has the numbers but in mismatched units; converting both ways and letting ground speed vary answers this and the wind question that follows.",
+            "layout": "First sentence: 'No: 420 ft per NM at 85 kt ground speed needs 595 ft/min, and 500 ft/min at 85 kt is only 353 ft per NM.' Then three sliders (required gradient, ground speed, your climb rate), two metrics and a pass/fail badge. Then a side-view of the required path against yours. Then a note that the speed in the sum is ground speed, and that 85 kt indicated is nearer 96 kt true at 8,000 ft.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Required gradient, 200 to 600 ft per NM, default 420."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Ground speed in the climb, 60 to 140 kt, default 85."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Your rate of climb, 0 to 1,500 ft/min, default 500."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Rate of climb required: 595 ft/min."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Your gradient: 353 ft per NM."
+              },
+              {
+                "kind": "badge",
+                "purpose": "'Short by 95 ft/min' in a warning colour; turns to 'Meets it by N ft/min' when satisfied."
+              },
+              {
+                "kind": "vertical-profile",
+                "purpose": "Altitude against distance from the departure end: the required 420 ft per NM line to 9,000 ft and your line below it, with the growing gap shaded."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: use ground speed. If 85 kt is indicated, at 8,000 ft on a standard day it is about 96 kt true, which needs about 670 ft/min in still air."
+              }
+            ],
+            "interactions": [
+              "Moving any slider updates the metrics, badge and both lines in the profile.",
+              "Dragging along the profile reads off the altitude shortfall at that distance."
+            ],
+            "defaults": "Required 420 ft per NM, ground speed 85 kt, climb rate 500 ft/min.",
+            "mustBeTrue": [
+              "Required rate = 420 x 85 / 60 = 595 ft/min.",
+              "500 ft/min at 85 kt ground speed = 353 ft per NM, short by 95 ft/min (16%).",
+              "At 100 kt ground speed the requirement is 700 ft/min.",
+              "85 KIAS at 8,000 ft in standard conditions is about 96 KTAS, which needs about 671 ft/min in still air.",
+              "The published gradient applies up to the stated altitude (9,000 ft here), after which 200 ft per NM is assumed."
+            ]
+          }
+        },
+        {
+          "say": "theres usually 15 kts on the nose going that way. does that fix it",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One more input on the same sum, but it exposes an ambiguity in the first message: 85 kt indicated is not 85 kt through the air up there. The answer must give both readings and say how thin the better one is, which a required-versus-available bar shows immediately.",
+            "layout": "First sentence: 'Only if 85 kt is your true airspeed, and then only just: at 70 kt ground speed you need 490 ft/min and you have 500, a margin of 10 ft/min, which is no margin. If 85 is what the airspeed indicator reads, you are doing about 96 true, 81 over the ground, and you need about 567 ft/min: still no.' Then a headwind slider feeding the same calculation, a two-way choice for what the 85 means, a bar of climb available against climb required, and a line giving the break-even headwind.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Headwind in the climb, -20 (tailwind) to 30 kt, default 15; ground speed shown as true airspeed minus headwind."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "The 85 kt is: True airspeed | Indicated (about 96 true at 8,000 ft), default True airspeed."
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "Your rate of climb (500 ft/min) as a marker against a threshold line for the required rate (490 ft/min; 567 ft/min on the Indicated setting), with the zone below the line shaded red."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Rate of climb required: 490 ft/min at 70 kt ground speed."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: the break-even headwind is 13.6 kt if 85 kt is true airspeed and about 24.5 kt if it is indicated. Forecast winds, a warm day or a heavier airplane erase a 10 ft/min margin; a tailwind of 15 kt would raise the requirement to 700 ft/min."
+              }
+            ],
+            "interactions": [
+              "Moving the headwind slider moves the threshold line and the metric; the marker turns red when it falls below the line.",
+              "Switching to Indicated raises the ground speed to about 81 kt and the requirement to about 567 ft/min.",
+              "The climb-rate slider from the previous answer is still live."
+            ],
+            "defaults": "Headwind 15 kt; 85 kt taken as true airspeed, giving 70 kt ground speed; climb rate 500 ft/min; gradient 420 ft per NM.",
+            "mustBeTrue": [
+              "At 70 kt ground speed the requirement is 420 x 70 / 60 = 490 ft/min.",
+              "500 ft/min at 70 kt is 429 ft per NM, a margin of 10 ft/min (2%).",
+              "Break-even ground speed is 71.4 kt, a headwind of 13.6 kt against 85 kt true.",
+              "If 85 kt is indicated, true airspeed at 8,000 ft is about 96 kt, ground speed with a 15 kt headwind is about 81 kt and the requirement is about 567 ft/min, which 500 ft/min does not meet.",
+              "With a 15 kt tailwind on 85 kt true (100 kt ground speed) the requirement is 700 ft/min."
+            ]
+          }
+        },
+        {
+          "say": "where does the standard 200 per nm even come from",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The 200 figure is a geometric construction (a surface plus a margin); a side view with both lines is the derivation.",
+            "layout": "First sentence: 'It is an obstacle-free surface sloping up at 40:1 from the departure end, which is 152 ft per NM, plus a required clearance of 48 ft per NM on top; 152 + 48 = 200.' Then a side view with the 40:1 surface, the 200 ft per NM climb and the wedge between them, with a distance cursor. Then one line: when an obstacle pokes through the 40:1 surface, the procedure publishes a steeper gradient, like your 420.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "Altitude against distance from the departure end of the runway: the 40:1 obstacle clearance surface (152 ft per NM), the 200 ft per NM minimum climb starting 35 ft above the runway end, the clearance wedge shaded, and a sample obstacle that can be raised through the surface."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Distance from the departure end, 0 to 10 NM, default 5; reads off the height of each line and the gap."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "At the cursor: Climb path height above runway end; Surface height; Clearance."
+              }
+            ],
+            "interactions": [
+              "Moving the distance slider updates the three read-outs (at 5 NM: 1,035 ft, 760 ft, 275 ft).",
+              "Dragging the sample obstacle above the surface draws the steeper climb line needed to clear it and shows that gradient in ft per NM."
+            ],
+            "defaults": "Standard 200 ft per NM, cursor at 5 NM.",
+            "mustBeTrue": [
+              "A 40:1 slope is 6,076 / 40 = 152 ft per NM.",
+              "Required obstacle clearance grows at 48 ft per NM, which is 24% of the 200 ft per NM climb.",
+              "200 ft per NM is a gradient of about 3.3%.",
+              "The procedure assumes crossing the departure end of the runway at least 35 ft above it and climbing to 400 ft above it before turning.",
+              "At 5 NM a 200 ft per NM climb from 35 ft is at 1,035 ft above the runway end and the 40:1 surface is at about 760 ft."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "metric",
+        "badge",
+        "vertical-profile",
+        "callout",
+        "segmented-control",
+        "band-chart",
+        "key-value-list"
+      ]
+    },
+    {
+      "id": "performance-11",
+      "persona": "commercial pilot student preparing for the oral exam",
+      "register": "conversational",
+      "need": "Know the manoeuvring speed for today's weight and be able to explain why it moves the way it does.",
+      "turns": [
+        {
+          "say": "172S says Va is 105 at max gross. If I'm solo with half tanks, call it 2000 lb, what's my Va?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Weight changes every flight, so a weight slider on the square-root curve, with the three POH points shown on it, gives the number and the check against the book.",
+            "layout": "First sentence: 'About 93 KIAS.' Then a weight slider with one metric. Then a small chart of Va against weight with the three published POH points marked. Then the formula in one line.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Weight, 1,700 to 2,550 lb, default 2,000."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Va: 93 KIAS."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Va (KIAS) against weight (lb): the square-root curve through 105 KIAS at 2,550 lb, with the POH points 2,550 lb / 105, 2,200 lb / 98 and 1,900 lb / 90 as dots and a cursor at the selected weight."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Va at new weight = Va at max weight x square root of (new weight / max weight)."
+              }
+            ],
+            "interactions": [
+              "Moving the weight slider moves the cursor and the metric.",
+              "Tapping a POH dot snaps the slider to that weight."
+            ],
+            "defaults": "Weight 2,000 lb; 172S POH Va 105 KIAS at 2,550 lb.",
+            "mustBeTrue": [
+              "The 172S POH publishes Va as 105 KIAS at 2,550 lb, 98 KIAS at 2,200 lb and 90 KIAS at 1,900 lb.",
+              "105 x square root of (2,000 / 2,550) = 93.0 KIAS; interpolating the POH points gives 92.7 KIAS.",
+              "The formula gives 97.5 KIAS at 2,200 lb, matching the POH's 98.",
+              "As a rule of thumb Va falls by about half the percentage of the weight reduction: 21.6% lighter gives about 11% slower."
+            ]
+          }
+        },
+        {
+          "say": "that feels backwards though. why would a lighter plane have to slow down MORE in turbulence",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The reason lives in the V-n diagram: sliding weight and watching the stall curve move under the load limit shows it in a way sentences rarely do.",
+            "layout": "First two sentences: 'Va is the speed at which the wing stalls exactly as it reaches the limit load factor. A lighter airplane stalls at a lower speed, so at 105 kt its wing can pull more than 3.8 g before it stalls, and the same gust accelerates a lighter airplane harder.' Then a V-n diagram with a weight slider and a marker for the current speed. Then one line: below Va the wing stalls first and unloads; above it the structure can be overloaded first.",
+            "elements": [
+              {
+                "kind": "envelope-chart",
+                "purpose": "V-n diagram: load factor (-2 to +5 g) against airspeed (0 to 170 KCAS), with the stall curve n = (V / Vs) squared, the +3.8 g and -1.52 g normal-category limits, Vno and Vne, the allowed region shaded, and the Va corner marked. A movable point shows the load factor the wing can reach at the chosen speed."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Weight, 1,700 to 2,550 lb, default 2,000; lower weight moves the stall curve and the Va corner left."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Airspeed of the marker, 40 to 160 KCAS (Vne), default 102 KCAS (105 KIAS)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Load factor available before the wing stalls': 4.7 g at 102 KCAS and 2,000 lb (limit 3.8 g)."
+              }
+            ],
+            "interactions": [
+              "Moving the weight slider slides the stall curve; the Va corner tracks along the 3.8 g line.",
+              "Moving the airspeed marker shows whether the wing stalls before or after the 3.8 g limit; the marker turns red in the region above the limit.",
+              "A ghost of the max-gross stall curve stays for comparison."
+            ],
+            "defaults": "Weight 2,000 lb, marker at 102 KCAS (the max-gross Va).",
+            "mustBeTrue": [
+              "Normal-category limit load factors are +3.8 g and -1.52 g.",
+              "Va = Vs x square root of 3.8 = 1.95 Vs; with a clean stall speed of 53 KCAS at 2,550 lb that is 103 KCAS, matching the POH's 102 KCAS.",
+              "At 2,000 lb the clean stall speed is about 46.9 KCAS and Va is about 90 to 92 KCAS (91.5 from 1.95 x Vs; 90.3 by scaling the POH's 102 KCAS), which is about 93 KIAS.",
+              "At 102 KCAS and 2,000 lb the wing could generate about 4.7 g before stalling, above the 3.8 g limit.",
+              "For the same gust, a lighter airplane experiences a larger change in load factor."
+            ]
+          }
+        },
+        {
+          "say": "does stall speed and my approach speed scale the same way then",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Four speeds, two weights: a small table tied to the same weight slider answers it and leaves the pilot with numbers to use.",
+            "layout": "First sentence: 'Yes, all of them go with the square root of weight: at 2,000 lb the full-flap stall speed drops from 48 to about 42.5 KCAS, so 1.3 times it drops from 62 to about 55 KCAS.' Then a table of four speeds at max gross and at the chosen weight. Then a note on working in calibrated airspeed and on what the POH actually publishes.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Columns: Speed | 2,550 lb | 2,000 lb | change. Rows: Stall, flaps up (53 -> 46.9 KCAS); Stall, flaps full (48 -> 42.5 KCAS); 1.3 x full-flap stall (62.4 -> 55.3 KCAS); Va (102 -> 90.3 KCAS). Change is -11.4% in every row."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Weight, 1,700 to 2,550 lb, default 2,000 (shared with the earlier answers)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: do the scaling in KCAS, then convert to indicated; at low speed the 172S airspeed indicator reads well below calibrated (40 KIAS is 48 KCAS with full flaps). The POH publishes a single short-field approach speed, 61 KIAS at 2,550 lb."
+              }
+            ],
+            "interactions": [
+              "Moving the weight slider recomputes the third and fourth columns."
+            ],
+            "defaults": "Weight 2,000 lb compared with 2,550 lb.",
+            "mustBeTrue": [
+              "172S POH at 2,550 lb: stall flaps up 48 KIAS / 53 KCAS; flaps full 40 KIAS / 48 KCAS.",
+              "Scaling by square root of (2,000 / 2,550) = 0.886: 46.9 KCAS clean, 42.5 KCAS full flap.",
+              "1.3 x Vs0 goes from 62.4 KCAS to about 55.3 KCAS.",
+              "Every speed that scales with stall speed falls 11.4% for a 21.6% weight reduction."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "metric",
+        "line-chart",
+        "formula",
+        "envelope-chart",
+        "table",
+        "callout"
+      ]
+    },
+    {
+      "id": "performance-12",
+      "persona": "A320 first officer checking a dispatch release against the destination runway",
+      "register": "expert",
+      "need": "Recall the regulatory landing distance factors without opening the manual.",
+      "turns": [
+        {
+          "say": "A320, LDA 1800 m, wet. remind me the EASA factors, dispatch vs in-flight",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An expert wants the factors side by side with the resulting numbers for this runway, nothing more; the wet figures they asked about come first in a sentence.",
+            "layout": "One lead sentence: 'Dispatch wet: landing distance x 1.92 must fit in the LDA, so 939 m maximum unfactored; in flight: landing distance at time of arrival x 1.15, so 1,565 m maximum.' Then a three-row comparison table. Then the LDA field so another runway can be tried. Then one note separating what each check is based on.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: Check | Rule | Factor on landing distance | Maximum distance for 1,800 m LDA. Rows: Dispatch, dry (CAT.POL.A.230) | land within 60% of LDA | 1.67 | 1,080 m. Dispatch, wet (CAT.POL.A.235) | LDA at least 115% of the dry requirement | 1.92 | 939 m. In flight (CAT.OP.MPA.303) | landing distance at time of arrival plus 15% | 1.15 | 1,565 m."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Landing distance available, metres, default 1,800."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: dispatch uses the certified dry landing distance and forecast conditions; the in-flight check uses the landing distance at time of arrival for the actual runway condition code, configuration and winds, so the two 'maximum' figures are not the same kind of distance."
+              }
+            ],
+            "interactions": [
+              "Editing the LDA recomputes the last column."
+            ],
+            "defaults": "LDA 1,800 m, turbojet, wet.",
+            "mustBeTrue": [
+              "Dry dispatch for turbojets: full-stop landing within 60% of LDA, a factor of 1.67; 60% of 1,800 m is 1,080 m.",
+              "Wet dispatch: LDA must be at least 115% of the dry required landing distance, a combined factor of 1.15 / 0.6 = 1.92; the maximum unfactored distance is 939 m.",
+              "In flight (CAT.OP.MPA.303): landing distance at time of arrival with a 15% margin; 1,800 / 1.15 = 1,565 m.",
+              "For comparison, the dry dispatch figure for turboprops is 70% of LDA (factor 1.43), 1,260 m on this runway; the A320 answer must use 60%."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "number-field",
+        "callout"
+      ]
+    },
+    {
+      "id": "performance-13",
+      "persona": "sea-level Piper Archer II owner planning a bucket-list flight to Leadville",
+      "register": "messy",
+      "need": "Decide whether and when a normally aspirated four-seater can safely visit the highest airport in North America.",
+      "turns": [
+        {
+          "say": "thinking about flying my archer II up to leadville this july to get the certificate lol. book says 735 fpm at sea level and service cieling 13650. two of us and light bags. dumb idea or doable",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The decision turns on one comparison, density altitude against the airplane's ceiling, and on time of day; a temperature slider against a ceiling line shows both.",
+            "layout": "First sentence: 'Doable early in the morning, a bad idea in the afternoon: at Leadville (9,934 ft) a 21 C July afternoon puts density altitude near 13,000 ft, about your service ceiling, where the book climb at max weight is around 100 ft/min.' Then a temperature slider, a gauge of density altitude against the 13,650 ft ceiling, and an estimated climb rate. Then a warning and a short tip list: go light, go at dawn, know the terrain, have a firm abort point.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Temperature at Leadville, -5 to 30 C, default 21."
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "Density altitude as a marker on a 9,000 to 15,000 ft scale with a limit line at the 13,650 ft service ceiling and the field elevation (9,934 ft) marked."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Density altitude: about 13,000 ft."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Estimated climb at max weight: about 130 ft/min (straight-line estimate between your two book figures)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: service ceiling is where climb at max weight has fallen to 100 ft/min. Tip: at 4 C in the early morning the density altitude is about 11,000 ft and the same estimate gives about 225 ft/min; being under max weight helps further."
+              }
+            ],
+            "interactions": [
+              "Moving the temperature slider moves the marker toward or away from the ceiling line and updates the climb estimate.",
+              "The marker and the climb metric turn red within 1,000 ft of the service ceiling."
+            ],
+            "defaults": "Leadville (KLXV) 9,934 ft, standard pressure, 21 C; book figures 735 ft/min at sea level and 13,650 ft service ceiling.",
+            "mustBeTrue": [
+              "KLXV elevation is 9,934 ft, the highest public-use airport in North America; runway 16/34 is 6,400 ft long.",
+              "Standard temperature at 9,934 ft is about -4.7 C; at 21 C the density altitude is about 13,015 ft by the 120 ft per degree rule (about 12,800 ft exact).",
+              "At 4 C it is about 10,975 ft.",
+              "Service ceiling is defined by a 100 ft/min rate of climb at maximum weight.",
+              "A straight line from 735 ft/min at sea level to 100 ft/min at 13,650 ft gives about 130 ft/min at 13,015 ft and about 225 ft/min at 10,975 ft; this is an estimate, not a book value."
+            ]
+          }
+        },
+        {
+          "say": "ok so what time do i need to be out of there. how does the DA go over the day, can you graph it",
+          "intent": "visualize",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They asked for a chart, and time of day is the real control; a curve against two threshold lines gives a departure deadline.",
+            "layout": "First sentence: 'On a typical July day, be off the ground by about 10:45; after that the density altitude passes 12,000 ft and keeps climbing toward your ceiling by mid-afternoon.' Then a line chart of density altitude through the day with the ceiling line and a personal-limit line. Then two fields for the day's low and high so the real forecast can be entered, and one metric for the cut-off time.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "Density altitude (ft, 10,000 to 14,000) against local time (05:00 to 19:00) from a simple daily temperature curve, with a horizontal line at the 13,650 ft service ceiling and a draggable line 'my limit' at 12,000 ft; the time the curve crosses the limit is marked."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Morning low, C, default 3 (about 06:00)."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Afternoon high, C, default 21 (about 15:00)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Below my limit until': about 10:45."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the temperatures are typical July values for Leadville; replace them with the actual forecast for the day."
+              }
+            ],
+            "interactions": [
+              "Editing the low or high reshapes the curve and moves the crossing time.",
+              "Dragging the 'my limit' line up or down changes the cut-off time.",
+              "Hovering the curve shows the temperature and density altitude at that hour."
+            ],
+            "defaults": "Low 3 C at 06:00, high 21 C at 15:00, personal limit 12,000 ft density altitude.",
+            "mustBeTrue": [
+              "At 3 C the density altitude at Leadville is about 10,855 ft; at 21 C about 13,015 ft.",
+              "A density altitude of 12,000 ft corresponds to about 12.5 C at this airport.",
+              "Each 1 C adds about 120 ft.",
+              "With a straight-line warm-up from 3 C at 06:00 to 21 C at 15:00 (2 C per hour), 12.5 C is reached at about 10:45.",
+              "The answer must say the daily temperatures are typical values and should be replaced with the forecast."
+            ]
+          }
+        },
+        {
+          "say": "how much power is my 180 hp even making up there",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A single figure answers it, but the falling line shows why the afternoon is so much worse than the morning, tied to the same density altitude.",
+            "layout": "First sentence: 'About 110 to 113 hp in the afternoon, roughly 62% of rated power, and about 122 hp at dawn.' Then a line chart of available power against density altitude with a point, a density altitude slider, and one metric. Then a note naming the two estimates used.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "Full-throttle power (% of 180 hp) against density altitude (0 to 14,000 ft) for a normally aspirated engine, with a movable point and a horizontal line at 75%."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Density altitude, 0 to 14,000 ft, default 13,000 (from the first answer), with marks at dawn (10,855 ft) and afternoon (13,015 ft)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Power available: about 112 hp (62%)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: two common estimates agree closely here: 3% per 1,000 ft gives 61%; the Gagg-Ferrar formula (density ratio - 0.117) / 0.883 gives 63%. By that formula 75% power is no longer available above about 8,300 ft density altitude."
+              }
+            ],
+            "interactions": [
+              "Moving the density altitude slider moves the point and the metric."
+            ],
+            "defaults": "Density altitude 13,015 ft, engine 180 hp normally aspirated, full throttle, properly leaned.",
+            "mustBeTrue": [
+              "Rule of thumb: a normally aspirated engine loses about 3% of sea-level power per 1,000 ft of density altitude; at 13,015 ft that leaves about 61%, about 110 hp.",
+              "Gagg-Ferrar: density ratio at 13,015 ft is about 0.671, giving (0.671 - 0.117) / 0.883 = 63%, about 113 hp.",
+              "At 10,855 ft the same methods give about 67 to 68%, about 121 to 123 hp.",
+              "These are full-throttle figures with the mixture leaned; full rich at this altitude makes less."
+            ]
+          }
+        },
+        {
+          "say": "do i lean for takeoff?? at home (sea level) its always full rich",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A short physical procedure done once at the run-up area; five numbered lines in the reply are all it needs, and nothing in it varies.",
+            "layout": "First sentence: 'Yes. At a density altitude near 11,000 ft, full rich is far too rich and costs you power you cannot spare; lean during a full-throttle run-up until the RPM peaks, and take off with the mixture there.' Then five numbered lines in the text: 1) Run-up area, brakes held, clear behind. 2) Full throttle. 3) Lean slowly and watch the tachometer rise. 4) At peak RPM, enrich very slightly until the engine is smooth. 5) Leave the mixture there for takeoff and climb; do not push it to full rich. One line for the arrival: keep it leaned on final so a go-around has full power. A closing sentence on where the guidance comes from (Lycoming: lean for takeoff where density altitude is 5,000 ft or higher) and that the Archer's own POH takes precedence.",
+            "elements": [],
+            "interactions": [],
+            "defaults": "Fixed-pitch, normally aspirated Lycoming O-360; density altitude about 11,000 ft (morning departure).",
+            "mustBeTrue": [
+              "Lycoming Service Instruction 1094 advises leaning for takeoff at airports with a density altitude of 5,000 ft or higher; for a fixed-pitch propeller, lean to maximum RPM at full throttle before takeoff.",
+              "Leadville's density altitude on a 3 to 4 C morning is about 10,900 to 11,000 ft, far above 5,000 ft.",
+              "The answer must not tell the pilot to take off full rich at this altitude.",
+              "The comparable instruction in the Cessna 172S POH is to lean for maximum RPM in a full-throttle static run-up before takeoff from fields above 3,000 ft elevation."
+            ]
+          }
+        },
+        {
+          "say": "actually scrap the archer. buddy says take his turbo arrow, turbo means altitude doesnt matter right?",
+          "intent": "compare",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person has changed the plan on a half-true assumption; a two-column comparison shows exactly which rows the turbocharger fixes and which it cannot.",
+            "layout": "First sentence: 'The turbo fixes the engine, not the air: you get close to full rated power, but the wing and propeller still work in 13,000 ft air, so you still need more runway and more ground speed than at home.' Then a comparison table, Archer against Turbo Arrow at the same density altitude, row by row. Then one metric for the true airspeed factor. Then a line that the turbo airplane is the better choice, flown with the same early-morning discipline.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: Effect of 13,000 ft density altitude | Archer II (normally aspirated) | Turbo Arrow. Rows: Engine power available (about 62% | near 100% up to its critical altitude); True airspeed at liftoff for the same indicated speed (+22% | +22%); Ground roll (much longer | longer than at sea level, far shorter than the Archer); Climb rate (marginal | healthy); Touchdown ground speed and landing roll (+22% speed | +22% speed, no help from the turbo); Mixture handling (lean for peak RPM | follow the POH fuel-flow schedule)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "True airspeed is about 1.22 x indicated at 13,000 ft density altitude: 65 KIAS is about 79 kt over the ground in calm air."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: kinetic energy at liftoff and touchdown is about 49% higher than at sea level for the same indicated speed, turbo or not. Brakes, tyres and runway length see that."
+              }
+            ],
+            "interactions": [
+              "Tapping a row expands a one-sentence reason."
+            ],
+            "defaults": "Density altitude 13,015 ft (21 C afternoon), calm wind.",
+            "mustBeTrue": [
+              "At 13,015 ft density altitude the density ratio is about 0.67, so true airspeed is about 1.22 times indicated: 65 KIAS is about 79 KTAS.",
+              "Kinetic energy for the same indicated speed is about 49% higher than at sea level (1 / 0.67).",
+              "A normally aspirated engine makes about 62% of rated power there; a turbocharged engine can hold rated manifold pressure up to its critical altitude.",
+              "Turbocharging does not shorten the landing roll or lower the true touchdown speed.",
+              "The answer must correct 'altitude does not matter' without overstating: the turbo airplane is the better performer of the two."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "band-chart",
+        "metric",
+        "callout",
+        "line-chart",
+        "number-field",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "performance-14",
+      "persona": "frequent traveller who likes planes, not a pilot",
+      "register": "conversational",
+      "need": "Understand a scheduling pattern noticed while booking flights.",
+      "turns": [
+        {
+          "say": "why do the flights from mexico city to europe all seem to leave late at night? is that a slots thing",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is mostly an explanation in words; one small afternoon-against-night pair of figures makes the physical part concrete without turning it into a lecture, and this reader has nothing to adjust.",
+            "layout": "First sentence: 'Partly scheduling (an overnight flight lands in Europe at a useful hour), and partly physics: Mexico City is 7,316 ft up, and in the cooler night air a fully loaded long-haul jet can lift more.' Then two side-by-side figures, afternoon and late evening, showing how high the airport 'feels' to the airplane. Then two sentences: thin warm air means less lift and thrust and a longer takeoff run, so in the afternoon heat the airline might have to leave cargo, fuel or passengers behind; pilots call the combination 'hot and high'.",
+            "elements": [
+              {
+                "kind": "metric",
+                "purpose": "Afternoon, 25 C: the airplane performs as if the airport were at about 10,250 ft."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Late evening, 12 C: about 8,700 ft."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Mexico City (MMMX) elevation 7,316 ft, standard pressure, 25 C against 12 C.",
+            "mustBeTrue": [
+              "Mexico City International (MMMX) is at about 7,316 ft (2,230 m); standard temperature at that height is about 0.5 C.",
+              "Density altitude is about 10,255 ft at 25 C and about 8,695 ft at 12 C by the 120 ft per degree rule, a difference of about 1,560 ft for 13 C.",
+              "Lower density altitude allows a higher takeoff weight from the same runway.",
+              "The answer must give the scheduling reason as well and not claim physics is the only cause."
+            ]
+          }
+        },
+        {
+          "say": "how much faster is the plane actually going down the runway up there vs sea level",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One number answers it; a temperature slider ties it back to the afternoon-against-night comparison in the previous answer.",
+            "layout": "First sentence: 'About 16% faster: a jet that lifts off at 150 kt on its airspeed indicator is really doing about 175 kt at Mexico City on a 25 C afternoon.' Then a temperature slider with two results. Then two sentences: the wing only cares about indicated speed, but the wheels, brakes and runway see the true speed, and the energy to stop goes up by about a third.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Temperature, 5 to 30 C, default 25."
+              },
+              {
+                "kind": "metric",
+                "purpose": "True speed along the runway: about 175 kt (+25 kt)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Energy to stop from that speed: about +36% against sea level."
+              }
+            ],
+            "interactions": [
+              "Moving the temperature slider updates both metrics; at 12 C the true speed reads about 171 kt."
+            ],
+            "defaults": "150 kt indicated (a typical figure, stated as an example), 7,316 ft, 25 C, calm wind.",
+            "mustBeTrue": [
+              "Density ratio at 7,316 ft and 25 C is about 0.737.",
+              "True airspeed is about 1.165 times indicated: 150 kt indicated is about 175 kt true (174.7).",
+              "At 12 C the factor is about 1.139, about 171 kt.",
+              "Kinetic energy at the same indicated speed is about 36% higher than at sea level standard (1 / 0.737).",
+              "This ignores the small instrument and compressibility corrections between indicated and calibrated airspeed."
+            ]
+          }
+        },
+        {
+          "say": "so whats the highest airport airliners actually use, is mexico city anywhere close",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A single fact with one comparison for scale; anything more would be padding.",
+            "layout": "First sentence: 'Not close: the highest is Daocheng Yading in Sichuan, China, at 4,411 m (14,472 ft), about twice as high as Mexico City's 2,230 m.' Second sentence for scale: El Alto, serving La Paz in Bolivia, is 4,061 m (about 13,325 ft).",
+            "elements": [],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Daocheng Yading Airport is at 4,411 m, which is 14,472 ft; it opened in 2013 and is the highest civilian airport with scheduled airline service.",
+              "The previous record holder, Qamdo Bamda, is at 4,334 m (about 14,219 ft).",
+              "El Alto International (La Paz) is at about 4,061 m (about 13,325 ft).",
+              "Mexico City is at about 2,230 m (7,316 ft)."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "metric",
+        "slider"
+      ]
+    },
+    {
+      "id": "performance-15",
+      "persona": "student pilot who has just read the climb chapter",
+      "register": "novice",
+      "need": "Stop mixing up two speeds, and know which one to fly when there are trees ahead.",
+      "turns": [
+        {
+          "say": "theres trees at the end of our runway. do i climb at Vx or Vy to get over them, i always mix those up",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The difference between the two speeds is the slope of two lines; seeing both paths pass a tree, then switching the axis from distance to time, fixes it for good.",
+            "layout": "First two sentences: 'Vx. It gains the most height for each foot travelled over the ground, which is what gets you over an obstacle; Vy gains the most height for each minute, which is what you want once the trees are behind you.' Then a side view with both climb paths and a tree that can be dragged. Then a switch that changes the horizontal axis from distance to time, where the Vy line becomes the higher one. Then the speeds for a 172S and a memory hook.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "Side view from liftoff: two climb paths, 'Vx (steeper, slower)' and 'Vy (shallower, faster)', height in feet against distance in feet, with a tree obstacle drawn at 2,000 ft from liftoff and a read-out of each path's height as it passes the tree."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Horizontal axis: Distance | Time, default Distance; in Time the Vy path is the higher line."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Headwind, 0 to 20 kt, default 0; a headwind steepens both paths over the ground."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Cessna 172S at sea level: Vx 62 KIAS (best angle), Vy 74 KIAS (best rate). Memory hook: x has more angles than y."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: for a short-field takeoff with flaps 10 the 172S POH gives its own obstacle speed, 56 KIAS until clear; Vx and Vy are flaps-up speeds. Use the speeds from your airplane's POH."
+              }
+            ],
+            "interactions": [
+              "Dragging the tree nearer or farther, or taller, shows the clearance of each path over it; a path that would hit the tree turns red.",
+              "Switching the axis to Time redraws the same two climbs with Vy on top.",
+              "Moving the headwind slider steepens both paths in the Distance view only."
+            ],
+            "defaults": "Cessna 172S, sea level, no wind, tree 2,000 ft from liftoff. Path slopes are illustrative except where stated.",
+            "mustBeTrue": [
+              "Vx is best angle of climb (most altitude per distance); Vy is best rate of climb (most altitude per time).",
+              "172S POH: Vx is 62 KIAS and Vy is 74 KIAS at sea level.",
+              "At Vy the 172S climbs 730 ft/min at sea level on a standard day, which at 74 kt in still air is about 590 ft per NM, an angle of about 5.6 degrees.",
+              "Vx increases with altitude and Vy decreases (172S: Vx 67 KIAS and Vy 72 KIAS at 10,000 ft); they meet at the absolute ceiling.",
+              "The 172S short-field takeoff procedure uses 56 KIAS with flaps 10 until obstacles are cleared."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "vertical-profile",
+        "segmented-control",
+        "slider",
+        "key-value-list",
+        "callout"
+      ]
+    },
+    {
+      "id": "performance-16",
+      "persona": "UK private pilot flying a PA-28 Warrior from a farm strip",
+      "register": "conversational",
+      "need": "Choose a takeoff direction on a sloping grass strip and find out whether the strip is long enough today.",
+      "turns": [
+        {
+          "say": "Farm strip question. We've got 730 m of grass with roughly a 2% upslope on 27, and the wind today is 270/05. So it's uphill into wind or downhill with a bit of a tailwind. Which would you take in a Warrior?",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a trade between two penalties whose sizes depend on slope and wind; two columns with the factors, and sliders for the two things that vary, show where the answer flips.",
+            "layout": "First sentence: 'On the CAA's planning factors it is close, and uphill into wind comes out ahead if you plan conservatively: about +10% for the 2% upslope, against +20% for a 5 kt tailwind if you take no credit for the downslope.' Then a two-column comparison of the options with their factors. Then sliders for slope and wind. Then, in the text, the things the factors do not capture: what is beyond each end, how a rejected takeoff goes uphill against downhill, rising ground on the climb-out, and whether the wind is steady.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: Runway 27 (uphill, headwind) | Runway 09 (downhill, tailwind). Rows: Slope factor (x1.10 | x1.00, no credit taken); Wind factor (x1.00, no credit taken | x1.20); Combined (x1.10 | x1.20); Rejected takeoff (stops sooner uphill | runs on downhill)."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Slope, 0 to 5%, default 2."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Wind along the strip, 0 to 15 kt, default 5."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Lift-off speed, kt, default 50 (the tailwind factor depends on wind as a fraction of it)."
+              }
+            ],
+            "interactions": [
+              "Moving the slope or wind slider recomputes both combined factors and highlights the lower one."
+            ],
+            "defaults": "Slope 2% up on 27, wind 270 at 5 kt, lift-off speed 50 kt, grass strip 730 m.",
+            "mustBeTrue": [
+              "UK CAA Safety Sense Leaflet 7 (Aeroplane Performance): a 2% upslope increases takeoff distance by 10% (factor 1.10).",
+              "The same leaflet: a tailwind component of 10% of lift-off speed increases takeoff distance by 20% (factor 1.20); 5 kt is 10% of a 50 kt lift-off speed.",
+              "The factors are multiplied together, not added.",
+              "Taking the slope factor pro rata, a 4% upslope (1.20) would equal the 5 kt tailwind penalty.",
+              "These are planning rules of thumb for unfactored POH data and must be described as such."
+            ]
+          }
+        },
+        {
+          "say": "forgot to say, the grass is soaked from last night",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A new condition that multiplies both options; adding a surface selector to the same comparison shows that the choice of direction stays the same but the distances grow.",
+            "layout": "First sentence: 'Wet grass adds 30% to takeoff distance in both directions, so it does not change which way to go, but it changes whether either fits: 27 becomes x1.43 and 09 becomes x1.56.' Then the same comparison with a surface selector. Then a note on landing back on wet grass.",
+            "elements": [
+              {
+                "kind": "select",
+                "purpose": "Surface: Paved (x1.00) | Dry grass (x1.20) | Wet grass (x1.30), default Wet grass."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "The earlier two-column table with a new Surface row (x1.30 | x1.30) and Combined now x1.43 | x1.56."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: for landing the same leaflet gives x1.35 for wet grass, and up to x1.60 on very short wet grass, because braking is poor. Think about the return before you go."
+              }
+            ],
+            "interactions": [
+              "Changing the surface recomputes both combined factors.",
+              "The slope and wind sliders from the previous answer remain."
+            ],
+            "defaults": "Wet grass, slope 2%, wind 5 kt.",
+            "mustBeTrue": [
+              "CAA Safety Sense Leaflet 7 takeoff factors: dry grass (short, firm) x1.20; wet grass x1.30.",
+              "Runway 27: 1.10 x 1.30 = 1.43. Runway 09: 1.20 x 1.30 = 1.56.",
+              "Landing factor for wet grass is 1.35, and up to 1.60 for very short wet grass.",
+              "The wet-grass factor applies equally to both directions, so the preferred direction is unchanged."
+            ]
+          }
+        },
+        {
+          "say": "POH gives 490 m to 50 ft for todays weight and temp. So what do I actually need off 27?",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The result is a chain of multipliers on a base number; a waterfall from book figure to planning figure against the strip length shows which factor breaks it.",
+            "layout": "First sentence: 'About 700 m before any safety margin and about 930 m with the CAA's recommended 1.33 factor; your strip is 730 m, so it fits only with no margin at all. I would not go today.' Then a waterfall chart from 490 m through each factor to the total, with a line at 730 m. Then tick boxes to switch factors on and off. Then two options that help: wait for the grass to dry (still about 860 m with the safety factor), or take less weight.",
+            "elements": [
+              {
+                "kind": "new:waterfall-chart",
+                "purpose": "Bars stepping from the book figure to the planning figure: 490 m; + wet grass x1.30 (+147 m) = 637 m; + 2% upslope x1.10 (+64 m) = 701 m; + safety factor x1.33 (+231 m) = 932 m. A horizontal line marks the 730 m strip."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "POH takeoff distance to 50 ft, m, default 490."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "One per factor: Wet grass (on), 2% upslope (on), Safety factor 1.33 (on)."
+              },
+              {
+                "kind": "badge",
+                "purpose": "'Exceeds the strip by 202 m' in a warning colour; changes to 'Fits with N m spare' when it does."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: on dry grass the chain is 490 x 1.20 x 1.10 = 647 m, or 860 m with the safety factor, still more than 730 m. Less weight is the lever that works: the leaflet's rule is that 10% more weight costs 20% more distance."
+              }
+            ],
+            "interactions": [
+              "Ticking or unticking a factor adds or removes its bar and recomputes the total and the badge.",
+              "Editing the book figure rescales every bar.",
+              "Hovering a bar shows the multiplier and the metres it adds."
+            ],
+            "defaults": "Book distance 490 m, wet grass, 2% upslope, safety factor on, strip 730 m.",
+            "mustBeTrue": [
+              "490 x 1.30 = 637 m; x 1.10 = 701 m; x 1.33 = 932 m.",
+              "Without the safety factor the requirement is 701 m, leaving about 29 m (4%) of the 730 m strip.",
+              "On dry grass: 490 x 1.20 x 1.10 = 647 m, and 860 m with the 1.33 factor.",
+              "The CAA's recommended overall safety factor for takeoff is 1.33 (1.43 for landing), applied to the distance to 50 ft.",
+              "With the safety factor the requirement exceeds the strip by about 202 m."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "slider",
+        "number-field",
+        "select",
+        "callout",
+        "new:waterfall-chart",
+        "checkbox",
+        "badge"
+      ]
+    },
+    {
+      "id": "performance-17",
+      "persona": "Part 91 Citation CJ3 captain inbound to Aspen in winter",
+      "register": "pasted-data",
+      "need": "Turn a runway condition report into a landing distance decision before committing to the approach.",
+      "turns": [
+        {
+          "say": "!ASE 12/047 ASE RWY 15 FICON 3/3/3 100 PCT 1/4IN DRY SN OBS AT 2612251430\n\nwhat am I looking at",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A coded report about a runway is best decoded onto a picture of that runway, third by third, with the tokens explained beside it.",
+            "layout": "First sentence: 'Runway 15 at Aspen is completely covered in a quarter inch of dry snow, with a runway condition code of 3 in each third: expect medium braking the whole way.' Then a runway strip in three thirds, each showing its code and contaminant. Then the report decoded token by token. Then the seven-row code scale with row 3 highlighted.",
+            "elements": [
+              {
+                "kind": "new:runway-condition-strip",
+                "purpose": "Runway 15 drawn in the landing direction as three thirds labelled Touchdown, Midpoint, Rollout; each third is coloured by its runway condition code (3, amber) and captioned '100% 1/4 in dry snow'."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Decoded: '!ASE 12/047' NOTAM number 47 of December for Aspen; 'RWY 15' the runway and landing direction; 'FICON' field condition; '3/3/3' runway condition codes for touchdown / midpoint / rollout; '100 PCT' coverage; '1/4IN DRY SN' depth and type; 'OBS AT 2612251430' observed 25 December 2026 at 14:30 UTC."
+              },
+              {
+                "kind": "table",
+                "purpose": "Runway condition code scale: 6 Dry; 5 Good (wet, frost, 1/8 in or less of slush or snow); 4 Good to medium (compacted snow at -15 C or colder); 3 Medium (more than 1/8 in dry or wet snow, slippery when wet); 2 Medium to poor (more than 1/8 in water or slush); 1 Poor (ice); 0 Nil (wet ice and similar, runway closed). Row 3 highlighted."
+              }
+            ],
+            "interactions": [
+              "Hovering a row of the decode highlights what it describes on the strip: the three codes light their thirds, coverage and depth light the caption.",
+              "Tapping a row of the scale shows example contaminants for that code."
+            ],
+            "defaults": "The pasted NOTAM as given; runway 15, codes 3/3/3.",
+            "mustBeTrue": [
+              "FICON means field condition; the three numbers are runway condition codes for the touchdown, midpoint and rollout thirds, in the direction of the runway named (15).",
+              "Dry snow deeper than 1/8 inch is code 3; 1/8 inch or less would be code 5.",
+              "Code 3 corresponds to a pilot-reported braking action of Medium.",
+              "The observation time 2612251430 is 25 December 2026 at 14:30 UTC.",
+              "Runway condition codes run from 6 (dry) to 0 (nil); they are reported when more than 25% of the runway is contaminated."
+            ]
+          }
+        },
+        {
+          "say": "AFM dry unfactored landing distance is 2900 at our weight. CJ3, no reversers. what should I plan for",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The calculation is one multiplier chosen by code and equipment, and the code will change with the next report; selectors against the runway length keep the answer live.",
+            "layout": "First sentence: 'Using the FAA's generic factors, which are the fallback when you have no manufacturer data for the condition: 3.2 x 2,900 = 9,280 ft, and Aspen's runway is 8,006 ft. On those numbers, no.' Then a field for the AFM distance and a selector for the condition code, with the result as a marker against the runway length. Then the factor table. Then a note to use the AFM's own contaminated or operational landing data with 15% added if the airplane has it.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "AFM unfactored dry landing distance, ft, default 2,900."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Runway condition code: 6 | 5 | 4 | 3 | 2 | 1, default 3 (the lowest of the three reported thirds)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Landing distance to plan: 9,280 ft (factor 3.2)."
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "The planned distance as a marker on a 0 to 12,000 ft scale with a limit line at the 8,006 ft runway; the zone past the limit is red."
+              },
+              {
+                "kind": "table",
+                "purpose": "Generic landing distance factors, turbojet, by runway condition code. No reverse: 6 = 1.67, 5 on a grooved or PFC runway = 2.3, 5 on a smooth runway = 2.6, 4 = 2.8, 3 = 3.2, 2 = 4.0, 1 = 5.1. With reverse: 1.67, 1.92, 2.2, 2.3, 2.5, 2.9, 3.4. The no-reverse row applies to the CJ3 and the active cell is highlighted."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: these factors apply to the unfactored dry AFM distance and already include the 15% margin. If the AFM or manufacturer provides landing data for this runway condition, use that plus 15% in preference."
+              }
+            ],
+            "interactions": [
+              "Choosing a code changes the factor, the metric and the marker.",
+              "Editing the AFM distance rescales the result.",
+              "The marker and metric turn red when the result exceeds 8,006 ft."
+            ],
+            "defaults": "AFM distance 2,900 ft, code 3, no reversers, runway 8,006 ft.",
+            "mustBeTrue": [
+              "FAA generic landing distance factors (SAFO 19001, repeated in AC 91-79) for turbojets without reverse thrust: code 6 1.67; code 5 2.3 on a grooved or PFC runway and 2.6 on a smooth one; code 4 2.8; code 3 3.2; code 2 4.0; code 1 5.1.",
+              "With reverse thrust: 1.67; 1.92 (grooved or PFC) or 2.2 (smooth); 2.3; 2.5; 2.9; 3.4.",
+              "3.2 x 2,900 = 9,280 ft, which exceeds the 8,006 ft of Aspen's runway 15/33.",
+              "The factors are applied to the unfactored dry AFM landing distance and include a 15% safety margin.",
+              "The Citation CJ3 has no thrust reversers."
+            ]
+          }
+        },
+        {
+          "say": "correction, 2900 was the wrong weight column. its 2550 at our landing weight",
+          "intent": "what-if",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person fixed their own input; the answer restates the verdict with the new number and shows how close it now is.",
+            "layout": "First sentence: 'Still no on the generic factor, by a small amount: 3.2 x 2,550 = 8,160 ft against 8,006 ft available, 154 ft short.' Then the same block with 2,550 entered and the marker just past the limit line. Then a three-line list of what the same airplane would need at better codes.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "AFM unfactored dry landing distance, ft, now 2,550."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Landing distance to plan: 8,160 ft (factor 3.2), captioned '154 ft more than the runway'."
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "Marker at 8,160 ft against the 8,006 ft limit line."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Same airplane at other codes: Code 4 7,140 ft; Code 5 6,630 ft (5,865 ft if the runway is grooved or PFC); Code 6 (dry) 4,260 ft."
+              }
+            ],
+            "interactions": [
+              "The code selector from the previous answer remains live.",
+              "Tapping a row in the list sets the code selector to that value."
+            ],
+            "defaults": "AFM distance 2,550 ft, code 3, no reversers, runway 8,006 ft.",
+            "mustBeTrue": [
+              "3.2 x 2,550 = 8,160 ft; the runway is 8,006 ft, so the shortfall is 154 ft.",
+              "At code 4: 2.8 x 2,550 = 7,140 ft. At code 5: 2.6 x 2,550 = 6,630 ft on a smooth runway, 2.3 x 2,550 = 5,865 ft on a grooved or PFC one.",
+              "Dry (code 6): 1.67 x 2,550 = about 4,260 ft.",
+              "The answer must not round the result into a pass."
+            ]
+          }
+        },
+        {
+          "say": "new one just came out, 5/5/5 100 PCT WET. better?",
+          "intent": "what-if",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A new report changes one selector; the verdict and the margin are what matter, shown on the same scale.",
+            "layout": "First sentence: 'Yes: wet is code 5, the factor drops to 2.6 (2.3 if the runway is grooved), and you need at most 6,630 ft of the 8,006 ft, leaving about 1,375 ft.' Then the runway strip redrawn with three green thirds, the metric and the marker now inside the limit. Then one line: the code can change again before you arrive, so check it once more before the approach.",
+            "elements": [
+              {
+                "kind": "new:runway-condition-strip",
+                "purpose": "Runway 15 in three thirds, each code 5 and captioned '100% wet'."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Runway condition code, now 5."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Landing distance to plan: 6,630 ft (factor 2.6, smooth runway), captioned '1,376 ft spare, 17% of the runway; 5,865 ft if grooved'."
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "Marker at 6,630 ft inside the 8,006 ft limit line, with the earlier 8,160 ft position ghosted."
+              }
+            ],
+            "interactions": [
+              "Changing the code selector moves the marker; the ghost of the previous result stays for comparison."
+            ],
+            "defaults": "AFM distance 2,550 ft, code 5, no reversers, runway 8,006 ft.",
+            "mustBeTrue": [
+              "A wet runway is runway condition code 5 (braking action Good).",
+              "2.6 x 2,550 = 6,630 ft, leaving 1,376 ft, about 17% of the 8,006 ft runway.",
+              "2.6 is the smooth-runway factor; for a grooved or PFC runway the code 5 factor without reverse is 2.3, giving 5,865 ft. The CJ3 has no reversers, so the with-reverse factors (2.2 or 1.92) do not apply.",
+              "If any third were reported lower than 5, the lowest code should be used for the assessment."
+            ]
+          }
+        },
+        {
+          "say": "is that 15% margin actually required for us? we're part 91",
+          "intent": "lookup",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A regulatory yes/no with a short qualification; sentences carry it better than any component.",
+            "layout": "First sentence: 'No. For Part 91 operations (other than fractional ownership under subpart K) the 15% time-of-arrival margin is FAA guidance, not a regulation.' Then: what is required is 14 CFR 91.103, which obliges you to know the runway lengths and the takeoff and landing distance data for the flight. Then: the FAA recommends the assessment with at least 15% in SAFO 19001 and AC 91-79, and the 60% dispatch rule you may have heard of belongs to Parts 121, 135 and 91 subpart K. Last: on a 154 ft shortfall or a 1,376 ft surplus, the margin is doing real work either way.",
+            "elements": [],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "For Part 91 operators not under subpart K, the 15% landing distance margin at time of arrival is recommended FAA guidance (SAFO 19001, AC 91-79), not a regulatory requirement.",
+              "14 CFR 91.103 requires the pilot in command to become familiar with runway lengths at airports of intended use and with takeoff and landing distance data.",
+              "The requirement to plan a landing within 60% of the effective runway length is in 14 CFR 121.195, 135.385 and 91.1037.",
+              "The answer must not say the margin is legally required for this operator."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:runway-condition-strip",
+        "key-value-list",
+        "table",
+        "number-field",
+        "segmented-control",
+        "metric",
+        "band-chart",
+        "callout"
+      ]
+    },
+    {
+      "id": "performance-18",
+      "persona": "weekend renter pilot, dictating into the phone after flying",
+      "register": "voice",
+      "need": "Find out whether declining a tailwind landing on a short runway was sound judgement or timidity.",
+      "turns": [
+        {
+          "say": "so tower at palo alto offered me runway 13 today instead of waiting for 31 wind was like 320 at 6 and i said unable because it felt sketchy in the 172 on a 2400 foot runway was i being a wimp",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The pilot wants a judgement backed by numbers; the two runways side by side, drawn on the real runway length, give both.",
+            "layout": "First sentence: 'Not a wimp, and the numbers back you: by the book a 6 kt tailwind makes the landing about 40% longer than the same landing into wind, 1,755 ft against 1,260 ft over a 50 ft obstacle on a 2,443 ft runway.' Then a two-column comparison. Then both landings drawn on the runway. Then one line: it fits on paper at book technique, but the usual 50% pad does not fit with the tailwind, so 'unable' was a reasonable call.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: Runway 31 (6 kt headwind) | Runway 13 (6 kt tailwind). Rows: Wind correction (-7% | +30%); Ground roll (545 ft | 760 ft); Total over 50 ft obstacle (1,260 ft | 1,755 ft); Runway left over (1,183 ft | 688 ft); With a 50% pad (1,890 ft, fits | 2,630 ft, does not fit)."
+              },
+              {
+                "kind": "runway-diagram",
+                "purpose": "Runway 13/31 at Palo Alto, 2,443 ft, drawn twice: the landing from 50 ft to stop for each direction, with the stopping point and remaining runway labelled."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Wind speed along the runway, 0 to 10 kt, default 6."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: book figures are for a 172S at 2,550 lb, sea level, 20 C, full flaps, 61 KIAS at 50 ft, maximum braking, dry pavement."
+              }
+            ],
+            "interactions": [
+              "Moving the wind slider recomputes both columns and both drawings.",
+              "Hovering a stopping point shows the distance from the threshold."
+            ],
+            "defaults": "Runway 2,443 ft, wind 320 at 6 kt (about 6 kt along the runway), 172S at 2,550 lb, sea level, 20 C.",
+            "mustBeTrue": [
+              "172S POH short-field landing at 2,550 lb, sea level, 20 C: 585 ft ground roll, 1,350 ft total over a 50 ft obstacle.",
+              "Headwind 6 kt: minus 10% per 9 kt, about minus 6.7%, giving about 545 ft and 1,260 ft.",
+              "Tailwind 6 kt: plus 10% per 2 kt, plus 30%, giving about 760 ft and 1,755 ft.",
+              "Palo Alto (KPAO) runway 13/31 is 2,443 ft long.",
+              "1.5 x 1,755 = about 2,630 ft, more than the runway; 1.5 x 1,260 = 1,890 ft, which fits."
+            ]
+          }
+        },
+        {
+          "say": "what if im 5 knots fast over the fence like i usually am",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A single added input with a squared effect; a speed slider on the same picture shows how quickly the runway is used up.",
+            "layout": "First sentence: 'Five knots fast adds about 17%, because distance goes with speed squared: the tailwind landing grows from 1,755 ft to about 2,055 ft, leaving under 400 ft of runway.' Then an approach-speed slider added to the earlier block, with the runway drawing updated. Then one line: the same habit into wind costs about 215 ft, which is why it has gone unnoticed.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Speed at 50 ft, 56 to 75 KIAS, default 66 (book speed 61)."
+              },
+              {
+                "kind": "runway-diagram",
+                "purpose": "The two landings from the previous answer redrawn with the extra distance shown as a hatched extension on each."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Runway 13, tailwind: about 2,055 ft, captioned '390 ft left'."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Runway 31, headwind: about 1,475 ft, captioned '970 ft left'."
+              }
+            ],
+            "interactions": [
+              "Moving the speed slider stretches both landings; a landing that passes the far end turns red.",
+              "The wind slider from the previous answer is still live."
+            ],
+            "defaults": "66 KIAS at 50 ft (5 kt above the book's 61), wind 6 kt, runway 2,443 ft.",
+            "mustBeTrue": [
+              "Landing distance scales roughly with the square of speed: (66 / 61) squared = 1.17, about 17% more. This is a rule of thumb, not a POH correction.",
+              "Tailwind case: 1,755 x 1.17 = about 2,055 ft, leaving about 390 ft of 2,443 ft.",
+              "Headwind case: 1,260 x 1.17 = about 1,475 ft.",
+              "The book speed at 50 ft is 61 KIAS at 2,550 lb."
+            ]
+          }
+        },
+        {
+          "say": "so how much tailwind before it just doesnt fit",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The question is where a line crosses a limit; a chart of distance against tailwind with the runway length drawn across it answers it, including the honest caveat about where the book stops.",
+            "layout": "First sentence: 'Within the 10 kt of tailwind the POH correction covers, it always fits on paper, but only just when you are fast: at 10 kt of tailwind and 5 kt fast you would use about 2,370 ft of the 2,443 ft.' Then a line chart of landing distance against tailwind with two lines (on speed, 5 kt fast), the runway length as a horizontal line and the region past 10 kt greyed out. Then one line: the answer to 'how much is too much' is set by the margin you want, not by the last foot of pavement.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "Total landing distance over 50 ft (ft) against tailwind (0 to 16 kt): one line for 61 KIAS, one for 66 KIAS, a horizontal line at 2,443 ft, and the area beyond 10 kt greyed and labelled 'outside the POH correction'."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Desired margin, 0 to 50%, default 0; lowers the horizontal line to the usable length."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "At 10 kt tailwind: on speed 2,025 ft (83% of the runway); 5 kt fast 2,370 ft (97%)."
+              }
+            ],
+            "interactions": [
+              "Moving the margin slider lowers the limit line and marks the tailwind at which each line crosses it.",
+              "Hovering either line reads off distance at that tailwind."
+            ],
+            "defaults": "Runway 2,443 ft, speeds 61 and 66 KIAS at 50 ft, margin 0%.",
+            "mustBeTrue": [
+              "The POH tailwind correction (plus 10% per 2 kt) is valid only up to 10 kt.",
+              "At 10 kt tailwind on speed: 1,350 x 1.5 = 2,025 ft.",
+              "At 10 kt tailwind and 5 kt fast: 2,025 x 1.17 = about 2,370 ft, about 97% of the runway.",
+              "Extrapolating the on-speed line beyond the book would reach 2,443 ft at about 16 kt; the answer must flag that as outside the published data.",
+              "With a 50% margin, even a 2 kt tailwind on speed (1,350 x 1.1 x 1.5 = 2,228 ft) leaves little, and 4 kt (2,430 ft) uses essentially all of it."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "runway-diagram",
+        "slider",
+        "callout",
+        "metric",
+        "line-chart",
+        "key-value-list"
+      ]
+    },
+    {
+      "id": "performance-19",
+      "persona": "private pilot puzzled by a long takeoff roll the day before",
+      "register": "messy",
+      "need": "Work out why the airplane used far more runway than the book figure they had written down.",
+      "turns": [
+        {
+          "say": "took off from flagstaff yesterday in a 172S. numbers i wrote down: 2400 lb, 26C, altimiter 30.25, calm, rwy 21. book says 1250 ground roll and i swear i used at least 2000 before it flew. whats wrong with my plane",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The fault is most likely in the lookup, not the airplane; showing the correct cells beside the cell that produces 1,250 lets the pilot see their own mistake. The remaining gap is a ranked list of causes, which reads best as a list in the text.",
+            "layout": "First two sentences: 'Probably nothing. For those conditions the book ground roll is about 1,670 ft, not 1,250; 1,250 is what the 2,400 lb table shows around 4,000 ft and 20 C, so it looks like the wrong row.' Then a short list of the conditions with the working from altimeter setting to pressure altitude. Then the table excerpt with the correct interpolation highlighted and the 1,240 ft cell marked in another colour. One sentence sizes the gap: the 2,000 ft you saw is about 20% over the right book figure, not 60% over. Then, in the text, a ranked list of what explains the last 20%, most likely first: mixture not leaned for maximum RPM (the POH calls for it at fields above 3,000 ft elevation); a rolling start, not full throttle before brake release; flaps up, not 10; lifting off later than 48 KIAS; low tyre pressure or a dragging brake; a slight upslope or a puff of tailwind; an engine or propeller that is no longer new. Then a note on when to involve a mechanic.",
+            "elements": [
+              {
+                "kind": "key-value-list",
+                "purpose": "Your conditions: Field elevation 7,014 ft; Pressure altitude 6,684 ft (altimeter 30.25); Temperature 26 C; Density altitude about 9,600 ft; Weight 2,400 lb."
+              },
+              {
+                "kind": "new:interpolation-grid",
+                "purpose": "The 172S 'Short Field Takeoff Distance at 2400 Pounds' table, rows 4,000 to 7,000 ft, columns 10 to 30 C. The four cells around 6,684 ft and 26 C are highlighted with the interpolated result (1,670 ft ground roll, 2,940 ft over 50 ft); the 4,000 ft / 20 C cell (1,240 ft) is outlined in a second colour and labelled 'this is where 1,250 comes from'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: a consistent shortfall after fixing technique is worth a static full-throttle RPM check against the POH figure and a word with a mechanic."
+              }
+            ],
+            "interactions": [
+              "Dragging the crosshair in the grid shows the book figure for any other altitude and temperature.",
+              "Tapping the outlined 4,000 ft / 20 C cell shows the conditions it belongs to beside the pilot's own."
+            ],
+            "defaults": "Flagstaff (KFLG) elevation 7,014 ft, altimeter 30.25, 26 C, 2,400 lb, calm.",
+            "mustBeTrue": [
+              "Pressure altitude = 7,014 - 330 = 6,684 ft; density altitude is about 9,590 ft by the 120 ft per degree rule (about 9,400 ft exact).",
+              "172S POH at 2,400 lb, ground roll: 6,000 ft 1,500 ft at 20 C and 1,610 ft at 30 C; 7,000 ft 1,650 ft and 1,770 ft.",
+              "Interpolated to 6,684 ft and 26 C: approximately 1,670 ft ground roll and 2,940 ft over a 50 ft obstacle.",
+              "The 2,400 lb table shows 1,240 ft at 4,000 ft and 20 C, the nearest match to the 1,250 ft the pilot read.",
+              "An observed roll of 2,000 ft is about 20% above the correct book figure, not 60%."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "key-value-list",
+        "new:interpolation-grid",
+        "callout"
+      ]
+    },
+    {
+      "id": "performance-20",
+      "persona": "private pilot writing down personal minimums",
+      "register": "terse",
+      "need": "Turn a personal crosswind limit into wind speeds and a mental shortcut usable in the cockpit.",
+      "turns": [
+        {
+          "say": "personal xwind limit is 12 kt. wind 50 deg off the runway, how strong can it blow before i hit that",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The pilot is going to ask the same thing for other angles; one curve of allowable wind against angle answers all of them.",
+            "layout": "First sentence: 'About 15 to 16 kt (15.7).' Then an angle slider and a limit slider with one metric. Then a line chart of the strongest allowable wind against the angle off the runway, with the current point marked.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Wind angle off the runway, 0 to 90 degrees, default 50."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Crosswind limit, 5 to 20 kt, default 12."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Maximum wind speed: 15.7 kt, captioned 'headwind part 10 kt'."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Maximum total wind (kt, 0 to 50) against angle off the runway (10 to 90 degrees) for the chosen limit: a curve falling from about 35 kt at 20 degrees to 12 kt at 90, with the current point marked."
+              }
+            ],
+            "interactions": [
+              "Moving the angle slider slides the point along the curve.",
+              "Moving the limit slider redraws the whole curve.",
+              "Hovering the curve reads off the allowable wind at any angle."
+            ],
+            "defaults": "Angle 50 degrees, limit 12 kt.",
+            "mustBeTrue": [
+              "Maximum wind = 12 / sin 50 = 15.7 kt.",
+              "At that wind the headwind component is 15.7 x cos 50 = 10.1 kt.",
+              "At 30 degrees the answer is 24 kt; at 90 degrees it is 12 kt; at 20 degrees about 35 kt."
+            ]
+          }
+        },
+        {
+          "say": "and at 30?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The slider above already does this; the reply is one number and the reason it is a round one.",
+            "layout": "One sentence: '24 kt: at 30 degrees exactly half the wind is crosswind, so the wind can be double your limit.'",
+            "elements": [],
+            "interactions": [],
+            "defaults": "Limit 12 kt from the previous answer, angle 30 degrees.",
+            "mustBeTrue": [
+              "sin 30 = 0.5, so the maximum wind is 12 / 0.5 = 24 kt.",
+              "At 24 kt and 30 degrees the headwind component is about 20.8 kt.",
+              "The reply should be a single sentence and should not repeat the chart."
+            ]
+          }
+        },
+        {
+          "say": "is there a way to do this in my head",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The mental rule is literally a clock face; drawing the clock with the wind angle as minutes makes it memorable, and a small table shows how close it is to the real figure.",
+            "layout": "First sentence: 'Yes, the clock rule: read the angle as minutes on a clock. 15 minutes is a quarter of the hour, so 15 degrees off gives a quarter of the wind as crosswind; 30 gives half; 45 gives three quarters; 60 or more, call it all of it.' Then a clock face whose hand follows an angle slider. Then a four-row table comparing the rule with the exact fraction. Then one line: the rule errs on the high side, which is the safe side.",
+            "elements": [
+              {
+                "kind": "new:clock-face",
+                "purpose": "A clock face with one hand; the wind angle sets the minutes (50 degrees = 50 minutes) and the swept sector is shaded and labelled with the fraction of the hour, which is the fraction of the wind that is crosswind."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Wind angle off the runway, 0 to 90 degrees, default 50."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: Angle | Clock rule | Exact. Rows: 15 degrees | 1/4 (0.25) | 0.26; 30 | 1/2 (0.50) | 0.50; 45 | 3/4 (0.75) | 0.71; 60 and above | all (1.00) | 0.87 at 60, 1.00 at 90."
+              },
+              {
+                "kind": "metric",
+                "purpose": "At 50 degrees and 15.7 kt: clock rule 13 kt, exact 12 kt."
+              }
+            ],
+            "interactions": [
+              "Moving the angle slider turns the clock hand and updates the fraction and the metric.",
+              "Tapping a table row sets the slider to that angle."
+            ],
+            "defaults": "Angle 50 degrees and wind 15.7 kt, carried over from the first answer.",
+            "mustBeTrue": [
+              "Exact fractions: sin 15 = 0.26, sin 30 = 0.50, sin 45 = 0.71, sin 60 = 0.87.",
+              "The clock rule gives 0.25, 0.50, 0.75 and 1.00 for those angles.",
+              "At 60 degrees the rule overstates the crosswind by about 15%; below 30 degrees it understates it by no more than about 1 percentage point (0.25 against 0.26 at 15 degrees).",
+              "At 50 degrees the rule gives 50/60 = 0.83, so 15.7 kt of wind reads as 13 kt of crosswind against an exact 12 kt."
+            ]
+          }
+        },
+        {
+          "say": "put that in a table for every 10 degrees, for the kneeboard",
+          "intent": "reformat",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They asked for a table to print; the best table marks which cells are over their own 12 kt limit.",
+            "layout": "A single table, no preamble beyond a one-line caption: rows for every 10 degrees from 10 to 90, a column for the exact fraction and columns for crosswind at 10, 15, 20 and 25 kt of wind. Cells above the 12 kt personal limit are shaded. A copy button and a print button sit under it.",
+            "elements": [
+              {
+                "kind": "heatmap-table",
+                "purpose": "Rows: 10, 20, 30, 40, 50, 60, 70, 80, 90 degrees. Columns: Fraction | 10 kt | 15 kt | 20 kt | 25 kt. Values in knots to one decimal; cells above 12.0 kt are shaded as 'over my limit'."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Personal limit used for the shading, kt, default 12."
+              },
+              {
+                "kind": "button",
+                "purpose": "Copy as text, and Print (kneeboard size)."
+              }
+            ],
+            "interactions": [
+              "Editing the limit changes which cells are shaded.",
+              "Copy puts a plain-text version of the table on the clipboard; Print opens a kneeboard-sized page."
+            ],
+            "defaults": "Limit 12 kt; wind columns 10, 15, 20, 25 kt.",
+            "mustBeTrue": [
+              "10 degrees: fraction 0.17; crosswind 1.7, 2.6, 3.5, 4.3 kt.",
+              "30 degrees: 0.50; 5.0, 7.5, 10.0, 12.5 kt.",
+              "50 degrees: 0.77; 7.7, 11.5, 15.3, 19.2 kt.",
+              "60 degrees: 0.87; 8.7, 13.0, 17.3, 21.7 kt. 90 degrees: 1.00; 10, 15, 20, 25 kt.",
+              "Shaded (over 12 kt) cells include 25 kt at 30 degrees (12.5), 20 kt at 40 degrees (12.9) and 15 kt at 60 degrees (13.0); 15 kt at 50 degrees (11.5) is not shaded."
+            ]
+          }
+        },
+        {
+          "say": "ok back to the 50 degree case. its now 16 gusting 22. do i add anything to approach speed, and am i still inside my limit",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two questions with two short answers, one of them a no; the components for steady and gust wind beside the limit make the no unarguable.",
+            "layout": "First sentence: 'Add about 3 kt, half the 6 kt gust spread. And no: the steady crosswind is 12.3 kt, already a touch over your 12, and the gusts take it to 16.9 kt.' Then a wind diagram for the 50 degree case showing steady and gust arrows, each labelled with its crosswind and headwind. Then crosswind against the limit as two markers on a bar. Then one line: a longer or better-aligned runway, or waiting, are the choices.",
+            "elements": [
+              {
+                "kind": "vector-diagram",
+                "purpose": "A runway with the wind 50 degrees off the nose, resolved into crosswind and headwind arrows for 16 kt (solid: 12.3 kt across, 10.3 kt along) and 22 kt (lighter: 16.9 kt across, 14.1 kt along)."
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "Crosswind on a 0 to 20 kt scale with the 12 kt limit line; a marker at 12.3 kt (steady) and a second at 16.9 kt (gust), both past the line."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Approach speed additive: +3 kt (half of the 6 kt gust spread)."
+              }
+            ],
+            "interactions": [
+              "Dragging the wind arrow changes the angle and recomputes components and markers.",
+              "Editing the steady and gust speeds updates the additive and the markers."
+            ],
+            "defaults": "Angle 50 degrees and limit 12 kt from the first answer; wind 16 kt gusting 22 kt.",
+            "mustBeTrue": [
+              "Gust spread is 22 - 16 = 6 kt; half of it is 3 kt, the common rule of thumb for the approach speed additive (FAA Airplane Flying Handbook).",
+              "Crosswind = 16 x sin 50 = 12.3 kt steady and 22 x sin 50 = 16.9 kt in gusts.",
+              "Headwind = 10.3 kt steady and 14.1 kt in gusts.",
+              "Both crosswind values exceed the 12 kt limit: by 0.3 kt steady and 4.9 kt in gusts.",
+              "The answer must not round 12.3 down to call the steady wind within limits."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "metric",
+        "line-chart",
+        "new:clock-face",
+        "comparison-table",
+        "heatmap-table",
+        "number-field",
+        "button",
+        "vector-diagram",
+        "band-chart"
+      ]
+    }
+  ]
+}

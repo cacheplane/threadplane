@@ -1,0 +1,2474 @@
+{
+  "domain": "aviation",
+  "area": "aerodynamics",
+  "threads": [
+    {
+      "id": "aerodynamics-01",
+      "persona": "airline first officer checking a hold entry in a hurry",
+      "register": "terse",
+      "need": "Get the radius of a turn at a given speed and bank, fast, to see whether it fits the protected airspace.",
+      "turns": [
+        {
+          "say": "turn radius 250 kt 25 deg bank",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An expert wants the number in the first line, then a way to nudge speed and bank without retyping the question.",
+            "layout": "First line: 'About 1.96 nm (11,900 ft) at 250 knots true and 25° of bank, turning at 2.0° per second.' Then a compact calculator: two sliders, three results, and a small top-down arc drawn to scale. Last, a one-line note that the speed must be true airspeed, with a switch to enter indicated speed and altitude instead.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "True airspeed, 60 to 500 kt, step 5, opens at 250"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Bank angle, 5° to 60°, step 1, opens at 25"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Turn radius in nm with feet beneath: 1.96 nm / 11,903 ft"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Rate of turn in degrees per second: 2.03°/s"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Time for a 180° turn: 88 s"
+              },
+              {
+                "kind": "new:plan-view-turn",
+                "purpose": "Top-down half circle drawn to scale with the diameter dimensioned in nm (3.9 nm), so the reader sees the width of airspace the turn uses"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Speed entered as: True | Indicated. Indicated reveals an altitude field (ft, ISA) and shows the true airspeed it converts to"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: radius depends on true airspeed. 250 KIAS at 10,000 ft is about 289 KTAS, which widens the turn to 2.6 nm"
+              }
+            ],
+            "interactions": [
+              "Drag the speed slider: radius grows with the square of speed, rate falls, the arc redraws to scale",
+              "Drag the bank slider: radius, rate and time update together",
+              "Switch to Indicated and type 10000 ft: the true airspeed reads 289 kt and radius becomes 2.61 nm"
+            ],
+            "defaults": "True airspeed 250 kt, bank 25°, speed mode True.",
+            "mustBeTrue": [
+              "Radius = V² / (11.26 × tan bank) with V in knots true gives 11,903 ft, which is 1.96 nm, at 250 kt and 25°",
+              "Rate of turn = 1,091 × tan bank / V gives 2.03° per second at 250 kt and 25°, so 180° takes about 88 s",
+              "At 250 kt and 30° bank the radius is 9,614 ft (1.58 nm)",
+              "250 KCAS at 10,000 ft ISA is about 289 KTAS; at 25° bank that is a 2.61 nm radius"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "metric",
+        "new:plan-view-turn",
+        "segmented-control",
+        "callout"
+      ]
+    },
+    {
+      "id": "aerodynamics-02",
+      "persona": "private pilot renting a Cessna 172 at Boeing Field",
+      "register": "conversational",
+      "need": "Know what to physically fly differently when landing behind a heavy jet.",
+      "turns": [
+        {
+          "say": "tower at BFI had me number two for 14R following a UPS 767, \"caution wake turbulence\". i said roger and then honestly just flew my normal approach. what am i actually supposed to do differently in a 172",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The rule is one sentence, but the reason it works is geometric, so a side-view picture makes it stick better than a paragraph.",
+            "layout": "First line: 'Stay at or above the 767's approach path the whole way down and touch down beyond the spot where it touched down.' Then a side view of final approach with both flight paths and the sinking vortices. Then a top view of the runway showing how wind moves the two vortices. Then four numbered steps. Last, one warning about the light quartering tailwind.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "Side view of the last 3 nm to runway 14R: the 767's 3° path, its two vortices sinking behind and below it, the 767 touchdown point, and the 172's path drawn above it landing farther down the runway. Height in ft, distance in nm"
+              },
+              {
+                "kind": "runway-diagram",
+                "purpose": "Top view of 14R with the two vortices as drifting cores; shows which one stays over the runway for the wind set"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Crosswind component, -10 to +10 kt (negative from the left), step 1, opens at 0"
+              },
+              {
+                "kind": "steps",
+                "purpose": "1 Note where the 767 touches down. 2 Fly a slightly steeper path that stays above the one it flew. 3 Aim to land beyond its touchdown point, the runway is long. 4 If you cannot do both, go around or ask for a 360"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: a light quartering tailwind is the worst case. It holds the upwind vortex over the runway and carries both into the touchdown zone"
+              }
+            ],
+            "interactions": [
+              "Drag the crosswind slider: at 0 kt both vortices move outward at about 2 to 3 kt; at 3 kt the upwind vortex stops over the runway; at 8 kt both are blown clear",
+              "Hover a point on the 767's path to read its height at that distance (318 ft per nm on a 3° path)"
+            ],
+            "defaults": "Crosswind 0 kt, 767 on a 3° path touching down about 1,500 ft past the threshold, 172 path drawn above the 767's and touching down beyond it.",
+            "mustBeTrue": [
+              "FAA guidance (AIM Chapter 7, Section 4): when landing behind a larger aircraft on the same runway, stay at or above its final approach path, note its touchdown point and land beyond it",
+              "Vortices sink at several hundred feet per minute and, once near the ground, move sideways at about 2 to 3 kt in calm wind",
+              "A crosswind of 1 to 5 kt can hold the upwind vortex in the touchdown zone",
+              "A 3° approach path descends 318 ft per nautical mile",
+              "A Boeing 767 is in the FAA 'heavy' weight class and a Cessna 172 is 'small'; the legacy FAA radar minimum for a small landing behind a heavy is 6 nm at the threshold"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "vertical-profile",
+        "runway-diagram",
+        "slider",
+        "steps",
+        "callout"
+      ]
+    },
+    {
+      "id": "aerodynamics-03",
+      "persona": "parent with no flying background, relaying a child's question",
+      "register": "novice",
+      "need": "Get an explanation simple and true enough to repeat to a nine year old.",
+      "turns": [
+        {
+          "say": "my 9 yr old asked me how stunt planes fly upside down if the wing is curved on top to make lift. i told him id get back to him lol. isnt the curve the whole reason it flys??",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The wrong idea is about shape, so letting the reader tilt a wing and watch the lift arrow change corrects it faster than any wording.",
+            "layout": "First line: 'The curve helps, but it is not the reason. A wing makes lift by meeting the air at a slight upward tilt, and a pilot flying upside down just holds the nose a bit higher.' Then a wing cross-section the reader can tilt and flip. Then one sentence to say to the child: 'Stick your flat hand out of a car window and tilt it up. Your hand is not curved and it still gets pushed up.'",
+            "elements": [
+              {
+                "kind": "cross-section",
+                "purpose": "Side view of a curved (cambered) wing section in an airstream with streamlines, a lift arrow that grows and shrinks, and the angle between wing and airflow marked in degrees"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Tilt of the wing against the airflow (angle of attack), -10° to +18°, step 1, opens at 4°"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Wing: Right way up | Upside down | Flat on both sides (stunt plane)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Lift, shown as a plain multiple of 'lift needed to hold the plane up', for example 1.0×"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the popular story that air over the top must speed up to 'catch up' with the air underneath is not true; the two streams do not meet again"
+              }
+            ],
+            "interactions": [
+              "Drag the tilt: lift rises about evenly with each degree, then collapses past roughly 16° (the stall)",
+              "Switch to Upside down at 4°: lift drops to a third; drag the tilt to 8° and it is back to the same lift as right way up",
+              "Switch to Flat on both sides: lift is zero at 0° and identical either way up"
+            ],
+            "defaults": "Right way up, tilt 4°.",
+            "mustBeTrue": [
+              "A cambered section such as the NACA 2412 used on the Cessna 172 makes zero lift at about -2° and positive lift at 0°",
+              "Lift coefficient rises about 0.11 per degree for a wing section (thin-airfoil theory, 2π per radian), so the 2412 at 4° is about 0.66",
+              "Upside down at the same 4° the same section gives about 0.22; it needs about 8° for 0.66",
+              "Many aerobatic aircraft, the Extra 300 among them, use symmetric wing sections that work the same either way up",
+              "The 'equal transit time' explanation is false"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "cross-section",
+        "slider",
+        "segmented-control",
+        "metric",
+        "callout"
+      ]
+    },
+    {
+      "id": "aerodynamics-04",
+      "persona": "pilot moving from an old Cherokee with a mph airspeed indicator to a Cessna 172S",
+      "register": "terse",
+      "need": "Convert one speed quickly.",
+      "turns": [
+        {
+          "say": "163 kias in mph? and kmh",
+          "intent": "convert",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "One number in, two numbers out: a sentence is faster to read than any block.",
+            "layout": "One line: '163 knots is 188 mph, or 302 km/h.' One short follow-on: 'Multiply knots by 1.15 for mph and by 1.852 for km/h.' Nothing else.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The two converted values and the two factors"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "163 kt = 187.6 mph (1 kt = 1.15078 mph)",
+              "163 kt = 301.9 km/h (1 kt = 1.852 km/h exactly)",
+              "Knots to mph or km/h is a change of units only: no altitude or temperature correction applies, so 163 knots indicated is 188 mph indicated"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "aerodynamics-05",
+      "persona": "hobbyist writing a small flight simulator in Python",
+      "register": "pasted-data",
+      "need": "Find out why the lift function returns a number sixty times too large.",
+      "turns": [
+        {
+          "say": "my lift calc is insane, prints 658850.9936474588 and a 172 weighs like 11,000 newtons. what did i do\n\nimport math\nRHO = 1.225        # kg/m3\nS = 16.2           # m2, cessna 172\n\ndef lift(v_ms, aoa_deg):\n    cl = 2 * math.pi * aoa_deg      # thin airfoil theory\n    return 0.5 * RHO * v_ms**2 * S * cl\n\nprint(lift(51.4, 4))",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The fix is one line of their own code, so the answer is that code with the line marked and the corrected output to prove it.",
+            "layout": "First line: 'Line 6 feeds degrees into a formula that wants radians, so your lift coefficient is 25 when it should be 0.44.' Then their code with line 6 marked and the one-line change shown as a diff. Then the run output after the fix. Last, a tip about what the corrected number means.",
+            "elements": [
+              {
+                "kind": "diff",
+                "purpose": "Line 6 only: 'cl = 2 * math.pi * aoa_deg' becomes 'cl = 2 * math.pi * math.radians(aoa_deg)'; the other lines are shown unchanged for context with line 6 marked"
+              },
+              {
+                "kind": "terminal",
+                "purpose": "python lift.py printing 11499.119119184401 after the change"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Before and after for the same call: lift coefficient 25.13 then 0.439; lift 658,851 N then 11,499 N; weight of a 2,550 lb Cessna 172 for comparison, 11,343 N"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: 11,499 N is 1.01 times the aircraft's weight, so 4° at 51.4 m/s is almost exactly level flight. Real wings lift a little less per degree than 2π and a cambered wing lifts at 0°, so add a slope factor and an offset next"
+              }
+            ],
+            "interactions": [
+              "Copy the corrected line",
+              "Hover the marked line to see the value of cl before (25.13) and after (0.439)"
+            ],
+            "defaults": "The pasted code, v = 51.4 m/s (100 kt), angle 4°.",
+            "mustBeTrue": [
+              "2π × 4 = 25.13, far above any real lift coefficient (a clean Cessna 172 tops out near 1.5)",
+              "2π × radians(4°) = 0.4386",
+              "0.5 × 1.225 × 51.4² × 16.2 × 0.4386 = 11,499 N; the corrected script prints 11499.119119184401 and the original prints 658850.9936474588",
+              "2,550 lb is 11,343 N",
+              "math.radians is in the Python standard library; no import beyond math is needed"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diff",
+        "terminal",
+        "key-value-list",
+        "callout"
+      ]
+    },
+    {
+      "id": "aerodynamics-06",
+      "persona": "frequent flyer with no aviation background",
+      "register": "conversational",
+      "need": "Settle whether winglets are real engineering or decoration.",
+      "turns": [
+        {
+          "say": "do the bent up wingtips on planes actually do anything or is it just branding. noticed southwest has them and some older planes dont",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A curious outsider wants a straight yes with one number and one reason; a diagram would be more than the question asked for.",
+            "layout": "Three or four sentences. First: 'They are real: they cut fuel burn by roughly 3 to 5% on a 737.' Then why: air spills around the wingtip from the high-pressure underside to the top and trails a vortex that costs energy; the winglet weakens it. Then why some aircraft lack them: they add weight and cost, pay off most on long flights, and some newer designs (Boeing 777 and 787) get the same effect from longer, swept-back tips.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Short answer, the reason, and why not every aircraft has them"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "Blended winglets on the Boeing 737-800 are credited by the manufacturer with roughly 3 to 5% lower fuel burn, most on longer flights (approximate, published figure)",
+              "Airbus quotes up to about 4% for A320 'Sharklets' on long sectors (approximate, published figure)",
+              "Winglets reduce induced drag, the drag that comes from making lift; they do not reduce skin friction",
+              "The Boeing 777-300ER and 787 use raked wingtips, not winglets"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "aerodynamics-07",
+      "persona": "aerospace engineering undergraduate checking homework",
+      "register": "expert",
+      "need": "Confirm a lift coefficient and see the working to compare against their own.",
+      "turns": [
+        {
+          "say": "sanity check for hw: C172, W=2400 lb, S=174 ft^2, 110 KTAS at 6000 ft std day. I get CL = 0.40. right?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They asked yes or no, so say yes first; the worked substitution lets them find a slip in their own steps if one number differs.",
+            "layout": "First line: 'Yes: 0.403.' Then the lift equation solved for the coefficient, with their numbers written under each symbol and the intermediate values shown. Then four small fields so they can try another flight condition.",
+            "elements": [
+              {
+                "kind": "new:substituted-formula",
+                "purpose": "C_L = W / (½ ρ V² S), typeset, with a second line substituting 2,400 lb, 0.001987 slug/ft³, 185.7 ft/s and 174 ft², and a third line giving dynamic pressure 34.24 lb/ft² and the result 0.403"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Weight, lb, opens at 2400"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "True airspeed, kt, opens at 110"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Altitude, ft (standard day), opens at 6000"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Wing area, ft², opens at 174"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Lift coefficient: 0.403"
+              }
+            ],
+            "interactions": [
+              "Change the airspeed to 70: the substituted line and the result update to 0.995",
+              "Change the altitude: density on the substituted line changes and the coefficient follows"
+            ],
+            "defaults": "Weight 2,400 lb, wing area 174 ft², 110 KTAS, 6,000 ft, standard atmosphere.",
+            "mustBeTrue": [
+              "Standard density at 6,000 ft is 0.001987 slug/ft³ (density ratio 0.836)",
+              "110 kt is 185.7 ft/s, giving a dynamic pressure of 34.24 lb/ft²",
+              "C_L = 2,400 / (34.24 × 174) = 0.403",
+              "At 70 KTAS with everything else unchanged, C_L = 0.995"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:substituted-formula",
+        "number-field",
+        "metric"
+      ]
+    },
+    {
+      "id": "aerodynamics-08",
+      "persona": "low-time private pilot from the Midwest after a first landing at Leadville",
+      "register": "pasted-data",
+      "need": "Understand why a correct indicated approach speed felt far too fast at a very high airport.",
+      "turns": [
+        {
+          "say": "landed at leadville this afternoon for the first time (yes i got the certificate). KLXV 251953Z AUTO 16006KT 10SM CLR 22/M02 A3041. i was nailed on 65 indicated down final for 16 but foreflight shows 72 kts groundspeed and it felt like i was screaming in. with a headwind?? is my airspeed indicator off",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They pasted the evidence, so the answer should point at the two tokens in it that explain everything and then show the chain from indicated to ground speed.",
+            "layout": "First line: 'Your airspeed indicator is fine. The air was so thin that 65 knots indicated was about 78 knots through the air, and 78 minus the 6 knot headwind is the 72 you saw.' Then their METAR with the temperature, altimeter and wind tokens marked. Then a short list from field elevation to density altitude. Then three linked numbers: indicated, true, ground. A temperature slider shows how much of this was the warm afternoon.",
+            "elements": [
+              {
+                "kind": "new:annotated-string",
+                "purpose": "The pasted METAR with three tokens highlighted and labelled: 16006KT (wind straight down runway 16 at 6 kt), 22/M02 (22 °C, which is 26 °C above standard for this height), A3041 (altimeter 30.41 inHg)"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Field elevation 9,934 ft; pressure altitude 9,444 ft; standard temperature there -3.7 °C; actual 22 °C; density altitude about 12,300 ft"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Indicated airspeed 65 kt"
+              },
+              {
+                "kind": "metric",
+                "purpose": "True airspeed 78 kt (21% more)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Ground speed 72 kt"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Outside air temperature, -20 to 35 °C, step 1, opens at 22"
+              }
+            ],
+            "interactions": [
+              "Drag temperature down to -4 °C (a standard day): density altitude falls to about 9,400 ft and true airspeed to 75 kt",
+              "Hover a highlighted METAR token to see how it was read"
+            ],
+            "defaults": "Temperature 22 °C, altimeter 30.41, elevation 9,934 ft, indicated 65 kt, headwind 6 kt.",
+            "mustBeTrue": [
+              "Pressure altitude = 9,934 + (29.92 - 30.41) × 1,000 = 9,444 ft",
+              "Standard temperature at 9,444 ft is -3.7 °C, so 22 °C is 25.7 °C above standard",
+              "Density altitude is about 12,300 ft from the gas law (about 12,500 ft by the 120 ft per °C rule of thumb)",
+              "True airspeed is about 65 × 1.21 = 78 kt; with a 6 kt headwind the ground speed is 72 kt",
+              "At sea level on a standard day the same 65 kt indicated and 6 kt headwind gives 59 kt over the ground"
+            ]
+          }
+        },
+        {
+          "say": "so should i be flying final faster up there or the same 65",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a one-word decision with one reason; a block would only delay the word.",
+            "layout": "Two or three sentences. 'The same 65 indicated. The wing stalls at the same indicated speed at any altitude, so your margin was normal.' Then what does change: the airplane arrives about 22% faster over the ground with about half again as much energy to stop, so expect a longer float and roll and do not add speed to compensate for the sight picture.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The decision, the reason, and the one consequence to plan for"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "Stall occurs at the same indicated airspeed regardless of density altitude; approach speed stays 65 KIAS",
+              "Ground speed was about 72 kt against 59 kt at sea level in the same wind, about 22% higher (true airspeed is 21% higher; the fixed 6 kt headwind makes the ground speed gap slightly larger)",
+              "Kinetic energy at touchdown scales with ground speed squared: (72/59)² is about 1.5 times"
+            ]
+          }
+        },
+        {
+          "say": "ok and the base to final turn felt huge, i blew right through the centerline. same reason?",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two arcs drawn on the same runway show the 46% wider turn at a glance, and a bank slider shows why steepening it is the wrong fix.",
+            "layout": "First line: 'Same reason. Turn radius goes with true airspeed squared, so the same 30° bank at the same indicated speed swings about 46% wider at Leadville.' Then a top view of base and final for runway 16 with two arcs, sea level and Leadville. Then two results. Last, a warning.",
+            "elements": [
+              {
+                "kind": "new:plan-view-turn",
+                "purpose": "Top view of the base-to-final turn onto runway 16 with two arcs to scale: sea level (754 ft radius) and Leadville today (1,099 ft radius), and the extended centerline so the overshoot is visible"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Bank angle, 15° to 45°, step 1, opens at 30"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Indicated airspeed in the turn, 60 to 80 kt, step 1, opens at 70"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Radius at sea level: 754 ft"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Radius at Leadville today: 1,099 ft"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: fix it by starting the turn earlier, not by adding bank or pushing rudder. Stall speed rises with bank at every altitude"
+              }
+            ],
+            "interactions": [
+              "Drag bank to 20°: both arcs widen (1,196 ft and 1,743 ft) and the gap between them grows",
+              "Drag indicated airspeed: both radii change with the square of speed"
+            ],
+            "defaults": "70 kt indicated, 30° bank, density altitude carried over from the first answer (about 12,300 ft).",
+            "mustBeTrue": [
+              "At 70 KTAS and 30° bank the radius is 754 ft",
+              "At Leadville's density that day 70 KIAS is about 84.5 KTAS and the radius is about 1,099 ft, 46% larger",
+              "The ratio of the two radii equals 1 divided by the density ratio (1 / 0.686 = 1.46)",
+              "At 20° bank the radii are 1,196 ft and 1,743 ft"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:annotated-string",
+        "key-value-list",
+        "metric",
+        "slider",
+        "text",
+        "new:plan-view-turn",
+        "callout"
+      ]
+    },
+    {
+      "id": "aerodynamics-09",
+      "persona": "club glider pilot planning a first cross-country in an ASK 21",
+      "register": "pasted-data",
+      "need": "Turn numbers read off a polar curve into a speed to fly and a distance.",
+      "turns": [
+        {
+          "say": "read these off the ASK 21 polar in our club binder (600 kg). km/h then sink m/s\n70 0.67\n80 0.68\n90 0.735\n100 0.83\n110 0.96\n120 1.12\n140 1.55\n160 2.15\nwhats my best glide speed and how far do i get from 1000m",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Their own eight points plotted with the tangent line from the origin show where the answer comes from, which a bare number does not.",
+            "layout": "First line: 'Best glide is 90 km/h, where you get 34 to 1, so 1,000 m is worth 34 km in still air.' Then the polar drawn from their points with the tangent line from the origin touching at 90 km/h. Then their table with a glide ratio column added and the best row marked. A height field for other release heights.",
+            "elements": [
+              {
+                "kind": "new:polar-tangent-chart",
+                "purpose": "Sink rate (m/s, downward) against airspeed (km/h) through their 8 points, with a straight line from the origin just touching the curve at 90 km/h and the lowest point of the curve (minimum sink, 70 km/h) marked"
+              },
+              {
+                "kind": "table",
+                "purpose": "Their rows plus a computed column: 70 → 29.0, 80 → 32.7, 90 → 34.0 (marked), 100 → 33.5, 110 → 31.8, 120 → 29.8, 140 → 25.1, 160 → 20.7"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Height to use, m, opens at 1000"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Best glide: 90 km/h at 34:1"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Distance in still air: 34 km"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Longest time aloft: 70 km/h, 0.67 m/s sink, about 25 min from 1,000 m"
+              }
+            ],
+            "interactions": [
+              "Hover any point on the curve: a line from the origin to that point appears with its glide ratio",
+              "Change the height: distance and time update"
+            ],
+            "defaults": "Their 8 points at 600 kg, height 1,000 m, no wind.",
+            "mustBeTrue": [
+              "Glide ratio is speed divided by sink in the same units: 90 km/h is 25 m/s, and 25 / 0.735 = 34.0",
+              "At 100 km/h the ratio is 33.5 and at 80 km/h it is 32.7, so 90 is the best of the given points",
+              "34:1 from 1,000 m is 34 km in still air",
+              "Minimum sink is 0.67 m/s at 70 km/h; 1,000 m lasts about 24.9 minutes"
+            ]
+          }
+        },
+        {
+          "say": "and into a 20 km/h headwind? do i speed up",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Sliding the wind moves the tangent's starting point along the speed axis, which is the whole idea of speed-to-fly in one gesture.",
+            "layout": "First line: 'Yes, a little: fly about 100 km/h. It is worth 26.8 to 1 over the ground against 26.5 at 90, so the gain is small, but it grows with stronger wind.' Then the same polar with a wind slider; the tangent line now starts at 20 km/h on the speed axis.",
+            "elements": [
+              {
+                "kind": "new:polar-tangent-chart",
+                "purpose": "The same polar; the tangent line now starts from the headwind value on the speed axis and touches at the new best speed"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Wind along track, -40 (tailwind) to +60 (headwind) km/h, step 5, opens at +20"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Speed to fly: 100 km/h"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Glide over the ground: 26.8:1, so 26.8 km from 1,000 m"
+              }
+            ],
+            "interactions": [
+              "Drag the wind to 30 km/h: best speed stays 100 km/h among the given points and the ground glide falls to 23.4:1",
+              "Drag to a tailwind: the tangent point slides back toward minimum sink speed"
+            ],
+            "defaults": "Headwind 20 km/h, height 1,000 m carried over, 600 kg polar.",
+            "mustBeTrue": [
+              "Glide over the ground is (airspeed - headwind) / sink: at 90 km/h it is 26.5, at 100 km/h 26.8, at 110 km/h 26.0",
+              "From 1,000 m into a 20 km/h headwind the best case is about 26.8 km, down from 34 km",
+              "With a 30 km/h headwind 100 km/h gives 23.4:1 against 22.7:1 at 90 km/h",
+              "The common rule of thumb, add about half the headwind to best glide speed, gives 100 km/h here"
+            ]
+          }
+        },
+        {
+          "say": "oh wait those are the two-seat numbers arent they. im flying it solo, about 470 kg all up",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The correction changes every earlier number by one factor, so show the old curve ghosted behind the new one and keep the wind they already set.",
+            "layout": "First line: 'Then everything shifts slower by about 11%: best glide is about 80 km/h, still 34 to 1. Into your 20 km/h headwind fly about 88 km/h for 25.9 to 1.' Then the polar with the 600 kg curve faded and the 470 kg curve on top, a mass slider, and the wind slider left where they set it.",
+            "elements": [
+              {
+                "kind": "new:polar-tangent-chart",
+                "purpose": "Two curves: 600 kg faded, 470 kg solid (each point moved toward the origin by the same factor), tangent drawn for the solid curve from the 20 km/h wind point"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Flying mass, 450 to 600 kg, step 10, opens at 470"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Wind along track, km/h, kept at +20 from the last answer"
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "600 kg against 470 kg: best glide speed 90 / 80 km/h; best ratio 34 / 34; minimum sink 0.67 / 0.59 m/s; speed to fly into 20 km/h 100 / 88 km/h; ground glide into 20 km/h 26.8 / 25.9"
+              }
+            ],
+            "interactions": [
+              "Drag the mass: the solid curve slides along lines through the origin; best ratio in still air does not change",
+              "Drag the wind back to 0 to see that the two masses reach the same distance in still air"
+            ],
+            "defaults": "Mass 470 kg, headwind 20 km/h, height 1,000 m.",
+            "mustBeTrue": [
+              "Speeds and sink rates on a polar scale with the square root of the mass ratio: √(470/600) = 0.885",
+              "Best glide speed moves from 90 to about 80 km/h and the best ratio stays 34:1",
+              "Minimum sink improves from 0.67 to about 0.59 m/s, at about 62 km/h",
+              "Into a 20 km/h headwind the lighter glider does slightly worse: about 25.9:1 at about 88 km/h against 26.8:1 at 600 kg"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:polar-tangent-chart",
+        "table",
+        "number-field",
+        "metric",
+        "slider",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "aerodynamics-10",
+      "persona": "student pilot at 12 hours who just moved from a Cessna 152 to a Piper Warrior",
+      "register": "messy",
+      "need": "Understand why the new airplane floats in the flare and what ground effect really is.",
+      "turns": [
+        {
+          "say": "ok so background, 12 hrs total, first 5 or so were in a 152 at my old school and then they sold it so now im in a warrior. anyway every single landing i flare and it just floats and floats, like a third of the way down the runwya, and my instructer keeps saying im too fast over the numbers. airspeed says about 70 and the book says 63, is 7 kts really that big a deal?? it honestly feels like its riding on a cushion of air. the 152 never did this it just sat down when i pulled back",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Both the student and the instructor are partly right, and a front view of a low wing and a high wing near the runway shows why without a lecture.",
+            "layout": "First line: 'Your instructor is right about the speed, and you are right that something changes near the ground, but it is not a cushion of air.' Then three sentences: 70 knots against the book's 63 is 11% fast, which is about 23% more energy to get rid of; close to the runway the wing loses much of the drag it pays for making lift, so that extra speed bleeds off slowly; the Warrior's wing sits much closer to the runway than the 152's, so it feels this far more. Then a front view with a height slider and one number.",
+            "elements": [
+              {
+                "kind": "cross-section",
+                "purpose": "Front view of an aircraft over a runway with wingtip vortices drawn; as height drops the vortices are squashed by the ground. A toggle swaps a low-wing Warrior for a high-wing Cessna 152 at the same wheel height"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Wing height above the runway, 1 to 40 ft, step 1, opens at 3.5 ft (about where the Warrior's wing is in the flare)"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Aircraft: Warrior (35 ft span) | Cessna 152 (33.3 ft span)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Induced drag removed by the ground: 48% at the opening setting"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: extra speed over the fence turns into float, and more so in a low-wing. Fly the book 63 knots and it sits down"
+              }
+            ],
+            "interactions": [
+              "Drag height up: the reduction falls to about 24% at 9 ft and about 1% at 35 ft",
+              "Switch to the Cessna 152: the wing sits higher for the same wheel height and the reduction is visibly smaller"
+            ],
+            "defaults": "Warrior, wing 3.5 ft above the runway; 70 kt flown against 63 KIAS book.",
+            "mustBeTrue": [
+              "Ground effect is a reduction in induced drag near the surface, not a cushion of compressed air",
+              "FAA Pilot's Handbook figures: induced drag falls by 1.4% with the wing one wingspan above the surface, 23.5% at a quarter span and 47.6% at a tenth of a span",
+              "The Warrior's span is 35 ft, so a tenth of a span is 3.5 ft and a quarter span is about 9 ft",
+              "The Cessna 152's span is about 33 ft 4 in and its wing is mounted above the cabin",
+              "70 kt against the Warrior II handbook's 63 KIAS final approach speed with full flaps is 11% fast and carries (70/63)² = 1.23 times the energy"
+            ]
+          }
+        },
+        {
+          "say": "how high up does it start",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The honest answer is a curve, not a height, and the curve is small enough to read in a second.",
+            "layout": "First line: 'You can measure it from about one wingspan up, 35 ft in the Warrior, but you only feel it in the last 10 ft or so.' Then one small chart of drag reduction against wing height.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "Induced drag reduction (%, 0 to 50) against wing height above the runway (ft, 0 to 40) for the Warrior, with three labelled points: 35 ft → 1.4%, 8.75 ft → 23.5%, 3.5 ft → 47.6%"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Height axis in: feet | wingspans"
+              }
+            ],
+            "interactions": [
+              "Hover the curve to read the reduction at any height",
+              "Switch the axis to wingspans to get the version that applies to any aircraft (1.0, 0.25, 0.1)"
+            ],
+            "defaults": "Warrior, 35 ft span, axis in feet.",
+            "mustBeTrue": [
+              "At one wingspan (35 ft) the reduction is 1.4%",
+              "At a quarter span (8.75 ft) it is 23.5%",
+              "At a tenth of a span (3.5 ft) it is 47.6%"
+            ]
+          }
+        },
+        {
+          "say": "ok so is that why on the soft field takoff he has me lift off early and then push the nose back down. that part scares me",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The scary part makes sense once the path is drawn: a short level run close to the ground, then the climb. Steps plus a side view carry it.",
+            "layout": "First line: 'Yes. Near the ground the airplane can fly at a speed too slow to climb away, so you lift off early to get the wheels out of the mud, then stay low to build speed before you leave the help behind.' Then a side view of the takeoff with the three phases. Then four steps with the Warrior's speeds. Last, a warning about the one mistake that matters.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "Side view from brake release: ground roll with the nose light, liftoff at low speed, a level run a few feet up while speed builds, then the climb. Speed labelled along the path, with the band below a quarter span (9 ft) shaded as 'strong ground effect'"
+              },
+              {
+                "kind": "steps",
+                "purpose": "1 Yoke back, keep rolling, let it lift off at the lowest speed it will fly. 2 Lower the nose just enough to stay a few feet above the runway. 3 Hold it level until 63 KIAS (best angle) or 79 KIAS (best rate). 4 Then climb away and retract flaps per the handbook"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: if you climb out of ground effect before reaching climb speed, the drag comes back and the airplane can settle onto the runway again"
+              }
+            ],
+            "interactions": [
+              "Tap a step to highlight its segment of the side view",
+              "Hover the path to read height and speed at that point"
+            ],
+            "defaults": "Piper Warrior II speeds: best angle 63 KIAS, best rate 79 KIAS.",
+            "mustBeTrue": [
+              "FAA Airplane Flying Handbook technique: lift off at the lowest possible airspeed, level off just above the surface, accelerate in ground effect to Vx or Vy, then climb",
+              "Warrior II (PA-28-161) book speeds are approximately Vx 63 KIAS and Vy 79 KIAS",
+              "Leaving ground effect increases induced drag and the thrust required at the same speed",
+              "Within a quarter span of the surface (about 9 ft in the Warrior) the induced drag reduction is 23.5% or more"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "cross-section",
+        "slider",
+        "segmented-control",
+        "metric",
+        "callout",
+        "line-chart",
+        "vertical-profile",
+        "steps"
+      ]
+    },
+    {
+      "id": "aerodynamics-11",
+      "persona": "airline passenger comparing the captain's announcement with the seat-back map",
+      "register": "conversational",
+      "need": "Reconcile the Mach number on the screen with the speed of sound they looked up.",
+      "turns": [
+        {
+          "say": "on a flight from seattle to denver rn. pilot just came on and said we're cruising at 35,000 feet at mach .79, and the seat map says ground speed 541 mph. but google says the speed of sound is 767 mph so shouldnt .79 be like 606?? what am i missing",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Their arithmetic is right and their one assumption is wrong; an altitude slider on the speed of sound shows the missing piece and accounts for every number they were given.",
+            "layout": "First line: 'The speed of sound is not fixed. It depends on air temperature, and at 35,000 ft, where it is about -54 °C, sound travels about 663 mph, so Mach 0.79 is about 524 mph. The other 17 mph is tailwind.' Then an altitude slider with the speed of sound and their Mach 0.79 converted. Then a three-row account of the numbers they were given.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Altitude, 0 to 45,000 ft, step 1,000, opens at 35,000"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Air temperature at that altitude on a standard day: -54 °C"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Speed of sound there: 663 mph"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Mach 0.79 at that altitude: 524 mph"
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Speed of sound (mph, 640 to 780) against altitude (0 to 45,000 ft): falls steadily to about 36,000 ft, then flat at 660 mph; a marker follows the slider"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Your numbers, accounted for: speed through the air 524 mph; tailwind about 17 mph; ground speed 541 mph"
+              }
+            ],
+            "interactions": [
+              "Drag altitude to 0: speed of sound reads 761 mph and Mach 0.79 reads 601 mph",
+              "Drag above 36,000 ft: the values stop changing because the temperature stops falling"
+            ],
+            "defaults": "35,000 ft, Mach 0.79, ground speed 541 mph, standard atmosphere.",
+            "mustBeTrue": [
+              "767 mph is the speed of sound at 20 °C; at the standard sea-level 15 °C it is 761 mph",
+              "At 35,000 ft on a standard day the temperature is -54.3 °C and the speed of sound is 663 mph (576 kt)",
+              "Mach 0.79 at 35,000 ft is 524 mph (455 kt); the 541 mph ground speed implies about 17 mph of tailwind",
+              "0.79 × 767 = 606, so the reader's arithmetic was right and only the 767 was wrong for that altitude",
+              "Above about 36,000 ft the standard speed of sound is constant at 660 mph"
+            ]
+          }
+        },
+        {
+          "say": "why not just go faster then, like 0.95. whats stopping them",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The reason is a curve with a sharp knee; seeing where 0.79 and 0.95 sit on it is the explanation.",
+            "layout": "First line: 'Drag. Air speeds up as it passes over the wing, so parts of the wing reach Mach 1 while the airplane is still at about 0.8, and past that point shock waves form and drag climbs steeply.' Then a drag curve against Mach with a movable marker, the time saved and a rough fuel penalty. Then a short list of real limits.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "Relative drag (cruise at Mach 0.79 = 1.0) against Mach, 0.60 to 1.00: nearly flat to about 0.80, then a steep rise. Labelled as illustrative shape, with the airliner cruise band 0.78 to 0.85 shaded"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Cruise Mach, 0.70 to 0.98, step 0.01, opens at 0.79"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Flight time for a 5 hour trip at Mach 0.79: 5 h 00 min at the opening setting"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Speed through the air at 35,000 ft: 524 mph at the opening setting"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Maximum Mach by type: Boeing 737-800 0.82; Airbus A320 0.82; Boeing 787 0.90"
+              }
+            ],
+            "interactions": [
+              "Drag the slider to 0.95: speed reads 630 mph, the 5 hour trip becomes about 4 h 10 min, and the marker is far up the steep part of the curve"
+            ],
+            "defaults": "Mach 0.79 at 35,000 ft carried over from the last answer; trip length 5 hours.",
+            "mustBeTrue": [
+              "At 35,000 ft Mach 0.95 is about 548 kt (630 mph) against 455 kt (524 mph) at 0.79, 20% faster",
+              "A 5 hour flight at 0.79 would take about 4 h 10 min at 0.95, saving about 50 minutes",
+              "Maximum operating Mach: Boeing 737-800 0.82, Airbus A320 0.82, Boeing 787 0.90",
+              "The drag curve must be labelled as illustrative, not as data for a specific aircraft"
+            ]
+          }
+        },
+        {
+          "say": "how fast was concorde then",
+          "intent": "lookup",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A single fact with a little context; it reads best as two sentences.",
+            "layout": "Two sentences: 'Concorde cruised at Mach 2.02, about 1,340 mph (2,150 km/h), at 55,000 to 60,000 ft.' Then: 'That made New York to London about three and a half hours, roughly half the time of a subsonic airliner. It was retired in 2003.'",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Cruise Mach, speed in mph and km/h, cruise height, and the crossing time"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "Concorde's cruise was about Mach 2.02",
+              "In the standard stratosphere (speed of sound 660 mph) Mach 2.02 is about 1,333 mph, 1,159 kt or 2,146 km/h",
+              "Cruise altitude was up to about 60,000 ft",
+              "Concorde was retired from service in 2003"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "metric",
+        "line-chart",
+        "key-value-list",
+        "text"
+      ]
+    },
+    {
+      "id": "aerodynamics-12",
+      "persona": "200-hour Cessna pilot starting a glider add-on rating",
+      "register": "conversational",
+      "need": "Understand why the glider's nose swings the wrong way in a roll and what to do with the feet.",
+      "turns": [
+        {
+          "say": "200 hrs in 172s, started my glider add-on last weekend in an ASK 21. every time I roll into a thermal the nose swings the wrong way first and my instructor is on me about rudder. I never had to think about this in the Cessna, why is it so much worse",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a force picture: two unequal drag arrows a long way from the fuselage. Seen from above with a stick to move, the cause and the cure are both visible.",
+            "layout": "First line: 'That is adverse yaw. The wing you are raising makes more lift, so it also makes more drag and gets pulled back, and the nose swings away from the turn. A glider has it worse because the wings are long and you fly slowly.' Then a top view with the stick and rudder as controls. Then a three-row comparison of the two aircraft.",
+            "elements": [
+              {
+                "kind": "vector-diagram",
+                "purpose": "Top view of a glider rolling right: down-going aileron on the left wing, a long drag arrow on the left wing and a short one on the right, and a curved arrow showing the nose swinging left. Arrow lengths follow the controls"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Stick, full left to full right, opens half right"
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "Rudder with the stick (coordinated), opens unticked"
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "ASK 21 against Cessna 172: wingspan 17.0 m / 11.0 m; aspect ratio 16.1 / 7.5; typical speed when rolling in 80 to 90 km/h / about 180 km/h"
+              }
+            ],
+            "interactions": [
+              "Move the stick: the two drag arrows become unequal and the nose swings opposite to the roll",
+              "Tick the rudder box: a rudder force appears at the tail and the yaw arrow goes to zero"
+            ],
+            "defaults": "Stick half right, no rudder.",
+            "mustBeTrue": [
+              "Adverse yaw is yaw opposite to the direction of roll: rolling right swings the nose left",
+              "The cause is the extra induced drag on the wing with the down-going aileron (the rising wing)",
+              "The correction is rudder in the same direction as the stick, applied together",
+              "The ASK 21 has a 17.0 m span and 17.95 m² wing area (aspect ratio 16.1); the Cessna 172 has an 11.0 m span and 174 ft² (aspect ratio 7.5)"
+            ]
+          }
+        },
+        {
+          "say": "is there nothing the designers can do about it? seems like a flaw",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "There are four standard fixes with different trade-offs; that is a small comparison, best as a table.",
+            "layout": "First line: 'They do a lot, and your 172 was hiding it from you: its ailerons are built to cancel most of it.' Then a four-row table of design fixes. Last line: why gliders still need feet: the fixes cost drag, and a glider is built for the least drag.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows: differential ailerons; Frise ailerons; roll spoilers; aileron-rudder interconnect. Columns: how it works; found on; cost. Example cells: differential ailerons, up-going aileron travels farther than the down-going one, Cessna 172 (20° up, 15° down), slightly less roll power; roll spoilers, kill lift on the down-going wing, airliners and the Mitsubishi MU-2, add drag"
+              }
+            ],
+            "interactions": [
+              "Tap a row to expand a one-line sketch of the mechanism"
+            ],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "The Cessna 172's ailerons travel about 20° up and 15° down (differential travel)",
+              "Roll spoilers reduce lift on the down-going wing; the Mitsubishi MU-2 uses spoilers alone for roll control",
+              "Aileron-rudder interconnects are fitted to aircraft such as the Beechcraft Bonanza and the Ercoupe"
+            ]
+          }
+        },
+        {
+          "say": "what exactly is the yaw string telling me, which way do i push",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A rule about left and right is easy to get backwards in words; a string the reader can push around makes it unambiguous.",
+            "layout": "First line: 'The string shows which way the air is really coming from. Push the rudder pedal on the side away from the string's loose end: string blown left, right foot.' Then a view through the canopy with the string and, beside it, the slip ball the pilot already knows.",
+            "elements": [
+              {
+                "kind": "instrument-face",
+                "purpose": "View forward through a glider canopy with the yaw string taped at its front end, and a slip ball drawn below it for comparison; both move together"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Rudder, full left to full right, opens at neutral in a right turn with the string blown left"
+              },
+              {
+                "kind": "text",
+                "purpose": "Live caption stating what to do, for example 'String left: more right rudder'"
+              }
+            ],
+            "interactions": [
+              "Drag the rudder right: the string straightens and the ball centres; past that, the string swings right and the ball goes left"
+            ],
+            "defaults": "Right turn, too little rudder: loose end of the string blown to the left, ball out to the right.",
+            "mustBeTrue": [
+              "With the loose end of the string deflected left, the correction is right rudder",
+              "The slip ball moves opposite to the string: in the same condition the ball is to the right, and 'step on the ball' gives the same right rudder",
+              "In coordinated flight the string lies straight back along the canopy centerline"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "vector-diagram",
+        "slider",
+        "checkbox",
+        "comparison-table",
+        "instrument-face",
+        "text"
+      ]
+    },
+    {
+      "id": "aerodynamics-13",
+      "persona": "student pilot studying for the FAA knowledge test",
+      "register": "conversational",
+      "need": "Make sense of why maneuvering speed falls as the airplane gets lighter, and know what number to use.",
+      "turns": [
+        {
+          "say": "studying for the written and the 172S POH says Va is 105 at 2550 lbs but only 90 at 1900. how is the plane WEAKER when its lighter, that makes zero sense to me",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The idea only clicks on the V-g diagram, where the corner that defines Va slides left as weight comes off; a weight slider makes that visible.",
+            "layout": "First line: 'It is not weaker. The structure is rated for the same 3.8 g either way, but a light airplane reaches 3.8 g more easily, so you have to be slower for the wing to stall before it gets there.' Then the V-g diagram with a weight slider and Va marked at the corner. Then one sentence: below Va a full pull stalls the wing first; above it the wing can make more than 3.8 g.",
+            "elements": [
+              {
+                "kind": "envelope-chart",
+                "purpose": "V-g diagram: load factor (0 to 4.5 g) against indicated airspeed (40 to 170 kt). A rising stall curve, a horizontal limit at 3.8 g, the allowed region shaded, and Va marked where the curve meets the limit. A test point can be dragged around inside it"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Weight, 1,600 to 2,550 lb, step 50, opens at 2,550"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Maneuvering speed Va: 105 KIAS at the opening setting"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Stall speed at 1 g for that weight"
+              }
+            ],
+            "interactions": [
+              "Drag weight down: the stall curve moves left and the corner (Va) moves left with it, 98 kt at 2,200 lb and 90 kt at 1,900 lb",
+              "Drag the test point above Va and up: it crosses the 3.8 g line before it reaches the stall curve"
+            ],
+            "defaults": "Weight 2,550 lb, Va 105 KIAS, limit +3.8 g (normal category).",
+            "mustBeTrue": [
+              "Va scales with the square root of weight: 105 × √(2,200/2,550) = 97.5 kt and 105 × √(1,900/2,550) = 90.6 kt, matching the handbook's 98 and 90",
+              "The normal category positive limit load factor is 3.8 g at every weight",
+              "Va equals the 1 g stall speed times √3.8 (1.95)",
+              "Cessna 172S handbook values are approximately 105 KIAS at 2,550 lb, 98 at 2,200 lb and 90 at 1,900 lb"
+            ]
+          }
+        },
+        {
+          "say": "so with just me and half tanks, call it 2100, what do i use",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "It is one number, and the weight slider that produces it is already on screen in the answer above; drawing the diagram a second time adds nothing.",
+            "layout": "Two sentences, no block. 'About 95 knots.' Then: the square-root rule from 105 at 2,550 lb gives 95.3, and a straight line between the handbook's 98 at 2,200 lb and 90 at 1,900 lb gives the same, so use 95; if in doubt round down, since slower is the safe side for this speed.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The number, and the two ways of getting it that agree"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "105 × √(2,100/2,550) = 95.3 kt",
+              "Linear interpolation between the handbook's 98 kt at 2,200 lb and 90 kt at 1,900 lb also gives 95.3 kt at 2,100 lb",
+              "Va at 2,100 lb lies between the handbook's 90 KIAS (1,900 lb) and 98 KIAS (2,200 lb); rounding down is the conservative direction"
+            ]
+          }
+        },
+        {
+          "say": "and below that i literally cant break it right? even in bad turbulence",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a dangerous half-truth that needs a careful, plain correction; a control or chart would dilute it.",
+            "layout": "A short paragraph, no block. First: 'No, that is a common misreading.' Then what Va does promise: one full, smooth movement of one control will stall the wing before it overloads the structure. Then what it does not: rapid back-and-forth inputs, full inputs on two controls at once, or a strong gust on top of your own pull can all exceed the limit below Va. Then the practical rule for rough air: slow to Va or a little under, hold attitude loosely and do not chase altitude.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The correction, the precise promise, the three exceptions, and what to do in turbulence"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "Va protects against a single full application of one control, not against repeated or combined inputs",
+              "American Airlines flight 587 (12 November 2001, Airbus A300) lost its vertical fin to repeated rudder reversals at a speed below maneuvering speed",
+              "After that accident the FAA amended 14 CFR 25.1583 (2010) to state that rapid, alternating or multi-axis control inputs can cause structural failure at any speed, including below Va",
+              "On the Cessna 172S the top of the green arc (Vno) is 129 KIAS; above it is for smooth air only"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "envelope-chart",
+        "slider",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "aerodynamics-14",
+      "persona": "pre-solo student pilot learning the airspeed indicator markings",
+      "register": "novice",
+      "need": "Learn what Vs0 means and why flaps and weight move it.",
+      "turns": [
+        {
+          "say": "what does Vs0 stand for",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A definition is one sentence; anything more buries it.",
+            "layout": "Two sentences. 'Vs0 is the stall speed in the landing configuration: flaps fully down (and gear down if it retracts), power off, at maximum weight. It is the bottom of the white arc on the airspeed indicator, 40 knots in a Cessna 172S.' Optionally a third: Vs1 is the same thing for a stated configuration, normally flaps up, and is the bottom of the green arc (48 knots).",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Definition, where to see it on the instrument, and the value for a 172S"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "14 CFR 1.2 defines Vs0 as the stalling speed or minimum steady flight speed in the landing configuration",
+              "Vs0 is the lower limit of the white arc; Vs1 is the lower limit of the green arc",
+              "Cessna 172S handbook values are approximately Vs0 40 KIAS and Vs1 48 KIAS at 2,550 lb"
+            ]
+          }
+        },
+        {
+          "say": "why do flaps make it lower",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The reason is that the whole lift curve moves up; seeing two curves and the top of each is clearer than describing them.",
+            "layout": "First line: 'Flaps make the wing more curved, so it can make more lift before the air breaks away. More lift available means the airplane can hold itself up at a lower speed.' Then a wing section with a flap that moves, beside the lift curve for the selected flap setting with the clean curve faded behind it. Then the stall speed for that setting.",
+            "elements": [
+              {
+                "kind": "cross-section",
+                "purpose": "Wing section with a flap that deflects to the selected setting"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Flaps: Up | 10° | 20° | 30° (opens at 30°)"
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Lift coefficient against angle of attack (-4° to 20°): clean curve faded, selected flap curve solid, the peak of each marked as 'stall'. The flap curve sits higher and peaks at a slightly smaller angle"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Stall speed at maximum weight: 40 KIAS (48 calibrated) with full flaps, 48 KIAS (53 calibrated) flaps up"
+              }
+            ],
+            "interactions": [
+              "Step through the flap settings: the flap moves, the curve rises, the peak shifts up and slightly left, and the stall speed falls",
+              "Hover either peak to read maximum lift coefficient; full flaps is about 22% higher than clean"
+            ],
+            "defaults": "Cessna 172S at 2,550 lb, flaps 30°.",
+            "mustBeTrue": [
+              "Stall speed varies with 1 / √(maximum lift coefficient)",
+              "Going from 53 to 48 KCAS means maximum lift coefficient rose by (53/48)² = 1.22, about 22%",
+              "Trailing-edge flaps lower the stalling angle of attack slightly; they do not raise it",
+              "On the indicator the same change reads 48 KIAS to 40 KIAS because of position error at high angles of attack"
+            ]
+          }
+        },
+        {
+          "say": "does it change if theres just one person in the plane",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Yes, by a square-root rule nobody does in their head; a weight slider that opens at a realistic solo weight gives the number for their own loading.",
+            "layout": "First line: 'Yes, lighter means lower. Solo with full tanks a 172S weighs roughly 2,150 lb, about 400 lb under maximum, and the full-flap stall speed drops from 48 to about 44 knots calibrated, roughly 8%.' Then a weight slider and the two stall speeds. Then a note: the arcs on the indicator are painted for maximum weight and do not move.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Weight, 1,700 to 2,550 lb, step 50, opens at 2,150"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Stall speed, full flaps: 44 KCAS at the opening setting (48 at maximum weight)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Stall speed, flaps up: 49 KCAS at the opening setting (53 at maximum weight)"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the white and green arcs show the maximum-weight values. Your real stall speed on a light day is a few knots below them"
+              }
+            ],
+            "interactions": [
+              "Drag the weight: both stall speeds follow the square root of weight",
+              "Drag to 2,550 lb: the figures return to the handbook's 48 and 53 KCAS"
+            ],
+            "defaults": "Weight 2,150 lb (an assumed solo loading with full fuel, stated as an assumption), flap setting carried over.",
+            "mustBeTrue": [
+              "Stall speed scales with the square root of weight: 48 × √(2,150/2,550) = 44.1 KCAS, 8% lower",
+              "Flaps up at 2,150 lb: 53 × √(2,150/2,550) = 48.7 KCAS",
+              "At 1,900 lb the full-flap figure is 41.4 KCAS",
+              "The 2,150 lb solo weight is an assumption and must be stated as one; the handbook's 48 and 53 KCAS are for 2,550 lb"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "cross-section",
+        "segmented-control",
+        "line-chart",
+        "metric",
+        "slider",
+        "callout"
+      ]
+    },
+    {
+      "id": "aerodynamics-15",
+      "persona": "commercial pilot student flying a Piper Arrow, dictating between lessons",
+      "register": "voice",
+      "need": "Have the load factor and stall speed for a steep turn ready for the instructor and the examiner.",
+      "turns": [
+        {
+          "say": "okay so I'm working on my commercial in the arrow and the steep turns are at fifty degrees now instead of forty five and my instructor asked me what the load factor is and what my stall speed is in the turn and I just blanked so what are they clean stall is sixty",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two numbers answer the question; a bank slider is worth adding because the next thing anyone asks is 'and at 45, and at 60'.",
+            "layout": "First line: 'At 50° of bank you are pulling 1.56 g and the stall speed rises from 60 to about 75 knots.' Then a view from behind the airplane with the lift arrow tilted, a bank slider and two results.",
+            "elements": [
+              {
+                "kind": "vector-diagram",
+                "purpose": "Airplane seen from behind, banked: weight straight down, lift tilted with the wings, and lift split into a vertical part equal to weight and a horizontal part that turns the airplane. Lift's length is labelled in g"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Bank angle, 0° to 75°, step 1, opens at 50"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Load factor: 1.56 g"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Stall speed in the turn: 75 kt (60 kt wings level)"
+              },
+              {
+                "kind": "formula",
+                "purpose": "n = 1 / cos(bank); stall speed in the turn = wings-level stall speed × √n"
+              }
+            ],
+            "interactions": [
+              "Drag bank to 45°: 1.41 g and 71 kt",
+              "Drag bank to 60°: 2.00 g and 85 kt; the lift arrow is twice the weight arrow"
+            ],
+            "defaults": "Bank 50°, clean stall speed 60 kt, level coordinated turn.",
+            "mustBeTrue": [
+              "Load factor in a level turn is 1 / cos(bank): 1.556 g at 50°",
+              "Stall speed rises with the square root of load factor: 60 × √1.556 = 74.8 kt",
+              "At 45° the figures are 1.41 g and 71.4 kt",
+              "The FAA Commercial Pilot ACS steep turn is flown at approximately 50° of bank; the Private standard is 45°"
+            ]
+          }
+        },
+        {
+          "say": "okay and what does that look like across the board like thirty forty five sixty all the way up to seventy five",
+          "intent": "visualize",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They asked for the full range; one chart with both curves and a few marked rows is the answer and needs no prose.",
+            "layout": "A chart of load factor and stall speed against bank from 0° to 75°, with the checkride angles marked, and a five-row table beneath it for the angles people quote.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "Two curves against bank angle 0° to 75°: load factor (g, left axis, 1 to 4) and stall speed (kt, right axis, 60 to 120). Markers at 45°, 50° and 60°; the curves steepen sharply past 60°"
+              },
+              {
+                "kind": "table",
+                "purpose": "Bank / load factor / stall speed: 30° 1.15 g 64 kt; 45° 1.41 g 71 kt; 50° 1.56 g 75 kt; 60° 2.00 g 85 kt; 75° 3.86 g 118 kt"
+              }
+            ],
+            "interactions": [
+              "Hover the chart to read both values at any bank angle"
+            ],
+            "defaults": "Clean stall speed 60 kt carried over; range 0° to 75°.",
+            "mustBeTrue": [
+              "30°: 1.15 g and 64.5 kt",
+              "60°: 2.00 g and 84.9 kt",
+              "75°: 3.86 g and 117.9 kt"
+            ]
+          }
+        },
+        {
+          "say": "so at what bank am I actually at the airplane's g limit",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The limit is a line across the chart they are already looking at; draw it and name the crossing.",
+            "layout": "First line: 'At about 75° of bank in a level turn, where the load factor reaches the 3.8 g limit for a normal category airplane.' Then one sentence: at that point the stall speed is about 117 knots, which is the Arrow's maneuvering speed, so below that speed the wing stalls before the limit is reached. Then the same chart with the 3.8 g line and the crossing marked.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "The chart from the last answer with a horizontal limit line at 3.8 g and the crossing point marked at 74.7°"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Bank angle at the limit: 74.7°"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Stall speed at the limit: 117 kt"
+              }
+            ],
+            "interactions": [
+              "Hover the crossing to read bank angle, load factor and stall speed together"
+            ],
+            "defaults": "Normal category, 3.8 g (the Arrow is certified in the normal category only), clean stall 60 kt.",
+            "mustBeTrue": [
+              "1 / cos(bank) = 3.8 at 74.7° of bank",
+              "Stall speed at 3.8 g is 60 × √3.8 = 117 kt, close to the Arrow III's published maneuvering speed of approximately 118 KIAS at 2,750 lb",
+              "At 60° of bank the load factor is only 2.0 g; it climbs from 2.0 to 3.8 g between 60° and 74.7°"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "vector-diagram",
+        "slider",
+        "metric",
+        "formula",
+        "line-chart",
+        "table"
+      ]
+    },
+    {
+      "id": "aerodynamics-16",
+      "persona": "student pilot shaken by an overshoot on the base-to-final turn",
+      "register": "messy",
+      "need": "Find out how close a steep low turn came to a stall, and what to do next time.",
+      "turns": [
+        {
+          "say": "overshot final for 31 at palo alto yesterday and cranked it over to get back, g1000 showed like 45 deg of bank. my cfi went real quiet. 172S full flaps, was holding 65. how close was i to actualy stalling",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They need the margin as a number, and an airspeed tape with the stall band rising toward their speed shows how little room there was.",
+            "layout": "First line: 'Closer than it felt: about 8 knots. In a level 45° turn the stall speed goes up 19%, from 48 to 57 knots.' Then an airspeed tape with the stall band and their speed, a bank slider, and the margin. Then a note on which stall number to use.",
+            "elements": [
+              {
+                "kind": "new:speed-tape",
+                "purpose": "Vertical airspeed tape, 30 to 90 kt, with a red band from the bottom up to the current stall speed and a pointer at the speed being flown; the gap between them is labelled in knots"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Bank angle, 0° to 60°, step 1, opens at 45"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Airspeed in the turn, kt, opens at 65"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Stall speed in the turn: 57 kt"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Margin: 8 kt"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the 40 on the airspeed indicator is 48 knots calibrated. The 19% applies to the 48, so do not multiply the 40. And this assumes you held altitude in the turn; unloading in a descent lowers it"
+              }
+            ],
+            "interactions": [
+              "Drag bank to 30°: stall speed 52 kt, margin 13 kt",
+              "Drag bank up: the red band reaches the pointer at about 57°"
+            ],
+            "defaults": "Cessna 172S, 2,550 lb, full flaps (48 KCAS wings-level stall), 45° bank, 65 kt.",
+            "mustBeTrue": [
+              "Load factor at 45° is 1.41 and stall speed rises by √1.41 = 1.19",
+              "48 KCAS × 1.19 = 57.1 KCAS at maximum weight, a margin of about 8 kt at 65",
+              "At 30° bank the stall speed is 51.6 KCAS",
+              "Stall speed reaches 65 kt at about 57° of bank",
+              "The calculation is done in calibrated airspeed (48), not the indicated 40"
+            ]
+          }
+        },
+        {
+          "say": "ok i pulled the log, i was at 58 in the turn not 65. but it was just the two of us and half tanks so maybe 2200 lbs. does that save me",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They changed two inputs at once, one in each direction; update the same tape and add the weight control so they can see each effect separately.",
+            "layout": "First line: 'A little. Being light lowers the stall speed in that turn to 53 knots, so at 58 you had about 5 knots. At full weight it would have been 1.' Then the same tape with speed 58 and a weight slider at 2,200 lb.",
+            "elements": [
+              {
+                "kind": "new:speed-tape",
+                "purpose": "The same tape with the pointer at 58 kt and the stall band at 53 kt; a faint line at 57 kt shows where the band would be at 2,550 lb"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Weight, 1,700 to 2,550 lb, step 50, opens at 2,200"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Bank angle, kept at 45° from the last answer"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Airspeed in the turn, kt, now 58"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Margin: 5 kt (1 kt at 2,550 lb)"
+              }
+            ],
+            "interactions": [
+              "Drag weight to 2,550 lb: margin shrinks to about 1 kt",
+              "Drag bank: at 2,200 lb the stall band reaches 58 kt at about 54°"
+            ],
+            "defaults": "Weight 2,200 lb, bank 45°, airspeed 58 kt.",
+            "mustBeTrue": [
+              "Wings-level full-flap stall at 2,200 lb is 48 × √(2,200/2,550) = 44.6 KCAS",
+              "In a 45° level turn that becomes 53.0 KCAS, a margin of 5 kt at 58",
+              "At 2,550 lb the margin at 58 kt would be 0.9 kt",
+              "At 2,200 lb stall speed reaches 58 kt at about 54° of bank"
+            ]
+          }
+        },
+        {
+          "say": "everyone online says its the skidding turn that kills you though and i was coordinated i think. why is skid the bad one",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The difference between skid and slip is which wing lets go and which way the airplane rolls; three switchable pictures show it better than a paragraph of lefts and rights.",
+            "layout": "First line: 'Because of which wing stalls first. In a skid the low, inside wing quits first and the airplane rolls further into the turn and toward the ground. In a slip the high wing quits first and it rolls toward level.' Then a three-way picture: coordinated, skid, slip. Then one sentence on why the skid happens on that turn: rudder to bring the nose round without adding bank, then opposite aileron to hold the bank.",
+            "elements": [
+              {
+                "kind": "tabs",
+                "purpose": "Coordinated | Skid | Slip"
+              },
+              {
+                "kind": "vector-diagram",
+                "purpose": "Airplane in a left turn seen from behind and above: rudder and aileron positions, the slip ball, the wing that stalls first shaded, and an arrow for the roll that follows"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "For the selected case: ball position; rudder; which wing stalls first; which way it rolls. Skid: ball outside the turn, too much rudder into the turn, inside wing, rolls into the turn"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: that turn is usually flown 400 to 600 ft above the ground, which is not enough height to recover from a spin entry"
+              }
+            ],
+            "interactions": [
+              "Switch tabs: the shaded wing and the roll arrow change sides"
+            ],
+            "defaults": "Left turn, Skid selected.",
+            "mustBeTrue": [
+              "In a skidding turn the ball is displaced to the outside of the turn and there is too much rudder in the direction of the turn",
+              "In a skid the inside (lower) wing stalls first and the airplane rolls into the turn",
+              "In a slipping turn the outside (higher) wing stalls first and the airplane tends to roll toward wings level",
+              "A coordinated 45° turn still raises stall speed by 19%; being coordinated does not remove the load factor"
+            ]
+          }
+        },
+        {
+          "say": "so in a skid to the left which wing goes",
+          "intent": "lookup",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A one-word answer with one consequence; no block.",
+            "layout": "One or two sentences: 'The left wing. It drops and the airplane rolls left, toward inverted, with the nose slicing down.' Then the recovery in one line: power idle, ailerons neutral, full right rudder, yoke forward to break the stall.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Which wing, which way it rolls, and the recovery order"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "In a skidding left turn the left (inside) wing stalls first and the airplane rolls left",
+              "Spin recovery order (PARE): power idle, ailerons neutral, rudder opposite the rotation, elevator forward"
+            ]
+          }
+        },
+        {
+          "say": "what should i have done instead when i saw i was overshooting",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The honest answer is a decision made early, so give the rule first and then show the two acceptable paths on a picture of the pattern.",
+            "layout": "First line: 'Keep the bank at 30° or less, accept that you will cross the centerline, and if you cannot be lined up and stable by about 300 ft, go around.' Then a top view of the overshoot with the two acceptable paths. Then three steps. Then a tip on preventing it.",
+            "elements": [
+              {
+                "kind": "new:plan-view-turn",
+                "purpose": "Top view of base and final for runway 31: the 45° turn that was flown (375 ft radius), a 30° turn that overshoots and eases back to the centerline (650 ft radius), and the go-around path"
+              },
+              {
+                "kind": "steps",
+                "purpose": "1 Cap the bank at 30° and keep the ball centred. 2 Let the airplane cross the centerline and correct back with a shallow turn. 3 If you are not aligned and on speed by about 300 ft above the runway, add full power and go around"
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "30° against 45° at 65 kt: turn radius 650 / 375 ft; stall speed at 2,550 lb 52 / 57 kt; margin 13 / 8 kt"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: a tailwind on base pushes you through final. Start the turn earlier when the wind is behind you on base"
+              }
+            ],
+            "interactions": [
+              "Tap a path on the picture to highlight its row in the comparison"
+            ],
+            "defaults": "65 kt, 2,550 lb, full flaps.",
+            "mustBeTrue": [
+              "At 65 kt the turn radius is 650 ft at 30° bank and 375 ft at 45°",
+              "Stall speed rises 7.5% at 30° bank (51.6 KCAS) against 19% at 45° (57.1 KCAS)",
+              "The FAA Airplane Flying Handbook advises a medium bank on the turn to final and, if a steep bank would be needed to avoid overshooting, going around and starting the turn earlier next time; the 300 ft gate is a common instructor rule of thumb, not a regulation"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:speed-tape",
+        "slider",
+        "number-field",
+        "metric",
+        "callout",
+        "tabs",
+        "vector-diagram",
+        "key-value-list",
+        "text",
+        "new:plan-view-turn",
+        "steps",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "aerodynamics-17",
+      "persona": "private pilot who flies a Cessna 172S along the California central coast",
+      "register": "conversational",
+      "need": "Know how far the airplane will really glide on a regular route if the engine stops.",
+      "turns": [
+        {
+          "say": "if the engine quits at 4500 in my 172S somewhere between san luis obispo and paso robles how far can i actually glide",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The number depends on height and wind, both of which they will want to change, and a ring on a map turns nautical miles into 'can I reach that airport'.",
+            "layout": "First line: 'About 1.5 nm for every 1,000 ft you have above the ground, at 68 knots: 6.7 nm from 4,500 ft of height, and about five and a half minutes in the air.' Then a height field and a wind slider with three results. Then a schematic map with the glide ring and the two airports. Last, a tip to keep 1,000 ft back for the landing pattern.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Height above the ground, ft, opens at 4500"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Wind along your track, -30 (tailwind) to +30 (headwind) kt, step 5, opens at 0"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Glide distance: 6.7 nm"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Time until touchdown: 5.6 min"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Speed to hold: 68 KIAS (best glide at 2,550 lb)"
+              },
+              {
+                "kind": "new:range-ring-map",
+                "purpose": "Schematic map with the aircraft at the centre, San Luis Obispo (KSBP) behind and Paso Robles (KPRB) ahead, and a ring of reachable ground that stretches downwind and shrinks upwind as the wind slider moves; an inner dashed ring shows the range with 1,000 ft held back"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: plan on the inner ring. Holding back 1,000 ft for a pattern leaves about 5.2 nm from 4,500 ft"
+              }
+            ],
+            "interactions": [
+              "Type a different height: the ring and both results scale with it",
+              "Drag the wind: the ring becomes an egg shape offset downwind",
+              "Drag the aircraft along the route: the readout says which airport, if either, is inside the ring"
+            ],
+            "defaults": "Height 4,500 ft above the ground, no wind, 68 KIAS (about 72 KTAS), 2,550 lb.",
+            "mustBeTrue": [
+              "The Cessna 172S handbook glide is approximately 9:1 at 68 KIAS, about 1.5 nm per 1,000 ft (18 nm from 12,000 ft)",
+              "From 4,500 ft above the ground that is about 6.7 nm in still air",
+              "At 68 KIAS, about 72 KTAS at these heights, a 9:1 glide sinks at about 810 ft/min, so 4,500 ft lasts about 5.6 minutes",
+              "Holding back 1,000 ft leaves about 5.2 nm"
+            ]
+          }
+        },
+        {
+          "say": "theres usually 15 or 20 kts on the nose going north",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Wind is the control they already have; set it and state the new number and the one decision it implies.",
+            "layout": "First line: 'Then count on about 4.8 nm ahead of you with 20 knots on the nose, and 8.5 nm behind you. Into that wind, the field behind may be the closer one in glide terms.' Then the same calculator and map with the wind at 20 knots headwind.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Wind along your track, now +20 kt headwind"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Glide distance ahead: 4.8 nm"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Glide distance if you turn back: 8.5 nm"
+              },
+              {
+                "kind": "new:range-ring-map",
+                "purpose": "The same map; the ring is now egg-shaped, short toward Paso Robles and long back toward San Luis Obispo"
+              }
+            ],
+            "interactions": [
+              "Drag the wind to 15 kt: 5.3 nm ahead",
+              "Drag the aircraft along the route to find the point where the nearer airport in glide terms switches"
+            ],
+            "defaults": "Headwind 20 kt, height 4,500 ft carried over.",
+            "mustBeTrue": [
+              "At about 72 KTAS, a 20 kt headwind scales the ground distance by 52/72: 6.7 nm becomes 4.8 nm",
+              "With the same 20 kt as a tailwind the distance is about 8.5 nm",
+              "With a 15 kt headwind the distance is about 5.3 nm",
+              "Time in the air does not change with wind: about 5.6 minutes"
+            ]
+          }
+        },
+        {
+          "say": "wait. 4500 is what the altimeter says. the hills on the cuesta grade are like 1200-1500. so less than that right",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They caught their own error; confirm it, redo the numbers, and show terrain under the glide path so the lesson is height above ground.",
+            "layout": "First line: 'Right, less. Over 1,200 ft terrain you have 3,300 ft to work with: 4.9 nm in still air, 3.5 nm into your 20 knot headwind, and about 4 minutes.' Then a side view with terrain and three glide lines. Then two fields, altimeter reading and ground elevation, which replace the single height field.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "Side view: altitude (ft above sea level) against distance (nm) with a terrain band at 1,200 to 1,500 ft and three glide lines from 4,500 ft: still air, 20 kt headwind, 20 kt tailwind, each ending where it meets the ground"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Altimeter reading, ft above sea level, opens at 4500"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Ground elevation below, ft, opens at 1200"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Height above the ground: 3,300 ft"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Glide distance into the 20 kt headwind: 3.5 nm (4.9 nm in still air)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Time until touchdown: 4.1 min"
+              }
+            ],
+            "interactions": [
+              "Change ground elevation to 1,500: height becomes 3,000 ft, 4.4 nm in still air and 3.2 nm into the wind",
+              "Raise the altimeter reading to see what cruising 1,000 ft higher buys: about 1.5 nm in still air"
+            ],
+            "defaults": "Altimeter 4,500 ft, ground 1,200 ft, headwind 20 kt carried over.",
+            "mustBeTrue": [
+              "4,500 ft on the altimeter over 1,200 ft terrain is 3,300 ft above the ground",
+              "3,300 ft at 9:1 is about 4.9 nm in still air and about 3.5 nm into a 20 kt headwind",
+              "Time in the air from 3,300 ft at about 810 ft/min is about 4.1 minutes",
+              "Over 1,500 ft terrain the figures are 3,000 ft, 4.4 nm and 3.2 nm"
+            ]
+          }
+        },
+        {
+          "say": "im usually solo, does being lighter get me further",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The expected answer is yes and the true answer is no; a weight slider that moves the speed but not the ratio makes the surprise believable.",
+            "layout": "First line: 'No. The glide ratio stays about 9 to 1 at any weight. What changes is the speed that gets it: about 60 knots at 2,000 lb, not 68.' Then two more sentences: you stay up longer because you sink more slowly; into a headwind the lighter airplane does slightly worse because it is flying slower against the same wind. Then a weight slider with three results and a small chart.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Weight, 1,700 to 2,550 lb, step 50, opens at 2,000"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Best glide speed: 60 KIAS"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Glide ratio: 9:1 (unchanged)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Sink rate: about 715 ft/min, so 4.6 min from 3,300 ft"
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Glide ratio against indicated airspeed (45 to 100 kt) for 2,550 lb (faded) and the selected weight: the same hump, moved left, with each peak marked"
+              }
+            ],
+            "interactions": [
+              "Drag weight: the peak slides along the speed axis at the same height",
+              "Hover 68 kt on the lighter curve to see the small penalty for flying the book speed when light"
+            ],
+            "defaults": "Weight 2,000 lb; height 3,300 ft and headwind 20 kt carried over.",
+            "mustBeTrue": [
+              "Best glide speed scales with the square root of weight: 68 × √(2,000/2,550) = 60 KIAS",
+              "Maximum glide ratio does not depend on weight; it stays about 9:1",
+              "Sink rate at best glide falls by the same factor, from about 810 to about 715 ft/min, so 3,300 ft lasts about 4.6 minutes against 4.1"
+            ]
+          }
+        },
+        {
+          "say": "can you make me a little table for the kneeboard, 2000 3000 4000 5000 agl, still air and with the 20 kt wind",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They asked for a table to carry in the airplane; give exactly those rows and the columns already discussed, with nothing around it.",
+            "layout": "One table, four rows, with a one-line caption stating the assumptions: Cessna 172S, best glide, 9:1, about 72 knots true; distances are the same at any weight in still air.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Columns: height above ground (ft); still air (nm); 20 kt headwind (nm); 20 kt tailwind (nm); time at 2,550 lb (min). Rows: 2,000 / 3.0 / 2.1 / 3.8 / 2.5; 3,000 / 4.4 / 3.2 / 5.7 / 3.7; 4,000 / 5.9 / 4.3 / 7.6 / 4.9; 5,000 / 7.4 / 5.3 / 9.5 / 6.2"
+              }
+            ],
+            "interactions": [
+              "Copy the table",
+              "Print it at kneeboard size"
+            ],
+            "defaults": "Heights 2,000 to 5,000 ft above the ground, wind 20 kt, 9:1.",
+            "mustBeTrue": [
+              "2,000 ft: 3.0 nm still air, 2.1 nm headwind, 3.8 nm tailwind",
+              "3,000 ft: 4.4 nm still air, 3.2 nm headwind, 5.7 nm tailwind",
+              "5,000 ft: 7.4 nm still air, 5.3 nm headwind, 9.5 nm tailwind",
+              "Times at about 810 ft/min are 2.5, 3.7, 4.9 and 6.2 minutes"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "slider",
+        "metric",
+        "new:range-ring-map",
+        "callout",
+        "vertical-profile",
+        "line-chart",
+        "table"
+      ]
+    },
+    {
+      "id": "aerodynamics-18",
+      "persona": "commercial pilot applicant preparing for the oral exam in a Cessna 172S",
+      "register": "expert",
+      "need": "Be able to explain the power and drag curves, and what moves them, out loud to an examiner.",
+      "turns": [
+        {
+          "say": "explain region of reversed command like im going to have to explain it to a DPE on friday. I keep saying 'behind the power curve' and then cant say what it actually means",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They need a sentence to say and a picture to draw; a power curve with a point to drag gives both.",
+            "layout": "First, a sentence to say out loud: 'It is the range of speeds below the bottom of the power-required curve, where flying slower takes more power, not less.' Then the power curve with a point to drag and a live reading of power needed. Then two sentences on what it means in the airplane: below that speed, pulling back without adding power makes you sink; you control speed with pitch and descent rate with power.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "Power required (percent of the minimum, 100 to 300) against airspeed as a fraction of best glide speed (0.6 to 2.0), U-shaped, with the lowest point marked 'minimum power' at 0.76 and the region to its left shaded and labelled 'region of reversed command'. A horizontal power-available line crosses it"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Airspeed, from just above stall to cruise, opens at the minimum-power point"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Power needed to hold altitude at that speed, relative to the minimum"
+              },
+              {
+                "kind": "text",
+                "purpose": "Live caption, for example 'Slower than this: more power needed' when the point is left of the minimum"
+              }
+            ],
+            "interactions": [
+              "Drag the point left of the minimum: power needed rises as speed falls",
+              "Drag it right: power needed rises as speed rises (normal command)"
+            ],
+            "defaults": "Point at the minimum-power speed; curve for an idealised light aircraft.",
+            "mustBeTrue": [
+              "The region of reversed command is the range of speeds below the speed for minimum power required (the maximum endurance speed)",
+              "In that region a lower steady airspeed needs more power to hold altitude",
+              "For an idealised drag curve, minimum power is at 0.76 times the best glide speed; for a 172S with best glide at 68 KIAS that is about 52 kt (theory, approximate)"
+            ]
+          }
+        },
+        {
+          "say": "where does best glide sit on that",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Best glide is defined on the drag curve, so show that curve with its two components and tie it back to the power curve they just saw.",
+            "layout": "First line: 'A little faster than the bottom of the power curve. Best glide is the bottom of the drag curve, the speed where the two kinds of drag are equal.' Then the drag curve split into its two parts with the minimum marked. Then one sentence linking the two charts: on the power curve, best glide is where a straight line from the origin just touches the curve.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "Drag against airspeed (as a fraction of best glide speed, 0.6 to 2.0): induced drag falling, parasite drag rising, and their total with its minimum marked at 1.0 where the two parts cross"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Airspeed, opens at 1.0 (68 KIAS in a 172S at 2,550 lb)"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "At the selected speed: induced drag share; parasite drag share; total drag as a multiple of the minimum"
+              }
+            ],
+            "interactions": [
+              "Drag to 2.0: parasite drag is four times, induced a quarter, total 2.1 times the minimum",
+              "Drag to 0.76: total drag is 15% above the minimum even though power required is lowest there"
+            ],
+            "defaults": "Airspeed at 1.0, best glide.",
+            "mustBeTrue": [
+              "Maximum lift-to-drag ratio occurs at minimum total drag, where induced drag equals parasite drag",
+              "Cessna 172S best glide is approximately 68 KIAS at 2,550 lb",
+              "At twice the best glide speed parasite drag is 4 times and induced drag one quarter of their values at best glide; total drag is 2.125 times the minimum",
+              "At 0.76 times best glide speed total drag is about 1.15 times the minimum"
+            ]
+          }
+        },
+        {
+          "say": "and max range vs max endurance, which is which. and is it different for jets",
+          "intent": "compare",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a two-by-two answer; a small table is the only form that keeps the four cells straight.",
+            "layout": "First line: 'In a propeller airplane, endurance is the bottom of the power curve and range is best glide speed. In a jet each one moves up a step: endurance is at best glide speed and range is about a third faster.' Then a two-by-two table. Then a one-line reason: propeller engines burn fuel in proportion to power, jets in proportion to thrust.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows: maximum endurance; maximum range. Columns: propeller; jet. Cells give the point on the curve and the speed as a multiple of best glide speed: propeller endurance, minimum power, 0.76; propeller range, minimum drag, 1.00; jet endurance, minimum drag, 1.00; jet range, 1.32. A third column gives the 172S example: about 52 kt and 68 kt"
+              }
+            ],
+            "interactions": [
+              "Tap a cell to highlight that point on the power and drag charts above"
+            ],
+            "defaults": "Speeds as multiples of best glide speed; still air.",
+            "mustBeTrue": [
+              "Propeller aircraft: maximum endurance at minimum power required; maximum range at maximum lift-to-drag ratio",
+              "Jet aircraft: maximum endurance at maximum lift-to-drag ratio (minimum thrust required); maximum range at about 1.32 times that speed",
+              "For an idealised drag curve the factors are 3 to the power -1/4 = 0.760 and 3 to the power 1/4 = 1.316",
+              "These are still-air figures; a headwind raises the best range speed"
+            ]
+          }
+        },
+        {
+          "say": "what happens to all those speeds when im light",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One rule covers every speed in the thread; a weight slider on the chart they already know shows them all moving together.",
+            "layout": "First line: 'They all come down together, by the square root of the weight ratio. At 2,000 lb, best glide goes from 68 to about 60 knots and minimum power from about 52 to 46.' Then the drag and power curves with a weight slider and the marked speeds relabelled in knots.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "Power required against airspeed in knots (40 to 130) for 2,550 lb (faded) and the selected weight, with minimum power and best glide marked on each"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Weight, 1,700 to 2,550 lb, step 50, opens at 2,000"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "At the selected weight: minimum power speed 46 kt; best glide 60 kt; 1.32 times best glide 79 kt; best glide ratio unchanged"
+              }
+            ],
+            "interactions": [
+              "Drag weight: the curve moves down and left; the marked speeds change by the same percentage"
+            ],
+            "defaults": "Weight 2,000 lb against 2,550 lb.",
+            "mustBeTrue": [
+              "Each of these speeds scales with √(weight ratio): √(2,000/2,550) = 0.886",
+              "Best glide 68 becomes 60 kt; minimum power 52 becomes 46 kt; 89 becomes 79 kt",
+              "The maximum lift-to-drag ratio does not change with weight"
+            ]
+          }
+        },
+        {
+          "say": "ok and with full flaps hanging out, same curve?",
+          "intent": "what-if",
+          "dependsOn": [
+            1,
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Flaps add one kind of drag; a control for that one thing shows the bottom of the curve rising and moving left, which is the whole answer.",
+            "layout": "First line: 'No. Flaps add parasite drag, so the whole curve moves up and its lowest point moves to a slower speed: a worse glide, flown slower.' Then the drag curve with a clean and a flaps-down setting and a slider for how much parasite drag is added. Then the effect on glide ratio and best glide speed.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "Total drag against airspeed for the clean aircraft (faded) and with added parasite drag (solid), each minimum marked"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Parasite drag, 1.0 to 3.0 times clean, step 0.1, opens at 2.0 (labelled as an illustration, not a 172S figure)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Best glide ratio: 71% of clean at the opening setting"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Best glide speed: 84% of clean at the opening setting"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the 172S handbook's 68 KIAS and 9:1 are for flaps up. Leave the flaps up until the landing spot is made"
+              }
+            ],
+            "interactions": [
+              "Drag parasite drag up: the minimum rises and slides left; induced drag is unchanged at any given speed"
+            ],
+            "defaults": "Parasite drag doubled as an illustration.",
+            "mustBeTrue": [
+              "For an idealised drag curve the maximum lift-to-drag ratio varies with 1 / √(parasite drag coefficient): doubling it cuts the ratio to 71%",
+              "Best glide speed varies with the parasite drag coefficient to the power -1/4: doubling it lowers the speed to 84%",
+              "Applied to 9:1 and 68 kt, the illustration gives about 6.4:1 at about 57 kt",
+              "The doubling is an illustration and must not be presented as the Cessna 172S's measured flap drag"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "line-chart",
+        "slider",
+        "metric",
+        "text",
+        "key-value-list",
+        "comparison-table",
+        "callout"
+      ]
+    },
+    {
+      "id": "aerodynamics-19",
+      "persona": "private pilot based at Santa Monica thinking through an engine failure after takeoff",
+      "register": "conversational",
+      "need": "Decide in advance whether a turn back to the runway is possible, and from what height.",
+      "turns": [
+        {
+          "say": "be honest. engine quits at 500 agl departing 21 at santa monica in the 172. turn back or put it on the golf course",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They asked for a verdict, so give it, then show the height budget that makes it, line by line, so they can see it is not close.",
+            "layout": "First line: 'The golf course, or anything within about 30° of the nose. From 500 ft the turn back does not work.' Then a height budget from 500 ft down, drawn as one bar so the size of the turn is obvious. Then a top view of the departure showing where the airplane is when the engine stops and where the turn ends. Then one sentence: the turn itself uses most of the height, and you finish it well beyond the far end of a 3,500 ft runway.",
+            "elements": [
+              {
+                "kind": "new:budget-bar",
+                "purpose": "One bar scaled to the 500 ft available: 'React, 4 s, about 50 ft', 'Turn 210° at 45° bank, about 15 s, about 310 ft', 'Left over, about 140 ft'. A note under the last segment: 140 ft glides about 1,250 ft at 9:1"
+              },
+              {
+                "kind": "new:plan-view-turn",
+                "purpose": "Top view of runway 21 (3,500 ft) and the departure path: engine-failure point about 5,100 ft of flying past the start of the climb, the teardrop turn back, and the point where the height runs out short of the runway"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Height when the engine stops, ft above the runway, opens at 500"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Verdict for the height entered: 'Does not reach the runway'"
+              }
+            ],
+            "interactions": [
+              "Type a higher failure height: the leftover height and the verdict update; the airplane is also farther from the runway"
+            ],
+            "defaults": "500 ft above the runway, Cessna 172S, 65 kt glide, 45° bank, no wind.",
+            "mustBeTrue": [
+              "Simple model (constant angle of attack, 750 ft/min wings-level sink at 65 kt): a 210° turn at 45° bank takes about 15 s and loses about 310 ft",
+              "A 4 second reaction time at 750 ft/min costs about 50 ft",
+              "The remaining 140 ft or so glides about 1,250 ft at 9:1",
+              "Climbing to 500 ft at about 74 kt and 730 ft/min (172S sea-level book values, approximate) takes about 41 s and covers about 5,100 ft, more than the 3,500 ft length of Santa Monica's runway"
+            ]
+          }
+        },
+        {
+          "say": "what bank would you even use for the turn",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "There is a best bank angle and a reason not to go past it; a slider that shows height lost and stall speed together makes both points.",
+            "layout": "First line: 'About 45°. Shallower and the turn takes too long; steeper and the sink rate climbs faster than the turn tightens. But at 45° the clean stall speed is already 63 knots, so you have to let the nose drop and the speed build to about 77 in the turn.' Then a bank slider with height lost, time, and an airspeed tape that sets the stall speed in the turn against the glide speed.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Bank angle, 20° to 60°, step 5, opens at 45"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Height lost in a 210° turn: about 310 ft"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Time in the turn: about 15 s"
+              },
+              {
+                "kind": "new:speed-tape",
+                "purpose": "Vertical airspeed tape, 40 to 90 kt: a red band from the bottom up to the stall speed in the turn (flaps up), a pointer at the 65 kt wings-level glide speed, and a second mark at the speed the turn is flown at when the angle of attack is held (77 kt at 45°). The gap between the band and each mark is labelled in knots"
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Height lost in the turn against bank angle, 20° to 60°: a shallow bowl with its lowest point at 45°"
+              }
+            ],
+            "interactions": [
+              "Drag to 30° or to 60°: height lost rises by about 15% either way (about 360 ft)",
+              "Drag to 60°: the stall speed reads 75 kt and the red band passes the 65 kt pointer"
+            ],
+            "defaults": "45° bank, 210° of turn, flaps up, 2,550 lb, 65 kt wings-level glide.",
+            "mustBeTrue": [
+              "In the constant angle-of-attack model the height lost per degree of turn is proportional to 1 / (sin bank × cos bank), which is smallest at 45°",
+              "30° and 60° each cost about 15% more height than 45° (about 360 ft against about 310 ft for 210°)",
+              "Clean stall speed (53 KCAS at 2,550 lb) becomes 57 KCAS at 30°, 63 KCAS at 45° and 75 KCAS at 60°",
+              "Holding the same angle of attack in a 45° bank raises the speed by √1.41 = 1.19, so a 65 kt glide becomes about 77 kt in the turn"
+            ]
+          }
+        },
+        {
+          "say": "theres almost always 12 kts or so straight down 21 off the ocean though. doesnt that help me get back",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It helps one part of the problem and hurts another; showing both numbers side by side keeps the answer honest.",
+            "layout": "First line: 'It helps you reach the runway and hurts you once you are on it. You climb closer to the airport and get pushed back toward it, but you land with the wind behind you at 77 knots over the ground, not 53.' Then the same top view with a wind slider, and two results.",
+            "elements": [
+              {
+                "kind": "new:plan-view-turn",
+                "purpose": "The same top view with the bank still at 45° from the last answer; the failure point moves closer to the runway and the turn drifts back toward it as headwind increases"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Headwind on takeoff, 0 to 25 kt, step 1, opens at 12"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Distance flown over the ground by 500 ft: about 4,300 ft (5,100 ft in no wind)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Ground speed landing back on runway 3: 77 kt against 53 kt landing ahead"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: 77 against 53 knots is about 2.1 times the energy to get rid of on a 3,500 ft runway"
+              }
+            ],
+            "interactions": [
+              "Drag the headwind: the distance from the runway shrinks, and the two ground speeds move apart"
+            ],
+            "defaults": "Headwind 12 kt, 45° bank kept, 500 ft, 65 kt approach speed.",
+            "mustBeTrue": [
+              "With a 12 kt headwind the climb to 500 ft covers about 4,300 ft over the ground, against about 5,100 ft in still air",
+              "Landing back downwind at 65 kt gives 77 kt over the ground; landing ahead into wind gives 53 kt",
+              "Energy scales with ground speed squared: (77/53)² is about 2.1",
+              "The reciprocal of runway 21 at Santa Monica is runway 3"
+            ]
+          }
+        },
+        {
+          "say": "so what number should i actually brief before takeoff",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "No published number exists for their airplane, so the honest answer is how to measure one, plus a small tool to turn the measurement into a briefing line.",
+            "layout": "First line: 'One you have measured yourself. Many 172 pilots end up briefing something between 800 and 1,000 ft above the runway, but that is a rule of thumb, not a book figure.' Then steps for measuring it at a safe altitude with an instructor. Then a field for the height lost and the briefing height it gives. Then the three-line takeoff briefing as a checklist.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "1 At 3,000 ft above the ground or more, with an instructor, climb at 74 KIAS. 2 Close the throttle and count four seconds. 3 Roll to 45° and turn 210° at best glide speed. 4 Note the height lost when the wings are level. 5 Repeat three times and take the worst"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Height lost in your test, ft, opens at 450"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Height lost with a 50% margin: 675 ft at the opening setting, before the glide back to the runway is counted"
+              },
+              {
+                "kind": "checklist",
+                "purpose": "Takeoff briefing: below my turn-back height, land ahead within 30° of the nose; above it, turn into the wind and land on the runway or the airport; on the runway with a problem, close the throttle and stop"
+              }
+            ],
+            "interactions": [
+              "Type your measured loss: the margin figure updates",
+              "Tick each briefing line as you say it"
+            ],
+            "defaults": "Example measurement 450 ft, margin 50%.",
+            "mustBeTrue": [
+              "450 ft with a 50% margin is 675 ft",
+              "The 800 to 1,000 ft range is a common rule of thumb and must be labelled as one, not as a Cessna or FAA figure",
+              "The turn should be made into the crosswind, which keeps the airplane closer to the runway",
+              "Cessna 172S best rate of climb speed is approximately 74 KIAS at sea level"
+            ]
+          }
+        },
+        {
+          "say": "does the faa actually say dont do it or is that just hangar talk",
+          "intent": "lookup",
+          "dependsOn": [
+            0,
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a question about what a source says; a short, sourced paragraph answers it and a block would add nothing.",
+            "layout": "A short paragraph. First: 'No rule forbids it. The FAA's handbook advises landing ahead and shows why with a worked example.' Then the example in one sentence with its numbers. Then one sentence that FAA instructor guidance (AC 61-83J, 2018) asks instructors to teach when a turn back is and is not possible, so the decision is the pilot's and is meant to be trained.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "What the regulations say, the handbook's worked example with its numbers, and the instructor guidance"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "No FAA regulation prohibits turning back after an engine failure; the pilot in command decides (14 CFR 91.3)",
+              "The FAA Airplane Flying Handbook example: failure at 300 ft, standard-rate turn at 65 kt, turn radius 2,100 ft, 225° of turn in 75 s plus 4 s to react, and at 1,000 ft/min a loss of 1,316 ft",
+              "A standard-rate turn (3° per second) at 65 kt has a radius of about 2,100 ft",
+              "79 seconds at 1,000 ft/min is 1,316 ft"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:budget-bar",
+        "new:plan-view-turn",
+        "number-field",
+        "badge",
+        "slider",
+        "metric",
+        "new:speed-tape",
+        "line-chart",
+        "callout",
+        "steps",
+        "checklist",
+        "text"
+      ]
+    },
+    {
+      "id": "aerodynamics-20",
+      "persona": "newly rated Airbus A320 first officer",
+      "register": "expert",
+      "need": "Understand what narrows the usable speed range at high altitude and how big the numbers are.",
+      "turns": [
+        {
+          "say": "new on the 320. yesterday at FL390, around 60 t, the tape was closing in from both ends, barber pole coming down and VLS coming up, maybe 30 kts between them. at FL330 theres loads of room. whats physically going on",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The cause is two limits that move in opposite directions on the tape as altitude changes; two tapes side by side and the envelope they come from show it directly.",
+            "layout": "First line: 'Two different limits are converging. The top is a fixed Mach number, 0.82, and a fixed Mach is a lower indicated speed the higher you go. The bottom is the speed where the wing runs out of lift, which rises with weight and with altitude.' Then two speed tapes, FL330 and FL390. Then the envelope of altitude against indicated speed with the aircraft's point on it.",
+            "elements": [
+              {
+                "kind": "new:speed-tape",
+                "purpose": "Two airspeed tapes side by side, FL330 and FL390, each with the maximum-speed band at the top, the lowest selectable speed band at the bottom and the usable gap labelled in knots"
+              },
+              {
+                "kind": "envelope-chart",
+                "purpose": "Altitude (FL200 to FL400) against calibrated airspeed (180 to 360 kt): the maximum-speed boundary, vertical at 350 kt up to about FL245 and then leaning left along Mach 0.82; the low-speed boundary leaning right with altitude; the usable region shaded and a point for the current altitude and speed"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Altitude, FL200 to FL390, step 10, opens at FL390"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Weight, 50 to 70 t, step 1, opens at 60; moves the low-speed boundary (illustrative shape, not A320 data)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Maximum speed at this altitude: 255 kt calibrated (Mach 0.82)"
+              }
+            ],
+            "interactions": [
+              "Drag altitude from FL330 to FL390: the top limit falls from 292 to 255 kt and the gap narrows",
+              "Drag weight lighter: the bottom limit falls and the gap opens"
+            ],
+            "defaults": "FL390, 60 t, standard atmosphere.",
+            "mustBeTrue": [
+              "The A320's maximum operating limits are 350 kt and Mach 0.82",
+              "In the standard atmosphere Mach 0.82 is about 292 KCAS at FL330, 280 KCAS at FL350 and 255 KCAS at FL390",
+              "350 KCAS equals Mach 0.82 at about FL245, the changeover from the speed limit to the Mach limit",
+              "The low-speed boundary on the chart must be labelled illustrative; only the maximum-speed side uses computed figures"
+            ]
+          }
+        },
+        {
+          "say": "whats .78 in true up there vs at 330",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Two numbers and one surprising reason. Someone who asks in eight words wants them in a sentence, and the table in the next answer covers the neighbouring levels.",
+            "layout": "Two sentences, no block. 'About 447 knots true at FL390 and 454 at FL330 on a standard day, so almost the same.' Then: above the tropopause, about 36,000 ft, the standard temperature stops falling and so does the speed of sound, so a fixed Mach is a fixed true airspeed; each 10 °C above standard adds about 10 knots.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The two true airspeeds, why they are nearly equal, and the size of the temperature effect"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "Standard speed of sound is 573.6 kt at FL390 and 581.6 kt at FL330",
+              "Mach 0.78 is 447 KTAS at FL390 and 454 KTAS at FL330",
+              "At ISA +10 °C at FL390, Mach 0.78 is about 458 KTAS",
+              "The standard temperature is constant at -56.5 °C above about 36,089 ft, so the standard speed of sound is the same at FL370 and FL390"
+            ]
+          }
+        },
+        {
+          "say": "and indicated?",
+          "intent": "convert",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The follow-on is the same Mach in another unit across several levels; a five-row table answers every nearby question at once, and a temperature control shows that only the true column cares about it.",
+            "layout": "First line: 'About 241 knots at FL390 against 277 at FL330: same Mach, 36 knots less on the tape.' Then a small table of Mach 0.78 by flight level, with a Mach field and a temperature control above it.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Mach, opens at 0.78"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Temperature against standard, -20 to +20 °C, step 1, opens at 0; changes the true airspeed column only"
+              },
+              {
+                "kind": "table",
+                "purpose": "Mach 0.78 in the standard atmosphere. Columns: flight level; true airspeed (kt); calibrated airspeed (kt). Rows: FL310 458 / 289; FL330 454 / 277; FL350 450 / 264; FL370 447 / 252; FL390 447 / 241, with the FL330 and FL390 rows marked"
+              }
+            ],
+            "interactions": [
+              "Change Mach to 0.80: the FL390 row reads 459 KTAS and 248 KCAS",
+              "Drag temperature to +10 °C: true airspeed at FL390 rises to about 458 kt and the calibrated column does not move"
+            ],
+            "defaults": "Mach 0.78, standard atmosphere, FL310 to FL390 (the A320 cannot go higher).",
+            "mustBeTrue": [
+              "Mach 0.78 is about 277 KCAS at FL330 and 241 KCAS at FL390",
+              "At FL310, FL350 and FL370 the figures are about 289, 264 and 252 KCAS",
+              "For a given Mach and flight level, calibrated airspeed does not depend on temperature; true airspeed does",
+              "Figures are calibrated airspeed; indicated differs by the aircraft's small instrument correction"
+            ]
+          }
+        },
+        {
+          "say": "so what does a 30 degree bank or a bump do to the bottom of the tape",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Load factor moves the lower limit by a square-root rule; a g slider on the tape shows how quickly a turn plus a gust uses up the gap.",
+            "layout": "First line: 'It raises the speed at which the wing runs out of lift, which is what the bottom of the tape is guarding, by about the square root of the load factor: 30° of bank is 1.15 g and raises it 7.5%; a 1.3 g bump raises it 14%.' Then the FL390 tape with a load factor slider. Then one sentence: this is why the usual planning margin is 1.3 g to buffet, which is the same as a 40° banked turn.",
+            "elements": [
+              {
+                "kind": "new:speed-tape",
+                "purpose": "The FL390 tape with the lower band rising as load factor increases, the Mach 0.78 cruise speed (241 kt) marked, and the remaining gap in knots"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Load factor, 1.0 to 1.6 g, step 0.05, opens at 1.15, with the equivalent bank angle shown beside it"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Lower limit at 1 g, kt, opens at 215 (an illustrative value, not an A320 figure)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Lower limit now: 231 kt at the opening setting"
+              }
+            ],
+            "interactions": [
+              "Drag to 1.3 g: the lower limit reads 245 kt, above the 241 kt cruise speed",
+              "Drag back to 1.0 g: 215 kt"
+            ],
+            "defaults": "FL390, Mach 0.78 (241 KCAS), illustrative 1 g lower limit 215 kt, load factor 1.15 g.",
+            "mustBeTrue": [
+              "A level 30° banked turn is 1.155 g and raises a stall or buffet speed by 7.5% (√1.155 = 1.075)",
+              "1.3 g raises it by 14% (√1.3 = 1.14) and equals a level turn at about 40° of bank",
+              "With the illustrative 215 kt, the limit is 231 kt at 1.155 g and 245 kt at 1.3 g",
+              "The 215 kt starting value must be labelled as an illustration"
+            ]
+          }
+        },
+        {
+          "say": "why do they call it coffin corner anyway",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a piece of history and a definition; two or three sentences do it and the chart from earlier already drew the corner.",
+            "layout": "Three sentences. 'It is the top corner of the envelope you saw earlier, where the low-speed limit and the Mach limit meet.' Then: 'There, slowing down stalls the wing and speeding up brings Mach buffet and loss of control, and any turn or gust narrows the gap further, so there is no safe direction to correct.' Then: early high-altitude aircraft such as the U-2 flew with only a few knots between the two, while an airliner's certified ceiling is set to keep a margin.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Definition, why both directions are bad, and the historical example"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "Coffin corner is the altitude region where the low-speed stall or buffet boundary and the high-speed Mach limit converge",
+              "The U-2's margin at operating altitude is widely quoted as only a few knots, on the order of 5 to 10 (approximate, anecdotal)",
+              "The A320's maximum certified altitude is 39,100 ft as standard and 39,800 ft with a factory modification, so FL390 is at or near the top of its envelope"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:speed-tape",
+        "envelope-chart",
+        "slider",
+        "metric",
+        "text",
+        "number-field",
+        "table"
+      ]
+    }
+  ]
+}

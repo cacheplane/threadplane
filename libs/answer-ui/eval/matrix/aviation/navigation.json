@@ -1,0 +1,2313 @@
+{
+  "domain": "aviation",
+  "area": "navigation",
+  "threads": [
+    {
+      "id": "navigation-01",
+      "persona": "instrument-rated private pilot filling in a navlog at the FBO counter",
+      "register": "terse",
+      "need": "Get the heading to steer and the groundspeed for one leg, fast, and be able to redo it when the wind changes.",
+      "turns": [
+        {
+          "say": "tc 245 tas 110 wind 290/22 var 11E. hdg and gs?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The two numbers come first because that is all they asked for; the triangle behind them lets them re-run the leg when the briefing wind changes without asking again.",
+            "layout": "One line: 'Steer 242° magnetic (253° true, 8° right of course); groundspeed 93 kt.' Below it a compact wind block: five prefilled inputs and an E/W switch in one row, the wind triangle drawn to scale, and three results.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "True course 245° (0-359); TAS 110 kt (60-250); Wind from 290° (0-359); Wind speed 22 kt (0-80); Variation 11° (0-30)."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Variation direction: E | W. Default E."
+              },
+              {
+                "kind": "vector-diagram",
+                "purpose": "Wind triangle to scale, north up: course/groundspeed arrow along 245° labelled 93 kt, heading/TAS arrow along 253° labelled 110 kt, wind arrow from 290° labelled 22 kt, with the 8° wind correction angle arc marked between heading and course."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Three results: Magnetic heading 242°, Groundspeed 93 kt, Wind correction 8° right."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Headwind component 16 kt; Crosswind component 16 kt from the right; True heading 253°."
+              }
+            ],
+            "interactions": [
+              "Edit any input: the triangle redraws and all three results update as you type.",
+              "Drag the tip of the wind arrow to change wind direction and speed together; the number fields follow.",
+              "Flip E to W: only the magnetic heading changes (242° becomes 264° with 11°W)."
+            ],
+            "defaults": "True course 245°, TAS 110 kt, wind from 290° at 22 kt, variation 11°E.",
+            "mustBeTrue": [
+              "Wind correction angle is 8° to the right (8.1°): true heading 253°.",
+              "With 11°E variation the magnetic heading is 242° (east is least: 253 - 11).",
+              "Groundspeed is 93 kt (93.3); headwind and crosswind components are both 15.6 kt because the wind is 45° off the course.",
+              "At wind 290/35 with everything else unchanged: correction 13° right, true heading 258°, magnetic 247°, groundspeed 82 kt."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "segmented-control",
+        "vector-diagram",
+        "metric",
+        "key-value-list"
+      ]
+    },
+    {
+      "id": "navigation-02",
+      "persona": "student pilot about eight hours in, lost after a ground-school session",
+      "register": "novice",
+      "need": "Finally understand why an aircraft has to point somewhere other than where it is going.",
+      "turns": [
+        {
+          "say": "explain the wind triangle like im 5. my cfi drew three arrows on the whiteboard and i nodded along but i have no clue why the plane doesnt just point where its going",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This is a geometry idea that words keep failing to deliver; dragging the wind and watching the nose swing does in ten seconds what the whiteboard did not.",
+            "layout": "Two sentences first: 'The air is a moving walkway. The plane flies through the air, the air slides over the ground, so to end up travelling along your line you have to aim a little into the wind, like a swimmer crossing a river.' Then one diagram seen from above with three arrows and a wind handle, and two numbers under it.",
+            "elements": [
+              {
+                "kind": "vector-diagram",
+                "purpose": "Top-down view, north up, with a small aircraft icon. Blue arrow 'Where the nose points (through the air)' 100 kt; grey arrow 'Wind' from 045° at 30 kt; green arrow 'Where you actually go (over the ground)' along the course 360°. The aircraft icon is drawn crabbed 12° right of the green line. The wind arrow tip is a drag handle."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Wind speed, 0 to 50 kt, default 30 kt."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Two results in plain words: 'Aim 12° right of your course' and 'Speed over the ground 77 kt'."
+              },
+              {
+                "kind": "button",
+                "purpose": "'What if I just point at it?' draws a dashed path showing the aircraft pointed at 360° being carried off 15° to the left, missing the destination."
+              }
+            ],
+            "interactions": [
+              "Drag the wind arrow around the compass: the blue arrow swings into the wind and the two numbers change; when the wind is on the tail the crab goes to 0° and groundspeed exceeds 100 kt.",
+              "Slide wind speed to 0: all three arrows collapse into one line, heading equals course, groundspeed 100 kt.",
+              "Press 'What if I just point at it?': the dashed drift path appears next to the corrected one so the reader sees both outcomes."
+            ],
+            "defaults": "Course 360° (straight up the screen), airspeed 100 kt, wind from 045° at 30 kt.",
+            "mustBeTrue": [
+              "At the defaults the correction is 12° to the right (heading 012°) and groundspeed is 77 kt (76.5).",
+              "The headwind part of that wind is 21 kt and the crosswind part is 21 kt.",
+              "With no correction (nose on 360°) the aircraft tracks about 345°, 15° left of course.",
+              "With wind speed 0 the heading equals the course and groundspeed equals airspeed, 100 kt."
+            ]
+          }
+        },
+        {
+          "say": "ok that actually helps. what if the wind is straight from the side",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They want to push the diagram they just used to its extreme case, so the answer is the same picture snapped to a 90° wind with the surprising number called out.",
+            "layout": "One sentence: 'Then all of the wind is pushing you sideways: you aim 17° into it, and you still lose about 5 kt over the ground.' Then the same triangle, carried over with whatever airspeed and wind speed the reader left, wind now locked at 90° to the course.",
+            "elements": [
+              {
+                "kind": "vector-diagram",
+                "purpose": "Same top-down triangle as before with the wind arrow snapped to 090° (straight from the right). It is now a right-angled triangle: wind 30 kt across the bottom, heading 100 kt as the long side, groundspeed 95 kt up the course."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Wind speed, 0 to 50 kt, default 30 kt (or the value left in the previous block)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Aim 17° into the wind' and 'Speed over the ground 95 kt'."
+              }
+            ],
+            "interactions": [
+              "Slide the wind speed: crab angle grows faster than the groundspeed falls (50 kt gives 30° and 87 kt).",
+              "Drag the wind off 90°: the diagram returns to the general triangle from the first answer."
+            ],
+            "defaults": "Airspeed 100 kt and wind speed 30 kt carried from the previous answer; wind direction 090° relative to a 360° course.",
+            "mustBeTrue": [
+              "With a 30 kt direct crosswind at 100 kt the correction is 17° (17.5°) and groundspeed is 95 kt (95.4).",
+              "With a 50 kt direct crosswind the correction is 30° and groundspeed is 87 kt (86.6).",
+              "The rule is sin(correction) = crosswind / airspeed."
+            ]
+          }
+        },
+        {
+          "say": "wait why would i lose speed if none of the wind is against me",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The diagram is already on screen from the last turn; what is missing is one clear sentence of reasoning, and another block would only repeat the picture.",
+            "layout": "Three sentences, no block: 'Because you are no longer pointing down your course. With the nose 17° into the wind, part of your 100 kt is spent cancelling the wind and only the rest moves you forward: 100 x cos 17° = 95 kt. It is the right-angled triangle you just drew: 95² + 30² = 100².' A last line notes that small crosswinds cost almost nothing (10 kt costs half a knot) and it grows quickly from there.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Short explanation referring back to the right-angled triangle from the previous answer, with the one worked line 95² + 30² = 100²."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Uses the 100 kt airspeed and 30 kt crosswind from the previous turn.",
+            "mustBeTrue": [
+              "Groundspeed in a pure crosswind is the square root of (airspeed² - crosswind²): sqrt(100² - 30²) = 95.4 kt, a loss of 4.6 kt.",
+              "A 10 kt direct crosswind at 100 kt costs only 0.5 kt (99.5 kt groundspeed).",
+              "The loss comes from the crab angle, not from any headwind component, which is zero."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "vector-diagram",
+        "slider",
+        "metric",
+        "button",
+        "text"
+      ]
+    },
+    {
+      "id": "navigation-03",
+      "persona": "airline passenger watching the seatback map on a New York to Tokyo flight",
+      "register": "conversational",
+      "need": "Be reassured that the flight is not detouring, and understand why the path on the map bends north.",
+      "turns": [
+        {
+          "say": "on a flight from new york to tokyo right now and the map shows us going up over canada and alaska?? tokyo is basically straight west of us. why are we going so far out of the way, is it weather",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "No sentence convinces someone that the curved line is the short one; turning the globe so the route becomes straight does.",
+            "layout": "Answer first: 'You are not off course. Over the top is the short way: the shortest path from JFK to Tokyo (Narita) is about 5,850 NM (10,830 km) and it climbs to almost 70°N over northern Alaska. Flying due west along the flat map would be roughly 1,030 NM longer.' Then a globe with both paths and a switch to flatten it, and the two distances side by side. A closing note: the day's winds nudge the real track north or south of this line, so weather shapes it a little but is not the reason for the arc.",
+            "elements": [
+              {
+                "kind": "new:globe-map",
+                "purpose": "A globe the reader can rotate, with JFK and Narita marked, the great-circle path in a strong colour and the constant-heading 'straight west' path in a muted one. It can morph to a flat Mercator map where the great circle bows up through Canada and Alaska and the constant-heading path becomes the straight line."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "View: Globe | Flat map. Default Globe, centred so the great circle runs straight across the face."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Two figures side by side: 'Over the top 5,848 NM' and 'Straight west on the flat map 6,882 NM (+18%)'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: Tokyo (35.8°N) is actually a little south of New York (40.6°N); the route still starts out heading north-north-west, about 333°."
+              }
+            ],
+            "interactions": [
+              "Drag the globe: seen from above the North Pacific the route is visibly a straight line.",
+              "Switch to Flat map: the same route animates into the curved line the seatback screen shows.",
+              "Hover or tap along the route to read latitude and longitude at that point; the highest point is labelled 69.6°N."
+            ],
+            "defaults": "Globe view, route JFK (40.64°N, 73.78°W) to Narita (35.76°N, 140.39°E), both paths shown.",
+            "mustBeTrue": [
+              "Great-circle distance from JFK to Tokyo is about 5,850 NM (10,830 km) to Narita and about 5,870 NM (10,880 km) to Haneda; either is right for 'New York to Tokyo'.",
+              "The great circle leaves New York on about 333° true and reaches its highest latitude, 69.6°N, near 145°W over northern Alaska, north of the Arctic Circle (66.6°N).",
+              "A constant-heading (rhumb line) path is about 6,882 NM on roughly 268° true: about 1,034 NM or 18% longer.",
+              "Narita is about 4.9° of latitude south of JFK, not due west."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:globe-map",
+        "segmented-control",
+        "metric",
+        "callout"
+      ]
+    },
+    {
+      "id": "navigation-04",
+      "persona": "student pilot planning the checkride cross-country in a Cessna 172S",
+      "register": "conversational",
+      "need": "Build a correct navlog for one cross-country leg and keep it right when the forecast changes.",
+      "turns": [
+        {
+          "say": "checkride xc planning, FDK to lancaster (LNS) in the 172. i measured 049 true and 65 nm off the sectional. winds aloft at 3000 are 310 at 18, planning on 110 kts true, variation is 11W. what heading do i fly and whats my groundspeed",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An examiner will ask where each number came from, so the answer shows the chain from true course to magnetic heading as well as the result.",
+            "layout": "First line: 'Fly 051° magnetic (040° true, a 9° correction to the left); groundspeed about 111 kt.' Then the wind triangle, a one-row ladder showing each conversion step, and the inputs. A tip under it: at a magnetic course of 060° the VFR cruising altitudes are odd thousands plus 500, so 3,500 or 5,500 ft.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "True course 049°; Distance 65 NM; TAS 110 kt; Wind from 310°; Wind speed 18 kt; Variation 11° (0-30)."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Variation direction: W | E. Default W."
+              },
+              {
+                "kind": "vector-diagram",
+                "purpose": "Wind triangle north up: course arrow 049° labelled GS 111 kt, heading arrow 040° labelled TAS 110 kt, wind arrow from 310° at 18 kt arriving almost square to the course from the left, 9° correction arc marked."
+              },
+              {
+                "kind": "new:conversion-ladder",
+                "purpose": "A left-to-right chain of boxes with the operation on each link: True course 049° -> (wind -9°) -> True heading 040° -> (variation +11° W) -> Magnetic heading 051° -> (deviation, from the card in the aircraft) -> Compass heading. The last box is an input the reader fills from the compass card."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Magnetic heading 051°; Groundspeed 111 kt."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: magnetic course 060° is in the 0-179 half, so cruise at 3,500 or 5,500 ft (odd thousand + 500)."
+              }
+            ],
+            "interactions": [
+              "Change the wind fields or drag the wind arrow: the ladder, the diagram and both results update together.",
+              "Type a deviation value into the last ladder box to get the compass heading.",
+              "Hover a link in the ladder to see the rule behind it (for example 'west is best: add westerly variation')."
+            ],
+            "defaults": "True course 049°, 65 NM, TAS 110 kt, wind 310° at 18 kt, variation 11°W.",
+            "mustBeTrue": [
+              "Wind correction is 9° left (9.3°): true heading 040°.",
+              "Magnetic heading is 051° (040 + 11 for westerly variation); magnetic course is 060°.",
+              "Groundspeed is about 111 kt: the wind is almost a direct crosswind (18 kt across, about 3 kt on the tail).",
+              "At 310/30 instead: correction 16° left, true heading 033°, magnetic heading 044°, groundspeed still about 111 kt."
+            ]
+          }
+        },
+        {
+          "say": "ok and how long is that and how much gas. book says 8.5 gph",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Time and fuel follow from the groundspeed just computed; showing fuel against what the tanks hold answers the unasked question of whether it is enough.",
+            "layout": "First line: '35 minutes and about 5 gallons in cruise.' Then two small inputs, two results and a tank bar. A note says the figure is cruise only and that the POH allowance for start, taxi, takeoff and climb goes on top.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Fuel burn 8.5 gph (5-12); Groundspeed 111 kt, shown as linked to the heading block above with a small 'from above' tag; Distance 65 NM."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Time en route 0:35; Cruise fuel 5.0 gal."
+              },
+              {
+                "kind": "new:budget-bar",
+                "purpose": "One horizontal bar scaled to 53 gal usable (C172S): segments 'This leg 5.0 gal', 'Day VFR reserve, 30 min, 4.3 gal', and 'Remaining'. A tick marks the legal minimum to carry for this leg, 9.2 gal."
+              }
+            ],
+            "interactions": [
+              "Edit the burn rate: fuel and the bar update; time does not.",
+              "Break the link to the heading block and type a different groundspeed to see a slower day (90 kt gives 43 min and 6.1 gal)."
+            ],
+            "defaults": "65 NM at the 111 kt groundspeed from the previous answer, 8.5 gph, 53 gal usable.",
+            "mustBeTrue": [
+              "65 NM at 111.4 kt takes 35 minutes.",
+              "At 8.5 gph that is 5.0 gal of cruise fuel.",
+              "A 30-minute day VFR reserve at 8.5 gph is 4.25 gal.",
+              "At 90 kt groundspeed the same leg takes 43 minutes and 6.1 gal."
+            ]
+          }
+        },
+        {
+          "say": "what checkpoints should i pick, like how far apart",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is judgment plus two or three named places; a short list reads faster than any widget, and a map drawn without real chart data would mislead.",
+            "layout": "One sentence, then a short list. 'Every 10 to 15 NM, which is 5 to 8 minutes at your groundspeed, and each one something you cannot mistake from 3,500 ft.' List: put the first one within about 10 NM of Frederick so you can confirm the heading early; prefer things with a shape (an airport, a river crossing, a town with a distinctive road pattern, a lake) over things that repeat (a road, a power line); pick ones slightly left or right of course so they stay visible past the nose. For this leg: Carroll County airport (KDMW) at Westminster about 20 NM out, and the Susquehanna River crossing about 11 NM before Lancaster.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "One-sentence rule followed by a four-item bulleted list, the last item naming two candidate checkpoints on this route."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Uses the 111 kt groundspeed and the KFDK to KLNS course from the first turn.",
+            "mustBeTrue": [
+              "At 111 kt, 10 NM takes about 5.4 minutes and 15 NM about 8.1 minutes.",
+              "Carroll County Regional (KDMW) lies about 20 NM from KFDK and within about 2.5 NM of the 049° course line.",
+              "The course crosses the Susquehanna River just south of Columbia, PA, roughly 53 to 54 NM from KFDK and 11 to 12 NM before KLNS."
+            ]
+          }
+        },
+        {
+          "say": "ugh new forecast, wind is 330 at 25 now. redo it",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They need the new numbers and what moved; a before-and-after beside the redrawn triangle saves rereading the whole plan.",
+            "layout": "First line: 'New numbers: steer 047° magnetic (036° true, 13° left), groundspeed 102 kt, 38 minutes, 5.4 gal.' Then the same triangle with the old wind left as a ghost, and a four-row before/after.",
+            "elements": [
+              {
+                "kind": "vector-diagram",
+                "purpose": "The triangle from the first answer redrawn for wind 330° at 25 kt, with the earlier 310/18 wind and heading arrows kept as faint ghosts so the change is visible."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows: Magnetic heading, Groundspeed, Time en route, Cruise fuel. Columns: 'Was (310/18)' 051°, 111 kt, 0:35, 5.0 gal; 'Now (330/25)' 047°, 102 kt, 0:38, 5.4 gal; and a Change column: -4°, -9 kt, +3 min, +0.4 gal."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Wind from 330°; Wind speed 25 kt; the other inputs carried over unchanged."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the wind has moved from a slight tailwind to about 5 kt of headwind, and the crosswind aloft is now about 25 kt."
+              }
+            ],
+            "interactions": [
+              "Edit the wind again: the 'Now' column and the solid arrows update; the 'Was' column stays as the first plan.",
+              "Tap the ghost arrows to swap which wind is shown solid."
+            ],
+            "defaults": "Wind 330° at 25 kt; course 049°, 65 NM, TAS 110 kt, variation 11°W and 8.5 gph carried from turns one and two.",
+            "mustBeTrue": [
+              "Wind correction is now 13° left (12.9°): true heading 036°, magnetic heading 047°.",
+              "Groundspeed is 102 kt (102.5), with about 5 kt of headwind component.",
+              "Time en route is 38 minutes and cruise fuel 5.4 gal at 8.5 gph.",
+              "Compared with the first plan: heading 4° further left, 9 kt slower, 3 minutes longer."
+            ]
+          }
+        },
+        {
+          "say": "ok can you lay all that out like a navlog so i can copy it onto the form",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They want the form they will carry in the cockpit, in the column order the paper navlog uses; the ideal is a grid they can copy from and keep using in flight, not a static table.",
+            "layout": "One line: 'Here is the leg as a navlog, using the 330/25 wind.' Then the navlog grid with three checkpoint rows and a totals row.",
+            "elements": [
+              {
+                "kind": "new:navlog-grid",
+                "purpose": "A flight-log grid. Rows: KFDK -> KDMW (abeam Westminster), KDMW -> Susquehanna River, Susquehanna River -> KLNS, then Totals. Columns: True course 049°, Wind 330/25, WCA -13°, True heading 036°, Var 11°W, Magnetic heading 047°, Dev (blank, from the aircraft's compass card), Compass heading (blank until Dev is filled), Distance (20, 34, 11 NM), Groundspeed 102 kt, Time (11.7, 19.9, 6.4 min), Fuel (1.7, 2.8, 0.9 gal), and two blank in-flight columns: Actual time over, Revised ETA. Totals: 65 NM, 0:38, 5.4 gal. Input cells (wind, TAS, gph, distances, actual time) are visibly editable; computed cells are not."
+              },
+              {
+                "kind": "button",
+                "purpose": "Copy as text, and Print, so the log can go on a kneeboard."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: cruise figures only. Add the POH allowance for start, taxi, takeoff and climb, and your reserve, to get fuel required."
+              }
+            ],
+            "interactions": [
+              "Edit the wind or TAS in any row: heading, groundspeed, time and fuel recompute for that row and the totals.",
+              "Type the deviation from the compass card into a row: its compass heading fills in.",
+              "Type an actual time over a checkpoint: the grid shows the actual groundspeed for that leg and revises the ETA for the rows below.",
+              "Add or remove a checkpoint row; distances must still total 65 NM or the totals cell flags it."
+            ],
+            "defaults": "The revised plan from turn four: wind 330/25, TAS 110 kt, variation 11°W, 8.5 gph, checkpoints from turn three.",
+            "mustBeTrue": [
+              "The log uses the revised 330/25 wind: true heading 036°, magnetic heading 047°, groundspeed 102 kt on every row.",
+              "Leg distances 20 + 34 + 11 = 65 NM.",
+              "Leg times at 102.5 kt are about 11.7, 19.9 and 6.4 minutes, totalling 38 minutes.",
+              "Leg fuel at 8.5 gph is about 1.7, 2.8 and 0.9 gal, totalling 5.4 gal."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "segmented-control",
+        "vector-diagram",
+        "new:conversion-ladder",
+        "metric",
+        "callout",
+        "new:budget-bar",
+        "text",
+        "comparison-table",
+        "new:navlog-grid",
+        "button"
+      ]
+    },
+    {
+      "id": "navigation-05",
+      "persona": "private pilot student cramming for the written test",
+      "register": "messy",
+      "need": "Settle which way the variation correction goes, once, with an example to hang it on.",
+      "turns": [
+        {
+          "say": "east is least west is best... least of what?? do i add or subtract going true to magnetic",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a sign convention; one sentence and one worked example settle it faster than anything to click.",
+            "layout": "Two sentences and an example, no block: 'Going from true to magnetic, subtract easterly variation and add westerly. \"Least\" means minus, \"best\" means plus.' Example line: 'True course 090° with 10°W variation is 100° magnetic; with 10°E it is 080°.' Last line: 'Going the other way, magnetic to true, the signs flip.'",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The rule in one sentence, a single worked example with both an easterly and a westerly case, and the reverse-direction caveat."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No inputs; the example uses true course 090° and 10° of variation.",
+            "mustBeTrue": [
+              "True to magnetic: subtract easterly variation, add westerly variation.",
+              "True 090° with 10°W variation is 100° magnetic; with 10°E it is 080° magnetic.",
+              "Magnetic to true reverses the signs: 100° magnetic with 10°W variation is 090° true."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "navigation-06",
+      "persona": "student pilot planning a first solo cross-country out of Hanscom Field",
+      "register": "messy",
+      "need": "Get from the true course drawn on the chart to the number to hold on the compass without a sign error.",
+      "turns": [
+        {
+          "say": "true course bedford to albany is 279, variation on the chart says 14W. so magnetic course is 265 right? just want to check before i write it in pen",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They have the sign backwards and are about to commit it to paper; the correction comes first, and a compass rose with two norths shows why it is plus so it sticks.",
+            "layout": "First line: 'Not quite: it is 293°. Westerly variation is added going from true to magnetic (\"west is best\"), so 279 + 14 = 293.' Then a compass rose with true north and magnetic north both drawn, the course line read against each, and the two inputs. A closing line states the stakes: 265° would be 28° off, which is more than 50 NM wide of Albany by the time you have flown the 112 NM.",
+            "elements": [
+              {
+                "kind": "compass-rose",
+                "purpose": "Two concentric rings: outer ring referenced to true north, inner ring referenced to magnetic north and rotated 14° to the west. The Bedford to Albany course line is drawn once and reads 279° on the outer ring and 293° on the inner ring. A faint dashed line shows the mistaken 265°."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "True course 279° (0-359); Variation 14° (0-30)."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Variation direction: W | E. Default W."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Magnetic course 293°."
+              }
+            ],
+            "interactions": [
+              "Flip W to E: the inner ring rotates the other way and the magnetic course becomes 265°, showing where their number came from.",
+              "Change the variation: the inner ring turns and the reading follows."
+            ],
+            "defaults": "True course 279°, variation 14°W.",
+            "mustBeTrue": [
+              "Magnetic course is 293° (279 + 14), not 265°.",
+              "265° would be correct only for 14° of easterly variation.",
+              "The two answers differ by 28°; after 112 NM on the wrong one you would be about 54 NM from Albany.",
+              "KBED to KALB is about 112 NM on a true course of about 279°."
+            ]
+          }
+        },
+        {
+          "say": "ok 293. and the compass card in the plane says for 300 steer 297. where does that go",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Deviation is the last link of a chain they have half built; showing the whole chain with their two numbers in place makes the order unmistakable.",
+            "layout": "First line: 'That is deviation, the last step, from magnetic heading to what the compass actually reads. Near 300° your card says steer 3° less, so in still air you would hold about 290° on the compass.' Then the full chain as a ladder with their values filled in and the card entry sitting on the last link. A note: apply it to the heading after wind correction, not to the course.",
+            "elements": [
+              {
+                "kind": "new:conversion-ladder",
+                "purpose": "Five boxes left to right with the operation on each link: True 279° -> (wind correction, 0° until they have the winds) -> True heading 279° -> (variation +14° W) -> Magnetic heading 293° -> (deviation -3°, labelled 'card: for 300 steer 297') -> Compass heading 290°. Wind correction and deviation are editable."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Compass heading 290°."
+              }
+            ],
+            "interactions": [
+              "Type a wind correction: every box to the right updates.",
+              "Change the deviation to another row of the card (for example +2°): only the compass heading changes."
+            ],
+            "defaults": "True course 279°, variation 14°W from the previous turn; deviation -3° from the card entry '300 steer 297'; wind correction 0°.",
+            "mustBeTrue": [
+              "With no wind, compass heading is 290° (293 - 3).",
+              "The order is True, Variation, Magnetic, Deviation, Compass.",
+              "Deviation belongs to the individual aircraft and changes with heading, so it is read from that aircraft's card rather than from a chart.",
+              "If the card said 'for 300 steer 302' the compass heading would be 295°."
+            ]
+          }
+        },
+        {
+          "say": "wait i looked again and the dashed line by albany says 13W, the 14 one is back by boston. does one degree matter",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "They are asking for a judgment, and the honest answer is a number that shows the difference is small; nothing here needs adjusting on screen.",
+            "layout": "Short answer, no block: 'Barely. One degree is about 2 NM off after the whole 112 NM, and your checkpoints will catch that long before Albany.' Then: 'Use the value nearest the middle of the leg, or 14 for the first half and 13 for the second. Either way you are steering 292° to 293° magnetic.' One line on proportion: a compass heading is hard to hold closer than a couple of degrees anyway; the 28° sign error from before was the one that mattered.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "A three-sentence judgment with the 2 NM figure, the convention for which variation to use, and the resulting 292° to 293°."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Uses the 112 NM leg and the 279° true course from earlier turns.",
+            "mustBeTrue": [
+              "By the 1-in-60 rule of thumb, 1° over 112 NM is about 1.9 NM off track (exact trigonometry gives 2.0 NM).",
+              "With 13°W the magnetic course is 292°; with 14°W it is 293°.",
+              "Variation changes by about 1° along this leg."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "compass-rose",
+        "number-field",
+        "segmented-control",
+        "metric",
+        "new:conversion-ladder",
+        "text"
+      ]
+    },
+    {
+      "id": "navigation-07",
+      "persona": "Cessna Caravan pilot flying freight to remote strips in western Alaska",
+      "register": "expert",
+      "need": "Know the last point at which turning back to base is still possible, and how it moves with the wind.",
+      "turns": [
+        {
+          "say": "Caravan out of Nome, 5.0 hrs fuel not counting reserve, 160 true, 25 kt headwind outbound. destination strip has no wx reporting and if its fogged in theres nowhere else, i come home. how far out can i go before im committed",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A go or no-go number has to come first; the strip under it shows the out and back legs so the pilot can check the answer by eye and move the wind.",
+            "layout": "First line: 'Your point of no return is 390 NM out, 2 h 53 min after takeoff. Beyond that you cannot get back to Nome on that fuel.' Then a straight route strip with the PNR marked, three inputs, and the formula in one line.",
+            "elements": [
+              {
+                "kind": "new:route-strip",
+                "purpose": "A horizontal line starting at Nome with a distance scale in NM. A marker 'PNR 390 NM' sits on it. Above the line an outbound arrow labelled '135 kt, 2:53'; below it a return arrow labelled '185 kt, 2:07'. The two times are shown summing to 5:00."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Endurance 5.0 h excluding reserve (1.0-8.0, step 0.1); TAS 160 kt."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Wind component outbound, from 60 kt tailwind to 60 kt headwind, default 25 kt headwind."
+              },
+              {
+                "kind": "metric",
+                "purpose": "PNR distance 390 NM; Time to PNR 2:53."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Time to PNR = E x H / (O + H), with E endurance, O groundspeed out, H groundspeed home: 5.0 x 185 / (135 + 185) = 2.89 h."
+              }
+            ],
+            "interactions": [
+              "Move the wind slider: the PNR marker slides and both leg times re-split, always summing to the endurance.",
+              "Change endurance: the marker scales along the strip (4.0 h gives 312 NM)."
+            ],
+            "defaults": "Endurance 5.0 h, TAS 160 kt, 25 kt headwind outbound.",
+            "mustBeTrue": [
+              "Groundspeed is 135 kt outbound and 185 kt on the return.",
+              "Time to the PNR is 2.89 h (2 h 53 min) and the PNR is 390 NM from Nome.",
+              "The return from the PNR takes 2 h 07 min, so out plus back equals 5 h 00 min.",
+              "With 4.0 h endurance and the same wind the PNR is 312 NM out, reached at 2 h 19 min."
+            ]
+          }
+        },
+        {
+          "say": "and if it drops to 10 kts like the afternoon forecast says",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "It is the same question with one input changed; the updated strip with the old marker left in place is the whole answer.",
+            "layout": "One line: 'It moves out a little: 398 NM, reached at 2 h 39 min.' Then the same strip with the wind at 10 kt and the previous PNR left as a ghost marker.",
+            "elements": [
+              {
+                "kind": "new:route-strip",
+                "purpose": "Same strip, now with the PNR marker at 398 NM, the 25 kt marker ghosted at 390 NM, outbound '150 kt, 2:39', return '170 kt, 2:21'."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Wind component outbound, now at 10 kt headwind."
+              },
+              {
+                "kind": "metric",
+                "purpose": "PNR distance 398 NM with a '+8 NM' change badge; Time to PNR 2:39 with a '-14 min' change badge."
+              }
+            ],
+            "interactions": [
+              "Drag the wind back and forth between 10 and 25 kt to see how little the distance moves and how much the time to reach it does."
+            ],
+            "defaults": "Endurance 5.0 h and TAS 160 kt carried over; wind 10 kt headwind outbound.",
+            "mustBeTrue": [
+              "Groundspeed is 150 kt out and 170 kt home.",
+              "Time to the PNR is 2.66 h (2 h 39 min) and the PNR is 398 NM out.",
+              "That is 8 NM farther and 14 minutes sooner than with the 25 kt wind."
+            ]
+          }
+        },
+        {
+          "say": "huh. why is it farther with less wind? i figured headwind out, tailwind home, it washes out",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The surprise is the shape: the curve of PNR distance against wind is a symmetric hump that peaks at calm. One sentence says why and the hump shows it, with their two winds marked on it.",
+            "layout": "First: 'It does not wash out, because you spend longer in the headwind than in the tailwind: 2 h 53 min at 135 kt against 2 h 07 min at 185 kt. Any wind along the route, from either direction, pulls the PNR in; calm air gives the most, 400 NM.' Then a chart of PNR distance against wind with their two cases marked, and the one-line formula that shows the wind squared.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "X axis: wind component outbound from 60 kt tailwind to 60 kt headwind. Y axis: PNR distance, 330 to 410 NM. One curve, symmetric, peaking at 400 NM at zero wind. Points marked at 25 kt headwind (390 NM) and 10 kt headwind (398 NM). The readout at any point gives the time out and the time back, which are not symmetric: 2:53 out and 2:07 back with a 25 kt headwind outbound, the reverse with a 25 kt tailwind."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Endurance 5.0 h; TAS 160 kt, both carried from the first answer."
+              },
+              {
+                "kind": "formula",
+                "purpose": "PNR distance = E x (TAS² - wind²) / (2 x TAS): the wind is squared, so its sign does not matter."
+              }
+            ],
+            "interactions": [
+              "Hover or drag along the curve to read the PNR distance and the time out and back at any wind.",
+              "Edit endurance or TAS: the hump rescales and stays centred on zero wind."
+            ],
+            "defaults": "Endurance 5.0 h, TAS 160 kt, wind range -60 to +60 kt, markers at the two winds already discussed.",
+            "mustBeTrue": [
+              "In still air the PNR is 400 NM, reached at 2 h 30 min.",
+              "A 25 kt headwind outbound and a 25 kt tailwind outbound both give 390 NM; the time to reach it is 2 h 53 min and 2 h 07 min respectively.",
+              "At 50 kt of wind either way the PNR is 361 NM.",
+              "Distance = E x (TAS² - w²) / (2 x TAS); with E 5.0 h, TAS 160 kt and w 25 kt that is 390 NM."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:route-strip",
+        "number-field",
+        "slider",
+        "metric",
+        "formula",
+        "line-chart"
+      ]
+    },
+    {
+      "id": "navigation-08",
+      "persona": "new first officer preparing for an oceanic line check",
+      "register": "terse",
+      "need": "Compute an equal time point quickly and be able to explain it to an examiner.",
+      "turns": [
+        {
+          "say": "ETP Gander to Shannon. 1716 nm, TAS 460, 60 kt tailwind component the whole way. where is it",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The position comes first in the terms a crew would brief; the strip shows it sitting upwind of the midpoint, which is the check an examiner asks for.",
+            "layout": "First line: 'The ETP is 746 NM from Gander (970 NM short of Shannon). From there it is 1 h 52 min either way.' Then a route strip with the ETP and the midpoint, three inputs and the formula.",
+            "elements": [
+              {
+                "kind": "new:route-strip",
+                "purpose": "A horizontal line from CYQX (0) to EINN (1,716 NM). ETP marker at 746 NM; a faint midpoint tick at 858 NM. From the ETP, an arrow back to Gander labelled '400 kt, 1:52' and an arrow on to Shannon labelled '520 kt, 1:52'."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Distance 1,716 NM; TAS 460 kt."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Wind component along track, from 150 kt headwind to 150 kt tailwind, default 60 kt tailwind."
+              },
+              {
+                "kind": "metric",
+                "purpose": "ETP from Gander 746 NM; Time to either airport 1:52; Time from departure to ETP 1:26."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Distance to ETP = D x GS(return) / (GS(continue) + GS(return)) = 1,716 x 400 / 920."
+              }
+            ],
+            "interactions": [
+              "Move the wind slider: the ETP marker slides toward the upwind airport while the midpoint tick stays put.",
+              "Set the wind to zero: the ETP sits on the midpoint, 858 NM."
+            ],
+            "defaults": "Distance 1,716 NM, TAS 460 kt, 60 kt tailwind component eastbound.",
+            "mustBeTrue": [
+              "Groundspeed is 520 kt continuing and 400 kt returning.",
+              "The ETP is 746 NM from Gander and 970 NM from Shannon.",
+              "Time from the ETP is 1 h 52 min to either airport.",
+              "The ETP is 112 NM on the Gander side of the 858 NM midpoint: it always moves into the wind.",
+              "With a 100 kt tailwind component the ETP is 671 NM from Gander."
+            ]
+          }
+        },
+        {
+          "say": "now do it on one engine, say 380 true",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "One input changed; both markers on one strip show how the answer moved without rereading.",
+            "layout": "One line: 'At 380 kt the ETP moves back to 722 NM from Gander, and it is 2 h 15 min to either airport.' Then the strip with both ETPs, and a two-column comparison. A caution under it: for a real diversion ETP use the speed and the wind at the diversion altitude, not the cruise wind.",
+            "elements": [
+              {
+                "kind": "new:route-strip",
+                "purpose": "Same strip with two markers: 'All engines 746 NM' and 'One engine 722 NM', plus the midpoint tick at 858 NM."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: All engines (460 kt) | One engine (380 kt). Rows: Groundspeed on 520 / 440 kt; Groundspeed back 400 / 320 kt; ETP from Gander 746 / 722 NM; Time to either airport 1:52 / 2:15."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: an engine-out or depressurised diversion is flown lower, where the wind component is usually different. Recompute with the wind at that level."
+              }
+            ],
+            "interactions": [
+              "Edit the engine-out TAS or the wind: the second marker and column update."
+            ],
+            "defaults": "Distance 1,716 NM and 60 kt tailwind carried over; TAS 380 kt.",
+            "mustBeTrue": [
+              "At 380 kt TAS the groundspeeds are 440 kt on and 320 kt back.",
+              "The ETP is 722 NM from Gander (722.5), 24 NM farther upwind than the all-engines ETP.",
+              "Time from that ETP to either airport is 2 h 15 min.",
+              "In still air the ETP would be at 858 NM whatever the TAS."
+            ]
+          }
+        },
+        {
+          "say": "is etp the same as pnr? examiner keeps using both",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Two definitions that differ in one idea each; a pair of plain sentences is the clearest contrast and is what they will repeat to the examiner.",
+            "layout": "No block. 'No. The ETP is about time: the point from which it takes the same time to carry on as to go back (or to reach either of two diversion airports). Fuel does not enter into it. The PNR is about fuel: the last point from which you can turn round and still reach your departure airport. The length of the route does not enter into it.' Then two short lines: 'In still air the ETP is the midpoint; wind moves it toward the upwind airport.' and 'Wind from either direction brings the PNR closer.' A last line gives the other names: critical point for ETP, point of safe return for PNR.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two contrasted definitions, two one-line wind effects, and the alternative names."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Refers to the 1,716 NM Gander to Shannon route for its example.",
+            "mustBeTrue": [
+              "The ETP depends on distance and groundspeeds, not on fuel on board.",
+              "The PNR depends on endurance and groundspeeds, not on the total route distance.",
+              "In still air the ETP for this route is the midpoint, 858 NM; wind moves it toward the upwind airport.",
+              "Wind along the route in either direction reduces the PNR distance."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:route-strip",
+        "number-field",
+        "slider",
+        "metric",
+        "formula",
+        "comparison-table",
+        "callout",
+        "text"
+      ]
+    },
+    {
+      "id": "navigation-09",
+      "persona": "student pilot dictating into a phone after a dual cross-country",
+      "register": "voice",
+      "need": "Learn the mental-math correction that gets back to the destination after drifting off course.",
+      "turns": [
+        {
+          "say": "so today flying fresno chandler to paso robles which is 75 miles um about 30 miles in my instructor points out I'm three miles right of course and says use one in sixty and I just froze how many degrees was I supposed to turn to actually get to paso not just parallel the line",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is two small angles added together, and seeing them as two wedges on the route line is what makes the rule usable next time.",
+            "layout": "First line: 'Turn 10° left: 6° to stop drifting further right, plus 4° to close back in over the 45 NM you had left.' Then a diagram of the leg with both angles drawn, three inputs, three results and the rule in one line.",
+            "elements": [
+              {
+                "kind": "new:track-error-diagram",
+                "purpose": "A straight planned track drawn left to right from Fresno Chandler to Paso Robles, 75 NM, with the cross-track distance exaggerated and labelled so the small angles are visible. The aircraft is marked 30 NM along and 3 NM right of track. One shaded wedge at Fresno between planned and actual track labelled 'Track error 6°'; a second wedge at Paso Robles between the planned track and the line from the aircraft labelled 'Closing angle 4°'. The aircraft position is a drag handle."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Distance flown 30 NM; Distance off track 3 NM; Distance to go 45 NM (filled as 75 minus 30)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Track error 6°; Closing angle 4°; Turn 10° left."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Angle in degrees = 60 x distance off / distance along. 60 x 3 / 30 = 6; 60 x 3 / 45 = 4."
+              }
+            ],
+            "interactions": [
+              "Drag the aircraft along or across the track: both wedges and the total change.",
+              "Edit the numbers directly, for example 1.5 NM off after 15 NM, to see that catching it early costs less.",
+              "A small toggle shows the exact trigonometric values beside the rule-of-thumb ones."
+            ],
+            "defaults": "Leg 75 NM, 30 NM flown, 3 NM right of track, 45 NM to go.",
+            "mustBeTrue": [
+              "Track error is 6° (60 x 3 / 30); closing angle is 4° (60 x 3 / 45); total correction is 10° left.",
+              "Turning only 6° left would parallel the planned track 3 NM to the right of it.",
+              "Exact trigonometry gives 5.7° + 3.8° = 9.5°, so the rule of thumb is within about half a degree.",
+              "If caught at 15 NM flown and 1.5 NM off, with 60 NM to go: 6° + 1.5° = 7.5°."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:track-error-diagram",
+        "number-field",
+        "metric",
+        "formula"
+      ]
+    },
+    {
+      "id": "navigation-10",
+      "persona": "hobbyist developer building a flight-tracker side project in JavaScript",
+      "register": "pasted-data",
+      "need": "Get correct great-circle distances and a correctly drawn route arc on a web map, and understand what the arc means.",
+      "turns": [
+        {
+          "say": "my distance function says heathrow to jfk is 7700 km but every site says about 5540. what am i doing wrong\n\nfunction haversine(lat1, lon1, lat2, lon2) {\n  const R = 6371;\n  const dLat = lat2 - lat1;\n  const dLon = lon2 - lon1;\n  const a = Math.sin(dLat / 2) ** 2 +\n    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;\n  return 2 * R * Math.asin(Math.sqrt(a));\n}\n\nhaversine(51.4700, -0.4543, 40.6413, -73.7781) // 7699.757...",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The fix is three changed lines in their own function; a diff of their code with the cause in one sentence is the answer.",
+            "layout": "First line: 'The formula is right; the inputs are in degrees. Math.sin and Math.cos expect radians. Convert first and you get 5,540 km.' Then a diff of their function, and the corrected call with its output.",
+            "elements": [
+              {
+                "kind": "diff",
+                "purpose": "Their function with the changes marked: one added line 'const rad = (d) => d * Math.PI / 180;', and the dLat, dLon and cosine lines changed to use rad(...). Unchanged lines stay for context; the three changed lines are highlighted."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "The same call after the fix: haversine(51.4700, -0.4543, 40.6413, -73.7781) -> 5540.01, with '(2,991 NM)' as a trailing comment."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: this treats the Earth as a sphere of radius 6,371 km. Against the WGS-84 ellipsoid it can differ by up to about 0.5%, which is fine for a tracker."
+              }
+            ],
+            "interactions": [
+              "Copy the corrected function.",
+              "Hover a changed line to see why it changed."
+            ],
+            "defaults": "Their code and their coordinates: LHR 51.4700, -0.4543 and JFK 40.6413, -73.7781, R = 6371.",
+            "mustBeTrue": [
+              "With the inputs converted to radians and R = 6371 km the function returns about 5,540 km (2,991 NM).",
+              "With degrees passed straight in, the same code returns about 7,700 km, which is the number they saw.",
+              "JavaScript's Math.sin, Math.cos and Math.asin all work in radians."
+            ]
+          }
+        },
+        {
+          "say": "nice that fixed it. now how do i get points along the path so i can draw the arc on the map",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They need a function to paste and a way to know it is right before wiring it into their own map; three check values for the route they already have do that, and their map is the preview.",
+            "layout": "First line: 'Interpolate along the great circle with a fraction f from 0 to 1, then join the points; 32 segments is plenty across the Atlantic.' Then the function with a three-line loop, and three sample values to test against. One caution: averaging the latitudes and longitudes gives the wrong point.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "JavaScript: intermediatePoint(lat1, lon1, lat2, lon2, f) returning [lat, lon], using the angular distance d and the two weights sin((1-f)d)/sin(d) and sin(f d)/sin(d); followed by a three-line loop building an array of points. The two weight lines are marked as the ones that matter."
+              },
+              {
+                "kind": "table",
+                "purpose": "Check values for LHR to JFK. f = 0.25: 53.64°N, 20.70°W. f = 0.50: 52.22°N, 41.30°W. f = 0.75: 47.58°N, 59.32°W."
+              }
+            ],
+            "interactions": [
+              "Copy the code.",
+              "Copy a row of the check table as a test assertion."
+            ],
+            "defaults": "LHR to JFK with the coordinates from the first turn; the loop uses 32 segments.",
+            "mustBeTrue": [
+              "The great-circle midpoint of LHR to JFK is about 52.22°N, 41.30°W.",
+              "The quarter and three-quarter points are about 53.64°N, 20.70°W and 47.58°N, 59.32°W.",
+              "Averaging the two latitudes and longitudes gives 46.06°N, 37.12°W, which is not on the great circle."
+            ]
+          }
+        },
+        {
+          "say": "it draws but the line bows way up north on my leaflet map instead of going straight across. isnt a straight line shorter",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They believe the flat map; letting them flip the same two lines between globe and map shows which one is really straight.",
+            "layout": "First: 'On the globe that arc is the straight line. Leaflet's default map is Web Mercator, which stretches everything away from the equator, so the shortest path looks bent, and the line that looks straight on screen is actually 118 NM (about 4%) longer.' Then the two lines on a view that switches between globe and Mercator, with both distances.",
+            "elements": [
+              {
+                "kind": "new:globe-map",
+                "purpose": "LHR and JFK with two paths: the great circle and the straight-on-Mercator constant-bearing line. In Globe view the great circle is straight and the other line sags south of it; in Mercator view they swap."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "View: Globe | Mercator. Default Mercator, matching what they see in Leaflet."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Great circle 2,991 NM (5,540 km); Straight line on the map 3,109 NM (5,759 km), '+118 NM'."
+              }
+            ],
+            "interactions": [
+              "Switch views: the two lines morph and trade places as the curved one.",
+              "Rotate the globe to look straight down on the North Atlantic."
+            ],
+            "defaults": "LHR to JFK, Mercator view first.",
+            "mustBeTrue": [
+              "Great-circle distance is about 2,991 NM (5,540 km).",
+              "The constant-bearing (rhumb) line is about 3,109 NM (5,759 km) on roughly 258° true.",
+              "The difference is about 118 NM, or 3.9%.",
+              "Leaflet's default projection is Web Mercator (EPSG:3857)."
+            ]
+          }
+        },
+        {
+          "say": "how far north does it actually get",
+          "intent": "lookup",
+          "dependsOn": [
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "It is one coordinate; a sentence gives it with the context that makes it meaningful.",
+            "layout": "One sentence and a follow-on, no block: 'It tops out at 53.7°N, at about 22.9°W, roughly 830 NM out from Heathrow, over the open Atlantic and well south of both Iceland and Greenland.' Then: 'That is only about 2° north of Heathrow itself (51.5°N), so the bow you see on the map is mostly Mercator stretching, not a big detour north.' One line gives the formula for the tracker: cos(max latitude) = |sin(initial bearing)| x cos(start latitude).",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The vertex latitude and longitude, how far along the route it is, and the one-line formula with the 287.9° initial bearing."
+              }
+            ],
+            "interactions": [],
+            "defaults": "LHR to JFK from the earlier turns.",
+            "mustBeTrue": [
+              "The great circle from LHR to JFK reaches a maximum latitude of about 53.7°N at about 22.9°W.",
+              "That point is about 828 NM from Heathrow, about 28% of the way.",
+              "The initial true bearing from LHR is about 288°, and cos(53.66°) = |sin(287.9°)| x cos(51.47°)."
+            ]
+          }
+        },
+        {
+          "say": "do airliners actually fly that exact line or is this just the math answer",
+          "intent": "explain",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is context, not calculation: a short paragraph about winds and tracks is the answer, and their tracker will show them the rest.",
+            "layout": "Short paragraph, no block: 'Rarely. The great circle is the shortest distance, but airlines fly the shortest time. Over the North Atlantic the jet stream blows west to east, often at more than 100 kt, so eastbound flights go looking for it and westbound flights route around it.' Then: 'A lot of it follows the North Atlantic tracks, a set of parallel routes redrawn twice a day to fit the winds.' Then one worked figure: 'Over this distance, 100 kt of tailwind at 460 kt true turns 6 h 30 min into about 5 h 20 min, and the same wind on the nose makes it about 8 h 20 min.' Last line: 'So expect your tracker to show real flights wandering a few degrees either side of your arc, and differently in each direction.'",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "A four-sentence explanation with the worked tailwind figure."
+              }
+            ],
+            "interactions": [],
+            "defaults": "LHR to JFK, 2,991 NM; the example uses 460 kt TAS.",
+            "mustBeTrue": [
+              "The North Atlantic organised tracks are published twice daily: a westbound set for the daytime flow and an eastbound set for the overnight flow.",
+              "2,991 NM at 460 kt takes 6 h 30 min; at 560 kt groundspeed it takes 5 h 20 min, a saving of 1 h 10 min.",
+              "With 100 kt on the nose (360 kt groundspeed) the same 2,991 NM takes about 8 h 18 min.",
+              "The minimum-time route is generally not the great circle when there is wind."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diff",
+        "terminal",
+        "callout",
+        "code",
+        "table",
+        "new:globe-map",
+        "segmented-control",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "navigation-11",
+      "persona": "Bonanza owner on a family trip in an unpressurised aircraft",
+      "register": "conversational",
+      "need": "Know where to start a gentle descent and still meet what approach control will ask for.",
+      "turns": [
+        {
+          "say": "in the A36 at 11,000 going into Sugar Land. pattern altitude is 1100. i like 500 fpm for the kids ears and im showing 165 groundspeed. how far out do i start down",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One distance answers it; the profile shows how shallow 500 fpm really is and lets them trade rate against distance without asking again.",
+            "layout": "First line: 'Start down 54 NM out; the descent takes just under 20 minutes.' Then a side-view profile with a movable start point, two inputs and two results. A tip: start 2 or 3 NM earlier so you are level at pattern altitude before you reach the airport.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "X axis: distance to KSGR, 80 NM down to 0. Y axis: altitude, 0 to 12,000 ft. Level line at 11,000 ft, a 'Start descent' marker at 54 NM, a straight descent line to 1,100 ft at 0 NM. The start marker can be dragged along the cruise line."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Descent rate, 300 to 1,000 fpm, default 500 fpm."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Groundspeed 165 kt; Cruise altitude 11,000 ft; Target altitude 1,100 ft."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Start descent 54 NM out; Time in descent 19.8 min."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: begin 2 to 3 NM sooner to be level at 1,100 ft before entering the pattern."
+              }
+            ],
+            "interactions": [
+              "Move the descent-rate slider: the start marker moves in or out (700 fpm gives 39 NM).",
+              "Drag the start marker instead: the rate needed from that point is shown.",
+              "Edit groundspeed: distance changes, time does not."
+            ],
+            "defaults": "11,000 ft to 1,100 ft, 500 fpm, 165 kt groundspeed.",
+            "mustBeTrue": [
+              "9,900 ft at 500 fpm takes 19.8 minutes.",
+              "At 165 kt groundspeed that is 54 NM (54.5).",
+              "At 700 fpm it is 14.1 minutes and 39 NM.",
+              "500 fpm at 165 kt is a descent angle of about 1.7°, much shallower than a 3° approach path."
+            ]
+          }
+        },
+        {
+          "say": "sorry 165 is my true airspeed, groundspeed says 195, got a tailwind",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They corrected one input; the updated profile and the new distance are all that is needed.",
+            "layout": "One line: 'Then start 64 NM out. It is the same 19.8 minutes, but you cover 10 NM more ground.' Then the same profile with the groundspeed changed and the earlier start point ghosted. A note: the tailwind usually fades as you descend, so 64 NM is slightly conservative.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "Same profile with the start marker at 64 NM and the previous 54 NM marker left as a ghost."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Groundspeed 195 kt, replacing 165."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Start descent 64 NM out with a '+10 NM' change badge; Time in descent 19.8 min, unchanged."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: if the tailwind dies away lower down you will cover less ground than this, so starting at 64 NM gets you down a little early, which is the safe side."
+              }
+            ],
+            "interactions": [
+              "Edit groundspeed or rate as before; the ghost marker stays at the first answer for comparison."
+            ],
+            "defaults": "Groundspeed 195 kt; altitudes and 500 fpm carried over.",
+            "mustBeTrue": [
+              "At 195 kt groundspeed the descent covers 64 NM (64.4).",
+              "The time in descent is unchanged at 19.8 minutes because the rate and the height to lose are unchanged.",
+              "That is about 10 NM farther out than at 165 kt."
+            ]
+          }
+        },
+        {
+          "say": "houston approach usually wants me at 4000 by 20 miles out. does that still work",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a yes or no with a margin, and the profile with the restriction drawn on it shows the miss and the fix in one look.",
+            "layout": "First line: 'Not quite: from 64 NM you would cross 20 NM at about 4,200 ft. Start at 65.5 NM, a mile and a half earlier, and you make it.' Then the profile with the restriction drawn as a gate, the line shown passing above it, and the adjusted start.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "Same profile with a gate symbol at 20 NM and 4,000 ft labelled 'At or below 4,000'. The 500 fpm line from 64 NM is drawn passing about 180 ft above the gate; a second line from 65.5 NM passes through it, then continues at 500 fpm to 1,100 ft."
+              },
+              {
+                "kind": "badge",
+                "purpose": "On the first line: '180 ft high at 20 NM'. On the adjusted line: 'Makes 4,000 ft'."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Start descent 65.5 NM out to meet the restriction."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Descent rate, 300 to 1,000 fpm, default 500 fpm."
+              }
+            ],
+            "interactions": [
+              "Drag the start marker: the badge flips between high and makes it as the line crosses the gate.",
+              "Drag the gate to a different distance or altitude if approach gives a different restriction.",
+              "Raise the rate slider to see that 550 fpm from 64 NM also makes it."
+            ],
+            "defaults": "11,000 ft, 195 kt, 500 fpm, restriction 4,000 ft at 20 NM, destination altitude 1,100 ft.",
+            "mustBeTrue": [
+              "Losing 7,000 ft at 500 fpm takes 14 minutes, which is 45.5 NM at 195 kt, so the descent must start 65.5 NM out to be at 4,000 ft by 20 NM.",
+              "Starting at 64.35 NM the aircraft crosses 20 NM at about 4,180 ft.",
+              "From 4,000 ft the remaining 2,900 ft takes 5.8 minutes at 500 fpm."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "vertical-profile",
+        "slider",
+        "number-field",
+        "metric",
+        "callout",
+        "badge"
+      ]
+    },
+    {
+      "id": "navigation-12",
+      "persona": "flight-sim hobbyist flying a 737-800 on an online ATC network",
+      "register": "messy",
+      "need": "Have a mental model for descent planning that holds up when a controller changes the plan.",
+      "turns": [
+        {
+          "say": "msfs pmdg 737, cruising fl360 into seattle. when do i start down? every youtube vid says somthing different",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They need one rule to trust and a picture of it; the profile makes the three-to-one rule visible and adjustable to any cruise level.",
+            "layout": "First line: 'About 107 NM out, or 115 to 120 if you want room to slow to 250 kt. The rule: 3 NM for every 1,000 ft you have to lose.' Then a side-view profile, two inputs and the result. A note: the FMC's top of descent accounts for wind and speed schedule and is the one to fly; this is the cross-check.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "X axis: distance to KSEA, 150 NM down to 0. Y axis: altitude 0 to 40,000 ft. Cruise line at FL360, 'Top of descent' marker at 107 NM, straight path down to the field at 433 ft. A lighter extension shows the extra 10 NM level segment for slowing."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Cruise level FL360; Target altitude 433 ft (KSEA field elevation)."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Path angle, 2.5° to 3.5°, default set to the 3-to-1 rule (3.14°)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Top of descent 107 NM from KSEA."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Height to lose 35,567 ft; Exact 3.0° path 112 NM; Plus about 10 NM to slow down (rule of thumb)."
+              }
+            ],
+            "interactions": [
+              "Change the cruise level: the marker moves (FL300 gives 89 NM).",
+              "Move the path-angle slider to see how sensitive the distance is.",
+              "Drag the top-of-descent marker to see the angle needed from a later start."
+            ],
+            "defaults": "FL360 to KSEA at 433 ft, 3-to-1 rule.",
+            "mustBeTrue": [
+              "By the 3-to-1 rule of thumb: (36,000 - 433) / 1,000 x 3 = 107 NM.",
+              "An exact 3.0° path from that height is 112 NM; 3-to-1 is 333 ft/NM, about 3.1°, against 318 ft/NM for 3.0°.",
+              "From FL300 the rule gives 89 NM.",
+              "Adding about 10 NM to decelerate is a rule of thumb, not a performance figure."
+            ]
+          }
+        },
+        {
+          "say": "and what vertical speed do i put in",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is a rule tied to groundspeed, which changes all the way down; a slider with the rule's output is more useful than one number.",
+            "layout": "First line: 'Five times your groundspeed: at 450 kt over the ground that is about 2,250 fpm, and it comes down as you slow.' Then one slider and one result, with four reference rows.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Groundspeed, 120 to 550 kt, default 450 kt."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Vertical speed for a 3° path: 2,250 fpm (rule), with 'exact 2,390 fpm' as secondary text."
+              },
+              {
+                "kind": "table",
+                "purpose": "Reference rows. 450 kt: 2,250 fpm. 300 kt: 1,500 fpm. 250 kt: 1,250 fpm. 140 kt on final: 700 fpm."
+              }
+            ],
+            "interactions": [
+              "Slide groundspeed: the vertical speed updates and the nearest reference row highlights."
+            ],
+            "defaults": "Groundspeed 450 kt.",
+            "mustBeTrue": [
+              "Rule of thumb: vertical speed in fpm is about 5 x groundspeed in kt, so 450 kt gives 2,250 fpm.",
+              "The exact figure for a 3.0° path at 450 kt is about 2,390 fpm.",
+              "At 300 kt the rule gives 1,500 fpm (exact about 1,590 fpm).",
+              "At 140 kt it gives 700 fpm."
+            ]
+          }
+        },
+        {
+          "say": "ok vatsim center just gave me cross 40 miles from the SEA vor at 12000. im 85 out still at 360 doing 450 over the ground. am i screwed",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They are under time pressure and need a verdict and the one number to dial; the profile shows how far above a normal path they are, and nothing else should compete with those two things.",
+            "layout": "First line: 'Tight but doable if you start right now: 24,000 ft in 45 NM needs about 4,000 fpm, a 5° path. That means idle thrust and speedbrakes.' Then the profile with their position, the restriction and the required path against a 3° reference, and the three figures to fly it.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "X axis: DME from SEA, 100 down to 30 NM. Aircraft at 85 NM and FL360; gate at 40 NM and 12,000 ft; solid required path between them labelled '5.0°'. A dashed 3° reference line through the gate shows it would have had to start about 115 NM out; the aircraft sits well above it."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Required: 533 ft per NM; 4,000 fpm; 6.0 minutes to the fix."
+              },
+              {
+                "kind": "badge",
+                "purpose": "'Idle + speedbrakes' on the required path; '3° reference' on the dashed line."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Distance now 85 NM; Altitude now FL360; Cross at 40 NM; Cross altitude 12,000 ft; Groundspeed 450 kt."
+              }
+            ],
+            "interactions": [
+              "Edit distance now: the required path steepens or relaxes and the three figures follow.",
+              "Drag the aircraft along the cruise line to see the latest point from which a chosen rate still works."
+            ],
+            "defaults": "At 85 NM and FL360, cross 40 NM at 12,000 ft, groundspeed 450 kt.",
+            "mustBeTrue": [
+              "There are 45 NM in which to lose 24,000 ft: 533 ft per NM, a path of about 5.0°.",
+              "At 450 kt groundspeed 45 NM takes 6.0 minutes, so the required rate is 4,000 fpm.",
+              "A 3° path to that restriction needs about 72 NM by the 3-to-1 rule (75 NM exact), so they are about 27 to 30 NM late."
+            ]
+          }
+        },
+        {
+          "say": "sorry misread the dme, im 58 out not 85",
+          "intent": "what-if",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The corrected number flips the verdict; the answer must say so plainly and say what to do, with the picture updated to show why.",
+            "layout": "First line: 'Then no. 18 NM to lose 24,000 ft is over 1,300 ft per NM: a 12° path at about 10,000 fpm. Tell the controller \"unable\" now and ask for a later crossing or a turn.' Then the same profile with the aircraft moved to 58 NM, and what is achievable.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "Same profile with the aircraft at 58 NM. The required path to the gate is drawn in a warning colour labelled '12.4°'. A second line shows a 4,000 fpm descent from here, crossing 40 NM at about FL264."
+              },
+              {
+                "kind": "badge",
+                "purpose": "'Unable' on the required path."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Required: 1,333 ft per NM; 10,000 fpm; 2.4 minutes to the fix. Achievable at 4,000 fpm: about FL264 at the fix."
+              }
+            ],
+            "interactions": [
+              "Drag the aircraft back toward 85 NM to watch the verdict return to 'tight but doable'.",
+              "Change the achievable rate to see the altitude you could offer the controller."
+            ],
+            "defaults": "At 58 NM and FL360, cross 40 NM at 12,000 ft, groundspeed 450 kt.",
+            "mustBeTrue": [
+              "From 58 NM there are 18 NM to the fix: 1,333 ft per NM, about 12.4°.",
+              "18 NM at 450 kt takes 2.4 minutes, so the required rate is 10,000 fpm.",
+              "At 4,000 fpm the aircraft would lose 9,600 ft and cross the fix at about FL264."
+            ]
+          }
+        },
+        {
+          "say": "noted lol. for next time, how much does a tailwind move the tod? had like 80 kts behind me at cruise",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The size of the effect depends on how the wind fades on the way down, so a slider with that assumption exposed teaches more than one figure.",
+            "layout": "First line: 'It moves it out, by roughly 10 NM in your case. The descent takes about 16 minutes whatever the wind, and the wind carries you along for all of it; 80 kt at the top fading to nothing at the ground averages 40 kt.' Then the first profile with a wind slider and a toggle for how the wind fades.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "The FL360 to KSEA profile from the first answer with two top-of-descent markers: 'No wind 107 NM' and 'With wind 117 NM'."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Wind at cruise, from 100 kt headwind to 100 kt tailwind, default 80 kt tailwind."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "'Wind fades to zero at the ground', ticked by default; unticked, the full wind applies all the way down."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Top of descent moves 10.5 NM earlier."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: the other way to absorb a tailwind is to keep the same path and descend faster; at 530 kt over the ground a 3° path needs about 2,650 fpm."
+              }
+            ],
+            "interactions": [
+              "Slide the wind into headwind: the marker moves the other way, closer to the airport.",
+              "Untick the fade box: the shift doubles to about 21 NM."
+            ],
+            "defaults": "FL360 to 433 ft, 2,250 fpm, 80 kt tailwind at cruise fading to zero.",
+            "mustBeTrue": [
+              "Losing about 35,600 ft at 2,250 fpm takes about 15.8 minutes.",
+              "An average 40 kt tailwind over 15.8 minutes carries the aircraft about 10.5 NM farther.",
+              "A constant 80 kt tailwind for the whole descent would be about 21 NM.",
+              "At 530 kt groundspeed the 5-times rule gives 2,650 fpm for a 3° path."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "vertical-profile",
+        "number-field",
+        "slider",
+        "metric",
+        "key-value-list",
+        "table",
+        "badge",
+        "checkbox",
+        "callout"
+      ]
+    },
+    {
+      "id": "navigation-13",
+      "persona": "private pilot back after two years off, planning the flight for a flight review",
+      "register": "terse",
+      "need": "Pick the correct VFR cruising altitude for a leg where course and heading fall in different halves of the compass.",
+      "turns": [
+        {
+          "say": "vfr cruising altitude - course is 175 but with the crosswind ill be holding heading 185. so even plus 500?",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a rule lookup with one trap in it; a sentence that names the trap is the complete answer.",
+            "layout": "Two sentences, no block: 'Odd plus 500: 3,500, 5,500 or 7,500. The rule goes by magnetic course, your track over the ground, not the heading you hold, and 175° is in the 0 to 179 half.' One more line with the limits: it applies in level cruise more than 3,000 ft above the ground and below 18,000 ft MSL (14 CFR 91.159).",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The answer, the course-not-heading correction, and the altitude limits of the rule with its regulation number."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Magnetic course 175°, heading 185°; FAA rules.",
+            "mustBeTrue": [
+              "Under 14 CFR 91.159, a magnetic course of 0° to 179° calls for odd thousands plus 500 ft; 180° to 359° calls for even thousands plus 500 ft.",
+              "The rule is based on magnetic course (ground track), not heading, so 175° course with 185° heading uses odd plus 500.",
+              "It applies in level cruising flight more than 3,000 ft above the surface and below 18,000 ft MSL."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "navigation-14",
+      "persona": "instrument student after a confusing simulator session",
+      "register": "conversational",
+      "need": "Understand why the needle sent them the wrong way, so it does not happen in the aircraft.",
+      "turns": [
+        {
+          "say": "so in the sim today my instructor had me track inbound to a VOR and i totally botched it and i still dont get what happened. i was south of the station flying north toward it, heading 360. OBS was on 180 with a FROM flag and the needle was 2 dots left. so i turned left to center it and it just kept getting worse until he froze the sim. why??",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Reverse sensing only makes sense when the instrument and the bird's-eye view are side by side and the reader turns the knob themselves.",
+            "layout": "First: 'Because the needle was reversed. With 180 set, the instrument shows where the course lies for an aircraft pointed south; you were pointed north, so left on the needle was right in the real world. Set the OBS to 360 (the flag goes to TO) and the needle tells the truth.' Then the instrument and a map of the situation, linked. A rule under it: set the OBS close to the heading you mean to fly, then fly toward the needle.",
+            "elements": [
+              {
+                "kind": "instrument-face",
+                "purpose": "A VOR course deviation indicator: rotating course card with 180 under the index, FROM flag, needle 2 dots left of centre, five dots each side. The OBS knob turns."
+              },
+              {
+                "kind": "new:radial-map",
+                "purpose": "Plan view, north up: the station in the centre, the 180 radial drawn south from it, the aircraft icon south of the station and slightly west of the radial, pointing north. The aircraft can be dragged and its heading turned."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: set the OBS to about the heading you intend to fly. Then the needle shows which way to turn."
+              }
+            ],
+            "interactions": [
+              "Turn the OBS to 360: the flag flips to TO and the needle swings to 2 dots right, now pointing at the course.",
+              "Rotate the aircraft's heading on the map: the instrument does not change at all, because a VOR has no idea which way the nose points.",
+              "Drag the aircraft left (west), as they did in the sim: the needle moves further from centre."
+            ],
+            "defaults": "OBS 180, FROM, needle 2 dots left, aircraft south of the station heading 360°.",
+            "mustBeTrue": [
+              "With OBS 180, a FROM flag and the needle left, the aircraft is west of the 180 radial.",
+              "Heading north, the radial is therefore to the aircraft's right (east), so turning left moved it further away.",
+              "With the OBS on 360 the flag shows TO and the needle is 2 dots right.",
+              "The VOR indication depends on position and OBS setting only, not on heading."
+            ]
+          }
+        },
+        {
+          "say": "so what radial was i actually on",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The number is quick, but marking it on the same map confirms which side of the 180 they were on, which is the part they got wrong before.",
+            "layout": "First line: 'The 184 radial. Each dot is 2°, so 2 dots is 4°, and you were on the west side of the 180.' Then the same map with the 184 radial drawn through the aircraft, and the instrument with the dot scale labelled.",
+            "elements": [
+              {
+                "kind": "new:radial-map",
+                "purpose": "Same plan view with a second radial, 184, drawn through the aircraft and labelled; the 4° wedge between 180 and 184 is shaded."
+              },
+              {
+                "kind": "instrument-face",
+                "purpose": "The same indicator with the dot scale annotated: '2° per dot, 10° full scale each side'."
+              }
+            ],
+            "interactions": [
+              "Turn the OBS until the needle centres: it reads 184 with FROM, or 004 with TO.",
+              "Drag the aircraft across the 180 radial: the needle crosses centre and the labelled radial changes to 176."
+            ],
+            "defaults": "The situation from the previous turn: OBS 180, FROM, 2 dots left.",
+            "mustBeTrue": [
+              "A standard VOR indicator shows 2° per dot, with full-scale deflection at 10° either side.",
+              "Two dots is 4°, and being west of the 180 radial puts the aircraft on the 184 radial.",
+              "Centring the needle gives 184 with a FROM flag or 004 with a TO flag."
+            ]
+          }
+        },
+        {
+          "say": "how far off the centerline is that in actual miles, dme was reading 24",
+          "intent": "calculate",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The surprising part is that the same two dots mean very different distances near and far from the station; one slider makes that plain.",
+            "layout": "First line: 'About 1.6 NM. One degree is 1 NM at 60 NM, so 4° at 24 NM is 4 x 24 / 60.' Then a widening wedge from the station with a distance slider, a dots selector and one result.",
+            "elements": [
+              {
+                "kind": "shape-drawing",
+                "purpose": "A wedge opening out from the station along the 180 radial, with range rings at 10, 20, 30, 40, 50 and 60 NM and the aircraft on the edge of the wedge at 24 NM; the gap between aircraft and centreline is labelled 1.6 NM."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Distance from station (DME), 1 to 60 NM, default 24 NM."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Needle deflection: 1 | 2 | 3 | 4 | 5 dots. Default 2."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Off centreline 1.6 NM."
+              }
+            ],
+            "interactions": [
+              "Slide the distance in: at 5 NM the same 2 dots is only 0.3 NM.",
+              "Change the dots: at 30 NM, 1 dot is 1.0 NM."
+            ],
+            "defaults": "24 NM DME, 2 dots (4°).",
+            "mustBeTrue": [
+              "By the 1-in-60 rule, 4° at 24 NM is 1.6 NM off the centreline (exact trigonometry gives 1.7 NM).",
+              "At 30 NM, one dot (2°) is 1.0 NM.",
+              "At 5 NM, 4° is about 0.3 NM."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "instrument-face",
+        "new:radial-map",
+        "callout",
+        "shape-drawing",
+        "slider",
+        "segmented-control",
+        "metric"
+      ]
+    },
+    {
+      "id": "navigation-15",
+      "persona": "private pilot student working through knowledge-test practice questions on VOR navigation",
+      "register": "novice",
+      "need": "Be able to answer VOR questions on the test and know how much of it still matters in a GPS aircraft.",
+      "turns": [
+        {
+          "say": "practice question im stuck on: youre on the 060 radial of one VOR and the 330 radial of a second VOR thats 40 miles due east of the first. where are you? how do you even start",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The method is drawing two lines; doing it on a small map with the radials movable shows both the answer and how to start any such question.",
+            "layout": "First: 'You are where the two lines cross: about 35 NM from the first station and 20 NM from the second. Start by drawing each radial outward from its own station; a radial is always a direction from the station, whatever your heading.' Then a map with both stations and their radials, two radial selectors and the fix.",
+            "elements": [
+              {
+                "kind": "new:radial-map",
+                "purpose": "Plan view, north up, with a 10 NM grid: station A on the left, station B 40 NM due east, a compass rose on each. The 060 radial is drawn from A and the 330 radial from B, crossing at a marked fix 30 NM east and 17 NM north of A. Each radial can be swung around its station."
+              },
+              {
+                "kind": "dial",
+                "purpose": "Radial from VOR A, 0 to 359°, default 060°. Radial from VOR B, 0 to 359°, default 330°."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Distance from A 34.6 NM; Distance from B 20.0 NM."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: a fix is most reliable when the two radials cross near 90°, as these do. When they cross at a shallow angle a 1° error moves the fix a long way."
+              }
+            ],
+            "interactions": [
+              "Swing either radial: the fix moves and the distances update.",
+              "Make the lines nearly parallel: an uncertainty diamond showing a 1° error on each radial stretches out, showing why shallow crossings are poor fixes.",
+              "Set both to radials that never meet: the map says 'no fix'."
+            ],
+            "defaults": "Station B 40 NM due east of station A; radial 060 from A and radial 330 from B.",
+            "mustBeTrue": [
+              "The fix is 30.0 NM east and 17.3 NM north of station A.",
+              "It is 34.6 NM from A and 20.0 NM from B.",
+              "The 060 and 330 radials cross at 90°.",
+              "If the second radial were 300 instead of 330, the fix would be 23.1 NM from each station."
+            ]
+          }
+        },
+        {
+          "say": "next one: time to station. it says i turned 90 degrees off, flew 2 minutes and the bearing changed 10 degrees. tas 120",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two formulas with three inputs; showing them typeset with the numbers in place lets the student reuse them on the next question.",
+            "layout": "First line: '12 minutes and 24 NM.' Then the two formulas with their numbers substituted, three inputs and two results, and a small sketch of the geometry. A note says it is a still-air rule of thumb.",
+            "elements": [
+              {
+                "kind": "formula",
+                "purpose": "Time to station (min) = 60 x minutes flown / degrees of bearing change = 60 x 2 / 10. Distance (NM) = TAS x minutes flown / degrees of bearing change = 120 x 2 / 10."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Minutes flown 2; Bearing change 10°; TAS 120 kt."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Time to station 12 min; Distance to station 24 NM."
+              },
+              {
+                "kind": "shape-drawing",
+                "purpose": "A long thin triangle: the station at the far point, the short side the 4 NM flown across the radials in 2 minutes, the 10° angle marked at the station."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: a rule of thumb for still air and small angles. Exact geometry for this case gives about 22.7 NM."
+              }
+            ],
+            "interactions": [
+              "Edit any of the three inputs: both results and the sketch update (a 5° change gives 24 min and 48 NM)."
+            ],
+            "defaults": "2 minutes, 10° bearing change, TAS 120 kt.",
+            "mustBeTrue": [
+              "Time to station = 60 x 2 / 10 = 12 minutes.",
+              "Distance to station = 120 x 2 / 10 = 24 NM.",
+              "With a 5° bearing change in the same 2 minutes: 24 minutes and 48 NM.",
+              "The exact geometry (4 NM flown across, 10° subtended) gives 22.7 NM, so the rule reads about 5% long."
+            ]
+          }
+        },
+        {
+          "say": "ok and how do you intercept a radial outbound. say im on the 060 and they want me on the 090 radial outbound",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a procedure, so it is numbered steps; a map that plays them in order with the instrument alongside shows what each step looks like.",
+            "layout": "First line: 'Set 090, check FROM, turn to about 135° to cut across to it, then turn to 090 as the needle centres.' Then five numbered steps beside a map that plays through them, with the instrument shown at each step.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "1. Set the OBS to 090 and confirm a FROM flag. 2. Read the needle: from the 060 radial it is full right, so the 090 radial is to your right when facing 090. 3. Turn to an intercept heading 30° to 45° beyond the course toward the needle: 120° to 135°. 4. Hold that heading until the needle starts to move, then turn to 090 so that you roll out as it centres. 5. Track outbound, adding wind correction to keep it centred."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Play / Next over five states of the map and instrument, one per step."
+              },
+              {
+                "kind": "new:radial-map",
+                "purpose": "Plan view: the station, the 060 radial with the aircraft on it, the 090 radial highlighted as the target, and the aircraft's path drawn as it turns to 135°, cuts across and joins the 090 outbound."
+              },
+              {
+                "kind": "instrument-face",
+                "purpose": "The course indicator for the current step: OBS 090, FROM, needle full right at step 2, coming alive at step 4, centred at step 5."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Intercept angle: 30° | 45° | 90°. Default 45°."
+              }
+            ],
+            "interactions": [
+              "Press Next: the aircraft moves along its path and the instrument shows what the pilot sees at that step.",
+              "Change the intercept angle: the heading in step 3 and the path on the map change (30° gives 120°, 90° gives 180°)."
+            ],
+            "defaults": "On the 060 radial, target the 090 radial outbound, 45° intercept.",
+            "mustBeTrue": [
+              "With the OBS on 090 the flag reads FROM anywhere on the 060 radial.",
+              "The 090 radial lies south of the 060 radial, to the right of an aircraft facing 090, so the needle deflects right; at 30° off course it is at full scale.",
+              "A 45° intercept heading is 135°; a 30° intercept is 120°.",
+              "The needle starts to move at 10° from the course, which is the 080 radial."
+            ]
+          }
+        },
+        {
+          "say": "another one mentions the cone of confusion. is that just when youre right over the station? what does the needle do",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A definition and what to do about it; three sentences cover it and the student does not need anything to operate.",
+            "layout": "Three sentences, no block: 'Yes. It is the zone directly above a VOR station where the signal cannot be used: the needle swings from side to side and the TO/FROM flag flickers or drops out. It is shaped like an upside-down cone, so it is wider the higher you are. Do not chase the needle through it; hold your heading, and when the flag settles on FROM you have passed the station.' One line of scale: at 120 kt you cover 2 NM a minute, so a zone a mile or two across lasts well under a minute.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Definition, shape, what to do, and one line of scale."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No inputs.",
+            "mustBeTrue": [
+              "The cone of confusion is the area directly over a VOR station where indications are unreliable, and it widens with altitude.",
+              "Station passage is shown by the TO/FROM flag making its first complete change from TO to FROM.",
+              "At 120 kt groundspeed an aircraft covers 2 NM per minute, so 1 NM takes 30 seconds."
+            ]
+          }
+        },
+        {
+          "say": "honestly does any of this matter anymore, the plane has a g1000. can i just use the gps",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "They are asking whether to care; that needs a straight answer and three reasons, not a tool.",
+            "layout": "Short answer, no block: 'For getting from A to B, yes: you will fly the magenta line and nobody will mind. For the test and the checkride, no.' Then three short points. One: the knowledge test still asks VOR questions, and on the practical test the examiner can ask you to use any navigation system installed in the aircraft, which in a G1000 aircraft includes its VOR receivers. Two: GPS can fail or be jammed, and the FAA is keeping a reduced network of VORs for exactly that case, so that an airport with a VOR or ILS approach is within 100 NM. Three: the G1000's course indicator is a VOR indicator when the source is switched from GPS to NAV1, so the skills are the same ones.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "A direct answer followed by three short reasons."
+              }
+            ],
+            "interactions": [],
+            "defaults": "FAA rules; aircraft with a Garmin G1000.",
+            "mustBeTrue": [
+              "The FAA Private Pilot Airman Certification Standards include a task on navigation systems and radar services, which covers the navigation equipment installed in the aircraft.",
+              "The FAA's VOR Minimum Operational Network is designed so that during a GPS outage an aircraft can reach an airport with an ILS or VOR approach within 100 NM.",
+              "The FAA is decommissioning roughly a third of its VORs (approximately 300 of about 900) while keeping that minimum network."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:radial-map",
+        "dial",
+        "metric",
+        "callout",
+        "formula",
+        "number-field",
+        "shape-drawing",
+        "steps",
+        "step-through",
+        "instrument-face",
+        "segmented-control",
+        "text"
+      ]
+    },
+    {
+      "id": "navigation-16",
+      "persona": "instrument instructor about to brief a student who flies both a non-WAAS and a WAAS navigator",
+      "register": "expert",
+      "need": "Confirm the CDI scaling figures for each phase of flight and each equipment class before teaching them.",
+      "turns": [
+        {
+          "say": "cdi full scale on gps: enroute vs terminal vs approach, and is it different for non-waas",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Three phases by two equipment classes is a grid; a six-cell table reads at a glance and is what the instructor will sketch for the student.",
+            "layout": "First line: 'Yes, en route differs: full scale is 2 NM either side with WAAS and 5 NM without. Terminal is 1 NM and an LNAV approach 0.3 NM on both.' Then a three-row, two-column table. A note under it on the two things that catch students: the scale is linear in miles, unlike a VOR's 10° either side, and with WAAS the final segment of an LPV, LP or LNAV/VNAV approach becomes angular like a localizer.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows: En route; Terminal (within 30 NM of the departure or destination airport); Approach (LNAV). Columns: WAAS (TSO-C145/C146) 2 NM, 1 NM, 0.3 NM; Non-WAAS (TSO-C129) 5 NM, 1 NM, 0.3 NM. The one cell pair that differs, en route, is highlighted."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: non-WAAS units ramp from 1 NM to 0.3 NM starting 2 NM before the final approach fix. With WAAS, the final segment of an LPV, LP or LNAV/VNAV approach is angular, like a localizer, not a fixed 0.3 NM."
+              }
+            ],
+            "interactions": [
+              "Tap a row to see the condition that triggers that mode."
+            ],
+            "defaults": "No inputs; FAA Aeronautical Information Manual figures.",
+            "mustBeTrue": [
+              "WAAS (TSO-C145/C146) full-scale deflection: 2 NM en route, 1 NM terminal, 0.3 NM at the final approach fix on an LNAV approach.",
+              "Non-WAAS (TSO-C129) full-scale deflection: 5 NM en route, 1 NM terminal, 0.3 NM on approach.",
+              "Terminal scaling applies within 30 NM of the departure or destination airport.",
+              "On a non-WAAS receiver the change from 1 NM to 0.3 NM begins 2 NM before the final approach fix."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "callout"
+      ]
+    },
+    {
+      "id": "navigation-17",
+      "persona": "private pilot planning a weekend trip in a rented Cessna 172",
+      "register": "pasted-data",
+      "need": "Choose a cruising altitude from the winds-aloft forecast for the trip out and the trip home.",
+      "turns": [
+        {
+          "say": "madison to des moines saturday in the 172, about 215 nm, true course 244. figure 115 ktas and 8.5 gph. which altitude?\n\nFT  3000    6000    9000   12000\nDBQ 2414 2623+05 2731-01 2840-08",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The decision is a comparison across altitudes built from a coded string; decoding it in place and tabulating the effect per level shows the answer and the reasoning at once.",
+            "layout": "First line: 'Stay low: 4,500 ft. It is a headwind at every level and it gets stronger as you climb, about 14 kt on the nose at 3,000 ft and 28 kt at 9,000 ft.' Then the pasted line decoded in place, and a table with one row per altitude they can actually fly westbound (even thousands plus 500: 4,500, 6,500, 8,500 ft), the wind for each interpolated between the forecast levels.",
+            "elements": [
+              {
+                "kind": "new:annotated-string",
+                "purpose": "The pasted DBQ line shown as typed, with each group underlined and labelled beneath: '2414' = from 240° true at 14 kt (no temperature given at 3,000); '2623+05' = from 260° at 23 kt, +5 °C; '2731-01' = from 270° at 31 kt, -1 °C; '2840-08' = from 280° at 40 kt, -8 °C."
+              },
+              {
+                "kind": "heatmap-table",
+                "purpose": "Rows: 4,500, 6,500 and 8,500 ft. Columns: Wind, interpolated (250/19, 262/24, 268/30); Headwind component (18, 23, 27 kt); Groundspeed (97, 92, 87 kt); Time (2:14, 2:21, 2:28); Fuel (18.9, 20.0, 20.9 gal). Cells shaded from best to worst by time. A small toggle shows the forecast levels themselves instead: 3,000, 6,000, 9,000, 12,000 ft at 101, 93, 86, 80 kt."
+              },
+              {
+                "kind": "badge",
+                "purpose": "'Recommended' on the 4,500 ft row; '+7 min' and '+14 min' on the 6,500 and 8,500 ft rows."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "True course 244°; Distance 215 NM; TAS 115 kt; Fuel burn 8.5 gph."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: westbound (magnetic course 180 to 359) VFR cruising altitudes are even thousands plus 500: 4,500, 6,500, 8,500 ft."
+              }
+            ],
+            "interactions": [
+              "Hover a group in the decoded string: the table rows interpolated from it highlight.",
+              "Edit TAS, course or burn: every row recomputes.",
+              "Tap a row to see the wind correction angle and heading for that altitude (245° true at 4,500 ft)."
+            ],
+            "defaults": "True course 244°, 215 NM, 115 kt TAS, 8.5 gph, the DBQ forecast as pasted.",
+            "mustBeTrue": [
+              "Decoded: 240° at 14 kt at 3,000 ft; 260° at 23 kt, +5 °C at 6,000 ft; 270° at 31 kt, -1 °C at 9,000 ft; 280° at 40 kt, -8 °C at 12,000 ft. Directions are true.",
+              "Headwind components on a 244° course are about 14, 22 and 28 kt at 3,000, 6,000 and 9,000 ft.",
+              "Groundspeeds at those forecast levels are about 101, 93 and 86 kt, giving 2:08, 2:19 and 2:29 for 215 NM.",
+              "Interpolated to 4,500 ft (about 250° at 18 or 19 kt) the groundspeed is about 97 kt, the time about 2:14 and the cruise fuel about 18.9 gal at 8.5 gph.",
+              "Westbound (magnetic course 180° to 359°) VFR cruising altitudes are even thousands plus 500 ft, so the choices are 4,500, 6,500 and 8,500 ft; at 6,500 and 8,500 ft the interpolated times are about 2:21 and 2:28."
+            ]
+          }
+        },
+        {
+          "say": "and coming home sunday if the winds dont change?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "It is the same table read in the other direction; flipping it and moving the recommendation is the whole answer.",
+            "layout": "One line: 'Go high: 7,500 ft, or 9,500 if the ride is smooth. Eastbound it is all tailwind, about 140 kt over the ground at 7,500 ft and 143 kt at 9,500 ft, so roughly 1:30 to 1:32 home against 2:14 out.' Then the same table for the return with the eastbound altitudes, and a direction switch. A note: eastbound VFR is odd thousands plus 500, and the gain from 5,500 to 9,500 ft is under 5 minutes, so do not climb high for it if the ride or the climb fuel is worse.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Direction: Outbound 244° | Return 064°. Now on Return."
+              },
+              {
+                "kind": "heatmap-table",
+                "purpose": "Rows for the return: 3,500, 5,500, 7,500 and 9,500 ft. Columns: Wind, interpolated (243/16, 257/22, 265/27, 272/33); Tailwind component (16, 21, 25, 29 kt); Groundspeed (130, 136, 140, 143 kt); Time (1:39, 1:35, 1:32, 1:30); Fuel (14.0, 13.4, 13.1, 12.8 gal)."
+              },
+              {
+                "kind": "badge",
+                "purpose": "'Recommended' on the 7,500 ft row, with the 9,500 ft row marked 'about 2 minutes faster'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: eastbound (magnetic course 0 to 179) VFR cruising altitudes are odd thousands plus 500: 3,500, 5,500, 7,500, 9,500 ft."
+              }
+            ],
+            "interactions": [
+              "Switch between Outbound and Return to compare the two tables.",
+              "Edit TAS or burn as before."
+            ],
+            "defaults": "Return course 064°, same distance, TAS, burn and forecast as the previous turn.",
+            "mustBeTrue": [
+              "The reciprocal of 244° is 064°.",
+              "Groundspeeds on the return at the forecast levels are about 129, 137 and 142 kt at 3,000, 6,000 and 9,000 ft: about 1:40, 1:34 and 1:31.",
+              "Interpolated to 7,500 ft the groundspeed is about 140 kt (1:32); at 9,500 ft about 143 kt (1:30), so 9,500 ft is only about 2 minutes faster.",
+              "Going from 6,000 to 9,000 ft saves only about 3 minutes.",
+              "Eastbound (magnetic course 0° to 179°) VFR cruising altitudes are odd thousands plus 500 ft."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:annotated-string",
+        "heatmap-table",
+        "badge",
+        "number-field",
+        "callout",
+        "segmented-control"
+      ]
+    },
+    {
+      "id": "navigation-18",
+      "persona": "Cessna 182 owner comparing what the panel shows with the book",
+      "register": "conversational",
+      "need": "Turn indicated airspeed into true airspeed and understand how altitude changes it.",
+      "turns": [
+        {
+          "say": "indicating 120 knots at 8500, OAT is +5C. whats my true airspeed? no fancy glass, just the steam gauges",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One number answers it; the three inputs stay adjustable because the next thing an owner does is try another altitude or a colder day.",
+            "layout": "First line: 'About 138 kt true.' Then three inputs, the result, and a short list of what sits behind it. A note states the assumptions: indicated taken as calibrated airspeed, and 8,500 ft taken as pressure altitude.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Indicated airspeed 120 kt; Pressure altitude 8,500 ft."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Outside air temperature, -40 to +40 °C, default +5 °C."
+              },
+              {
+                "kind": "metric",
+                "purpose": "True airspeed 138 kt."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Density altitude 9,300 ft; Standard temperature at 8,500 ft -2 °C (today is 7 °C warmer); Rule of thumb, 2% per 1,000 ft: 140 kt."
+              }
+            ],
+            "interactions": [
+              "Slide the temperature: warmer air raises the density altitude and the true airspeed.",
+              "Edit altitude or indicated airspeed: all figures update."
+            ],
+            "defaults": "IAS 120 kt, pressure altitude 8,500 ft, OAT +5 °C.",
+            "mustBeTrue": [
+              "True airspeed is about 138 kt.",
+              "Density altitude is about 9,300 ft; standard temperature at 8,500 ft is about -2 °C.",
+              "The 2% per 1,000 ft rule of thumb gives 120 x 1.17 = 140 kt.",
+              "At standard temperature (-2 °C) the same indication would be about 136 kt true."
+            ]
+          }
+        },
+        {
+          "say": "and if i went up to 10500? figure the temp drops to +1",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "Same block, two inputs changed; the new figure with its change from before is the answer.",
+            "layout": "One line: 'About 142 to 143 kt true, if you can still indicate 120 up there.' Then the same block with the new altitude and temperature and the change shown. A note: that 'if' is the catch, because the engine makes less power at 10,500 ft.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Indicated airspeed 120 kt; Pressure altitude 10,500 ft."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Outside air temperature, now +1 °C."
+              },
+              {
+                "kind": "metric",
+                "purpose": "True airspeed 142 kt with a '+4 kt' change badge."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Density altitude 11,300 ft; Rule of thumb 145 kt."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: this assumes the same 120 kt indicated. A non-turbocharged engine has less power available at 10,500 ft, so the indicated speed will probably be lower."
+              }
+            ],
+            "interactions": [
+              "Lower the indicated airspeed to what the aircraft actually shows at 10,500 ft to see the real result."
+            ],
+            "defaults": "IAS 120 kt carried over; pressure altitude 10,500 ft; OAT +1 °C.",
+            "mustBeTrue": [
+              "True airspeed is about 142 kt (142.2 to 142.5 depending on whether compressibility is counted), about 4 kt more than at 8,500 ft.",
+              "Density altitude is about 11,300 ft.",
+              "The rule of thumb gives 120 x 1.21 = 145 kt."
+            ]
+          }
+        },
+        {
+          "say": "so higher is basically always faster?",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The honest answer is 'up to a point', and a chart with one rising line and one line that peaks shows where that point is better than a paragraph.",
+            "layout": "First: 'For the same indicated airspeed, yes, about 2% per 1,000 ft. But a non-turbocharged engine loses power as you climb, so the indicated speed you can hold falls, and somewhere around 7,000 to 8,000 ft the two effects cancel. And what gets you there sooner is groundspeed, so the wind at each level usually matters more than either.' Then a chart with both lines, labelled as illustrative.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "X axis: altitude, sea level to 12,000 ft. Y axis: true airspeed, kt. Line 1, 'If you could hold 120 indicated', rising steadily through 130 kt at 4,500 ft, 138 kt at 8,500 ft and 142 kt at 10,500 ft. Line 2, 'What a non-turbocharged engine can deliver (illustrative)', rising with line 1 at first, flattening around 7,000 to 8,000 ft and then falling. The region where they separate is shaded and labelled 'full throttle no longer gives cruise power'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: for a real answer use the cruise performance table in your POH for each altitude, then apply the winds aloft."
+              }
+            ],
+            "interactions": [
+              "Hover either line to read the true airspeed at an altitude.",
+              "Toggle the second line off to see the pure airspeed effect."
+            ],
+            "defaults": "120 kt indicated, the temperatures from the earlier turns; the engine line is illustrative.",
+            "mustBeTrue": [
+              "For a constant indicated airspeed, true airspeed rises about 2% per 1,000 ft (rule of thumb): 120 kt indicated is about 130 kt true at 4,500 ft, 138 kt at 8,500 ft and 142 kt at 10,500 ft in the conditions given.",
+              "A normally aspirated piston engine loses roughly 3% of its sea-level power per 1,000 ft (rule of thumb), so it cannot hold 75% power above roughly 7,000 to 8,000 ft.",
+              "Time en route depends on groundspeed, which is true airspeed adjusted for the wind at that altitude."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "slider",
+        "metric",
+        "key-value-list",
+        "callout",
+        "line-chart"
+      ]
+    },
+    {
+      "id": "navigation-19",
+      "persona": "renter pilot taking three friends from Orange County to Las Vegas in a club Piper Archer",
+      "register": "messy",
+      "need": "Decide whether partial fuel is enough for the trip, with honest margins, in both directions.",
+      "turns": [
+        {
+          "say": "taking 3 friends from john wayne to north las vegas saturday in the club archer. with four of us i can only fuel to the tabs, 34 gal usable. plan is 120 knots and about 9 gph. is that enough gas to get there nonstop",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a yes or no that depends on margins; a tank bar shows trip fuel, reserve and what is left in one look, and the inputs are the ones that will change before Saturday.",
+            "layout": "First line: 'Yes, comfortably in still air: 201 NM is 1 h 40 min and about 15 gal, so you would land with about 19 gal, a little over two hours' worth.' Then a tank bar, four inputs with a wind slider, and three results. A note: this is the straight-line distance and cruise burn; the usual route through the Cajon Pass and past Daggett is a few miles longer, and the climb burns more.",
+            "elements": [
+              {
+                "kind": "new:budget-bar",
+                "purpose": "One horizontal bar scaled to 34 gal: 'Trip 15.1 gal', 'Day reserve, 30 min, 4.5 gal', 'Margin 14.4 gal'. A tick marks the legal minimum to depart with, 19.6 gal."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Distance 201 NM; TAS 120 kt; Fuel burn 9.0 gph; Fuel on board 34 gal."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Wind component, from 40 kt headwind to 40 kt tailwind, default 0."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Time en route 1:40; Fuel used 15.1 gal; Landing fuel 18.9 gal (2:06)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: cruise figures along the direct line. Add the POH allowance for taxi and climb, and a few miles for the real route."
+              }
+            ],
+            "interactions": [
+              "Move the wind slider: the trip segment grows or shrinks and the landing fuel follows.",
+              "Edit burn or fuel on board: the bar rescales; if the margin segment disappears the bar turns to a warning colour."
+            ],
+            "defaults": "201 NM, 120 kt, 9 gph, 34 gal usable, no wind.",
+            "mustBeTrue": [
+              "KSNA to KVGT is about 201 NM direct.",
+              "At 120 kt that takes 1 h 40 min and burns about 15.1 gal at 9 gph.",
+              "Landing fuel would be about 18.9 gal, which is 2 h 06 min at 9 gph.",
+              "Total endurance on 34 gal at 9 gph is about 3 h 47 min."
+            ]
+          }
+        },
+        {
+          "say": "forcast has about 30 knots on the nose at 7500 though",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "One input moved; the same bar with the wind set is the answer.",
+            "layout": "One line: 'Still fine: 2 h 14 min, 20 gal, landing with about 14 gal (1 h 33 min).' Then the same block with the slider at 30 kt headwind and the change shown.",
+            "elements": [
+              {
+                "kind": "new:budget-bar",
+                "purpose": "Same bar: 'Trip 20.1 gal', 'Day reserve 4.5 gal', 'Margin 9.4 gal'."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Wind component, now 30 kt headwind."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Time en route 2:14 (+34 min); Fuel used 20.1 gal (+5.0); Landing fuel 13.9 gal (1:33)."
+              }
+            ],
+            "interactions": [
+              "Slide the wind further to find where the margin runs out."
+            ],
+            "defaults": "Inputs carried over; wind 30 kt headwind.",
+            "mustBeTrue": [
+              "Groundspeed is 90 kt, so 201 NM takes 2 h 14 min.",
+              "Fuel used is about 20.1 gal at 9 gph.",
+              "Landing fuel is about 13.9 gal, which is 1 h 33 min at 9 gph."
+            ]
+          }
+        },
+        {
+          "say": "oh wait i had the burn wrong, POH says 10.5 gph at 75% power not 9",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They corrected an input and the margin tightens; the bar shows by how much, and the answer says so first.",
+            "layout": "One line: 'That tightens it: 23.4 gal for the trip, landing with 10.6 gal, which is one hour.' Then the same block with the burn at 10.5 gph, the headwind kept, and changes shown against the previous answer.",
+            "elements": [
+              {
+                "kind": "new:budget-bar",
+                "purpose": "Same bar: 'Trip 23.4 gal', 'Day reserve, 30 min, 5.3 gal', 'Margin 5.3 gal'."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Fuel burn 10.5 gph, replacing 9.0."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Fuel used 23.4 gal (+3.3); Landing fuel 10.6 gal; Time remaining at landing 1:00."
+              }
+            ],
+            "interactions": [
+              "Set the wind back to zero to see the still-air case at the corrected burn (17.6 gal used, 16.4 gal left)."
+            ],
+            "defaults": "201 NM, 120 kt, 30 kt headwind, 34 gal; burn 10.5 gph.",
+            "mustBeTrue": [
+              "2 h 14 min (2.23 h) at 10.5 gph is about 23.4 gal.",
+              "Landing fuel is about 10.6 gal, which is 1 h 00 min at 10.5 gph.",
+              "Total endurance on 34 gal at 10.5 gph is about 3 h 14 min.",
+              "In still air at 10.5 gph the trip uses about 17.6 gal and leaves about 16.4 gal."
+            ]
+          }
+        },
+        {
+          "say": "whats the legal minimum again, and is an hour ok",
+          "intent": "decide",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A rule and a judgment: the regulation in one sentence and a plain view on the hour, with nothing to adjust.",
+            "layout": "No block. 'The legal minimum for VFR in the US is enough fuel to reach your first landing point plus 30 minutes at normal cruise by day, or 45 minutes at night (14 CFR 91.151). At 10.5 gph that is 5.3 gal by day and 7.9 gal at night.' Then: 'An hour is legal with room to spare and is a common personal minimum. It is a planned hour, though: if the groundspeed turns out below 90 kt, decide early and stop for fuel on the way rather than watching it shrink.'",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The regulation with both figures converted to gallons at their burn, and a two-sentence judgment."
+              }
+            ],
+            "interactions": [],
+            "defaults": "10.5 gph and the 10.6 gal landing fuel from the previous turn; FAA rules.",
+            "mustBeTrue": [
+              "14 CFR 91.151 requires, for airplanes under VFR, fuel to the first point of intended landing plus 30 minutes by day or 45 minutes at night at normal cruising speed.",
+              "At 10.5 gph, 30 minutes is 5.25 gal and 45 minutes is about 7.9 gal.",
+              "The planned landing fuel of 10.6 gal exceeds both."
+            ]
+          }
+        },
+        {
+          "say": "coming back sunday night, same fuel, wind behind us",
+          "intent": "what-if",
+          "dependsOn": [
+            1,
+            2,
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two things change at once, the wind's sign and the reserve rule, and the bar shows both; the night requirement they did not ask about is worth one line.",
+            "layout": "First line: 'Easier: with 30 kt on the tail it is 1 h 20 min and about 14 gal, landing with about 20 gal against a night reserve of 7.9 gal.' Then the same block with the wind reversed and the reserve segment switched to night. A note: to carry passengers at night you need three takeoffs and landings to a full stop at night in the last 90 days.",
+            "elements": [
+              {
+                "kind": "new:budget-bar",
+                "purpose": "Same bar: 'Trip 14.1 gal', 'Night reserve, 45 min, 7.9 gal', 'Margin 12.0 gal'."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Reserve: Day 30 min | Night 45 min. Now on Night."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Wind component, now 30 kt tailwind."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Time en route 1:20; Fuel used 14.1 gal; Landing fuel 19.9 gal (1:54)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: night passenger currency (14 CFR 61.57(b)) is three takeoffs and three full-stop landings in the preceding 90 days, made between one hour after sunset and one hour before sunrise."
+              }
+            ],
+            "interactions": [
+              "Switch the reserve between Day and Night to see the reserve segment change from 5.3 to 7.9 gal.",
+              "Slide the wind toward zero to see the return if the tailwind does not show up."
+            ],
+            "defaults": "201 NM, 120 kt, 10.5 gph, 34 gal, 30 kt tailwind, night reserve.",
+            "mustBeTrue": [
+              "Groundspeed is 150 kt, so 201 NM takes 1 h 20 min.",
+              "Fuel used is about 14.1 gal at 10.5 gph, leaving about 19.9 gal (1 h 54 min).",
+              "The night VFR reserve of 45 minutes is about 7.9 gal at 10.5 gph.",
+              "14 CFR 61.57(b) requires three takeoffs and three full-stop landings at night within the preceding 90 days to carry passengers at night."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:budget-bar",
+        "number-field",
+        "slider",
+        "metric",
+        "callout",
+        "text",
+        "segmented-control"
+      ]
+    },
+    {
+      "id": "navigation-20",
+      "persona": "aviation-curious outsider studying a sectional chart of Alaska",
+      "register": "novice",
+      "need": "Understand why the grid boxes on a northern chart are tall and narrow, and which scale to measure with.",
+      "turns": [
+        {
+          "say": "is a degree of longitude 60 nautical miles like latitude? looking at the anchorage sectional and the boxes look way narrower than tall",
+          "intent": "convert",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "One fact, one formula and one number for the place they are looking at; a sentence carries all three.",
+            "layout": "Three sentences, no block: 'Only at the equator. A degree of latitude is 60 NM everywhere (one minute is one nautical mile), but the lines of longitude close in toward the poles, so a degree of longitude is 60 NM times the cosine of your latitude. At Anchorage, 61°N, that is about 29 NM, which is why the boxes are roughly half as wide as they are tall.' Last line: 'It is also why pilots measure distance against the latitude scale, never the longitude scale.'",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The answer, the cosine rule, the Anchorage figure, and the practical consequence."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Anchorage, about 61.2°N.",
+            "mustBeTrue": [
+              "One degree of latitude is 60 NM (about 111 km); one minute of latitude is 1 NM.",
+              "One degree of longitude is 60 x cos(latitude) NM: about 28.9 NM (33 statute miles, 54 km) at 61.2°N.",
+              "At 45° latitude a degree of longitude is about 42.4 NM; at the equator it is 60 NM."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    }
+  ]
+}
