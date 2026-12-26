@@ -169,6 +169,12 @@
   background: var(--tp-debug-border);
   color: inherit;
 }
+@media (prefers-contrast: more) {
+  .tp-debug header [aria-pressed='true'] {
+    background: var(--tp-chat-accent, var(--tplane-chat-primary, var(--ds-accent, CanvasText)));
+    color: var(--tp-chat-on-accent, var(--tplane-chat-on-primary, var(--ds-surface, Canvas)));
+  }
+}
 .tp-debug [role='tablist'],
 .tp-debug [role='group'] {
   display: flex;

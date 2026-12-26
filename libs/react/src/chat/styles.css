@@ -252,7 +252,11 @@
   padding: 0.25rem;
   border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
   border-radius: var(--tplane-chat-radius-menu, 12px);
-  background: var(--tp-chat-bg, var(--tplane-chat-bg, var(--ds-bg, Canvas)));
+  /* A portaled menu keeps its trigger's surface override. */
+  background: var(
+    --tp-chat-surface,
+    var(--tp-chat-bg, var(--tplane-chat-bg, var(--tplane-chat-surface, var(--ds-surface, Canvas))))
+  );
   color: var(--tp-chat-text, var(--tplane-chat-text, var(--ds-text-primary, CanvasText)));
   box-shadow: var(--tplane-chat-elevation-float, 0 0.25rem 1rem #0003);
 }
