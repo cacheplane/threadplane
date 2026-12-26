@@ -1,0 +1,32 @@
+name: Rolling CI resources
+
+on:
+  schedule:
+    - cron: '37 6 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/scripts/ci_resources.py
+      - .github/scripts/test_ci_resources.py
+      - .github/workflows/ci-resources.yml
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  resources:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Check resource accounting
+        run: python3 .github/scripts/test_ci_resources.py
+      - name: Compare recent successful merge groups
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/ci_resources.py >> "$GITHUB_STEP_SUMMARY"

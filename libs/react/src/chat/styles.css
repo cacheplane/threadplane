@@ -3914,7 +3914,7 @@
   background: var(--tp-chat-surface-alt, var(--tplane-chat-surface-alt, var(--tp-auto-surface-alt, #fbfbfb)));
 }
 .tp-subagent-card__details > summary::-webkit-details-marker { display: none; }
-.tp-subagent-card__details > summary > .tp-activity-chevron {
+.tp-subagent-card__details:where(:not([open])) > summary:where(:not(:hover)) > .tp-activity-chevron {
   color: var(--tp-chat-muted);
 }
 .tp-subagent-card__details > summary:focus-visible {

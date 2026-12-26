@@ -629,6 +629,10 @@
   background: var(--a2ui-input-bg);
   min-height: var(--a2ui-control-height, 40px);
 }
+/* Mobile WebKit ignores min-height on native dropdowns. Leave list boxes auto-sized. */
+.a2ui-foundation-field select:not([multiple]) {
+  height: max(var(--a2ui-control-height, 40px), calc(1lh + 2 * var(--a2ui-spacing-2) + 2px));
+}
 .a2ui-foundation-dates input,
 .a2ui-foundation-time input {
   min-width: 0;
@@ -641,8 +645,10 @@
   border: 0;
   padding: 0;
   outline: none;
-  resize: vertical;
   background: transparent;
+}
+.a2ui-foundation-box textarea {
+  resize: vertical;
 }
 .a2ui-foundation-field[data-variant='filled'] .a2ui-foundation-box {
   background: var(--a2ui-surface-variant);

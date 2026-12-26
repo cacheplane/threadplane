@@ -83,11 +83,18 @@ const supportingScopes = {
   'answer-ui-browsers': 'answer_ui',
 };
 
-it('delays supporting jobs without dropping coverage after an optional producer fails or skips', async () => {
+it('prioritizes browser runners without dropping coverage after an optional producer fails or skips', async () => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
+  const shortChecks = new Set([
+    'scripts-tests', 'growth-lifecycle', 'growth-research',
+    'cockpit-smoke', 'examples-chat-smoke', 'posthog-sync-plan',
+  ]);
   for (const [name, scope] of Object.entries(supportingScopes)) {
     const job = readJobBlock(workflow, name);
-    assert.deepEqual(readJobNeeds(job), ['ci-scope', 'library-package'], name);
+    const expected = ['ci-scope'];
+    if (name !== 'answer-ui-browsers') expected.push('library-package');
+    if (shortChecks.has(name)) expected.push('angular-compatibility');
+    assert.deepEqual(readJobNeeds(job), expected, name);
     const guard = readJobFieldBlock(job, 'if').replace(/^ {4}if:\s*(?:>-)?/, '').trim();
     assert.match(guard, /always\(\) && !cancelled\(\)/, name);
     const condition = guard.replace(/needs\.([a-z0-9-]+)\./g, (_, key) => `needs[${JSON.stringify(key)}].`);
@@ -99,6 +106,7 @@ it('delays supporting jobs without dropping coverage after an optional producer 
             const actual = evaluate({ event_name: event }, {
               'ci-scope': { result, outputs: { [scope]: String(selected) } },
               'library-package': { result: producer },
+              'angular-compatibility': { result: producer },
             }, () => true, () => cancelled);
             assert.equal(actual, !cancelled && result === 'success' && (event === 'push' || selected), `${name}: ${[producer, result, event, selected, cancelled]}`);
           }
@@ -2001,7 +2009,7 @@ describe('CI workflow', () => {
       scope,
       /growth_research:\s*\$\{\{ steps\.scope\.outputs\.growth_research \}\}/
     );
-    assert.deepEqual(readJobNeeds(job), ['ci-scope', 'library-package']);
+    assert.deepEqual(readJobNeeds(job), ['ci-scope', 'library-package', 'angular-compatibility']);
     assert.match(
       job,
       /github\.event_name == 'push' \|\| needs\.ci-scope\.outputs\.growth_research == 'true'/
