@@ -7,6 +7,7 @@ import {
   chartBound,
   chartValue,
   grain,
+  itemsMost,
   stepBase,
   wholes,
   phases,
@@ -29,8 +30,8 @@ import {
   partGuests,
   partItems,
 } from './parts';
-export {
 import { dateRuntime } from './parts/dates';
+export {
   chartValue,
   viewChart,
   viewValue,
@@ -346,7 +347,7 @@ export function acceptsViewInput(items: Item[], code: InputValue) {
     );
   }
   if (code > 0) {
-    const payload = Math.floor((code - 1) / slots);
+    const payload = Math.floor((code - 1) / itemsMost);
     if (!payload) return !!p.press;
     if (payload < pointerBase) return !!p.keyboard || !!p.drag;
     if (!p.pointer && !p.drag) return false;
@@ -421,6 +422,11 @@ const held = (p: Item) =>
   p.drag ||
   p.scrub ||
   ['chart', 'table', 'details', ...scrolled].includes(p.tag);
+/** Whether a person can give it a value. A text travels beside the code, not in it. */
+const sendsValue = (p: Item) =>
+  isPart(p.tag)
+    ? !!(p.press || p.change || p.scrub || p.drag)
+    : !!p.scrub || (!!p.change && p.type !== 'text');
 /** The tags that hold others, and those whose children are their words. */
 const holders = ['stack', 'row', 'box', 'grid', 'svg', 'details', 'g'];
 const worded = ['text', 'button', 'metric', 'note', 'badge'];
@@ -472,7 +478,7 @@ export const view = z.strictObject({
   items: z
     .array(item)
     .min(1)
-    .max(slots)
+    .max(itemsMost, `one child of the stack draws at most ${itemsMost} things`)
     .refine((items) => {
       const parents: string[] = [];
       for (const [i, raw] of items.entries()) {
@@ -489,6 +495,8 @@ export const view = z.strictObject({
         )
           return false;
         parents.push(tag);
+        // Only the first items have room for a value in the code they send.
+        if (i >= slots && sendsValue(raw)) return false;
         // Its own fields have their form. This is what a form cannot say.
         if (isPart(tag)) {
           if (partChecks[tag](raw) !== undefined) return false;
@@ -694,19 +702,19 @@ export const jsxRuntime = `${totalRuntime}
    if(at>list.length)throw Error("No place "+at+" in a list of "+list.length);
    if(at>=0)list[at]=value;
  };
+ // A list that a const takes apart. A text is one of its characters.
+ s.entries=(from,names)=>{
+   if(Array.isArray(from)||typeof from==="string")return spread(from);
+   throw Error(names+" needs a list, and got "+(from&&typeof from==="object"?"a record":typeof from==="function"?"a function":String(from)));
+ };
  // Text for text. The built-in reads dollar signs in the new text as orders.
  s.swap=(from,old,by,all)=>{
    if(typeof from!=="string")throw Error("Expected text");
    old=word(old);by=word(by);
    const at=from.indexOf(old);
    const parts=!all?at<0?[from]:[from.slice(0,at),from.slice(at+old.length)]:old?from.split(old):["",...from.split(""),""];
-   if(from.length+(parts.length-1)*(by.length-old.length)>16384)throw Error("Text too long");
+   if(from.length+(parts.length-1)*(by.length-old.length)>16384)throw Error("Text too long: one text holds at most 16,384 characters");
    return parts.join(by);
- // A list that a const takes apart. A text is one of its characters.
- s.entries=(from,names)=>{
-   if(Array.isArray(from)||typeof from==="string")return spread(from);
-   throw Error(names+" needs a list, and got "+(from&&typeof from==="object"?"a record":typeof from==="function"?"a function":String(from)));
- };
  };
  // A record may have a field of its own called length.
  s.size=from=>{
@@ -715,6 +723,8 @@ export const jsxRuntime = `${totalRuntime}
    if(own!==null&&(typeof own==="object"||typeof own==="function"))throw Error("Expected a length");
    return own;
  };
+ // Whole days, for a language that has no dates.
+ ${dateRuntime}
  // Numbers as people write them. The guest has no locale data, so this is
  // the English form of the three styles, with the currencies' own signs. A
  // setting it has no word for is the usual one, and never costs the answer.
@@ -723,8 +733,6 @@ export const jsxRuntime = `${totalRuntime}
  const thousandths=new Set(["BHD","JOD","KWD","LYD","OMR","TND"]);
  // Half of the last digit rounds away from zero, whatever its binary form.
  const round=(size,digits)=>(size*10**digits<1e15?size*(1+Number.EPSILON):size).toFixed(digits);
- // Whole days, for a language that has no dates.
- ${dateRuntime}
  // A count of digits may be a text, and is used several times.
  const digit=v=>v==null?v:Number(read(v));
  const format=(value,{style="decimal",currency,minimumFractionDigits:least,maximumFractionDigits:most,maximumSignificantDigits:figures,minimumIntegerDigits:lead=1,notation="standard",signDisplay="auto",useGrouping=true})=>{
@@ -815,7 +823,6 @@ export const jsxRuntime = `${totalRuntime}
  const takes={M:2,L:2,H:1,V:1,C:6,S:4,Q:4,T:2,A:7,Z:0};
  const pathOf=d=>{
    if(typeof d!=="string"||!read(d).trim())throw Error("path needs d, such as \\"M 10 10 L 50 10\\"");
-   if(d.length>${pathLimits.length})throw Error("path d is longer than ${pathLimits.length} characters");
    // A sum that went wrong, written into the text.
    const wrong=/NaN|Infinity|undefined|null/.exec(d);
    if(wrong)throw Error("path d has "+wrong[0]+" where a number belongs");
@@ -854,8 +861,8 @@ export const jsxRuntime = `${totalRuntime}
      if(kind==="M")letter=letter==="M"?"L":"l";
    }
    if(owed||args.length)throw few();
-   if(steps>${pathLimits.steps})throw Error("path d has more than ${pathLimits.steps} steps");
-   if(out.length>${pathLimits.length})throw Error("path d is longer than ${pathLimits.length} characters");
+   if(steps>${pathLimits.steps})throw Error("path d has "+steps+" steps, and one path takes at most ${pathLimits.steps}: draw it as several paths");
+   if(out.length>${pathLimits.length})throw Error("path d has "+out.length+" characters, and one path takes at most ${pathLimits.length}: draw it as several paths");
    return out;
  };
  // The places, turns and sizes of a transform, as SVG writes them.
@@ -1120,23 +1127,29 @@ export const jsxRuntime = `${totalRuntime}
  s.view=root=>{
    const items=[],actions=[],pointers=[],keys=[],enters=[];
    let visits=0;
+   // A list, a gap in it and a component count as well, but draw nothing.
+   const full=()=>Error("One child of the stack draws at most ${itemsMost} things: every shape, text, group and control in it counts. Draw many small shapes as one path, or fewer of them");
    function visit(node,depth,level,parent){
-     if(++visits>512||level>32||depth>8)throw Error("View too large");
+     if(++visits>${4 * itemsMost})throw full();
+     if(level>32||depth>8)throw Error("View too large: elements go at most 8 deep");
      if(Array.isArray(node)){for(const child of node)visit(child,depth,level+1,parent);return}
      if(node===false||node===true||node==null)return;
      // {message && <text/>} is the empty message when there is none, and
      // {list.length && <table/>} is 0. Neither is something to draw.
      if(node===0||node!==node||typeof node==="string"&&!node.trim())return;
      if(typeof node==="string"||typeof node==="number")node={tag:"text",props:{},children:[node]};
-     if(!node||typeof node!=="object"||items.length>=${slots})throw Error("Expected primitive");
+     if(typeof node!=="object")throw Error("Expected an element, a text or a number");
+     if(items.length>=${itemsMost})throw full();
      const {tag,props,children}=node;
+     // What a person does with a control travels with its place, which has room for so many.
+     const early=()=>{if(items.length>${slots})throw Error("A control must be among the first ${slots} things of its child of the stack: put this "+tag+" before the drawing, or directly under the outer stack")};
      const {onPress,onChange,onPointer,onKey,onDrag,onEnter,onMark,...rest}=props;
      if(isPart(tag)){
        if(parent==="svg"||parent==="g")throw Error(tag+" cannot be inside a drawing: put it beside the svg");
        // What it gives back is called with what a person did: a place, or a place and a value.
        const act=part[tag](rest,children,{onPress,onChange,onDrag,onMark});
        items.push({tag,depth,...rest});
-       if(act)actions[items.length]=act;
+       if(act){early();actions[items.length]=act}
        return;
      }
      for(const key of ["fill","stroke","tone"])if(rest[key]!==undefined)rest[key]=color(rest[key]);
@@ -1145,7 +1158,13 @@ export const jsxRuntime = `${totalRuntime}
      if((valued.includes(tag)||onChange!==undefined)&&typeof onChange!=="function")throw Error("Expected input callback");
      const drawing=parent==="svg"||parent==="g";
      if(shape[tag])change=shape[tag](rest,children,onChange,drawing)??onChange;
-     if(drawing)look(rest,tag);
+     if(drawing){
+       look(rest,tag);
+       // To the thousandth, as in a path. More digits show nothing and fill the frame.
+       for(const key of ["x","y","x1","y1","x2","y2","cx","cy","r","rx","ry","width","height"])if(typeof rest[key]==="number")rest[key]=Math.round(rest[key]*1000)/1000;
+       if(Array.isArray(rest.points)&&rest.points.length>128)throw Error(tag+" has "+rest.points.length+" points, and takes at most 128: draw it as a path");
+       if(Array.isArray(rest.points))rest.points=rest.points.map(at=>Array.isArray(at)?at.map(n=>typeof n==="number"?Math.round(n*1000)/1000:n):at);
+     }
      // The pointer is in the coordinates of the drawing, and a group has its own.
      if(parent==="g"&&(onDrag!==undefined||onPointer!==undefined))throw Error(tag+" with "+(onDrag!==undefined?"onDrag":"onPointer")+" cannot be inside a g: draw it outside the group");
      const item={tag,depth,...rest};
@@ -1171,15 +1190,15 @@ export const jsxRuntime = `${totalRuntime}
      // A press on a row of a table moves its mark, or does what the answer says.
      if(onMark!==undefined&&tag==="table"){
        if(typeof onMark!=="function")throw Error("Expected mark callback");
-       item.scrub=true;actions[items.length]=onMark;
+       early();item.scrub=true;actions[items.length]=onMark;
      }
      // One of the two moves a chart. Changing its values says more.
      else if(onMark!==undefined&&onChange===undefined){
        if(typeof onMark!=="function")throw Error("Expected mark callback");
        item.mark=Math.min(item.labels.length-1,Math.max(0,Math.round(read(props.mark??0))||0));
-       item.scrub=true;actions[items.length]=onMark;
+       early();item.scrub=true;actions[items.length]=onMark;
      }
-     if(change&&(valued.includes(tag)||tag==="chart")){actions[items.length]=change;item.change=true}
+     if(change&&(valued.includes(tag)||tag==="chart")){if(rest.type!=="text")early();actions[items.length]=change;item.change=true}
      if(onPress!==undefined){
        if(typeof onPress!=="function")throw Error("Expected press callback");
        actions[items.length]=onPress;item.press=true;
@@ -1216,9 +1235,9 @@ export const jsxRuntime = `${totalRuntime}
        return text===null?enters[i](items[i].text??items[i].value):actions[i+1](text);
      }
      if(code>0){
-       const payload=Math.floor((code-1)/${slots});
+       const payload=Math.floor((code-1)/${itemsMost});
        if(!payload)return actions[code]();
-       const i=(code-1)%${slots};
+       const i=(code-1)%${itemsMost};
        if(payload<${pointerBase})return keys[i](${jsLiteral(
   viewKeys
 )}[payload-1]);

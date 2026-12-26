@@ -1,4 +1,4 @@
-import { readCode, slots, viewPosition } from './view/codes';
+import { itemsMost, readCode, viewPosition } from './view/codes';
 import {
   checkpoint,
   atomTrace,
@@ -58,7 +58,7 @@ function switchOf(frame: Frame, [index, value]: Entry) {
   if (node.type !== 'view')
     return ['button', 'toggle'].includes(node.type) ? String(index) : undefined;
   // A key or a drag, even on something that can be pressed.
-  if (typeof value !== 'number' || value > slots) return undefined;
+  if (typeof value !== 'number' || value > itemsMost) return undefined;
   const order = node.items
     .flatMap((p, i) => (p.press || p.type === 'checkbox' ? [i] : []))
     .indexOf(viewPosition(value));

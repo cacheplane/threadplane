@@ -320,7 +320,7 @@ JSX calculations support ES2020 `Math` constants and methods except `Math.random
 | `rect`, `circle` | Rectangles use `x`, `y`, `width`, `height` and optional `rx`. Circles use `cx`, `cy`, `r`. Both accept `fill`. An `ellipse` with `cx`, `cy`, `rx`, `ry` is drawn the same way and cannot be pressed or dragged. Supply a unique, stable `label` for interactive shapes. Choose `onPress` for activation or the direct input handlers below. |
 | `sector` | A piece of a disc: center `cx` and `cy`, radius `r`, and the angles `from` and `to` in degrees, clockwise from the top. `inner` leaves a hole of that radius, for a ring or a dial. Takes `fill`, `stroke` and `strokeWidth`, and `label` with `onPress`. |
 | `line` | `x1`, `y1`, `x2`, `y2`, optional `stroke` and `strokeWidth`. |
-| `path` | `d` as SVG writes it, a text or a template with numbers worked out: the commands `M L H V C S Q T A Z` in either case, up to 200 steps and 2,000 characters, and numbers no further than 4,096 from zero. Filled with ink or its `fill`. With a `stroke` and no `fill` it is a line. |
+| `path` | `d` as SVG writes it, a text or a template with numbers worked out: the commands `M L H V C S Q T A Z` in either case, up to 1,000 steps and 12,000 characters, and numbers no further than 4,096 from zero. Filled with ink or its `fill`. With a `stroke` and no `fill` it is a line. |
 | `arc` | An open curve on a circle: `cx`, `cy`, `r`, and `from` and `to` in degrees, clockwise from the top as for a `sector`. With `to` below `from` it runs the other way round. One turn at most. Takes `stroke`, ink without one, and `strokeWidth`. |
 | `g` | A group of shapes, text and other groups. `x` and `y` put it, `rotate` turns it by degrees about its own origin, `scale` sizes it and `opacity` fades it. |
 
@@ -344,7 +344,7 @@ The compiler also takes the names a model gives some props out of habit: `type`,
 
 Words too many for their place never cost the reader the block. They are cut there and end in an ellipsis: a `label`, an option of a `select` or a `choice` and a label of a `chart` at 120 characters, the `detail` of a `metric` at 240, a `badge` at 80, a cell of a `table` or of `facts` and a step or its detail at 600, and the words of a `text`, a `note` or a `button` at 1,024. A text item never holds more than these.
 
-A `view` holds at most 128 items with depth 0 to 8. Give each tag a fixed element of yours, set words as text, and never forward an attribute or install HTML.
+A `view` holds at most 512 items with depth 0 to 8, and every shape, text, group and control is one. A control that sends a value, such as a range, a `choice` or a chart with `onMark`, is among the first 128 of them. Shapes to press or drag and text fields can be anywhere. Where an answer passes a limit, the message names it. Give each tag a fixed element of yours, set words as text, and never forward an attribute or install HTML.
 
 Ranges and number fields take `min`, `max` and `value` between −30,000,000,000,000 and 30,000,000,000,000, which leaves room for a time in milliseconds, and an optional `step` (default 1), as fine as 0.001. Past 1,000,000,000 either way a value is a whole number. A limit past the largest value is that value. A range can carry a `display`, the text to show and read out in place of the number. A value outside its limits widens them. Checkboxes take a boolean `checked`. A handler receives the new number or boolean directly.
 
