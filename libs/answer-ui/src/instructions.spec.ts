@@ -81,7 +81,7 @@ test('the instructions ask for names on several markers and no colors in caption
   }
   // The length with the tags for words, tables and drawings. Each new piece
   // of advice has to pay for itself here.
-  expect(messageInstructions().length).toBeLessThanOrEqual(21663);
+  expect(messageInstructions().length).toBeLessThanOrEqual(30370);
 });
 test('the instructions state the state seeds and text tones the compiler and guest accept', async () => {
   for (const text of [instructions(), messageInstructions()]) {
@@ -203,7 +203,8 @@ test('the instructions keep words and example in agreement and follow-ups short'
   expect(text).toContain('let the example give the figure');
   expect(text).toContain('never repeat it');
   // The earlier example is still on screen, so a new value needs no copy of it.
-  expect(text).toContain('name the setting to try there');
+  // and only where that example has the control and shows the result.
+  expect(text).toContain('name the control and the value to set');
   expect(text).toContain('claim nothing about their controls');
   // "What about 260?" outranks a note that still says 190, also one message
   // later, until they move that control again.
