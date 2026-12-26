@@ -81,7 +81,7 @@ test('the instructions ask for names on several markers and no colors in caption
   }
   // The length with the tags for words, tables and drawings. Each new piece
   // of advice has to pay for itself here.
-  expect(messageInstructions().length).toBeLessThanOrEqual(30370);
+  expect(messageInstructions().length).toBeLessThanOrEqual(32100);
 });
 test('the instructions state the state seeds and text tones the compiler and guest accept', async () => {
   for (const text of [instructions(), messageInstructions()]) {
@@ -187,14 +187,29 @@ test('the instructions keep every control alive and math readable', () => {
   expect(messageInstructions()).toContain('Write math as plain text, not LaTeX.');
 });
 
-test('the advertised message format validates', () => {
+test('every advertised example compiles, opens and says what its formula gives', async () => {
   const { language } = answerUiLimits();
-  const sample = messageInstructions()
-    .split('Working file shape, syntax only:\n')[1]
-    .split('\n\nOptional pure components')[0];
-  expect(
-    compileMessage('Intro.\n\n```' + language + '\n' + sample + '\n```\n\nDone.')
-  ).toHaveLength(1);
+  const samples = messageInstructions()
+    .split('for their syntax and their three parts:\n')[1]
+    .split('\n\nOptional pure components')[0]
+    .split('\n\nAnother, for a curve:\n');
+  expect(samples).toHaveLength(2);
+  const runtime = await createRuntime();
+  // A ladder of 4 m one metre out, and coffee of 90 °C after 12 minutes.
+  const results = ['76°', '61 °C'];
+  for (const [i, sample] of samples.entries()) {
+    const regions = compileMessage(
+      'Intro.\n\n```' + language + '\n' + sample + '\n```\n\nDone.'
+    );
+    expect(regions).toHaveLength(1);
+    const guest = runtime.open();
+    try {
+      const frames = regions[0].map((program) => guest.install(program));
+      expect(JSON.stringify(frames.at(-1))).toContain(results[i]);
+    } finally {
+      guest.dispose();
+    }
+  }
 });
 
 test('the instructions keep words and example in agreement and follow-ups short', () => {
@@ -202,8 +217,8 @@ test('the instructions keep words and example in agreement and follow-ups short'
   expect(text).toContain('open the example at the settings of your main result');
   expect(text).toContain('let the example give the figure');
   expect(text).toContain('never repeat it');
-  // The earlier example is still on screen, so a new value needs no copy of it.
-  // and only where that example has the control and shows the result.
+  // The earlier example is still on screen, so a new value needs no copy of it,
+  // but only where that example has the control and shows the result.
   expect(text).toContain('name the control and the value to set');
   expect(text).toContain('claim nothing about their controls');
   // "What about 260?" outranks a note that still says 190, also one message
