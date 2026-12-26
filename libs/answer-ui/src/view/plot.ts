@@ -102,12 +102,13 @@ export interface PlotAct {
 const NS = 'http://www.w3.org/2000/svg';
 const tidy = (value: number) => Number(value.toPrecision(12));
 
-/** How far along an axis an amount is, from 0 to 1. */
+/** As far off an axis as a place is taken to be. Past this, sums of places overflow. */
+const farthest = 1e100;
+/** How far along an axis an amount is, from 0 to 1. One far off the axis is far off it on its own side. */
 function along(value: number, low: number, high: number, log?: boolean) {
-  const part = log
-    ? Math.log(Math.max(value, Number.MIN_VALUE) / low) / Math.log(high / low)
-    : (value - low) / (high - low);
-  return Number.isFinite(part) ? part : 0;
+  const from = log ? Math.log(low) : low;
+  const part = ((log ? Math.log(Math.max(value, Number.MIN_VALUE)) : value) - from) / ((log ? Math.log(high) : high) - from);
+  return Number.isNaN(part) ? 0 : Math.min(farthest, Math.max(-farthest, part));
 }
 /** The amount at step `n` of `count` between two ends. The guest has the same. */
 export function plotPlace(
@@ -146,7 +147,8 @@ function nearest(
 function stride(low: number, high: number) {
   let least: number | undefined;
   let seven: number | undefined;
-  for (let k = Math.floor(Math.log10((high - low) / 8)); ; k++)
+  // An eighth of the smallest numbers is zero. This ends for any two that are apart, at a step longer than the axis.
+  for (let k = Math.max(-323, Math.floor(Math.log10((high - low) / 8))); ; k++)
     for (const m of [1, 2, 2.5, 5]) {
       const step = m * Number('1e' + k);
       if (step > high - low) return seven ?? least ?? step;
@@ -163,7 +165,10 @@ function stride(low: number, high: number) {
       if (count > 2 && both) return step;
     }
 }
-/** Round values along an axis, lowest first, and how far apart they are. */
+/**
+ * Round values along an axis, lowest first, and how far apart they are. An
+ * axis whose ends are a rounding error apart has one value, and no step.
+ */
 export function plotTicks(
   low: number,
   high: number,
@@ -178,7 +183,8 @@ export function plotTicks(
       { length: last - first + 1 },
       (_, i) => tidy((first + i) * step) || 0
     );
-    return { values, step };
+    const apart = values.length > 0 && values.every((value, i) => !i || value > values[i - 1]);
+    return apart ? { values, step } : { values: [low], step: 0 };
   }
   // Whole powers of ten. Few of them leave room for 2 and 5, or for 3.
   const first = Math.ceil(Math.log10(low) - 1e-9);
@@ -677,6 +683,55 @@ function through(
     to = Math.min(to, Math.max(low / far, high / far));
   }
   return from <= to ? [from, to] : undefined;
+}
+/**
+ * The piece of a stretch between two sides of a box: 0 for left and right, 1
+ * for top and bottom. An end that is cut off is on the side to the last digit,
+ * however far off it was.
+ */
+function between(stretch: readonly number[], way: 0 | 1, low: number, high: number): number[] {
+  const out = [...stretch];
+  const [a, b] = [stretch[way], stretch[way + 2]];
+  const [c, d] = [stretch[1 - way], stretch[3 - way]];
+  for (const at of [0, 2]) {
+    const side = Math.min(high, Math.max(low, stretch[at + way]));
+    if (side === stretch[at + way]) continue;
+    out[at + way] = side;
+    out[at + 1 - way] = c + (d - c) * ((side - a) / (b - a));
+  }
+  return out;
+}
+/** The piece of a stretch of a line that is in a box, or nothing. */
+function pieceIn(box: Box, stretch: readonly number[]) {
+  if (!through(box, stretch)) return undefined;
+  return between(between(stretch, 0, box[0], box[2]), 1, box[1], box[3]);
+}
+/**
+ * A line that a browser can draw. It counts in seven digits, so a line that
+ * goes a million times further than the plot is high would come back at another
+ * place. What is far outside goes along a border far outside instead. All the
+ * rest stays where it is, and what a region covers stays covered.
+ */
+function drawable(points: readonly (readonly [number, number])[], across: number, down: number): (readonly [number, number])[] {
+  const limits = [across, down].map((size) => [-9 * size, 10 * size]);
+  const inside = (point: readonly number[]) => limits.every(([low, high], k) => point[k] >= low && point[k] <= high);
+  if (points.every(inside)) return [...points];
+  const keep = ([x, y]: readonly number[]) =>
+    [x, y].map((n, k) => Math.min(limits[k][1], Math.max(limits[k][0], n))) as [number, number];
+  return points.flatMap((to, i) => {
+    const from = points[i - 1];
+    if (!from) return [keep(to)];
+    // A corner wherever it crosses the border, or goes on from one side of it to the next.
+    const turns = limits.flatMap((ends, k) =>
+      ends.flatMap((end) => {
+        const part = (end - from[k]) / (to[k] - from[k]);
+        if (!(part > 0 && part < 1)) return [];
+        const other = from[1 - k] + (to[1 - k] - from[1 - k]) * part;
+        return [{ part, at: keep(k ? [other, end] : [end, other]) }];
+      })
+    );
+    return [...turns.sort((a, b) => a.part - b.part).map(({ at }) => at), keep(to)];
+  });
 }
 /** A box that is so much smaller on every side. */
 const less = ([left, top, right, bottom]: Box, by: number): Box => [left + by, top + by, right - by, bottom - by];
@@ -1198,7 +1253,10 @@ function paint(el: HTMLElement, s: State) {
   fit(parts.areas, areas.length, () => shape('polygon')).forEach((el, i) => {
     el.setAttribute(
       'points',
-      outlines[i].map(([ax, ay]) => px(ax * across) + ',' + px(ay * down)).join(' ')
+      drawable([...outlines[i], outlines[i][0]].map(([ax, ay]) => [ax * across, ay * down] as const), across, down)
+        .slice(0, -1)
+        .map(([ax, ay]) => px(ax) + ',' + px(ay))
+        .join(' ')
     );
     color(el, areas[i][2]);
   });
@@ -1210,7 +1268,12 @@ function paint(el: HTMLElement, s: State) {
   ).forEach((el, i) => {
     const [, points, tone] = lines[i];
     if (points.length > 1)
-      el.setAttribute('points', points.map(([lx, ly]) => px(fx(lx)) + ',' + px(fy(ly))).join(' '));
+      el.setAttribute(
+        'points',
+        drawable(points.map(([lx, ly]) => [fx(lx), fy(ly)] as const), across, down)
+          .map(([lx, ly]) => px(lx) + ',' + px(ly))
+          .join(' ')
+      );
     else place(el, { cx: fx(points[0][0]), cy: fy(points[0][1]), r: 3.5 });
     color(el, tone, i);
     attribute(el, 'data-dash', dash(i));
@@ -1451,21 +1514,24 @@ function paint(el: HTMLElement, s: State) {
         beside(ex, ey, -7, -7), beside(ex, ey, -7, 16), beside(ex, ey, -9, 4),
       ];
       const far: Name[] = [];
-      // Every so many pixels back along the line, on either side of it.
+      // Every so many pixels back along the line, on either side of it, where it is on the plot.
       let walked = 0;
       const points = lines[i][1];
       for (let n = points.length - 1; n > 0 && far.length < 64; n--) {
-        const [ax, ay, bx, by] = [X(points[n][0]), Y(points[n][1]), X(points[n - 1][0]), Y(points[n - 1][1])];
-        const long = Math.hypot(bx - ax, by - ay);
-        for (let at = 24 - (walked % 24); at <= long && far.length < 64; at += 24) {
+        const stretch = [X(points[n][0]), Y(points[n][1]), X(points[n - 1][0]), Y(points[n - 1][1])];
+        // Only what is on the plot has places, however long the rest of the line is.
+        const piece = pieceIn([left, top, ex, floor], stretch);
+        const [ax, ay, bx, by] = piece ?? stretch;
+        const long = piece ? Math.hypot(bx - ax, by - ay) : 0;
+        const before = walked + Math.hypot(ax - stretch[0], ay - stretch[1]);
+        for (let at = 24 - (before % 24); at <= long && far.length < 64; at += 24) {
           const [px, py] = [ax + ((bx - ax) * at) / long, ay + ((by - ay) * at) / long];
-          if (px < left || px > ex || py < top || py > floor) continue;
           far.push(
             beside(px, py, 8, 4), beside(px, py, -8, 4), beside(px, py, 6, 14), beside(px, py, -6, 14),
             beside(px, py, 6, -6), beside(px, py, -6, -6), beside(px, py, 0, -9), beside(px, py, 0, 18)
           );
         }
-        walked += long;
+        walked += Math.hypot(stretch[2] - stretch[0], stretch[3] - stretch[1]);
       }
       return { near, far };
     });

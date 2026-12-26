@@ -284,3 +284,12 @@ test.each([
 ])('the showcase in words: %s', (source, said) => {
   expect(sayFormula(source)).toBe(said);
 });
+test('what is in a power, in the degree of a root or after words is said once at every depth', () => {
+  expect(sayFormula('a^(b^(c^(x + 1)))')).toBe('a to the power of b to the power of c to the power of (x plus 1)');
+  expect(sayFormula('\\sqrt[n]{y} + \\sqrt[3]{y} + \\sqrt[\\sqrt[n]{2}]{y}')).toBe(
+    'the nth root of y plus the cube root of y plus the the nth root of 2th root of y'
+  );
+  // Words before a bracket are a product with it, or the name of a function.
+  const reads = (source: string) => sayFormula(source).split(' ').filter((word) => word === 'cd').length;
+  for (const depth of [1, 2, 5, 12]) expect(reads('ab cd('.repeat(depth) + 'x' + ')'.repeat(depth))).toBe(depth);
+});

@@ -971,6 +971,9 @@ describe('the numbers along an axis', () => {
   test('an axis with no length, or a log axis from zero, has one number and does not hang', () => {
     expect(plotTicks(5, 5).values).toEqual([5]);
     expect(plotTicks(9, 2).values).toEqual([9]);
+    // Ends a rounding error apart have no round number between them, and one label for both.
+    expect(plotTicks(0.3, 0.1 + 0.2)).toEqual({ values: [0.3], step: 0 });
+    expect(plotTicks(1e6, 1e6 + 1e-9)).toEqual({ values: [1e6], step: 0 });
     expect(plotTicks(0, 100, true).values).toEqual([0]);
     expect(plotTicks(6, 6.001, true).values).toEqual([6, 6.0002, 6.0004, 6.0006, 6.0008, 6.001]);
   });
@@ -1325,6 +1328,39 @@ describe('where names go', () => {
     const { left, across } = page.frame();
     // 1 / cos is 4 at 75.5 degrees.
     expect(names(page).of('Factor')[0]).toBeCloseTo(left + (75.5 / 90) * across + 7, -1);
+  });
+
+  test('a line that goes far out of the plot is the same on it, and is cut off outside', () => {
+    const curve = (fn: (x: number) => number): PlotItem => ({
+      label: 'Growth',
+      lines: [['Growth', Array.from({ length: 301 }, (_, i): [number, number] => [i / 10, fn(i / 10)])]],
+      areas: [['Under', Array.from({ length: 301 }, (_, i): [number, number] => [i / 10, fn(i / 10)])]],
+      xMin: 0,
+      xMax: 30,
+      yMin: 0,
+      yMax: 100,
+    });
+    const page = draw(curve(Math.exp));
+    const { left, top, across, down } = page.frame();
+    for (const selector of ['.xy-lines polyline', '.xy-areas polygon']) {
+      const points = must(page.q(selector).getAttribute('points')).split(' ').map((at) => at.split(',').map(Number));
+      // A browser counts in seven digits: e to the 30 is 1e11 plots high.
+      for (const [x, y] of points) {
+        expect(Math.abs(x)).toBeLessThanOrEqual(10 * across);
+        expect(Math.abs(y)).toBeLessThanOrEqual(10 * down);
+      }
+      // On the plot every point is where it was: 4.6 is the last below 100.
+      for (let i = 0; i <= 46; i++) {
+        expect(points[i][0]).toBeCloseTo((i / 300) * across, 1);
+        expect(points[i][1]).toBeCloseTo(down * (1 - Math.exp(i / 10) / 100), 1);
+      }
+    }
+    // Its name is where it leaves, at 4.6 of 30.
+    expect(names(page).of('Growth')[0]).toBeCloseTo(left + (4.6 / 30) * across + 7, -1);
+    expect(names(page).of('Growth')[1]).toBeLessThan(top + down / 4);
+    // A line that leaves by less than that has the points it was given.
+    page.again(curve((x) => x * 20));
+    expect(must(page.q('.xy-lines polyline').getAttribute('points')).split(' ')).toHaveLength(301);
   });
 
   test('six lines that end close together have their names in the order of the ends', () => {

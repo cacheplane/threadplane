@@ -408,7 +408,7 @@ export const plotGuest = `(rest,children,handlers)=>{
   // Round numbers for an axis: the smallest step that takes it to six of them
   // at most, a free end at one of them. The page finds the same step again.
   const stretch=(a,b,lowSet,highSet)=>{
-    for(let k=Math.floor(Math.log10((b-a)/8));;k++)for(const m of [1,2,2.5,5]){
+    for(let k=Math.max(-323,Math.floor(Math.log10((b-a)/8)));;k++)for(const m of [1,2,2.5,5]){
       const s=m*Number("1e"+k);
       const from=lowSet?a:tidy(Math.floor(a/s+1e-9)*s),to=highSet?b:tidy(Math.ceil(b/s-1e-9)*s);
       if(Math.floor(to/s+1e-9)-Math.ceil(from/s-1e-9)<6)return [from,to];
@@ -465,7 +465,10 @@ export const plotGuest = `(rest,children,handlers)=>{
     // On multiples of the step, where the range holds two of them.
     let first=Math.ceil(from/step-1e-9)*step,count=Math.floor((to-first)/step+1e-9);
     if(count<1){first=from;count=Math.floor(span/step+1e-9)}
-    return [tidy(first),tidy(first+count*step),count];
+    first=tidy(first);
+    const last=tidy(first+count*step);
+    // Ends a rounding error apart have no step between them.
+    return last>first?[first,last,count]:[from,to,1];
   };
   const place=(from,to,count,n,log)=>{
     n=Math.round(n);

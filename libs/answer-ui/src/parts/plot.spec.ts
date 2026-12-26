@@ -4,6 +4,7 @@ import { describe, expect, test, vi } from 'vitest';
 import * as z from 'zod';
 import { chartValue, viewChart, viewMark } from '../view/codes';
 import { plotPlace, plotTicks } from '../view/plot';
+import { within } from '../view/within';
 import {
   checkPlot,
   plotAttributes,
@@ -414,6 +415,17 @@ describe('the axes', () => {
     expect(axes({ lines: [[[0, -5], [6, -5]]] })).toEqual([0, 6, -10, 0]);
     expect(axes({ lines: [[[0, 0], [6, 0]]] })).toEqual([0, 6, 0, 1]);
     expect(axes({ dots: [['Here', 0, 0]] })).toEqual([0, 1, 0, 1]);
+  });
+
+  test('amounts and limits that are hardly apart have axes too, and a mark on them', () => {
+    const least = 5e-324;
+    const near = 0.1 + 0.2;
+    for (const [a, b] of [[0, least], [-least, 0], [0, 1e-322], [0.3, near], [1e6, 1e6 + 1e-9]]) {
+      const [, , low = 0, high = 0] = within(5000, () => axes({ lines: [[[0, a], [1, b]]] }));
+      expect(low, `${a} to ${b}`).toBeLessThan(high);
+      const { slide } = within(5000, () => item({ lines: [[[a, 0], [b, 1]]], xMin: a, xMax: b, mark: a, onMark: () => undefined }));
+      expect(slide?.[0], `${a} to ${b}`).toBeLessThan(slide?.[1] ?? 0);
+    }
   });
 
   test('limits the model gave stay as they are', () => {
