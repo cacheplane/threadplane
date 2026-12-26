@@ -115,6 +115,48 @@ describe('what a model writes', () => {
     ]);
   });
 
+  test('the name of another place alone is that place, here and wherever a position goes', () => {
+    const k = ['K', [90, 10]];
+    const made = item({
+      label: 'Names',
+      places: [abc, k, ['B', 'K', 'fix'], ['Craft', 'k', 'aircraft', 270], ['Late', 'Later'], ['Later', 0, 4], ['Mid', 'center'], record({ name: 'At', at: 'K', kind: 'tower' }), record({ name: 'Off', at: 'K', bearing: 0, range: 5 })],
+      tracks: [['T', ['K', 'ABC']]],
+      rings: [['B', 5]],
+      arcs: [['K', 3, 0, 90]],
+      rays: [['K', 0, 2]],
+      sectors: [['K', 3, 0, 90]],
+      runways: [['K', 90, 1]],
+      center: 'B',
+    });
+    expect(made.places).toEqual([
+      ['ABC', 0, 0, 'vor'], ['K', 10, 0, 'airport'], ['B', 10, 0, 'fix'], ['Craft', 10, 0, 'aircraft', 270], ['Late', 0, 4, 'airport'],
+      ['Later', 0, 4, 'airport'], ['Mid', 0, 0, 'airport'], ['At', 10, 0, 'tower'], ['Off', 10, 5, 'airport'],
+    ]);
+    expect(made.tracks?.[0][1]).toEqual([[10, 0], [0, 0]]);
+    for (const list of [made.rings, made.arcs, made.rays, made.sectors, made.runways]) expect(list?.[0].slice(0, 2)).toEqual([10, 0]);
+    expect(made.center).toEqual([10, 0]);
+    // A word that is a kind is one, also before the position, unless another place has that very name.
+    expect(item({ label: 'Kinds', places: [['VOR', 'VOR'], ['X', 'vor', 90, 5], ['Y', 'VOR', 'fix']] }).places).toEqual([
+      ['VOR', 0, 0, 'vor'], ['X', 5, 0, 'vor'], ['Y', 0, 0, 'fix'],
+    ]);
+    expect(item({ label: 'Kinds', places: [['Fix', 90, 5], ['X', 'fix']] }).places?.[1]).toEqual(['X', 0, 0, 'fix']);
+    // One that is no place is said to be none, and never drawn at the center.
+    expect(refused({ ...base, places: [abc, ['B', 'KILO', 'fix']] })).toBe(
+      'map places: the position of "B" is "KILO", which is neither one of places nor a kind of place: a position is [bearing, range] from the center, the name of a place, or [name, bearing, range] from that place'
+    );
+    expect(refused({ ...base, places: [abc, record({ name: 'B', at: 'KILO' })] })).toMatch(/^map places: "KILO" is not one of places/);
+    for (const prop of ['rings', 'arcs', 'rays', 'sectors']) expect(refused({ ...base, [prop]: [['KILO', 5, 0, 90]] })).toMatch(`map ${prop}: "KILO" is not one of places`);
+    expect(refused({ ...base, tracks: [['T', ['ABC', 'KILO']]] })).toMatch(/^map tracks: "KILO" is not one of places/);
+    expect(refused({ ...base, places: [['A', 'B'], ['B', 'A']] })).toMatch(/given from each other in a circle/);
+  });
+
+  test('a runway with the number of both its ends has that of its heading', () => {
+    const runway = (...e: unknown[]) => item({ ...base, runways: [['ABC', ...e]] }).runways?.[0].slice(2);
+    expect(runway(270, 1, '09L/27R')).toEqual([270, 1, '27R']);
+    expect(runway(90, 1, '09L/27R')).toEqual([90, 1, '09L']);
+    expect(runway('18/36')).toEqual([180, 0, '18']);
+  });
+
   test('the kinds have the names people use, and only an aircraft keeps a heading', () => {
     const kinds = (words: (string | undefined)[]) =>
       item({ label: 'Kinds', places: words.map((kind, i) => ['P' + i, i * 20, 5, kind]) }).places?.map((p) => p[3]);

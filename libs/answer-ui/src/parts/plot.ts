@@ -249,12 +249,16 @@ export const plotGuest = `(rest,children,handlers)=>{
     const key=read(v).trim().toLowerCase();
     return Object.prototype.hasOwnProperty.call(paints,key)?paints[key]:undefined;
   };
+  // A point that is written without a value, as people write data that is missing.
+  const blank=at=>at==null||at===false||(Array.isArray(at)?at.length>1&&(at[0]==null||at[1]==null):record(at)&&["$x","$y"].some(key=>key in at&&at[key]==null));
   // Points as pairs, as records with x and y, or as heights alone, one per place.
+  // A blank one is left out, and the line goes on to the next.
   const points=(v,prop,who)=>rows(v,prop).map((at,i)=>{
+    if(blank(at))return;
     const [x,y]=Array.isArray(at)?[num(at[0]),num(at[1])]:record(at)?[num(field(at,"x")),num(field(at,"y"))]:[i,num(at)];
     if(!fin(x)||!fin(y))fail(prop,who+" has a point that is not two finite numbers, at place "+(i+1));
     return [x,y];
-  });
+  }).filter(Boolean);
   // Too many points for a line: keep the lowest and the highest of each stretch.
   const thin=pts=>{
     if(pts.length<=256)return pts;
@@ -281,11 +285,18 @@ export const plotGuest = `(rest,children,handlers)=>{
       ?Array.isArray(e[1])&&!Array.isArray(e[0])&&!record(e[0])?[e[0],e[1],e[2]]:Array.isArray(e[0])||record(e[0])?["",e]:undefined
       :record(e)&&field(e,"points","data","values")!==undefined?[field(e,"name","label"),field(e,"points","data","values"),field(e,"paint","color","stroke","fill")]:undefined;
     // One series without the list around it, or one list of points without a name.
-    const spot=e=>typeof e==="number"||record(e)&&field(e,"x")!==undefined||Array.isArray(e)&&e.length<4&&e.every(v=>typeof v==="number"||typeof v==="string"&&Number(read(v)||"x")===Number(v));
+    const spot=e=>typeof e==="number"||record(e)&&field(e,"x")!==undefined||Array.isArray(e)&&e.length<4&&e.every(v=>typeof v==="number"||v===null&&e.length===2&&e.some(v=>v!==null)||typeof v==="string"&&Number(read(v)||"x")===Number(v));
     const first=all.find(there);
     if(typeof all[0]==="string"&&Array.isArray(all[1]))all=[all];
     else if(all.length&&!parts(first)&&spot(first))all=[["",all]];
-    else all=all.filter(there);
+    // One whose points are all blank is not there yet either.
+    all=all.filter(e=>{
+      if(!there(e))return false;
+      const pts=parts(e)?.[1];
+      if(!Array.isArray(pts)||!pts.length||!pts.every(blank))return true;
+      absent=true;
+      return false;
+    });
     if(all.length>${mostLines})fail(prop,"takes at most ${mostLines}, and this has "+all.length);
     return all.map((e,i)=>{
       const got=parts(e);

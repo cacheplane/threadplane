@@ -266,22 +266,36 @@ export const cellsGuest = String.raw`(rest,children,handlers)=>{${guestHabits}
   });
   if(spans.length>${cellsMarks})fail("holds up to ${cellsMarks} spans, and this has "+spans.length+". Paint the cells instead: [value, paint]");
   if(spans.length)rest.spans=spans;
-  // A place, [from, to], or [from, to, row]. What is outside the cells is left out.
-  const places=(v,cells)=>{
-    for(const e of v==null||v===false?[]:Array.isArray(v)?v:[v]){
-      let [from,to,row]=Array.isArray(e)?e:[e,e];
-      row=rowOf(row);
+  // A place or [from, to], which count on through the rows, or with a row after them [place, row name] or
+  // [from, to, row]. A record has such places by the name of their row. A place that no cell has marks none,
+  // so that a count can run past the end. A word that is neither a place nor a row is said to be none.
+  const places=(v,cells,what)=>{
+    const words=e=>typeof e==="string"&&read(e).trim()!==""&&!numeric(e);
+    const quoted=e=>JSON.stringify(read(e).slice(0,40));
+    const add=e=>{
+      let [from,to,row]=Array.isArray(e)?e:record(e)?[field(e,"at","from","start","position","index","place"),field(e,"to","end"),field(e,"row","lane")]:[e];
+      if(words(to)&&row==null)[to,row]=[undefined,to];
+      if(words(from))fail(what+" takes places counted from 0, and "+quoted(from)+" is not one. Write "+what+"={[2]}, or "+what+"={[[2, 2, 1]]} for a cell of the second row");
+      const at=row==null?0:rowOf(row);
+      // A row counted past the last one is not there, as for a place. One that is named should be.
+      if(at<0&&words(row))fail(what+" has "+quoted(row)+" for a row, and there is none of that name. "+(names.some(Boolean)?"The rows are "+names.map(name=>JSON.stringify(name)).join(", "):"Write the number of the row, from 0"));
       from=whole(from);
       to=whole(to??from);
-      if(from===undefined||to===undefined||row<0)continue;
+      if(from===undefined||to===undefined||at<0)return;
       if(from>to)[from,to]=[to,from];
-      for(let i=Math.max(0,from);i<=Math.min(rows[row][1].length-1,to);i++)cells.push(starts[row]+i);
-    }
+      const last=row==null?sum:rows[at][1].length;
+      for(let i=Math.max(0,from);i<Math.min(last,to+1);i++)cells.push(starts[at]+i);
+    };
+    if(record(v)&&field(v,"at","from","start","position","index","place")===undefined)
+      for(const key of Object.keys(v))for(const e of [].concat(v[key]))add([...(Array.isArray(e)?[e[0],e[1]??e[0]]:[e,e]),key.slice(1)]);
+    // One entry without the list around it: [2, "B"], [2, 4, "B"].
+    else if(Array.isArray(v)&&v.length>1&&v.length<4&&words(v[v.length-1])&&v.slice(0,-1).every(numeric))add(v);
+    else for(const e of Array.isArray(v)?v:[v])add(e);
     return [...new Set(cells)].sort((a,b)=>a-b);
   };
-  const marked=places(take("mark","marks","marked","highlight","highlights","active","current","selected"),mark);
-  const dimmed=places(take("dim","dimmed","faded","faint","visited","discarded"),dim);
-  const hatched=places(take("hatch","hatched","padding","unused","striped"),hatch);
+  const marked=places(take("mark","marks","marked","highlight","highlights","active","current","selected"),mark,"mark");
+  const dimmed=places(take("dim","dimmed","faded","faint","visited","discarded"),dim,"dim");
+  const hatched=places(take("hatch","hatched","padding","unused","striped"),hatch,"hatch");
   if(marked.length)rest.mark=marked;
   if(dimmed.length)rest.dim=dimmed;
   if(hatched.length)rest.hatch=hatched;
