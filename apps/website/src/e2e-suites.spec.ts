@@ -187,8 +187,25 @@ describe('bounded Angular startup', () => {
     }).testIgnore);
   });
 
+  it('serves the same six AG-UI Angular previews and leaves every other server and browser setting intact', () => {
+    const original = createWebsiteSuitePlaywrightConfig('ag-ui', { CI: 'true' });
+    const pooled = createWebsiteSuitePlaywrightConfig('ag-ui', {
+      CI: 'true', WEBSITE_ANGULAR_STARTUP: '2',
+    });
+    const servers = Array.isArray(pooled.webServer) ? pooled.webServer : [];
+    const pool = servers.find(s => s.command === 'exec node scripts/website-angular-startup.mjs');
+    const angular = JSON.parse(pool?.env?.['WEBSITE_ANGULAR_SERVERS'] ?? '[]');
+    expect(angular.map((s: { url: string }) => new URL(s.url).port)).toEqual([
+      '4321', '4320', '4322', '4325', '4323', '4326',
+    ]);
+    expect({ ...pooled, webServer: servers.flatMap(s => s === pool ? angular : [s]) }).toEqual(original);
+    expect(() => poolAngularServers(angular.slice(1), 'ag-ui')).toThrow(/six/);
+    expect(() => createWebsiteSuitePlaywrightConfig('ag-ui', { WEBSITE_ANGULAR_STARTUP: '2' })).toThrow(/CI/);
+    expect(() => createWebsiteSuitePlaywrightConfig('ag-ui', { CI: 'true', WEBSITE_ANGULAR_STARTUP: '3' })).toThrow(/2/);
+  });
+
   it('requires the explicit CI opt-in and leaves the other suites unchanged', () => {
-    for (const suite of websiteSuites.filter(s => s !== 'control-plane')) {
+    for (const suite of websiteSuites.filter(s => s !== 'control-plane' && s !== 'ag-ui')) {
       expect(createWebsiteSuitePlaywrightConfig(suite, {
         CI: 'true', WEBSITE_ANGULAR_STARTUP: '2',
       })).toEqual(createWebsiteSuitePlaywrightConfig(suite, { CI: 'true' }));

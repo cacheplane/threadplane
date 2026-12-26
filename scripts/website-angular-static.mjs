@@ -1,5 +1,5 @@
 /**
- * Serve one built cockpit Angular example for the Website control-plane suite.
+ * Serve one built cockpit Angular example for the Website control-plane and AG-UI suites.
  *
  * `ng serve` keeps a compiler, esbuild and a file watcher resident per app;
  * nine of them held about 10 GB on the 16 GB CI runner and pushed the suite

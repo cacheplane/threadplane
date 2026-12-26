@@ -441,12 +441,12 @@ it('summarises Website runner resource samples without failing the job', async (
   }
 });
 
-it('bounds Angular startup only in Website control-plane CI and exercises lifecycle cleanup', async () => {
+it('bounds Angular startup only in control-plane and AG-UI CI and exercises lifecycle cleanup', async () => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
   assert.match(readNamedStep(readJobBlock(workflow, 'ci-guards'), 'Test CI scope classifier'), /scripts\/website-angular-startup\.spec\.mjs/);
   assert.match(await readFile('scripts/vite.config.mts', 'utf8'), /'website-angular-startup\.spec\.mjs'/);
   const step = readNamedStep(readJobBlock(workflow, 'website-e2e'), 'Run local Website suite');
-  assert.match(step, /WEBSITE_ANGULAR_STARTUP: \$\{\{ matrix\.suite == 'control-plane' && '2' \|\| '' \}\}/);
+  assert.ok(step.includes("WEBSITE_ANGULAR_STARTUP: ${{ (matrix.suite == 'control-plane' || matrix.suite == 'ag-ui') && '2' || '' }}"));
 });
 
 it('runs the PostHog tool specs on every CI run and treats their own files as PostHog changes', async () => {
