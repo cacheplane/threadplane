@@ -30,9 +30,18 @@ function freeze<T extends object>(value: T): T {
   return Object.freeze(value);
 }
 
+// The deepest arguments recorded in this repository have a few levels. What
+// reads them recurses, and overflows the stack at about 2,000.
+export const maxArgumentDepth = 128;
+/** Stands in for a call's arguments, wherever they are shown or compared. The
+ * call itself goes on, but no client tool is run with it. */
+export const deepArguments = 'Arguments nested too deeply';
+const tooDeep = new RangeError(deepArguments);
+
 export function ownValue(
   value: PlainValue,
-  ancestors = new Set<object>()
+  ancestors = new Set<object>(),
+  maxDepth = Infinity
 ): PlainValue {
   if (
     value === null ||
@@ -55,19 +64,30 @@ export function ownValue(
   ) {
     throw new TypeError('Tool snapshots require acyclic plain data.');
   }
+  if (ancestors.size >= maxDepth) throw tooDeep;
   ancestors.add(value);
   const result = Array.isArray(value)
-    ? freeze(value.map((item) => ownValue(item, ancestors)))
+    ? freeze(value.map((item) => ownValue(item, ancestors, maxDepth)))
     : freeze(
         Object.fromEntries(
           Object.entries(value).map(([key, item]) => [
             key,
-            ownValue(item, ancestors),
+            ownValue(item, ancestors, maxDepth),
           ])
         )
       );
   ancestors.delete(value);
   return result;
+}
+
+/** Owns a call's arguments, which are read once. */
+function ownArguments(args: PlainValue): PlainValue {
+  try {
+    return ownValue(args, new Set(), maxArgumentDepth);
+  } catch (error) {
+    if (error === tooDeep) return deepArguments;
+    throw error;
+  }
 }
 
 /** Full-state ingress can reuse equal owned branches while replacing changed
@@ -290,7 +310,11 @@ function partsOf(call: ToolCall): readonly PlainValue[] | undefined {
 
 export function ownToolCall(call: ToolCall): ToolCall {
   if (owned.has(call)) return call;
-  const base = { id: call.id, name: call.name, args: ownValue(call.args) };
+  const base = {
+    id: call.id,
+    name: call.name,
+    args: ownArguments(call.args),
+  };
   const parts = partsOf(call);
   const structured =
     parts === undefined

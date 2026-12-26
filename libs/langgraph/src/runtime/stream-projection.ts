@@ -10,6 +10,7 @@ import {
 import {
   createMessageBatch,
   isUniqueTranscript,
+  placeAdded,
   reduceMessages,
   replayCanonical,
   type MessageState,
@@ -185,10 +186,19 @@ export function projectStream(
   };
   const candidates: Message[] = [];
   const removedToolIds: string[] = [];
-  const anchor =
+  let anchor =
     projection.userId === undefined
       ? -1
       : incoming.findIndex((message) => message['id'] === projection.userId);
+  // A run first saves the thread as it was before the run's input. The run's
+  // question comes after all of that.
+  if (
+    anchor < 0 &&
+    projection.userId !== undefined &&
+    type === 'checkpoints' &&
+    record(data?.['metadata'])?.['source'] === 'input'
+  )
+    anchor = incoming.length;
   const nextUser = incoming.findIndex(
     (message, index) => index > anchor && roleOf(message) === 'user'
   );
@@ -230,6 +240,9 @@ export function projectStream(
     }
     return firstCandidate;
   }
+  // The thread before this run's question, and what of it was not on screen.
+  const order: string[] = [];
+  const added = new Set<string>();
   for (const [position, raw] of incoming.entries()) {
     const role = roleOf(raw);
     if (!role) continue;
@@ -240,6 +253,10 @@ export function projectStream(
     // that run opened. Equal text, node names and adjacency never do.
     const id = projectedId(raw, wireId);
     const previous = batch.get(id, position);
+    if (position < anchor) order.push(id);
+    // From before this run's question, and not on screen until now.
+    // Messages without an id share one row with the reply, so they are not.
+    const stored = !previous && position < anchor && raw['id'] === wireId;
     const baseline = projection.baselineIds.has(id);
     const calls = Array.isArray(raw['tool_calls'])
       ? raw['tool_calls']
@@ -323,7 +340,7 @@ export function projectStream(
       delivery:
         !current && previous
           ? previous.delivery
-          : role === 'assistant'
+          : role === 'assistant' && !stored
           ? streamingDelivery(projection.generation)
           : completeDelivery(projection.generation, 'success'),
       name: typeof raw['name'] === 'string' ? raw['name'] : undefined,
@@ -388,6 +405,7 @@ export function projectStream(
     const binding = identity.merges.find(
       (entry) => entry.to === id && batch.get(entry.from)
     );
+    if (stored && !binding) added.add(id);
     if (binding) {
       batch.apply({
         type: 'reconcile-message',
@@ -435,6 +453,11 @@ export function projectStream(
   }
   const previousMessages = state.messages;
   state = batch.finish();
+  // They belong above the question, which the session showed first.
+  if (added.size) {
+    order.push(projection.userId as string);
+    state = placeAdded(state, order, added);
+  }
   // A ToolMessage is conclusive execution evidence, even when it precedes its
   // matching AI message in a batch. Its string content remains wire text.
   const pending = pendingToolCallIds(state.toolCalls);

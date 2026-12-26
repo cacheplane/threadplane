@@ -12,6 +12,7 @@ import {
   type InterruptMode,
   type InterruptTransport,
 } from './interrupt-mode.js';
+import { nextReplyOutcomes } from './message-projection.js';
 import {
   applyObservation,
   assertTranscriptIdentity,
@@ -261,7 +262,16 @@ export async function foldReplay(
     if (typeof runId !== 'string' || !runId)
       throw new TypeError('A replayed run needs its runId');
     // The run after a pause is its answer: the pause is over.
-    const { decision: _answered, ...rest } = observation;
+    const {
+      decision: _answered,
+      replyOutcomes: _ended,
+      ...rest
+    } = observation;
+    // As in a live session, the message the run was sent with starts a turn.
+    const replyOutcomes = nextReplyOutcomes(
+      observation,
+      withInputMessages(observation, stored[0]).transcript
+    );
     observation = Object.freeze({
       ...rest,
       status: 'running' as const,
@@ -270,6 +280,7 @@ export async function foldReplay(
         observation.transcript.length,
         observation.transcript.length
       ),
+      ...(replyOutcomes && { replyOutcomes }),
       run: Object.freeze({ id: runId }),
     });
     // A live run stops listening at its terminal event; so does its replay.
@@ -366,7 +377,7 @@ export async function foldReplay(
 /** Adds the user messages a run's input carried that the thread does not hold. */
 function withInputMessages(
   observation: Observation,
-  event: AGUIEvent
+  event: BaseEvent
 ): Observation {
   const input = (event as { input?: unknown }).input;
   const messages =

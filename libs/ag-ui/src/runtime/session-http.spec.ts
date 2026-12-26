@@ -853,3 +853,60 @@ describe('composed private session over held HTTP', () => {
     }
   );
 });
+
+it.each(['at once', 'in pieces'] as const)(
+  'arguments nested too deeply, sent %s, cost only their own call',
+  async (sent) => {
+    const server = await serve();
+    const owner = createSession({ threadId: 'thread', url: server.url });
+    // What a view does: read the snapshot on every change.
+    let read = 0;
+    owner.subscribe(() => void (read += owner.getSnapshot().toolCalls.length));
+    const deep = '{"a":'.repeat(20_000) + '1' + '}'.repeat(20_000);
+    const parts =
+      sent === 'at once' ? [deep] : [deep.slice(0, 60_000), deep.slice(60_000)];
+    const tool = (id: string, args: string[], content: string) => [
+      { type: 'TOOL_CALL_START', toolCallId: id, toolCallName: 'f' },
+      ...args.map((delta) => ({ type: 'TOOL_CALL_ARGS', toolCallId: id, delta })),
+      { type: 'TOOL_CALL_END', toolCallId: id },
+      { type: 'TOOL_CALL_RESULT', messageId: 'r-' + id, toolCallId: id, content },
+    ];
+    const reply = (messageId: string, delta: string) => [
+      { type: 'TEXT_MESSAGE_START', messageId, role: 'assistant' },
+      { type: 'TEXT_MESSAGE_CONTENT', messageId, delta },
+      { type: 'TEXT_MESSAGE_END', messageId },
+    ];
+    try {
+      const first = owner.submit('one');
+      const e = await server.next();
+      e.send(
+        lifecycle(e),
+        ...tool('deep', parts, 'done'),
+        ...tool('next', ['{"b":1}'], 'done'),
+        ...reply('m1', 'First.'),
+        lifecycle(e, 'RUN_FINISHED')
+      );
+      expect(await bounded(first)).toBe('success');
+      const second = owner.submit('two');
+      const again = await server.next(1);
+      again.send(
+        lifecycle(again),
+        ...reply('m2', 'Second.'),
+        lifecycle(again, 'RUN_FINISHED')
+      );
+      expect(await bounded(second)).toBe('success');
+      const { toolCalls, messages } = owner.getSnapshot();
+      expect(toolCalls).toMatchObject([
+        { id: 'deep', status: 'complete', args: undefined, result: 'done' },
+        { id: 'next', status: 'complete', args: { b: 1 }, result: 'done' },
+      ]);
+      expect(messages.map((message) => message.content)).toEqual(
+        expect.arrayContaining(['First.', 'Second.'])
+      );
+      expect(read).toBeGreaterThan(0);
+    } finally {
+      await owner.dispose();
+      await server.close();
+    }
+  }
+);

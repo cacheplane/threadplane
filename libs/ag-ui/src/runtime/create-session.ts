@@ -73,6 +73,7 @@ import {
   UNSAFE_RETRY,
   type SessionSnapshot,
 } from './agent-session.js';
+import { nextReplyOutcomes } from './message-projection.js';
 import { applyToolMessage } from './tool-messages.js';
 import {
   createLifecycleRecorder,
@@ -265,19 +266,27 @@ export type DeclaredSessionOptions<D> = Omit<
   readonly stateType?: D;
 } & (HttpSessionSource | AgentSessionSource);
 /**
- * A new root invocation observes no children yet; settled ones become history.
- * `transcript` is the history the new invocation begins with, when it is not
- * the previous one.
+ * What a new root invocation takes over from the one before it. It observes no
+ * children yet; settled ones become history, and so does how a reply that was
+ * stopped or failed ended. `transcript` is the history the new invocation
+ * begins with, when it is not the previous one, and `sent` is that history
+ * with the message its request adds.
  */
-function nextInvocationSubagents(
+function takeOver(
   previous: Observation,
-  transcript: Transcript = previous.transcript
+  transcript: Transcript = previous.transcript,
+  sent: Transcript = transcript
 ) {
-  return nextInvocation(
-    previous,
-    previous.transcript.length,
-    transcript.length
-  );
+  const replyOutcomes = nextReplyOutcomes(previous, sent);
+  return {
+    ...nextInvocation(
+      previous,
+      previous.transcript.length,
+      transcript.length
+    ),
+    // Spread over the previous observation, so an emptied record must be set.
+    ...((replyOutcomes || previous.replyOutcomes) && { replyOutcomes }),
+  };
 }
 /** What `resume` takes beside the responses. */
 export interface ResumeOptions<TState = unknown> {
@@ -588,6 +597,7 @@ interface FailedAnswer {
   readonly responses: readonly NativeResponse[];
   readonly transcript: Transcript;
   readonly state: PlainValue;
+  readonly replyOutcomes: Observation['replyOutcomes'];
 }
 
 /**
@@ -888,6 +898,7 @@ export function createSession(
         readonly runId: string;
         readonly transcript: Transcript;
         readonly state: PlainValue;
+        readonly replyOutcomes: Observation['replyOutcomes'];
         /** Its stream closed before any event, so it can be sent again. */
         readonly unanswered?: true;
       }
@@ -1280,7 +1291,7 @@ export function createSession(
             ...previous,
             status: 'running',
             ...sent,
-            ...nextInvocationSubagents(previous),
+            ...takeOver(previous, previous.transcript, sent.transcript),
             run: Object.freeze({ id }),
           });
         } catch {
@@ -1299,6 +1310,7 @@ export function createSession(
           runId: id,
           transcript: next.transcript,
           state: next.state,
+          replyOutcomes: next.replyOutcomes,
         };
         answered = undefined;
         admit(id, next, signal, resolve, kind);
@@ -1462,7 +1474,7 @@ export function createSession(
               status: 'running',
               // A message and a state patch travel with the answers.
               ...withExtras(previous, extras),
-              ...nextInvocationSubagents(previous),
+              ...takeOver(previous),
               run: Object.freeze({ id }),
             });
             answered = {
@@ -1471,6 +1483,7 @@ export function createSession(
               responses: captured,
               transcript: next.transcript,
               state: next.state,
+              replyOutcomes: next.replyOutcomes,
             };
           } catch (error) {
             if (disposed || signal?.aborted || revision !== beforeAdmission)
@@ -1549,7 +1562,8 @@ export function createSession(
                 status: 'running',
                 transcript: answer.transcript,
                 state: answer.state,
-                ...nextInvocationSubagents(previous, answer.transcript),
+                ...takeOver(previous, answer.transcript),
+                replyOutcomes: answer.replyOutcomes,
                 run: Object.freeze({ id }),
               }),
               undefined,
@@ -1577,7 +1591,12 @@ export function createSession(
             return;
           }
           const id = crypto.randomUUID();
-          saved = { runId: id, transcript: last.transcript, state: last.state };
+          saved = {
+            runId: id,
+            transcript: last.transcript,
+            state: last.state,
+            replyOutcomes: last.replyOutcomes,
+          };
           // The failed run's output and state changes are dropped: the request
           // is rebuilt from exactly what the failed submission sent.
           admit(
@@ -1587,7 +1606,8 @@ export function createSession(
               status: 'running',
               transcript: last.transcript,
               state: last.state,
-              ...nextInvocationSubagents(previous, last.transcript),
+              ...takeOver(previous, last.transcript),
+              replyOutcomes: last.replyOutcomes,
               run: Object.freeze({ id }),
             }),
             undefined,
@@ -1622,21 +1642,21 @@ export function createSession(
           const transcript = Object.freeze(
             previous.transcript.slice(0, prompt + 1)
           );
-          saved = { runId: id, transcript, state: previous.state };
+          const next: Observation = Object.freeze({
+            ...previous,
+            status: 'running',
+            transcript,
+            ...takeOver(previous, transcript),
+            run: Object.freeze({ id }),
+          });
+          saved = {
+            runId: id,
+            transcript,
+            state: previous.state,
+            replyOutcomes: next.replyOutcomes,
+          };
           answered = undefined;
-          admit(
-            id,
-            Object.freeze({
-              ...previous,
-              status: 'running',
-              transcript,
-              ...nextInvocationSubagents(previous, transcript),
-              run: Object.freeze({ id }),
-            }),
-            signal,
-            resolve,
-            'regenerate'
-          );
+          admit(id, next, signal, resolve, 'regenerate');
         });
       }),
     edit: (messageId, content, options) =>
@@ -1669,21 +1689,21 @@ export function createSession(
             ...kept,
             userRecord(kept, content),
           ]);
-          saved = { runId: id, transcript, state: previous.state };
+          const next: Observation = Object.freeze({
+            ...previous,
+            status: 'running',
+            transcript,
+            ...takeOver(previous, transcript),
+            run: Object.freeze({ id }),
+          });
+          saved = {
+            runId: id,
+            transcript,
+            state: previous.state,
+            replyOutcomes: next.replyOutcomes,
+          };
           answered = undefined;
-          admit(
-            id,
-            Object.freeze({
-              ...previous,
-              status: 'running',
-              transcript,
-              ...nextInvocationSubagents(previous, transcript),
-              run: Object.freeze({ id }),
-            }),
-            signal,
-            resolve,
-            'edit'
-          );
+          admit(id, next, signal, resolve, 'edit');
         });
       }),
     stop: () => close(false),
@@ -1740,6 +1760,7 @@ function createToolsOwner(
         readonly runId: string;
         readonly transcript: Transcript;
         readonly state: PlainValue;
+        readonly replyOutcomes: Observation['replyOutcomes'];
         /** Its stream closed before any event, so it can be sent again. */
         readonly unanswered?: true;
       }
@@ -2384,6 +2405,7 @@ function createToolsOwner(
             runId: physical.id,
             transcript: capture.transcript,
             state: snapshot.state,
+            replyOutcomes: snapshot.replyOutcomes,
           };
       input = {
         threadId,
@@ -2578,7 +2600,7 @@ function createToolsOwner(
       Object.freeze({
         ...previous,
         status: 'running',
-        ...nextInvocationSubagents(previous),
+        ...takeOver(previous),
         run: Object.freeze({ id }),
         clientTools: ledger.snapshot(),
       })
@@ -2740,7 +2762,7 @@ function createToolsOwner(
               ...previous,
               ...sent,
               status: 'running',
-              ...nextInvocationSubagents(previous),
+              ...takeOver(previous, previous.transcript, sent.transcript),
               run: Object.freeze({ id }),
             }),
             id,
@@ -2844,7 +2866,7 @@ function createToolsOwner(
               status: 'running' as const,
               // A message and a state patch travel with the answers.
               ...withExtras(previous, extras),
-              ...nextInvocationSubagents(previous),
+              ...takeOver(previous),
               run: Object.freeze({ id }),
             });
             answered = {
@@ -2853,6 +2875,7 @@ function createToolsOwner(
               responses: captured,
               transcript: next.transcript,
               state: next.state,
+              replyOutcomes: next.replyOutcomes,
             };
             lifecycle.mark('interruptResolvedAt');
             admit(next, id, signal, resolve, 'resume');
@@ -2910,7 +2933,8 @@ function createToolsOwner(
                 status: 'running',
                 transcript: answer.transcript,
                 state: answer.state,
-                ...nextInvocationSubagents(previous, answer.transcript),
+                ...takeOver(previous, answer.transcript),
+                replyOutcomes: answer.replyOutcomes,
                 run: Object.freeze({ id }),
               }),
               id,
@@ -2945,7 +2969,8 @@ function createToolsOwner(
               status: 'running',
               transcript: last.transcript,
               state: last.state,
-              ...nextInvocationSubagents(previous, last.transcript),
+              ...takeOver(previous, last.transcript),
+              replyOutcomes: last.replyOutcomes,
               run: Object.freeze({ id }),
             }),
             id,
@@ -2995,7 +3020,7 @@ function createToolsOwner(
               ...previous,
               status: 'running',
               transcript,
-              ...nextInvocationSubagents(previous, transcript),
+              ...takeOver(previous, transcript),
               run: Object.freeze({ id }),
             }),
             id,
@@ -3049,7 +3074,7 @@ function createToolsOwner(
               ...previous,
               status: 'running',
               transcript,
-              ...nextInvocationSubagents(previous, transcript),
+              ...takeOver(previous, transcript),
               run: Object.freeze({ id }),
             }),
             id,

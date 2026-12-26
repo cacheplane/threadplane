@@ -155,6 +155,52 @@ describe('retry with client tools', () => {
     await session.dispose();
   });
 
+  it.each([['retry'], ['stop'], ['stop in the handler']] as const)(
+    'keeps the success of the reply that called the tool (%s)',
+    async (end) => {
+      const inHandler = end === 'stop in the handler';
+      const { wire, session, handler } = owner(
+        inHandler ? vi.fn(() => new Promise<never>(() => undefined)) : undefined
+      );
+      const outcomes = () =>
+        session
+          .getSnapshot()
+          .messages.filter((message) => message.role === 'assistant')
+          .map(({ id, delivery }) =>
+            [id, delivery.phase === 'complete' && delivery.outcome].join(' ')
+          );
+      const done = session.submit('first');
+      const first = await wire.next(0);
+      first.send(started(first.input), calling(first.input), finished(first.input));
+      let index = 1;
+      if (inHandler) await vi.waitFor(() => expect(handler).toHaveBeenCalled());
+      else {
+        const second = await wire.next(index++);
+        second.send(started(second.input));
+        if (end === 'retry')
+          second.send({ type: 'RUN_ERROR', message: 'Busy' });
+      }
+      if (end !== 'retry') await session.stop();
+      expect(await done).toBe(end === 'retry' ? 'error' : 'aborted');
+      expect(outcomes()).toEqual(['a-c success']);
+      if (end === 'retry') {
+        const retried = session.retry?.();
+        expect(outcomes()).toEqual(['a-c success']);
+        const third = await wire.next(index);
+        third.send(
+          started(third.input),
+          { type: 'TEXT_MESSAGE_START', messageId: 'a2', role: 'assistant' },
+          { type: 'TEXT_MESSAGE_CONTENT', messageId: 'a2', delta: 'Done' },
+          { type: 'TEXT_MESSAGE_END', messageId: 'a2' },
+          finished(third.input)
+        );
+        expect(await retried).toBe('success');
+        expect(outcomes()).toEqual(['a-c success', 'a2 success']);
+      }
+      await session.dispose();
+    }
+  );
+
   it('refuses a stream that ended without a terminal and keeps the blocker', async () => {
     const { wire, session } = owner();
     const failed = session.submit('first');

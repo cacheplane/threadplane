@@ -1168,3 +1168,128 @@ describe('function tool execution guard', () => {
     }
   );
 });
+
+describe('arguments nested too deeply', () => {
+  const nested = (levels: number): unknown =>
+    JSON.parse('{"a":'.repeat(levels) + '1' + '}'.repeat(levels));
+  const text = '{"a":'.repeat(20_000) + '1' + '}'.repeat(20_000);
+  const thread = (args: unknown) => [
+    {
+      type: 'ai',
+      id: 'assistant',
+      content: '',
+      tool_calls: [
+        { id: 'deep', name: 'search', args },
+        { id: 'next', name: 'search', args: { b: 1 } },
+      ],
+    },
+    { type: 'tool', id: 'r1', tool_call_id: 'deep', content: 'done' },
+    { type: 'tool', id: 'r2', tool_call_id: 'next', content: 'done' },
+    { type: 'ai', id: 'first', content: 'First.' },
+  ];
+  const settled = [
+    { id: 'deep', status: 'complete', args: expect.any(String), result: 'done' },
+    { id: 'next', status: 'complete', args: { b: 1 }, result: 'done' },
+  ];
+
+  it('cost only their own call, in this turn and the next', async () => {
+    const messages = thread(nested(20_000));
+    const chunk = (args: string): StreamEvent => ({
+      type: 'messages',
+      messages: [
+        {
+          type: 'AIMessageChunk',
+          id: 'assistant',
+          content: '',
+          tool_call_chunks: [{ id: 'deep', name: 'search', index: 0, args }],
+        },
+      ],
+    });
+    const transport = fixture([
+      [
+        chunk(text.slice(0, 60_000)),
+        chunk(text.slice(60_000)),
+        { type: 'values', data: { messages } },
+      ],
+      [
+        {
+          type: 'values',
+          data: {
+            messages: [
+              ...messages,
+              { type: 'ai', id: 'second', content: 'Second.' },
+            ],
+          },
+        },
+      ],
+    ]);
+    const session = createSession({
+      assistantId: 'agent',
+      threadId: 'thread',
+      transport,
+    });
+    const streaming = vi.fn();
+    session.subscribe(() => {
+      for (const call of session.getSnapshot().streamingToolCalls ?? [])
+        streaming(call.id);
+    });
+    expect(await session.submit('one')).toBe('success');
+    expect(streaming).toHaveBeenCalledWith('deep');
+    expect(session.getSnapshot().toolCalls).toMatchObject(settled);
+    expect(await session.submit('two')).toBe('success');
+    const { toolCalls, messages: shown, status } = session.getSnapshot();
+    expect(status).toBe('idle');
+    expect(toolCalls).toMatchObject(settled);
+    expect(shown.map((message) => message.content)).toEqual(
+      expect.arrayContaining(['First.', 'Second.'])
+    );
+    await session.dispose();
+  });
+
+  it('do not keep a saved conversation from loading', async () => {
+    const session = createSession({
+      assistantId: 'agent',
+      threadId: 'thread',
+      transport: {
+        ...fixture(),
+        getHistory: async () =>
+          [
+            {
+              values: { messages: thread(nested(20_000)) },
+              checkpoint: { thread_id: 'thread', checkpoint_id: 'c' },
+              next: [],
+              tasks: [],
+              metadata: {},
+              created_at: null,
+              parent_checkpoint: null,
+            },
+          ] as unknown as ThreadState[],
+      },
+    });
+    await session.load?.();
+    expect(session.getSnapshot().toolCalls).toMatchObject(settled);
+    expect(session.getSnapshot().messages.at(-1)?.content).toBe('First.');
+    await session.dispose();
+  });
+
+  it('are answered with an error instead of being given to a client tool', async () => {
+    const handler = vi.fn(async () => 'ran');
+    const transport = fixture([
+      [toolEvent('deep', 'weather', nested(200))],
+      [finalEvent],
+    ]);
+    const session = createSession({
+      assistantId: 'agent',
+      threadId: 'thread',
+      transport,
+      tools: { weather: { description: 'Weather', parameters: {}, handler } },
+    });
+    expect(await session.submit('one')).toBe('success');
+    expect(handler).not.toHaveBeenCalled();
+    expect(session.getSnapshot().toolCalls).toMatchObject([
+      { id: 'deep', status: 'error', error: expect.stringContaining('deeply') },
+    ]);
+    expect(session.getSnapshot().messages.at(-1)?.content).toBe('Done');
+    await session.dispose();
+  });
+});

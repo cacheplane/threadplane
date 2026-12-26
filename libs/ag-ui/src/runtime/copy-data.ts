@@ -47,3 +47,18 @@ export function copyData(
     ancestors.delete(value);
   }
 }
+
+// The deepest arguments recorded in this repository have a few levels. What
+// reads them recurses, and overflows the stack at a few thousand.
+export const maxArgumentDepth = 128;
+export const tooDeep = 'Arguments nested too deeply';
+
+/** Whether a parsed value nests few enough levels to be read by recursion. */
+export function withinDepth(value: unknown, levels = maxArgumentDepth): boolean {
+  return (
+    typeof value !== 'object' ||
+    value === null ||
+    (levels > 0 &&
+      Object.values(value).every((item) => withinDepth(item, levels - 1)))
+  );
+}

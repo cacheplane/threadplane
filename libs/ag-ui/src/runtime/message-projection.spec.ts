@@ -156,6 +156,65 @@ describe('projectMessages', () => {
     ]);
   });
 
+  it('keeps the generation of a reply when its answer record arrives', () => {
+    const records: Parameters<typeof observed>[0] = [
+      { id: 'u', role: 'user', content: 'Ask' },
+      { id: 'r1', role: 'reasoning', content: 'Plan' },
+      { id: 'a1', role: 'assistant', content: 'Answer' },
+    ];
+    const thinking = projectMessages(
+      observed(records.slice(0, 2), { status: 'running' })
+    );
+    const answering = projectMessages(
+      observed(records, { status: 'running' }),
+      thinking
+    );
+    expect(answering[1]).toMatchObject({
+      id: 'a1',
+      delivery: { generation: 'r1', phase: 'streaming' },
+    });
+    // Also when the saved history names the reasoning differently.
+    const saved = projectMessages(
+      observed([records[0], { ...records[1], id: 'rs' }, records[2]]),
+      answering
+    );
+    expect(saved[1].delivery).toEqual({
+      generation: 'r1',
+      phase: 'complete',
+      outcome: 'success',
+    });
+    expect(projectMessages(observed(records))[1].delivery.generation).toBe(
+      'a1'
+    );
+  });
+
+  it('starts a generation for an answer whose reasoning was already complete', () => {
+    const records: Parameters<typeof observed>[0] = [
+      { id: 'u', role: 'user', content: 'Book it' },
+      { id: 'r1', role: 'reasoning', content: 'Plan' },
+      { id: 'a1', role: 'assistant', content: 'Booked' },
+    ];
+    // The run paused for a decision after it reasoned, and then went on.
+    let messages = projectMessages(
+      observed(records.slice(0, 2), { status: 'running' })
+    );
+    messages = projectMessages(observed(records.slice(0, 2)), messages);
+    expect(messages[1].delivery.phase).toBe('complete');
+    messages = projectMessages(
+      observed(records.slice(0, 2), { status: 'running' }),
+      messages
+    );
+    messages = projectMessages(
+      observed(records, { status: 'running' }),
+      messages
+    );
+    expect(messages[1]).toMatchObject({
+      id: 'a1',
+      reasoning: 'Plan',
+      delivery: { generation: 'a1', phase: 'streaming' },
+    });
+  });
+
   it('shows system and developer records as system messages', () => {
     const messages = projectMessages(
       observed([
@@ -355,6 +414,119 @@ describe('projectMessages', () => {
       'success',
       'success',
     ]);
+  });
+
+  it('keeps thinking on screen while the next reasoning record is still empty', () => {
+    const base: Records = [
+      { id: 'u', role: 'user', content: 'Ask' },
+      { id: 'r1', role: 'reasoning', content: 'Plan.' },
+    ];
+    const running = { status: 'running' } as const;
+    const first = projectMessages(observed(base, running));
+    // The start event of a record is published before its first text.
+    const started = projectMessages(
+      observed([...base, { id: 'r2', role: 'reasoning', content: '' }], running),
+      first
+    );
+    expect(started).toBe(first);
+    expect(started[1].delivery).toEqual({ generation: 'r1', phase: 'streaming' });
+    const grown = projectMessages(
+      observed([...base, { id: 'r2', role: 'reasoning', content: 'Check.' }], running),
+      started
+    );
+    expect(grown[1]).toMatchObject({
+      reasoning: 'Plan.\n\nCheck.',
+      delivery: { phase: 'streaming' },
+    });
+  });
+
+  it('keeps shown reasoning when a snapshot rewrites only the space between its parts', () => {
+    const running = { status: 'running' } as const;
+    const user = { id: 'u', role: 'user', content: 'Ask' } as const;
+    const answer = { id: 'a', role: 'assistant', content: 'Yes.' } as const;
+    const merged = (content: string): Records => [
+      user,
+      { id: 'saved', role: 'reasoning', content },
+      answer,
+    ];
+    const streamed = projectMessages(
+      observed(
+        [
+          user,
+          { id: 'r1', role: 'reasoning', content: '**One**\n\nPlan.' },
+          { id: 'r2', role: 'reasoning', content: '**Two**\n\nCheck.' },
+          answer,
+        ],
+        running
+      )
+    );
+    const shown = '**One**\n\nPlan.\n\n**Two**\n\nCheck.';
+    expect(streamed[1].reasoning).toBe(shown);
+    const saved = projectMessages(
+      observed(merged('**One**\n\nPlan.\n**Two**\n\nCheck.'), running),
+      streamed
+    );
+    expect(saved).toBe(streamed);
+    // Text that arrives after the rewrite still extends what is shown.
+    expect(
+      projectMessages(
+        observed(merged('**One**\n\nPlan.\n**Two**\n\nCheck.\n**Three**'), running),
+        saved
+      )[1].reasoning
+    ).toBe(`${shown}\n**Three**`);
+    // Other words are a correction, and are shown as they are.
+    for (const corrected of ['**One**\n\nPlan.\n**Two**', 'Something else.'])
+      expect(
+        projectMessages(observed(merged(corrected), running), saved)[1].reasoning
+      ).toBe(corrected);
+  });
+
+  it('compares shown reasoning with what was saved once, not on every projection', () => {
+    const of = (reasoning: string, content: string, extra: Records = []) =>
+      observed(
+        [
+          { id: 'u', role: 'user', content: 'Ask' },
+          { id: 'r', role: 'reasoning', content: reasoning },
+          { id: 'a', role: 'assistant', content },
+          ...extra,
+        ],
+        { status: 'running' }
+      );
+    const more: Records = [{ id: 'u2', role: 'user', content: 'More' }];
+    const streamed = projectMessages(of('One.\n\nTwo.', 'Yes'));
+    const compared = vi.spyOn(RegExp.prototype, 'test');
+    try {
+      let shown = projectMessages(of('One.\nTwo.', 'Yes'), streamed);
+      expect(compared).toHaveBeenCalled();
+      compared.mockClear();
+      // The message is replaced as its text grows, and then stays the same.
+      for (const next of [
+        of('One.\nTwo.', 'Yes, of'),
+        of('One.\nTwo.', 'Yes, of course.'),
+        of('One.\nTwo.', 'Yes, of course.', more),
+        of('One.\nTwo.', 'Yes, of course.', more),
+      ])
+        shown = projectMessages(next, shown);
+      expect(compared).not.toHaveBeenCalled();
+      expect(shown[1].reasoning).toBe('One.\n\nTwo.');
+    } finally {
+      compared.mockRestore();
+    }
+  });
+
+  it('shows message text exactly as a snapshot rewrites it, white space included', () => {
+    const turn = (content: string) =>
+      observed(
+        [
+          { id: 'u', role: 'user', content: 'Ask' },
+          { id: 'a', role: 'assistant', content },
+        ],
+        { status: 'running' }
+      );
+    const streamed = projectMessages(turn('One.\n\nTwo.'));
+    expect(projectMessages(turn('One.\nTwo.'), streamed)[1].content).toBe(
+      'One.\nTwo.'
+    );
   });
 
   it('keeps unchanged messages and an unchanged list', () => {
@@ -761,6 +933,276 @@ describe('reasoning through the session', () => {
       await fixture.cleanup();
     }
   });
+});
+
+describe('the outcome of an earlier reply', () => {
+  type Fixture = ReturnType<typeof bindingFixture>;
+  type Exchange = Awaited<ReturnType<Fixture['started']>>;
+  const say = (exchange: Exchange, messageId: string, delta: string) => {
+    exchange.emit({ type: 'TEXT_MESSAGE_START', messageId, role: 'assistant' });
+    exchange.emit({ type: 'TEXT_MESSAGE_CONTENT', messageId, delta });
+    exchange.emit({ type: 'TEXT_MESSAGE_END', messageId });
+  };
+  const finish = (exchange: Exchange, extra: object = {}) =>
+    exchange.emit({
+      type: 'RUN_FINISHED',
+      threadId: exchange.body.threadId,
+      runId: exchange.body.runId,
+      ...extra,
+    });
+  const has = (id: string) => (snapshot: { messages: readonly { id: string; content: string }[] }) =>
+    snapshot.messages.some((message) => message.id === id && message.content !== '');
+  /** The outcomes of the published assistant messages, checked against a fresh projection. */
+  const outcomes = ({ session }: Fixture) => {
+    const snapshot = session.getSnapshot();
+    const read = (messages: typeof snapshot.messages) =>
+      messages
+        .filter((message) => message.role === 'assistant')
+        .map(({ id, delivery }) =>
+          [id, delivery.phase === 'complete' ? delivery.outcome : 'streaming'].join(' ')
+        );
+    // A view that mounts later, with no previous list, reads the same.
+    expect(read(projectMessages(snapshot))).toEqual(read(snapshot.messages));
+    return read(snapshot.messages);
+  };
+  /** One run that says `a1` and then stops, fails, or is still going. */
+  const first = async (fixture: Fixture, end?: 'stop' | 'fail') => {
+    const run = fixture.session.submit('Go');
+    const exchange = await fixture.started();
+    say(exchange, 'a1', 'First');
+    await fixture.changed(has('a1'));
+    if (end === 'stop') await fixture.session.stop();
+    if (end === 'fail')
+      exchange.emit({ type: 'RUN_ERROR', message: 'Saving failed' });
+    if (end) await run;
+    return exchange;
+  };
+  const using = async (use: (fixture: Fixture) => Promise<void>) => {
+    const fixture = bindingFixture();
+    try {
+      await use(fixture);
+    } finally {
+      await fixture.cleanup();
+    }
+  };
+
+  it.each([
+    ['stop', 'aborted'],
+    ['fail', 'error'],
+  ] as const)('stays when a later message is sent after a %s', (end, outcome) =>
+    using(async (fixture) => {
+      const { session } = fixture;
+      await first(fixture, end);
+      const reply = session.getSnapshot().messages[1];
+      expect(outcomes(fixture)).toEqual([`a1 ${outcome}`]);
+      const second = session.submit('Next');
+      expect(outcomes(fixture)).toEqual([`a1 ${outcome}`]);
+      const exchange = await fixture.started(1);
+      say(exchange, 'a2', 'Second');
+      await fixture.changed(has('a2'));
+      expect(outcomes(fixture)).toEqual([`a1 ${outcome}`, 'a2 streaming']);
+      // The backend's saved history knows nothing of the first run's end.
+      exchange.emit({
+        type: 'MESSAGES_SNAPSHOT',
+        messages: [
+          ...exchange.body.messages,
+          { id: 'a2', role: 'assistant', content: 'Second' },
+        ],
+      });
+      finish(exchange);
+      expect(await second).toBe('success');
+      expect(outcomes(fixture)).toEqual([`a1 ${outcome}`, 'a2 success']);
+      expect(session.getSnapshot().messages[1]).toBe(reply);
+      // And in every later turn.
+      const third = session.submit('Again');
+      expect(outcomes(fixture)).toEqual([`a1 ${outcome}`, 'a2 success']);
+      await session.stop();
+      await third;
+    })
+  );
+
+  it('is aborted when the next message cut the reply off', () =>
+    using(async (fixture) => {
+      await first(fixture);
+      const second = fixture.session.submit('Never mind');
+      expect(outcomes(fixture)).toEqual(['a1 aborted']);
+      finish(await fixture.started(1));
+      await second;
+      expect(outcomes(fixture)).toEqual(['a1 aborted']);
+    }));
+
+  it('is not carried to a reply that a retry, regenerate or edit asks for again', async () => {
+    for (const again of ['retry', 'regenerate', 'edit'] as const)
+      await using(async (fixture) => {
+        const { session } = fixture;
+        await first(fixture, 'fail');
+        const run =
+          again === 'retry'
+            ? session.retry?.()
+            : again === 'regenerate'
+            ? session.regenerate?.('a1')
+            : session.edit?.(session.getSnapshot().messages[0].id, 'Go on');
+        const exchange = await fixture.started(1);
+        // A backend may name the new reply as it named the failed one.
+        say(exchange, 'a1', 'Again');
+        await fixture.changed(has('a1'));
+        expect(outcomes(fixture)).toEqual(['a1 streaming']);
+        finish(exchange);
+        expect(await run).toBe('success');
+        expect(outcomes(fixture)).toEqual(['a1 success']);
+      });
+  });
+
+  it('is replaced when a later run writes to the same reply', () =>
+    using(async (fixture) => {
+      await first(fixture, 'stop');
+      const run = fixture.session.submit('Continue');
+      expect(outcomes(fixture)).toEqual(['a1 aborted']);
+      const exchange = await fixture.started(1);
+      say(exchange, 'a1', ' and the rest');
+      finish(exchange);
+      await run;
+      expect(outcomes(fixture)).toEqual(['a1 success']);
+    }));
+
+  it.each([
+    ['fails', 'error'],
+    ['is stopped', 'aborted'],
+  ] as const)('is not that of a run that %s before it writes', (_how, outcome) =>
+    using(async (fixture) => {
+      const { session } = fixture;
+      const exchange = await first(fixture);
+      finish(exchange);
+      await fixture.changed((snapshot) => snapshot.status === 'idle');
+      const reply = session.getSnapshot().messages[1];
+      const run = session.runWithoutMessage?.();
+      const silent = await fixture.started(1);
+      if (outcome === 'aborted') await session.stop();
+      else silent.emit({ type: 'RUN_ERROR', message: 'Busy' });
+      expect(await run).toBe(outcome);
+      expect(outcomes(fixture)).toEqual(['a1 success']);
+      const next = outcome === 'error' ? session.retry?.() : session.submit('Next');
+      expect(outcomes(fixture)).toEqual(['a1 success']);
+      const last = await fixture.started(2);
+      say(last, 'a2', 'Done');
+      finish(last);
+      expect(await next).toBe('success');
+      expect(outcomes(fixture)).toEqual(['a1 success', 'a2 success']);
+      expect(session.getSnapshot().messages[1]).toBe(reply);
+    })
+  );
+
+  it.each([['stop'], ['finish']] as const)(
+    'is what it was before a failed run wrote to the reply, once that run is retried after a %s',
+    (end) =>
+      using(async (fixture) => {
+        const { session } = fixture;
+        const exchange = await first(fixture, end === 'stop' ? 'stop' : undefined);
+        if (end === 'finish') {
+          finish(exchange);
+          await fixture.changed((snapshot) => snapshot.status === 'idle');
+        }
+        const run = session.runWithoutMessage?.();
+        const failing = await fixture.started(1);
+        say(failing, 'a1', ' and more');
+        failing.emit({ type: 'RUN_ERROR', message: 'Busy' });
+        await run;
+        expect(outcomes(fixture)).toEqual(['a1 error']);
+        // The retry sends the reply as it was, so it ended as it had.
+        const again = session.retry?.();
+        const last = await fixture.started(2);
+        expect(session.getSnapshot().messages[1].content).toBe('First');
+        say(last, 'a2', 'Done');
+        finish(last);
+        await again;
+        expect(outcomes(fixture)).toEqual([
+          end === 'stop' ? 'a1 aborted' : 'a1 success',
+          'a2 success',
+        ]);
+      })
+  );
+
+  it('stays when a messages snapshot holds more of a reply than arrived here', () =>
+    using(async (fixture) => {
+      await first(fixture, 'stop');
+      const run = fixture.session.runWithoutMessage?.();
+      const exchange = await fixture.started(1);
+      // The backend went on after the stop, and saved what it had written.
+      exchange.emit({
+        type: 'MESSAGES_SNAPSHOT',
+        messages: [
+          exchange.body.messages[0],
+          { id: 'a1', role: 'assistant', content: 'First and more' },
+        ],
+      });
+      finish(exchange);
+      await run;
+      expect(fixture.session.getSnapshot().messages[1].content).toBe('First and more');
+      expect(outcomes(fixture)).toEqual(['a1 aborted']);
+    }));
+
+  it('is a success once a pause is answered, also when the first answer was stopped', () =>
+    using(async (fixture) => {
+      const { session } = fixture;
+      const run = session.submit('Go');
+      const exchange = await fixture.started();
+      say(exchange, 'a1', 'May I?');
+      finish(exchange, {
+        outcome: {
+          type: 'interrupt',
+          interrupts: [{ id: 'ask', reason: 'approval' }],
+        },
+      });
+      expect(await run).toBe('paused');
+      const answer = [{ interruptId: 'ask', status: 'resolved' as const }];
+      // Stopped before the request left, so the pause still waits.
+      const unsent = session.resume(answer);
+      await session.stop();
+      expect(await unsent).toBe('aborted');
+      // The stopped answer wrote nothing: the reply still came to its question.
+      expect(outcomes(fixture)).toEqual(['a1 success']);
+      const again = session.resume(answer);
+      const last = await fixture.started(1);
+      say(last, 'a2', 'Done');
+      finish(last);
+      expect(await again).toBe('success');
+      expect(outcomes(fixture)).toEqual(['a1 success', 'a2 success']);
+    }));
+
+  it('belongs to the root reply, whatever a child wrote after it', () =>
+    using(async (fixture) => {
+      const run = fixture.session.submit('Go');
+      const exchange = await fixture.started();
+      say(exchange, 'a1', 'Asking a helper');
+      exchange.emit({ type: 'SUBAGENT_STARTED', subagentRunId: 'child', name: 'helper' });
+      exchange.emit({
+        type: 'TEXT_MESSAGE_START',
+        messageId: 'c1',
+        role: 'assistant',
+        subagentRunId: 'child',
+      });
+      await fixture.changed((snapshot) =>
+        snapshot.transcript.some((record) => record.id === 'c1')
+      );
+      await fixture.session.stop();
+      await run;
+      const next = fixture.session.submit('Next');
+      expect(outcomes(fixture)).toEqual(['a1 aborted']);
+      expect(fixture.session.getSnapshot().replyOutcomes).toEqual({ a1: 'aborted' });
+      await fixture.session.stop();
+      await next;
+    }));
+
+  it('is absent from a thread in which every reply finished', () =>
+    using(async (fixture) => {
+      const exchange = await first(fixture);
+      finish(exchange);
+      await fixture.changed((snapshot) => snapshot.status === 'idle');
+      const next = fixture.session.submit('Next');
+      expect(fixture.session.getSnapshot()).not.toHaveProperty('replyOutcomes');
+      await fixture.session.stop();
+      await next;
+    }));
 });
 
 describe('citations from application state', () => {
