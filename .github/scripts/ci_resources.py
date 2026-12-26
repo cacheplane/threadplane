@@ -27,6 +27,13 @@ def seconds(start, end):
 def scope(jobs):
     # Compare the same checks across the browser split and asset extraction.
     names = {j["name"] for j in jobs}
+    # Compare the same three Playwright projects before and after consolidation.
+    split = {f"examples/chat — e2e ({browser})" for browser in ("chromium", "firefox", "webkit")}
+    shared = "examples/chat — e2e (history)"
+    if names & split:
+        if not split <= names or shared in names:
+            return None
+        names = (names - split) | {shared}
     lanes = {n for n in names if n.startswith(ANSWER)}
     if lanes not in ({ANSWER}, {ANSWER + " (interactions)", ANSWER + " (playground)"}):
         return None
@@ -88,10 +95,24 @@ def collect(repo):
         return subprocess.check_output(["gh", "api", f"repos/{repo}/actions/{path}"], timeout=60)
 
     runs = json.loads(api(f"workflows/ci.yml/runs?event=merge_group&status=success&per_page={SEARCH}"))
+    # The queue fast-forwards main to the tested commit. Missing evidence
+    # (including a candidate still waiting to merge) never sets the baseline.
+    history = subprocess.check_output(
+        ["gh", "api", f"repos/{repo}/commits?sha=main&per_page=100"], timeout=60)
+    landed = {commit["sha"] for commit in json.loads(history)}
+    merged_prs = set()
+    replaced = []
     reference = None
     samples = []
     for run in runs["workflow_runs"]:
-        if run["run_attempt"] != 1 or not (run["head_branch"] or "").startswith("gh-readonly-queue/main/"):
+        match = re.fullmatch(r"gh-readonly-queue/main/pr-([1-9]\d*)-[0-9a-f]{40}", run["head_branch"] or "")
+        if run["run_attempt"] != 1 or not match:
+            continue
+        number = match[1]
+        merged = run["head_sha"] in landed
+        if merged:
+            merged_prs.add(number)
+        elif number not in merged_prs:
             continue
         rid = run["id"]
         endpoint = f"runs/{rid}/attempts/1/jobs?per_page=100"
@@ -103,6 +124,9 @@ def collect(repo):
             raise ValueError("incomplete job list")
         jobs = [j for j in jobs if j["conclusion"] != "skipped"]
         if any(j["conclusion"] != "success" for j in jobs):
+            continue
+        if not merged:
+            replaced.append((rid, sum(seconds(j["started_at"], j["completed_at"]) for j in jobs)))
             continue
         selected = scope(jobs)
         if not selected or (reference is not None and selected != reference):
@@ -119,10 +143,10 @@ def collect(repo):
         samples.append((rid, values, len(metrics), len(jobs)))
         if len(samples) == WINDOW + 1:
             break
-    return samples
+    return samples, replaced
 
 
-def report(repo, samples):
+def report(repo, samples, replaced=()):
     if not samples:
         raise ValueError("no eligible merge group runs")
     rid, latest, measured, total = samples[0]
@@ -130,8 +154,8 @@ def report(repo, samples):
     print("## Rolling CI resources\n")
     print(f"Latest eligible run [{rid}](https://github.com/{repo}/actions/runs/{rid}) "
           f"recorded CPU and RAM for {measured} of {total} executed jobs.\n")
-    print("Successful main merge groups on attempt one, matching check names across the "
-          f"Answer UI split and shared site build. Search covers {SEARCH} recent successes. "
+    print("Successful first-attempt merge groups present in the last 100 main commits, "
+          f"matching equivalent job layouts. Search covers up to {SEARCH} recent successes. "
           "Wait runs from job creation to start. Parallel waits overlap. Lower is better.\n")
     if not previous:
         print("First sample for this scope. No prior baseline yet.\n")
@@ -149,8 +173,13 @@ def report(repo, samples):
     print(f"\nPrior runs ({len(previous)} of up to {WINDOW})\n")
     for run_id, _, count, size in previous:
         print(f"- [{run_id}](https://github.com/{repo}/actions/runs/{run_id}) ({count}/{size} measured)")
+    if replaced:
+        print("\n### Superseded successes excluded from this window\n")
+        print("Full runner time for older candidates of the same PR. Only work after replacement could be saved.\n")
+        for run_id, duration in replaced:
+            print(f"- [{run_id}](https://github.com/{repo}/actions/runs/{run_id}) ({duration:,} runner seconds)")
 
 
 if __name__ == "__main__":
     repository = os.environ.get("GITHUB_REPOSITORY", "cacheplane/threadplane")
-    report(repository, collect(repository))
+    report(repository, *collect(repository))
