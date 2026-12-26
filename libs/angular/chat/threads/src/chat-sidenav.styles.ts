@@ -293,6 +293,13 @@ export const CHAT_SIDENAV_STYLES = `
   .chat-sidenav__debug-dot--streaming {
     animation: chat-sidenav-debug-pulse 1.2s ease-in-out infinite;
   }
+  @media (prefers-reduced-motion: reduce), (forced-colors: active) {
+    .chat-sidenav__debug-dot--streaming {
+      animation: none;
+      outline: 1px solid currentColor;
+      outline-offset: 2px;
+    }
+  }
   @keyframes chat-sidenav-debug-pulse {
     0%, 100% { opacity: 1; transform: scale(1); }
     50% { opacity: 0.6; transform: scale(0.85); }
