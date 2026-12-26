@@ -7,4 +7,7 @@ export const metricStyles = `/* The sign of a tone, before the words in its colo
 /* Small words: a little darker than other quiet ones, so that they read on a card as well. On a colored card they have its color. */
 .tp-answer-ui-view .metric > small[data-tone] { color: color-mix(in srgb, var(--tp-answer-ui-muted-used) 75%, var(--tp-answer-ui-ink-used)); }
 .tp-answer-ui-view .metric:has(> small) > b { margin-inline-start: auto; }
+/* A value of several words is no headline. It is smaller, also where a later rule sets the size of a supporting metric. */
+.tp-answer-ui-view .metric b[data-long], .tp-answer-ui-view > [data-node]:has(.metric[data-primitive]) ~ [data-node] .metric[data-primitive] b[data-long] { margin-inline-start: auto; font-size: 1.3em; letter-spacing: -0.015em; text-align: end; text-wrap: balance; }
+.tp-answer-ui-view .metric b[data-long='more'], .tp-answer-ui-view > [data-node]:has(.metric[data-primitive]) ~ [data-node] .metric[data-primitive] b[data-long='more'] { font-size: 1.05em; font-weight: 600; letter-spacing: 0; line-height: 1.3; }
 `;

@@ -289,6 +289,18 @@ describe('a metric', () => {
   const metric = (over: Partial<ViewItem> = {}): ViewItem[] => [
     { tag: 'metric', depth: 0, label: 'Latency', text: '480 <i>ms</i>', ...over },
   ];
+  test('a value of several words is marked as long, and a figure is not', () => {
+    const { one, draw } = mount();
+    for (const [text, long] of [
+      ['1,234.5 kt', null],
+      ['about 9.7 nm', null],
+      ['MVFR at times, briefly', 'some'],
+      ['Read committed, unless you need repeatable reads', 'more'],
+    ] as const) {
+      draw(metric({ text }));
+      expect(one('.metric b').getAttribute('data-long')).toBe(long);
+    }
+  });
   test('without a tone or a detail is what it was', () => {
     const { one, draw } = mount();
     draw(metric());

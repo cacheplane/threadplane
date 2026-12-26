@@ -97,6 +97,22 @@ export function scale(series: ChartData['series'], edit?: ChartEdit) {
   const percent = (value: number) => ((value - low) / span) * 100;
   return { low, high: low + span, percent };
 }
+/**
+ * The places between the ends of a line chart that get their names too: every
+ * one, or every second, or as few as fit a phone beside the two ends. A reader
+ * then knows where 40 is without counting points.
+ */
+export function namedBetween(labels: readonly string[]) {
+  const last = labels.length - 1;
+  for (const stride of [1, 2, 3, 4, 5, 6, 10, 12, 20, 25, 50]) {
+    const at: number[] = [];
+    for (let i = stride; i <= last - stride; i += stride) at.push(i);
+    if (!at.length) break;
+    const letters = [0, ...at, last].reduce((sum, i) => sum + labels[i].length + 2, 0);
+    if (at.length <= 5 && letters <= 34) return at;
+  }
+  return [];
+}
 /** Round values for an axis that covers low to high, highest first. */
 export function axisTicks(low: number, high: number) {
   const rough = (high - low) / 4;
@@ -425,6 +441,11 @@ function line(host: HTMLElement, chart: ChartData, handles?: HTMLElement) {
   axis.append(nameTag(labels[0]));
   if (labels.length > 1) axis.append(nameTag(labels[labels.length - 1]));
   else axis.style.justifyContent = 'center';
+  for (const i of namedBetween(labels)) {
+    const name = nameTag(labels[i], 'between');
+    name.style.left = across(i) + '%';
+    axis.append(name);
+  }
   // Below the end labels, which it would cover on a narrow screen.
   if (!slide && mark !== undefined && mark > 0 && mark < labels.length - 1) {
     const here = nameTag(labels[mark], 'here');

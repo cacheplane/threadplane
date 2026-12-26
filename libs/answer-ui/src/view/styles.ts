@@ -124,6 +124,7 @@ ${rangeStyles}.tp-answer-ui-view .choice select, .tp-answer-ui-view .choice inpu
 .tp-answer-ui-view .axis { position: relative; }
 .tp-answer-ui-view .series-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .tp-answer-ui-view .axis:has(.here) { padding-bottom: 1.5em; }
+.tp-answer-ui-view .axis .between { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
 .tp-answer-ui-view .axis .here { position: absolute; bottom: 0; white-space: nowrap; color: var(--tp-answer-ui-ink-used); }
 ${chartStyles}.tp-answer-ui-view details { margin-top: 10px; font-size: max(13px, 0.8125em); }
 .tp-answer-ui-view summary { cursor: pointer; font-weight: 550; padding-block: 4px; }

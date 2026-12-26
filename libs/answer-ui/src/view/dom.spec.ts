@@ -1628,6 +1628,21 @@ test('charts go from left to right on every page, and each name in its own direc
   expect(host.querySelector<HTMLElement>('.handle')?.style.left).toBe('50%');
   expect(host.querySelector<HTMLElement>('.axis')?.style.justifyContent).toBe('center');
 });
+test('a line chart names places between its ends, as many as fit a phone', () => {
+  const axis = (labels: string[]) => {
+    const { host } = mounted({ ...hours, kind: 'line', labels, series: [['', labels.map((_, i) => i % 10)]] });
+    return Array.from(host.querySelectorAll<HTMLElement>('.axis .between'), (el) => [el.textContent, el.style.left]);
+  };
+  const count = (n: number, step = 1) => Array.from({ length: n }, (_, i) => String(i * step));
+  expect(axis(count(5))).toEqual([['1', '25%'], ['2', '50%'], ['3', '75%']]);
+  // Every second one, and none so near the end that the two would touch.
+  expect(axis(count(9, 10))).toEqual([['20', '25%'], ['40', '50%'], ['60', '75%']]);
+  expect(axis(count(10)).map(([name]) => name)).toEqual(['2', '4', '6']);
+  expect(axis(count(121)).map(([name]) => name)).toEqual(['20', '40', '60', '80', '100']);
+  // Long names keep to the ends, as before.
+  expect(axis(['January 2024', 'February 2024', 'March 2024', 'April 2024'])).toEqual([]);
+  expect(axis(['Mon', 'Tue'])).toEqual([]);
+});
 test.each([1e-323, 5e-324, 1e15])('a chart of values as far from others as %d is drawn', (far) => {
   const plain = { change: undefined, min: undefined, max: undefined, step: undefined };
   for (const kind of ['bar', 'line'])
