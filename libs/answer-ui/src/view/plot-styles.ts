@@ -89,14 +89,20 @@ ${Object.entries(paints)
 /* The key, and the values at the mark. */
 .tp-answer-ui-view .xy-key, .tp-answer-ui-view .xy-read { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: max(13px, 0.8125em); }
 .tp-answer-ui-view .xy :is(.xy-key, .xy-read, .xy-y, .xy-x)[hidden] { display: none; }
-.tp-answer-ui-view .xy-key span, .tp-answer-ui-view .xy-read > span { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; }
+.tp-answer-ui-view .xy-key span { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; }
+/* A name and its amount are words on a line. Where both have no room the amount goes on to the next line as one piece, so the name keeps its words. */
+.tp-answer-ui-view .xy-read > span { --dash: 14px; position: relative; min-width: 0; line-height: 1.5; }
+.tp-answer-ui-view .xy-read > span:not(.xy-where) { padding-left: calc(var(--dash) + 6px); }
+.tp-answer-ui-view .xy-read > span:not(.xy-where)::before { position: absolute; left: 0; top: calc(0.75em - 1px); }
 .tp-answer-ui-view .xy-key span::before, .tp-answer-ui-view .xy-read > span:not(.xy-where)::before { content: ''; flex: none; align-self: center; width: 14px; height: 0; border-top: 3px solid var(--paint, ${ink}); border-radius: 2px; }
 .tp-answer-ui-view .xy :is(.xy-key, .xy-read) > span:is([data-dash='1'], [data-dash='3'], [data-dash='4'])::before { width: 18px; border-top-style: dashed; }
 .tp-answer-ui-view .xy :is(.xy-key, .xy-read) > span:is([data-dash='2'], [data-dash='5'])::before { width: 18px; border-top-style: dotted; }
 .tp-answer-ui-view .xy :is(.xy-key, .xy-read) > span:is([data-dash='3'], [data-dash='4'], [data-dash='5'])::before { width: 24px; }
 .tp-answer-ui-view .xy-key [data-kind='area']::before { width: 10px; height: 10px; box-sizing: border-box; border: 1.5px solid var(--paint, ${muted}); border-radius: 3px; background: color-mix(in srgb, var(--paint, ${ink}) 16%, transparent); }
-.tp-answer-ui-view .xy-read b { font-weight: 650; white-space: nowrap; }
-.tp-answer-ui-view .xy-read > span > span { color: ${muted}; }
+.tp-answer-ui-view .xy-read > span:is([data-dash='1'], [data-dash='2']) { --dash: 18px; }
+.tp-answer-ui-view .xy-read > span:is([data-dash='3'], [data-dash='4'], [data-dash='5']) { --dash: 24px; }
+.tp-answer-ui-view .xy-read b { display: inline-block; max-width: 100%; font-weight: 650; }
+.tp-answer-ui-view .xy-read > span > span { margin-right: 6px; color: ${muted}; }
 .tp-answer-ui-view .xy-said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .tp-answer-ui-view .xy { position: relative; }
 /* The colors a person picked for all pages. A drawing keeps the ones it is given, so each is named here. */
