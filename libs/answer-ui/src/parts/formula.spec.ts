@@ -84,13 +84,28 @@ test('every prop is taken, so nothing is left for the host to refuse', () => {
   expect(formulaAttributes).toEqual(expect.arrayContaining(['label', 'value', 'lines', 'mark']));
   expect(new Set(formulaAttributes).size).toBe(formulaAttributes.length);
 });
+test('a line too long ends in an ellipsis after a sign, and never inside a bracket', () => {
+  const cutOf = (value: string) => (shape({ lines: ['a = b', value] }).lines as string[])[1];
+  const sum = 'x = ' + 'a_1 + '.repeat(200) + 'b';
+  expect(sum.startsWith(cutOf(sum).slice(0, -2))).toBe(true);
+  expect(cutOf(sum)).toMatch(/ a_1 \+ \u2026$/);
+  expect(cutOf(sum).length).toBeGreaterThan(formulaLongest - 12);
+  // Half of a fraction says something else than the fraction.
+  const long = 'c + '.repeat(300) + 'd';
+  expect(cutOf(`y = a + \\frac{${long}}{2}`)).toBe('y = a + \u2026');
+  expect(cutOf(`y = a \\cdot sqrt(${long})`)).toBe('y = a \\cdot \u2026');
+  expect(cutOf(`y = \\begin{cases} ${long} \\end{cases}`)).toBe('y = \u2026');
+  // The arguments of a command are no terms.
+  expect(() => cutOf(`\\frac {a} {${long}}`)).toThrow('formula: line 2 is longer than 1000 characters and cannot be cut');
+  expect(item.safeParse({ lines: [cutOf(sum)] }).success).toBe(true);
+});
 test('the limits are the most that is drawn', () => {
   const most = Array.from({ length: formulaMost }, (_, i) => `x = ${i}`);
   expect(shape({ lines: most }).lines).toHaveLength(formulaMost);
   expect(shape({ value: 'x'.repeat(formulaLongest) }).lines).toEqual(['x'.repeat(formulaLongest)]);
   expect(() => shape({ lines: [...most, 'x = 12'] })).toThrow('formula: lines holds at most 12 lines, not 13');
   expect(() => shape({ lines: ['a = b', 'x'.repeat(formulaLongest + 1)] })).toThrow(
-    'formula: line 2 is longer than 400 characters'
+    'formula: line 2 is longer than 1000 characters and cannot be cut without changing what it says. Write it on two lines'
   );
 });
 test.each([

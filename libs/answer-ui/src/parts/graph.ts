@@ -110,12 +110,14 @@ export const graphGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${g
       tone=field(node,"paint","fill","color","tone");
     }
     if(text!=null&&!plain(text))throw Error("graph nodes["+i+"]: expected a text, or [text, paint]");
-    text=text==null?"":String(text).trim().slice(0,120);
+    text=text==null?"":String(text).trim();
     tone=typeof tone==="string"?color(read(tone).trim().toLowerCase()):"";
     tone=known[tone]??tone;
     return [text,/^(ink|muted|signal|tint|paper|good|warn|bad|info|#[0-9a-f]{6})$/.test(tone)?tone:""];
   });
+  // An edge finds its nodes by their whole texts. Only what is drawn is cut.
   const names=rest.nodes.map(node=>node[0]);
+  cuts(names,120).forEach((text,i)=>{rest.nodes[i][0]=text});
   const count=names.length;
   let way=take("layout","kind","type");
   way=typeof way==="string"?read(way).toLowerCase().replace(/[^a-z]/g,""):"";
@@ -150,7 +152,7 @@ export const graphGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${g
     for(const [at,v] of [[from,end[0]],[to,end[1]]])
       if(at<0)throw Error("graph edges["+i+"]: "+(v==null||record(v)||Array.isArray(v)?"an end":JSON.stringify(v))+" is not a node. Write [from, to] and name a node by its position, 0 to "+(count-1)+", or by its exact text");
     // Words on a line are an extra. What is not text is left off.
-    return [from,to,plain(end[2])?String(end[2]).trim().slice(0,60):""];
+    return [from,to,plain(end[2])?cut(String(end[2]).trim(),60):""];
   });
   const marked=marks.map(find).filter(at=>at>=0).slice(0,80);
   if(marked.length)rest.marked=marked;

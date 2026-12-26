@@ -1,12 +1,17 @@
 import * as z from 'zod';
 import type { CodeItem } from '../view/code.js';
+import { guestCut } from './habits.js';
 
 // The language side of `code`: what a model may write, what its props become,
 // and what a frame may hold. Nothing here touches a page.
 
-/** The most lines of a listing, and the most characters of one line, which wraps. */
+/**
+ * The most lines of a listing, and the most characters of all of them. One
+ * line can be all of it: the page draws the beginning of a very long one and
+ * says how much is left out, and Copy gives back the whole.
+ */
 export const codeLines = 80;
-export const codeColumns = 600;
+export const codeText = 48_000;
 // Control characters, halves of a character, and the marks that turn the
 // direction of text around, which can make code read as it does not run.
 const unfit = String.raw`[\p{Cc}\p{Cs}\u2028\u2029\u202a-\u202e\u2066-\u2069]`;
@@ -57,7 +62,7 @@ export const codeFields = {
   label: z.string().trim().min(1).max(120).optional(),
   language: z.string().trim().min(1).max(24).optional(),
   lines: z
-    .array(z.string().max(codeColumns).regex(new RegExp(`^(?!.*${unfit})`, 'su')))
+    .array(z.string().max(codeText).regex(new RegExp(`^(?!.*${unfit})`, 'su')))
     .max(codeLines),
   mark: places,
   add: places,
@@ -69,6 +74,7 @@ export const codeFields = {
 
 /** What the shape cannot say: lines that are there, each named once. */
 export function checkCode(p: CodeItem): string | undefined {
+  if (p.lines.reduce((n, line) => n + line.length, 0) > codeText) return `code holds up to ${codeText} characters in all`;
   for (const key of ['mark', 'add', 'remove', 'skip'] as const) {
     const list = p[key];
     if (list?.some((n, i) => n > p.lines.length || (i > 0 && n <= list[i - 1])))
@@ -82,7 +88,7 @@ export function checkCode(p: CodeItem): string | undefined {
  * Runs in the guest, as `shape.code`. It leaves in `rest` the fields above
  * and takes the children, which are the code where no prop holds it.
  */
-export const codeGuest = /* @__PURE__ */ (() => String.raw`(rest,children)=>{
+export const codeGuest = /* @__PURE__ */ (() => String.raw`(rest,children)=>{${guestCut}
   // The first of these names that was written. The others are habits and go.
   const take=(...names)=>{
     let found;
@@ -98,7 +104,7 @@ export const codeGuest = /* @__PURE__ */ (() => String.raw`(rest,children)=>{
   };
   const label=take("label","title","filename","fileName","file","caption");
   const name=label==null||label===false?"":text(label,"label").trim();
-  if(name)rest.label=name.length>120?name.slice(0,119)+"\u2026":name;
+  if(name)rest.label=cut(name,120);
   const language=take("language","lang");
   const called=language==null?"":text(language,"language").trim();
   // Longer than any name of a language: leave it out, the code is what matters.
@@ -130,8 +136,8 @@ export const codeGuest = /* @__PURE__ */ (() => String.raw`(rest,children)=>{
   }
   // Nothing is cut off without a word: the reader would take the rest for all of it.
   if(lines.length>${codeLines})throw Error("code holds up to ${codeLines} lines and this has "+lines.length+": show the part that matters");
-  const wide=lines.findIndex(line=>line.length>${codeColumns});
-  if(wide>=0)throw Error("code line "+(wide+1)+" is longer than ${codeColumns} characters: break or shorten it");
+  const size=lines.reduce((n,line)=>n+line.length,0);
+  if(size>${codeText})throw Error("code holds up to ${codeText} characters and this has "+size+": show the part that matters");
   rest.lines=lines;
   const first=take("start","startLine","firstLine");
   let start=first==null?1:Math.round(Number(read(first)));
@@ -141,6 +147,7 @@ export const codeGuest = /* @__PURE__ */ (() => String.raw`(rest,children)=>{
   const numbers=take("numbers","lineNumbers","showLineNumbers");
   if(numbers!=null)rest.numbers=!(numbers===false||numbers===0||/^(?:false|off|no|none|0)$/i.test(String(numbers)));
   // A number, a list of them, or "3-5, 8" as beside a fence in Markdown.
+  const written=[];
   const places=(...names)=>{
     const all=[];
     const walk=v=>{
@@ -152,23 +159,28 @@ export const codeGuest = /* @__PURE__ */ (() => String.raw`(rest,children)=>{
       }
     };
     walk(take(...names));
-    // Every line that was written counts, from the first number on, also one
-    // that is new or left out: the lines as the answer has them, and not the
-    // numbers a difference shows. Where none of those is a line, they were
-    // counted from one.
-    const there=n=>n>=1&&n<=lines.length;
-    let list=all.map(n=>n-start+1).filter(there);
-    if(!list.length)list=all.filter(there);
-    return [...new Set(list)].sort((a,b)=>a-b);
+    written.push(...all);
+    return all;
   };
-  const mark=places("mark","highlight","highlights","highlightLines","marks");
-  const add=places("add","added","additions");
+  const marked=places("mark","highlight","highlights","highlightLines","marks");
+  const added=places("add","added","additions");
+  const removed=places("remove","removed","deletions");
+  const skipped=places("skip","skipped","skipLines","hide","collapse");
+  // Every line that was written counts, from the first number on, also one
+  // that is new or left out: the lines as the answer has them, and not the
+  // numbers a difference shows. All props of a listing count the same way:
+  // from one only where more of their numbers are lines that way.
+  const fits=from=>written.filter(n=>n>=from&&n<from+lines.length).length;
+  const base=fits(1)>fits(start)?1:start;
+  const lined=all=>[...new Set(all.map(n=>n-base+1).filter(n=>n>=1&&n<=lines.length))].sort((a,b)=>a-b);
+  const mark=lined(marked);
+  const add=lined(added);
   // A line is new or gone, not both.
-  const remove=places("remove","removed","deletions").filter(n=>!add.includes(n));
+  const remove=lined(removed).filter(n=>!add.includes(n));
   if(mark.length)rest.mark=mark;
   if(add.length)rest.add=add;
   if(remove.length)rest.remove=remove;
   // A line that says something is not left out.
-  const skip=places("skip","skipped","skipLines","hide","collapse").filter(n=>!mark.includes(n)&&!add.includes(n)&&!remove.includes(n));
+  const skip=lined(skipped).filter(n=>!mark.includes(n)&&!add.includes(n)&&!remove.includes(n));
   if(skip.length)rest.skip=skip;
 }`)();

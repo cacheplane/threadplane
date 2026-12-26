@@ -47,6 +47,28 @@ test('a message may be a record', () => {
   ).toEqual([[0, 1, 'GET /', ''], [1, 0, '200', 'reply'], [0, 0, 'Parse', '']]);
 });
 
+test('a message finds an actor whose name is cut where it is drawn, and draws nobody twice', () => {
+  const long = 'Transmission control protocol client host ';
+  // The two differ only past what is drawn of one name, so they keep their ends.
+  const made = item({ actors: [long + 'A', long + 'B', 'DNS'], messages: [[long + 'A', long + 'B', 'SYN'], [(long + 'b').toUpperCase(), 0, 'ACK'], [2, 'dns', 'self']] });
+  expect(made).toEqual({
+    actors: ['Transmission contro\u2026otocol client host A', 'Transmission contro\u2026otocol client host B', 'DNS'],
+    messages: [[0, 1, 'SYN', ''], [1, 0, 'ACK', ''], [2, 2, 'self', '']],
+  });
+  // Without a list, and for someone the list left out.
+  expect(item({ messages: [[long + 'A', 'B', 'x'], [long + 'A', 'B', 'y']] }).actors).toHaveLength(2);
+  expect(item({ actors: ['B'], messages: [[long + 'A', 'B', 'x'], [long + 'A', 'B', 'y']] }).actors).toHaveLength(2);
+});
+
+test('a message names an actor by the id of its record too', () => {
+  expect(item({ actors: [record({ id: 'c', name: 'Client' }), record({ id: 's', name: 'Server' })], messages: [['c', 's', 'a'], ['Server', 'Client', 'b']] })).toEqual({
+    actors: ['Client', 'Server'],
+    messages: [[0, 1, 'a', ''], [1, 0, 'b', '']],
+  });
+  // Ids that are numbers count as they are written, and not as places.
+  expect(item({ actors: [record({ id: 1, name: 'Client' }), record({ id: 2, name: 'Server' })], messages: [[1, 2, 'a']] }).messages).toEqual([[0, 1, 'a', '']]);
+});
+
 test('without actors, they are whoever speaks, in the order they first do', () => {
   expect(item({ messages: [['Pilot', 'Tower', 'Inbound'], ['Tower', 'Pilot', 'Cleared', 'reply'], ['Tower', 'Ground', 'Handoff'], [' Pilot ', 'Ground', 'Taxi']] })).toEqual({
     actors: ['Pilot', 'Tower', 'Ground'],
@@ -108,7 +130,7 @@ test('one to six actors with names, and no more than thirty-two messages', () =>
 
 test('names and words are trimmed and cut to what fits', () => {
   const made = item({ actors: ['  Client ', 'S'.repeat(60), record({ name: 'Queue' }), 7], messages: [[0, 1, '  hello  '], [0, 1, 'x'.repeat(400)], [0, 1], [0, 1, 42]] }) as unknown as SequenceItem;
-  expect(made.actors).toEqual(['Client', 'S'.repeat(40), 'Queue', '7']);
+  expect(made.actors).toEqual(['Client', 'S'.repeat(39) + '\u2026', 'Queue', '7']);
   expect(made.messages.map((message) => message[2].length)).toEqual([5, 240, 0, 2]);
   expect(item({ actors, title: ' Login ' }).label).toBe('Login');
   expect(item({ actors, caption: 'Login', label: 'Sign in' }).label).toBe('Sign in');

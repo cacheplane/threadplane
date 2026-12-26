@@ -27,7 +27,7 @@ export const roomIn = ({ maxLength = longest, text = '' }: ViewItem) =>
   Math.max(maxLength, text.length);
 
 /** Whole characters as a reader sees them, such as a family emoji. */
-function* characters(text: string) {
+export function* characters(text: string) {
   if (typeof Intl.Segmenter === 'undefined') return yield* text;
   for (const { segment } of new Intl.Segmenter().segment(text)) yield segment;
 }

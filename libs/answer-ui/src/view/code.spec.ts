@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, test, vi } from 'vitest';
 import { codeStyles } from './code-styles';
-import { describeCode, drawCode, type CodeItem } from './code';
+import { describeCode, drawCode, lineMost, type CodeItem } from './code';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -250,6 +250,28 @@ test('Copy puts the lines as they were given on the clipboard and says so for a 
   // It copies what is drawn now.
   copy.click();
   expect(writeText).toHaveBeenLastCalledWith([...given, ' more'].join('\n'));
+});
+
+test('a line that is very long is drawn as far as it helps, says what is missing, and is copied whole', () => {
+  const writeText = clipboard();
+  const key = 'key = "' + 'x'.repeat(2000) + '"';
+  const el = mounted({ language: 'py', lines: [key, 'n = 1  # one', 'done()'], mark: [1] });
+  const [long, after] = lines(el).map((line) => must(line.querySelector('.listing-text')));
+  expect(long.textContent).toBe(key.slice(0, lineMost) + '\u2026 1,408 characters not shown\n');
+  expect(must(long.querySelector('[data-token=more]')).textContent).toBe('\u2026 1,408 characters not shown');
+  // The colors after it are those of the whole line: its text ends where it ends.
+  expect(all(after, '[data-token]').map((piece) => [piece.dataset['token'], piece.textContent])).toEqual([['number', '1'], ['comment', '# one']]);
+  must(el.querySelector('button')).click();
+  expect(writeText).toHaveBeenCalledWith([key, 'n = 1  # one', 'done()'].join('\n'));
+  expect(describeCode({ lines: [key] })).toContain('x \u2026 1,408 characters not shown');
+  // A few more than that are drawn, since the words for them would take the same room.
+  const near = 'x'.repeat(lineMost + 40);
+  drawCode(el, { lines: [near] });
+  expect(must(lines(el)[0].querySelector('.listing-text')).textContent).toBe(near + '\n');
+  // An emoji of several parts is not taken apart.
+  const family = '\u{1f469}\u200d\u{1f469}\u200d\u{1f467}';
+  drawCode(el, { lines: [family.repeat(200)] });
+  expect(must(lines(el)[0].querySelector('.listing-text')).textContent).toMatch(new RegExp(`^(?:${family}){75}\u2026 `));
 });
 
 test('a page that may not write to the clipboard loses nothing, and one without it has no button', async () => {

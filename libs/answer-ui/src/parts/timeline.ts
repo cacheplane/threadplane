@@ -1,6 +1,7 @@
 import * as z from 'zod';
 import type { TimelineItem } from '../view/timeline.js';
 import { guestDates } from './dates.js';
+import { guestCut } from './habits.js';
 
 // The language side of `timeline`: the props a model may write, how the guest
 // turns them into an item, and what the host accepts as one.
@@ -95,7 +96,7 @@ export function checkTimeline(p: TimelineItem): string | undefined {
  * calls with the position a person moved the mark to. It uses the guest's
  * `word`, `list`, `color` and `read`.
  */
-export const timelineGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
+export const timelineGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestCut}
   // The first name is ours. The others are what people also call it.
   const take=(...names)=>{
     let found;
@@ -129,8 +130,8 @@ export const timelineGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
   const mark=take("mark","now","at","cursor","current","value");
   const step=rest.step;
   delete rest.step;
-  rest.label=word(label).trim().slice(0,120);
-  if(unit!=null&&word(unit).trim())rest.unit=word(unit).trim().slice(0,64);
+  rest.label=cut(word(label).trim(),120);
+  if(unit!=null&&word(unit).trim())rest.unit=cut(word(unit).trim(),64);
   const k=typeof kind==="string"?read(kind).trim().toLowerCase():"";
   let format=["clock","time","hh:mm","24h","day"].includes(k)?"clock":["duration","elapsed","mm:ss","timer","stopwatch"].includes(k)?"duration":undefined;
 ${guestDates}
@@ -199,13 +200,15 @@ ${guestDates}
     const first=Math.min(start,end);
     // Words where a paint goes say more about the span.
     if(paint(p)===undefined&&detail==null&&typeof p==="string"&&/[^a-z]/.test(read(p).trim()))detail=p;
-    const more=detail==null?"":word(detail).trim().slice(0,120);
-    const span=[word(name).trim().slice(0,120),first,Math.max(start,end),paint(p)??"signal"];
+    const more=detail==null?"":cut(word(detail).trim(),120);
+    const span=[word(name).trim(),first,Math.max(start,end),paint(p)??"signal"];
     if(more)span.push(more);
     return span;
   });
   if(!drawn.length)throw Error("timeline: spans are empty");
   if(drawn.length>24)throw Error("timeline: at most 24 spans");
+  // Spans of one name share a row, so two long names have to stay two.
+  cuts(drawn.map(span=>span[0]),120).forEach((name,i)=>{drawn[i][0]=name});
   // The answer gets a time back as it writes the mark, or its spans where it has none yet.
   let telling=times>0;
   rest.spans=drawn;
@@ -223,7 +226,7 @@ ${guestDates}
     // A name without a place yet.
     if(a==null&&(Array.isArray(e)?e:Object.values(e)).some(v=>v==null))return;
     if(!numeric(a)&&numeric(b))[a,b]=[b,a];
-    const text=b==null?"":word(b).trim().slice(0,40);
+    const text=b==null?"":cut(word(b).trim(),40);
     let place=point(a,"the place of a tick");
     if(format==="clock"&&written)while(place<last)place+=1440;
     last=place;

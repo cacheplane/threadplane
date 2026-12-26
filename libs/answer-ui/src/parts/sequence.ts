@@ -63,7 +63,7 @@ const kinds = {
 
 /**
  * Turns the props of a sequence into the item. A message names its actors by
- * position or by name. Without `actors`, they are the names the messages use,
+ * position, by name or by the id of a record. Without `actors`, they are the names the messages use,
  * in the order they first speak. A message from an actor that is not there is
  * refused, and names the message. With `onMark` the mark is always a message,
  * and the handler gets the position of the next one.
@@ -88,13 +88,15 @@ export const sequenceGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
   }
   if(!Array.isArray(actors)||!actors.length)throw Error('sequence actors: expected a list of 1 to 6 names, like actors={["Client","Server"]}');
   if(actors.length>6)throw Error("sequence actors: "+actors.length+" actors are too many to read side by side. Draw 6 or fewer");
-  rest.actors=actors.map((actor,i)=>{
-    if(record(actor))actor=field(actor,"name","label","text","id");
-    const name=plain(actor)?String(actor).trim().slice(0,40):"";
+  // Whole until all messages have found theirs. Only what is drawn is cut.
+  const ids=[];
+  const names=actors.map((actor,i)=>{
+    if(record(actor)){ids[i]=field(actor,"id");actor=field(actor,"name","label","text","id")}
+    const name=plain(actor)?String(actor).trim():"";
     if(!name)throw Error("sequence actors["+i+"]: expected a name");
     return name;
   });
-  const count=rest.actors.length;
+  const count=names.length;
   const kinds=${JSON.stringify(kinds)};
   rest.messages=parts.map((part,i)=>{
     const say=typeof part[3]==="string"?read(part[3]).toLowerCase().replace(/[^a-z]/g,""):"";
@@ -103,15 +105,17 @@ export const sequenceGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
     // A note over one actor needs no second one.
     const ends=kind==="note"&&part[1]==null?[part[0],part[0]]:[part[0],part[1]];
     const [from,to]=ends.map(v=>{
-      let at=placeOf(rest.actors,v);
+      let at=plain(v)?ids.findIndex(id=>plain(id)&&String(id)===String(v)):-1;
+      if(at<0)at=placeOf(names,v);
       // Someone the list left out speaks all the same, where there is room.
-      if(at<0&&typeof v==="string"&&read(v).trim()&&!/^\\d+$/.test(read(v).trim())&&rest.actors.length<6)at=rest.actors.push(v.trim().slice(0,40))-1;
+      if(at<0&&typeof v==="string"&&read(v).trim()&&!/^\\d+$/.test(read(v).trim())&&names.length<6)at=names.push(v.trim())-1;
       if(at<0)throw Error("sequence messages["+i+"]: "+(typeof v==="string"||typeof v==="number"?JSON.stringify(v):"an end")+" is not an actor. Write [from, to, text] and name an actor by its position, 0 to "+(count-1)+", or by its exact name. There is room for 6 actors");
       return at;
     });
     if(part[2]!=null&&!plain(part[2]))throw Error("sequence messages["+i+']: expected text for what is said, like [from, to, "Hello"]');
-    return [from,to,part[2]==null?"":String(part[2]).trim().slice(0,240),kind];
+    return [from,to,part[2]==null?"":cut(String(part[2]).trim(),240),kind];
   });
+  rest.actors=cuts(names,40);
   const steps=rest.messages.length;
   const mark=take("mark","current","active","step");
   const at=mark==null?NaN:Math.round(Number(read(mark)));

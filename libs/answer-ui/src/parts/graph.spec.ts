@@ -166,6 +166,12 @@ test('a label goes by label, title or caption, and long words are cut', () => {
   const long = item({ nodes: ['n'.repeat(300), 'B'], edges: [[0, 1, 'e'.repeat(300)]] }) as unknown as GraphItem;
   expect(long.nodes[0][0].length).toBe(120);
   expect(long.edges[0][2].length).toBe(60);
+  expect([long.nodes[0][0], long.edges[0][2]].map((text) => text.at(-1))).toEqual(['\u2026', '\u2026']);
+  // Two that differ only past the cut are two nodes, and look like two.
+  const [a, b] = ['one', 'two'].map((end) => 'n'.repeat(130) + ' ' + end);
+  const both = item({ nodes: [a, b], edges: [[b, a]], mark: b }) as unknown as GraphItem;
+  expect(both).toMatchObject({ edges: [[1, 0, '']], marked: [1] });
+  expect(both.nodes.map(([text]) => text.slice(-4))).toEqual([' one', ' two']);
   expect(item({ nodes: ['  A  ', 'B'], edges: [[0, 1, '  go  ']] })).toMatchObject({ nodes: [['A', ''], ['B', '']], edges: [[0, 1, 'go']] });
   // Words that are not text are left off, and the picture is still drawn.
   expect(item({ nodes: ['A', 'B'], edges: [[0, 1, {}], [1, 0, 5], [0, 0, null]], label: ['x'] })).toEqual({ nodes: [['A', ''], ['B', '']], edges: [[0, 1, ''], [1, 0, '5'], [0, 0, '']], layout: 'flow' });

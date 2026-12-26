@@ -3,7 +3,7 @@ import { newQuickJSWASMModuleFromVariant } from 'quickjs-emscripten-core';
 import { expect, test } from 'vitest';
 import * as z from 'zod';
 import type { CodeItem } from '../view/code';
-import { checkCode, codeAttributes, codeColumns, codeFields, codeGuest, codeLines } from './code';
+import { checkCode, codeAttributes, codeFields, codeGuest, codeLines, codeText } from './code';
 
 // The helpers the guest gives every shape, in their plainest form.
 const helpers = `const word=v=>{if(typeof v!=="string"&&typeof v!=="number"&&typeof v!=="boolean")throw Error("Expected text");return String(v)};
@@ -139,6 +139,17 @@ test('a first number, and marks by the numbers that go on from it', () => {
   expect(shaped({ lines, start: 1e9 })).toEqual({ lines, start: 999999 });
 });
 
+test('with a first number every line is counted from it, and all props of a listing count the same way', () => {
+  const lines = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'];
+  // A number that is a line either way is counted from the first number.
+  expect(shaped({ lines, start: 3, mark: 4 }).mark).toEqual([2]);
+  expect(shaped({ lines, start: 3, mark: 4, remove: 5, add: '6-7', skip: '9-11' })).toEqual({ lines, start: 3, mark: [2], remove: [3], add: [4, 5], skip: [7, 8, 9] });
+  // Line 2 is before the first line, so they were counted from one, and so was line 3.
+  expect(shaped({ lines, start: 3, remove: 2, add: 3 })).toEqual({ lines, start: 3, remove: [2], add: [3] });
+  // One number that is no line either way does not change how the others count.
+  expect(shaped({ lines, start: 3, mark: 0, add: 4 })).toEqual({ lines, start: 3, add: [2] });
+});
+
 test('numbers are left to the page unless the answer says', () => {
   const lines = ['a'];
   expect(shaped({ lines })).toEqual({ lines });
@@ -150,16 +161,22 @@ test('numbers are left to the page unless the answer says', () => {
   expect(shaped({ lines, showLineNumbers: true })).toEqual({ lines, numbers: true });
 });
 
+test('a long line is all there, whatever the page draws of it', () => {
+  const key = 'x'.repeat(5000);
+  expect(shaped({ lines: ['ok', key] }).lines).toEqual(['ok', key]);
+  expect(refused({ lines: ['ok', key] })).toBeUndefined();
+  expect(shaped({ value: 'x'.repeat(codeText) + '   ' }).lines).toEqual(['x'.repeat(codeText)]);
+});
+
 test('refuses in words what cannot be drawn, and cuts nothing off', () => {
   const run = (props: Props, ...children: unknown[]) => () => guest({ ...props }, children, {});
   const many = Array.from({ length: codeLines + 1 }, (_, i) => 'line ' + i);
   expect(run({ lines: many })).toThrow('code holds up to 80 lines and this has 81: show the part that matters');
   expect(run({ value: many.join('\n') })).toThrow('code holds up to 80 lines');
   expect(shaped({ lines: many.slice(1) }).lines).toHaveLength(codeLines);
-  expect(run({ lines: ['ok', 'x'.repeat(codeColumns + 1)] })).toThrow(
-    'code line 2 is longer than 600 characters: break or shorten it'
+  expect(run({ lines: ['x', 'x'.repeat(codeText)] })).toThrow(
+    'code holds up to 48000 characters and this has 48001: show the part that matters'
   );
-  expect(shaped({ lines: ['x'.repeat(codeColumns) + '   '] }).lines).toEqual(['x'.repeat(codeColumns)]);
   expect(run({ lines: [['a']] })).toThrow('code lines must be text');
   expect(run({ value: { $a: 1 } })).toThrow('code value must be text');
   expect(run({}, { tag: 'text', props: {}, children: ['a'] })).toThrow('code children must be text');
@@ -187,11 +204,11 @@ test('what it makes passes the validator, which refuses the rest', () => {
   const lines = ['a', 'b', 'c'];
   expect(refused({ lines: [] })).toBeUndefined();
   expect(refused({ lines, mark: [1, 3], add: [2], remove: [3], numbers: true, start: 0 })).toBeUndefined();
-  expect(refused({ lines: Array(codeLines).fill('x'.repeat(codeColumns)) })).toBeUndefined();
+  expect(refused({ lines: Array(codeLines).fill('x'.repeat(codeText / codeLines)) })).toBeUndefined();
   for (const wrong of [
     {},
     { lines: Array(codeLines + 1).fill('') },
-    { lines: ['x'.repeat(codeColumns + 1)] },
+    { lines: ['x'.repeat(codeText + 1)] },
     { lines: ['a\nb'] },
     { lines: ['a\tb'] },
     { lines: ['a\u202eb'] },
@@ -209,6 +226,7 @@ test('what it makes passes the validator, which refuses the rest', () => {
     { lines, highlight: [1] },
   ])
     expect(refused(wrong)).toBe('shape');
+  expect(refused({ lines: ['x', 'x'.repeat(codeText)] })).toBe('code holds up to 48000 characters in all');
   expect(refused({ lines, mark: [4] })).toBe('code mark must name lines from 1 to 3, each once and in order');
   expect(refused({ lines, add: [2, 1] })).toBe('code add must name lines from 1 to 3, each once and in order');
   expect(refused({ lines, remove: [2, 2] })).toMatch(/^code remove must name lines/);
