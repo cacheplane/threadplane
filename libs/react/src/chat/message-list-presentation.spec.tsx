@@ -24,8 +24,8 @@ import {
   type MessageGenerativeUi,
 } from './index';
 
-// JSON nested thousands of levels deep overflows the stack in the parser, after
-// seconds of work. This prop stands in for it; everything else parses for real.
+// Whatever a parser might throw. This prop stands in for it; everything else
+// parses for real. JSON that is really too deep is in chat-deep-json.spec.tsx.
 const TOO_DEEP = 'nests-too-deep';
 vi.mock('@threadplane/content/json', async (original) => {
   const json = await original<typeof import('@threadplane/content/json')>();

@@ -1,5 +1,14 @@
 /* Angular scopes this to its fallback component. React exports it for standalone trees. */
 @layer threadplane-render {
+  /* Tools that use Lightning CSS replace light-dark(), except in here. See
+     libs/react/src/chat/styles.css. */
+  @supports (color: light-dark(#000, #fff)) {
+    .tp-render-pending {
+      --tp-auto-pending-border: light-dark(#e5e5e5, #2d2d2d);
+      --tp-auto-pending-surface: light-dark(#fbfbfb, #2c2c2c);
+      --tp-auto-pending-text: light-dark(#464646, #c8c8c8);
+    }
+  }
   .tp-render-pending {
     display: block;
     box-sizing: border-box;
@@ -9,16 +18,16 @@
     border: 1px solid
       var(
         --tplane-chat-separator,
-        var(--ds-border, light-dark(#e5e5e5, #2d2d2d))
+        var(--ds-border, var(--tp-auto-pending-border, #e5e5e5))
       );
     border-radius: var(--tplane-chat-radius-card, 0.5rem);
     background: var(
       --tplane-chat-surface-alt,
-      var(--ds-surface-tinted, light-dark(#fbfbfb, #2c2c2c))
+      var(--ds-surface-tinted, var(--tp-auto-pending-surface, #fbfbfb))
     );
     color: var(
       --tplane-chat-text-muted,
-      var(--ds-text-secondary, light-dark(#464646, #c8c8c8))
+      var(--ds-text-secondary, var(--tp-auto-pending-text, #464646))
     );
   }
   .tp-render-pending .tp-genui-skeleton__label {

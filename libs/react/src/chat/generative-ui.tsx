@@ -9,7 +9,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from 'react';
-import { createJson, type JsonNode } from '@threadplane/content/json';
+import { createJson, type Json, type JsonNode } from '@threadplane/content/json';
 import { createRenderState } from '@threadplane/content/render-state';
 import type { Message } from '@threadplane/core';
 import {
@@ -523,7 +523,8 @@ export function useRowPresentation(
     [row]
   );
   const { content, delivery } = row.message;
-  const streaming = delivery.phase === 'streaming';
+  const { generation, phase } = delivery;
+  const streaming = phase === 'streaming';
   const assistant = row.role === 'assistant';
   const part = assistant ? presentation.parts[0] : undefined;
   const candidate =
@@ -533,20 +534,24 @@ export function useRowPresentation(
   const wanted = candidate !== undefined;
   const settled = candidate?.settled === true;
   const progressive = options?.progressive === true;
-  // Parsed again per change: a spec is small, and the row re-renders only when it changes.
+  // One document per row while it streams, so an update parses only what it
+  // added. What it holds follows from the content alone, so a render that React
+  // repeats or drops leaves nothing a later one cannot replace.
+  const parsed = useRef<Json>(undefined);
   const tree = useMemo(() => {
+    const kept = parsed.current;
+    parsed.current = undefined;
     if (!wanted) return null;
     // This runs outside the surface's boundary, and content from the agent
-    // must not take the transcript down: JSON nested too deep to project
-    // throws, and is a placeholder while streaming and text when finished.
+    // must not take the transcript down: whatever throws here is a placeholder
+    // while streaming and text when finished.
     try {
-      const json = createJson({
-        generation: delivery.generation,
-        phase: delivery.phase,
-        content,
-      });
+      const next = { generation, phase, content };
+      const json = kept ?? createJson(next, { violationPolicy: 'rebuild' });
+      json.update(next);
       const { root } = json.getSnapshot();
-      json.dispose();
+      if (streaming) parsed.current = json;
+      else json.dispose();
       if (!streaming && !settled && !renderableSpec(root?.value)) return null;
       return renderable(root, progressive);
     } catch {
@@ -557,8 +562,8 @@ export function useRowPresentation(
     settled,
     streaming,
     content,
-    delivery.generation,
-    delivery.phase,
+    generation,
+    phase,
     progressive,
   ]);
   const [failed, setFailed] = useState<string>();

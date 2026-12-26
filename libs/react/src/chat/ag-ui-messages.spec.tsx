@@ -1,6 +1,6 @@
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { AgentSnapshot } from '@threadplane/core';
+import type { AgentSnapshot, Message } from '@threadplane/core';
 import { createMessageContent } from '@threadplane/content/messages';
 import { MessageList } from './index';
 // eslint-disable-next-line @nx/enforce-module-boundaries -- Only integration tests compose the actual private native owner.
@@ -70,13 +70,69 @@ describe('MessageList over projected AG-UI messages', () => {
     ).toMatch(/Thought in 2 steps$/);
     first.unmount();
     restored.content.dispose();
-    const running = rows(native({ status: 'running' }));
-    const second = render(<MessageList rows={running.rows} running />);
-    expect(
-      second.container.querySelector('.tp-reasoning__toggle')?.textContent
-    ).toMatch(/Thinking…$/);
-    running.content.dispose();
+    const running = native({ status: 'running' });
+    // Until the answer's own text begins.
+    for (const [transcript, label] of [
+      [running.transcript.slice(0, -1), /Thinking…$/],
+      [running.transcript, /Thought in 2 steps$/],
+    ] as const) {
+      const live = rows({ ...running, transcript });
+      const { container, unmount } = render(
+        <MessageList rows={live.rows} running />
+      );
+      expect(
+        container.querySelector('.tp-reasoning__toggle')?.textContent
+      ).toMatch(label);
+      unmount();
+      live.content.dispose();
+    }
   });
+
+  it.each(['AG-UI', 'LangGraph'])(
+    'keeps the panel the reader opened, and its focus, when the answer starts over %s',
+    (adapter) => {
+      const all = native({ status: 'running' });
+      const steps = [all.transcript.slice(0, 2), all.transcript];
+      const content = createMessageContent();
+      let messages: readonly Message[] = [];
+      const project = (transcript: Observation['transcript']) => {
+        messages = projectMessages({ ...all, transcript }, messages);
+        // LangGraph gives a message its ID with the first chunk, and every
+        // message of a run the same generation.
+        if (adapter === 'LangGraph')
+          messages = messages.map((message) => ({
+            ...message,
+            ...(message.id === 'r1' && { id: 'a1' }),
+            delivery: { ...message.delivery, generation: 'run' },
+          }));
+        return content.project({ status: 'running', messages, toolCalls: [] });
+      };
+      const view = render(<MessageList rows={project(steps[0])} running />);
+      const panel = () =>
+        view.container.querySelector<HTMLElement>('.tp-reasoning__toggle');
+      const toggle = panel();
+      if (!toggle) throw new Error('no reasoning panel');
+      toggle.focus();
+      fireEvent.click(toggle);
+      fireEvent.click(toggle);
+      view.rerender(<MessageList rows={project(steps[1])} running />);
+      expect(messages[1].id).toBe('a1');
+      expect(panel()).toBe(toggle);
+      expect(document.activeElement).toBe(toggle);
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      // Its row stays that row in later projections.
+      view.rerender(
+        <MessageList
+          rows={project([
+            ...steps[1],
+            { id: 'u2', role: 'user', content: 'More' },
+          ])}
+        />
+      );
+      expect(panel()).toBe(toggle);
+      content.dispose();
+    }
+  );
 
   it('gives the step that called a tool its call, arguments and result', () => {
     const seen: unknown[] = [];

@@ -1,5 +1,6 @@
 'use client';
 import type { ReactNode } from 'react';
+import { classNames } from './internal/class-names.js';
 
 /** Meaning of a status panel: a failure, something waiting on the person, a confirmed write, or plain information. */
 export type StatusPanelTone = 'danger' | 'warning' | 'success' | 'neutral';
@@ -28,7 +29,7 @@ export function StatusPanel({
 }: StatusPanelProps) {
   return (
     <div
-      className={['tp-status-panel', className].filter(Boolean).join(' ')}
+      className={classNames('tp-status-panel', className)}
       data-tone={tone}
       role={role}
     >

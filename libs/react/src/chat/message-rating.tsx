@@ -2,6 +2,7 @@
 
 import { ActionIcon } from '../internal/action-icon.js';
 import { MessageActionButton } from './internal/message-action-button.js';
+import { classNames } from './internal/class-names.js';
 /** A positive or negative judgement of one response. */
 export type MessageRatingValue = 'up' | 'down';
 
@@ -69,9 +70,7 @@ export function MessageRating({
     <div
       role="group"
       aria-label={label}
-      className={['tp-message-actions tp-message-rating', className]
-        .filter(Boolean)
-        .join(' ')}
+      className={classNames('tp-message-actions tp-message-rating', className)}
       data-message-id={messageId}
     >
       {option('up', upLabel)}
