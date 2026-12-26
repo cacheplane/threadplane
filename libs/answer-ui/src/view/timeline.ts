@@ -1,6 +1,7 @@
 import type { Paint as Named } from '../api.js';
 import { wordsOn } from './color.js';
 import { fitTo, lanesFor, several, widthOf } from './label-room.js';
+import { moneyIn } from './money.js';
 import { dateLabel, dateText, dateTicks, dateTitle, type DateAxis } from './timeline-dates.js';
 
 /** A theme color, one of the four that carry a meaning, or a color of its own. */
@@ -129,6 +130,8 @@ function sayer(p: TimelineItem) {
   /** Where the mark is: with the unit, where a number alone would not say what it counts, and with the name of a tick there. */
   const whole = (at: number) => {
     const name = names.get(at);
+    const money = p.format ? undefined : moneyIn(p.unit, written);
+    if (money && !name) return money.write(at, p.scrub) + money.after;
     // 1969 is a year, and not 1969 years.
     if (!p.format) return name ?? number(at) + (p.unit && !(years && /^y/i.test(p.unit)) ? ' ' + p.unit : '');
     const place = number(at) + (p.unit && p.format === 'clock' ? ' ' + p.unit : '');
@@ -145,6 +148,29 @@ const titleOf = (p: TimelineItem) =>
     : p.format === 'date'
     ? [p.unit, dateTitle(datesOf(p))].filter(Boolean).join(' · ')
     : p.unit ?? '';
+
+/**
+ * Whether the drawing has a number of the axis, so that the unit explains
+ * something: where a tick shows one, where the line under the mark does, or
+ * will as the reader moves it, and in the key of `keyed` spans. A date keeps
+ * its year, and a time of day its zone, also one that is counted in numbers.
+ */
+function counts(p: TimelineItem, keyed: readonly number[]) {
+  const zone = /^(?:(?:utc|gmt|zulu|z|local)\b.*|.*\btime)$/i.test(p.unit ?? '') || /^[A-Z]{2,4}T$/.test(p.unit ?? '');
+  if (!p.ticks?.length || p.format === 'clock' || p.format === 'date' || zone) return true;
+  const { say, tick } = sayer(p);
+  const number = sayer({ ...p, ticks: undefined }).say;
+  // A name that is the number of its place is no name.
+  const numeric = (at: number) => {
+    const [text, place] = tick(at);
+    return !!place || text === number(at) || Number(text.replace('−', '-')) === at;
+  };
+  return (
+    p.ticks.some(([at]) => numeric(at)) ||
+    (p.mark !== undefined && (!!p.scrub || p.format === 'duration' || say(p.mark) === number(p.mark))) ||
+    keyed.some((i) => p.spans[i].slice(1, 3).some((at) => typeof at === 'number' && say(at) === number(at)))
+  );
+}
 
 const steps = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 14400, 21600, 43200, 86400];
 /**
@@ -439,6 +465,7 @@ export function drawTimeline(
       names[i].textContent = text;
       if (place) names[i].append(element('small', '', place));
     });
+    const counted: number[] = [];
     rows.forEach((members, r) => {
       const [above, line, key] = Array.from(drawn[r].children) as HTMLElement[];
       const labels = members.map((_, k) => line.children[k * 2 + 1] as HTMLElement);
@@ -475,6 +502,7 @@ export function drawTimeline(
       above.style.setProperty('--w', String(titled ? Math.min(room, (stacked ? Math.max(first, more) : first + (more && more + 6)) + 8) : 0));
       // What spans of one name say, where one of them has no room for it.
       const told = keyed ? members.filter((i) => spans[i][4]) : [];
+      counted.push(...told);
       several(key, told.length, () => {
         const entry = element('span');
         entry.append(element('i'), element('b'), element('span'));
@@ -501,6 +529,8 @@ export function drawTimeline(
         label.style.color = own ? wordsOn(paint) : '';
       });
     });
+    // It stays in the words, which give every place as a number.
+    unit.toggleAttribute('data-off', !counts(p, counted));
     const widths = names.map((name) => {
       name.style.removeProperty('--w');
       return Math.min(room, widthOf(name, 12));
