@@ -1,3 +1,4 @@
+import { availableParallelism } from 'node:os';
 import { defineConfig } from 'vite';
 import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
 
@@ -8,6 +9,8 @@ export default defineConfig({
     jsxImportSource: 'react',
   },
   test: {
+    // Leave room for concurrent builds without raising Vitest's watch-mode limit.
+    ...(availableParallelism() > 8 ? { maxWorkers: 4 } : {}),
     environment: 'jsdom',
     // Guards against a hang. Some cases are CPU-heavy and pass five seconds on
     // a busy runner.
