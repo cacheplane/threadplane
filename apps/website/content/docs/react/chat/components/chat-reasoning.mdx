@@ -24,17 +24,22 @@ The view only displays what your backend supplied.
 ## When is it collapsed?
 
 During streaming the disclosure opens with **Thinking…**.
+In `Chat` and `MessageList` the document completes when the answer's text or a tool call begins, so the disclosure closes before there is a control below it to move.
 A completed document starts collapsed with **Show reasoning** unless you set `defaultExpanded`.
 Use `label` to change the wording or supply `durationMs` and `steps` to summarize completed work.
 The component doesn't time a run.
 
 Tab to the button and press Space while the text's streaming.
 Your choice sticks through the rest of that generation, including completion.
-A new generation or a completed document that starts streaming again resets the choice.
+A new generation resets the choice.
+A completed document that starts streaming again opens a disclosure you closed and leaves one you opened open.
 
 ## What if a turn has several steps?
 
 `Chat` merges reasoning across a multi-step turn by default.
+A later step doesn't open the disclosure, because a tool view from an earlier step may be in use below it.
+The label shows **Thinking…**, and a disclosure you opened stays open.
+Reasoning that follows answer text gets its own disclosure below that text.
 Set `mergeReasoning={false}` to keep the steps separate.
 If you supply `renderMessage`, include the disclosure yourself.
 See [ChatMessage](/docs/react/chat/components/chat-message) for the answer, reasoning and sources in one article.

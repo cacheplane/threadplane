@@ -1714,7 +1714,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-reasoning.mdx",
-        "description": "The ChatReasoningComponent pill that expands to reveal an assistant's reasoning text, its five inputs, and the auto-collapse behavior.",
+        "description": "The ChatReasoningComponent pill that expands to reveal an assistant's reasoning text, its seven inputs, and the auto-collapse behavior.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
