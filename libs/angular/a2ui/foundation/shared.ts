@@ -21,6 +21,8 @@ export const commonStyles = `
   :host { display:block; min-width:0; overflow-wrap:anywhere; font-size:var(--a2ui-typography-body-size); line-height:var(--a2ui-typography-body-line-height); }
   :host([hidden]) { display:none }
   :is(button,input,select,textarea) { box-sizing:border-box; max-inline-size:100%; font:inherit; color:inherit; accent-color:var(--accent, var(--a2ui-primary)) }
+  /* Mobile WebKit ignores min-height on native dropdowns. Leave list boxes auto-sized. */
+  select:not([multiple]) { height:max(var(--a2ui-control-height, 40px), calc(1lh + 2 * var(--a2ui-spacing-2) + 2px)) }
   button { cursor:pointer; background:none; border:0; padding:var(--a2ui-spacing-2); border-radius:var(--a2ui-shape-medium); }
   button:enabled:hover { background-color:color-mix(in srgb,currentColor 8%,transparent) }
   :disabled { cursor:not-allowed; opacity:.55 }
