@@ -40,6 +40,7 @@ export const plotAttributes: readonly string[] = [
   'limits',
   'handle',
   'mark',
+  'gap',
   'step',
   'stepX',
   'stepY',
@@ -53,6 +54,8 @@ export const plotAttributes: readonly string[] = [
   'maxY',
   'xRange',
   'yRange',
+  'xTicks',
+  'yTicks',
   'logX',
   'logY',
   'log',
@@ -72,14 +75,24 @@ const paint = z.union([
   z.templateLiteral(['#', z.string().regex(/^[0-9a-f]{6}$/)]),
 ]);
 const point = z.tuple([amount, amount]);
+const axis = z.enum(['x', 'y']);
+const steps = z.int().min(0).max(plotSteps);
+/** The most ticks of one axis. A list of more keeps every so many. */
+const mostTicks = 24;
+const ticks = z
+  .array(z.union([amount, z.tuple([amount, z.string().min(1).max(24)])]))
+  .min(1)
+  .max(mostTicks);
+const mostLines = 6;
+const mostRules = 8;
 const series = (least: number) => {
   const points = z.array(point).min(least).max(256);
   return z
     .array(z.union([z.tuple([name, points]), z.tuple([name, points, paint])]))
-    .max(6);
+    .max(mostLines);
 };
-const axis = z.enum(['x', 'y']);
-const steps = z.int().min(0).max(plotSteps);
+// A place among the lines and, after the last of them, among the rules.
+const level = z.int().min(0).max(mostLines + mostRules - 1);
 
 /**
  * The fields of a plot item, without `tag` and `depth`. All are optional
@@ -98,14 +111,17 @@ export const plotFields = {
     .optional(),
   rules: z
     .array(z.union([z.tuple([name, axis, amount]), z.tuple([name, axis, amount, paint])]))
-    .max(8)
+    .max(mostRules)
     .optional(),
   handle: point.optional(),
   mark: amount.optional(),
+  gap: z.tuple([level, level, name]).optional(),
   xMin: amount.optional(),
   xMax: amount.optional(),
   yMin: amount.optional(),
   yMax: amount.optional(),
+  xTicks: ticks.optional(),
+  yTicks: ticks.optional(),
   logX: z.literal(true).optional(),
   logY: z.literal(true).optional(),
   scrub: z.literal(true).optional(),
@@ -124,12 +140,15 @@ export function checkPlot(p: PlotFields): string | undefined {
   if (!p.label) return 'plot label: a plot needs a name';
   if (!lines.length && !areas.length && !dots.length && !handle)
     return 'plot lines: there is nothing to draw';
-  for (const [prop, log, low, high] of [
-    ['x', p.logX, p.xMin, p.xMax],
-    ['y', p.logY, p.yMin, p.yMax],
+  for (const [prop, log, low, high, ticks = []] of [
+    ['x', p.logX, p.xMin, p.xMax, p.xTicks],
+    ['y', p.logY, p.yMin, p.yMax, p.yTicks],
   ] as const) {
     if (low === undefined || high === undefined || !(low < high))
       return `plot ${prop}Min: the ${prop} axis needs a start below its end`;
+    const at = ticks.map((tick) => (typeof tick === 'number' ? tick : tick[0]));
+    if (at.some((value, i) => value < low || value > high || (i && value <= at[i - 1])))
+      return `plot ${prop}Ticks: ticks must lie on the axis, each past the one before`;
     if (!log) continue;
     const values = [
       low,
@@ -147,6 +166,13 @@ export function checkPlot(p: PlotFields): string | undefined {
   const { xMin = 0, xMax = 0, yMin = 0, yMax = 0 } = p;
   if (p.mark !== undefined && (p.mark < xMin || p.mark > xMax))
     return 'plot mark: the mark is outside the x axis';
+  if (p.gap) {
+    const [from, to] = p.gap;
+    const levels = [...lines.map(() => 'y'), ...rules.map((rule) => rule[1])];
+    if (p.mark === undefined) return 'plot gap: a gap is at the mark, and there is none';
+    if (from === to || levels[from] !== 'y' || levels[to] !== 'y')
+      return 'plot gap: a gap is between two lines, or a line and a rule across the plot';
+  }
   if (handle && (handle[0] < xMin || handle[0] > xMax || handle[1] < yMin || handle[1] > yMax))
     return 'plot handle: the handle is outside the axes';
   if (!p.scrub !== !slide || (p.scrub && p.mark === undefined))
@@ -253,7 +279,7 @@ export const plotGuest = `(rest,children,handlers)=>{
     const spot=e=>typeof e==="number"||record(e)&&field(e,"x")!==undefined||Array.isArray(e)&&e.length<4&&e.every(v=>typeof v==="number"||typeof v==="string"&&Number(read(v)||"x")===Number(v));
     if(typeof all[0]==="string"&&Array.isArray(all[1]))all=[all];
     else if(all.length&&!parts(all[0])&&spot(all[0]))all=[["",all]];
-    if(all.length>6)fail(prop,"takes at most 6, and this has "+all.length);
+    if(all.length>${mostLines})fail(prop,"takes at most ${mostLines}, and this has "+all.length);
     return all.map((e,i)=>{
       const got=parts(e);
       if(!got)fail(prop,"each one is [name, points], and number "+(i+1)+" is not");
@@ -286,7 +312,7 @@ export const plotGuest = `(rest,children,handlers)=>{
   });
   const sides={x:"x",y:"y",vertical:"x",horizontal:"y"};
   const side=v=>typeof v==="string"&&Object.prototype.hasOwnProperty.call(sides,read(v).trim().toLowerCase())?sides[v.trim().toLowerCase()]:undefined;
-  const ruled=v=>each(v,"rules",8).map((e,i)=>{
+  const ruled=v=>each(v,"rules",${mostRules}).map((e,i)=>{
     let text,axis,value,tone;
     if(record(e)){
       text=field(e,"name","label","text");axis=field(e,"axis");value=field(e,"value","at");tone=field(e,"paint","color","stroke");
@@ -326,6 +352,22 @@ export const plotGuest = `(rest,children,handlers)=>{
   const areas=series(take("areas","regions"),"areas",3);
   const dots=dotted(spots);
   const rules=ruled(take("rules","limits"));
+  // Where the answer wants the numbers of an axis: a number, or one with the
+  // words to write there. A number alone would say how many. The page knows that.
+  const ticked=(v,prop)=>{
+    if(v==null||typeof v==="number")return [];
+    let all=rows(v,prop);
+    if(all.length===2&&fin(num(all[0]))&&typeof all[1]==="string"&&!fin(num(all[1])))all=[all];
+    all=all.map((e,i)=>{
+      let [at,text]=Array.isArray(e)?e:record(e)?[field(e,"value","at","x","y"),field(e,"name","label","text")]:[e];
+      if(!fin(num(at))&&fin(num(text)))[at,text]=[text,at];
+      at=num(at);
+      if(!fin(at))fail(prop,"each one is a number or [number, text], and number "+(i+1)+" is not");
+      return [at,title(text,prop).slice(0,24).trim()];
+    }).sort((a,b)=>a[0]-b[0]).filter(([at],i,list)=>!i||at!==list[i-1][0]);
+    return all.length>${mostTicks}?all.filter((_,i)=>i%Math.ceil(all.length/${mostTicks})===0):all;
+  };
+  const xTicks=ticked(take("xTicks"),"xTicks"),yTicks=ticked(take("yTicks"),"yTicks");
   let handle=take("handle");
   if(handle!=null){
     const [x,y]=Array.isArray(handle)?[num(handle[0]),num(handle[1])]:record(handle)?[num(field(handle,"x")),num(field(handle,"y"))]:[];
@@ -346,6 +388,8 @@ export const plotGuest = `(rest,children,handlers)=>{
   dots.forEach(([text,x,y],i)=>note(x,y,text?'"'+text+'"':"dot "+(i+1)));
   rules.forEach(([text,axis,value],i)=>{const who=text?'"'+text+'"':"rule "+(i+1);if(axis==="x")note(value,undefined,who);else note(undefined,value,who)});
   if(handle)note(handle[0],handle[1],"the handle");
+  for(const [at] of xTicks)note(at,undefined,"a tick");
+  for(const [at] of yTicks)note(undefined,at,"a tick");
 
   // Round numbers for an axis: the smallest step that takes it to six of them
   // at most, a free end at one of them. The page finds the same step again.
@@ -419,13 +463,16 @@ export const plotGuest = `(rest,children,handlers)=>{
   // A plot with a handle and one handler for it means the handle.
   if(handlers.onChange!==undefined){if(handle&&onDrag===undefined)onDrag=handlers.onChange;else if(!handle&&onMark===undefined)onMark=handlers.onChange}
   if(!handle)onDrag=undefined;
-  let mark=num(take("mark")),slide,grid;
+  const asked=take("mark"),span=take("gap");
+  let mark=num(asked),slide,grid;
   if(onMark){
     // Along the lines, where there is something to read.
     let from=xMin,to=xMax;
     if(lines.length){
       from=Infinity;to=-Infinity;
-      for(const [,pts] of lines)for(const [x] of pts){if(x<from)from=x;if(x>to)to=x}
+      // One that goes straight up has nothing to slide along.
+      const level=lines.filter(([,pts])=>pts.length<2||pts.some(([x])=>x!==pts[0][0]));
+      for(const [,pts] of level.length?level:lines)for(const [x] of pts){if(x<from)from=x;if(x>to)to=x}
       from=within(from,xMin,xMax);to=within(to,xMin,xMax);
     }
     slide=pace(from,to,step,logX);
@@ -434,6 +481,26 @@ export const plotGuest = `(rest,children,handlers)=>{
   if(handle){
     handle=[within(handle[0],xMin,xMax),within(handle[1],yMin,yMax)];
     if(onDrag)grid=[...pace(xMin,xMax,stepX??step,logX),...pace(yMin,yMax,stepY??step,logY)];
+  }
+  // Two lines, or a line and a rule across, by name: the bracket at the mark goes from one to the other.
+  let gap;
+  if(span!=null&&span!==false){
+    let e=span;
+    if(Array.isArray(e)&&e.length===1&&typeof e[0]!=="string")e=e[0];
+    const [from,to,said]=Array.isArray(e)?e:record(e)?[field(e,"from"),field(e,"to"),field(e,"name","label","text")]:[];
+    if(from==null||to==null||Array.isArray(from)||record(from))fail("gap","needs the names of two lines, as in [from, to, name]");
+    if(asked==null&&!slide)fail("gap","is drawn at the mark, so give the plot a mark");
+    const levels=[...lines.map(([text])=>text),...rules.map(([text,axis])=>axis==="y"?text:undefined)];
+    const same=text=>text.toLowerCase();
+    const [a,b]=[from,to].map(v=>{
+      const text=title(v,"gap");
+      let i=levels.indexOf(text);
+      if(i<0)i=levels.findIndex(one=>one!==undefined&&same(one)===same(text));
+      if(i<0||!text)fail("gap",(text?'"'+text+'"':"a line without a name")+" is not the name of a line or of a rule across the plot");
+      return i;
+    });
+    if(a===b)fail("gap","needs two lines, and has one twice");
+    if(mark!==undefined)gap=[a,b,title(said,"gap")];
   }
   const off=on(take("disabled"));
   const text=title(take("label","title"),"label");
@@ -449,7 +516,13 @@ export const plotGuest = `(rest,children,handlers)=>{
   if(rules.length)rest.rules=rules;
   if(handle)rest.handle=handle;
   if(mark!==undefined)rest.mark=mark;
+  if(gap)rest.gap=gap;
   rest.xMin=xMin;rest.xMax=xMax;rest.yMin=yMin;rest.yMax=yMax;
+  // One past an end that the answer gave has no place.
+  const written=(all,low,high)=>all.filter(([at])=>at>=low&&at<=high).map(([at,text])=>text?[at,text]:at);
+  const across=written(xTicks,xMin,xMax),up=written(yTicks,yMin,yMax);
+  if(across.length)rest.xTicks=across;
+  if(up.length)rest.yTicks=up;
   if(logX)rest.logX=true;
   if(logY)rest.logY=true;
   if(slide){rest.scrub=true;rest.slide=slide}

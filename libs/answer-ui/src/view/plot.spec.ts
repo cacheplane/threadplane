@@ -1180,3 +1180,417 @@ describe('the name of a dot', () => {
     }
   });
 });
+
+/** Every name of a plot, as the box of its letters, and what is drawn that no name may lie on. */
+function names({ q, all, frame }: ReturnType<typeof draw>) {
+  const number = (el: Element, name: string) => Number(el.getAttribute(name));
+  const { left, top, across, down } = frame();
+  const boxes = all('.xy-name').map((el) => {
+    const [x, y] = [number(el, 'x'), number(el, 'y')];
+    const wide = must(el.textContent).length * 6.7;
+    const anchor = el.getAttribute('text-anchor');
+    const from = anchor === 'start' ? x : anchor === 'end' ? x - wide : x - wide / 2;
+    return { text: must(el.textContent), kind: el.getAttribute('data-kind'), box: [from, y - 9, from + wide, y + 2] };
+  });
+  const lines = all('.xy-lines polyline').flatMap((el) => {
+    const points = must(el.getAttribute('points')).split(' ').map((pair) => pair.split(',').map(Number));
+    return points.slice(1).map((to, i) => [left + points[i][0], top + points[i][1], left + to[0], top + to[1]]);
+  });
+  const rules = all('.xy-rules line').map((el) => ['x1', 'y1', 'x2', 'y2'].map((name) => number(el, name)));
+  const axis = [left, top + down, left + across, top + down];
+  const pole = q('.xy-mark').hasAttribute('display') ? [] : [['x1', 'y1', 'x2', 'y2'].map((name) => number(q('.xy-pole'), name))];
+  // Every pixel of a stretch, looked for in the box.
+  const on = ([a, b, c, d]: number[], [x1, y1, x2, y2]: number[]) => {
+    const count = Math.ceil(Math.hypot(x2 - x1, y2 - y1)) || 1;
+    for (let i = 0; i <= count; i++) {
+      const [x, y] = [x1 + ((x2 - x1) * i) / count, y1 + ((y2 - y1) * i) / count];
+      if (x > a && x < c && y > b && y < d) return true;
+    }
+    return false;
+  };
+  const struck = boxes.flatMap(({ text, box }) =>
+    ([['a line', lines], ['a rule', rules], ['the axis', [axis]], ['the mark', pole]] as const).flatMap(([what, list]) =>
+      list.some((stretch) => on(box, stretch)) ? [`${text} on ${what}`] : []
+    )
+  );
+  const lying = boxes.flatMap(({ text, box: a }, i) =>
+    boxes.slice(i + 1).flatMap(({ text: other, box: b }) =>
+      a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1] ? [`${text} on ${other}`] : []
+    )
+  );
+  const of = (text: string) => must(boxes.find((name) => name.text.startsWith(text))).box;
+  return { boxes, of, wrong: [...struck, ...lying] };
+}
+const growth = (span: number): [number, number][] =>
+  Array.from({ length: 33 }, (_, i) => [(span * i) / 32, 3 * 2 ** ((span * i) / 32)]);
+const machine: PlotItem = {
+  label: 'Peak inserts',
+  lines: [['Your peak', growth(Math.log2(12)), 'signal']],
+  rules: [['r6g.16xlarge', 'y', 12, 'warn'], ['r8g.48xlarge', 'y', 36, 'bad']],
+  dots: [['Now', 0, 3, 'signal'], ['Shard', Math.log2(12), 36, 'bad']],
+  xMin: 0,
+  xMax: 8,
+  yMin: 0,
+  yMax: 40,
+};
+const crosswind = (mark?: number): PlotItem => {
+  const curve = Array.from({ length: 31 }, (_, i): [number, number] => [30 + i * 2, 12 / Math.sin(((30 + i * 2) * Math.PI) / 180)]);
+  return {
+    label: 'Wind across the runway',
+    yTitle: 'Wind (kt)',
+    lines: [['Most', curve, 'signal']],
+    areas: [['Inside your limit', [[30, 0], ...curve, [90, 0]], 'good']],
+    ...(mark === undefined ? {} : { mark, scrub: true, slide: [30, 90, 60] }),
+    xMin: 30,
+    xMax: 90,
+    yMin: 0,
+    yMax: 40,
+  };
+};
+const margin = (mark: number, more: Partial<PlotItem> = {}): PlotItem => ({
+  label: 'Over the stall',
+  xTitle: 'Bank (°)',
+  yTitle: 'Speed (kt)',
+  lines: [
+    ['You', [[0, 67.5], [64, 67.5]], 'ink'],
+    ['Stall', Array.from({ length: 33 }, (_, i): [number, number] => [i * 2, 48 / Math.sqrt(Math.cos((i * 2 * Math.PI) / 180))]), 'bad'],
+  ],
+  gap: [1, 0, 'Margin'],
+  mark,
+  scrub: true,
+  slide: [0, 64, 64],
+  xMin: 0,
+  xMax: 64,
+  yMin: 40,
+  yMax: 80,
+  ...more,
+});
+
+describe('where names go', () => {
+  test('the name of a line that ends on a rule is above or below the rule', () => {
+    expect(names(draw(machine)).wrong).toEqual([]);
+  });
+
+  test.each([40, 43, 45, 50])('the name of a dot at the start of a curve leaves the curve in sight, up to %d', (yMax) => {
+    for (const span of [Math.log2(12), 3, 7.9])
+      expect(names(draw({ ...machine, lines: [['Your peak', growth(span).map(([x, y]) => [x / 2, y])]], dots: [['Now', 0, 3]], yMax })).wrong).toEqual([]);
+  });
+
+  test('a name that ends on zero is above the axis, clear of the end of another line', () => {
+    const page = draw({
+      label: 'Work left',
+      lines: [
+        ['5 of you', [[0, 70], [14, 0]], 'muted'],
+        ['With 3 more', [[0, 70], [4, 50], [10.25, 0]], 'signal'],
+      ],
+      rules: [['Deadline', 'x', 9, 'warn']],
+      xMin: 0,
+      xMax: 15,
+      yMin: 0,
+      yMax: 75,
+    });
+    const { wrong, of } = names(page);
+    expect(wrong).toEqual([]);
+    const { top, down } = page.frame();
+    for (const name of ['5 of you', 'With 3 more']) expect(of(name)[3]).toBeLessThan(top + down);
+  });
+
+  test('names clear zero where it is inside the plot', () => {
+    const { wrong } = names(
+      draw({
+        label: 'Profit',
+        lines: [['Plan', [[0, -20], [5, 0]]], ['Actual', [[0, -10], [3, 30], [5, 0.4]]]],
+        xMin: 0,
+        xMax: 6,
+        yMin: -20,
+        yMax: 40,
+      })
+    );
+    expect(wrong).toEqual([]);
+    const page = draw({ label: 'P', lines: [['Plan', [[0, -20], [4, 0]]]], xMin: 0, xMax: 6, yMin: -20, yMax: 20 });
+    const zero = Number(page.q('.xy-zero').getAttribute('y1'));
+    const [, high, , low] = names(page).of('Plan');
+    expect(high < zero && zero < low).toBe(false);
+  });
+
+  test('a line that leaves the plot has its name where it leaves', () => {
+    const page = draw({
+      label: 'Load',
+      lines: [['Factor', Array.from({ length: 89 }, (_, i): [number, number] => [i, 1 / Math.cos((i * Math.PI) / 180)])], ['One', [[0, 1], [90, 1]]]],
+      xMin: 0,
+      xMax: 90,
+      yMin: 0,
+      yMax: 4,
+    });
+    const { left, across } = page.frame();
+    // 1 / cos is 4 at 75.5 degrees.
+    expect(names(page).of('Factor')[0]).toBeCloseTo(left + (75.5 / 90) * across + 7, -1);
+  });
+
+  test('six lines that end close together have their names in the order of the ends', () => {
+    const { boxes, wrong } = names(
+      draw({
+        label: 'Six',
+        lines: Array.from({ length: 6 }, (_, i) => ['L' + i, [[0, i], [10, 5 + i / 3]]] as const),
+        rules: [['Cap', 'y', 6]],
+        xMin: 0,
+        xMax: 10,
+        yMin: 0,
+        yMax: 8,
+      })
+    );
+    expect(wrong).toEqual([]);
+    const tops = boxes.filter(({ kind }) => kind === 'line').map(({ box }) => box[1]);
+    expect(tops).toEqual([...tops].sort((a, b) => b - a));
+  });
+
+  test('the name of a dot is on the side of a limit that its dot is on', () => {
+    const allowed: PlotItem['areas'] = [['Allowed', [[2.4, 780], [2.4, 980], [2.46, 1150], [2.59, 1150], [2.59, 780]], 'good']];
+    const base = { label: 'Limits', areas: allowed, xMin: 2.36, xMax: 2.64, yMin: 750, yMax: 1250 };
+    for (let mass = 1100; mass < 1149; mass += 3) {
+      const page = draw({ ...base, rules: [['Max landing, original struts', 'y', 1092, 'warn']], dots: [['Over', 2.494, 1185, 'bad'], ['As litres', 2.489, mass, 'signal']] });
+      const { top, down } = page.frame();
+      const Y = (value: number) => top + ((1250 - value) / 500) * down;
+      const [, high, , low] = names(page).of('As litres');
+      expect((high + low) / 2, String(mass)).toBeGreaterThan(Y(1150));
+      expect((high + low) / 2, String(mass)).toBeLessThan(Y(1092));
+      page.el.remove();
+    }
+    // A rule is a limit too, across and up.
+    for (const [rule, x, y] of [[['Vne', 'x', 50], 48, 20], [['Vne', 'x', 50], 52, 20], [['Max', 'y', 50], 20, 47], [['Max', 'y', 50], 20, 53]] as const) {
+      const page = draw({ label: 'R', rules: [rule], dots: [['You are here', x, y]], xMin: 0, xMax: 100, yMin: 0, yMax: 100 });
+      const line = page.q('.xy-rules line');
+      const [a, b, c, d] = names(page).of('You are here');
+      const [at, is] = rule[1] === 'x' ? [Number(line.getAttribute('x1')), (a + c) / 2] : [Number(line.getAttribute('y1')), (b + d) / 2];
+      const before = rule[1] === 'x' ? x < 50 : y > 50;
+      expect(is < at, `${x}, ${y}`).toBe(before);
+    }
+  });
+
+  test('the name of a region is on the wider side of the mark', () => {
+    for (const mark of [45, 50, 55, 65, 70, 75]) {
+      const page = draw(crosswind(mark));
+      const { wrong, of } = names(page);
+      expect(wrong, String(mark)).toEqual([]);
+      const pole = Number(page.q('.xy-pole').getAttribute('x1'));
+      expect(of('Inside')[0] > pole, String(mark)).toBe(mark < 60);
+      page.el.remove();
+    }
+    expect(names(draw(crosswind())).wrong).toEqual([]);
+    // With room on neither side of a mark that stays, the key has it.
+    const { texts } = draw({ ...crosswind(60), scrub: undefined, slide: undefined, areas: [['Inside the limit you have set', must(crosswind().areas)[0][1], 'good']] });
+    expect(texts('.xy-key span')).toEqual(['Inside the limit you have set']);
+  });
+
+  test('beside the plot there is room for a name that needs it, and none for one that does not', () => {
+    const end = (x: number, name = 'Your peak') => {
+      const { left, across } = draw({ label: 'P', lines: [[name, [[0, 0], [x, 10]]], ['B', [[0, 0], [1, 1]]]], xMin: 0, xMax: 8, yMin: 0, yMax: 40 }).frame();
+      return 360 - left - across;
+    };
+    expect(end(4)).toBeLessThanOrEqual(13);
+    expect(end(8)).toBeGreaterThan(9 * 6.7);
+    // It grows with the line, and does not leap.
+    let was = end(4);
+    for (let x = 4; x <= 8; x += 0.1) {
+      const now = end(x);
+      expect(now).toBeGreaterThanOrEqual(was);
+      expect(now - was).toBeLessThan(10);
+      was = now;
+    }
+  });
+});
+
+describe('names while the mark is moved', () => {
+  /** Drag the mark there and back, and see how often each name leaps rather than moves along. */
+  const drag = (item: (at: number) => PlotItem, from: number, to: number, step: number) => {
+    const page = draw(item(from));
+    const places: number[] = [];
+    for (let at = from; at <= to; at += step) places.push(at);
+    places.push(...[...places].reverse());
+    const leaps: Record<string, number> = {};
+    const wrong = new Set<string>();
+    let was = names(page);
+    for (const at of places) {
+      page.again(item(at));
+      const now = names(page);
+      for (const text of now.wrong) wrong.add(text + ' at ' + at);
+      for (const { text, box } of now.boxes) {
+        const key = text.replace(/ -?[\d.]+.*$/, '');
+        const old = was.boxes.find((name) => name.text.startsWith(key));
+        leaps[key] ??= 0;
+        if (old && Math.hypot((old.box[0] + old.box[2] - box[0] - box[2]) / 2, old.box[1] - box[1]) > 25) leaps[key]++;
+      }
+      was = now;
+    }
+    // A step and back, anywhere: once a name has moved it stays there.
+    for (const at of places.slice(places.length / 2)) {
+      const there = [at, at + step, at, at + step, at].map((next) => {
+        page.again(item(Math.min(to, next)));
+        return names(page).boxes.map(({ box }) => box.map(Math.round).join());
+      });
+      expect(there[4], String(at)).toEqual(there[2]);
+    }
+    page.el.remove();
+    return { leaps, wrong: [...wrong] };
+  };
+
+  test('the name of a region goes to the other side of the mark once each way, or moves over once before', () => {
+    const { leaps, wrong } = drag(crosswind, 30, 90, 1);
+    expect(leaps['Inside your limit']).toBeLessThanOrEqual(4);
+    expect(leaps['Inside your limit']).toBeGreaterThan(0);
+    expect(leaps['Most']).toBe(0);
+    expect(wrong).toEqual([]);
+  });
+
+  test('the name of a gap changes sides at most once each way', () => {
+    const { leaps } = drag((at) => margin(at), 0, 64, 1);
+    expect(leaps['You'] + leaps['Stall']).toBe(0);
+    const page = draw(margin(0));
+    const ways = Array.from({ length: 129 }, (_, i) => {
+      page.again(margin(64 - Math.abs(64 - i)));
+      return names(page).of('Margin')[0] > Number(page.q('.xy-pole').getAttribute('x1'));
+    });
+    expect(ways.filter((way, i) => i && way !== ways[i - 1]).length).toBeLessThanOrEqual(2);
+  });
+
+  test('names of lines and rules that the mark passes move out of its way and stay', () => {
+    const item = (mark: number): PlotItem => ({
+      ...machine,
+      dots: undefined,
+      lines: [['Your peak', growth(Math.log2(14)), 'signal'], ['Other', [[0, 20], [8, 28]]]],
+      mark,
+      scrub: true,
+      slide: [0, 8, 80],
+      yMax: 45,
+    });
+    const { leaps, wrong } = drag(item, 0, 8, 0.2);
+    for (const [name, count] of Object.entries(leaps)) expect(count, name).toBeLessThanOrEqual(4);
+    expect(wrong).toEqual([]);
+  });
+});
+
+describe('a line that goes straight up', () => {
+  const item = margin(45, { gap: undefined });
+  const up: PlotItem = { ...item, lines: [...(item.lines ?? []), ['Margin', [[45, 57.1], [45, 67.5]], 'signal']] };
+  test('has no value at the mark, in the row, on the line or in words', () => {
+    const { texts, all, q } = draw(up);
+    expect(texts('.xy-read > span')).toEqual(['Bank45°', 'You67.5 kt', 'Stall57.1 kt']);
+    expect(all('.xy-at circle')).toHaveLength(2);
+    expect(q('input').getAttribute('aria-valuetext')).toBe('45°, You 67.5 kt, Stall 57.1 kt');
+    expect(describePlot(up)).toContain('Marked: Bank 45°: You 67.5 kt, Stall 57.1 kt.');
+    // It is still a line of the plot.
+    expect(describePlot(up)).toContain('Line Margin: starts at 57.1 kt at 45°');
+  });
+
+  test('those after it keep their colors, and without room for the names the key has its name', () => {
+    const [you, stall] = up.lines ?? [];
+    const { all, texts } = draw({ ...up, lines: [['Straight up at this bank angle', [[45, 57.1], [45, 67.5]]], [you[0], you[1]], [stall[0], stall[1]]] });
+    expect(all('.xy-read > span').map((cell) => cell.getAttribute('data-series'))).toEqual([null, '1', '2']);
+    expect(all('.xy-at circle').map((dot) => dot.getAttribute('data-series'))).toEqual(['1', '2']);
+    expect(texts('.xy-key span')).toEqual(['Straight up at this bank angle']);
+  });
+});
+
+describe('the gap at the mark', () => {
+  const points = (el: Element) => must(el.getAttribute('points')).split(' ').map((pair) => pair.split(',').map(Number));
+  test('is a bracket from one line to the other, with the difference', () => {
+    const { q, all, texts } = draw(margin(45));
+    expect(texts(".xy-name[data-kind='gap']")).toEqual(['Margin 10.4 kt']);
+    const corners = points(q('.xy-gap'));
+    expect(corners).toHaveLength(4);
+    const heights = all('.xy-at circle').map((dot) => Number(dot.getAttribute('cy')));
+    expect([corners[0][1], corners[3][1]]).toEqual([Math.min(...heights), Math.max(...heights)]);
+    const pole = Number(q('.xy-pole').getAttribute('x1'));
+    expect(Math.abs(corners[1][0] - pole)).toBeGreaterThan(Math.abs(corners[0][0] - pole));
+    expect(q('.xy-said').textContent).toContain('Marked: Bank 45°: You 67.5 kt, Stall 57.1 kt, Margin 10.4 kt from Stall to You.');
+    expect(q('input').getAttribute('aria-valuetext')).toBe('45°, You 67.5 kt, Stall 57.1 kt, Margin 10.4 kt');
+  });
+
+  test('is below zero once the first has passed the second, and needs no name', () => {
+    expect(draw(margin(63)).texts(".xy-name[data-kind='gap']")).toEqual(['Margin -3.8 kt']);
+    expect(draw(margin(45, { gap: [0, 1, ''] })).texts(".xy-name[data-kind='gap']")).toEqual(['-10.4 kt']);
+  });
+
+  test('goes to a rule across as well', () => {
+    const { texts, q } = draw(margin(30, { gap: [1, 3, 'To Va'], rules: [['Best', 'x', 20], ['Va', 'y', 75]] }));
+    expect(texts(".xy-name[data-kind='gap']")).toEqual(['To Va 23.4 kt']);
+    expect(q('.xy-said').textContent).toContain('To Va 23.4 kt from Stall to Va.');
+  });
+
+  test('stops at the edge of the plot, without an arm there', () => {
+    const { q, frame, texts } = draw(margin(45, { yMax: 65 }));
+    const corners = points(q('.xy-gap'));
+    expect(corners).toHaveLength(3);
+    expect(corners[0][1]).toBe(frame().top);
+    expect(texts(".xy-name[data-kind='gap']")).toEqual(['Margin 10.4 kt']);
+  });
+
+  test('is not there without a mark or where a line has ended', () => {
+    const { q, texts, again } = draw(margin(45, { mark: undefined, scrub: undefined, slide: undefined }));
+    expect(q('.xy-gap').getAttribute('display')).toBe('none');
+    again(margin(45, { lines: [['You', [[0, 67.5], [40, 67.5]]], ['Stall', [[0, 48], [64, 72]]]] }));
+    expect(q('.xy-gap').getAttribute('display')).toBe('none');
+    expect(texts(".xy-name[data-kind='gap']")).toEqual([]);
+    expect(q('.xy-said').textContent).not.toContain('Margin');
+    again(margin(45));
+    expect(q('.xy-gap').hasAttribute('display')).toBe(false);
+  });
+});
+
+describe('the ticks an answer chose, and the ends of an axis', () => {
+  const box = (more: Partial<PlotItem>): PlotItem => ({ label: 'A', dots: [['', 4, 800]], xMin: 0, xMax: 7, yMin: 0, yMax: 3500, ...more });
+  test('are there and no others, with a line of the grid each', () => {
+    const { texts, all } = draw(box({ xTicks: [1, 3, 5], yTicks: [500, 1000, [3000, 'VFR above']] }));
+    expect(texts('.xy-tick')).toEqual(['500', '1,000', 'VFR above', '1', '3', '5']);
+    expect(all('.xy-grid line')).toHaveLength(7);
+    expect(describePlot(box({ yTicks: [500, [3000, 'VFR above']], yTitle: 'Ceiling (ft)' }))).toContain('On Ceiling: VFR above at 3,000 ft.');
+    expect(describePlot(box({ yTicks: [500] }))).not.toContain('On Up');
+  });
+
+  test('are written as they were given, and words too long for the side give way to the number', () => {
+    expect(draw(box({ xTicks: [0.5, 1.25, 3] })).texts('.xy-tick').slice(-3)).toEqual(['0.5', '1.25', '3']);
+    expect(draw(box({ yMax: 40000, yTicks: [0, 18000, 29000], xTicks: [1] })).texts('.xy-tick')).toEqual(['0', '18k', '29k', '1']);
+    expect(draw(box({ yMax: 40000, yTicks: [18250, 29000], xTicks: [1] })).texts('.xy-tick')).toEqual(['18,250', '29,000', '1']);
+    expect(draw(box({ yTicks: [[1000, 'Marginal visual rules']], xTicks: [1] })).texts('.xy-tick')).toEqual(['1,000', '1']);
+    // Those with no room are left out.
+    expect(draw(box({ yTicks: [500, 510, 1000], xTicks: [1, 1.05, 2] })).texts('.xy-tick')).toEqual(['500', '', '1,000', '1', '', '2']);
+  });
+
+  test.each<[Partial<PlotItem>, string[]]>([
+    [{ xMin: 30, xMax: 90 }, ['30', '40', '50', '60', '70', '80', '90']],
+    [{ xMin: 2.36, xMax: 2.64 }, ['2.36', '2.40', '2.45', '2.50', '2.55', '2.60', '2.64']],
+    // No room next to 60, and nothing one would read.
+    [{ xMin: 0, xMax: 62 }, ['0', '20', '40', '60']],
+    [{ xMin: 0, xMax: 73.48231 }, ['0', '20', '40', '60']],
+    [{ xMin: 0, xMax: 70 }, ['0', '20', '40', '60', '70']],
+    [{ xMin: 0.5, xMax: 7 }, ['0.5', '2', '4', '6', '7']],
+    [{ xMin: 2, xMax: 2000, logX: true }, ['2', '10', '100', '1k', '2k']],
+  ])('an end the answer gave has its figure where there is room: %j', (axis, texts) => {
+    const page = draw({ label: 'A', lines: [['', [[must(axis.xMin), 1], [must(axis.xMax), 2]]]], xMin: 0, xMax: 1, yMin: 0, yMax: 4, ...axis });
+    expect(page.texts('.xy-tick').filter(Boolean).slice(-texts.length)).toEqual(texts);
+    expect(page.texts('.xy-tick')).toHaveLength(5 + texts.length);
+  });
+
+  test('an end up the side has one too', () => {
+    expect(draw(box({})).texts('.xy-tick').slice(0, 5)).toEqual(['0', '1,000', '2,000', '3,000', '3,500']);
+    expect(draw(box({ yMax: 3100 })).texts('.xy-tick').slice(0, 5)).toEqual(['0', '1,000', '2,000', '3,000', '0']);
+  });
+});
+
+describe('the unit of an axis', () => {
+  const read = (yTitle: string) =>
+    draw({ label: 'A', yTitle, lines: [['Old', [[0, 40], [10, 40]]]], mark: 5, xMin: 0, xMax: 10, yMin: 0, yMax: 50 }).texts('.xy-read b')[1];
+  test.each([
+    'typical', 'lower is better', 'n = 30', '2019–2024', '0 to 10', 'log scale', 'estimated', 'p95', 'not to scale', 'indicated', 'approx.', '×1000', 'seasonal', 'kt, calibrated',
+  ])('is not (%s)', (text) => {
+    expect(read(`Seconds (${text})`)).toBe('40');
+  });
+  test.each([
+    's', 'kt', 'ms', '$M', 'in aft of datum', 'lb-ft', '1/s', 'm/s²', 'thousands', 'gal', 'people', 'per month', 'active users', 'KIAS', 'ft MSL', 'hours', 'kWh', 'kilopascal',
+  ])('is (%s)', (text) => {
+    expect(read(`Amount (${text})`)).toBe(`40${/^\p{L}/u.test(text) ? ' ' : ''}${text}`);
+  });
+  test('what is no unit stays in the name', () => {
+    expect(describePlot({ label: 'A', xTitle: 'Seconds (typical)', dots: [['', 1, 1]], xMin: 0, xMax: 2, yMin: 0, yMax: 2 })).toContain('Seconds (typical) from 0 to 2.');
+  });
+});

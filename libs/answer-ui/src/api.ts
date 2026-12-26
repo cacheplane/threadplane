@@ -256,6 +256,9 @@ export type ViewItem = {
   rules?: [name: string, axis: 'x' | 'y', value: number, paint?: Paint][];
   /** `plot`: a point the reader can take hold of where it has `drag`. */
   handle?: Point;
+  /** `plot`: the ticks of an axis where the answer chose them, in order: an amount, or one with the words to write there. */
+  xTicks?: (number | [at: number, text: string])[];
+  yTicks?: (number | [at: number, text: string])[];
   /** `plot`: where its axes begin and end. On a log axis both are above zero. */
   xMin?: number;
   xMax?: number;
@@ -359,8 +362,13 @@ export type ViewItem = {
   up?: number;
   /** `compass`: each needle by its bearing, with its words, its color and how its line is drawn. The reader turns the first where it has `change`. */
   needles?: [bearing: number, text: string, paint: Paint, style: 'solid' | 'dash' | 'ghost'][];
-  /** `compass`: the angle between the first two needles is marked. */
-  gap?: true;
+  /**
+   * `compass`: the angle between the first two needles is marked. `plot`: a
+   * bracket at the mark, from one line to another, with the second less the
+   * first in its name. Each is a place in `lines` or, counted on after the
+   * last of them, in `rules`.
+   */
+  gap?: true | [from: number, to: number, name: string];
   /** `compass`: where each wind blows from, and the words for it. */
   winds?: [from: number, text: string][];
   /** `compass`: runways by heading, with the number at each end. */

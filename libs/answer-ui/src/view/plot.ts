@@ -24,6 +24,8 @@ export type PlotSeries = readonly [
   points: readonly Point[],
   paint?: PlotPaint
 ];
+/** A number of an axis to write there, or one with the words to write instead. */
+type Tick = number | readonly [at: number, text: string];
 export interface PlotItem {
   readonly label: string;
   /** What the axes measure, with the unit in brackets at the end. */
@@ -55,11 +57,20 @@ export interface PlotItem {
   readonly handle?: Point;
   /** An x value to point out, with what every line is there. */
   readonly mark?: number;
+  /**
+   * A bracket at the mark, from one line to another, with the second less the
+   * first in its name. Each is a place in `lines` or, counted on after the
+   * last of them, in `rules`.
+   */
+  readonly gap?: readonly [from: number, to: number, name: string];
   /** Where the axes begin and end. On a log axis both are above zero. */
   readonly xMin: number;
   readonly xMax: number;
   readonly yMin: number;
   readonly yMax: number;
+  /** The ticks of an axis where the answer chose them, in order. */
+  readonly xTicks?: readonly Tick[];
+  readonly yTicks?: readonly Tick[];
   readonly logX?: true;
   readonly logY?: true;
   /** The reader can slide the mark. */
@@ -129,20 +140,26 @@ function nearest(
 /**
  * The step between the round numbers of an axis: one that has both ends
  * among three to six of them, as the guest leaves an axis it chose itself, or
- * else the smallest that leaves six at most.
+ * among seven, or else the smallest that leaves six at most.
  */
 function stride(low: number, high: number) {
   let least: number | undefined;
+  let seven: number | undefined;
   for (let k = Math.floor(Math.log10((high - low) / 8)); ; k++)
     for (const m of [1, 2, 2.5, 5]) {
       const step = m * Number('1e' + k);
-      if (step > high - low) return least ?? step;
+      if (step > high - low) return seven ?? least ?? step;
       const count = Math.floor(high / step + 1e-9) - Math.ceil(low / step - 1e-9) + 1;
-      if (count > 6) continue;
-      least ??= step;
+      if (count > 7) continue;
       const whole = (value: number) =>
         Math.abs(value / step - Math.round(value / step)) < 1e-9;
-      if (count > 2 && whole(low) && whole(high)) return step;
+      const both = whole(low) && whole(high);
+      if (count > 6) {
+        if (both) seven ??= step;
+        continue;
+      }
+      least ??= step;
+      if (count > 2 && both) return step;
     }
 }
 /** Round values along an axis, lowest first, and how far apart they are. */
@@ -232,6 +249,67 @@ export function plotTickTexts(values: readonly number[], step: number) {
   return values.map((value) => (value ? written(value, d) : '0'));
 }
 
+/** A number with every decimal it was written with, up to six. */
+const plain = (value: number) => (value ? written(value, 0, 6) : '0');
+/** The ticks the answer chose, each as it wrote it. */
+function chosenTicks(ticks: readonly Tick[], wide = Infinity, measure = (text: string) => text.length) {
+  const values = ticks.map((tick) => (typeof tick === 'number' ? tick : tick[0]));
+  let texts = values.map(plain);
+  if (values.some((value) => Math.abs(value) >= 1e4)) {
+    const few = values.map((value) => short(value, 3));
+    if (values.every((value) => Number(value.toPrecision(3)) === value)) texts = few;
+  }
+  // Words with no room beside the plot give way to the number.
+  return {
+    values,
+    texts: texts.map((text, i) => {
+      const tick = ticks[i];
+      return typeof tick !== 'number' && measure(tick[1]) <= wide ? tick[1] : text;
+    }),
+  };
+}
+/**
+ * What the ticks of an axis say at an end that none of them is on. An end
+ * that was worked out, with more decimals than one would read, says nothing.
+ */
+function endText(value: number, values: readonly number[], step: number) {
+  if (!step || Math.max(...values.map(Math.abs), Math.abs(value)) >= 1e4)
+    return Number(value.toPrecision(3)) === value ? short(value, 3) : '';
+  const [own, theirs] = [decimals(value), decimals(step)];
+  if (own > theirs + 1 || tidy(Number(value.toFixed(own))) !== tidy(value)) return '';
+  return value ? written(value, Math.max(own, theirs)) : '0';
+}
+
+/**
+ * The ticks of an axis and what they say: those the answer chose, or round
+ * ones. An end the answer gave that is not round has its figure as well, where
+ * `room` finds enough between it and the tick next to it.
+ */
+function ticksOf(
+  [low, high, log]: readonly [low: number, high: number, log?: boolean],
+  chosen: readonly Tick[] | undefined,
+  room: (part: number, near: number, text: string, other: string) => boolean = () => true,
+  wide?: number,
+  measure?: (text: string) => number
+) {
+  if (chosen?.length) return chosenTicks(chosen, wide, measure);
+  const { values, step } = plotTicks(low, high, log);
+  const texts = plotTickTexts(values, step);
+  for (const [end, at] of [
+    [low, 0],
+    [high, 1],
+  ] as const) {
+    const next = at ? values.length - 1 : 0;
+    const near = along(values[next], low, high, log);
+    if (Math.abs(near - at) < 1e-6) continue;
+    const text = endText(end, values, step);
+    if (!text || !room(at, near, text, texts[next])) continue;
+    values.splice(at ? values.length : 0, 0, end);
+    texts.splice(at ? texts.length : 0, 0, text);
+  }
+  return { values, texts };
+}
+
 interface Axis {
   /** What it measures, without the unit. */
   readonly name: string;
@@ -250,8 +328,24 @@ interface Axis {
    * many as leave three figures, so 73.4871 is 73.5 as it is beside the plot.
    */
   onLine(value: number, points: readonly Point[], mark: number): string;
+  /** How far one amount is from another, with the unit and so many decimals. */
+  apart(value: number, fine: number): string;
   /** An amount the answer gave, with the unit: as given, to four figures. */
   given(value: number): string;
+}
+// Words that say how an amount was come by, or how to read it.
+const remarks =
+  /^(typical|average|avg|mean|median|estimated?|est|approx\w*|roughly|about|actual|measured|expected|assumed|projected|predicted|illustrative|simplified|example|relative|normali[sz]ed|adjusted|smoothed|log|logarithmic|linear|higher|lower|worst|best|only|optional|not)\.?$/i;
+/** Whether what is in brackets after a name can be a unit, read after an amount. */
+function measures(text: string) {
+  // One letter is the symbol of the quantity, as in "Items (n)", unless it is a unit of one letter.
+  if (/^[a-zA-Z]$/.test(text)) return 'msgKVAWNJhLCF'.includes(text);
+  // A number, a range, a condition or a list, but not "1/s".
+  if (/[=<>≈~,;:?]|\d\s*(?:–|-|to)\s*\d/.test(text) || /^(?![1]\/\p{L})[×x+-]?\d/u.test(text) || /^p\d+$/i.test(text)) return false;
+  const words = text.split(/\s+/);
+  if (words.length > 5 || remarks.test(words[0])) return false;
+  // One word alone that tells what kind, such as "calibrated" or "seasonal".
+  return !/^(?!.*(?:pascal|hundred)$)\p{L}{4,}(?:ed|al|ive|ly|ic|est|ous)$/iu.test(text);
 }
 /** How many decimals leave this many figures of an amount. */
 const figures = (value: number, count: number) =>
@@ -260,10 +354,9 @@ function axisOf(p: PlotItem, side: 'x' | 'y'): Axis {
   const title = (side === 'x' ? p.xTitle : p.yTitle) ?? '';
   const [low, high, log] =
     side === 'x' ? [p.xMin, p.xMax, !!p.logX] : [p.yMin, p.yMax, !!p.logY];
-  // The unit is in brackets at the end. One letter there is the symbol of the
-  // quantity, as in "Items (n)", unless it is a unit of one letter.
+  // The unit is in brackets at the end, unless what is there is something else.
   const found = /\s\(([^()]+)\)\s*$/.exec(title)?.[1].trim() ?? '';
-  const unit = /^[a-zA-Z]$/.test(found) && !'msgKVAWNJhLCF'.includes(found) ? '' : found;
+  const unit = measures(found) ? found : '';
   const name = unit ? title.replace(/\s*\([^()]+\)\s*$/, '').trim() : title.trim();
   const { step } = plotTicks(low, high, log);
   // A unit that is a word stands apart: 57 kt, but 45° and 30%.
@@ -292,7 +385,9 @@ function axisOf(p: PlotItem, side: 'x' | 'y'): Axis {
     const most = all <= 3 ? all : Math.max(figures(value, 3), Math.abs(value) < 1000 ? 1 : 0);
     return written(value, 0, Math.max(fine, most)) + tail;
   };
-  return { name, unit, low, high, log, full, onLine, given };
+  const apart = (value: number, fine: number) =>
+    (Math.abs(value) >= 1e6 ? short(value, 4) : written(value, 0, fine)) + tail;
+  return { name, unit, low, high, log, full, onLine, given, apart };
 }
 
 /** What a line is at `x`: between two of its points, straight on the page. */
@@ -343,15 +438,42 @@ function whereIs(p: PlotItem, [x, y]: Point) {
   return 'outside ' + (areas.length > 1 ? 'every area' : areas[0][0] || 'the area');
 }
 const nameOf = (name: string, what: string, i: number) => name || what + ' ' + (i + 1);
-/** Each line at the mark, as far as it reaches there. */
+/** Whether a line goes straight up. It has a stretch of values at one x and none anywhere else, so it says nothing at the mark. */
+const upright = (points: readonly Point[]) =>
+  points.length > 1 && points.every((point) => point[0] === points[0][0]);
+/** Each line at the mark, as far as it reaches there, with its place among the lines. */
 function marked(p: PlotItem, y: Axis) {
   const { lines = [], mark } = p;
   if (mark === undefined) return [];
-  return lines.map(([name, points], i) => {
+  return lines.flatMap(([name, points], i) => {
+    if (upright(points)) return [];
     const value = valueAt(points, mark, p);
     const said = name || (lines.length > 1 ? 'Line ' + (i + 1) : y.name);
-    return { name: said, value, text: value === undefined ? 'no value' : y.onLine(value, points, mark) };
+    return [{ i, name: said, value, text: value === undefined ? 'no value' : y.onLine(value, points, mark) }];
   });
+}
+/**
+ * The bracket at the mark: where it goes from and to, and the second less the
+ * first as words, as fine as the two are written beside it. There is none
+ * where one of the two has no value.
+ */
+function gapAt(p: PlotItem, y: Axis) {
+  const { lines = [], rules = [], gap, mark } = p;
+  if (!gap || mark === undefined) return undefined;
+  const ends = gap.slice(0, 2).map((at) => {
+    const line = lines[Number(at)];
+    const rule = rules[Number(at) - lines.length];
+    const value = line ? valueAt(line[1], mark, p) : rule?.[1] === 'y' ? rule[2] : undefined;
+    if (value === undefined) return undefined;
+    const text = line ? y.onLine(value, line[1], mark) : y.given(value);
+    // The decimals it is written with. A large amount is cut to a few figures.
+    const fine = /^-?[\d,]+\.(\d+)(?![\d.]*[kMBT])/.exec(text)?.[1].length ?? 0;
+    return { value, fine, name: (line ?? rule)[0] };
+  });
+  const [from, to] = ends;
+  if (!from || !to) return undefined;
+  const text = y.apart(to.value - from.value, Math.max(from.fine, to.fine));
+  return { from, to, text: said(gap[2], text) };
 }
 const markGrain = ({ slide, logX }: PlotItem) =>
   slide && slide[2] && !logX ? (slide[1] - slide[0]) / slide[2] : 0;
@@ -373,6 +495,14 @@ export function describePlot(p: PlotItem): string {
         axis.log ? ', on a log scale' : ''
       }.`
     );
+  // Only the ticks that say more than their number.
+  for (const [axis, word, ticks = []] of [
+    [x, 'Across', p.xTicks],
+    [y, 'Up', p.yTicks],
+  ] as const) {
+    const named = ticks.flatMap((tick) => (typeof tick === 'number' ? [] : [`${tick[1]} at ${axis.given(tick[0])}`]));
+    if (named.length) out.push(`On ${axis.name || word}: ${named.join(', ')}.`);
+  }
   const at = ([px, py]: Point) => `${y.given(py)} at ${x.given(px)}`;
   lines.forEach(([name, points], i) => {
     const title = 'Line ' + nameOf(name, 'number', i);
@@ -416,6 +546,8 @@ export function describePlot(p: PlotItem): string {
   }
   if (p.mark !== undefined) {
     const values = marked(p, y).map(({ name, text }) => said(name, text));
+    const gap = gapAt(p, y);
+    if (gap) values.push(`${gap.text} from ${gap.from.name} to ${gap.to.name}`);
     out.push(
       `Marked: ${said(x.name, sayMark(p, x))}${values.length ? ': ' + values.join(', ') : ''}.`
     );
@@ -474,31 +606,62 @@ function color(el: HTMLElement | SVGElement, paint: PlotPaint | undefined, serie
 type Box = [left: number, top: number, right: number, bottom: number];
 const hits = (a: Box, boxes: readonly Box[]) =>
   boxes.some((b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]);
-/** Whether a stretch of a line runs through a box. */
-function crosses([left, top, right, bottom]: Box, [x1, y1, x2, y2]: readonly number[]) {
+/** The part of a stretch of a line that is in a box, from 0 to 1 along it, or nothing. */
+function through(
+  [left, top, right, bottom]: Box,
+  [x1, y1, x2, y2]: readonly number[]
+): [from: number, to: number] | undefined {
+  // Nearly all are far off.
+  if (Math.max(x1, x2) < left || Math.min(x1, x2) > right || Math.max(y1, y2) < top || Math.min(y1, y2) > bottom)
+    return undefined;
   let from = 0;
   let to = 1;
   for (const [far, low, high] of [
     [x2 - x1, left - x1, right - x1],
     [y2 - y1, top - y1, bottom - y1],
   ]) {
-    if (!far) {
-      if (low > 0 || high < 0) return false;
-      continue;
-    }
+    if (!far) continue;
     from = Math.max(from, Math.min(low / far, high / far));
     to = Math.min(to, Math.max(low / far, high / far));
   }
-  return from <= to;
+  return from <= to ? [from, to] : undefined;
 }
-/** Heights that keep their order and a gap between them, within two limits. */
+const crosses = (box: Box, stretch: readonly number[]) => !!through(box, stretch);
+/** Where a line is last seen on its way: its last point, or where it leaves the axes. In parts of the plot from its left and its top. */
+function lastSeen(points: readonly Point[], p: PlotItem): [number, number] {
+  const at = points.map(([x, y]) => [
+    along(x, p.xMin, p.xMax, p.logX),
+    1 - along(y, p.yMin, p.yMax, p.logY),
+  ]);
+  const edge = 1e-9;
+  for (let i = at.length - 1; i >= 0; i--) {
+    const [a, b] = [at[Math.max(0, i - 1)], at[i]];
+    const part = through([-edge, -edge, 1 + edge, 1 + edge], [...a, ...b]);
+    if (part) return [a[0] + (b[0] - a[0]) * part[1], a[1] + (b[1] - a[1]) * part[1]];
+  }
+  const keep = (part: number) => Math.min(1, Math.max(0, part));
+  const [x, y] = at[at.length - 1];
+  return [keep(x), keep(y)];
+}
+/** Heights that keep their order and a gap between them, within two limits, each as near to its own as the others let it. */
 function spread(wanted: readonly number[], gap: number, low: number, high: number) {
   const order = wanted.map((_, i) => i).sort((a, b) => wanted[a] - wanted[b]);
-  const out = [...wanted];
-  let next = low;
-  for (const i of order) next = (out[i] = Math.max(out[i], next)) + gap;
-  next = high;
-  for (const i of order.reverse()) next = (out[i] = Math.min(out[i], next)) - gap;
+  // Those that are too close stand as one block, in the middle of theirs.
+  const blocks: { sum: number; count: number }[] = [];
+  const middle = ({ sum, count }: (typeof blocks)[number]) => sum / count;
+  order.forEach((i, n) => {
+    let block = { sum: wanted[i] - n * gap, count: 1 };
+    for (let last = blocks[blocks.length - 1]; last && middle(last) > middle(block); last = blocks[blocks.length - 1]) {
+      block = { sum: last.sum + block.sum, count: last.count + block.count };
+      blocks.pop();
+    }
+    blocks.push(block);
+  });
+  const starts = blocks.flatMap((block) => Array(block.count).fill(middle(block)) as number[]);
+  const out: number[] = [];
+  order.forEach((i, n) => {
+    out[i] = n * gap + Math.max(low, Math.min(high - (order.length - 1) * gap, starts[n]));
+  });
   return out;
 }
 
@@ -507,7 +670,7 @@ interface Name {
   x: number;
   y: number;
   anchor: 'start' | 'middle' | 'end';
-  kind: 'line' | 'area' | 'dot' | 'rule';
+  kind: 'line' | 'area' | 'dot' | 'rule' | 'gap';
   paint?: PlotPaint;
   series?: number;
 }
@@ -518,7 +681,7 @@ interface State {
   width: number;
   /** The plot on the page: its size, and the box the axes enclose. */
   frame: { width: number; left: number; top: number; across: number; down: number };
-  /** The side of its point that the name of each dot is on. It keeps to it for as long as it is as good as any. */
+  /** Which of its places each name is in. It keeps to it for as long as it is as good as any. */
   readonly sides: Map<string, number>;
   /** The steps the reader last asked for. An answer may round them away. */
   sent: { mark?: number; x?: number; y?: number };
@@ -559,6 +722,7 @@ function build(el: HTMLElement) {
   // The pole of the mark is under the names, which it would strike through.
   const mark = group('xy-mark');
   const pole = mark.appendChild(shape('line', 'xy-pole'));
+  const gap = mark.appendChild(shape('polyline', 'xy-gap'));
   const points = group('xy-at', mark);
   const names = group('xy-names');
   const ends = group('xy-ends');
@@ -583,7 +747,7 @@ function build(el: HTMLElement) {
   el.replaceChildren(title, yTitle, pic, xTitle, key, read, text);
   return {
     title, yTitle, xTitle, pic, input, svg, grid, field, areas, lines, rules, ticks,
-    dots, names, mark, ends, pole, points, flag, flagBox, flagText, knob, handle, probe,
+    dots, names, mark, ends, pole, gap, points, flag, flagBox, flagText, knob, handle, probe,
     key, read, text,
   };
 }
@@ -746,6 +910,9 @@ function bind(s: State) {
 /**
  * Somewhere in a region where its name has room, clear of the other names:
  * as near as that allows to the middle of the part no other region shares.
+ * With the pole of the mark through the region, it is on the side with more
+ * room. A name that is already in one of these places stays there for as long
+ * as it can, so it goes to the other side once and not with every step.
  */
 function roomIn(
   corners: readonly number[][],
@@ -753,8 +920,11 @@ function roomIn(
   size: readonly [number, number],
   boxes: readonly Box[],
   stretches: readonly (readonly number[])[],
-  frame: State['frame']
-): [number, number] | undefined {
+  frame: State['frame'],
+  pole?: number,
+  moves?: boolean,
+  held?: number
+): { x: number; y: number; side: number } | undefined {
   const { left, top, across, down } = frame;
   const xs = corners.map((c) => c[0]);
   const ys = corners.map((c) => c[1]);
@@ -765,10 +935,25 @@ function roomIn(
     Math.min(1, Math.max(...ys)),
   ];
   const [w, h] = [(size[0] + 8) / across / 2, (size[1] + 6) / down / 2];
-  const places: { at: [number, number]; shared: number; fits: boolean; struck: boolean }[] = [];
-  for (let i = 1; i < 16; i++)
+  const edges = others.flatMap((other) =>
+    other.map(([ax, ay], i) => {
+      const [bx, by] = other[(i + 1) % other.length];
+      return [left + ax * across, top + ay * down, left + bx * across, top + by * down];
+    })
+  );
+  const places: {
+    at: [number, number];
+    side: number;
+    shared: number;
+    fits: boolean;
+    /** What runs through it: a line, the edge of another region, or nothing. */
+    struck: number;
+    /** Left or right of the pole, or under it. */
+    way: number;
+  }[] = [];
+  for (let i = 1; i < 24; i++)
     for (let j = 1; j < 12; j++) {
-      const at: [number, number] = [x1 + ((x2 - x1) * i) / 16, y1 + ((y2 - y1) * j) / 12];
+      const at: [number, number] = [x1 + ((x2 - x1) * i) / 24, y1 + ((y2 - y1) * j) / 12];
       if (!inside(at, corners)) continue;
       const [x, y] = at;
       const room = [
@@ -781,29 +966,48 @@ function roomIn(
       ];
       const [cx, cy] = [left + x * across, top + y * down];
       // Well clear of the other names, so that each reads by itself.
-      const box: Box = [cx - size[0] / 2 - 10, cy - size[1] / 2 - 7, cx + size[0] / 2 + 10, cy + size[1] / 2 + 7];
+      const side = i * 100 + j;
+      const slack = side === held ? 1.5 : 0;
+      const [dx, dy] = [size[0] / 2 + 10 - slack, size[1] / 2 + 7 - slack];
+      const box: Box = [cx - dx, cy - dy, cx + dx, cy + dy];
+      const clear = size[0] / 2 + 5 - slack;
       const words: Box = [cx - size[0] / 2 - 2, cy - size[1] / 2, cx + size[0] / 2 + 2, cy + size[1] / 2];
       places.push({
         at,
-        struck: stretches.some((stretch) => crosses(words, stretch)),
+        side,
+        way: pole === undefined || cx + clear <= pole ? -1 : cx - clear >= pole ? 1 : 0,
+        struck: stretches.some((stretch) => crosses(words, stretch))
+          ? 2
+          : Number(edges.some((edge) => crosses(words, edge))),
         shared: others.filter((other) => inside(at, other)).length,
         fits:
           !hits(box, boxes) &&
           room.every((c) => c[0] >= 0 && c[0] <= 1 && c[1] >= 0 && c[1] <= 1 && inside(c, corners)),
       });
     }
-  const open = places.filter((place) => place.fits);
+  const fitting = places.filter((place) => place.fits);
+  const free = fitting.filter((place) => place.way);
+  // One with no room beside a pole that moves is over it for a few steps. In
+  // and out of the key it would move the page.
+  const open = free.length || !moves ? free : fitting;
   if (!open.length) return undefined;
   const least = Math.min(...open.map((place) => place.shared));
-  const own = places.filter((place) => place.shared === least);
-  const middle = [0, 1].map((k) => own.reduce((sum, { at }) => sum + at[k], 0) / own.length);
-  const far = ({ at }: (typeof open)[number]) =>
-    Math.hypot((at[0] - middle[0]) * across, (at[1] - middle[1]) * down);
-  // Where no line runs through the name, if there is such a place.
-  const [best] = open
-    .filter((place) => place.shared === least)
-    .sort((a, b) => Number(a.struck) - Number(b.struck) || far(a) - far(b));
-  return [left + best.at[0] * across, top + best.at[1] * down];
+  const lone = open.filter((place) => place.shared === least);
+  const calm = Math.min(...lone.map((place) => place.struck));
+  let best = lone.find((place) => place.side === held && place.struck === calm);
+  if (!best) {
+    const count = (way: number) => lone.filter((place) => place.way === way).length;
+    const way = count(1) > count(-1) ? 1 : count(-1) ? -1 : 0;
+    const own = places.filter((place) => place.shared === least && place.way === way);
+    const middle = [0, 1].map((k) => own.reduce((sum, { at }) => sum + at[k], 0) / own.length);
+    const far = ({ at }: (typeof open)[number]) =>
+      Math.hypot((at[0] - middle[0]) * across, (at[1] - middle[1]) * down);
+    // Where no line runs through the name, if there is such a place.
+    [best] = lone
+      .filter((place) => place.way === way)
+      .sort((a, b) => a.struck - b.struck || far(a) - far(b));
+  }
+  return { x: left + best.at[0] * across, y: top + best.at[1] * down, side: best.side };
 }
 
 function paint(el: HTMLElement, s: State) {
@@ -826,10 +1030,21 @@ function paint(el: HTMLElement, s: State) {
   // The plot is as wide as its column, and its words keep their size.
   const width = Math.max(260, Math.round(s.width) || 360);
   const height = Math.round(Math.min(380, Math.max(220, width * 0.75)));
-  const yTicks = plotTicks(p.yMin, p.yMax, p.logY);
-  const yTexts = plotTickTexts(yTicks.values, yTicks.step);
-  const xTicks = plotTicks(p.xMin, p.xMax, p.logX);
-  const xTexts = plotTickTexts(xTicks.values, xTicks.step);
+  // Room above for the flag of the mark, or for the name of a point at the top.
+  const high = [...dots.map((dot) => dot[2]), ...(handle ? [handle[1]] : [])].some(
+    (value) => along(value, p.yMin, p.yMax, p.logY) > 0.92
+  );
+  const top = mark !== undefined ? 32 : high ? 22 : 10;
+  const bottom = 24;
+  const down = height - top - bottom;
+  const wordy = (text: string) => measure(text, 'xy-tick');
+  const { values: yValues, texts: yTexts } = ticksOf(
+    [p.yMin, p.yMax, p.logY],
+    p.yTicks,
+    (part, near) => Math.abs(part - near) * down >= 15,
+    width * 0.25,
+    wordy
+  );
   const left = Math.ceil(Math.max(18, ...yTexts.map((text) => measure(text, 'xy-tick'))) + 9);
   // One line needs no name where the titles already say it.
   const alone =
@@ -839,22 +1054,27 @@ function paint(el: HTMLElement, s: State) {
       (p.label + ' ' + (p.yTitle ?? '')).toLowerCase().includes(lines[0][0].toLowerCase()));
   const named = alone ? [] : lines.map(([name], i) => [name, i] as const).filter(([name]) => name);
   const widest = Math.max(0, ...named.map(([name]) => measure(name, 'xy-name')));
-  // Names at the ends of the lines, where they fit beside the plot.
+  // Names at the ends of the lines, where they fit beside them.
   const direct = widest <= width * 0.3 && named.length * 15 <= height * 0.6;
   // Lines that only a key names also differ in dash, whatever their colors.
   const dash = (i: number) => (direct || !named.length || !i ? undefined : String(i));
-  const last = xTexts[xTexts.length - 1] ?? '';
-  const right = Math.ceil(
-    Math.max(direct && named.length ? widest + 12 : 0, measure(last, 'xy-tick') / 2 + 2, 12)
-  );
-  // Room above for the flag of the mark, or for the name of a point at the top.
-  const high = [...dots.map((dot) => dot[2]), ...(handle ? [handle[1]] : [])].some(
-    (value) => along(value, p.yMin, p.yMax, p.logY) > 0.92
-  );
-  const top = mark !== undefined ? 32 : high ? 22 : 10;
-  const bottom = 24;
+  const seen = lines.map(([, points]) => lastSeen(points, p));
+  // Beside the plot there is as much room as the names need that begin near
+  // its end, and none for those that begin well inside it.
+  const beside = named.map(([name, i]) => {
+    const [part] = seen[i];
+    const wide = measure(name, 'xy-name') + 12;
+    return direct && part > 0 ? Math.min(wide, width - left - (width - left - wide) / part) : 0;
+  });
+  const lastText = ticksOf([p.xMin, p.xMax, p.logX], p.xTicks).texts.slice(-1)[0] ?? '';
+  const right = Math.ceil(Math.max(...beside, wordy(lastText) / 2 + 2, 12));
   const across = width - left - right;
-  const down = height - top - bottom;
+  const { values: xValues, texts: xTexts } = ticksOf(
+    [p.xMin, p.xMax, p.logX],
+    p.xTicks,
+    (part, near, text, other) =>
+      Math.abs(part - near) * across >= (wordy(text) + wordy(other)) / 2 + 8
+  );
   s.frame = { width, left, top, across, down };
   const X = (value: number) => left + along(value, p.xMin, p.xMax, p.logX) * across;
   const Y = (value: number) => top + (1 - along(value, p.yMin, p.yMax, p.logY)) * down;
@@ -872,13 +1092,13 @@ function paint(el: HTMLElement, s: State) {
   parts.field.setAttribute('viewBox', `-2 -2 ${px(across + 4)} ${px(down + 4)}`);
 
   // The grid: a line for every tick, a darker one at the foot and at zero.
-  const gridLines = fit(parts.grid, yTicks.values.length + xTicks.values.length + 1, () => shape('line'));
-  yTicks.values.forEach((value, i) => {
+  const gridLines = fit(parts.grid, yValues.length + xValues.length + 1, () => shape('line'));
+  yValues.forEach((value, i) => {
     place(gridLines[i], { x1: left, x2: left + across, y1: Y(value), y2: Y(value) });
     attribute(gridLines[i], 'class', value === 0 && p.yMin < 0 ? 'xy-zero' : undefined);
   });
-  xTicks.values.forEach((value, i) => {
-    const line = gridLines[yTicks.values.length + i];
+  xValues.forEach((value, i) => {
+    const line = gridLines[yValues.length + i];
     place(line, { x1: X(value), x2: X(value), y1: top, y2: top + down + 4 });
     attribute(line, 'class', value === 0 && p.xMin < 0 ? 'xy-zero' : 'xy-up');
   });
@@ -887,17 +1107,20 @@ function paint(el: HTMLElement, s: State) {
   foot.setAttribute('class', 'xy-foot');
 
   const tickTexts = fit(parts.ticks, yTexts.length + xTexts.length, () => shape('text', 'xy-tick'));
+  // A number that would run into the one before it is left out.
+  let under = Infinity;
   yTexts.forEach((text, i) => {
-    tickTexts[i].textContent = text;
-    place(tickTexts[i], { x: left - 7, y: Y(yTicks.values[i]) + 4 });
+    const fits = under - Y(yValues[i]) >= 12;
+    if (fits) under = Y(yValues[i]);
+    tickTexts[i].textContent = fits ? text : '';
+    place(tickTexts[i], { x: left - 7, y: Y(yValues[i]) + 4 });
     tickTexts[i].setAttribute('text-anchor', 'end');
   });
-  // A name that would run into the one before it is left out.
   let free = -Infinity;
   xTexts.forEach((text, i) => {
     const el = tickTexts[yTexts.length + i];
     const half = measure(text, 'xy-tick') / 2;
-    const at = Math.min(width - half - 1, Math.max(half + 1, X(xTicks.values[i])));
+    const at = Math.min(width - half - 1, Math.max(half + 1, X(xValues[i])));
     const fits = at - half >= free;
     el.textContent = fits ? text : '';
     place(el, { x: at, y: top + down + 17 });
@@ -930,15 +1153,41 @@ function paint(el: HTMLElement, s: State) {
     attribute(el, 'data-dash', dash(i));
   });
 
-  // Names go where they cover neither another name nor a line.
+  // Names go where they cover neither another name nor anything drawn.
   const boxes: Box[] = [];
   const texts: Name[] = [];
-  const stretches = lines.flatMap(([, points]) =>
+  const floor = top + down;
+  const curves = lines.flatMap(([, points]) =>
     points.slice(1).map((to, i) => [X(points[i][0]), Y(points[i][1]), X(to[0]), Y(to[1])])
   );
+  const ruled = rules.filter(([, side, value]) => shown(value, side === 'x' ? x : y));
+  const spans = ruled.map(([, side, value]) =>
+    side === 'y' ? [left, Y(value), left + across, Y(value)] : [X(value), top, X(value), floor]
+  );
+  // The foot of the plot, and zero where it is somewhere else.
+  const axes = [[left, floor + 0.5, left + across, floor + 0.5]];
+  if (p.yMin < 0 && p.yMax > 0) axes.push([left, Y(0), left + across, Y(0)]);
+  if (p.xMin < 0 && p.xMax > 0) axes.push([X(0), top, X(0), floor]);
+  const stretches = [...curves, ...spans];
+  const borders = outlines.map((corners) =>
+    corners.map(([ax, ay], i) => {
+      const [bx, by] = corners[(i + 1) % corners.length];
+      return [left + ax * across, top + ay * down, left + bx * across, top + by * down];
+    })
+  );
+  const edges = borders.flat();
+  // The pole of the mark, its flag and its knob.
   const flagText = mark === undefined ? '' : sayMark(p, x);
   const flagWide = measure(flagText, 'xy-flag') + 14;
   const flagAt = (at: number) => Math.min(width - flagWide - 1, Math.max(1, at - flagWide / 2));
+  const pole = mark === undefined ? undefined : [X(mark), top - 8, X(mark), floor];
+  const flags: Box[] = [];
+  if (pole) {
+    const [at] = pole;
+    const from = flagAt(at);
+    flags.push([from, 2, from + flagWide, 24]);
+    if (p.scrub) flags.push([at - 9, floor - 9, at + 9, floor + 9]);
+  }
   const box = (name: Name): Box => {
     const wide = measure(name.text, 'xy-name');
     const from = name.anchor === 'start' ? name.x : name.anchor === 'end' ? name.x - wide : name.x - wide / 2;
@@ -948,161 +1197,266 @@ function paint(el: HTMLElement, s: State) {
     texts.push(name);
     boxes.push(box(name));
   };
-  const fits = (name: Name) => {
+  /**
+   * What is wrong with a place, worst first: outside or on another name, on
+   * a line or a rule, on an axis, on the mark, on the edge of a region.
+   * With `slack` it needs that much less room on every side.
+   */
+  const trouble = (name: Name, slack = 0) => {
     const b = box(name);
+    const words: Box = [b[0] + slack, b[1] + slack, b[2] - slack, b[3] - slack];
+    const on = (list: readonly (readonly number[])[]) => list.some((stretch) => crosses(words, stretch));
+    let sum = 0;
     // Not on the numbers of the axes.
-    return b[0] >= left && b[2] <= width - 1 && b[1] >= 0 && b[3] <= top + down + 3 && !hits(b, boxes);
+    if (b[0] < left - 2 || b[2] > width - 1 || b[1] < 0 || b[3] > floor + 3) sum += 1000;
+    if (hits(words, boxes) || hits(words, flags)) sum += 1000;
+    if (on(stretches)) sum += 80;
+    if (on(axes)) sum += 60;
+    if (pole && crosses(words, pole)) sum += 40;
+    if (on(edges)) sum += 10;
+    return sum;
   };
-  const clear = (name: Name) => fits(name) && !stretches.some((stretch) => crosses(box(name), stretch));
-  // Nor, where there is a choice, on the edge of a region.
-  const edges = outlines.flatMap((corners) =>
-    corners.map(([ax, ay], i) => {
-      const [bx, by] = corners[(i + 1) % corners.length];
-      return [left + ax * across, top + ay * down, left + bx * across, top + by * down];
-    })
-  );
-  const open = (name: Name) => clear(name) && !edges.some((edge) => crosses(box(name), edge));
-  const best = (places: readonly Name[]) =>
-    places.find(open) ?? places.find(clear) ?? places.find(fits) ?? places[0];
+  /**
+   * The best of some places for a name, and the first of those as good. It
+   * stays in the one it is in for as long as none is better, and there it
+   * needs a little less room, so that it does not go to and fro. Those from
+   * `far` on are for a name that has no room near its thing. It comes back
+   * from there once there is room to spare.
+   */
+  const taken = new Set<string>();
+  const settle = (
+    kind: Name['kind'],
+    places: readonly Name[],
+    far = places.length,
+    more: (name: Name) => number = () => 0
+  ) => {
+    let key = kind + ' ' + places[0].text;
+    while (taken.has(key)) key += ' ';
+    taken.add(key);
+    const cost = (k: number, slack = 0) => trouble(places[k], slack) + more(places[k]);
+    let side = s.sides.get(key) ?? -1;
+    let least = places[side] ? cost(side, 1.5) : Infinity;
+    for (let k = 0; k < places.length && (least || (side >= far && k < far)); k++) {
+      const now = cost(k);
+      if (now < least) [side, least] = [k, now];
+      else if (!now && side >= far && k < far && !cost(k, -4)) side = k;
+    }
+    s.sides.set(key, side);
+    put(places[side]);
+  };
 
   // No name lies on a point or on the handle.
   const dotted = dots.filter(([, dx, dy]) => shown(dx, x) && shown(dy, y));
   for (const [, dx, dy] of dotted) boxes.push([X(dx) - 5, Y(dy) - 5, X(dx) + 5, Y(dy) + 5]);
   if (handle) boxes.push([X(handle[0]) - 12, Y(handle[1]) - 12, X(handle[0]) + 12, Y(handle[1]) + 12]);
 
-  // A line across, with its name at its end.
-  const ruled = rules.filter(([, side, value]) => shown(value, side === 'x' ? x : y));
+  // A line across, with its name at its end. Of two ends as good, it takes the
+  // one that leaves the names of the points their room.
+  const besides = dotted
+    .filter(([name]) => name)
+    .map(([text, dx, dy]) => box({ text, x: X(dx) + 8, y: Y(dy) + 4, anchor: 'start', kind: 'dot' }));
+  const crowding = (name: Name) => (hits(box(name), besides) ? 5 : 0);
   fit(parts.rules, ruled.length, () => shape('line')).forEach((el, i) => {
-    const [name, side, value, tone] = ruled[i];
-    const flat = side === 'y';
-    const ends = flat
-      ? { x1: left, x2: left + across, y1: Y(value), y2: Y(value) }
-      : { x1: X(value), x2: X(value), y1: top, y2: top + down };
-    place(el, ends);
+    const [name, side, , tone] = ruled[i];
+    const [x1, y1, x2, y2] = spans[i];
+    place(el, { x1, y1, x2, y2 });
     color(el, tone);
-    // The names that follow keep off it. Its own is beside it.
-    const span = [ends.x1, ends.y1, ends.x2, ends.y2];
-    if (!name) return void stretches.push(span);
+    if (!name) return;
     const base = { text: name, kind: 'rule', paint: tone } as const;
     const [end, start] = [left + across - 3, left + 3];
-    const [over, under] = [Y(value) - 5, Y(value) + 14];
-    const beside = X(value) + 5 + measure(name, 'xy-name') <= left + across;
-    const places: Name[] = flat
-      ? [
-          { ...base, x: end, y: over, anchor: 'end' },
-          { ...base, x: end, y: under, anchor: 'end' },
-          { ...base, x: start, y: over, anchor: 'start' },
-          { ...base, x: start, y: under, anchor: 'start' },
-        ]
-      : // At the top, on the side with more room, or further down, or on the other side.
-        [
-          [0, beside],
-          [15, beside],
-          [30, beside],
-          [0, !beside],
-          [15, !beside],
-          [30, !beside],
-          [45, beside],
-          [60, beside],
-        ].map(([drop, after]) => ({
-          ...base,
-          x: X(value) + (after ? 5 : -5),
-          y: top + 12 + Number(drop),
-          anchor: after ? 'start' : 'end',
-        }));
-    put(best(places));
-    stretches.push(span);
+    const [over, under] = [y1 - 5, y1 + 14];
+    const after = x1 + 5 + measure(name, 'xy-name') <= left + across;
+    const places: Name[] =
+      side === 'y'
+        ? [
+            { ...base, x: end, y: over, anchor: 'end' },
+            { ...base, x: end, y: under, anchor: 'end' },
+            { ...base, x: start, y: over, anchor: 'start' },
+            { ...base, x: start, y: under, anchor: 'start' },
+            // Somewhere between, for one that lines or the mark cross at both ends.
+            ...[0.7, 0.5, 0.3].flatMap((part) =>
+              [over, under].map((y) => ({ ...base, x: left + across * part, y, anchor: 'middle' as const }))
+            ),
+          ]
+        : // At the top, on the side with more room, or further down, or on the other side.
+          [
+            [0, after],
+            [15, after],
+            [30, after],
+            [0, !after],
+            [15, !after],
+            [30, !after],
+            ...[45, 60, 80, 100, 130].flatMap((drop) => [[drop, after], [drop, !after]] as const),
+          ].map(([drop, after]) => ({
+            ...base,
+            x: x1 + (after ? 5 : -5),
+            y: top + 12 + Number(drop),
+            anchor: after ? 'start' : 'end',
+          }));
+    settle('rule', places, side === 'y' ? 4 : places.length, crowding);
   });
 
-  // The name of a line at its end, clear of the other names.
+  // The name of a line at its end, clear of the other names. Without room
+  // there it is above, below or on the other side of the end, or else beside
+  // the line on its way there.
   if (direct && named.length) {
-    const ends = named.map(([, i]) => {
+    const ends = named.map(([name, i]) => {
+      const [ex, ey] = [left + seen[i][0] * across, top + seen[i][1] * down];
+      return { ex, ey, from: Math.min(ex + 7, width - measure(name, 'xy-name') - 1) };
+    });
+    // Those that end together stand in a list, in the order of the ends.
+    const heights: number[] = [];
+    const order = named.map((_, k) => k).sort((a, b) => ends[a].ex - ends[b].ex);
+    for (let k = 0; k < order.length; ) {
+      const group = [order[k++]];
+      while (k < order.length && ends[order[k]].ex - ends[group[group.length - 1]].ex < 12) group.push(order[k++]);
+      // Beside the plot there is no axis to keep off.
+      const clear = group.every((k) => ends[k].from > left + across + 2);
+      spread(group.map((k) => ends[k].ey + 4), 16, top + 9, floor + (clear ? 3 : -5)).forEach(
+        (height, n) => (heights[group[n]] = height)
+      );
+    }
+    const places = named.map(([name, i], k) => {
+      const base = { text: name, kind: 'line', paint: lines[i][2], series: i } as const;
+      const { ex, ey, from } = ends[k];
+      const beside = (px: number, py: number, x: number, y: number): Name => ({
+        ...base,
+        x: px + x,
+        y: py + y,
+        anchor: x > 0 ? 'start' : x < 0 ? 'end' : 'middle',
+      });
+      const near = [
+        { ...base, x: from, y: heights[k], anchor: 'start' as const },
+        ...[-5, 14, -11, 20].map((y) => ({ ...base, x: from, y: ey + y, anchor: 'start' as const })),
+        beside(ex, ey, 0, -9), beside(ex, ey, 0, 18),
+        beside(ex, ey, -7, -7), beside(ex, ey, -7, 16), beside(ex, ey, -9, 4),
+      ];
+      const far: Name[] = [];
+      // Every so many pixels back along the line, on either side of it.
+      let walked = 0;
       const points = lines[i][1];
-      return points[points.length - 1];
+      for (let n = points.length - 1; n > 0 && far.length < 64; n--) {
+        const [ax, ay, bx, by] = [X(points[n][0]), Y(points[n][1]), X(points[n - 1][0]), Y(points[n - 1][1])];
+        const long = Math.hypot(bx - ax, by - ay);
+        for (let at = 24 - (walked % 24); at <= long && far.length < 64; at += 24) {
+          const [px, py] = [ax + ((bx - ax) * at) / long, ay + ((by - ay) * at) / long];
+          if (px < left || px > ex || py < top || py > floor) continue;
+          far.push(
+            beside(px, py, 8, 4), beside(px, py, -8, 4), beside(px, py, 6, 14), beside(px, py, -6, 14),
+            beside(px, py, 6, -6), beside(px, py, -6, -6), beside(px, py, 0, -9), beside(px, py, 0, 18)
+          );
+        }
+        walked += long;
+      }
+      return { near, far };
     });
-    const heights = spread(
-      ends.map(([, ly]) => Math.min(top + down, Math.max(top, Y(ly))) + 4),
-      14,
-      top + 9,
-      top + down + 3
-    );
-    named.forEach(([name, i], k) => {
-      const wide = measure(name, 'xy-name');
-      const from = Math.min(Math.max(left, X(ends[k][0])) + 7, width - wide - 1);
-      put({ text: name, x: from, y: heights[k], anchor: 'start', kind: 'line', paint: lines[i][2], series: i });
-    });
+    // Those with room at the end of their line come first. The others go around them.
+    const first = texts.length;
+    const crowded = (k: number) => Number(trouble(places[k].near[0]) > 0);
+    named
+      .map((_, k) => [k, crowded(k)])
+      .sort((a, b) => a[1] - b[1])
+      .forEach(([k]) => settle('line', [...places[k].near, ...places[k].far], places[k].near.length));
+    // Each keeps its element, whichever came first.
+    texts.push(...texts.splice(first).sort((a, b) => (a.series ?? 0) - (b.series ?? 0)));
   }
 
-  // Points, each with its name beside it where there is room. A name keeps off
-  // the pole of the mark, which is nearly always at one of them, and off its
-  // flag and its knob.
-  const pole = mark === undefined ? undefined : [X(mark), top - 8, X(mark), top + down];
-  const flags: Box[] = [];
-  if (pole) {
-    const [at, , , floor] = pole;
-    const from = flagAt(at);
-    flags.push([from, 2, from + flagWide, 24]);
-    if (p.scrub) flags.push([at - 9, floor - 9, at + 9, floor + 9]);
+  // The bracket at the mark, on the side where its name has room, from the
+  // height of one line to that of the other. It ends at the edge of the plot
+  // where a line is outside.
+  const gap = gapAt(p, y);
+  attribute(parts.gap, 'display', gap ? undefined : 'none');
+  if (gap && pole) {
+    const [at] = pole;
+    const ends = [gap.from.value, gap.to.value];
+    const [high, low] = ends
+      .map((value) => Math.min(floor, Math.max(top, Y(value))))
+      .sort((a, b) => a - b);
+    const base = { text: gap.text, kind: 'gap' } as const;
+    const beside = (way: number, y: number): Name => ({ ...base, x: at + way * 18, y, anchor: way > 0 ? 'start' : 'end' });
+    const middle = (high + low) / 2 + 4;
+    const places = [middle, high - 7, low + 16, high + 13, low - 6].flatMap((y) => [beside(1, y), beside(-1, y)]);
+    settle('gap', places);
+    const way = texts[texts.length - 1].anchor === 'start' ? 1 : -1;
+    const [near, far] = [at + way * 7, at + way * 12];
+    const open = ends.map((value) => shown(value, y));
+    if (ends[0] < ends[1]) open.reverse();
+    // An end that is outside has no arm.
+    const corners = [[near, high], [far, high], [far, low], [near, low]].slice(open[0] ? 0 : 1, open[1] ? 4 : 3);
+    parts.gap.setAttribute('points', corners.map(([cx, cy]) => px(cx) + ',' + px(cy)).join(' '));
+    boxes.push([Math.min(near, far), high - 1, Math.max(near, far), low + 1]);
   }
-  /** How good a place is. A name that is already there needs a little less room, so that it does not go to and fro. */
-  const worth = (name: Name, held: boolean): number => {
-    const b = box(name);
-    const slack = held ? 1.5 : 0;
-    const words: Box = [b[0] + slack, b[1] + slack, b[2] - slack, b[3] - slack];
-    const inPlot = b[0] >= left && b[2] <= width - 1 && b[1] >= 0 && b[3] <= top + down;
-    if (!inPlot || hits(words, boxes) || hits(words, flags)) return 0;
-    if (stretches.some((stretch) => crosses(words, stretch))) return pole && crosses(words, pole) ? 1 : 2;
-    if (pole && crosses(words, pole)) return 3;
-    return edges.some((edge) => crosses(words, edge)) ? 4 : 5;
-  };
-  const known = new Set<string>();
+
+  // Points, each with its name beside it where there is room.
   fit(parts.dots, dotted.length, () => shape('circle')).forEach((el, i) => {
     const [name, dx, dy, tone] = dotted[i];
-    place(el, { cx: X(dx), cy: Y(dy), r: 4.5 });
+    const [cx, cy] = [X(dx), Y(dy)];
+    place(el, { cx, cy, r: 4.5 });
     color(el, tone);
     if (!name) return;
     const base = { text: name, kind: 'dot', paint: tone } as const;
     const beside = (x: number, y: number): Name => ({
       ...base,
-      x: X(dx) + x,
-      y: Y(dy) + y,
+      x: cx + x,
+      y: cy + y,
       anchor: x > 0 ? 'start' : x < 0 ? 'end' : 'middle',
     });
     // At its side, above and below it, by its corners, then a little further up or down.
     const places = [
       beside(8, 4), beside(-8, 4), beside(0, -9), beside(0, 18),
       beside(7, -7), beside(-7, -7), beside(7, 16), beside(-7, 16),
+      beside(8, 9), beside(-8, 9), beside(8, -1), beside(-8, -1), beside(8, 12), beside(-8, 12),
       beside(0, -15), beside(0, 24), beside(7, -15), beside(-7, -15), beside(7, 24), beside(-7, 24),
+      beside(7, -24), beside(-7, -24), beside(7, 34), beside(-7, 34), beside(7, -34), beside(-7, -34),
+      beside(24, -20), beside(-24, -20), beside(24, 28), beside(-24, 28), beside(42, -27), beside(-42, -27),
     ];
-    let key = name;
-    while (known.has(key)) key += ' ';
-    known.add(key);
-    const held = s.sides.get(key);
-    const worths = places.map((place, k) => worth(place, k === held));
-    const most = Math.max(...worths);
-    const side = held !== undefined && worths[held] === most ? held : worths.indexOf(most);
-    s.sides.set(key, side);
-    put(places[side]);
+    // On the other side of a limit it would say that the point is over it. A
+    // point on the limit itself has no side.
+    const near: Box = [cx - 0.5, cy - 0.5, cx + 0.5, cy + 0.5];
+    const limits = spans.filter((span) => !crosses(near, span));
+    const regions = outlines
+      .filter((_, k) => !borders[k].some((edge) => crosses(near, edge)))
+      .map((corners) => [corners, inside([(cx - left) / across, (cy - top) / down], corners)] as const);
+    const over = (name: Name) => {
+      const b = box(name);
+      const [mx, my] = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+      return limits.some(([x1, y1, x2]) => (x1 === x2 ? (mx - x1) * (cx - x1) < 0 : (my - y1) * (cy - y1) < 0)) ||
+        regions.some(([corners, within]) => inside([(mx - left) / across, (my - top) / down], corners) !== within)
+        ? 200
+        : 0;
+    };
+    settle('dot', places, 20, over);
   });
-  for (const key of s.sides.keys()) if (!known.has(key)) s.sides.delete(key);
 
   // The name of a region inside it. One with no room goes into the key.
-  // The row of values at the mark names the lines as well.
-  const keyed: [name: string, kind: 'line' | 'area', paint: PlotPaint | undefined, series?: number][] =
-    direct || mark !== undefined ? [] : named.map(([name, i]) => [name, 'line', lines[i][2], i]);
+  // The row of values at the mark names the lines as well, but for those it leaves out.
+  const values = marked(p, y);
+  const keyed: [name: string, kind: 'line' | 'area', paint: PlotPaint | undefined, series?: number][] = direct
+    ? []
+    : named
+        .filter(([, i]) => !values.some((value) => value.i === i))
+        .map(([name, i]) => [name, 'line', lines[i][2], i]);
   areas.forEach(([name, , tone], i) => {
     if (!name) return;
+    const key = 'area ' + i + ' ' + name;
     const at = roomIn(
       outlines[i],
       outlines.filter((_, k) => k !== i),
       [measure(name, 'xy-name'), 13],
-      boxes,
-      stretches,
-      s.frame
+      [...boxes, ...flags],
+      [...stretches, ...axes],
+      s.frame,
+      pole?.[0],
+      p.scrub,
+      s.sides.get(key)
     );
-    if (at) put({ text: name, x: at[0], y: at[1] + 4, anchor: 'middle', kind: 'area', paint: tone });
-    else keyed.push([name, 'area', tone]);
+    if (at) {
+      taken.add(key);
+      s.sides.set(key, at.side);
+      put({ text: name, x: at.x, y: at.y + 4, anchor: 'middle', kind: 'area', paint: tone });
+    } else keyed.push([name, 'area', tone]);
   });
+  for (const key of s.sides.keys()) if (!taken.has(key)) s.sides.delete(key);
 
   fit(parts.names, texts.length, () => shape('text', 'xy-name')).forEach((el, i) => {
     const name = texts[i];
@@ -1114,7 +1468,6 @@ function paint(el: HTMLElement, s: State) {
   });
 
   // The mark: a pole with its place on a flag, and a point on every line.
-  const values = marked(p, y);
   for (const group of [parts.mark, parts.ends])
     attribute(group, 'display', mark === undefined ? 'none' : undefined);
   if (mark !== undefined) {
@@ -1126,7 +1479,7 @@ function paint(el: HTMLElement, s: State) {
     place(parts.flagText, { x: from + flagWide / 2, y: 17 });
     parts.flagText.setAttribute('text-anchor', 'middle');
     const on = values
-      .map(({ value }, i) => [value, i] as const)
+      .map(({ value, i }) => [value, i] as const)
       .filter((pair): pair is readonly [number, number] => pair[0] !== undefined && shown(pair[0], y));
     fit(parts.points, on.length, () => shape('circle')).forEach((el, k) => {
       place(el, { cx: at, cy: Y(on[k][0]), r: 4.5 });
@@ -1196,7 +1549,7 @@ function paint(el: HTMLElement, s: State) {
     input.setAttribute('aria-label', said(x.name && x.name + ',', p.label));
     input.setAttribute(
       'aria-valuetext',
-      [sayMark(p, x), ...values.map(({ name, text }) => said(name, text))].join(', ')
+      [sayMark(p, x), ...values.map(({ name, text }) => said(name, text)), ...(gap ? [gap.text] : [])].join(', ')
     );
   }
 
@@ -1224,10 +1577,10 @@ function paint(el: HTMLElement, s: State) {
     };
     write(cells[0], x.name, sayMark(p, x));
     cells[0].className = 'xy-where';
-    values.forEach(({ name, value, text }, i) => {
-      write(cells[i + 1], name, value === undefined ? '–' : text);
-      color(cells[i + 1], lines[i][2], i);
-      attribute(cells[i + 1], 'data-dash', dash(i));
+    values.forEach(({ i, name, value, text }, k) => {
+      write(cells[k + 1], name, value === undefined ? '–' : text);
+      color(cells[k + 1], lines[i][2], i);
+      attribute(cells[k + 1], 'data-dash', dash(i));
     });
   }
   parts.text.textContent = describePlot(p);

@@ -65,8 +65,10 @@ ${Object.entries(paints)
 .tp-answer-ui-view .xy-svg text.xy-name[data-kind='line'] { font-weight: 600; }
 /* The name of a point can be over the mark or over a line that moves. Its edge is wide enough to close the gaps between its letters and its words. */
 .tp-answer-ui-view .xy-svg text.xy-name[data-kind='dot'] { stroke-width: 5px; }
+.tp-answer-ui-view .xy-svg text.xy-name[data-kind='gap'] { font-weight: 600; }
 /* The mark. */
 .tp-answer-ui-view .xy-pole { stroke: ${ink}; stroke-width: 1.5; }
+.tp-answer-ui-view .xy-gap { fill: none; stroke: ${ink}; stroke-width: 1.5; }
 .tp-answer-ui-view .xy-flag rect { fill: ${ink}; }
 .tp-answer-ui-view .xy-svg .xy-flag text { fill: ${paper}; font-weight: 600; }
 .tp-answer-ui-view .xy-thumb { fill: ${accent}; stroke: ${paper}; stroke-width: 2.5; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.35)); }
