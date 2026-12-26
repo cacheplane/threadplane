@@ -2,7 +2,7 @@ import { notState, stateRule } from './state-rule';
 
 // Inserted only into the fixed selective bootstrap of hook answers. The
 // sandbox owns callbacks. Only bounded clock ids and periods cross the wire.
-export const hookRuntime = `
+export const hookRuntime = /* @__PURE__ */ (() => `
   const hooks = [], clocks = new Map(), exports = new Map();
   let cursor, count, phase, renderHooks, pending, owner, serial=0, changed=false;
 
@@ -104,4 +104,4 @@ export const hookRuntime = `
     for(const cell of hooks)cleanup(cell);
     clocks.clear();
   }
-`;
+`)();

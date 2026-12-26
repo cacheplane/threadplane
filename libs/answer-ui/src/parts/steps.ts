@@ -53,7 +53,7 @@ export function checkSteps(p: Partial<StepsItem>): string | undefined {
  * the position and the new tick for `onChange`, which also gets the whole
  * new list. Its children are steps, so the guest must not visit them.
  */
-export const stepsGuest = `(rest,children,handlers)=>{
+export const stepsGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
   // The first name is the prop. The others are habits for it.
   const take=(...names)=>{let found;for(const name of names){if(found===undefined)found=rest[name];delete rest[name]}return found};
   const text=(v,what)=>{
@@ -120,4 +120,4 @@ export const stepsGuest = `(rest,children,handlers)=>{
     rest.scrub=true;
     return i=>onMark(i);
   }
-}`;
+}`)();

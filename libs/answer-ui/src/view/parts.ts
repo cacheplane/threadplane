@@ -1,36 +1,21 @@
 import type { ViewItem } from '../api.js';
 import { describeCells, drawCells, type CellsItem } from './cells.js';
-import { cellsStyles } from './cells-styles.js';
 import { describeCode, drawCode, type CodeItem } from './code.js';
-import { codeStyles } from './code-styles.js';
 import { stepOf, turnOf, viewChart, viewHandle, viewMark } from './codes.js';
 import { describeCompass, drawCompass, type CompassItem } from './compass.js';
-import { compassStyles } from './compass-styles.js';
 import { describeFormula, drawFormula, type FormulaItem } from './formula.js';
-import { formulaStyles } from './formula-styles.js';
 import { describeGraph, drawGraph, type GraphItem } from './graph.js';
-import { graphStyles } from './graph-styles.js';
 import { describeMap, drawMap, type MapItem } from './map.js';
-import { mapStyles } from './map-styles.js';
 import { describeMeter, drawMeter, type MeterItem } from './meter.js';
-import { meterStyles } from './meter-styles.js';
 import type { Drawing, Part } from './part.js';
 import { describePlayer, drawPlayer, stopPlayer, type PlayerItem } from './player.js';
-import { playerStyles } from './player-styles.js';
 import { describePlot, drawPlot, type PlotItem } from './plot.js';
-import { plotStyles } from './plot-styles.js';
 import { describeRunway, drawRunway, runwayRemaining, type RunwayItem } from './runway.js';
-import { runwayStyles } from './runway-styles.js';
 import { describeSequence, drawSequence, type SequenceItem } from './sequence.js';
-import { sequenceStyles } from './sequence-styles.js';
 import { describeSteps, drawSteps, type StepsItem } from './steps.js';
-import { stepsStyles } from './steps-styles.js';
 import { describeTimeline, drawTimeline, type TimelineItem } from './timeline.js';
-import { timelineStyles } from './timeline-styles.js';
 import { describeTokens, drawTokens, type TokensItem } from './tokens.js';
-import { tokensStyles } from './tokens-styles.js';
 import { describeVectors, drawVectors, type VectorsItem } from './vectors.js';
-import { vectorsStyles } from './vectors-styles.js';
 
 // The tags that each draw one thing by themselves. The frame validator has
 // checked an item against the fields of its own tag, so here it is read as
@@ -215,25 +200,6 @@ export const tagParts: Partial<Record<ViewItem['tag'], Part>> = {
     leave: stopPlayer,
   },
 };
-
-/** Their looks, to go after the rules for buttons. */
-export const tagStyles = [
-  codeStyles,
-  tokensStyles,
-  plotStyles,
-  graphStyles,
-  sequenceStyles,
-  meterStyles,
-  timelineStyles,
-  formulaStyles,
-  stepsStyles,
-  mapStyles,
-  cellsStyles,
-  compassStyles,
-  vectorsStyles,
-  runwayStyles,
-  playerStyles,
-].join('');
 
 const words: Partial<Record<ViewItem['tag'], (p: never) => string>> = {
   code: describeCode,

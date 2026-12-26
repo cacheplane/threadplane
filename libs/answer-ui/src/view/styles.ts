@@ -9,9 +9,9 @@ import { factsStyles } from './facts-styles.js';
 import { metricStyles } from './metric-styles.js';
 import { noteStyles } from './note-styles.js';
 import { offStyles } from './off-styles.js';
-import { tagStyles } from './parts.js';
 import { rangeStyles } from './range-styles.js';
 import { tableMarkStyles, tableStyles } from './table-styles.js';
+import { tagStyles } from './tag-styles.js';
 import { timeStyles } from './time-styles.js';
 import { readable, relative, tokenStyles } from './token-styles.js';
 

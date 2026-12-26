@@ -94,7 +94,7 @@ export function acceptsVectorsMove(p: VectorsItem, value: number): boolean {
  * the answer gets exactly what the page shows. It uses the guest's `color`
  * and `read`.
  */
-export const vectorsGuest = `(rest,children,handlers)=>{${guestHabits}
+export const vectorsGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestHabits}
   const fail=(prop,why)=>{throw Error("vectors "+prop+": "+why)};
   const text=(v,most)=>plain(v)?String(read(v)).replace(/\\s+/g," ").trim().slice(0,most):"";
   const said=v=>plain(v)?JSON.stringify(String(v).slice(0,40)):"that";
@@ -307,4 +307,4 @@ export const vectorsGuest = `(rest,children,handlers)=>{${guestHabits}
     if(!(turn>=0&&turn*step<360+1e-9&&far>=1&&far<=${vectorsSteps}))return;
     return move(Number((turn*step%360).toFixed(3)),Number((far*pace).toPrecision(12)));
   };
-}`;
+}`)();

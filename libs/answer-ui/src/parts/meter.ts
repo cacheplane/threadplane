@@ -102,7 +102,7 @@ export function checkMeter(p: MeterItem): string | undefined {
  * a model wrote into the fields above. A meter has no handlers. It uses the
  * guest's `word`, `list`, `color` and `read`.
  */
-export const meterGuest = `(rest)=>{
+export const meterGuest = /* @__PURE__ */ (() => `(rest)=>{
   // The first name is ours. The others are what people also call it.
   const take=(...names)=>{
     let found;
@@ -211,4 +211,4 @@ export const meterGuest = `(rest)=>{
   if(named.length)rest.marks=named;
   rest.min=low;
   rest.max=high;
-}`;
+}`)();

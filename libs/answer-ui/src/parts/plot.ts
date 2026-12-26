@@ -204,7 +204,7 @@ export function checkPlot(p: PlotFields): string | undefined {
  *
  * It uses `word`, `color` and `read` of the JSX runtime.
  */
-export const plotGuest = `(rest,children,handlers)=>{
+export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
   const fail=(prop,why)=>{throw Error("plot "+prop+": "+why)};
   // What the model wrote under one of these names. The first one counts.
   const take=(...names)=>{
@@ -547,4 +547,4 @@ export const plotGuest = `(rest,children,handlers)=>{
     if(at===1&&grid)return onDrag(place(grid[0],grid[1],grid[2],value%${plotBase},logX),place(grid[3],grid[4],grid[5],Math.floor(value/${plotBase}),logY));
     if(at===0&&slide)return onMark(place(slide[0],slide[1],slide[2],value,logX));
   };
-}`;
+}`)();

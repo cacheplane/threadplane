@@ -40,7 +40,7 @@ export function reportRuntime(file: string, ...reason: unknown[]): void {
  * @internal
  */
 export function reportCompiler(...reason: unknown[]): void {
-  tell('the compiler (compiler.js)', '', reason);
+  tell('the compiler (page-compiler.js)', '', reason);
 }
 
 // The programs that were refused, so that Retry or a new mount of the same

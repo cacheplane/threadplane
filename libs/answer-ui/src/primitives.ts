@@ -27,8 +27,8 @@ import {
   acceptsPartInput,
   partAttributes,
   partChecks,
-  partGuests,
   partItems,
+  partTags,
 } from './parts';
 import { dateRuntime } from './parts/dates';
 export {
@@ -685,7 +685,7 @@ export function fitRange(p: {
 
 // The numbered press callbacks stay in the same QuickJS context as state.
 // `read` charges for a text, here as in the code the compiler writes.
-export const jsxRuntime = `${totalRuntime}
+export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
  // Read one entry of a list, a string or a record. A record's fields carry a
  // dollar sign, so no name written by the model is a built-in property.
  const place=key=>typeof key==="string"&&/^(0|[1-9]\\d*)$/.test(read(key))?Number(key):key;
@@ -1146,8 +1146,15 @@ export const jsxRuntime = `${totalRuntime}
  shape.choice=shape.select;
  // The tags with a file of their own. Each turns its props into its item and
  // holds nothing else: what is between its tags is its own to read.
- const part=${partGuests};
- const isPart=tag=>Object.prototype.hasOwnProperty.call(part,tag);
+ // The host gives the code of one when the program first draws it, so that an
+ // answer does not pay for those it lacks.
+ const partTags=new Set(${JSON.stringify(partTags)}),parts=new Map();
+ const isPart=tag=>partTags.has(tag);
+ const part=tag=>{
+   let made=parts.get(tag);
+   if(!made)parts.set(tag,made=load(tag)(word,list,color));
+   return made;
+ };
  s.view=root=>{
    const items=[],actions=[],pointers=[],keys=[],enters=[];
    let visits=0;
@@ -1171,7 +1178,7 @@ export const jsxRuntime = `${totalRuntime}
      if(isPart(tag)){
        if(parent==="svg"||parent==="g")throw Error(tag+" cannot be inside a drawing: put it beside the svg");
        // What it gives back is called with what a person did: a place, or a place and a value.
-       const act=part[tag](rest,children,{onPress,onChange,onDrag,onMark});
+       const act=part(tag)(rest,children,{onPress,onChange,onDrag,onMark});
        items.push({tag,depth,...rest});
        if(act){early();actions[items.length]=act}
        return;
@@ -1284,4 +1291,4 @@ export const jsxRuntime = `${totalRuntime}
      actions[index+1](items[index].type==="checkbox"?!!value:value);
    }};
  };
-`;
+`)();

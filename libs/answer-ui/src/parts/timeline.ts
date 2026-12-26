@@ -95,7 +95,7 @@ export function checkTimeline(p: TimelineItem): string | undefined {
  * calls with the position a person moved the mark to. It uses the guest's
  * `word`, `list`, `color` and `read`.
  */
-export const timelineGuest = `(rest,children,handlers)=>{
+export const timelineGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
   // The first name is ours. The others are what people also call it.
   const take=(...names)=>{
     let found;
@@ -273,4 +273,4 @@ ${guestDates}
   // The answer gets a date as it would write one.
   const told=v=>format==="date"?dated(v,timed):v;
   return n=>{n=Math.round(n);return move(told(!(n>0)?min:n>=count?max:Number((min+n*pace).toPrecision(12))))};
-}`;
+}`)();

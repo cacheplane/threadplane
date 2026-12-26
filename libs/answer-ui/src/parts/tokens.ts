@@ -80,7 +80,7 @@ export function checkTokens(p: TokensItem): string | undefined {
  * and gives back what the host calls with the place of the part a person
  * chose, or nothing where the mark cannot move.
  */
-export const tokensGuest = String.raw`(rest,children,handlers)=>{
+export const tokensGuest = /* @__PURE__ */ (() => String.raw`(rest,children,handlers)=>{
   // The first of these names that was written. The others are habits and go.
   const take=(...names)=>{
     let found;
@@ -151,4 +151,4 @@ export const tokensGuest = String.raw`(rest,children,handlers)=>{
   }
   // A place outside the parts is none.
   if(mark>=0&&mark<parts.length)rest.mark=mark;
-}`;
+}`)();

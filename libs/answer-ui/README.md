@@ -154,7 +154,7 @@ Chat remembers both for as long as it keeps the session, and another thread is a
 
 React takes `<Chat generativeUi={{ answerUi: false }} />` and Angular `<chat [agent]="agent" [answerUi]="false" />`. Blocks are then ordinary code, and a build that splits code downloads nothing of this package.
 
-A build that is one script cannot download anything later, so it carries the compiler and the engine from the start: about 740 kB more with gzip, whether blocks are on or off. To leave them out, turn blocks off and take the registration out of the build as well:
+A build that is one script cannot download anything later, so it carries the compiler and the engine from the start: about 940 kB more with gzip, whether blocks are on or off. To leave them out, turn blocks off and take the registration out of the build as well:
 
 - **React.** Let the bundler replace `@threadplane/answer-ui/react/chat` with a module that holds `export const answerUi = () => ({ render: () => null })`. In Vite that is `resolve.alias`, in esbuild `alias`.
 - **Angular.** The CLI always splits. If a second bundler joins its files into one script, name `@threadplane/answer-ui/angular/chat` in `externalDependencies` in `angular.json` and as external in that bundler. A path in `tsconfig.json` does not reach it.
@@ -470,7 +470,7 @@ A page that loads more than one copy of the package, such as two separately buil
 
 ## Load the engine
 
-There is nothing to set up. The engine and its worker are ordinary parts of the package, so your bundler carries them, in development and in production, under a sub-path and from another origin. The page loads them with the first block and not before, unless the build is [one script](#turn-blocks-off). Together with the compiler and the renderer that is about 600 kB with gzip.
+There is nothing to set up. The engine and its worker are ordinary parts of the package, so your bundler carries them, in development and in production, under a sub-path and from another origin. The page loads them with the first block and not before, unless the build is [one script](#turn-blocks-off). Together with the compiler and the renderer that is about 770 kB with gzip.
 
 If your page cannot use what the bundler made, serve the files yourself. Copy them, again after each update of this package:
 

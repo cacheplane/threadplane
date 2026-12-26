@@ -55,7 +55,7 @@ export const acceptsPlayerStep = (p: PlayerItem, step: number): boolean =>
  * captions are cut or filled to one for each step. Only a player with nothing
  * to walk, too much to walk or nobody to keep its step is refused.
  */
-export const playerGuest = `(rest,children,handlers)=>{${guestHabits}
+export const playerGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestHabits}
   const number=v=>typeof v==="number"?v:typeof v==="string"&&read(v).trim()!==""?Number(v):NaN;
   const text=v=>{
     if(record(v))v=field(v,"text","caption","label","title","description");
@@ -99,4 +99,4 @@ export const playerGuest = `(rest,children,handlers)=>{${guestHabits}
     const step=Number(b===undefined?a:b);
     if(Number.isInteger(step)&&step>=0&&step<n)return move(step);
   };
-}`;
+}`)();

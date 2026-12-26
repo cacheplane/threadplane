@@ -10,7 +10,7 @@ export { reportCompiler };
 // The compiler carries the parser. Load it when a block is first opened, so
 // a transcript with no authorized block never pays for it. The package build
 // points this import at the packaged compiler entry.
-const loadCompiler = () => import('./compiler-api');
+const loadCompiler = () => import('./page-compiler');
 /**
  * Start loading the compiler ahead of the first `open`.
  *

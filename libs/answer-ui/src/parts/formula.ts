@@ -36,7 +36,7 @@ export function checkFormula(p: Partial<FormulaItem>): string | undefined {
  * so the guest must not visit them. The host reads the formula: here a line
  * is only made whole again and measured.
  */
-export const formulaGuest = `(rest,children)=>{
+export const formulaGuest = /* @__PURE__ */ (() => `(rest,children)=>{
   // The first name is the prop. The others are habits for it.
   const take=(...names)=>{let found;for(const name of names){if(found===undefined)found=rest[name];delete rest[name]}return found};
   const text=(v,what)=>{
@@ -68,4 +68,4 @@ export const formulaGuest = `(rest,children)=>{
   // The nearest line. A place outside the formula is none.
   const at=mark==null||mark===false||mark===""?NaN:Math.round(Number(typeof mark==="string"?read(mark):mark));
   if(at>=0&&at<lines.length)rest.mark=at;
-}`;
+}`)();
