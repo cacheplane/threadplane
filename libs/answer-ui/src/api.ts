@@ -102,8 +102,8 @@ export type ViewItem = {
   pressed?: boolean;
   /**
    * The person can change it. A `compass`: turn its first needle, which sends
-   * `viewMark(i, n)` for step `n` from north. A `player`: go to another step,
-   * which sends `viewMark(i, step)`.
+   * `viewChart(i, 0, n)` for step `n` from north. A `player`: go to another step,
+   * which sends `viewChart(i, 0, step)`.
    */
   change?: true;
   /** A grid: how many columns it has. `cells`: how many cells make a line. */
@@ -151,8 +151,8 @@ export type ViewItem = {
    * The person can slide along the chart to move the mark, or press a row of
    * the table. Either sends `viewChart(i, 0, position)`. So does a part of
    * `tokens`, a message of a `sequence` and a step of `steps` that has it.
-   * A `runway`: the person can move the aircraft, which sends `viewMark(i,
-   * n)` for step `n`. Steps count from where its distances do, the near end
+   * A `runway`: the person can move the aircraft, which sends
+   * `viewChart(i, 0, n)` for step `n`. Steps count from where its distances do, the near end
    * is step 0 and the far end the last.
    */
   scrub?: true;
@@ -280,7 +280,7 @@ export type ViewItem = {
   logY?: true;
   /**
    * `plot`: where a mark with `scrub` goes: its first place, its last, and
-   * the steps between. It sends `viewMark(i, n)` for step `n`.
+   * the steps between. It sends `viewChart(i, 0, n)` for step `n`.
    */
   slide?: [from: number, to: number, steps: number];
   /**
@@ -296,7 +296,7 @@ export type ViewItem = {
   layout?: 'tree' | 'flow' | 'ring' | 'line' | 'stack';
   /** `graph`: its lines have no direction. */
   directed?: false;
-  /** `graph`: the positions of the nodes to point out, in the order of a path. With `press`, a node sends `viewMark(i, position)`. */
+  /** `graph`: the positions of the nodes to point out, in the order of a path. With `press`, a node sends `viewChart(i, 0, position)`. */
   marked?: number[];
   /** `sequence`: who takes part, side by side. */
   actors?: string[];
@@ -367,7 +367,7 @@ export type ViewItem = {
   ring?: true;
   /** `cells`: an arrow under a cell with its name. One place before a row or past it is the edge there. */
   pointers?: [row: number, at: number, name: string, paint?: Paint][];
-  /** `cells`: the cells to draw faint and those to draw hatched, counted as `mark` counts them. With `press`, a cell sends `viewMark(i, place)`, counted the same way. */
+  /** `cells`: the cells to draw faint and those to draw hatched, counted as `mark` counts them. With `press`, a cell sends `viewChart(i, 0, place)`, counted the same way. */
   dim?: number[];
   hatch?: number[];
   /** `compass`: the bearing at the top, which is 0 for north. */
