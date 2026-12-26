@@ -142,6 +142,48 @@ test('where names go is worked out from how wide they are', () => {
   expect(side([span(130, 140, 0, 60), span(0, 50, 0, 60)], 300)).toEqual([true, 'after detail', 'after detail']);
 });
 
+test('a name that would reach past the mark or into the next span goes before its own', () => {
+  const span = (from: number, to: number, name: number, detail = 0) => ({ from, to, name, detail });
+  const side = (row: ReturnType<typeof span>, around: Parameters<typeof arrange>[2], room = 300) => arrange([row], room, around).sides[0].side;
+  const short = span(100, 140, 60);
+  expect(side(short, {})).toBe('after');
+  // The mark where it ends, or anywhere the name would be.
+  for (const mark of [140, 170, 205]) expect(side(short, { mark })).toBe('before');
+  // On it, further on, or on its left.
+  for (const mark of [120, 206, 80, 100]) expect(side(short, { mark })).toBe('after');
+  // Another span that begins there. One that began earlier is not the next.
+  expect(side(short, { begins: [140] })).toBe('before');
+  expect(side(short, { begins: [0, 100, 210] })).toBe('after');
+  // The mark counts for more than the next span.
+  expect(side(short, { mark: 80, begins: [140] })).toBe('after');
+  // Without room before it the name stays after it, and one that fits is on it.
+  expect(side(span(20, 60, 60), { mark: 60 })).toBe('after');
+  expect(side(span(100, 240, 60), { mark: 240, begins: [240] })).toBe('in');
+  // The name of a moment keeps to its place beside the next span, and out of the time after the mark.
+  expect(side(span(140, 140, 60), { begins: [150] })).toBe('after');
+  expect(side(span(140, 140, 60), { mark: 140 })).toBe('after');
+  expect(side(span(140, 140, 60), { mark: 160 })).toBe('before');
+});
+
+test('where a span ends and another begins, the readout and the names keep them apart', () => {
+  const p: TimelineItem = { label: 'Flights', min: 0, max: 200, spans: [['First', 0, 80, 'good'], ['Solo only', 80, 110, 'bad'], ['Three', 110, 200, 'good']], mark: 110 };
+  const el = mount(p);
+  expect(texts(el, '.timeline-here > *')).toEqual(['110', 'Three']);
+  expect(all(el, '.timeline-name').map((name) => name.getAttribute('data-side'))).toEqual(['in', 'before', 'in']);
+  // Both ends of a span are a part of it where nothing else begins.
+  const at = (mark: number, spans = p.spans) => {
+    drawTimeline(el, { ...p, spans, mark });
+    return texts(el, '.timeline-here > span')[0];
+  };
+  expect([at(0), at(79), at(80), at(200)]).toEqual(['First', 'First', 'Solo only', 'Three']);
+  expect(at(80, p.spans.slice(0, 1))).toBe('First');
+  // A span that goes on is named, and so is a moment where another ends.
+  expect(at(110, [...p.spans, ['All along', 0, 200, 'ink']])).toBe('Three, All along');
+  expect(at(80, [p.spans[0], ['Exam', 80, 80, 'ink']])).toBe('First, Exam');
+  // Sums of the same steps that differ by a hair are one place.
+  expect(at(0.3, [['A', 0, 0.1 + 0.2, 'ink'], ['B', 0.3, 5, 'ink']])).toBe('B');
+});
+
 test('the paint of a span is a name for the style sheet, or a color of its own', () => {
   const el = mount({ label: 'a', min: 0, max: 10, spans: [['Dark', 0, 9, '#112233'], ['Pale', 0, 9, '#ffeeaa'], ['Tint', 0, 9, 'tint']] });
   const bars = all(el, '.timeline-bar');
@@ -184,9 +226,9 @@ test('the mark is a rule across all rows, with the names of what it crosses unde
   const el = mount(plan);
   expect(one(el, '.timeline-rule').style.left).toBe('70%');
   expect(one(el, '.timeline-here').style.getPropertyValue('--at')).toBe('70');
-  // Where one span ends and the next begins it is in both, and at a moment it says the moment.
+  // Where one span ends and the next begins it is in the one that begins, and at a moment it says the moment.
   drawTimeline(el, { ...plan, mark: 5 });
-  expect(texts(el, '.timeline-here > *')).toEqual(['5 week', 'Development, Freeze, Stabilization']);
+  expect(texts(el, '.timeline-here > *')).toEqual(['5 week', 'Freeze, Stabilization']);
   drawTimeline(el, { ...plan, mark: 9.5 });
   expect(texts(el, '.timeline-here > *')).toEqual(['9.5 week', 'Rollout']);
   // In no span it says where it is.
@@ -401,7 +443,7 @@ test('a mark to move is a slider: a real range input that keys and assistive tec
   expect(onMark).toHaveBeenCalledTimes(2);
   expect(one(el, 'input')).toBe(input);
   expect(input.value).toBe('8');
-  expect(input.getAttribute('aria-valuetext')).toBe('8 week, Stabilization, Rollout');
+  expect(input.getAttribute('aria-valuetext')).toBe('8 week, Rollout');
   expect(one(el, '.timeline-rule').style.left).toBe('80%');
 });
 

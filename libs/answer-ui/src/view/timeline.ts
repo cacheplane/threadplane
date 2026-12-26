@@ -186,11 +186,18 @@ function rowsOf({ spans }: TimelineItem) {
   });
   return rows;
 }
-/** The names of the spans a position lies in, and of the moments it is at. */
+/**
+ * The names of the spans a position lies in, and of the moments it is at.
+ * Where one span ends and another begins, the one that ends is over. Where
+ * none begins, its end is still a part of it.
+ */
 function crossed(p: TimelineItem, at: number) {
   const near = (p.step ?? (p.max - p.min) / 100) / 2;
+  // Two sums of the same steps may differ by a hair.
+  const hair = (p.max - p.min) * 1e-9;
+  const begins = p.spans.some(([, from, to]) => from < to && Math.abs(at - from) <= hair);
   const names = p.spans.flatMap(([name, from, to]) =>
-    (from === to ? Math.abs(at - from) <= near : at >= from && at <= to) ? [name] : []
+    (from === to ? Math.abs(at - from) <= near : at >= from - hair && (begins ? at < to - hair : at <= to + hair)) ? [name] : []
   );
   return Array.from(new Set(names));
 }
@@ -228,17 +235,25 @@ export interface Placed {
   readonly name: number;
   readonly detail: number;
 }
+/** What else is on the axis, in pixels: words over it would be read as being about it. */
+export interface Around {
+  readonly mark?: number;
+  /** Where the spans of the other rows begin. */
+  readonly begins?: readonly number[];
+}
 type Side = 'in' | 'after' | 'before' | 'none';
 /**
  * Where the names of one row go. A span alone has its name on it where that
- * fits, else after it, else before it, else on a line above. One that says
+ * fits, else after it, else before it, else on a line above. After it is the
+ * time of what comes next, so where words there would reach past the mark, or
+ * run along the next span, they go before it if there is room. One that says
  * more has both in one of those places, or both above. Spans that share a row
  * have their name on each of them, or once above when it does not fit on all
  * or they say more: then each shows what it says where it is, and where one
  * of them has no room for that, all of them say it in a key under the row.
  * Nothing the answer wrote is left out.
  */
-export function arrange(row: readonly Placed[], room: number) {
+export function arrange(row: readonly Placed[], room: number, { mark, begins = [] }: Around = {}) {
   const inside = 12;
   const beside = (span: Placed) => (span.to === span.from ? 12 : 6);
   const order = row.map((_, i) => i).sort((a, b) => row[a].from - row[b].from);
@@ -259,7 +274,17 @@ export function arrange(row: readonly Placed[], room: number) {
       ['after', next - span.to - gap],
       ['before', span.from - gap - taken],
     ];
-    const fit = (needs: number) => (needs ? rooms.find(([, has]) => needs <= has)?.[0] : undefined);
+    const fit = (needs: number) => {
+      const side = needs ? rooms.find(([, has]) => needs <= has)?.[0] : undefined;
+      if (side !== 'after' || needs > rooms[2][1]) return side;
+      // Half a pixel, so that what begins where this ends is after it.
+      const far = span.to + gap + needs;
+      const past = (at: number) => at > span.from && at >= span.to - 0.5 && at < far;
+      const cut = mark !== undefined && mark <= span.from && mark > span.from - gap - needs;
+      // A moment has no time that words after it could be taken for.
+      const taken = span.to > span.from && begins.some(past);
+      return (mark !== undefined && past(mark)) || (taken && !cut) ? 'before' : side;
+    };
     // All it says where that fits. Else its name alone, or both above where it says more.
     const all = Math.max(alone ? span.name : 0, span.detail);
     const whole = fit(all);
@@ -428,7 +453,10 @@ export function drawTimeline(
           detail: spans[i][4] ? widthOf(small, 11) + 1 : 0,
         };
       });
-      const { above: titled, keyed, sides } = arrange(placed, room);
+      const { above: titled, keyed, sides } = arrange(placed, room, {
+        mark: mark === undefined ? undefined : (percent(mark) / 100) * room,
+        begins: spans.flatMap(([, from, to], i) => (from < to && !members.includes(i) ? [(percent(from) / 100) * room] : [])),
+      });
       above.toggleAttribute('data-off', !titled);
       // A span alone that has no room beside it says all of it above.
       above.children[1].textContent = (members.length === 1 && spans[members[0]][4]) || '';
