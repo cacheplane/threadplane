@@ -304,7 +304,7 @@ test('dates are read in the ways people write them', () => {
 });
 
 test('one axis holds dates or numbers, and never both', () => {
-  const both = 'timeline: some places are dates and some are not. Write every place as a date such as "2024-03-14", or every place as a number';
+  const both = 'timeline: some places are dates and some are not. Write every place as a date such as "2022-09-17", or every place as a number';
   expect(refused({ label: 'a', spans: [['b', '2023-07-09', 40]] })).toThrow(both);
   expect(refused({ label: 'a', spans: [['b', '2023-07-09', '2023-08-01']], ticks: [[3, 'c']] })).toThrow(both);
   expect(refused({ label: 'a', spans: [['b', '2023-07-09', '2023-08-01']], mark: '14:30' })).toThrow(both);
@@ -341,7 +341,7 @@ test('what cannot be drawn is refused in words that name the tag and the prop', 
   expect(refused({ label: 'a', spans: 'VFR' })).toThrow('Expected a list of spans');
   expect(refused({ label: 'a', spans: [] })).toThrow('timeline: spans are empty');
   expect(refused({ label: 'a', spans: [[null, 1, 2]] })).toThrow('timeline: spans are [name, from, to]');
-  expect(refused({ label: 'a', spans: [['b']] })).toThrow('timeline: the start of a span must be a number, a time such as "14:30" or a date such as "2024-03-14"');
+  expect(refused({ label: 'a', spans: [['b']] })).toThrow('timeline: the start of a span must be a number, a time such as "14:30" or a date such as "2022-09-17"');
   expect(refused({ label: 'a', spans: [['b', 'soon']] })).toThrow('timeline: the start of a span must be a number');
   expect(refused({ label: 'a', spans: [['b', NaN, 2]] })).toThrow('timeline: the start of a span must be a number');
   expect(refused({ label: 'a', spans: [['b', 1, Infinity]] })).toThrow('timeline: the end of a span must be a number');

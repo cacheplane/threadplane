@@ -154,8 +154,8 @@ export const timelineGuest = `(rest,children,handlers)=>{
   const months=["january","february","march","april","may","june","july","august","september","october","november","december"];
   // How many places are dates, how many are not, and whether a date has a time of day.
   let dates=0,plain=0,timed=false;
-  // A date as people write one: 2024-03-14, with a time after it, a month as
-  // 2024-03, or the month by its name. A day past the end of its month is the last of it.
+  // A date as people write one: 2022-09-17, with a time after it, a month as
+  // 2022-09, or the month by its name. A day past the end of its month is the last of it.
   const calendar=v=>{
     if(typeof v!=="string")return;
     const text=read(v).trim();
@@ -198,7 +198,7 @@ export const timelineGuest = `(rest,children,handlers)=>{
       }
       if(read(v).trim()!=="")v=Number(v);
     }
-    if(typeof v!=="number"||!Number.isFinite(v))throw Error("timeline: "+what+" must be a number, a time such as \\"14:30\\" or a date such as \\"2024-03-14\\"");
+    if(typeof v!=="number"||!Number.isFinite(v))throw Error("timeline: "+what+" must be a number, a time such as \\"14:30\\" or a date such as \\"2022-09-17\\"");
     if(Math.abs(v)>${most})throw Error("timeline: "+what+" is too far from zero. Count from a start, in a larger unit");
     return v;
   };
@@ -274,7 +274,7 @@ export const timelineGuest = `(rest,children,handlers)=>{
   if(here===undefined&&typeof move==="function")here=min;
   if(here!==undefined)ends.push(here);
   // One axis counts one thing: days of the calendar, or numbers.
-  if(dates&&plain)throw Error("timeline: some places are dates and some are not. Write every place as a date such as \\"2024-03-14\\", or every place as a number");
+  if(dates&&plain)throw Error("timeline: some places are dates and some are not. Write every place as a date such as \\"2022-09-17\\", or every place as a number");
   if(dates)format="date";
   min=Math.min(min,...ends);max=Math.max(max,...ends);
   if(max===min){min-=1;max+=1}
