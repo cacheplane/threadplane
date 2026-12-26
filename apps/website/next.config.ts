@@ -69,6 +69,20 @@ const apiMoves = {
   'langgraph/SubmitOptions': 'langgraph/LangGraphRunOptions',
   'langgraph/LangGraphThreadsAdapter':
     'langgraph/createLangGraphThreadDirectory',
+  'angular/chat/ChatIntelligentUiInputs': 'angular/chat/ChatAnswerUiInputs',
+  'angular/chat/ChatIntelligentUiRenderer': 'angular/chat/ChatAnswerUiRenderer',
+  'content/message-parts/InteractiveAnswerPart':
+    'content/message-parts/AnswerUiBlockPart',
+  'content/message-parts/InteractivePart': 'content/message-parts/AnswerUiPart',
+  'content/message-parts/interactiveAnswerBlocks':
+    'content/message-parts/answerUiBlocks',
+  'content/messages/InteractiveAnswerPart': 'content/messages/AnswerUiBlockPart',
+  'content/messages/InteractivePart': 'content/messages/AnswerUiPart',
+  'content/messages/interactiveEligible': 'content/messages/answerUiEligible',
+  'content/messages/interactiveLimits': 'content/messages/answerUiLimits',
+  'react/chat/InteractivePartLabels': 'react/chat/AnswerUiPartLabels',
+  'react/chat/InteractivePartProps': 'react/chat/AnswerUiPartProps',
+  'react/chat/MessageIntelligentUi': 'react/chat/MessageAnswerUi',
 };
 
 // These 0.4.0 exports describe the older wire format. Keep links to their
@@ -183,10 +197,10 @@ export const nextConfig: WithNxOptions = {
       '../../cockpit/**/*.py',
       '../../cockpit/**/*.ts',
       '../../cockpit/**/*.tsx',
-      '../../cockpit/render/intelligent-ui/*.mts',
-      '../../libs/intelligent-ui/demo/answer-view.ts',
-      '../../libs/intelligent-ui/demo/chart.ts',
-      '../../libs/intelligent-ui/demo/react.tsx',
+      '../../cockpit/render/answer-ui/*.mts',
+      '../../libs/answer-ui/demo/answer-ui-view.ts',
+      '../../libs/answer-ui/demo/chart.ts',
+      '../../libs/answer-ui/demo/react.tsx',
       '../../deployments/ag-ui-mastra/*.mjs',
       '../../nx.json',
       // The docs search route reads these at request time. Unlike
@@ -229,6 +243,13 @@ export const nextConfig: WithNxOptions = {
         destination: `${prefix}/${framework}/getting-started/quickstart`,
         permanent: true,
       }))
+    ),
+    // Intelligent UI was renamed before its first release.
+    ...['angular', 'react'].flatMap((framework) =>
+      moveDocs(
+        `${framework}/render/guides/intelligent-ui`,
+        `${framework}/render/guides/answer-ui`
+      )
     ),
     // The dedicated telemetry docs library was replaced by one policy.
     { source: '/docs/telemetry', destination: '/privacy', permanent: true },

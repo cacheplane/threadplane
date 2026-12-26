@@ -2519,8 +2519,8 @@ async function main() {
   const doInstall = !installAnswer.toLowerCase().startsWith('n');
   let doStart = false;
   if (doInstall) {
-    const startAnswer = await ask('Run `npm start` after install? [Y/n]:', 'Y');
-    doStart = !startAnswer.toLowerCase().startsWith('n');
+    const startAnswerUi = await ask('Run `npm start` after install? [Y/n]:', 'Y');
+    doStart = !startAnswerUi.toLowerCase().startsWith('n');
   }
 
   rl.close();

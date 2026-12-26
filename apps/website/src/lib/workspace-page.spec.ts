@@ -279,23 +279,23 @@ describe('getWebsiteWorkspacePage', () => {
   });
 
   it.each(['angular', 'react'])(
-    'loads the static Intelligent UI example and renderer for %s',
+    'loads the static Answer UI example and renderer for %s',
     async (framework) => {
       const page = await getWebsiteWorkspacePage({
-        docsPath: `/docs/${framework}/render/guides/intelligent-ui`,
-        title: 'Intelligent UI',
+        docsPath: `/docs/${framework}/render/guides/answer-ui`,
+        title: 'Answer UI',
       });
       expect(page.resolution.kind).toBe('mapped');
       const sources = getExampleCodeContext(page)?.sources;
-      const view = framework === 'angular' ? 'answer-view.ts' : 'react.tsx';
-      expect(sources?.[`libs/intelligent-ui/demo/${view}`]).toContain('NodeView');
+      const view = framework === 'angular' ? 'answer-ui-view.ts' : 'react.tsx';
+      expect(sources?.[`libs/answer-ui/demo/${view}`]).toContain('NodeView');
       const entry = framework === 'angular' ? 'angular/src/app.ts' : 'react/src/main.tsx';
-      expect(sources?.[`cockpit/render/intelligent-ui/${entry}`]).toContain(
-        framework === 'angular' ? 'injectAnswer' : 'useAnswer'
+      expect(sources?.[`cockpit/render/answer-ui/${entry}`]).toContain(
+        framework === 'angular' ? 'injectAnswerUi' : 'useAnswerUi'
       );
-      expect(sources?.['cockpit/render/intelligent-ui/playback.ts']).toContain('ReadableStream');
-      expect(sources?.['libs/intelligent-ui/demo/room-service.ts']).toContain('createWorkflow');
-      expect(sources?.['cockpit/render/intelligent-ui/prepare.mts']).toContain('createCompiler');
+      expect(sources?.['cockpit/render/answer-ui/playback.ts']).toContain('ReadableStream');
+      expect(sources?.['libs/answer-ui/demo/room-service.ts']).toContain('createWorkflow');
+      expect(sources?.['cockpit/render/answer-ui/prepare.mts']).toContain('createCompiler');
     }
   );
 

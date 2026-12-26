@@ -134,8 +134,8 @@ const REEXPORTED_ENTRIES: Readonly<Record<string, string>> = {
     'libs/angular/chat/debug/inspectors-api.ts',
   '@threadplane/angular/chat/shared':
     'libs/angular/chat/shared/public-api.ts',
-  '@threadplane/angular/chat/intelligent-ui':
-    'libs/angular/chat/intelligent-ui/public-api.ts',
+  '@threadplane/angular/chat/answer-ui':
+    'libs/angular/chat/answer-ui/public-api.ts',
 };
 const EXCLUDED_ENTRY_SOURCES = new Set(Object.values(REEXPORTED_ENTRIES));
 /** The re-exported entry points, which the API generator resolves to source. */
@@ -156,7 +156,7 @@ export const EXCLUDED_EXPORTS = new Set([
   // Internal inspector components loaded when the Devtools panel opens.
   'angular/chat/debug/inspectors',
   // Internal: what chat loads to show the interactive blocks of an answer.
-  'angular/chat/intelligent-ui',
+  'angular/chat/answer-ui',
   // Internal: what chat shares with the entry points it loads on demand;
   // `angular/chat` re-exports and documents what is public.
   'angular/chat/shared',
