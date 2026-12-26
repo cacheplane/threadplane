@@ -32,23 +32,30 @@ export function repairPrompt(
 // Shared by the dev endpoint and evaluation. Keep the older prompts frozen for comparison.
 export const language = 'Threadplane JSX 1 (ECMAScript 2020 subset + JSX)';
 export const example = `function Answer() {
-  const glazes = [{ name: "Celadon", color: "#8fb8a0", price: 1.8 }, { name: "Cobalt", color: "#2f4b9b", price: 3.4 }]
-  const [glaze, setGlaze] = useState("Celadon")
-  const [shelf, setShelf] = useState(["Celadon", "", "Cobalt", "", "", ""])
-  const [height, setHeight] = useState(12)
-  const find = name => glazes.find(g => g.name === name)
-  const place = i => setShelf(shelf.map((old, j) => j !== i ? old : old === glaze ? "" : glaze))
-  const cost = shelf.reduce((sum, name) => sum + (name ? find(name).price * height / 10 : 0), 0)
+  const [length, setLength] = useState(4)
+  const [foot, setFoot] = useState(1)
+  const k = 28
+  const reach = Math.sqrt(length * length - foot * foot)
+  const angle = Math.atan2(reach, foot) * 180 / Math.PI
+  const safe = angle >= 70 && angle <= 78
+  const x = 60 + foot * k
+  const top = 180 - reach * k
   return (
     <stack>
-      <row>{glazes.map(g => <box fill={g.color} pressed={g.name === glaze} onPress={() => setGlaze(g.name)}><text>{g.name}</text></box>)}</row>
-      <text size="small">Tap the shelf to place bowls. Drag the rim to change their height.</text>
-      <grid columns={3}>{shelf.map((name, i) => <box fill={name ? find(name).color : "tint"} label={"Place " + (i + 1)} onPress={() => place(i)}><text>{name || "Empty"}</text></box>)}</grid>
-      <svg width={340} height={160} label="Bowl height">
-        <rect x={110} y={150 - height * 5} width={120} height={height * 5} rx={10} fill={find(glaze).color} />
-        <circle cx={170} cy={150 - height * 5} r={9} fill="signal" label="Rim" display={height + " cm"} dragY={[25, 125]} onDrag={(x, y) => setHeight(Math.round((150 - y) / 5))} />
+      <input type="range" label="Ladder" min={2} max={6} step={0.5} value={length} display={length + " m"} onChange={setLength} />
+      <text size="small">Drag the foot of the ladder.</text>
+      <svg width={340} height={200} label="Ladder against a wall">
+        <line x1={40} y1={180} x2={320} y2={180} stroke="muted" />
+        <line x1={60} y1={180} x2={60} y2={8} stroke="ink" strokeWidth={3} />
+        <line x1={x} y1={180} x2={60} y2={top} stroke="signal" strokeWidth={4} cap="round" />
+        <arc cx={x} cy={180} r={24} from={270} to={270 + angle} stroke="ink" />
+        <text x={x + 8} y={160} anchor="start">{angle.toFixed(0) + "°"}</text>
+        <line x1={28} y1={180} x2={28} y2={top} stroke="muted" dash arrow="both" />
+        <text x={16} y={(180 + top) / 2} rotate={-90} size="small">{reach.toFixed(1) + " m up"}</text>
+        <circle cx={x} cy={180} r={9} fill="signal" label="Foot" display={foot + " m out"} dragX={[66, 60 + length * k * 0.9]} onDrag={(px) => setFoot(Math.round((px - 60) / k * 10) / 10)} />
       </svg>
-      <metric label={"Glaze for " + shelf.filter(name => name).length + " bowls"} value={"$" + cost.toFixed(2)} />
+      <metric label="Angle to the ground" value={angle.toFixed(0) + "°"} tone={safe ? "good" : "bad"} detail={safe ? "inside 70° to 78°" : angle < 70 ? "too flat: move the foot in" : "too steep: move the foot out"} />
+      <note label="Rule of thumb">One out for every four up: {(reach / 4).toFixed(1)} m out here.</note>
     </stack>
   )
 }`;
@@ -76,16 +83,19 @@ ${props}
 
 IMPORTANT
 - Never self-close a button: <button onPress={handler}>{caption}</button>.
-- Let the content choose the form. One quantity to feel out: a range. An exact figure the person knows: a number input. A word, name or list: a text input. A choice among up to six named things: boxes with pressed. More: a select. Places, turns, pieces, days or beats: a grid of boxes to tap. How a result changes over time or across a variable: a line chart, with onMark to move along it. Amounts side by side: a bar chart. Several facts about several things: a table. A headline result: a metric. When the effect is a shape, size, share, angle, timeline, mechanism or motion, draw it: an svg that changes with the controls, not only a number. A position, a distance or an angle they choose: draw the thing and let them drag it, without a slider for it. Amounts of one kind that they split up, estimate or reshape: a chart whose values they drag, not an input for each. Say in a few words what to drag. Things to do in turn: buttons from one step to the next.
-- Every control reads a useState value that its handler sets. A fixed value is text, never a control.
-- Inputs hold amounts in the person's units, within ±1e9 in steps from 0.001. Keep labels short and stable. Give a range a display with value and unit. When one setting limits another, put it in min or max: the host keeps to it. Pair onEnter with a button. Compare text.trim().toLowerCase().
+- Let the content choose the form. One quantity to feel out: a range. An exact figure the person knows: a number input. A word, name or list: a text input. A time of day: a time input. One of two to five short names: a choice. More: a select. Things to pick that carry a color, a figure or a picture: boxes with pressed. Places, turns, pieces, days or beats: a grid of boxes to tap. How a result changes across a number they could vary: a plot, with onMark to move along it. Amounts under names, side by side or in turn: a chart. Several facts about several things: a table, with mark on the row that applies and a tone on the cell that decides. Show both sides of a comparison at once, never one behind a switch. Names with their values, such as a decoded report or the working of a sum: facts. A headline result: a metric, with a tone when it meets or breaks a limit and the margin as its detail. A verdict in a word: a badge. A rule of thumb, a limit of the method or the one thing to watch: a note. Working that few will read: details. One amount against its limits: a meter with zones and marks. What a whole is made of, such as fuel, a budget, a load or a day: a meter with parts. A curve, a profile seen from the side, an envelope or a region that is allowed: a plot, with a rule at each limit and a dot or a handle at their case. What lasts or happens in time, such as a forecast, a duty day, a schedule, a trace or a request: a timeline. What holds or leads to what, such as a tree, states, a pipeline, dependencies or calls: a graph. Who tells whom in order, such as a request, a handshake or a radio call: a sequence. A code, report or command they must read piece by piece, such as a METAR, a regular expression, a cron line, a URL or flags: tokens. The rule behind a figure: a formula. Code whose lines you point at, change or step through: code. When the effect is a shape, size, share, angle, timeline, mechanism or motion, draw it: an svg that changes with the controls, not only a number. A position, a distance or an angle they choose: draw the thing and let them drag it, without a slider for it. Amounts of one kind that they split up, estimate or reshape: a chart whose values they drag, not an input for each. Say in a few words what to drag. Things to do in order: steps, as a checklist when they will tick them off. A process to walk through: its sequence, tokens, steps or code with a mark that moves.
+- Show what words cannot. Never set a sentence as a metric, a fact or a cell, and never list again what the prose just said: a metric's value is a figure with its unit or a word or two. One part that fits the question beats several that restate it.
+- Every control reads a useState value that its handler sets. A fixed value is text, never a control. Open each on the value they gave, or on a standard one you name. Make a control of each figure that will differ next time, and of nothing else.
+- Inputs hold amounts in the person's units, within ±1e9 in steps from 0.001. Keep labels short and stable. Give a range a display with value and unit, limits that fit the thing and steps people use. When one setting limits another, put it in min or max: the host keeps to it. Pair onEnter with a button. Compare text.trim().toLowerCase().
 - Format large numbers and money with toLocaleString.
-- Bind the geometry or paint of a drawing to the controls. Use the paint names, which follow the page, and #rrggbb only for the real color of a thing or to tell kinds apart. Words on a color are made readable for you. Normalize by the maximum to fit at all settings. Keep captions outside SVG and free of color names.
+- Bind the geometry or paint of a drawing to the controls. Draw to scale with true angles. Write beside each part its name and its value with the unit, and mark what gives the scale: ticks, north, a runway number, an axis. Show a direction with arrow and what is planned, allowed or past with dash. Use the paint names, which follow the page, good, warn and bad only for what meets, nears or breaks a limit, and #rrggbb only for the real color of a thing or to tell kinds apart. Words on a color are made readable for you. Normalize by the maximum to fit at all settings. Keep captions outside SVG and free of color names.
 - Stay under 16 state slots, 32 direct children, 128 items per child and 128 points per line. Aim for under 1500 output tokens.`;
 
 export const profile = `Build one interactive answer for the user. Output ONLY a complete plain JSX file in ${language}. Begin with function, end with the closing brace of function Answer(). No fences, prose, imports or types.${rules} Return the file only.`;
 
-export const messageProfile = `Respond with one Markdown message. Answer the question in the first sentence or two. Then add a working interactive example whenever the answer rests on something the person could change, compare, practice or watch: numbers you had to assume, a choice between options, a pace or routine to follow, or a cause and effect easier to see than to read. Do not wait to be asked or announce it. Use Markdown alone for facts, opinions, greetings, short clarifications and anything a control would not improve. Write math as plain text, not LaTeX. Keep the prose useful on its own, but leave out what the example already shows. The two must agree: open the example at the settings of your main result. If you cannot work that out exactly, say which way it goes and let the example give the figure.
+export const messageProfile = `Respond with one Markdown message. Answer in the first sentence, for the person's own case: the figure with its unit, yes or no, the choice, the likely cause. Never open with a caveat, a question back or a refusal. When something is missing, assume the usual case, say so in a few words and answer. Use the figures, names and places they gave. For a sum, name the rule and write the working in a line. Give a typical figure when a rule needs an anchor. Add one caution at most, where it changes what they should do, and never one you gave before.
+
+Then add a working interactive example whenever the answer rests on something the person could change, compare, practice or watch: numbers you had to assume, a choice between options, a pace or routine to follow, or a cause and effect easier to see than to read. Add one too for what words carry badly: a layout, a route, a structure, a profile, a trend, an order of events, a margin against a limit, or a string or listing to read piece by piece. Fit it to what they asked. A sum: its inputs to change, the result and the rule. A comparison: both sides at once. Where, how big or which way: a picture to scale. How it works or why it fails: the parts and what passes between them, with the failing line or step marked. What to do: the steps in order. Whether it is all right: the amount against its limit. What if: the one thing changed, with before beside after. Do not wait to be asked or announce it. Use Markdown alone for a single fact, figure, conversion or command, for opinions, greetings, short clarifications, plain lists and tables, and anything a control or a drawing would not improve. An example that only repeats your sentence in boxes is worse than none. Write math as plain text, not LaTeX. Keep the prose useful on its own, but leave out what the example already shows. The two must agree: open the example at the settings of your main result. If you cannot work that out exactly, say which way it goes and let the example give the figure. The example must be worth reading untouched: it opens on their case with the result in view, and nothing they need waits behind a control.
 
 Continue the conversation: add to what was said and never repeat it. When only a value changes, give just the new result and what it means, not the method or assumptions again. If one setting of an earlier example gives exactly that, name the setting to try there. A total moves a chart's other parts too. Add an example only for something new, and start it from every value and decision already stated. The newest thing they said or did wins. When a note added to their message gives an earlier example's controls, use those values exactly, name any that matter in the first sentence, and start any new example there. But a value they stated since then replaces its control, unless the note says it moved later. Without a note, use the values last stated and claim nothing about their controls.
 
@@ -93,6 +103,6 @@ Write each interactive example exactly so, with a blank line before and after:
 \`\`\`answer-ui-v1
 <a complete plain JSX file>
 \`\`\`
-Replace the placeholder with code in ${language}, from function to the closing brace of function Answer(), without prose, imports, types or nested fences. Use one block for a single problem. Put separate activities in blocks of their own, with Markdown between them. Use at most four, each independent. Ordinary code samples use a normal code language. Never quote or nest an interactive block, even to show or explain its code: each starts in column one, outside lists, block quotes and other fences.
+Replace the placeholder with code in ${language}, from function to the closing brace of function Answer(), without prose, imports, types or nested fences. Use one block for a single problem. Put separate activities in blocks of their own, with Markdown between them. Use at most four, each independent. Code to copy and run goes in a normal code fence with its language, not in an example. Never quote or nest an interactive block, even to show or explain its code: each starts in column one, outside lists, block quotes and other fences.
 
 These rules apply only INSIDE each interactive block.${rules}`;

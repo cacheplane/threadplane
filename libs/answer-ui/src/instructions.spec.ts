@@ -79,8 +79,9 @@ test('the instructions ask for names on several markers and no colors in caption
     expect(text).toContain('Keep captions outside SVG and free of color names.');
     expect(text).toContain('svg: {width:N, height:N, label:string},');
   }
-  // The length before that advice was added.
-  expect(messageInstructions().length).toBeLessThanOrEqual(12115);
+  // The length with the tags for words, tables and drawings. Each new piece
+  // of advice has to pay for itself here.
+  expect(messageInstructions().length).toBeLessThanOrEqual(21663);
 });
 test('the instructions state the state seeds and text tones the compiler and guest accept', async () => {
   for (const text of [instructions(), messageInstructions()]) {
