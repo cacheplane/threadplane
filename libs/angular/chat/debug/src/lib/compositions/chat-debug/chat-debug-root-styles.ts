@@ -22,11 +22,13 @@ const CHAT_DEBUG_ROOT_STYLES = `
 
 const STYLE_ELEMENT_ID = 'tplane-chat-debug-root-styles';
 
-export function ensureChatDebugRootStyles(): void {
+/** `nonce` is Angular's `CSP_NONCE`. A strict Content Security Policy blocks the element without it. */
+export function ensureChatDebugRootStyles(nonce?: string | null): void {
   if (typeof document === 'undefined') return;
   if (document.getElementById(STYLE_ELEMENT_ID)) return;
   const style = document.createElement('style');
   style.id = STYLE_ELEMENT_ID;
+  if (nonce) style.setAttribute('nonce', nonce);
   style.textContent = CHAT_DEBUG_ROOT_STYLES;
   document.head.appendChild(style);
 }

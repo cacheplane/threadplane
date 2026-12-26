@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import type { Spec, StateStore } from '@json-render/core';
 import type { RenderEvent, ViewRegistry } from '@threadplane/angular/render';
 import { toRenderRegistry } from '@threadplane/angular/render/registry';
+import { createJsonDepthGuard, withinJsonDepth } from '@threadplane/content/json';
 import { toolCallError, toolCallResult, type Agent, type Message, type ToolCall } from '../../agent';
 import type { ClientToolLifecycle } from '../../client-tools/tool-def';
 import { resolveMessageToolCalls } from '../chat-tool-calls/resolve-message-tool-calls';
@@ -75,7 +76,7 @@ export class ChatToolViewsComponent {
 
 /** Wraps a tool call into a synthetic single-element render spec. */
 function toToolViewSpec(tc: ToolCall): Spec {
-  const args = isRecord(tc.args) ? tc.args : {};
+  const args = isRecord(tc.args) && withinJsonDepth(tc.args) ? tc.args : {};
   const result = resultRecord(toolCallResult(tc));
   return {
     root: tc.name,
@@ -100,7 +101,7 @@ function toClientToolLifecycle(tc: ToolCall): ClientToolLifecycle {
     status: tc.status,
     phase: tc.status === 'error' ? 'error' : tc.status === 'complete' ? 'complete' : 'running',
     hasResult,
-    ...(result !== undefined ? { result } : {}),
+    ...(result !== undefined && withinJsonDepth(result) ? { result } : {}),
     ...(error !== undefined ? { error } : {}),
   };
 }
@@ -109,13 +110,14 @@ function toClientToolLifecycle(tc: ToolCall): ClientToolLifecycle {
  * The result as a props record. A LangGraph ToolMessage carries a tool's
  * dict return as a JSON STRING (ToolNode serialises it), so a string that
  * parses to a plain object is spread the same way an object result is.
- * Anything else — prose, arrays, malformed JSON — contributes no props.
+ * Anything else — prose, arrays, malformed JSON, a value nested too deep to
+ * resolve as props — contributes no props.
  */
 function resultRecord(result: unknown): Record<string, unknown> {
-  if (isRecord(result)) return result;
+  if (isRecord(result)) return withinJsonDepth(result) ? result : {};
   if (typeof result !== 'string') return {};
   const text = result.trim();
-  if (!text.startsWith('{')) return {};
+  if (!text.startsWith('{') || createJsonDepthGuard()(text) < text.length) return {};
   try {
     const parsed: unknown = JSON.parse(text);
     return isRecord(parsed) ? parsed : {};

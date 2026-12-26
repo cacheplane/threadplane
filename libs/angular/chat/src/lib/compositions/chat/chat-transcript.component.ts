@@ -16,7 +16,7 @@ import {
 } from '@angular/core';
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import { MEASURED_HISTORY } from './measured-history';
-import { ɵsameMessageHistory } from '@threadplane/core';
+import { ɵcontinuesReasoning, ɵsameMessageHistory } from '@threadplane/core';
 import type { ChatComponent } from './chat.component';
 import type { Message } from '../../agent';
 import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
@@ -154,8 +154,9 @@ interface Row {
                 <chat-reasoning
                   [content]="run.content"
                   [delivery]="run.delivery"
+                  [answered]="run.answered"
                   [durationMs]="run.durationMs"
-                  [label]="run.label"
+                  [steps]="run.steps"
                 />
               }
               <!-- Per-tool templates projected into <chat> are collected
@@ -302,7 +303,8 @@ export class ChatTranscriptComponent {
   private readonly revision = signal(0);
   readonly history = inject(MEASURED_HISTORY, { optional: true })?.(this.chat);
   // A windowed transcript already watches the list through its history observer.
-  readonly resizeTarget = this.history ? undefined : inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly list = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  readonly resizeTarget = this.history ? undefined : this.list;
 
   rowFor(id: string): HTMLElement | undefined {
     if (this.history) return this.history.rowFor(id);
@@ -351,19 +353,31 @@ export class ChatTranscriptComponent {
       const live = new Set(messages.map((message) => message.id));
       for (const [id, row] of rows) {
         if (live.has(id)) continue;
-        row.container.remove(row.container.indexOf(row.view));
         rows.delete(id);
         invalid.delete(id);
+        // A reply that so far only reasoned keeps its row, and what the reader
+        // did to it, when its answer arrives under another ID.
+        const { $implicit, index } = row.view.context;
+        const next = messages[index];
+        if (ɵcontinuesReasoning($implicit, next) && !rows.has(next.id)) rows.set(next.id, row);
+        else row.container.remove(row.container.indexOf(row.view));
       }
+    }
+    // The response container holds the last answer. Moving a row between the
+    // containers takes it out of the page, which ends a drag and drops focus.
+    // So while the transcript is in use, the rows there stay, and later ones
+    // join them.
+    let split = messages.length - Number(messages.at(-1)?.role === 'assistant');
+    if (this.chat().inUse(this.list)) {
+      const held = messages.findIndex((message) => rows.get(message.id)?.container === response);
+      if (held >= 0) split = held;
     }
     for (let index = tailOnly ? messages.length - 1 : 0; index < messages.length; index++) {
       const message = messages[index];
       const { id, role, content } = message;
       const previousRole = messages[index - 1]?.role;
-      const last =
-        role === 'assistant' && index === messages.length - 1;
-      const target = last ? response : container;
-      const position = last ? 0 : index;
+      const target = index < split ? container : response;
+      const position = index < split ? index : index - split;
       const row = rows.get(id);
       if (!row) {
         const view = target.createEmbeddedView(

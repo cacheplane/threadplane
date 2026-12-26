@@ -186,3 +186,29 @@ describe('ChatStreamingMdComponent — CRLF fences', () => {
     expect(element.querySelector('p')?.textContent).toBe('after');
   });
 });
+
+describe('ChatStreamingMdComponent — a line with a long run of spaces', () => {
+  // The parser once took a time cubic in the length of the run.
+  it.each([
+    ['in one piece', 60_000, Infinity],
+    ['character by character', 1_000, 1],
+  ])('%s', (_name, size, step) => {
+    const source = `# a${' '.repeat(size)}b\n\n\`\`\`${' '.repeat(size)}\`\n\nafter`;
+    const from = process.cpuUsage();
+    const fixture = TestBed.createComponent(HostComponent);
+    for (let at = Math.min(step, source.length); ; at += step) {
+      fixture.componentInstance.document.set({
+        generation: 'test',
+        phase: at < source.length ? 'streaming' : 'complete',
+        content: source.slice(0, at),
+      });
+      fixture.detectChanges();
+      if (at >= source.length) break;
+    }
+    const { user, system } = process.cpuUsage(from);
+    expect((user + system) / 1000).toBeLessThan(5_000);
+    const element: HTMLElement = fixture.nativeElement;
+    expect(normalize(element.querySelector('h1')?.textContent ?? '')).toBe('a b');
+    expect(element.querySelectorAll('p')[1]?.textContent).toBe('after');
+  }, 60_000);
+});

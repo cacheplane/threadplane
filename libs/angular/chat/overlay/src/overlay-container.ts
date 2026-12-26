@@ -26,8 +26,15 @@ const STRUCTURE_CSS = /* @__PURE__ */ (() =>
 }
 `)();
 
-/** A modal makes everything outside its subtree inert, including body portals. */
-export function getOverlayContainer(doc: Document, origin?: HTMLElement): HTMLElement {
+/**
+ * A modal makes everything outside its subtree inert, including body portals.
+ * `nonce` is Angular's `CSP_NONCE`, for the structural CSS.
+ */
+export function getOverlayContainer(
+  doc: Document,
+  origin?: HTMLElement,
+  nonce?: string | null,
+): HTMLElement {
   const parent = origin?.closest('dialog[open]') ?? doc.body;
   const existing = parent.querySelector<HTMLElement>(':scope > .' + CONTAINER_CLASS);
   if (existing) return existing;
@@ -35,6 +42,7 @@ export function getOverlayContainer(doc: Document, origin?: HTMLElement): HTMLEl
   if (!doc.getElementById(STYLE_ID)) {
     const style = doc.createElement('style');
     style.id = STYLE_ID;
+    if (nonce) style.setAttribute('nonce', nonce);
     style.textContent = STRUCTURE_CSS;
     doc.head.appendChild(style);
   }

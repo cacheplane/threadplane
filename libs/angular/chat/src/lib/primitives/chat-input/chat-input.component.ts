@@ -144,8 +144,8 @@ export class ChatInputComponent {
   protected stopHadFocus = false;
 
   /** Enter was pressed with a draft while a reply was running; cleared when the run ends. */
-  private readonly enterBlockedByRun = signal(false);
-  protected readonly showRunningHint = computed(() => this.enterBlockedByRun() && this.isLoading());
+  readonly #enterBlockedByRun = signal(false);
+  protected readonly showRunningHint = computed(() => this.#enterBlockedByRun() && this.isLoading());
 
   /**
    * Auto-resize the textarea to fit its content as the user types or pastes
@@ -158,7 +158,7 @@ export class ChatInputComponent {
       const text = this.messageText();
       const el = this.textareaEl()?.nativeElement;
       if (!el) return;
-      this.resizeTextarea();
+      this.#resizeTextarea();
       void text;
     });
 
@@ -166,7 +166,7 @@ export class ChatInputComponent {
     if (typeof window !== 'undefined') {
       const viewport = window.visualViewport;
       let frame: number | undefined;
-      const resize = () => this.resizeTextarea();
+      const resize = () => this.#resizeTextarea();
       const scheduleResize = () => {
         if (frame !== undefined) cancelAnimationFrame(frame);
         frame = requestAnimationFrame(() => {
@@ -184,7 +184,7 @@ export class ChatInputComponent {
     }
 
     effect(() => {
-      if (!this.isLoading() || !this.messageText().trim()) this.enterBlockedByRun.set(false);
+      if (!this.isLoading() || !this.messageText().trim()) this.#enterBlockedByRun.set(false);
     });
 
     effect(() => {
@@ -197,7 +197,7 @@ export class ChatInputComponent {
     });
   }
 
-  private resizeTextarea(): void {
+  #resizeTextarea(): void {
     const el = this.textareaEl()?.nativeElement;
     if (!el) return;
     const view = el.ownerDocument.defaultView;
@@ -225,7 +225,7 @@ export class ChatInputComponent {
     // Enter reaches here even while Send is disabled; a running reply keeps
     // the draft in place instead of starting a second, concurrent run.
     if (!this.canSubmit()) {
-      if (this.isLoading() && this.messageText().trim()) this.enterBlockedByRun.set(true);
+      if (this.isLoading() && this.messageText().trim()) this.#enterBlockedByRun.set(true);
       return;
     }
     const submitted = submitMessage(this.agent(), this.messageText());
@@ -239,7 +239,7 @@ export class ChatInputComponent {
   /** Clears the local draft after a successful submit or application-owned reset. */
   clearDraft(): void {
     this.messageText.set('');
-    this.enterBlockedByRun.set(false);
+    this.#enterBlockedByRun.set(false);
     const element = this.textareaEl()?.nativeElement;
     if (element) element.value = '';
   }

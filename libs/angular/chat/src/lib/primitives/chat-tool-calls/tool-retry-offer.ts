@@ -2,15 +2,7 @@
 import type { ToolCall } from '../../agent';
 import type { ToolActivityInfo, ToolActivityOutcome } from '../chat-tool-activity/chat-tool-activity.component';
 import { resolveToolOutcome, retryableToolIds } from '../chat-tool-activity/tool-outcome';
-
-const literal = (value: unknown): string => {
-  if (typeof value === 'string') return value;
-  try {
-    return JSON.stringify(value, null, 2) ?? '';
-  } catch {
-    return String(value);
-  }
-};
+import { literal } from '../../utils/literal';
 
 type ToolOutcomeFn = ((activity: ToolActivityInfo) => ToolActivityOutcome | undefined) | undefined;
 
