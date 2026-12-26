@@ -238,6 +238,12 @@ interface Axis {
    * fine as `grain`, the step of what the reader moves.
    */
   full(value: number, grain?: number): string;
+  /**
+   * What a line is at the mark, with the unit. A line with written amounts,
+   * of up to three decimals, keeps them all. One that was worked out has as
+   * many as leave three figures, so 73.4871 is 73.5 as it is beside the plot.
+   */
+  onLine(value: number, points: readonly Point[], mark: number): string;
   /** An amount the answer gave, with the unit: as given, to four figures. */
   given(value: number): string;
 }
@@ -266,7 +272,21 @@ function axisOf(p: PlotItem, side: 'x' | 'y'): Axis {
   };
   const given = (value: number) =>
     (Math.abs(value) >= 1e6 ? short(value, 4) : written(value, 0, figures(value, 4))) + tail;
-  return { name, unit, low, high, log, full, given };
+  const onLine = (value: number, points: readonly Point[], mark: number) => {
+    if (Math.abs(value) >= 1e6) return full(value);
+    const near = 1e-9 * Math.abs(points[points.length - 1][0] - points[0][0]);
+    // At one of its points the amount is the one that was written there.
+    const at = points.find(([px]) => Math.abs(px - mark) <= near);
+    const own = decimals(at ? at[1] : 0);
+    if (at && own <= 3) return written(at[1], 0, own) + tail;
+    if (log) return full(value);
+    const all = Math.max(...points.map(([, py]) => decimals(py)));
+    const fine = Math.min(6, Math.max(0, Math.ceil(-Math.log10(step / 10) - 1e-9)));
+    // Under a thousand a worked-out amount has a decimal, as people round it.
+    const most = all <= 3 ? all : Math.max(figures(value, 3), Math.abs(value) < 1000 ? 1 : 0);
+    return written(value, 0, Math.max(fine, most)) + tail;
+  };
+  return { name, unit, low, high, log, full, onLine, given };
 }
 
 /** What a line is at `x`: between two of its points, straight on the page. */
@@ -324,7 +344,7 @@ function marked(p: PlotItem, y: Axis) {
   return lines.map(([name, points], i) => {
     const value = valueAt(points, mark, p);
     const said = name || (lines.length > 1 ? 'Line ' + (i + 1) : y.name);
-    return { name: said, value, text: value === undefined ? 'no value' : y.full(value) };
+    return { name: said, value, text: value === undefined ? 'no value' : y.onLine(value, points, mark) };
   });
 }
 const markGrain = ({ slide, logX }: PlotItem) =>

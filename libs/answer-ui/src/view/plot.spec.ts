@@ -354,7 +354,7 @@ describe('the mark', () => {
     expect(q('.xy-flag text').textContent).toBe('45°');
     // One point for each line that is there.
     expect(all('.xy-at circle')).toHaveLength(1);
-    expect(texts('.xy-read > span')).toEqual(['Bank angle45°', 'Stall speed57 kt', 'Short–']);
+    expect(texts('.xy-read > span')).toEqual(['Bank angle45°', 'Stall speed57.1 kt', 'Short–']);
     expect(q('.xy-read').getAttribute('aria-hidden')).toBe('true');
     expect(q<HTMLElement>('.xy-read').hidden).toBe(false);
     // It does not move: there is nothing to slide.
@@ -374,9 +374,30 @@ describe('the mark', () => {
   test('values between two points are on the straight line between them', () => {
     const { texts, again } = draw({ ...stall, mark: 37.5 });
     // Halfway from 51.6 to 57.1.
-    expect(texts('.xy-read b')).toEqual(['37.5°', '54 kt']);
+    expect(texts('.xy-read b')).toEqual(['37.5°', '54.4 kt']);
     again({ ...stall, mark: 37.5, yMin: 50, yMax: 60 });
     expect(texts('.xy-read b')).toEqual(['37.5°', '54.4 kt']);
+  });
+
+  test('says an amount as the answer has it, so that it agrees with a number beside the plot', () => {
+    const at = (points: [number, number][], mark: number) =>
+      draw({ label: 'Load', lines: [['', points]], mark, xMin: 0, xMax: 10, yMin: 0, yMax: 1200 }).texts('.xy-read b')[1];
+    const line = (...values: number[]) => values.map((value, i): [number, number] => [i * 5, value]);
+    // Written with a decimal, or two, or three. Whole amounts stay whole.
+    expect(at(line(20, 62.5, 90), 5)).toBe('62.5');
+    expect(at(line(20, 62.25, 90), 5)).toBe('62.25');
+    expect(at(line(20, 62.125, 90), 5)).toBe('62.125');
+    expect(at(line(20, 62, 90.5), 5)).toBe('62');
+    // Worked out, it has as many as leave three figures, and at least one under a thousand.
+    expect(at(line(1 / 3, 200 / 3, 90), 5)).toBe('66.7');
+    expect(at(line(1 / 3, 500 / 3, 90), 5)).toBe('166.7');
+    expect(at(line(1 / 3, 3400 / 3, 90), 5)).toBe('1,133');
+    // Between two points it is as fine as the line.
+    expect(at(line(20, 61, 90), 2.5)).toBe('41');
+    expect(at(line(20.5, 61.5, 90), 2.5)).toBe('41');
+    expect(at(line(20.5, 61.6, 90), 2.5)).toBe('41.1');
+    // A step that a sum of tenths missed by a hair is still at the point.
+    expect(at([[0, 1 / 3], [0.1 + 0.2, 62.25], [10, 90]], 0.3)).toBe('62.25');
   });
 
   test('on log axes the line between two points is straight on the page', () => {
@@ -402,7 +423,7 @@ describe('the mark', () => {
       false, false, '0', '120', '1', '90',
     ]);
     expect(input.getAttribute('aria-label')).toBe('Bank angle, Stall speed against bank angle');
-    expect(input.getAttribute('aria-valuetext')).toBe('45°, Stall speed 57 kt');
+    expect(input.getAttribute('aria-valuetext')).toBe('45°, Stall speed 57.1 kt');
     expect(q('.xy-knob').hasAttribute('display')).toBe(false);
     expect(q('svg').hasAttribute('data-scrub')).toBe(true);
     // The arrow keys, Home and End are those of the input.
@@ -1008,7 +1029,7 @@ describe('the plot in words', () => {
         'Bank angle from 0° to 60°. Stall speed from 40 kt to 70 kt. ' +
         'Line Stall speed: starts at 48 kt at 0°, ends at 67.9 kt at 60°, lowest 48 kt at 0°, highest 67.9 kt at 60°. ' +
         'Line across Approach: Stall speed 65 kt. ' +
-        'Marked: Bank angle 45°: Stall speed 57 kt.'
+        'Marked: Bank angle 45°: Stall speed 57.1 kt.'
     );
   });
 
