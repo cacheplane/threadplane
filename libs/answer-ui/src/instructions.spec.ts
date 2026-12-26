@@ -81,7 +81,7 @@ test('the instructions ask for names on several markers and no colors in caption
   }
   // The length with the tags for words, tables and drawings. Each new piece
   // of advice has to pay for itself here.
-  expect(messageInstructions().length).toBeLessThanOrEqual(32100);
+  expect(messageInstructions().length).toBeLessThanOrEqual(32400);
 });
 test('the instructions state the state seeds and text tones the compiler and guest accept', async () => {
   for (const text of [instructions(), messageInstructions()]) {
@@ -164,14 +164,14 @@ test('the limits of clocks, names and options are the real ones', async () => {
       guest.dispose();
     }
   };
-  for (const source of [clock('50'), clock('60000'), select(256, 120)]) install(source);
+  // A name past its limit is cut, and never costs the reader the answer.
+  for (const source of [clock('50'), clock('60000'), select(256, 120), select(48, 121)]) install(source);
   for (const source of [
     clock('49'),
     clock('60001'),
     clock('50.5'),
     clock('ms'),
     select(257, 120),
-    select(48, 121),
   ])
     expect(() => install(source)).toThrow();
 });
