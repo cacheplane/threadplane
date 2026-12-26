@@ -1212,7 +1212,7 @@ jobs:
           # runs. Main, manual runs, fork PRs and merge-queue candidates keep
           # complete local coverage.
           WEBSITE_E2E_DEPLOYED_OWNER: ${{ github.event_name == 'pull_request' && needs.ci-scope.outputs.website_e2e == 'true' && github.event.pull_request.head.repo.full_name == github.repository }}
-          WEBSITE_ANGULAR_STARTUP: ${{ matrix.suite == 'control-plane' && '2' || '' }}
+          WEBSITE_ANGULAR_STARTUP: ${{ (matrix.suite == 'control-plane' || matrix.suite == 'ag-ui') && '2' || '' }}
           WEBSITE_AGENTS_STARTUP: ${{ matrix.suite == 'agents' && '2' || '' }}
       - name: Report Website runner resources
         if: always()
