@@ -2672,13 +2672,24 @@ it('verifies the generative UI engine in the Library quality lane', async () => 
   assert.ok(!project.tags.includes('scope:library'), 'the tag would require an API reference; ci-scope.mjs schedules this job by path');
 });
 
-it('verifies the generative UI engine in three browsers in one job, and requires it', async () => {
+it('requires both Answer UI browser lanes with every suite exactly once and isolated failure evidence', async () => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
   const job = readJobBlock(workflow, 'answer-ui-browsers');
   const step = readNamedStep(job, 'Verify the generative UI engine in Chromium, Firefox and WebKit');
-  // One suite at a time, and all of them: they measure movement on the screen.
-  assert.match(step, /run: npx nx run-many -t e2e-view e2e-browsers e2e --projects=answer-ui --parallel=1 --skip-nx-cache --output-style=stream\s*$/);
-  assert.doesNotMatch(job, /continue-on-error|\|\|\s*true|set\s+\+e|strategy:/);
+  const { strategy, steps } = parseYaml(workflow).jobs['answer-ui-browsers'];
+  assert.deepEqual(strategy, {
+    'fail-fast': false,
+    matrix: { include: [
+      { lane: 'interactions', targets: 'e2e-view e2e-browsers' },
+      { lane: 'playground', targets: 'e2e' },
+    ] },
+  });
+  assert.equal(steps.find(s => s.name === 'Verify the generative UI engine in Chromium, Firefox and WebKit').if, undefined);
+  // Each lane measures movement on its own runner, one suite at a time.
+  assert.ok(step.includes('run: npx nx run-many -t ${{ matrix.targets }} --projects=answer-ui --parallel=1 --skip-nx-cache --output-style=stream'));
+  assert.doesNotMatch(job, /continue-on-error|\|\|\s*true|set\s+\+e/);
+  assert.deepEqual(steps.filter(s => s.uses?.endsWith('/install-playwright-browser')).map(s => [s.with.browser, s.if]),
+    ['chromium', 'firefox', 'webkit'].map(browser => [browser, undefined]));
   for (const browser of ['chromium', 'firefox', 'webkit']) {
     const installs = [...job.matchAll(new RegExp(`browser: ${browser}$`, 'gm'))];
     assert.equal(installs.length, 1, `install ${browser} once`);
@@ -2689,6 +2700,7 @@ it('verifies the generative UI engine in three browsers in one job, and requires
   assert.ok(minutes(step, 8) < minutes(job, 4));
   const upload = readNamedStep(job, 'Upload what the pages showed on failure');
   assert.match(upload, /if: failure\(\)/);
+  assert.ok(upload.includes('name: answer-ui-browser-evidence-${{ matrix.lane }}'));
   assert.match(upload, /path: output\/playwright\/answer-ui\/$/m);
   const project = JSON.parse(await readFile('libs/answer-ui/project.json', 'utf8'));
   for (const [target, command] of [['e2e-view', 'tsx e2e/view.ts'], ['e2e-browsers', 'tsx eval/browsers.mts'], ['e2e', 'tsx e2e/run.ts']])
