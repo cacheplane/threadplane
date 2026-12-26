@@ -23,6 +23,24 @@ import {
 // the graph in-process here too. Nx reads this lazily, on the first graph call.
 process.env.NX_DAEMON = 'false';
 
+it('preserves affected order, resolved tags and untagged projects and rejects incomplete metadata', () => {
+  const graph = { nodes: {
+    website: { name: 'website', data: { tags: ['scope:website', 'scope:website-e2e'] } },
+    root: { name: 'root', data: {} },
+    other: { name: 'other', data: { tags: ['scope:library'] } },
+  } };
+  const projects = scopePolicy.projectsFromGraph(['root', 'website'], graph);
+  assert.deepEqual(projects, [
+    { name: 'root', tags: [] },
+    { name: 'website', tags: ['scope:website', 'scope:website-e2e'] },
+  ]);
+  assert.equal(classifyFromAffected(['apps/website/project.json'], projects).website_e2e, true);
+  for (const key of ['missing', '__proto__', 'toString'])
+    assert.throws(() => scopePolicy.projectsFromGraph([key], graph), /Invalid Nx/);
+  graph.nodes.website.data.tags = 'scope:website';
+  assert.throws(() => scopePolicy.projectsFromGraph(['website'], graph), /Invalid Nx/);
+});
+
 describe('reviewed Scripts test-only changes', () => {
   const reviewed = 'scripts/generate-shared-deployment-config.spec.ts';
   const consumers = SCOPE_KEYS.map(name => ({ name, tags: [`scope:${name.replaceAll('_', '-')}`] }));
@@ -73,7 +91,12 @@ describe('reviewed Scripts test-only changes', () => {
 
   it('preserves the complete real Nx scope for generator source and mixed inputs', async () => {
     const graph = await createProjectGraphAsync();
-    const owners = files => nxAffectedFiles(files).map(name => ({ name, tags: graph.nodes[name].data.tags ?? [] }));
+    const owners = files => {
+      const names = nxAffectedFiles(files);
+      const actual = scopePolicy.projectsFromGraph(names, graph);
+      assert.deepEqual(actual, names.map(name => ({ name, tags: graph.nodes[name].data.tags ?? [] })));
+      return actual;
+    };
     const specOwners = owners(reviewed);
     assert.ok(specOwners.some(project => project.tags.includes('scope:scripts-tests')));
     assert.deepEqual(classifyFromAffected([reviewed], specOwners), scriptsOnly);

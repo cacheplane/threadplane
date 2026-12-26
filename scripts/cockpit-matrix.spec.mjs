@@ -20,6 +20,8 @@ test('shared dependency setup changes qualify every existing cockpit browser tar
   for (const path of [
     '.github/workflows/ci.yml', 'package.json', 'package-lock.json', '.npmrc', 'binding.gyp',
     '.github/actions/setup-workspace/action.yml', 'scripts/cockpit-matrix.mjs', 'scripts/cockpit-matrix.spec.mjs',
+    '.github/actions/runner-resources/action.yml', '.github/actions/runner-resources/measure.cjs',
+    'scripts/runner-resources.spec.mjs',
     ...workspaceInputs,
   ]) {
     assert.equal(matrixPolicy.requiresFullCockpitFleet?.([path]), true, path);

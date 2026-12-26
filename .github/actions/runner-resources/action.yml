@@ -1,0 +1,7 @@
+name: Record Linux runner resources
+description: Record busy CPU-seconds and sampled peak RAM from workspace setup through job cleanup.
+runs:
+  using: node24
+  main: measure.cjs
+  post: measure.cjs
+  post-if: always()

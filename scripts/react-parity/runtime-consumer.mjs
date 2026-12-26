@@ -1509,6 +1509,8 @@ export async function runWelcomeScenarios(page, url) {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, `welcome does not widen the page at ${width}px`);
     await expect(title).toBeVisible();
     await expect(chat).toHaveClass(/tp-chat--welcome/);
+    // Measure the settled greeting after its entrance translation finishes.
+    await expect(chat).toHaveCSS('transform', 'none');
     // Title, composer and suggestions stack in that order, centred in the frame.
     const outer = await rect(frame), head = await rect(title), box = await rect(composer), list = await rect(suggestions);
     assert.ok(head.bottom <= box.top && box.bottom <= list.top, 'title, composer and suggestions stack in order');

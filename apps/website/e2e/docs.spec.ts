@@ -665,6 +665,94 @@ test('A2UI gallery keeps paired text and connected controls aligned', async ({ p
   }
 });
 
+test('Chat gallery matches welcome motion and suggestion feedback', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(galleries.chat.path + '#Welcome');
+  const welcome = page.locator('#Welcome .tp-welcome');
+  const beacon = () => welcome.locator('h2').evaluate((title) => {
+    const style = getComputedStyle(title, '::before');
+    return [style.animationDuration, style.animationIterationCount];
+  });
+  await expect(welcome).toHaveCSS('animation-duration', '0.25s');
+  expect(await beacon()).toEqual(['2s', 'infinite']);
+
+  for (const theme of ['light', 'dark']) {
+    if ((await page.locator('html').getAttribute('data-theme')) !== theme)
+      await page.locator('#mode').click();
+    const buttons = page.locator('#WelcomeSuggestion .native button');
+    await expect(buttons).toHaveCount(2);
+    const colors = [];
+    for (const button of await buttons.all()) {
+      await button.hover();
+      await page.mouse.down();
+      try {
+        await expect(button).toHaveCSS('transform', 'matrix(0.98, 0, 0, 0.98, 0, 0)');
+        colors.push(await button.evaluate((node) => {
+          const style = getComputedStyle(node);
+          return [style.backgroundColor, style.borderTopColor];
+        }));
+      } finally {
+        await page.mouse.up();
+      }
+    }
+    expect(colors[1]).toEqual(colors[0]);
+  }
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(welcome).toHaveCSS('animation-name', 'none');
+  expect(await beacon()).toEqual(['0s', '1']);
+  const suggestion = page.locator('#WelcomeSuggestion .tp-welcome-suggestion');
+  await suggestion.hover();
+  await page.mouse.down();
+  try {
+    await expect(suggestion).toHaveCSS('transform', 'none');
+  } finally {
+    await page.mouse.up();
+  }
+});
+
+test('Chat gallery aligns expanded trace text, errors and receipts', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(galleries.chat.path + '#Trace');
+  await page.getByLabel('Trace state', { exact: true }).selectOption('running');
+  await page.getByLabel('ToolCallCard state').selectOption('error');
+  await page.getByLabel('ToolCalls state').selectOption('error');
+  const cards = page.locator('#SubagentCard .native');
+  const toggles = cards.locator('button[aria-expanded], summary');
+  await expect(toggles).toHaveCount(2);
+  for (const toggle of await toggles.all()) await toggle.press('Enter');
+  await expect(
+    cards.getByText('The direct train to Porto takes 2 hours and 50 minutes.', {
+      exact: true,
+    }).filter({ visible: true })
+  ).toHaveCount(2);
+  await expect(page.locator('#Trace .native [aria-expanded="true"]')).toHaveCount(2);
+  await expect(page.locator('#ToolCallCard .native dl:visible')).toHaveCount(2);
+  await page.evaluate(() => document.fonts.ready);
+
+  const expectPair = async (id: string) => {
+    const views = page.locator('#' + id + ' .native');
+    await expect(views).toHaveCount(2);
+    const heights = await views.evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().height)
+    );
+    expect(heights[1], id).toBeCloseTo(heights[0], 1);
+  };
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const id of ['Trace', 'SubagentCard', 'ToolCallCard', 'ToolCalls'])
+      await expectPair(id);
+    for (const state of ['error', 'receipt']) {
+      await page.getByLabel('ToolActivity state', { exact: true }).selectOption(state);
+      const summaries = page.locator('#ToolActivity .native summary');
+      await expect(summaries).toHaveCount(2);
+      for (const summary of await summaries.all()) await summary.press('Enter');
+      await expect(page.locator('#ToolActivity .native dl:visible')).toHaveCount(2);
+      await expectPair('ToolActivity');
+    }
+  }
+});
+
 test('Chat gallery aligns the tool label, phase and activity marker', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(galleries.chat.path + '#ToolActivity');

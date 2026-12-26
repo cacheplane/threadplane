@@ -204,8 +204,9 @@ async function pickUp(page: Page, framework: 'react' | 'angular') {
       await tell({ clock: true });
       await page.waitForTimeout(200);
       const most = root.evaluate(async (node) => {
-        const places: number[][] = [];
-        for (const end = performance.now() + 1200; performance.now() < end; ) {
+        const own = window as unknown as { places?: number[][] };
+        const places: number[][] = (own.places = []);
+        while (own.places) {
           await new Promise(requestAnimationFrame);
           places.push([
             ...[...node.querySelectorAll('circle, text')].map((el) =>
@@ -216,10 +217,30 @@ async function pickUp(page: Page, framework: 'react' | 'angular') {
         }
         return places;
       });
-      for (let i = 1; i <= 60; i++) {
-        await page.mouse.move(box.x + from + 20 - i / 2, y);
-        await page.waitForTimeout(10);
+      // On a busy computer it takes long until the clock moves alone. Drag on,
+      // back and forth, until enough of that has been seen.
+      const enough = () =>
+        page.evaluate((key) => {
+          const { tracks, places } = window as unknown as {
+            tracks: Record<string, { alone: number }>;
+            places: number[][];
+          };
+          const known = places.filter((at) => at[3] > tracks[key].alone);
+          return known.filter(([n], i) => i && n > known[i - 1][0]).length > 25;
+        }, framework);
+      for (let i = 1; i <= 60 || (i <= 600 && !(await enough())); ) {
+        for (const last = i + 59; i <= last; i++) {
+          const back = i > 60 ? 30 - Math.abs(30 - (i % 60)) : 0;
+          const far = Math.min(i, 60) - back;
+          await page.mouse.move(box.x + from + 20 - far / 2, y);
+          await page.waitForTimeout(10);
+        }
       }
+      // It goes on in a hand that rests, too.
+      await page.waitForTimeout(300);
+      await page.evaluate(() => {
+        delete (window as unknown as { places?: number[][] }).places;
+      });
       const places = await most;
       await tell({ clock: false });
       const apart = places.filter(([, ball, name]) => ball !== name);
