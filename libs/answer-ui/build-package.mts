@@ -132,7 +132,8 @@ const adapters = [
   'view/highlight',
   'view/graph-layout',
   'view/label-room',
-  // How amounts with many zeros are written, and the dates of a timeline.
+  // How amounts of money and those with many zeros are written, and the dates of a timeline.
+  'view/money',
   'view/vast',
   'view/timeline-dates',
   // What a word in a drawing lies on, so that it reads there.

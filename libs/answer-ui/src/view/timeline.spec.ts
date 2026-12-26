@@ -615,3 +615,52 @@ test('its styles keep to the view, the theme and what a person asked of the page
   expect(timelineStyles).toContain('min-height: 28px');
   expect(timelineStyles).not.toMatch(/url\(|@import|expression\(/);
 });
+
+const forecast: TimelineItem = {
+  label: 'Forecast',
+  unit: 'min after 251800Z',
+  min: 0,
+  max: 360,
+  spans: [['BKN040', 0, 180, 'good'], ['ETA window', 145, 265, 'signal']],
+  ticks: [[0, '1800Z'], [180, '2100Z'], [360, '0000Z']],
+};
+const captioned = (p: TimelineItem) => {
+  const unit = one(mount(p, { onMark: () => undefined }), '.timeline-unit');
+  return [unit.textContent, !unit.hasAttribute('data-off')];
+};
+test('a unit that no number of the drawing is in stays out of sight', () => {
+  // The words give places without a name as numbers, so there it is.
+  expect(captioned(forecast)).toEqual(['min after 251800Z', false]);
+  expect(timelineStyles).toMatch(/\.timeline-unit\[data-off\] \{ position: absolute; width: 1px;/);
+  expect(describeTimeline(forecast)).toBe('Forecast (min after 251800Z): BKN040 from 1800Z to 2100Z; ETA window from 145 to 265.');
+  expect(captioned({ ...forecast, mark: 180 })[1]).toBe(false);
+  expect(captioned({ ...forecast, format: 'duration', unit: 'min' })).toEqual(['h:min', false]);
+});
+test('the unit is in sight where the drawing has numbers in it', () => {
+  // The line under the mark, now or as the reader moves it.
+  expect(captioned({ ...forecast, mark: 200 })[1]).toBe(true);
+  expect(captioned({ ...forecast, mark: 180, scrub: true, step: 1 })[1]).toBe(true);
+  // A tick without a name, one named by its number, and round ones of the host.
+  expect(captioned({ ...forecast, ticks: [[0, '1800Z'], [180]] })[1]).toBe(true);
+  expect(captioned({ ...forecast, ticks: [[0, '0'], [180, '180']] })[1]).toBe(true);
+  expect(captioned({ ...forecast, ticks: undefined })[1]).toBe(true);
+  // The key of spans that share a row.
+  const long = 'A detail far too long for its span';
+  expect(captioned({ ...forecast, spans: [['Leg', 10, 20, 'ink', long], ['Leg', 20, 30, 'ink', long]] })[1]).toBe(true);
+  // A zone, and how a clock or a duration writes the numbers that are there.
+  expect(captioned({ ...forecast, unit: 'EDT', ticks: [[0, '18:00'], [180, '21:00']] })[1]).toBe(true);
+  for (const unit of ['ET', 'min UTC', 'local time', 'minutes, Pacific time', 'Z'])
+    expect(captioned({ ...forecast, unit, ticks: [[0, '18:00'], [180, '21:00']] })[1], unit).toBe(true);
+  // These count from a time and name no zone of the ticks.
+  for (const unit of ['min after 1800 UTC', 'elapsed time', 'ft'])
+    expect(captioned({ ...forecast, unit, ticks: [[0, '18:00'], [180, '21:00']] })[1], unit).toBe(false);
+  expect(captioned({ ...forecast, unit: 'UTC', format: 'clock' })[1]).toBe(true);
+  expect(captioned({ ...forecast, unit: 'min', format: 'duration', ticks: [[0, 'Takeoff'], [180, 'Landing']] })[1]).toBe(true);
+});
+test('a mark in money has the sign before the number', () => {
+  const spend: TimelineItem = { label: 'Spend', unit: '$', min: 0, max: 5000, spans: [['Free tier', 0, 1000, 'good']], mark: 1200.5 };
+  expect(one(mount(spend), '.timeline-here b').textContent).toBe('$1,201');
+  expect(describeTimeline(spend)).toContain('Marked at $1,201.');
+  // The reader set this one.
+  expect(describeTimeline({ ...spend, scrub: true, step: 0.5 })).toContain('Marked at $1,200.50.');
+});

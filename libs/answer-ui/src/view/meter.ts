@@ -1,5 +1,6 @@
 import type { Paint as Named } from '../api.js';
 import { fitTo, inLine, several, widthOf } from './label-room.js';
+import { moneyIn } from './money.js';
 import { vast } from './vast.js';
 
 /** A theme color, one of the four that carry a meaning, or a color of its own. */
@@ -44,8 +45,18 @@ const fine = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 4 });
 const large = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 /** Four digits say enough about a small number. A large one keeps its thousands apart. */
 const written = (value: number) => vast(value) ?? (Math.abs(value) >= 1000 ? large : fine).format(value);
-/** A sign such as % or ° stands against its number. */
-const unitOf = ({ unit }: MeterItem) => (!unit ? '' : /^[%°′″'"]/.test(unit) ? unit : ' ' + unit);
+/** For two amounts that are written the same and are not. */
+const finest = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 6 });
+/**
+ * How a meter writes its amounts, and what follows one that has its unit. A
+ * sign such as % or ° stands against its number, and that of a currency
+ * before it: there every number has one.
+ */
+function unitOf({ unit }: MeterItem): { say(value: number): string; exact(value: number): string; unit: string } {
+  const money = moneyIn(unit, written);
+  if (money) return { say: (value) => money.write(value), exact: (value) => money.write(value, true), unit: money.after };
+  return { say: written, exact: (value) => finest.format(value), unit: !unit ? '' : /^[%°′″'"]/.test(unit) ? unit : ' ' + unit };
+}
 
 const meanings = ['good', 'warn', 'bad', 'info'];
 /** A color as an attribute for the style sheet, or as itself where the answer chose it. */
@@ -66,31 +77,38 @@ function reading(p: MeterItem) {
   const max = stack ? Math.max(p.max ?? sum, sum) || 1 : p.max ?? min + 100;
   const span = max - min || 1;
   const percent = (at: number) => ((Math.min(max, Math.max(min, at)) - min) / span) * 100;
-  const over = stack && p.max !== undefined && sum > p.max * (1 + 1e-9);
+  const { say, exact, unit } = unitOf(p);
+  // The sum and what there is room for, with more digits where they differ and would be written the same.
+  const most = stack ? p.max : undefined;
+  const past = most !== undefined && sum > most * (1 + 1e-9);
+  const tell = most !== undefined && past && say(sum) === say(most) ? exact : say;
+  const over = most !== undefined && past && tell(sum) !== tell(most);
   const beyond = stack ? '' : value > max ? 'high' : value < min ? 'low' : '';
   const here = Math.min(max, Math.max(min, value));
   // A color says how good a value is only where the answer gave it that meaning.
   const zone = over
     ? 'bad'
     : zones.find(([from, to, paint]) => here >= from && here <= to && meanings.includes(paint))?.[2];
-  const unit = unitOf(p);
-  const number = written(value);
-  const shown =
-    p.display ?? (stack && p.max !== undefined ? `${number} of ${written(p.max)}${unit}` : number + unit);
-  return { value, sum, max, percent, over, beyond, zone, unit, number, shown };
+  const number = tell(value);
+  // Parts that fill all there is say the total once: "87 of 87" reads as an amount of its own.
+  const against = most !== undefined && tell(most) !== number ? ` of ${tell(most)}` : '';
+  const shown = p.display ?? number + against + unit;
+  return { value, sum, max, percent, over, beyond, zone, say, unit, number, shown };
 }
 
 /**
  * The name at a tick and its number, after a piece of the tick itself, which
  * shows where the names are a list. A name that says the number keeps to that.
  */
-function nameMark(el: HTMLElement, [at, text, paint]: readonly [number, string, Paint?]) {
+function nameMark(el: HTMLElement, [at, text, paint]: readonly [number, string, Paint?], say: (value: number) => string) {
   if (!el.firstChild) el.append(element('i'), element('span'), element('b'));
-  const number = written(at);
+  const number = say(at);
+  // The digits alone: a name says $30 however its unit is written.
+  const digits = [number.replace(/^-?[^\d-]+|\D+$/g, ''), written(at)];
   const [tick, name, figure] = Array.from(el.children) as HTMLElement[];
   paintOn(tick, paint, 'backgroundColor');
   name.textContent = text;
-  figure.textContent = text.split(/[^\d.,−-]+/).some((word) => word.replace(/[.,-]+$/, '') === number) ? '' : number;
+  figure.textContent = text.split(/[^\d.,−-]+/).some((word) => digits.includes(word.replace(/[.,-]+$/, ''))) ? '' : number;
 }
 /** All names of the marks one after another under the scale, each with its tick: for those that have no room at their places. */
 function listMarks(holder: HTMLElement, names: HTMLElement[], on: boolean) {
@@ -110,25 +128,25 @@ const lookOf = (paint: Paint | undefined, i: number) => paint ?? 'series ' + i;
 
 /** All that a meter shows, in plain words. */
 export function describeMeter(p: MeterItem): string {
-  const { shown, beyond, unit, max } = reading(p);
+  const { shown, beyond, say, unit, max } = reading(p);
   if (p.kind === 'stack')
     return `${p.label}: ${shown}. ${(p.parts ?? [])
-      .map(([name, amount]) => `${name} ${written(amount)}`)
+      .map(([name, amount]) => `${name} ${say(amount)}`)
       .join(', ')}.`;
   const past = beyond ? `, ${beyond === 'high' ? 'above' : 'below'} the scale` : '';
   const bands = (p.zones ?? []).map(
-    ([from, to, paint]) => `${written(from)} to ${written(to)}${meanings.includes(paint) ? ` (${paint})` : ''}`
+    ([from, to, paint]) => `${say(from)} to ${say(to)}${meanings.includes(paint) ? ` (${paint})` : ''}`
   );
-  const marks = (p.marks ?? []).map(([at, text]) => (text ? text + ' at ' : '') + written(at) + unit);
+  const marks = (p.marks ?? []).map(([at, text]) => (text ? text + ' at ' : '') + say(at) + unit);
   return (
-    `${p.label}: ${shown}${past}. Scale ${written(p.min)} to ${written(max)}${unit}.` +
+    `${p.label}: ${shown}${past}. Scale ${say(p.min)} to ${say(max)}${unit}.` +
     (bands.length ? ` Bands: ${bands.join(', ')}.` : '') +
     (marks.length ? ` Marks: ${marks.join(', ')}.` : '')
   );
 }
 
 /** The value as a number and its unit, or as the words the answer gave. */
-function say(holder: HTMLElement, p: MeterItem, zone: string | undefined) {
+function sayValue(holder: HTMLElement, p: MeterItem, zone: string | undefined) {
   const { number, unit } = reading(p);
   const [figure, after] = Array.from(holder.children);
   figure.textContent = p.display ?? number;
@@ -153,7 +171,7 @@ function tell(meter: Element, p: MeterItem, name: string) {
 
 function bar(el: HTMLElement, p: MeterItem) {
   const { marks = [], zones = [] } = p;
-  const { percent, value, max, beyond, zone } = reading(p);
+  const { percent, value, max, beyond, zone, say } = reading(p);
   if (!find(el, 'scale')) {
     const scale = element('div', 'meter-scale');
     const shown = element('div', 'meter-value');
@@ -169,10 +187,10 @@ function bar(el: HTMLElement, p: MeterItem) {
   }
   const scale = find(el, 'scale');
   scale.style.setProperty('--at', String(percent(value)));
-  say(find(el, 'value'), p, zone);
+  sayValue(find(el, 'value'), p, zone);
   const [low, high] = Array.from(scale.querySelectorAll('.meter-end'));
-  low.textContent = written(p.min);
-  high.textContent = written(max);
+  low.textContent = say(p.min);
+  high.textContent = say(max);
   tell(find(el, 'track'), p, p.label);
   // Without zones the part up to the value is filled.
   const bands = several(find(el, 'zones'), zones.length || 1, () => element('span'));
@@ -193,7 +211,7 @@ function bar(el: HTMLElement, p: MeterItem) {
   marks.forEach((mark, i) => {
     for (const part of [ticks[i], names[i]]) part.style.setProperty('--at', String(percent(mark[0])));
     paintOn(ticks[i], mark[2], 'backgroundColor');
-    nameMark(names[i], mark);
+    nameMark(names[i], mark, say);
   });
   const shown = find(el, 'value');
   // The width of the scale. That of the names changes where they are a list.
@@ -226,7 +244,7 @@ function arc(from: number, to: number) {
 
 function dial(el: HTMLElement, p: MeterItem) {
   const { marks = [], zones = [] } = p;
-  const { percent, value, max, beyond, zone } = reading(p);
+  const { percent, value, max, beyond, zone, say } = reading(p);
   const angle = (at: number) => (percent(at) / 100) * sweep - sweep / 2;
   if (!find(el, 'dial')) {
     const box = element('div', 'meter-dial');
@@ -257,10 +275,10 @@ function dial(el: HTMLElement, p: MeterItem) {
   const picture = find<SVGSVGElement>(el, 'face');
   tell(picture, p, p.label);
   const shown = find(el, 'value');
-  say(shown, p, zone);
+  sayValue(shown, p, zone);
   const ends = Array.from(box.querySelectorAll<HTMLElement>('.meter-end'));
-  ends[0].textContent = written(p.min);
-  ends[1].textContent = written(max);
+  ends[0].textContent = say(p.min);
+  ends[1].textContent = say(max);
   const bands = several(find(el, 'arcs'), zones.length || 1, () => drawn('path'));
   if (!zones.length) {
     bands[0].setAttribute('class', 'meter-fill');
@@ -282,10 +300,15 @@ function dial(el: HTMLElement, p: MeterItem) {
     for (const [key, n] of [['x1', x1], ['y1', y1], ['x2', x2], ['y2', y2]] as const)
       lines[i].setAttribute(key, String(n));
     paintOn(lines[i], mark[2], 'stroke');
-    nameMark(names[i], mark);
+    nameMark(names[i], mark, say);
   });
   find<SVGGElement>(el, 'needle').style.transform = `rotate(${angle(value)}deg)`;
+  // A long amount is set smaller, to stay inside the arc.
+  const figure = shown.children[0] as HTMLElement;
   fitTo(box, (room) => {
+    figure.style.fontSize = '';
+    const long = widthOf(figure, 28);
+    if (long > 136) figure.style.fontSize = Math.max(1, Math.floor((190 * 136) / long) / 100) + 'em';
     const holder = find(el, 'marks');
     if (holder.parentElement !== box) box.append(holder);
     listMarks(holder, names, false);
@@ -362,7 +385,7 @@ function apart(middles: readonly number[], room: number) {
 }
 function stack(el: HTMLElement, p: MeterItem) {
   const { parts = [] } = p;
-  const { percent, max, over, shown, number } = reading(p);
+  const { percent, max, over, shown, number, say } = reading(p);
   if (!find(el, 'track')) {
     const track = element('div', 'meter-track');
     track.append(element('div', 'meter-zones'), element('span', 'meter-over'), element('span', 'meter-cap'));
@@ -403,7 +426,7 @@ function stack(el: HTMLElement, p: MeterItem) {
     paintPart(segments[i], paint, i);
     names[i].style.left = left + '%';
     names[i].children[0].textContent = name;
-    names[i].children[1].textContent = written(amount);
+    names[i].children[1].textContent = say(amount);
     return { left, width };
   });
   const cap = percent(p.max ?? max);
@@ -447,7 +470,7 @@ function stack(el: HTMLElement, p: MeterItem) {
       tag.textContent = alike && looks[i] ? String(there.indexOf(i) + 1) : '';
       paintPart(swatch, parts[i][2], i);
       name.textContent = parts[i][0];
-      amount.textContent = written(parts[i][1]);
+      amount.textContent = say(parts[i][1]);
     });
   });
   return '';

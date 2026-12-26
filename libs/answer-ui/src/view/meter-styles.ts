@@ -24,8 +24,9 @@ export const meterStyles = `${m} {
     .join(' ')}
   width: 100%; min-width: 0; margin: 0; box-sizing: border-box;
 }
-${m}-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; font-weight: 600; }
-${m}-head > :first-child { min-width: 0; overflow-wrap: break-word; }
+${m}-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; margin-bottom: 8px; font-weight: 600; }
+/* An amount that leaves no room for the longest word of the name goes below it. */
+${m}-head > :first-child { flex: 1 1 min-content; min-width: 0; overflow-wrap: break-word; }
 ${m}-scale { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }
 ${m}-end { grid-row: 2; ${small}; color: ${used('muted')}; white-space: nowrap; }
 /* The value stands over the pointer and stops at the ends of the scale. The page says how wide it is. */
@@ -109,7 +110,7 @@ ${m}[data-kind='stack'] .meter-track { height: 16px; }
 ${m} :is(.meter-part, .meter-entry i)[data-series] { background-color: var(--series); }
 /* More parts than colors: the same colors again, paler each time. */
 ${[58, 34, 20].map((share, i) => `${m} :is(.meter-part, .meter-entry i)[data-series][data-shade='${i + 1}'] { background-color: color-mix(in srgb, var(--series) ${share}%, ${used('paper')}); }`).join('\n')}
-${m}-sum { flex: none; font-size: max(13px, 0.8125em); font-weight: 400; color: ${used('muted')}; white-space: nowrap; }
+${m}-sum { flex: none; max-width: 100%; font-size: max(13px, 0.8125em); font-weight: 400; color: ${used('muted')}; }
 ${m}-sum b { font-size: 1.25em; font-weight: 700; color: ${used('ink')}; }
 /* Past what there is room for. The stripes say so without the color. */
 ${m}-over, ${m}-cap { display: none; position: absolute; }

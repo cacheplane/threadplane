@@ -102,7 +102,7 @@ ${t}-here b { margin-inline-end: 6px; font-weight: 650; }
 ${t}-here span:empty { display: none; }
 ${t} input.timeline-input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 ${t}-plot:has(.timeline-input:focus-visible) .timeline-knob { outline: 2px solid ${used('ink')}; outline-offset: 2px; }
-${t}-said { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+${t}-said, ${t}-unit[data-off] { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (forced-colors: active) {
   ${t} { --timeline-good: var(--tp-answer-ui-good-used, Highlight); --timeline-warn: var(--tp-answer-ui-warn-used, GrayText); --timeline-bad: var(--tp-answer-ui-bad-used, CanvasText); --timeline-info: var(--tp-answer-ui-info-used, LinkText); }
   ${t} :is(.timeline-bar, .timeline-point, .timeline-rule, .timeline-knob, .timeline-grid span, .timeline-key i) { forced-color-adjust: none; }

@@ -1899,7 +1899,7 @@ describe('years on an axis', () => {
     'an axis named "%s" holds amounts',
     (xTitle) => {
       expect(across({ xTitle })[0]).toMatch(/^2,015/);
-      expect(across({ xTitle })[1]).toMatch(/^2,005/);
+      expect(across({ xTitle })[1]).toMatch(/^\$?2,005/);
     }
   );
   test('one named for years has them wherever it begins, and one without a name only where every tick is a year of our time', () => {
@@ -1924,9 +1924,47 @@ describe('the unit of an axis', () => {
     expect(read(`Seconds (${text})`)).toBe('40');
   });
   test.each([
-    's', 'kt', 'ms', '$M', 'in aft of datum', 'lb-ft', '1/s', 'm/s²', 'thousands', 'gal', 'people', 'per month', 'active users', 'KIAS', 'ft MSL', 'hours', 'kWh', 'kilopascal',
+    's', 'kt', 'ms', 'in aft of datum', 'lb-ft', '1/s', 'm/s²', 'thousands', 'gal', 'people', 'per month', 'active users', 'KIAS', 'ft MSL', 'hours', 'kWh', 'kilopascal',
   ])('is (%s)', (text) => {
     expect(read(`Amount (${text})`)).toBe(`40${/^\p{L}/u.test(text) ? ' ' : ''}${text}`);
+  });
+  test.each([
+    ['$', '$40'], ['$M', '$40M'], ['US$', 'US$40'], ['$ per 30 days', '$40 per 30 days'], ['€/kWh', '€40/kWh'],
+  ])('is a currency (%s)', (text, said) => {
+    expect(read(`Amount (${text})`)).toBe(said);
+  });
+  test('money has the sign before the number in the flag, the readout and the words', () => {
+    const cost: PlotItem = {
+      label: 'Cost', xTitle: 'Budget ($)', yTitle: 'Cost ($)',
+      lines: [['Now', [[0, 0], [2000, 26557.2]]], ['Capped', [[0, 0], [2000, 99.5]]]],
+      rules: [['Limit', 'y', 1250.75]], gap: [1, 0, 'saved'],
+      mark: 2000, xMin: 0, xMax: 2000, yMin: 0, yMax: 30000,
+    };
+    const { texts, again } = draw(cost);
+    expect(texts('.xy-flag')).toEqual(['$2,000']);
+    expect(texts('.xy-read b')).toEqual(expect.arrayContaining(['$2,000', '$26,557', '$99.50']));
+    expect(describePlot(cost)).toContain('Line across Limit: Cost $1,251.');
+    expect(describePlot(cost)).toContain('Marked: Budget $2,000: Now $26,557, Capped $99.50, saved $26,458 from Capped to Now.');
+    // Where the reader put the mark or the point, to the cent.
+    again({ ...cost, mark: 1000.5, scrub: true, slide: [0, 2000, 4000] });
+    expect(texts('.xy-flag')).toEqual(['$1,000.50']);
+    const point: PlotItem = { ...cost, mark: undefined, gap: undefined, handle: [-1000.5, 2500000], drag: true, xMin: -2000 };
+    expect(describePlot(point)).toContain('A handle to move: Budget -$1,000.50, Cost $2,500,000.');
+    expect(describePlot({ ...point, drag: undefined })).toContain('A handle: Budget -$1,001, Cost $2.5M.');
+  });
+  test('the difference of two amounts of money agrees with them as they are written', () => {
+    const tax = (at: number): PlotItem => ({
+      label: 'Tax', yTitle: 'Tax ($)', lines: [['Old', [[0, 0], [1, 2875.6]]], ['New', [[0, 0], [1, 2177.08]]]],
+      gap: [1, 0, 'saved'], mark: at, xMin: 0, xMax: 1, yMin: 0, yMax: 3000,
+    });
+    expect(describePlot(tax(1))).toContain('Old $2,876, New $2,177, saved $699 from New to Old.');
+    expect(describePlot(tax(0.01))).toContain('Old $28.76, New $21.77, saved $6.99 from New to Old.');
+    expect(describePlot({ ...tax(1), yTitle: 'Tax ($M)', lines: [['Old', [[0, 0], [1, 3.5]]], ['New', [[0, 0], [1, 1.25]]]] })).toContain('saved $2.25M from');
+  });
+  test('a currency alone is the unit of an axis without a name', () => {
+    const cost: PlotItem = { label: 'Cost', xTitle: 'Month', yTitle: '$', lines: [['Total', [[0, 0], [10, 26557.2]]]], mark: 10, xMin: 0, xMax: 10, yMin: 0, yMax: 30000 };
+    expect(draw(cost).texts('.xy-read b')).toEqual(['10', '$26,557']);
+    expect(describePlot(cost)).toContain('Up from $0 to $30,000.');
   });
   test('what is no unit stays in the name', () => {
     expect(describePlot({ label: 'A', xTitle: 'Seconds (typical)', dots: [['', 1, 1]], xMin: 0, xMax: 2, yMin: 0, yMax: 2 })).toContain('Seconds (typical) from 0 to 2.');

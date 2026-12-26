@@ -3,6 +3,7 @@
 // draws. It builds its elements once and moves them afterwards: the slider,
 // the handle and the picture are the same ones from frame to frame.
 
+import { moneyIn } from './money.js';
 import { vast } from './vast.js';
 
 /** A color of the page's theme by name, or a color of its own as `#rrggbb`. */
@@ -344,13 +345,16 @@ interface Axis {
   readonly low: number;
   readonly high: number;
   readonly log: boolean;
+  /** Its amounts are money. */
+  readonly money?: boolean;
   /** Its amounts are years. */
   readonly years: boolean;
   /**
    * An amount read off it, with the unit: a digit finer than its ticks, or as
-   * fine as `grain`, the step of what the reader moves.
+   * fine as `grain`, the step of what the reader moves. Money keeps every
+   * decimal where the reader sets it, `own`.
    */
-  full(value: number, grain?: number): string;
+  full(value: number, grain?: number, own?: boolean): string;
   /**
    * What a line is at the mark, with the unit. A line with written amounts,
    * of up to three decimals, keeps them all. One that was worked out has as
@@ -360,7 +364,7 @@ interface Axis {
   /** How far one amount is from another, with the unit and so many decimals. */
   apart(value: number, fine: number): string;
   /** An amount the answer gave, with the unit: as given, to four figures. */
-  given(value: number): string;
+  given(value: number, own?: boolean): string;
 }
 // Words that say how an amount was come by, or how to read it.
 const remarks =
@@ -384,15 +388,30 @@ function axisOf(p: PlotItem, side: 'x' | 'y'): Axis {
   const [low, high, log] =
     side === 'x' ? [p.xMin, p.xMax, !!p.logX] : [p.yMin, p.yMax, !!p.logY];
   // The unit is in brackets at the end, unless what is there is something else.
-  const found = /\s\(([^()]+)\)\s*$/.exec(title)?.[1].trim() ?? '';
+  // A currency alone is a unit without a name.
+  const alone = /^\S+$/.test(title.trim()) && moneyIn(title, String);
+  const found = alone ? title.trim() : /\s\(([^()]+)\)\s*$/.exec(title)?.[1].trim() ?? '';
   const years = holdsYears(p, side);
   const measured = measures(found);
   // 2005 is a year, and not 2005 years.
   const unit = measured && !(years && /^y(?:ea)?rs?$/i.test(found)) ? found : '';
-  const name = measured ? title.replace(/\s*\([^()]+\)\s*$/, '').trim() : title.trim();
+  const name = alone ? '' : measured ? title.replace(/\s*\([^()]+\)\s*$/, '').trim() : title.trim();
   const { step } = plotTicks(low, high, log);
   // A unit that is a word stands apart: 57 kt, but 45° and 30%.
   const tail = (unit && /^\p{L}/u.test(unit) ? ' ' : '') + unit;
+  // The sign of a currency is before the number, wherever that comes from.
+  const money = moneyIn(unit, (size) => (size >= 1e6 ? short(size, 4) : written(size, 0, figures(size, 4))), 1e6);
+  if (money) {
+    const cost = (value: number, own?: boolean) => money.write(value, own) + money.after;
+    return {
+      name, unit, low, high, log, years, money: true,
+      given: cost,
+      full: (value, _, own) => cost(value, own),
+      onLine: (value) => cost(value),
+      // Beside whole amounts the difference is one too.
+      apart: (value, fine) => cost(fine ? value : Math.round(value)),
+    };
+  }
   const full = (value: number, grain = 0) => {
     if (Math.abs(value) >= 1e6) return short(value, 4) + tail;
     // On a log axis the ticks have one figure.
@@ -499,7 +518,7 @@ function gapAt(p: PlotItem, y: Axis) {
     if (value === undefined) return undefined;
     const text = line ? y.onLine(value, line[1], mark) : y.given(value);
     // The decimals it is written with. A large amount is cut to a few figures.
-    const fine = /^-?[\d,]+\.(\d+)(?![\d.]*[kMBT])/.exec(text)?.[1].length ?? 0;
+    const fine = y.money ? (text.includes('.') ? 2 : 0) : /^-?[\d,]+\.(\d+)(?![\d.]*[kMBT])/.exec(text)?.[1].length ?? 0;
     return { value, fine, name: (line ?? rule)[0] };
   });
   const [from, to] = ends;
@@ -509,7 +528,7 @@ function gapAt(p: PlotItem, y: Axis) {
 }
 const markGrain = ({ slide, logX }: PlotItem) =>
   slide && slide[2] && !logX ? (slide[1] - slide[0]) / slide[2] : 0;
-const sayMark = (p: PlotItem, x: Axis) => x.full(p.mark ?? 0, markGrain(p));
+const sayMark = (p: PlotItem, x: Axis) => x.full(p.mark ?? 0, markGrain(p), p.scrub);
 const said = (name: string, text: string) => (name ? name + ' ' : '') + text;
 
 /** All that the plot shows, in plain words. */
@@ -556,8 +575,8 @@ export function describePlot(p: PlotItem): string {
       )}, ${said(y.name, y.given(Math.min(...ys)))} to ${y.given(Math.max(...ys))}.`
     );
   });
-  const place = (point: Point) =>
-    `${said(x.name, x.given(point[0]))}, ${said(y.name, y.given(point[1]))}`;
+  const place = (point: Point, own?: boolean) =>
+    `${said(x.name, x.given(point[0], own))}, ${said(y.name, y.given(point[1], own))}`;
   dots.forEach(([name, px, py], i) => {
     const where = whereIs(p, [px, py]);
     out.push(
@@ -573,7 +592,7 @@ export function describePlot(p: PlotItem): string {
   if (handle) {
     const where = whereIs(p, handle);
     out.push(
-      `${p.drag ? 'A handle to move' : 'A handle'}: ${place(handle)}${where && ', ' + where}.`
+      `${p.drag ? 'A handle to move' : 'A handle'}: ${place(handle, p.drag)}${where && ', ' + where}.`
     );
   }
   if (p.mark !== undefined) {
@@ -1731,9 +1750,9 @@ function paint(el: HTMLElement, s: State) {
           'aria-valuemax': String(p.grid?.[2] ?? 0),
           'aria-valuenow': String(handleSteps(s)[0]),
           'aria-valuetext':
-            said(x.name, x.full(handle[0], grain(0))) +
+            said(x.name, x.full(handle[0], grain(0), p.drag)) +
             ', ' +
-            said(y.name, y.full(handle[1], grain(3))) +
+            said(y.name, y.full(handle[1], grain(3), p.drag)) +
             (where && ', ' + where),
           'aria-disabled': off ? 'true' : undefined,
         }
