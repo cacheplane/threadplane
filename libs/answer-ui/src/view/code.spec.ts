@@ -152,6 +152,22 @@ test('the head of each piece of a unified difference says where its lines are', 
   expect(seen(mounted({ language: 'diff', lines: ['index = 0', '+b'] }))[0]).toBe('|1||index = 0\n');
 });
 
+test('only what a difference writes around a file is without a number', () => {
+  const numbers = (lines: string[]) => seen(mounted({ language: 'diff', lines })).map((line) => line.split('|').slice(1).join('|').trimEnd());
+  // A comment of SQL and an option that are gone begin as the name of a file does.
+  expect(numbers(['--- a/q', '+++ b/q', '@@ -10,4 +10,3 @@', ' a', '--- old way', '---flag', '+++i;', ' b'])).toEqual([
+    '||--- a/q', '||+++ b/q', '||@@ -10,4 +10,3 @@', '10||a', '11|\u2212|-- old way', '12|\u2212|--flag', '11|+|++i;', '13||b',
+  ]);
+  // All that git says of a file, and the lines after it lose their space as ever.
+  const said = ['diff --git a/x b/y', 'old mode 100644', 'new mode 100755', 'similarity index 90%', 'rename from x', 'rename to y', 'index 3f2a1bc..0000000'];
+  expect(numbers([...said, '@@ -5 +5 @@', ' a'])).toEqual([...said.map((line) => '||' + line), '||@@ -5 +5 @@', '5||a']);
+  expect(numbers(['new file mode 100644', '@@ -0,0 +1 @@', '+a'])).toEqual(['||new file mode 100644', '||@@ -0,0 +1 @@', '1|+|a']);
+  // Lines of a file that look alike: a class variable, and what is between two documents of YAML.
+  expect(numbers(['@@count = 0', '-b', '---', 'c'])).toEqual(['1||@@count = 0', '2|\u2212|b', '3||---', '4||c']);
+  // No file has so many lines, and the margin has no room for the number.
+  expect(numbers(['@@ -99999999999999999999 +1 @@', ' a'])[1]).toBe('1||a');
+});
+
 test('lines left out are one gap that says how many, and every other line keeps its number', () => {
   const lines = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
   const p: CodeItem = { lines, remove: [1], add: [2, 8], skip: [3, 4, 5, 6] };

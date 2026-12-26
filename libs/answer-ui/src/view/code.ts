@@ -48,16 +48,27 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', 
   return el;
 }
 
+/** What `diff` and `git` write around the lines of a file, beside the two names of the file. */
+const around =
+  /^(?:@@+(?: |$)|diff -|index [\da-f]+\.\.|(?:old|new|new file|deleted file) mode \d|(?:dis)?similarity index \d|(?:rename|copy) (?:from|to) |Binary files .* differ$|\\ )/;
+/** Whether a line is none of the file. The two names of it follow each other: `--- old` alone is a comment of SQL that is gone. */
+const heads = (lines: readonly string[], i: number) =>
+  around.test(lines[i]) ||
+  (/^--- /.test(lines[i]) && /^\+\+\+ /.test(lines[i + 1] ?? '')) ||
+  (/^\+\+\+ /.test(lines[i]) && /^--- /.test(lines[i - 1] ?? ''));
+
 /**
  * A difference as `diff` and `git` write it. The sign of a line goes to the
  * margin. The other lines lose their one space only where every line has a
- * sign or a space, since many answers leave it out.
+ * sign or a space, since many answers leave it out. A head has no number.
  */
-function unified(lines: readonly string[]): (readonly [Change, string])[] {
-  const head = /^(?:\+\+\+|---|diff |index |@@|\\ )/;
-  const signed = lines.every((line) => !line || head.test(line) || /^[ +-]/.test(line));
-  return lines.map((line) =>
-    head.test(line)
+function unified(lines: readonly string[]): (readonly [Change, string, head?: true])[] {
+  const signed = lines.every((line, i) => !line || heads(lines, i) || /^[ +-]/.test(line));
+  return lines.map((line, i) =>
+    heads(lines, i)
+      ? ['', line, true]
+      : // The line between two documents of YAML, which many answers write without a space.
+      line === '---'
       ? ['', line]
       : line[0] === '+'
       ? ['add', line.slice(1)]
@@ -67,21 +78,19 @@ function unified(lines: readonly string[]): (readonly [Change, string])[] {
   );
 }
 
-/** What `diff` and `git` write around the lines of a file. None of it is a line of the file. */
-const around = /^(?:\+\+\+|---|diff -|index [\da-f]+\.\.|@@|\\ )/;
 /**
  * The number of each line, as a difference has them. One that stays or goes
  * has its number in the old version, which is the one the reader has, so a
  * line keeps its number whatever was added above it. A new line has its
  * number in the new version. A listing without a change counts on.
  */
-function numbersOf(p: CodeItem, change: (i: number) => Change, signs: boolean) {
+function numbersOf(p: CodeItem, change: (i: number) => Change, signs?: ReturnType<typeof unified>) {
   let [before, after] = [p.start ?? 1, p.start ?? 1];
   return p.lines.map((line, i): number | undefined => {
     const how = change(i);
-    if (signs && !how && around.test(line)) {
+    if (!how && signs?.[i][2]) {
       // The head of a piece says where in the file it is.
-      const [, from, to] = /^@@+ -(\d+)(?:,\d+)? \+(\d+)/.exec(line) ?? [];
+      const [, from, to] = /^@@+ -(\d{1,7})(?:,\d+)? \+(\d{1,7})(?!\d)/.exec(line) ?? [];
       if (from) [before, after] = [Number(from), Number(to)];
       return undefined;
     }
@@ -112,7 +121,7 @@ function read(p: CodeItem) {
   return {
     look,
     shown: signs ? signs.map(([, text]) => text) : p.lines,
-    numbers: numbersOf(p, change, !!signs),
+    numbers: numbersOf(p, change, signs),
     marked,
     change,
     gap,
