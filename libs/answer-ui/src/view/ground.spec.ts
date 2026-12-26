@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { Frame, ViewItem } from '../api';
 import { createAnswerUiView } from './dom';
 import { drawnHigh, wordsBox } from './group';
+import { answerUiStyles } from './styles';
 
 // What the words in a drawing lie on, and the color and outline they get there.
 
@@ -27,6 +28,10 @@ function mounted() {
         own: el.hasAttribute('data-on'),
         words: el.style.getPropertyValue('--words'),
         halo: el.style.getPropertyValue('--halo'),
+        ...(el.hasAttribute('data-asked') && {
+          asked: el.style.getPropertyValue('--asked'),
+          behind: el.style.getPropertyValue('--behind'),
+        }),
       };
     },
   };
@@ -66,6 +71,12 @@ describe('words inside one filled shape', () => {
     const { look } = mounted();
     expect(look({ ...shape, fill: 'bad' }, words())).toEqual(plain('var(--tp-answer-ui-on-bad-used)'));
   });
+  test('also a path whose steps are longer when each is written from the corner of the drawing', () => {
+    const { look } = mounted();
+    const d = 'M20.125 20.125' + 'l1.1.01'.repeat(130) + 'v60' + 'l-2.2-.02'.repeat(65) + 'z';
+    expect(d.length).toBeLessThan(2000);
+    expect(look({ tag: 'path', d, fill: 'bad' }, words())).toEqual(plain('var(--tp-answer-ui-on-bad-used)'));
+  });
   test('and not the hole in a ring, or a path that is only a line', () => {
     const { look } = mounted();
     const ring: Shape = { tag: 'sector', cx: 100, cy: 50, r: 60, inner: 40, from: 0, to: 360, fill: 'bad' };
@@ -87,6 +98,9 @@ describe('words inside one filled shape', () => {
     const group: Shape = { tag: 'g', opacity: 0.3 };
     expect(look(group, card({ depth: 2 }), words())).toEqual(plain(ink));
     expect(look(group, card({ depth: 2 }), words({ depth: 2 }))).toEqual(plain('var(--tp-answer-ui-on-bad-used)'));
+    // Half of the color of the text is too close to the text.
+    expect(look(card({ fill: 'ink', opacity: 0.5 }), words()).halo).toBe(paper);
+    expect(look(card({ fill: 'bad', opacity: 0.5 }), words()).halo).toBe('');
     // Between the two it is not sure, so they keep an outline.
     expect(look(card({ opacity: 0.7 }), words())).toEqual({ own: true, words: ink, halo: paper });
   });
@@ -108,9 +122,25 @@ describe('words in a color of the answer', () => {
   test('elsewhere come closer to the text of the page, and have no dark outline there', () => {
     const { look } = mounted();
     const near = `color-mix(in srgb, #f97316 60%, ${ink})`;
-    expect(look(words({ tone: '#f97316' }))).toEqual(plain(near));
-    expect(look(card({ fill: 'tint' }), words({ tone: '#f97316' }))).toEqual(plain(near));
+    // Where it does not read there, as white on a white page, the style sheet has black or white instead.
+    expect(look(words({ tone: '#f97316' }))).toEqual({ ...plain(ink), asked: near, behind: paper });
+    expect(look(card({ fill: 'tint' }), words({ tone: '#f97316' }))).toEqual({
+      ...plain(ink),
+      asked: near,
+      behind: 'var(--tp-answer-ui-tint-used)',
+    });
+    expect(answerUiStyles).toMatch(/text\[data-asked\] \{ fill: color\(from .*var\(--asked\).*var\(--behind\)/);
     expect(look(card(), words({ tone: '#ffffff' }))).toEqual(plain('var(--tp-answer-ui-on-bad-used)'));
+  });
+  test('leave a tone of the page its color on a fill of its own', () => {
+    const { look } = mounted();
+    expect(look(card({ fill: '#fff5f5' }), words({ tone: 'bad' }))).toEqual({
+      ...plain('#000'),
+      asked: 'var(--tp-answer-ui-bad-used)',
+      behind: '#fff5f5',
+    });
+    // And nothing of it stays when the words change.
+    expect(look(card({ fill: '#fff5f5' }), words())).toEqual(plain('#000'));
   });
   test('stay apart from what they only partly lie on', () => {
     const { look } = mounted();

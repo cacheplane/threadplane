@@ -2,7 +2,7 @@ import type { Paint, ViewItem } from '../api.js';
 import { paintName, usedColor, usedOn, wordsOn } from './color.js';
 import { groupsOf, grown, inGroup, outOf, type Group } from './group.js';
 import { onNames } from './names.js';
-import { arcPoints, pathPoints, readPath, writePath } from './path.js';
+import { arcPoints, readPath, stepPoints, type Step } from './path.js';
 
 // What the words in a drawing lie on. Inside one filled shape they take the
 // color that reads there and need no outline, which would only smear them. It
@@ -60,11 +60,11 @@ function loopsOf(p: ViewItem): (readonly Point[])[] {
     case 'line':
       return [[[p.x1 ?? 0, p.y1 ?? 0], [p.x2 ?? 0, p.y2 ?? 0]]];
     case 'path': {
-      const parts: ReturnType<typeof readPath>[] = [];
+      const parts: Step[][] = [];
       for (const step of readPath(p.d ?? '') ?? [])
         if (step[0] === 'M') parts.push([step]);
         else parts.at(-1)?.push(step);
-      return parts.map((steps) => pathPoints(writePath(steps ?? [])));
+      return parts.map(stepPoints);
     }
     default:
       return p.points ? [p.points] : [];
@@ -161,17 +161,26 @@ function groundOf(p: ViewItem, group: Group, wide: number, font: number, below: 
       if (shape.fill || half * 2 > font * 0.6) ground.edge = true;
       else ground.line = true;
     } else if (shape.fill && rounds(loops, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2)) {
-      // A faint fill leaves the color behind it, and what reads there reads on both.
+      // A faint fill leaves the color behind it, and what reads there reads on
+      // both. One in the color of the text itself comes close to that sooner.
       if (alpha >= 0.85) return { ...ground, on: shape.fill };
-      if (alpha > 0.5) ground.edge = true;
+      if (alpha > (shape.fill === 'ink' ? 0.35 : 0.5)) ground.edge = true;
     }
   }
   return ground;
 }
 
 const own = (paint: Paint) => paintName(paint) === 'own';
-/** The color of the words and of their outline, or nothing where the style sheet has it. */
-function looksOf(p: ViewItem, { on, line, edge }: Ground): { words?: string; halo?: string } {
+interface Look {
+  /** The color of the words, or none where the style sheet has it. */
+  words?: string;
+  /** That of their outline. */
+  halo?: string;
+  /** The color the answer asked for and the one behind it. The style sheet takes it instead of `words` if it can work out that it reads there. */
+  asked?: string;
+  behind?: string;
+}
+function looksOf(p: ViewItem, { on, line, edge }: Ground): Look {
   const tone = p.fill ?? p.tone ?? 'ink';
   // As outside a drawing, a color of the answer's own comes closer to that of the text.
   const near = `color-mix(in srgb, ${tone} 60%, ${usedColor('ink')})`;
@@ -182,20 +191,16 @@ function looksOf(p: ViewItem, { on, line, edge }: Ground): { words?: string; hal
       return own(tone) ? { halo: wordsOn(tone) } : { words: usedColor(tone), halo: usedColor(pale ? 'ink' : 'paper') };
     // Over a line, names in the color of the text have an outline of the page. Quieter ones have none.
     if (!own(tone)) return line ? {} : { words: usedColor(tone) };
-    return { words: near, halo: line ? usedColor('paper') : undefined };
+    return { words: usedColor('ink'), asked: near, behind: usedColor('paper'), halo: line ? usedColor('paper') : undefined };
   }
   const quiet = on === 'paper' || on === 'tint';
-  const words = own(tone)
-    ? // This pair is what the reader is to see.
-      own(on)
-      ? tone
-      : quiet
-      ? near
-      : usedOn(on)
-    : quiet && !pale
-    ? usedColor(tone)
-    : usedOn(on);
-  return { words, halo: line || edge ? usedColor(on) : undefined };
+  const halo = line || edge ? usedColor(on) : undefined;
+  if (own(tone) && quiet) return { words: usedColor('ink'), asked: near, behind: usedColor(on), halo };
+  // This pair is what the reader is to see.
+  if (own(tone) && own(on)) return { words: tone, halo };
+  // A tone that says something keeps its color on a color of the answer's own, such as red on a pale red.
+  if (own(on) && tone !== 'ink') return { words: usedOn(on), asked: usedColor(tone), behind: on, halo };
+  return { words: quiet && !pale && !own(tone) ? usedColor(tone) : usedOn(on), halo };
 }
 
 /** Color the words of one drawing, whose items begin at `start` and end before `end`. */
@@ -207,7 +212,7 @@ function lay(items: readonly ViewItem[], elements: readonly Element[], start: nu
   const around: number[][] = [];
   const open: number[] = [];
   const shapes: Shape[] = [];
-  const looks: [Element, ReturnType<typeof looksOf>][] = [];
+  const looks: [Element, Look][] = [];
   for (let i = start; i < end; i++) {
     const p = items[i];
     const group = groups[i - start];
@@ -233,10 +238,16 @@ function lay(items: readonly ViewItem[], elements: readonly Element[], start: nu
     looks.push([el, looksOf(p, below.length ? groundOf(p, group, wide(), font, below.reverse()) : { line: false, edge: false })]);
   }
   // All is measured by now, so the page works out its layout once.
-  for (const [el, { words, halo }] of looks) {
+  for (const [el, { words, halo, asked, behind }] of looks) {
     const { style } = el as SVGElement;
     el.toggleAttribute('data-on', !!words);
-    for (const [key, value = ''] of [['--words', words], ['--halo', halo]] as const)
+    el.toggleAttribute('data-asked', !!asked);
+    for (const [key, value = ''] of [
+      ['--words', words],
+      ['--halo', halo],
+      ['--asked', asked],
+      ['--behind', behind],
+    ] as const)
       if (style.getPropertyValue(key) !== value) style.setProperty(key, value);
   }
 }

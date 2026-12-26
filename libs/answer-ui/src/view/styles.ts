@@ -13,7 +13,7 @@ import { tagStyles } from './parts.js';
 import { rangeStyles } from './range-styles.js';
 import { tableMarkStyles, tableStyles } from './table-styles.js';
 import { timeStyles } from './time-styles.js';
-import { tokenStyles } from './token-styles.js';
+import { readable, relative, tokenStyles } from './token-styles.js';
 
 // The look of the default renderer. Its colors are in token-styles.ts.
 //
@@ -153,6 +153,10 @@ ${offStyles}.tp-answer-ui-view [data-size='large'] { font-size: clamp(1.25em, 3v
 .tp-answer-ui-view svg text:is([data-fill='ink'], [data-fill='own'], [data-on]) { stroke: var(--halo, var(--tp-answer-ui-paper-used)); stroke-width: calc(3px / var(--grown, 1)); stroke-linejoin: round; paint-order: stroke; }
 /* What they lie on is known: a color that reads there, and an outline of that same ground only where something crosses them. */
 .tp-answer-ui-view svg text[data-on] { fill: var(--words); stroke: var(--halo, none); }
+/* The color the answer asked for, where it can be read. */
+@supports ${relative} {
+  .tp-answer-ui-view svg text[data-asked] { fill: ${readable('var(--asked)', 'var(--behind)')}; }
+}
 .tp-answer-ui-view [data-pointer] { touch-action: none; user-select: none; cursor: grab; }
 .tp-answer-ui-view svg[data-pointer] { cursor: crosshair; }
 .tp-answer-ui-view [data-pointer]:active { cursor: grabbing; }

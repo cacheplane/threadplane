@@ -191,6 +191,26 @@ describe('the label of a table', () => {
     );
     expect(title(host)).toBeNull();
   });
+  test('and comes and goes with those words when only they change', () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const view = createAnswerUiView(host);
+    const plans = { type: 'view', items: table() };
+    let revision = 0;
+    const after = (text: string) => {
+      const first = { type: 'view', items: [{ tag: 'text', depth: 0, text }] };
+      view.render({ revision: ++revision, nodes: [first, plans] } as unknown as Frame, () => undefined);
+      return title(host);
+    };
+    expect(after('Plans')).toBeNull();
+    expect(after('Something else')).toBe('Plans');
+    expect(after('Plans')).toBeNull();
+  });
+  test('shows also when it has no letters', () => {
+    const { host, draw } = mount();
+    const [stack, plans] = table({ label: '€' });
+    draw([stack, { tag: 'text', depth: 1, text: '→' }, plans]);
+    expect(title(host)).toBe('€');
+  });
 });
 
 test('a column that stands out has no sign, and a cell in it keeps its tone', () => {

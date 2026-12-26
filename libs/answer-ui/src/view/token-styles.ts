@@ -72,7 +72,7 @@ const beside = (color: string, other: string) =>
 const back = '(2 * alpha)';
 
 /** These words, or black or white where they are below 4.5:1 on what is behind them. */
-const readable = (words: string, behind: string) => {
+export const readable = (words: string, behind: string) => {
   const pair = `${light} * ${back}, ${back} - 1`;
   const good = above(`max(${pair}) - 4.5 * min(${pair}) - 0.175`);
   return mixed(
@@ -155,6 +155,8 @@ const worked = {
 const each = (names: readonly string[], rule: (name: string) => string) => names.map(rule).join('\n');
 const accents = ['signal', 'on-signal', 'mark', 'on-mark', ...Object.keys(tones).map((name) => `on-${name}`)];
 
+/** Asks for a browser that can work out one color from another. */
+export const relative = `(color: color(from color-mix(in srgb-linear, red, blue) srgb-linear calc(r * alpha) g b)) and (color: oklch(from red calc(l - 0.1) c calc(h + 1)))`;
 /** The colors that every other rule of the renderer uses. */
 export const tokenStyles = `.tp-answer-ui, .tp-answer-ui-view {${schemed((light) => light)}
   --tp-answer-ui-signal-used: var(--tp-answer-ui-signal, ${accent});
@@ -169,7 +171,7 @@ ${each(
   Object.keys(worked),
   (name) => `@property --tp-answer-ui-${name}-color { syntax: '<color>'; inherits: true; initial-value: ${amber}; }`
 )}
-@supports (color: color(from color-mix(in srgb-linear, red, blue) srgb-linear calc(r * alpha) g b)) and (color: oklch(from red calc(l - 0.1) c calc(h + 1))) {
+@supports ${relative} {
   .tp-answer-ui, .tp-answer-ui-view {
 ${Object.entries(worked)
   .map(([name, color]) => `    --tp-answer-ui-${name}-color: ${color};`)

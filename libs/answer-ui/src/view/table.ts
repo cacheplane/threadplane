@@ -21,21 +21,20 @@ export function makeTable() {
   return el;
 }
 
-const said = (text = '') => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const said = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 /** Show the label of each table above it, unless words before it in the block say the same. */
-export function titleTables(items: readonly ViewItem[], elements: readonly Element[]) {
-  for (const [i, { tag, label }] of items.entries()) {
-    if (tag !== 'table') continue;
-    const title = elements[i].firstElementChild as HTMLElement;
-    title.textContent = label ?? '';
+export function titleTables(host: Element) {
+  for (const title of Array.from(host.querySelectorAll<HTMLElement>('.table-title'))) {
+    const label = said(title.textContent ?? '');
     // Each part of an answer is a view of its own, so this asks the page: a
     // text, or the line that opens details.
-    const block = title.closest('.tp-answer-ui-view') ?? elements[0];
+    const block = title.closest('.tp-answer-ui-view') ?? host;
     title.hidden =
-      !label ||
+      !title.textContent ||
       Array.from(block.querySelectorAll("[data-primitive='text'], summary")).some(
         (el) =>
-          said(el.textContent ?? '') === said(label) &&
+          !!label &&
+          said(el.textContent ?? '') === label &&
           !!(el.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING)
       );
   }
@@ -60,6 +59,7 @@ export function fillTable(
   const marks = rowMarks(p);
   const pressable = !!p.scrub;
   attributeOf(table, 'aria-label', p.label);
+  (el.firstElementChild as HTMLElement).textContent = p.label ?? '';
   // A column reads as numbers when every cell in it does.
   const right = head.map(
     (_, c) =>

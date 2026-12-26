@@ -204,8 +204,10 @@ function along([from, step]: Leg): Point[] {
     return [mix(0), mix(1)];
   });
 }
-/** The corners of a path, with its curves as short lines. */
-export const pathPoints = (d = '') => legs(readPath(d) ?? []).flatMap(along);
+/** The corners of these steps, with their curves as short lines. */
+export const stepPoints = (steps: readonly Step[]) => legs(steps).flatMap(along);
+/** The corners of a path. */
+export const pathPoints = (d = '') => stepPoints(readPath(d) ?? []);
 
 /** The way a leg of lines and bends sets out, or the way it arrives. */
 function wayOf([from, step]: Leg, last: boolean): Point {

@@ -20,7 +20,7 @@ import { disable, fillSelect, markOf, type Part } from './part.js';
 import { tagParts } from './parts.js';
 import { fillRange, showValue } from './range-fill.js';
 import { createRangeSlot, type MountRange, type RangeSlot } from './range.js';
-import { fillTable, makeTable, titleTables } from './table.js';
+import { fillTable, makeTable } from './table.js';
 import { drawTime } from './time-field.js';
 import { drawNumber, resumeNumber } from './number-field.js';
 import { drafts, drawText, resumeText, retireText } from './text-field.js';
@@ -497,7 +497,6 @@ export function renderItems(
   markNames(items, elements);
   sizeNames(items, elements);
   layWords(items, elements);
-  titleTables(items, elements);
   if (
     items.some(direct) ||
     last?.items.some(direct)
