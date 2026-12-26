@@ -209,8 +209,9 @@ export const vectorsGuest = `(rest,children,handlers)=>{${guestHabits}
     let words=text(more.label,80);
     if(!/\\d/.test(words)){
       const from=more.sense==="from";
-      const said=bearings&&!xy&&length?(from&&words?"from ":"")+three(bearing)+", ":"";
-      if(said&&from)words=words.replace(/\\s+from$/i,"");
+      if(from)words=words.replace(/\\s+from$/i,"");
+      // "Wind from the west" says from by itself.
+      const said=bearings&&!xy&&length?(!from||/\\bfrom\\b/i.test(words)?"":words?"from ":"From ")+three(bearing)+", ":"";
       words=(words?words+" ":"")+said+amount(length)+suffix;
     }
     // An arrow in the color of the page could not be seen.

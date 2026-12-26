@@ -186,6 +186,12 @@ test('in a sum and in a split an arrow says its bearing, as the sum does', () =>
     'Leg 1',
     'Lift 5 kt',
   ]);
+  // A wind that says where it comes from in words says "from" once, and one without a name still says it.
+  expect(said({ sum: true }, [['Wind from west', 270, 30, 'from'], ['Wind from the left', 270, 20, 'from'], ['', 360, 20, 'from']])).toEqual([
+    'Wind from west 270°, 30 kt',
+    'Wind from the left 270°, 20 kt',
+    'From 360°, 20 kt',
+  ]);
   expect(said({ sum: true, north: false })).toEqual(['Heading 110 kt', 'Wind 30 kt']);
   // Side by side, an arrow is its length to scale.
   expect(said({})).toEqual(['Heading 110 kt', 'Wind 30 kt']);

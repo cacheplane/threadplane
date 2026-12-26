@@ -86,7 +86,7 @@ const bare = (text: string) =>
   text
     .split(/\s*[\d(−]/)[0]
     .replace(/[\s,:]+$/, '')
-    .replace(/\s+(from|at|on|of|to)$/i, '') || text;
+    .replace(/(^|\s+)(from|at|on|of|to)$/i, '') || text;
 /** A direction where up is only up. */
 function wayWords(bearing: number) {
   const at = Math.round(wrap(bearing)) % 360;
@@ -135,7 +135,7 @@ function wordsOf(p: VectorsItem) {
       if (!length) return text;
       if (!north) return `${text}, ${sense === 'from' ? 'from ' : ''}${wayWords(bearing)}`;
       // Its bearing, unless its name says it already.
-      const said = new RegExp(`(^|\\D)0*${Math.round(bearing) % 360}\\s*°`).test(text);
+      const said = new RegExp(`(^|\\D)0*${Math.round(bearing) % 360 || '(0|360)'}\\s*°`).test(text);
       return said ? text : `${text}, ${sense === 'from' ? 'from' : 'on'} ${three(bearing)}`;
     }),
     ...(p.sum === undefined ? [] : ['Sum: ' + p.sum]),
@@ -412,14 +412,16 @@ function arrange(s: State, room: number, margin: number) {
   /**
    * How far from one of its ends an arrow is clear of every other that starts
    * or ends in the same place. Two that leave together at 8 degrees are apart
-   * only after some 40 pixels.
+   * only after some 40 pixels. One that lies on it all the way is never clear,
+   * and can be left out.
    */
-  const apart = (i: number, atHead: boolean) => {
+  const apart = (i: number, atHead: boolean, lying = true) => {
     const [x1, y1, x2, y2] = atHead ? flipped(drawnAt[i]) : drawnAt[i];
     const far = drawnAt.flatMap((stroke, k) =>
       [stroke, flipped(stroke)].map(([ax, ay, bx, by], ends) => {
         if (k === i || Math.hypot(bx - ax, by - ay) < 2.5 || Math.hypot(ax - x1, ay - y1) > 0.5) return 0;
         const turn = Math.abs(turnBetween(bearingTo(x2 - x1, y2 - y1), bearingTo(bx - ax, by - ay)));
+        if (!lying && turn < 0.5) return 0;
         // Half of its line and half of the other's edge, or of the head of one that ends there.
         return turn < 90 ? (ends ? 8 : 5.5) / Math.sin((Math.max(0.5, turn) * Math.PI) / 180) : 0;
       })
@@ -438,14 +440,15 @@ function arrange(s: State, room: number, margin: number) {
     const [edge, shaft, tip] = Array.from(g.children);
     // Too short to see is a dot where it starts.
     const dot = long < 2.5;
-    const rest = apart(i, false);
-    const last = Math.max(head, apart(i, true));
+    const dash = { sum: [7, 5], part: [4, 4] }[g.getAttribute('data-kind') ?? ''];
+    // A sum that lies on a part of the first arrow covers it, and is not cut short for it.
+    const rest = apart(i, false, !dash);
+    const last = Math.max(head, apart(i, true, !dash));
     const from = (far: number) => `M${near(x1 + ux * far)} ${near(y1 + uy * far)}`;
     const end = `L${near(bx)} ${near(by)}`;
     // The edge of paper starts after the tail, where the head of the arrow before it may be, and where it cuts no slivers off another.
     attribute(edge, 'd', !dot && from(Math.max(Math.min(8, long / 3), rest)) + `L${near(x2 - ux * last)} ${near(y2 - uy * last)}`);
     // The path begins at the tail. A dashed line is drawn from where all of a dash can be seen, and ends with a whole dash.
-    const dash = { sum: [7, 5], part: [4, 4] }[g.getAttribute('data-kind') ?? ''];
     const start = dash ? rest : 0;
     attribute(shaft, 'd', !dot && from(0) + (start ? from(start) : '') + end);
     const count = dash && Math.max(1, Math.round((long - head - start + dash[1]) / (dash[0] + dash[1])));

@@ -500,3 +500,39 @@ test('its styles keep to the view, the theme and what a person asked of the page
   expect(vectorsStyles).toContain('tabular-nums');
   expect(vectorsStyles).not.toMatch(/url\(|@import|expression\(/);
 });
+
+test('a part that lies on the sum hides nothing of the sum', () => {
+  // The nose 11.5 degrees into the wind, for a track of due north: the part to the north is the sum itself.
+  const el = mount({
+    label: 'Holding a track',
+    unit: 'kt',
+    arrows: [['Heading 1', 348.463, 100, 'signal', 'to'], ['Wind 1', 270, 20, 'muted', 'from']],
+    sum: 'Track 1',
+    resolve: 0,
+    parts: ['North 98 kt', 'West 20 kt'],
+  });
+  const at = strokes(el).findIndex(({ kind }) => kind === 'sum');
+  const d = one(all(el, '.vectors-arrow')[at], '.vectors-shaft').getAttribute('d') ?? '';
+  const [, y] = numbers(d.slice(d.lastIndexOf('M')));
+  // Its edge of paper covers the part, so the two sorts of dashes do not mix.
+  const [, from, , to] = numbers(one(all(el, '.vectors-arrow')[at], '.vectors-halo').getAttribute('d'));
+  expect([from, to]).toEqual([y, numbers(d.slice(d.lastIndexOf('L')))[1]]);
+  // It starts where it is clear of the heading, a fifth of its length away.
+  expect(strokes(el)[at].tail[1] - y).toBeLessThan(0.25 * strokes(el)[at].long);
+});
+
+test('a bearing the name says is not said again, also one of 360', () => {
+  const said = (text: string, bearing: number) => describeVectors({ label: 'A', arrows: [[text, bearing, 15, 'ink', 'from']] });
+  expect(said('Wind from 360°, 15 kt', 0)).toBe('A. Wind from 360°, 15 kt.');
+  expect(said('Wind from 000°, 15 kt', 0)).toBe('A. Wind from 000°, 15 kt.');
+  expect(said('Wind 15 kt', 0)).toBe('A. Wind 15 kt, from 360°.');
+});
+
+test('arrows that lie on each other leave the heads of each other whole', () => {
+  const el = mount({ label: 'Up and down', arrows: [['Up 100', 0, 100, 'ink', 'to'], ['Down 40', 180, 40, 'ink', 'to']], sum: 'Sum 60' });
+  const [, up, down] = strokes(el);
+  // The edge of paper of the second starts clear of the head of the first, which is where it begins.
+  const [, from] = numbers(one(all(el, '.vectors-arrow')[2], '.vectors-halo').getAttribute('d'));
+  expect(from - up.head[1]).toBeGreaterThan(11);
+  expect(down.head[1]).toBeGreaterThan(from);
+});
