@@ -1,6 +1,7 @@
 // libs/angular/chat/src/lib/compositions/chat-tool-call-card/chat-tool-call-card.component.ts
 import { Component, ChangeDetectionStrategy, input, computed } from '@angular/core';
 import { ChatTraceComponent, type TraceState } from '../../primitives/chat-trace/chat-trace.component';
+import { phasePaths } from '../../primitives/chat-tool-activity/phase-paths';
 import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
 import type { ToolCallStatus } from '../../agent';
 import { injectChatRuntime } from '../../styles/chat-runtime';
@@ -29,6 +30,7 @@ export interface ToolCallInfo {
   styles: [CHAT_HOST_TOKENS, `
     :host { display: block; container-type: inline-size; }
     .tcc__pill { display: inline-flex; flex: none; }
+    .tcc__pill[data-status="pending"] { color: var(--tplane-chat-text-muted); }
     .tcc__pill[data-status="complete"] { color: var(--tplane-chat-primary); }
     .tcc__pill svg { width: 14px; height: 14px; }
     .tcc__phase { color: var(--tplane-chat-text-muted); }
@@ -40,23 +42,10 @@ export interface ToolCallInfo {
   template: `
     <chat-trace [state]="state()" [defaultExpanded]="autoExpanded()">
       <span traceIcon class="tcc__pill" role="img" [attr.data-status]="status()" [attr.aria-label]="ariaLabel()">
-        @switch (status()) {
-          @case ('pending') {
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-              <circle cx="8" cy="8" r="6"/><path d="M8 4v4l3 2"/>
-            </svg>
-          }
-          @case ('complete') {
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M2.8 8.2 6.4 12 13.4 4.4"/>
-            </svg>
-          }
-          @case ('error') {
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-              <path d="M8 4v5"/>
-              <circle cx="8" cy="12" r="0.5" fill="currentColor"/>
-            </svg>
-          }
+        @if (iconPath(); as path) {
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path [attr.d]="path"/>
+          </svg>
         }
       </span>
       <span traceLabel class="tcc__name" [class.tcc__name--label]="!!toolCall().label">{{ toolCall().label || toolCall().name }}</span>
@@ -88,6 +77,11 @@ export class ChatToolCallCardComponent {
     if (tc.status) return tc.status;
     if (tc.error !== undefined) return 'error';
     return tc.result !== undefined ? 'complete' : 'running';
+  });
+
+  protected readonly iconPath = computed(() => {
+    const status = this.status();
+    return status === 'running' ? null : phasePaths[status];
   });
 
   readonly state = computed<TraceState>(() => {

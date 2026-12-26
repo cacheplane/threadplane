@@ -429,6 +429,8 @@
   color: var(--a2ui-on-surface);
   font: inherit;
   font-size: var(--a2ui-typography-body-size);
+}
+.a2ui-tf__input:where(textarea) {
   resize: vertical;
 }
 .a2ui-cp__filter {

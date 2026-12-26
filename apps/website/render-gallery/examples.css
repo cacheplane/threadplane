@@ -110,6 +110,10 @@
   border-radius: 9px;
   font-weight: 400;
 }
+/* Mobile WebKit ignores min-height on native dropdowns. */
+.native select:not([multiple]) {
+  height: max(44px, calc(1lh + 22px));
+}
 .native .check {
   width: fit-content;
   min-height: 28px;

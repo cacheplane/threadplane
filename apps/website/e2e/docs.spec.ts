@@ -626,6 +626,42 @@ for (const [library, gallery] of Object.entries(galleries)) {
   });
 }
 
+test('gallery native controls keep their touch height and single-line inputs cannot resize', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const checkSelect = async (id: string, minimum: number) => {
+    const selects = page.locator('#' + id + ' .native select');
+    await expect(selects).toHaveCount(2);
+    const shortest = () => selects.evaluateAll((nodes) =>
+      Math.min(...nodes.map((node) => node.getBoundingClientRect().height))
+    );
+    expect(await shortest(), id).toBeGreaterThanOrEqual(minimum);
+    // Mobile WebKit ignores min-height and vertical padding on native selects.
+    // Exercise the fallback in the Chromium-only website suite as well.
+    const reset = await page.addStyleTag({
+      content: '#' + id + ' .native select { min-height: 0; padding-block: 0; }',
+    });
+    expect(await shortest(), id).toBeGreaterThanOrEqual(minimum);
+    await reset.evaluate((style) => style.remove());
+  };
+  const checkInputs = async (id: string) => {
+    const inputs = page.locator('#' + id + ' .native input');
+    await expect(inputs).toHaveCount(2);
+    for (const input of await inputs.all()) {
+      await expect(input).toHaveCSS('resize', 'none');
+    }
+  };
+
+  await page.goto(galleries.render.path);
+  await checkSelect('Select', 44);
+  await page.goto(galleries.a2ui.path);
+  await checkInputs('DateTimeInput');
+  await checkInputs('TextField');
+  await page.getByRole('button', { name: /Foundation/ }).click();
+  await checkSelect('OptionSelector', 40);
+  await checkInputs('TextField');
+  await checkInputs('Search');
+});
+
 test('A2UI gallery keeps paired text and connected controls aligned', async ({ page }) => {
   await page.goto(galleries.a2ui.path);
   for (const catalog of ['Basic', 'Foundation']) {
@@ -749,6 +785,37 @@ test('Chat gallery aligns expanded trace text, errors and receipts', async ({ pa
       for (const summary of await summaries.all()) await summary.press('Enter');
       await expect(page.locator('#ToolActivity .native dl:visible')).toHaveCount(2);
       await expectPair('ToolActivity');
+    }
+  }
+});
+
+test('Chat gallery matches expanded subagent chevrons and pending tool clocks', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(galleries.chat.path + '#ToolCallCard');
+  await page.getByLabel('ToolCallCard state').selectOption('pending');
+  await page.mouse.move(0, 0);
+  for (const [id, selector] of [
+    ['ToolCallCard', '.tcc__pill svg, .tp-tool-activity__indicator svg'],
+    ['SubagentCard', '.chat-trace__chevron, .tp-activity-chevron'],
+  ]) {
+    const views = page.locator('#' + id + ' .native');
+    const toggles = views.locator('button[aria-expanded], summary');
+    await expect(toggles).toHaveCount(2);
+    const icons = views.locator(selector);
+    await expect(icons).toHaveCount(2);
+    for (const expanded of [false, true]) {
+      if (expanded) {
+        for (const toggle of await toggles.all()) await toggle.press('Enter');
+        await expect(views.locator('[aria-expanded=true], details[open]')).toHaveCount(2);
+      }
+      const [angular, react] = await icons.evaluateAll((nodes) =>
+        nodes.map((node) => ({
+          color: getComputedStyle(node).color,
+          path: node.querySelector('path')?.getAttribute('d'),
+        }))
+      );
+      expect(angular.path, id).toBeTruthy();
+      expect(react, id).toEqual(angular);
     }
   }
 });
