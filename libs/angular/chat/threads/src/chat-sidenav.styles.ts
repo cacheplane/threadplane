@@ -296,8 +296,14 @@ export const CHAT_SIDENAV_STYLES = `
   @media (prefers-reduced-motion: reduce), (forced-colors: active) {
     .chat-sidenav__debug-dot--streaming {
       animation: none;
-      outline: 1px solid currentColor;
-      outline-offset: 2px;
+      position: relative;
+    }
+    .chat-sidenav__debug-dot--streaming::after {
+      content: '';
+      position: absolute;
+      inset: -3px;
+      border: 1px solid currentColor;
+      border-radius: 50%;
     }
   }
   @keyframes chat-sidenav-debug-pulse {

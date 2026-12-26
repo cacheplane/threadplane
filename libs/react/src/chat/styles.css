@@ -1130,7 +1130,7 @@
   vertical-align: middle;
   border-radius: 50%;
   background: radial-gradient(circle at 30% 30%, var(--tp-chat-text), var(--tp-chat-muted) 70%, transparent);
-  box-shadow: 0 0 6px var(--tp-chat-muted);
+  box-shadow: var(--tp-caret-shadow, 0 0 6px var(--tp-chat-muted));
 }
 @keyframes tp-chat-pulse {
   0%, 100% { opacity: 1; }
@@ -2699,8 +2699,14 @@
 }
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
   .tp-chat-sidenav .tp-chat-sidenav__devtools-dot[data-streaming='true'] {
-    outline: 1px solid currentColor;
-    outline-offset: 2px;
+    position: relative;
+  }
+  .tp-chat-sidenav .tp-chat-sidenav__devtools-dot[data-streaming='true']::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
   }
 }
 .tp-chat-sidenav [hidden] {
