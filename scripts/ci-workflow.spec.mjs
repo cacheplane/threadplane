@@ -554,7 +554,7 @@ it('installs pinned Python before local fixture preparation and preview assembly
 
   for (const [jobName, setupName, command] of [
     ...websiteCallers,
-    ['cockpit-e2e', 'Install uv', 'npx nx run cockpit-chat-debug-python:test'],
+    ['cockpit-e2e', 'Install uv', 'npx nx run-many -t e2e'],
   ]) {
     const job = readJobBlock(workflow, jobName);
     assert.ok(job.includes(`- name: ${setupName}`), `${jobName} must install pinned Python with step ${setupName}`);
