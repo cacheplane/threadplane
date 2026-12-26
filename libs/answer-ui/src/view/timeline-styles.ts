@@ -34,17 +34,17 @@ ${t}-plot { position: relative; padding-inline: 8px; }
 ${t}-plot[data-slide] { padding-top: 12px; touch-action: pan-y; user-select: none; cursor: ew-resize; }
 ${t}-rows { position: relative; padding-block: 3px; border-block: 1px solid ${used('line')}; }
 ${t}-grid { position: absolute; inset: 0; }
-${t}-grid span { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -0.5px; background: ${used('line')}; }
+/* The line of a tick whose name is on a lower line goes down to it. */
+${t}-grid span { position: absolute; top: 0; bottom: calc(var(--drop, 0) * -1px); width: 1px; margin-left: -0.5px; background: ${used('line')}; }
 ${t}-list { position: relative; }
-/* A name above its row starts where the row's first span does. */
+/* A name above its row starts where the row's first span does. What is said about it follows, or goes below where the row is too narrow for both. */
 ${t}-title {
-  position: relative; left: ${within(false)}; display: flex; align-items: baseline; gap: 6px; width: max-content; max-width: 100%; box-sizing: border-box;
-  z-index: 2; margin-top: 5px; ${small}; line-height: 1.3; white-space: nowrap;
+  position: relative; left: ${within(false)}; display: flex; align-items: baseline; gap: 0 6px; width: max-content; max-width: 100%; box-sizing: border-box;
+  z-index: 2; margin-top: 5px; ${small}; line-height: 1.3;
 }
+${t}-title[data-stack] { flex-direction: column; }
 ${t}-title[data-off] { display: none; }
-${t}-title b, ${t}-title small { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* What is said about it gives way before its name does. */
-${t}-title small { flex-shrink: 1000; }
+${t}-title b, ${t}-title small { min-width: 0; overflow-wrap: anywhere; }
 ${t}-title small:empty { display: none; }
 /* A span, and its name on it or beside it, share one cell. The taller of them gives the row its height. */
 ${t}-line { display: grid; align-items: center; min-height: 28px; }
@@ -62,12 +62,19 @@ ${t} :is([data-paint='tint'], [data-paint='paper']) { box-shadow: inset 0 0 0 1p
 ${t}-name { z-index: 2; display: grid; justify-items: start; box-sizing: border-box; font-size: max(12px, 0.8125em); line-height: 1.25; white-space: nowrap; pointer-events: none; }
 ${t}-name b, ${t}-title b { font-weight: 600; }
 ${t} small { font-size: max(11px, 0.6875em); font-weight: 400; color: ${used('muted')}; }
-${t}-name[data-side='in'] { padding: 2px 6px; overflow: hidden; }
+/* The bar stands 3px in from its row, so its words stand clear of its edges. */
+${t}-name[data-side='in'] { padding: 5px 6px; overflow: hidden; }
 ${t}-name[data-side='in'] small { color: inherit; opacity: 0.85; }
 ${t}-name[data-side='after'] { justify-self: start; }
 ${t}-name[data-side='before'] { justify-self: end; justify-items: end; }
 /* Beside its span a name stands on paper, so no line of the picture runs through it. */
-${t}-name:is([data-side='after'], [data-side='before']), ${t}-title { background: ${used('paper')}; box-shadow: 3px 0 0 ${used('paper')}, -3px 0 0 ${used('paper')}; }
+${t}-name:is([data-side='after'], [data-side='before']), ${t}-title, ${t}-key { background: ${used('paper')}; box-shadow: 3px 0 0 ${used('paper')}, -3px 0 0 ${used('paper')}; }
+/* What the spans of a row say, each beside its color and where it lies. */
+${t}-key { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 1px 12px; margin-bottom: 4px; padding-block: 1px; ${small}; line-height: 1.35; }
+${t}-key:empty { display: none; }
+${t}-key > span { min-width: 0; overflow-wrap: anywhere; }
+${t}-key i { display: inline-block; width: 9px; height: 9px; margin-inline-end: 5px; border-radius: 2px; }
+${t}-key b { margin-inline-end: 5px; font-weight: 600; white-space: nowrap; }
 /* Measured where it is not shown, so it comes back when there is room. */
 ${t}-name[data-side='none'] { width: 0; height: 0; overflow: hidden; }
 ${t}-name[data-part='name'] small, ${t}-name[data-part='detail'] b { display: none; }
@@ -80,23 +87,25 @@ ${t}-knob {
   background: ${used('mark')}; border: 3px solid ${used('paper')}; box-shadow: 0 0 0 1.5px ${used('ink')}, 0 2px 6px rgb(0 0 0 / 0.3);
 }
 ${t}-plot:has(.timeline-input) .timeline-knob { display: block; }
-${t}-axis { position: relative; height: 18px; margin-top: 4px; ${small}; line-height: 18px; color: ${used('muted')}; }
-${t}-axis span { position: absolute; left: ${within(true)}; white-space: nowrap; }
+${t}-axis { position: relative; height: calc(var(--tall, 18) * 1px); margin-top: 4px; ${small}; line-height: 18px; color: ${used('muted')}; }
+/* On paper, so the line of a tick named further down passes behind it. */
+${t}-axis span { position: absolute; top: calc(var(--top, 0) * 1px); left: ${within(true)}; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; background: ${used('paper')}; }
+/* When a tick with a name is, under the name. */
+${t}-axis span small { display: block; margin-top: -4px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; }
 ${t}-axis span[data-off] { visibility: hidden; }
-/* What the mark is at, under it. */
+/* What the mark is at, under it. All of it: on more lines where one is too short. */
 ${t}-here {
-  position: relative; left: ${within(true)}; display: flex; gap: 6px; width: max-content; max-width: 100%; box-sizing: border-box; margin-top: 2px; padding: 2px 8px; border-radius: 6px;
-  font-size: max(12px, 0.8125em); line-height: 1.35; white-space: nowrap; background: ${used('tint')};
+  position: relative; left: ${within(true)}; width: max-content; max-width: 100%; box-sizing: border-box; margin-top: 2px; padding: 2px 8px; border-radius: 6px;
+  font-size: max(12px, 0.8125em); line-height: 1.35; overflow-wrap: anywhere; background: ${used('tint')};
 }
-${t}-here b { flex: none; font-weight: 650; }
-${t}-here span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+${t}-here b { margin-inline-end: 6px; font-weight: 650; }
 ${t}-here span:empty { display: none; }
 ${t} input.timeline-input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 ${t}-plot:has(.timeline-input:focus-visible) .timeline-knob { outline: 2px solid ${used('ink')}; outline-offset: 2px; }
 ${t}-said { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (forced-colors: active) {
   ${t} { --timeline-good: var(--tp-answer-ui-good-used, Highlight); --timeline-warn: var(--tp-answer-ui-warn-used, GrayText); --timeline-bad: var(--tp-answer-ui-bad-used, CanvasText); --timeline-info: var(--tp-answer-ui-info-used, LinkText); }
-  ${t} :is(.timeline-bar, .timeline-point, .timeline-rule, .timeline-knob, .timeline-grid span) { forced-color-adjust: none; }
+  ${t} :is(.timeline-bar, .timeline-point, .timeline-rule, .timeline-knob, .timeline-grid span, .timeline-key i) { forced-color-adjust: none; }
   ${t}-bar, ${t}-point { outline: 1px solid CanvasText; }
   /* Words on a span get a ground of their own. */
   ${t}-name[data-side='in'] { color: Canvas; background: CanvasText; border-radius: 4px; forced-color-adjust: none; }

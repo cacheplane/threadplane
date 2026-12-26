@@ -1,17 +1,22 @@
 import type { Paint as Named } from '../api.js';
 import { wordsOn } from './color.js';
-import { fitTo, several, widthOf } from './label-room.js';
+import { fitTo, lanesFor, several, widthOf } from './label-room.js';
+import { dateLabel, dateText, dateTicks, dateTitle, type DateAxis } from './timeline-dates.js';
 
 /** A theme color, one of the four that carry a meaning, or a color of its own. */
 type Paint = Named | 'good' | 'warn' | 'bad' | 'info';
 
-/** Spans and moments along one axis of numbers. */
+/** Spans and moments along one axis of numbers, of times or of dates. */
 export interface TimelineItem {
   readonly label: string;
   /** What the positions count, such as `ms`, or the zone of a clock. */
   readonly unit?: string;
-  /** `clock`: positions are minutes since midnight. `duration`: seconds, or minutes or hours where the unit says so. */
-  readonly format?: 'clock' | 'duration';
+  /**
+   * `clock`: positions are minutes since midnight. `duration`: seconds, or
+   * minutes or hours where the unit says so. `date`: days from 1970-01-01,
+   * and a time of day is a part of one.
+   */
+  readonly format?: 'clock' | 'duration' | 'date';
   /** The ends of the axis. Every span, tick and the mark lie between them. */
   readonly min: number;
   readonly max: number;
@@ -65,26 +70,92 @@ function duration(value: number, each: number) {
   return `${sign}${h}:${two(m)}${s ? ':' + two(s) : ''}`;
 }
 
-/** A position in the words of the axis: the name of a tick there, or the number as the axis writes it. */
-function sayer(p: TimelineItem) {
-  const names = new Map((p.ticks ?? []).flatMap(([at, text]) => (text ? [[at, text] as const] : [])));
-  const number = (at: number) =>
-    p.format === 'clock' ? clock(at) : p.format === 'duration' ? duration(at, per(p)) : written(at);
-  const say = (at: number) => names.get(at) ?? number(at);
-  /** With the unit, where a number alone would not say what it counts. */
-  const whole = (at: number) =>
-    names.get(at) ?? number(at) + (p.unit && p.format !== 'duration' ? ' ' + p.unit : '');
-  return { say, whole };
+/** Every place the answer named: the ends of its spans and its ticks. */
+const placesOf = (p: TimelineItem) => [...p.spans.flatMap(([, from, to]) => [from, to]), ...(p.ticks ?? []).map(([at]) => at)];
+/** A date axis, and whether any place on it has a time of day. */
+const datesOf = (p: TimelineItem): DateAxis => ({
+  min: p.min,
+  max: p.max,
+  timed: [p.min, p.max, p.mark ?? 0, p.step ?? 1, ...placesOf(p)].some((at) => !Number.isInteger(at)),
+});
+/** Whole numbers that are years are written as years: 1969, and never 1,969. */
+const yearly = (p: TimelineItem) =>
+  !p.format &&
+  (!p.unit || /^(years?|yrs?|ad|ce)$/i.test(p.unit)) &&
+  placesOf(p).every((at) => Number.isInteger(at) && at >= 1000 && at < 3000);
+/** A time of day written with a.m. or p.m., in minutes since midnight, or nothing for other words. */
+function twelve(text: string) {
+  const [, hours, minutes = '0', half] = /^(\d{1,2})(?::([0-5]\d))?\s*([ap])\.?\s?m\.?$/i.exec(text.trim()) ?? [];
+  if (!half || !(Number(hours) >= 1 && Number(hours) <= 12)) return undefined;
+  return (Number(hours) % 12) * 60 + Number(minutes) + (half.toLowerCase() === 'p' ? 720 : 0);
 }
-/** What the axis is in: the unit, or how a duration is written. */
+
+/**
+ * A position in the words of the axis. Where the positions are plain numbers,
+ * the name of a tick stands for its number. A clock, a duration and a date
+ * say themselves, in one notation all over the picture: a tick the answer
+ * named `5:30 p.m.` on a clock is 17:30, as every other time there is.
+ */
+function sayer(p: TimelineItem) {
+  const dates = p.format === 'date' ? datesOf(p) : undefined;
+  const years = yearly(p);
+  const names = new Map(
+    (p.ticks ?? []).flatMap(([at, text]) =>
+      text && !(p.format === 'clock' && twelve(text) === ((Math.round(at) % 1440) + 1440) % 1440) ? [[at, text] as const] : []
+    )
+  );
+  const number = (at: number) =>
+    dates
+      ? dateText(at, dates.timed)
+      : p.format === 'clock'
+      ? clock(at)
+      : p.format === 'duration'
+      ? duration(at, per(p))
+      : years
+      ? String(Math.round(at * 10) / 10)
+      : written(at);
+  /** In a sentence about a span. A date is said as a date there. */
+  const say = (at: number) => (dates ? number(at) : names.get(at) ?? number(at));
+  const short = (at: number) => (dates ? dateLabel(at, dates) : number(at));
+  /**
+   * Under a tick: its name, or its place as short as the axis lets it be. A
+   * time or a date with a name in words keeps its place under the name, so
+   * the axis still says when.
+   */
+  const tick = (at: number): [text: string, place?: string] => {
+    const name = names.get(at);
+    return !name ? [short(at)] : p.format && !/\d/.test(name) ? [name, short(at)] : [name];
+  };
+  /** Where the mark is: with the unit, where a number alone would not say what it counts, and with the name of a tick there. */
+  const whole = (at: number) => {
+    const name = names.get(at);
+    if (!p.format) return name ?? number(at) + (p.unit ? ' ' + p.unit : '');
+    const place = number(at) + (p.unit && p.format === 'clock' ? ' ' + p.unit : '');
+    return name && name !== number(at) ? `${place} · ${name}` : place;
+  };
+  return { say, tick, whole };
+}
+/** What the axis is in: the unit, how a duration is written, or the years of its dates. */
 const titleOf = (p: TimelineItem) =>
-  p.format === 'duration' ? (per(p) === 1 ? 'min:s' : 'h:min') : p.unit ?? '';
+  p.format === 'duration'
+    ? per(p) === 1
+      ? 'min:s'
+      : 'h:min'
+    : p.format === 'date'
+    ? [p.unit, dateTitle(datesOf(p))].filter(Boolean).join(' · ')
+    : p.unit ?? '';
 
 const steps = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 14400, 21600, 43200, 86400];
-/** The ticks of the axis: those of the answer, or four to seven round positions. */
-export function timelineTicks(p: TimelineItem): [at: number, text: string][] {
-  const { say } = sayer(p);
-  if (p.ticks?.length) return p.ticks.map(([at]) => [at, say(at)]);
+/**
+ * The ticks of the axis: those of the answer, or four to seven round
+ * positions, and on dates no more than `most`. One the answer named in words
+ * on a clock or on dates has its place as well.
+ */
+export function timelineTicks(p: TimelineItem, most = 7): [at: number, text: string, place?: string][] {
+  const { tick } = sayer(p);
+  if (p.ticks?.length) return p.ticks.map(([at]) => [at, ...tick(at)]);
+  if (p.format === 'date') return dateTicks(datesOf(p), most);
+  const say = (at: number) => tick(at)[0];
   const { min, max } = p;
   const span = max - min;
   // Times step by minutes and hours, not by tens.
@@ -92,7 +163,7 @@ export function timelineTicks(p: TimelineItem): [at: number, text: string][] {
   const power = 10 ** (Math.floor(Math.log10(span)) - 1);
   const sizes = p.format
     ? steps.filter((s) => p.format !== 'clock' || s >= 60).map((s) => s / each)
-    : [1, 2, 2.5, 5, 10, 20, 25, 50, 100].map((n) => n * power);
+    : [1, 2, 2.5, 5, 10, 20, 25, 50, 100].map((n) => n * power).filter((size) => !yearly(p) || Number.isInteger(size));
   const first = (step: number) => Math.ceil(min / step - 1e-9);
   const count = (step: number) => Math.floor(max / step + 1e-9) - first(step) + 1;
   // The finest that leaves seven or fewer. Days go on by the day.
@@ -129,10 +200,17 @@ const phrase = (p: TimelineItem, [name, from, to, , detail]: TimelineItem['spans
     name + (from === to ? ` at ${say(from)}` : ` from ${say(from)} to ${say(to)}`) + (detail ? ` (${detail})` : '')
   );
 };
+/** Where a span lies, as short as a key needs it: `2–5`, or `Mar 3, 2025 – Mar 9, 2025`. */
+const stretch = (p: TimelineItem, [, from, to]: TimelineItem['spans'][number]) => {
+  const { say } = sayer(p);
+  const [a, b] = [say(from), say(to)];
+  return from === to ? a : a + (/\s/.test(a + b) ? ' – ' : '–') + b;
+};
 
 /** All that a timeline shows, in plain words. */
 export function describeTimeline(p: TimelineItem): string {
-  const title = titleOf(p);
+  // Dates say their own year, so only a unit the answer gave is left to say.
+  const title = p.format === 'date' ? p.unit ?? '' : titleOf(p);
   const marked =
     p.mark === undefined
       ? ''
@@ -153,9 +231,12 @@ export interface Placed {
 type Side = 'in' | 'after' | 'before' | 'none';
 /**
  * Where the names of one row go. A span alone has its name on it where that
- * fits, else after it, else before it, else on a line above. Spans that share
- * a row have their name on each of them, or once above when it does not fit on
- * all or they say more: then each shows what it says, where there is room.
+ * fits, else after it, else before it, else on a line above. One that says
+ * more has both in one of those places, or both above. Spans that share a row
+ * have their name on each of them, or once above when it does not fit on all
+ * or they say more: then each shows what it says where it is, and where one
+ * of them has no room for that, all of them say it in a key under the row.
+ * Nothing the answer wrote is left out.
  */
 export function arrange(row: readonly Placed[], room: number) {
   const inside = 12;
@@ -164,7 +245,8 @@ export function arrange(row: readonly Placed[], room: number) {
   const sides: { side: Side; name: boolean; detail: boolean }[] = row.map(() => ({ side: 'none', name: false, detail: false }));
   const alone = row.length === 1;
   const onAll = row.every((span) => !span.detail && span.to > span.from && span.name + inside <= span.to - span.from);
-  if (!alone && onAll) return { above: false, sides: sides.map(() => ({ side: 'in' as Side, name: true, detail: false })) };
+  if (!alone && onAll)
+    return { above: false, keyed: false, sides: sides.map(() => ({ side: 'in' as Side, name: true, detail: false })) };
   let above = !alone;
   // The right end of what is placed so far.
   let taken = 0;
@@ -178,16 +260,18 @@ export function arrange(row: readonly Placed[], room: number) {
       ['before', span.from - gap - taken],
     ];
     const fit = (needs: number) => (needs ? rooms.find(([, has]) => needs <= has)?.[0] : undefined);
-    // All it says where that fits. Else its name alone, or above where the line holds both.
+    // All it says where that fits. Else its name alone, or both above where it says more.
     const all = Math.max(alone ? span.name : 0, span.detail);
     const whole = fit(all);
-    const lifted = alone && !whole && span.detail > 0 && span.name + span.detail + 14 <= room;
+    const lifted = alone && !whole && span.detail > 0;
     const side = whole ?? (alone && !lifted ? fit(span.name) : undefined) ?? 'none';
     sides[i] = { side, name: alone && side !== 'none', detail: !!whole && span.detail > 0 };
     if (alone && side === 'none') above = true;
     taken = Math.max(taken, span.to + (side === 'after' ? gap + (whole ? all : span.name) : 0));
   });
-  return { above, sides };
+  const keyed = !alone && row.some((span, i) => span.detail > 0 && !sides[i].detail);
+  if (keyed) for (const place of sides) Object.assign(place, { side: 'none', detail: false });
+  return { above, keyed, sides };
 }
 
 function paintOn(el: HTMLElement, paint: Paint) {
@@ -236,19 +320,10 @@ export function drawTimeline(
   const said = several(find(el, 'said'), spans.length, () => element('li'));
   spans.forEach((span, i) => (said[i].textContent = phrase(p, span)));
 
-  const ticks = timelineTicks(p);
-  const lines = several(find(el, 'grid'), ticks.length, () => element('span'));
-  const names = several(find(el, 'axis'), ticks.length, () => element('span'));
-  ticks.forEach(([at, text], i) => {
-    lines[i].style.left = percent(at) + '%';
-    names[i].style.setProperty('--at', String(percent(at)));
-    names[i].textContent = text;
-  });
-
   const rows = rowsOf(p);
   const drawn = several(find(el, 'list'), rows.length, () => {
     const row = element('div', 'timeline-row');
-    row.append(words('timeline-title'), element('div', 'timeline-line'));
+    row.append(words('timeline-title'), element('div', 'timeline-line'), element('div', 'timeline-key'));
     return row;
   });
   rows.forEach((members, r) => {
@@ -328,8 +403,18 @@ export function drawTimeline(
   }
 
   fitTo(find(el, 'list'), (room) => {
+    // Round dates are as many as have room for their names, so none is left out and each year is said.
+    const ticks = timelineTicks(p, Math.max(2, Math.min(7, Math.floor((room + 8) / 64))));
+    const lines = several(find(el, 'grid'), ticks.length, () => element('span'));
+    const names = several(find(el, 'axis'), ticks.length, () => element('span'));
+    ticks.forEach(([at, text, place], i) => {
+      lines[i].style.left = percent(at) + '%';
+      names[i].style.setProperty('--at', String(percent(at)));
+      names[i].textContent = text;
+      if (place) names[i].append(element('small', '', place));
+    });
     rows.forEach((members, r) => {
-      const [above, line] = Array.from(drawn[r].children) as HTMLElement[];
+      const [above, line, key] = Array.from(drawn[r].children) as HTMLElement[];
       const labels = members.map((_, k) => line.children[k * 2 + 1] as HTMLElement);
       const placed = members.map((i, k) => {
         const [b, small] = Array.from(labels[k].children) as HTMLElement[];
@@ -343,16 +428,34 @@ export function drawTimeline(
           detail: spans[i][4] ? widthOf(small, 11) + 1 : 0,
         };
       });
-      const { above: titled, sides } = arrange(placed, room);
+      const { above: titled, keyed, sides } = arrange(placed, room);
       above.toggleAttribute('data-off', !titled);
       // A span alone that has no room beside it says all of it above.
       above.children[1].textContent = (members.length === 1 && spans[members[0]][4]) || '';
       above.style.setProperty('--at', String(percent(spans[members[0]][1])));
-      // Its whole width, to see whether both fit. A name too long alone is cut short.
+      // On one line where the row holds both. Else what is said about it goes
+      // under the name, and each takes the lines it needs.
+      above.removeAttribute('data-stack');
       above.style.maxWidth = 'none';
-      if (titled && widthOf(above, 12) + 8 > room) above.children[1].textContent = '';
-      above.style.setProperty('--w', String(titled ? Math.min(room, widthOf(above, 12) + 8) : 0));
+      const [first, more] = (Array.from(above.children) as HTMLElement[]).map((part, k) =>
+        part.textContent ? widthOf(part, 12 - k) + 1 : 0
+      );
       above.style.maxWidth = '';
+      const stacked = more > 0 && first + more + 14 > room;
+      above.toggleAttribute('data-stack', stacked);
+      above.style.setProperty('--w', String(titled ? Math.min(room, (stacked ? Math.max(first, more) : first + (more && more + 6)) + 8) : 0));
+      // What spans of one name say, where one of them has no room for it.
+      const told = keyed ? members.filter((i) => spans[i][4]) : [];
+      several(key, told.length, () => {
+        const entry = element('span');
+        entry.append(element('i'), element('b'), element('span'));
+        return entry;
+      }).forEach((entry, k) => {
+        const [swatch, where, what] = Array.from(entry.children) as HTMLElement[];
+        paintOn(swatch, spans[told[k]][3]);
+        where.textContent = stretch(p, spans[told[k]]);
+        what.textContent = spans[told[k]][4] ?? '';
+      });
       sides.forEach(({ side, name, detail }, k) => {
         const [, from, to, paint] = spans[members[k]];
         const label = labels[k];
@@ -369,7 +472,6 @@ export function drawTimeline(
         label.style.color = own ? wordsOn(paint) : '';
       });
     });
-    // Names of ticks that would cover each other: every second one, or fewer.
     const widths = names.map((name) => {
       name.style.removeProperty('--w');
       return Math.min(room, widthOf(name, 12));
@@ -385,11 +487,27 @@ export function drawTimeline(
         return free;
       });
     };
-    while (every < ticks.length && !clear(every)) every++;
-    names.forEach((name, i) => {
-      name.style.setProperty('--w', String(widths[i]));
-      name.toggleAttribute('data-off', i % every > 0);
+    // Round positions the host chose that would cover each other: every second
+    // one, or fewer. A tick the answer named always says its name: one in the
+    // way of another goes on a line below, at the end of its own tick.
+    if (!p.ticks?.length) while (every < ticks.length && !clear(every)) every++;
+    const lanes = p.ticks?.length
+      ? lanesFor(ticks.map(([at], i) => ({ at: (percent(at) / 100) * room, width: widths[i] })), room, ticks.length, 8)
+      : ticks.map((_, i) => (i % every ? -1 : 0));
+    // A line of names is as tall as its tallest: one with its place under it is two lines.
+    const tops = [0];
+    lanes.forEach((lane, i) => {
+      if (lane >= 0) tops[lane + 1] = Math.max(tops[lane + 1] ?? 0, ticks[i][2] ? 32 : 18);
     });
+    for (let lane = 1; lane < tops.length; lane++) tops[lane] += tops[lane - 1];
+    names.forEach((name, i) => {
+      const top = tops[Math.max(0, lanes[i])];
+      name.style.setProperty('--w', String(widths[i]));
+      name.style.setProperty('--top', String(top));
+      name.toggleAttribute('data-off', lanes[i] < 0);
+      lines[i].style.setProperty('--drop', String(top && top + 4));
+    });
+    find(el, 'axis').style.setProperty('--tall', String(tops[tops.length - 1]));
     here.style.removeProperty('--w');
     here.style.setProperty('--w', String(Math.min(room, widthOf(here, 12) + 8)));
   });

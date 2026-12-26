@@ -289,8 +289,8 @@ export type ViewItem = {
   messages?: [from: number, to: number, text: string, kind: '' | 'reply' | 'note'][];
   /** `meter`: colored stretches of its scale, in order. */
   zones?: [from: number, to: number, paint: Paint][];
-  /** `timeline`: positions are minutes after midnight, or seconds, minutes or hours as its unit says. */
-  format?: 'clock' | 'duration';
+  /** `timeline`: positions are minutes after midnight, seconds, minutes or hours as its unit says, or days from 1970-01-01. */
+  format?: 'clock' | 'duration' | 'date';
   /**
    * `timeline`: what lasts from one position to another. One that ends where
    * it starts is a moment. `cells`: a bracket over the cells `from` to `to` of
