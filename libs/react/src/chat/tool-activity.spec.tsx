@@ -252,9 +252,7 @@ describe('ToolActivityGroup', () => {
     const view = render(group);
     const [outer, route, seats] = view.container.querySelectorAll('details');
     expect(outer.open).toBe(true);
-    expect(outer.querySelector('summary')?.textContent).toBe(
-      'Trip research·2 tools'
-    );
+    expect(outer.querySelector('summary')?.textContent).toBe('Trip research 2 tools');
     expect([route.open, seats.open]).toEqual([false, false]);
     expect(view.getByText('Find trains').closest('summary')).toBe(
       route.querySelector('summary')

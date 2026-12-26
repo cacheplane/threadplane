@@ -84,6 +84,21 @@ describe('ApprovalCard dialog presentation', () => {
     expect(document.activeElement).toBe(view.getByRole('button', { name: 'Save note' }));
   });
 
+  it('allows an outlined alternative without demoting a sole primary action', () => {
+    const [primary, , decline] = actions();
+    const card = (buttons: React.ComponentProps<typeof ApprovalCard>['actions']) => (
+      <ApprovalCard presentation="dialog" actions={buttons}>Review</ApprovalCard>
+    );
+    const view = render(card([primary, decline]));
+    const textButton = '.tp-approval-card__action--text';
+    expect(view.container.querySelector(textButton)).toBe(view.getByText(decline.label));
+    view.rerender(card([primary, { ...decline, variant: 'outline' }]));
+    expect(view.container.querySelector(textButton)).toBeNull();
+    view.rerender(card([primary]));
+    expect(view.container.querySelector(textButton)).toBeNull();
+    expect(view.getByRole('button').classList.contains('tp-approval-card__action--primary')).toBe(true);
+  });
+
   it('runs an action without closing itself: the app unmounts the card', () => {
     const approve = vi.fn();
     const view = render(

@@ -57,7 +57,7 @@ export function MessageVersions({
         </ActionIcon>
       </button>
       <span className="tp-message-versions__label">
-        {index + 1} of {count}
+        {`${index + 1} of ${count}`}
       </span>
       <button
         type="button"

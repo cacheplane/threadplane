@@ -1,6 +1,7 @@
 'use client';
 import { ActionIcon } from '../internal/action-icon.js';
 import type { ReactNode } from 'react';
+import { ActivityChevron } from './activity-chevron.js';
 import {
   ToolActivity,
   type ToolActivityInfo,
@@ -121,6 +122,7 @@ export function SubagentCard({
             </ActionIcon>
             {labels[subagent.status]}
           </span>
+          <ActivityChevron />
         </summary>
         <div className="tp-subagent-card__body">
           {count === 0 && (

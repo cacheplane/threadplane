@@ -362,7 +362,7 @@ export function InlinePreview({
               activate();
           }}
         >
-          [{citation.index}]
+          {citation.index}
         </button>
       </sup>
       {open &&

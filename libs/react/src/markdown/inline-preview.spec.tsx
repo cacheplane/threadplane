@@ -51,6 +51,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe('inline previews', () => {
+  it('shows only the source number on a labeled preview button', () => {
+    const view = setup();
+    const marker = view.getByRole('button', { name: 'Citation 3: <b>Literal</b>' });
+    expect(marker.textContent).toBe('3');
+  });
   it('stays inside the owning dialog and returns focus to its marker', () => {
     const v = render(
       <dialog open>

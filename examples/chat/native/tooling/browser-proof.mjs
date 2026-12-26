@@ -861,7 +861,7 @@ export async function runProductionProofs(browser, retained) {
             name: 'Citation 7: <b>Supplied source</b>',
             exact: true,
           });
-          await expect(inline).toHaveText('[7]');
+          await expect(inline).toHaveText('7');
           await inline.click();
           const inlineCard = page.getByRole('dialog', { name: 'Source 7', exact: true });
           await expect(inlineCard.getByRole('heading')).toHaveText('<b>Supplied source</b>');
@@ -876,11 +876,11 @@ export async function runProductionProofs(browser, retained) {
           await inlineCard.getByRole('button', { name: 'Close', exact: true }).click();
           await expect(inlineCard).toHaveCount(0);
           await expect(
-            page.getByLabel('Citation 2: Blocked source', { exact: true })
-          ).toHaveText('[2]');
+            page.getByRole('button', { name: 'Citation 2: Blocked source', exact: true })
+          ).toHaveText('2');
           await expect(
-            page.getByLabel('Citation 3', { exact: true })
-          ).toHaveText('[3]');
+            page.getByRole('button', { name: 'Citation 3', exact: true })
+          ).toHaveText('3');
           await expect(
             page.getByLabel('Unresolved citation missing', { exact: true })
           ).toHaveText('[^missing]');

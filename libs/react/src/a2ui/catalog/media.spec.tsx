@@ -211,6 +211,28 @@ describe('A2UI display catalog', () => {
     ).toBeNull();
   });
 
+  it('includes a safe poster in the initial video markup', () => {
+    const markup = (posterUrl: string) =>
+      renderToString(
+        <A2uiSurface
+          surface={surface([
+            { id: 'root', component: 'Video', url: 'clip.mp4', posterUrl },
+          ])}
+        />
+      );
+    expect(markup('/preview.png')).toContain('poster="/preview.png"');
+    const external = 'https://example.test/preview.png';
+    expect(markup(external)).toContain(`poster="${external}"`);
+    for (const url of [
+      'preview.png',
+      '../preview.png',
+      '//example.test/preview.png',
+      '/two words.png',
+      'javascript:alert(1)',
+    ])
+      expect(markup(url)).not.toContain('poster=');
+  });
+
   it('removes rejected audio sources and restores the named player', () => {
     const surfaces = store([{
       id: 'root', component: 'AudioPlayer',

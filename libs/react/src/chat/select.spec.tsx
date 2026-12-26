@@ -332,6 +332,8 @@ it('prefers the space above the trigger and falls back below when it does not fi
   const view = render(<Controlled />);
   fireEvent.click(trigger(view));
   expect(view.getByRole('listbox').style.top).toBe('392px');
+  // Right alignment would run into the viewport gutter. Align the left edges instead.
+  expect(view.getByRole('listbox').style.left).toBe('100px');
   fireEvent.keyDown(requiredElement(document.activeElement), { key: 'Escape' });
   anchorTop = 100;
   fireEvent.click(trigger(view));

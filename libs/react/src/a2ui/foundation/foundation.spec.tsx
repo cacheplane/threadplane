@@ -475,6 +475,33 @@ it('keeps ISO dates, minute precision and a single vertical thumb', () => {
   ui.runtime.dispose();
 });
 
+it('limits date range draft feedback to the edited field', () => {
+  const ui = example(
+    [
+      {
+        id: 'root',
+        component: 'Datepicker',
+        variant: 'range-input',
+        label: 'Stay',
+        value: path('start'),
+        endDate: path('end'),
+      },
+    ],
+    { start: '2026-03-01', end: '2026-03-04' }
+  );
+  const start = ui.getByLabelText('Stay start');
+  const end = ui.getByLabelText('Stay end');
+  fireEvent.change(end, { target: { value: '2026-02-28' } });
+  expect(end.getAttribute('aria-invalid')).toBe('true');
+  expect(end.getAttribute('aria-describedby')).toBe(ui.getByRole('alert').id);
+  expect(start.hasAttribute('aria-invalid')).toBe(false);
+  expect(start.hasAttribute('aria-describedby')).toBe(false);
+  fireEvent.blur(end);
+  expect(end.hasAttribute('aria-invalid')).toBe(false);
+  expect(ui.queryByRole('alert')).toBeNull();
+  ui.runtime.dispose();
+});
+
 it('supports keyboard-editable dial choices and validates date text before committing', () => {
   const ui = example(
     [

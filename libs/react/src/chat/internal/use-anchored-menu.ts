@@ -160,11 +160,15 @@ export function useAnchoredMenu({
     const point = context.current.anchorPoint;
     const usePoint =
       point && Number.isFinite(point.x) && Number.isFinite(point.y);
+    const rtl = portal.style.direction === 'rtl';
+    const end = rtl ? rect.left : rect.right - width;
+    const start = rtl ? rect.right - width : rect.left;
+    const fits = (left: number) => left >= x && left + width <= x + roomX;
     const aligned = usePoint
-      ? point.x - (portal.style.direction === 'rtl' ? width : 0)
-      : portal.style.direction === 'rtl'
-      ? rect.left
-      : rect.right - width;
+      ? point.x - (rtl ? width : 0)
+      : !fits(end) && fits(start)
+      ? start
+      : end;
     const below = (usePoint ? point.y : rect.bottom) + gap;
     const above = (usePoint ? point.y : rect.top) - height - gap;
     const preferred =

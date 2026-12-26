@@ -44,8 +44,8 @@ export function ChatError({
           strokeWidth="2"
           aria-hidden="true"
         >
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 7v6m0 3v1" />
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 8v4m0 4h.01" strokeLinecap="round" />
         </svg>
         {error.message}
       </p>

@@ -6,6 +6,25 @@ import { ApprovalCard, ApprovalRecord } from './index';
 
 afterEach(cleanup);
 describe('ApprovalCard', () => {
+  it('allows a secondary text action while keeping the first action primary', () => {
+    const ignore = vi.fn();
+    const view = render(
+      <ApprovalCard actions={[
+        { id: 'accept', label: 'Accept', variant: 'text', onSelect: vi.fn() },
+        { id: 'edit', label: 'Edit', onSelect: vi.fn() },
+        { id: 'ignore', label: 'Ignore', variant: 'text', onSelect: ignore },
+      ]}>
+        Review this request
+      </ApprovalCard>
+    );
+    const [accept, edit, skip] = view.getAllByRole('button');
+    expect(accept.classList.contains('tp-approval-card__action--primary')).toBe(true);
+    expect(accept.classList.contains('tp-approval-card__action--text')).toBe(false);
+    expect(edit.classList.contains('tp-approval-card__action--text')).toBe(false);
+    expect(skip.classList.contains('tp-approval-card__action--text')).toBe(true);
+    fireEvent.click(skip);
+    expect(ignore).toHaveBeenCalledOnce();
+  });
   it('uses an authored lead as the accessible name when no title was provided', () => {
     const view = render(
       <ApprovalCard lead="Review needed." actions={[]}>Reserve seats?</ApprovalCard>

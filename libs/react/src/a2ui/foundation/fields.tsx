@@ -194,6 +194,8 @@ export function Datepicker({ node }: ViewProps) {
             .filter(Boolean)
             .sort()[0];
           const name = node.accessibility.label || label;
+          const showFeedback =
+            !draft || draft.field === field || node.errors.length > 0;
           return (
             <input
               key={field}
@@ -203,7 +205,7 @@ export function Datepicker({ node }: ViewProps) {
               max={max}
               aria-label={range ? name + (start ? ' start' : ' end') : name}
               aria-description={node.accessibility.description}
-              {...attributes}
+              {...(showFeedback ? attributes : {})}
               value={draft?.field === field ? draft.value : text(props[field])}
               disabled={!node.canEdit(field)}
               onBlur={() => setDraft(undefined)}
