@@ -503,7 +503,7 @@ describe('timeline', () => {
     expect(refusal('<timeline label="a" />')).toBe('Expected a list of spans');
     expect(refusal('<timeline label="a" spans={[]} />')).toBe('timeline: spans are empty');
     expect(refusal('<timeline label="a" spans={[[null, 1, 2]]} />')).toBe('timeline: spans are [name, from, to]');
-    expect(refusal('<timeline label="a" spans={[["a", "soon", 2]]} />')).toBe('timeline: the start of a span must be a number, or a time such as "14:30"');
+    expect(refusal('<timeline label="a" spans={[["a", "soon", 2]]} />')).toBe('timeline: the start of a span must be a number, a time such as "14:30" or a date such as "2024-03-14"');
     expect(refusal('<timeline label="a" spans={Array.from({length: 25}, (_, i) => ["s" + i, i, i + 1])} />')).toBe('timeline: at most 24 spans');
   });
 });
