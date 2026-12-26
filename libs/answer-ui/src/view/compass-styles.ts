@@ -17,6 +17,8 @@ const paints: Record<string, string> = {
   info: 'var(--tp-answer-ui-info-used, #2563c9)',
 };
 const c = '.tp-answer-ui-view .compass';
+// A sector in a color that is not one of the theme's grays.
+const colored = `:where(:not([data-paint='tint'], [data-paint='muted'], [data-paint='paper']))`;
 // What turns to its place: the card and all that has a bearing, and the numbers that stay upright on it.
 const turning = ':is(.compass-card, .compass-needle, .compass-hold, .compass-wind, .compass-strip, .compass-numbers text, .compass-strip text)';
 
@@ -36,12 +38,14 @@ ${Object.entries(paints)
   .join('\n')}
 ${c} [data-paint='own'] { --paint: var(--own); }
 /* A sector is a wash of its color with an edge, so that a needle and a name read on it. */
-${c}-sectors path { fill: none; stroke: color-mix(in srgb, ${ink} 30%, ${paper}); stroke-width: 1; stroke-linejoin: round; }
-${c}-sectors path[data-shade='0'] { fill: ${ink}; fill-opacity: 0.05; }
-${c}-sectors path[data-shade='1'] { fill: ${ink}; fill-opacity: 0.13; }
-${c}-sectors path[data-shade='2'] { fill: ${ink}; fill-opacity: 0.22; }
-${c}-sectors path[data-paint] { fill: var(--paint); fill-opacity: 0.2; stroke: color-mix(in srgb, var(--paint) 70%, ${paper}); }
-${c}-sectors path:is([data-paint='tint'], [data-paint='muted']) { fill: ${ink}; fill-opacity: 0.11; stroke: color-mix(in srgb, ${ink} 30%, ${paper}); }
+${c}-sectors path { fill: ${ink}; stroke: color-mix(in srgb, ${ink} 45%, ${paper}); stroke-width: 1; stroke-linejoin: round; }
+${c}-sectors path[data-shade='0'] { fill-opacity: 0.05; }
+${c}-sectors path[data-shade='1'] { fill-opacity: 0.14; }
+${c}-sectors path[data-shade='2'] { fill-opacity: 0.24; }
+${c}-sectors path[data-paint]${colored} { fill: var(--paint); fill-opacity: 0.2; stroke: color-mix(in srgb, var(--paint) 70%, ${paper}); }
+/* Two of one color side by side: one of them is stronger. */
+${c}-sectors path[data-paint][data-shade='1']${colored} { fill-opacity: 0.4; }
+${c}-sectors path[data-paint][data-shade='2']${colored} { fill-opacity: 0.08; }
 ${c}-sectors path[data-paint='paper'] { fill: ${paper}; fill-opacity: 1; stroke: ${muted}; }
 ${c}-strip rect { fill: color-mix(in srgb, ${ink} 16%, ${paper}); stroke: ${ink}; stroke-width: 1.25; }
 ${c}-strip path { stroke: ${muted}; stroke-width: 1; stroke-dasharray: 6 5; }
@@ -83,7 +87,7 @@ ${c}-words { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0;
   ${c} [data-paint], ${c}-needle, ${c}-wind { --paint: CanvasText; }
   ${c}-face text, ${c}-face text.compass-point { fill: CanvasText; }
   ${c}-rim, ${c}-ticks path, ${c}-gap, ${c}-leaders path, ${c}-strip path { stroke: CanvasText; }
-  ${c}-sectors path, ${c}-sectors path[data-paint], ${c}-sectors path[data-shade] { fill: none; stroke: CanvasText; }
+  ${c}-sectors path, ${c}-sectors path[data-paint], ${c}-sectors path[data-shade], ${c}-sectors path[data-paint][data-shade] { fill: none; stroke: CanvasText; }
   ${c}-strip rect { fill: Canvas; stroke: CanvasText; }
   ${c}-halo { stroke: Canvas; }
   ${c}-tip, ${c}-hub { stroke: Canvas; }

@@ -89,6 +89,29 @@ function endOf({ sectors = [] }: CompassItem, i: number) {
   return sectors.some(([next]) => wrap(next - to) === 1) ? Math.min(from + 360, to + 1) : to;
 }
 
+/**
+ * How strong the wash of each sector is, from 0 to 2, so that two side by side
+ * are two. Those without a color take turns, `tint` is pale and `muted` is
+ * dark, and any other color has its own. A sector with the wash of one it
+ * touches takes the next.
+ */
+function shadesOf(p: CompassItem) {
+  const { sectors = [] } = p;
+  const wash = (paint: string) => (/^(|tint|muted)$/.test(paint) ? '' : paint);
+  const holds = (i: number, at: number) => wrap(at - sectors[i][0]) <= endOf(p, i) - sectors[i][0];
+  const shades: number[] = [];
+  let plain = 0;
+  sectors.forEach(([from, , , paint], i) => {
+    const beside = shades.filter(
+      (_, k) => wash(sectors[k][3]) === wash(paint) && (holds(k, from) || holds(k, endOf(p, i)) || holds(i, sectors[k][0]))
+    );
+    let shade = paint === 'muted' ? 2 : paint ? 0 : plain++ % 3;
+    for (let n = 0; n < 2 && beside.includes(shade); n++) shade = (shade + 1) % 3;
+    shades.push(shade);
+  });
+  return shades;
+}
+
 /** All that a compass shows, one sentence for each thing on it. */
 function wordsOf(p: CompassItem) {
   const { needles = [], sectors = [], winds = [], strips = [] } = p;
@@ -120,6 +143,8 @@ interface State {
   p: CompassItem;
   act: CompassAct;
   off: boolean;
+  /** Where in its sector each name is, by the name. */
+  spots: Map<string, number>;
   /** The bearing last asked for in a drag, and the pointer that drags. */
   sent?: number;
   held?: number;
@@ -210,6 +235,7 @@ function build(el: HTMLElement): State {
     p: { label: '', up: 0 },
     act: {},
     off: false,
+    spots: new Map(),
     center: out,
     scale: 1,
     el,
@@ -339,12 +365,11 @@ function paint(s: State) {
   s.lubber.toggleAttribute('data-on', p.up !== 0);
 
   const wedges = several(s.sectors, sectors.length, () => drawn('path'));
-  let plain = 0;
+  const shades = shadesOf(p);
   sectors.forEach(([from, , , color], i) => {
     wedges[i].setAttribute('d', wedge(from, endOf(p, i)));
     paintOn(wedges[i], color);
-    // Sectors without a color differ in shade, so that two side by side are two.
-    attribute(wedges[i], 'data-shade', !color && String(plain++ % 3));
+    wedges[i].setAttribute('data-shade', String(shades[i]));
   });
 
   const runways = several(s.strips, strips.length, () => {
@@ -446,7 +471,6 @@ function lay(s: State, room: number, k: number) {
   const names = Array.from(s.names.children) as HTMLElement[];
   const spot = (bearing: number, far: number) => toward(bearing - p.up, far * k);
   // What a name inside the rose keeps clear of: needles, winds and runways, and the names placed before it.
-  // The name of a sector stays where it is while a needle is turned: that needle passes behind it.
   const strokes: [Stroke, number][] = [
     ...needles.slice(p.change ? 1 : 0).map(([at]) => [[0, 0, ...spot(at, rim)], 3] as [Stroke, number]),
     ...winds.map(([from]) => [[...spot(from, 86), ...spot(from, 42)], 5] as [Stroke, number]),
@@ -463,6 +487,11 @@ function lay(s: State, room: number, k: number) {
     ...winds.map(([from], i) => [needles.length + i, from] as [number, number]),
   ];
 
+  // The needle that turns. The name of a sector makes way for it inside its sector, and never leaves
+  // the sector for it: the names around the rose would jump under the finger.
+  const turning: Stroke | undefined = p.change && needles.length ? [0, 0, ...spot(needles[0][0], rim)] : undefined;
+  const grip = turning && boxAt(...spot(needles[0][0], 64), 18, 18);
+  const spots = new Map<string, number>();
   // A sector says its name on itself where that fits, as near its middle as leaves it clear.
   sectors.forEach(([from, , text], i) => {
     const at = needles.length + winds.length + i;
@@ -475,28 +504,37 @@ function lay(s: State, room: number, k: number) {
       [[left, top], [right, top], [left, bottom], [right, bottom]].every(
         ([x, y]) => Math.hypot(x, y) <= (rim - 8) * k && (span >= 360 || wrap(bearingTo(x, y) + p.up - from) <= span)
       );
-    let best: [Box, number] | undefined;
-    search: for (const far of [0.58, 0.5, 0.4, 0.76]) {
+    const fits: { box: Box; width: number; spot: number }[] = [];
+    [0.58, 0.5, 0.4, 0.76].forEach((far, row) => {
       const chord = span >= 180 ? Infinity : 2 * far * rim * k * Math.sin((span * Math.PI) / 360) - 8;
       const most = Math.min((rim - 12) * k, chord);
-      if (most < 24) continue;
+      if (most < 24 || fits.length > (turning ? 2 : 0)) return;
       const [width, height] = sizeOf(el, most);
       // Three lines at most.
-      if (height > 48) continue;
-      for (const off of [0, -span / 5, span / 5, -span / 3.2, span / 3.2]) {
+      if (height > 48) return;
+      [0, -span / 5, span / 5, -span / 3.2, span / 3.2].forEach((off, column) => {
         const box = boxAt(...spot(from + span / 2 + off, far * rim), width, height);
-        if (!within(box) || !clear(box)) continue;
-        best = [box, width];
-        break search;
-      }
-    }
+        if (within(box) && clear(box)) fits.push({ box, width, spot: row * 5 + column });
+      });
+    });
+    const key = i + text;
+    const was = s.spots.get(key);
+    // It moves only when the needle is upon it, and back only when the needle is well away: it does not go to and fro.
+    const apart = (box: Box, gap: number) => !turning || !grip || !(crosses(box, turning, gap) || covers(box, grip, gap - 4));
+    const best =
+      fits.find(({ box, spot }) => apart(box, spot === was ? 5 : 14)) ??
+      fits.find(({ box }) => apart(box, 5)) ??
+      fits.find(({ spot }) => spot === was) ??
+      fits[0];
     // With no room of its own in the sector, the name stands outside it.
     if (!best) return void outside.push([at, from + span / 2]);
-    el.style.width = best[1] + 'px';
+    spots.set(key, best.spot);
+    el.style.width = best.width + 'px';
     el.setAttribute('data-in', '');
-    boxes[at] = best[0];
-    taken.push(best[0]);
+    boxes[at] = best.box;
+    taken.push(best.box);
   });
+  s.spots = spots;
 
   // The angle is written by its arc, between the two needles or past one of them.
   const gap = gapOf(p);

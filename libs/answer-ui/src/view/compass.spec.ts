@@ -73,9 +73,9 @@ test('needles, the angle between them, sectors, a wind and a runway, each with i
   // One lands on 27 from the east: its number is at the east end, and both stay upright.
   expect(texts(el, '.compass-ends text')).toEqual(['09', '27']);
   expect(turns(el, '.compass-ends text')).toEqual(['rotate(-270deg)', 'rotate(-270deg)']);
-  // A sector written up to 179 meets the next from 180. One without a color has a shade.
+  // A sector written up to 179 meets the next from 180. Each has a shade, and two that touch have two.
   const wedges = all(el, '.compass-sectors path');
-  expect(wedges.map((wedge) => [wedge.getAttribute('data-paint'), wedge.getAttribute('data-shade')])).toEqual([['tint', null], [null, '0']]);
+  expect(wedges.map((wedge) => [wedge.getAttribute('data-paint'), wedge.getAttribute('data-shade')])).toEqual([['tint', '0'], [null, '1']]);
   expect(wedges[0].getAttribute('d')).toBe('M0 0L0 -88A88 88 0 0 1 0 88Z');
   expect(wedges[1].getAttribute('d')).toBe('M0 0L0 88A88 88 0 0 1 0 -88Z');
   expect(one(el, '.compass-gap').getAttribute('d')).toMatch(/^M-?[\d.]+ -?[\d.]+A50 50 0 0 1 -?[\d.]+ -?[\d.]+$/);
@@ -358,6 +358,63 @@ test('six needles close together each keep a name of their own', () => {
   for (const [left, , right] of boxes) expect(left >= -160 && right <= 160, `${left} to ${right}`).toBe(true);
 });
 
+test('two sectors that touch differ in the strength of their wash', () => {
+  const shades = (...paints: NonNullable<CompassItem['sectors']>[number][3][]) => {
+    const wide = 360 / paints.length;
+    const el = mount({ label: 'Sectors', up: 0, sectors: paints.map((paint, i) => [i * wide, (i + 1) * wide - 1, '', paint]) });
+    return all(el, '.compass-sectors path').map((path) => path.getAttribute('data-shade')).join('');
+  };
+  // Without a color they take turns, and the last touches the first as well.
+  expect(shades('', '')).toBe('01');
+  expect(shades('', '', '', '')).toBe('0121');
+  // The two grays of the theme are a pale and a dark one.
+  expect(shades('tint', 'muted')).toBe('02');
+  expect(shades('tint', '')).toBe('01');
+  expect(shades('muted', 'muted')).toBe('20');
+  // Two colors are two already. Two of one color are not.
+  expect(shades('good', 'warn')).toBe('00');
+  expect(shades('good', 'good')).toBe('01');
+  // With a gap between them they do not touch.
+  const el = mount({ label: 'Apart', up: 0, sectors: [[0, 60, '', 'info'], [90, 150, '', 'info']] });
+  expect(all(el, '.compass-sectors path').map((path) => path.getAttribute('data-shade'))).toEqual(['0', '0']);
+});
+
+/** Where the name of the first sector is, and whether that is on the rose. */
+function caption(el: Element) {
+  const name = one(el, ".compass-name[data-kind='sector']");
+  return { inside: name.hasAttribute('data-in'), at: `${name.style.left}, ${name.style.top}` };
+}
+
+test('the name of a sector makes way for the needle that turns, inside its sector, and does not flicker', () => {
+  const half = (at: number): CompassItem => course(at, { step: 1, sectors: [[0, 179, 'Harbor', ''], [180, 359, 'Sea', '']] });
+  const el = mount(half(270), { change: () => undefined });
+  const free = caption(el).at;
+  // The needle on the other side leaves it where it is.
+  drawCompass(el, half(300), { change: () => undefined });
+  expect(caption(el).at).toBe(free);
+  // Across it, step by step: it stays inside, moves out of the way, and changes its place only a few times.
+  const seen: string[] = [];
+  for (let at = 0; at < 180; at++) {
+    drawCompass(el, half(at), { change: () => undefined });
+    expect(caption(el).inside, String(at)).toBe(true);
+    seen.push(caption(el).at);
+  }
+  expect(seen[90]).not.toBe(free);
+  const moves = seen.filter((at, i) => i && at !== seen[i - 1]).length;
+  expect(moves).toBeGreaterThan(0);
+  expect(moves).toBeLessThanOrEqual(5);
+  // To and fro by a degree at any bearing: once it has moved, it stays.
+  for (let at = 1; at < 180; at++) {
+    drawCompass(el, half(at), { change: () => undefined });
+    const there: string[] = [];
+    for (const next of [at + 1, at, at + 1, at]) {
+      drawCompass(el, half(next), { change: () => undefined });
+      there.push(caption(el).at);
+    }
+    expect(new Set(there.slice(1)).size, String(at)).toBe(1);
+  }
+});
+
 test('what the answer wrote is text and a validated color, never markup', () => {
   const el = mount({
     label: '<img src=x onerror=alert(1)>',
@@ -399,4 +456,13 @@ test('its styles keep to the view, the theme and what a person asked of the page
   expect(compassStyles).toContain('@media (prefers-reduced-motion: no-preference)');
   expect(compassStyles).toContain('tabular-nums');
   expect(compassStyles).not.toMatch(/url\(|@import|expression\(/);
+});
+
+test('sectors side by side are of clearly different strength, and have an edge without colors', () => {
+  const strength = (selector: string) => Number(new RegExp(selector.replace(/[[\]().*]/g, '\\$&') + '[^{]*\\{[^}]*fill-opacity: ([\\d.]+)').exec(compassStyles)?.[1]);
+  const gray = ['0', '1', '2'].map((shade) => strength(`-sectors path[data-shade='${shade}']`));
+  expect(gray[1] - gray[0]).toBeGreaterThanOrEqual(0.08);
+  expect(gray[2] - gray[1]).toBeGreaterThanOrEqual(0.08);
+  const forced = compassStyles.slice(compassStyles.indexOf('@media (forced-colors: active)'));
+  expect(forced).toMatch(/path\[data-paint\]\[data-shade\] \{ fill: none; stroke: CanvasText; \}/);
 });
