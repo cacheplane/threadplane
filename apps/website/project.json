@@ -225,6 +225,17 @@
           "target": "generate-api-docs",
           "projects": ["website"]
         },
+        { "target": "prepare-control-plane", "projects": ["website"] }
+      ],
+      "options": {
+        "config": "apps/website/e2e-control-plane.playwright.config.ts",
+        "skipInstall": true
+      }
+    },
+    "prepare-control-plane": {
+      "executor": "nx:noop",
+      "cache": false,
+      "dependsOn": [
         {
           "target": "build",
           "projects": [
@@ -238,11 +249,7 @@
             "cockpit-render-state-management-react"
           ]
         }
-      ],
-      "options": {
-        "config": "apps/website/e2e-control-plane.playwright.config.ts",
-        "skipInstall": true
-      }
+      ]
     },
     "e2e-agents": {
       "executor": "@nx/playwright:playwright",
@@ -252,6 +259,17 @@
           "target": "generate-api-docs",
           "projects": ["website"]
         },
+        { "target": "prepare-agents", "projects": ["website"] }
+      ],
+      "options": {
+        "config": "apps/website/e2e-agents.playwright.config.ts",
+        "skipInstall": true
+      }
+    },
+    "prepare-agents": {
+      "executor": "nx:noop",
+      "cache": false,
+      "dependsOn": [
         {
           "target": "build",
           "projects": [
@@ -272,11 +290,7 @@
             "cockpit-deep-agents-memory-react"
           ]
         }
-      ],
-      "options": {
-        "config": "apps/website/e2e-agents.playwright.config.ts",
-        "skipInstall": true
-      }
+      ]
     },
     "e2e-ag-ui": {
       "executor": "@nx/playwright:playwright",
@@ -286,6 +300,17 @@
           "target": "generate-api-docs",
           "projects": ["website"]
         },
+        { "target": "prepare-ag-ui", "projects": ["website"] }
+      ],
+      "options": {
+        "config": "apps/website/e2e-ag-ui.playwright.config.ts",
+        "skipInstall": true
+      }
+    },
+    "prepare-ag-ui": {
+      "executor": "nx:noop",
+      "cache": false,
+      "dependsOn": [
         {
           "target": "prepare-fixture",
           "projects": [
@@ -304,11 +329,7 @@
             "cockpit-ag-ui-client-tools-react"
           ]
         }
-      ],
-      "options": {
-        "config": "apps/website/e2e-ag-ui.playwright.config.ts",
-        "skipInstall": true
-      }
+      ]
     },
     "e2e-chat": {
       "executor": "@nx/playwright:playwright",
@@ -318,6 +339,17 @@
           "target": "generate-api-docs",
           "projects": ["website"]
         },
+        { "target": "prepare-chat", "projects": ["website"] }
+      ],
+      "options": {
+        "config": "apps/website/e2e-chat.playwright.config.ts",
+        "skipInstall": true
+      }
+    },
+    "prepare-chat": {
+      "executor": "nx:noop",
+      "cache": false,
+      "dependsOn": [
         {
           "target": "test",
           "projects": [
@@ -336,11 +368,7 @@
             "cockpit-chat-timeline-react"
           ]
         }
-      ],
-      "options": {
-        "config": "apps/website/e2e-chat.playwright.config.ts",
-        "skipInstall": true
-      }
+      ]
     },
     "e2e-chat-tools": {
       "executor": "@nx/playwright:playwright",
@@ -350,6 +378,17 @@
           "target": "generate-api-docs",
           "projects": ["website"]
         },
+        { "target": "prepare-chat-tools", "projects": ["website"] }
+      ],
+      "options": {
+        "config": "apps/website/e2e-chat-tools.playwright.config.ts",
+        "skipInstall": true
+      }
+    },
+    "prepare-chat-tools": {
+      "executor": "nx:noop",
+      "cache": false,
+      "dependsOn": [
         {
           "target": "fixture-test",
           "projects": [
@@ -366,11 +405,7 @@
             "cockpit-chat-generative-ui-react"
           ]
         }
-      ],
-      "options": {
-        "config": "apps/website/e2e-chat-tools.playwright.config.ts",
-        "skipInstall": true
-      }
+      ]
     },
     "e2e-render": {
       "executor": "@nx/playwright:playwright",
@@ -380,6 +415,17 @@
           "target": "generate-api-docs",
           "projects": ["website"]
         },
+        { "target": "prepare-render", "projects": ["website"] }
+      ],
+      "options": {
+        "config": "apps/website/e2e-render.playwright.config.ts",
+        "skipInstall": true
+      }
+    },
+    "prepare-render": {
+      "executor": "nx:noop",
+      "cache": false,
+      "dependsOn": [
         {
           "target": "build",
           "projects": [
@@ -395,11 +441,7 @@
             "cockpit-runtimes-aws-strands-react"
           ]
         }
-      ],
-      "options": {
-        "config": "apps/website/e2e-render.playwright.config.ts",
-        "skipInstall": true
-      }
+      ]
     },
     "deployed-e2e": {
       "executor": "@nx/playwright:playwright",

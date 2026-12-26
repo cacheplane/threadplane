@@ -240,7 +240,7 @@ it('groups the complete Website suite by runtime dependencies and runs productio
     assert.deepEqual(entries, entries.map((_, index) => ({ suite: name, shard: index + 1, shards: entries.length })));
   }
   assert.ok(suite.includes(`format(' {0}/{1}', matrix.shard, matrix.shards)`));
-  assert.ok(suite.includes(`--skip-nx-cache\${{ matrix.shard && format(' -- --shard={0}/{1} --workers=3', matrix.shard, matrix.shards) || '' }}\n`));
+  assert.ok(suite.includes(`--skip-nx-cache --excludeTaskDependencies\${{ matrix.shard && format(' -- --shard={0}/{1} --workers=3', matrix.shard, matrix.shards) || '' }}\n`));
   assert.match(suite, /fail-fast: false/);
   assert.match(suite, /npx nx run website:e2e-\$\{\{ matrix.suite \}\} --skip-nx-cache/);
   assert.doesNotMatch(suite, /Public copy boundary|Stage scroll verification|--grep/);
@@ -272,6 +272,32 @@ it('delegates local public coverage only when its required deployed preview is e
         assert.equal(evaluate(preview)(github, needs), expected, 'local ownership and preview eligibility must agree');
       }
     }
+  }
+});
+
+it('shares only same-run Website outputs and runs every suite prerequisite before Playwright', async () => {
+  const { jobs } = parseYaml(await readFile('.github/workflows/ci.yml', 'utf8'));
+  const producer = jobs['website-e2e-assets'];
+  const consumer = jobs['website-e2e'];
+  assert.equal(producer.if, consumer.if);
+  assert.deepEqual(consumer.needs, ['ci-scope', 'website-e2e-assets']);
+  const bundle = producer.steps.find(step => step.id === 'bundle');
+  const upload = producer.steps.find(step => step.uses?.startsWith('actions/upload-artifact@'));
+  const download = consumer.steps.find(step => step.uses?.startsWith('actions/download-artifact@'));
+  assert.match(bundle.run, /nx run-many -t generate-api-docs build-a2ui-gallery build-chat-gallery build-render-gallery --projects=website --skip-nx-cache/);
+  assert.equal(upload.with.name, 'website-e2e-assets-${{ github.sha }}');
+  assert.equal(upload.with['if-no-files-found'], 'error');
+  assert.deepEqual(download.with, { name: upload.with.name, path: '${{ runner.temp }}' });
+  const restore = consumer.steps.find(step => step.name === 'Verify and restore local browser assets');
+  const local = consumer.steps.find(step => step.name === 'Run local Website suite');
+  assert.ok(consumer.steps.indexOf(download) < consumer.steps.indexOf(restore));
+  assert.ok(consumer.steps.indexOf(restore) < consumer.steps.indexOf(local));
+  assert.equal(restore.env.EXPECTED_DIGEST, '${{ needs.website-e2e-assets.outputs.digest }}');
+  assert.match(restore.run, /sha256sum -c -[\s\S]+tar -xf/);
+  assert.match(local.run, /export WEBSITE_RUNTIME_PREPARATION=[\s\S]+if \[\[ "\$\{\{ matrix.suite \}\}" != site \]\]; then\s+npx nx run website:prepare-\$\{\{ matrix.suite \}\} --skip-nx-cache\s+fi\s+npx nx run website:e2e-/);
+  for (const step of [bundle, upload, download, restore, local]) {
+    assert.equal(step.if, undefined);
+    assert.equal(step['continue-on-error'], undefined);
   }
 });
 
@@ -2316,7 +2342,7 @@ describe('guarded current-main manual recovery', () => {
     'scripts-tests', 'library-package', 'library', 'native-conversation', 'angular-compatibility', 'website',
     'growth-lifecycle', 'lifecycle', 'growth-research', 'cockpit', 'cockpit-examples-build', 'cockpit-smoke',
     'examples-chat-smoke', 'examples-chat-e2e', 'examples-ag-ui-e2e',
-    'cockpit-e2e', 'website-e2e', 'website-production-checks',
+    'cockpit-e2e', 'website-e2e-assets', 'website-e2e', 'website-production-checks',
     'posthog-sync-plan', 'answer-ui-browsers',
   ];
   function evaluateJobIf(workflow, name, { github, needs, cancelled = false }) {
@@ -2491,7 +2517,7 @@ it('manual scope uses all fifteen real push outputs and preserves every ordinary
     assert.equal(Object.keys(flags).length, 15);
     assert.ok(Object.values(flags).every(value => value === 'true'));
     const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
-    const ordinary = ['scripts-tests', 'library', 'library-package', 'angular-compatibility', 'website', 'growth-lifecycle', 'lifecycle', 'growth-research', 'cockpit', 'cockpit-examples-build', 'cockpit-smoke', 'examples-chat-smoke', 'examples-chat-e2e', 'examples-ag-ui-e2e', 'cockpit-e2e', 'website-e2e', 'posthog-sync-plan', 'answer-ui-browsers'];
+    const ordinary = ['scripts-tests', 'library', 'library-package', 'angular-compatibility', 'website', 'growth-lifecycle', 'lifecycle', 'growth-research', 'cockpit', 'cockpit-examples-build', 'cockpit-smoke', 'examples-chat-smoke', 'examples-chat-e2e', 'examples-ag-ui-e2e', 'cockpit-e2e', 'website-e2e-assets', 'website-e2e', 'posthog-sync-plan', 'answer-ui-browsers'];
     for (const name of ordinary) {
       const job = readJobBlock(workflow, name);
       assert.ok(readJobNeeds(job).includes('ci-scope'), name);
