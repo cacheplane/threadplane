@@ -1,5 +1,6 @@
 import type { Paint } from '../api.js';
 import {
+  awayFrom,
   bearingTo,
   boxAt,
   covers,
@@ -51,6 +52,8 @@ export interface VectorsAct {
 export const vectorsReach = 9999;
 
 type Arrow = VectorsItem['arrows'][number];
+/** How far around a head the ring to take hold of it is. */
+const halo = 17;
 const named = ['ink', 'muted', 'signal', 'tint', 'paper', 'good', 'warn', 'bad', 'info'];
 
 // Only the host creates markup and geometry. Names are text.
@@ -191,7 +194,8 @@ function build(el: HTMLElement): State {
   const [lines, leaders, handle] = ['lines', 'leaders', 'handle'].map((name) => drawn('g', 'vectors-' + name));
   pic.append(axis, lines, corner, arc, leaders);
   handle.append(drawn('circle', 'vectors-reach'), drawn('circle', 'vectors-ring'));
-  svg.append(pic, handle);
+  // The ring is under the arrows, so that no head is hidden by it. What it catches is not: the picture lets a finger through.
+  svg.append(handle, pic);
   const names = element('div', 'vectors-names');
   const box = element('div', 'vectors-box');
   // A bearing is clockwise on every page.
@@ -398,10 +402,12 @@ function place(s: State, room: number) {
     const head = Math.min(11, long * 0.55);
     const [bx, by] = [x2 - ux * head, y2 - uy * head];
     const line = `M${near(x1)} ${near(y1)}L${near(bx)} ${near(by)}`;
-    const [halo, shaft, tip] = Array.from(g.children);
+    const [edge, shaft, tip] = Array.from(g.children);
     // Too short to see is a dot where it starts.
     const dot = long < 2.5;
-    attribute(halo, 'd', !dot && line);
+    // The edge of paper starts a little after the tail, where the head of the arrow before it may be.
+    const clear = Math.min(8, long / 3);
+    attribute(edge, 'd', !dot && `M${near(x1 + ux * clear)} ${near(y1 + uy * clear)}L${near(bx)} ${near(by)}`);
     attribute(shaft, 'd', !dot && line);
     tip.setAttribute(
       'd',
@@ -435,7 +441,7 @@ function place(s: State, room: number) {
 
   const names = Array.from(s.names.children) as HTMLElement[];
   const most = Math.min(150, room * 0.48);
-  const taken: Box[] = p.drag ? [boxAt(hx, hy, 26, 26)] : [];
+  const taken: Box[] = p.drag ? [boxAt(hx, hy, 2 * halo, 2 * halo)] : [];
   const boxes: Box[] = [];
   const leaders: [Stroke, number][] = [];
   const free = (box: Box) =>
@@ -466,41 +472,78 @@ function place(s: State, room: number) {
   }
   attribute(s.arc, 'd', arc);
 
+  /** How far the words in a box are from an arrow, on the whole. A wide name can touch its own and still lie by the next. */
+  const from = ([left, top, right, bottom]: Box, stroke: Stroke) =>
+    [0.1, 0.3, 0.5, 0.7, 0.9].reduce((sum, part) => sum + awayFrom(left + (right - left) * part, (top + bottom) / 2, stroke), 0) / 5;
+  /** How much nearer its own arrow is to a name than any other is, as a part of the way to that one. */
+  const nearness = (box: Box, i: number) =>
+    from(box, drawnAt[i]) / Math.max(1, Math.min(...drawnAt.filter((_, k) => k !== i).map((stroke) => from(box, stroke))));
+  /** How far a box of a size reaches toward a direction. */
+  const reach = (width: number, height: number, dx: number, dy: number) => (Math.abs(dx) * width) / 2 + (Math.abs(dy) * height) / 2;
+  /** The place on an arrow that is nearest to a box, and how far that is. */
+  const meet = (box: Box, [x1, y1, x2, y2]: Stroke) =>
+    Array.from({ length: 21 }, (_, n) => {
+      const [ax, ay] = [x1 + ((x2 - x1) * n) / 20, y1 + ((y2 - y1) * n) / 20];
+      const [bx, by] = nearestOn(box, ax, ay);
+      return { far: Math.hypot(bx - ax, by - ay), tie: [ax, ay, bx, by] as Stroke };
+    }).reduce((least, one) => (one.far < least.far ? one : least));
   // Each name by its arrow: beside the middle of it, past its head, or beside another part of it.
   drawnAt.forEach(([x1, y1, x2, y2], i) => {
-    const [width, height] = sizeOf(names[i], most);
     const long = Math.hypot(x2 - x1, y2 - y1);
     const [ux, uy] = long > 2.5 ? [(x2 - x1) / long, (y2 - y1) / long] : [0, -1];
-    // How far a box of this size reaches toward a direction.
-    const size = (dx: number, dy: number) => (Math.abs(dx) * width) / 2 + (Math.abs(dy) * height) / 2;
     const [mx, my] = [(x1 + x2) / 2, (y1 + y2) / 2];
-    // The side away from the middle of the picture first.
-    const out = (mx - midX) * -uy + (my - midY) * ux >= 0 ? 1 : -1;
-    const beside = (part: number, side: number) => {
-      const far = side * (7 + size(-uy, ux));
-      return boxAt(x1 + (x2 - x1) * part - uy * far, y1 + (y2 - y1) * part + ux * far, width, height);
+    // The side away from the other arrows first. By itself, away from the middle of the picture.
+    const rest = drawnAt.filter((_, k) => k !== i);
+    const [cx, cy] = rest.length
+      ? [0, 1].map((at) => rest.reduce((sum, stroke) => sum + stroke[at] + stroke[at + 2], 0) / rest.length / 2)
+      : [midX, midY];
+    const out = (mx - cx) * -uy + (my - cy) * ux >= -0.01 ? 1 : -1;
+    /** The places by the arrow that are free for a name of this size. */
+    const by = ([width, height]: readonly [number, number]) => {
+      const beside = (part: number, side: number) => {
+        const far = side * (7 + reach(width, height, -uy, ux));
+        return boxAt(x1 + (x2 - x1) * part - uy * far, y1 + (y2 - y1) * part + ux * far, width, height);
+      };
+      const far = 9 + reach(width, height, ux, uy);
+      return [
+        beside(0.5, out), boxAt(x2 + ux * far, y2 + uy * far, width, height), beside(0.5, -out), beside(0.75, out),
+        beside(0.75, -out), beside(0.3, out), beside(0.3, -out), beside(0.95, out), beside(0.95, -out),
+      ].filter(free);
     };
-    const past = boxAt(x2 + ux * (9 + size(ux, uy)), y2 + uy * (9 + size(ux, uy)), width, height);
-    const tries = [beside(0.5, out), past, beside(0.5, -out), beside(0.75, out), beside(0.75, -out), beside(0.3, out), beside(0.3, -out)];
-    let box = tries.find(free);
+    // Clearly nearest to its own arrow, on more lines if it takes that. Or else as near to it as to one it meets:
+    // nearer to another it would name that one.
+    const own = (box: Box) => nearness(box, i) < 0.85;
+    const tries = by(sizeOf(names[i], most));
+    let box = tries.find(own);
     if (!box) {
+      const narrow = by(sizeOf(names[i], most * 0.62));
+      box = narrow.find(own) ?? [...tries, ...narrow].find((one) => nearness(one, i) <= 1.01);
+    }
+    if (box) names[i].style.width = box[2] - box[0] + 'px';
+    else {
       // No room by its arrow: above or below the picture, tied to the arrow with a line.
-      const cx = Math.max(width / 2, Math.min(room - width / 2, mx - uy * out * (7 + size(-uy, ux))));
+      const [width, height] = sizeOf(names[i], most);
+      const nx = Math.max(width / 2, Math.min(room - width / 2, mx - uy * out * (7 + reach(width, height, -uy, ux))));
       const way = my + ux * out >= midY ? 4 : -4;
-      let cy = my + ux * out * (7 + size(-uy, ux));
-      const from = cy;
+      let cy = my + ux * out * (7 + reach(width, height, -uy, ux));
+      const first = cy;
       // The line that ties it to its arrow goes through no other name, where there is such a place.
       const tie = (to: Box): Stroke => [mx, my, ...nearestOn(to, mx, my)];
       const open = (to: Box) => !taken.some((other) => crosses(other, tie(to), 2));
-      box = boxAt(cx, cy, width, height);
-      for (let n = 0; n < 60 && !(free(box) && open(box)); n++) box = boxAt(cx, (cy += way), width, height);
+      box = boxAt(nx, cy, width, height);
+      for (let n = 0; n < 60 && !(free(box) && open(box)); n++) box = boxAt(nx, (cy += way), width, height);
       if (!(free(box) && open(box))) {
-        box = boxAt(cx, (cy = from), width, height);
-        for (let n = 0; n < 120 && !free(box); n++) box = boxAt(cx, (cy += way), width, height);
+        box = boxAt(nx, (cy = first), width, height);
+        for (let n = 0; n < 120 && !free(box); n++) box = boxAt(nx, (cy += way), width, height);
       }
-      const [, , nx, ny] = tie(box);
-      if (Math.hypot(nx - mx, ny - my) > 12) leaders.push([tie(box), i]);
+      if (meet(box, drawnAt[i]).far > 12) leaders.push([tie(box), i]);
+      boxes[i] = box;
+      taken.push(box);
+      return;
     }
+    // Past its head it can be nearer to the head of another. A line says which one it names.
+    const { far, tie } = meet(box, drawnAt[i]);
+    if (far > 12 && rest.some((stroke) => meet(box, stroke).far < far)) leaders.push([tie, i]);
     boxes[i] = box;
     taken.push(box);
   });
@@ -525,13 +568,13 @@ function place(s: State, room: number) {
     ties[i].style.setProperty('--own', names[name].style.getPropertyValue('--own'));
   });
 
-  // The ring to take hold of is around the head of the first arrow.
+  // The ring to take hold of is a halo around the head of the first arrow, wide enough to leave the head and what starts there to be seen.
   const long = Math.hypot(hx - tx, hy - ty);
   const back = long > 2.5 ? Math.min(5.5, long * 0.28) / long : 0;
   for (const circle of Array.from(s.handle.children)) {
     circle.setAttribute('cx', String(near(hx - (hx - tx) * back)));
     circle.setAttribute('cy', String(near(hy - (hy - ty) * back)));
-    circle.setAttribute('r', circle === s.handle.firstChild ? '20' : '11');
+    circle.setAttribute('r', circle === s.handle.firstChild ? '24' : String(halo));
   }
 
   // The scale: a round length that is drawn 29 to 72 pixels long.

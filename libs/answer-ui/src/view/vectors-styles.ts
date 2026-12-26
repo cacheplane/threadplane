@@ -56,7 +56,7 @@ ${v}-name[data-kind='angle'] { font-weight: 700; color: ${ink}; }
 ${v}-handle { outline: none; }
 ${v}-handle[hidden] { display: none; }
 ${v}-reach { fill: transparent; }
-${v}-ring { fill: color-mix(in srgb, ${accent} 16%, transparent); stroke: ${accent}; stroke-width: 2; }
+${v}-ring { fill: color-mix(in srgb, ${accent} 12%, transparent); stroke: color-mix(in srgb, ${accent} 60%, transparent); stroke-width: 1.5; }
 ${v}-handle[data-move] { cursor: grab; touch-action: none; }
 ${v}[data-held] .vectors-handle { cursor: grabbing; }
 ${v}-handle:focus-visible .vectors-ring { stroke: ${ink}; stroke-width: 3; }
