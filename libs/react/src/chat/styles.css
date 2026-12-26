@@ -554,7 +554,7 @@
   height: 13px;
   margin-inline-end: 0.5em;
   vertical-align: -1px;
-  color: var(--tp-chat-muted);
+  color: var(--tplane-chat-text-muted, inherit);
   fill: currentColor;
 }
 .tp-thread-list .tp-thread-list__status {
@@ -3607,7 +3607,7 @@
   inline-size: 15px;
   block-size: 15px;
   margin-inline-start: auto;
-  color: var(--tp-chat-muted);
+  color: var(--tplane-chat-text-muted, inherit);
 }
 .tp-citations__toggle[aria-expanded='true'] .tp-citations__chevron {
   transform: rotate(180deg);
