@@ -670,7 +670,7 @@ test('charts and tables in a view are labelled, keep their rows and stay text', 
   expect(row?.firstChild?.textContent).toBe('<i>a</i>');
   render({ ...bar, series: [['', [2345.6, 1]]] });
   expect(host.querySelector('.bar-row')).toBe(row);
-  expect(row?.querySelector('b')?.textContent).toBe('2,346');
+  expect(row?.querySelector('b')?.textContent).toBe('2,345.6');
   render({
     ...bar,
     series: [

@@ -82,6 +82,28 @@ const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 /** Four digits say enough about a small number, and every digit of a large one. */
 const written = (value: number) =>
   (Math.abs(value) >= 1000 ? whole : fine).format(value);
+/** One count of decimals for every value, or none that would suit them all. */
+const alike = [0, 1, 2].map(
+  (digits) => new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+);
+const rounded = (value: number, digits: number) => Math.round(value * 10 ** digits) / 10 ** digits;
+/** Whether so many decimals still say a value. Rounded further, a small one would be another. */
+const says = (value: number, digits: number) =>
+  Math.abs(rounded(value, digits) - value) <= 0.02 * Math.abs(value);
+/**
+ * How a chart writes its values: all of them with as many decimals as any of
+ * them needs, and at most two. Amounts that were worked out have as many as
+ * leave the largest four figures. Where a small value would not survive that,
+ * each has the figures it needs.
+ */
+export function valueWriter(series: ChartData['series']): (value: number) => string {
+  const values = series.flatMap(([, list]) => list);
+  const exact = (digits: number) =>
+    values.every((value) => Math.abs(rounded(value, digits) - value) <= 1e-9 * Math.max(1, Math.abs(value)));
+  const largest = Math.max(1, ...values.map(Math.abs));
+  const digits = [0, 1, 2].find(exact) ?? Math.max(0, Math.min(2, 3 - Math.floor(Math.log10(largest))));
+  return values.every((value) => says(value, digits)) ? (value) => alike[digits].format(value || 0) : written;
+}
 const tick = new Intl.NumberFormat('en-US', {
   notation: 'compact',
   maximumSignificantDigits: 3,
@@ -124,8 +146,8 @@ export function axisTicks(low: number, high: number) {
   const last = Math.ceil(high / step - 1e-9);
   return Array.from({ length: last - first + 1 }, (_, i) => (last - i) * step || 0);
 }
-const amount = (value: number, unit: string) =>
-  written(value) + (unit ? ' ' + unit : '');
+const amount = (value: number, unit: string, write = written) =>
+  write(value) + (unit ? ' ' + unit : '');
 
 const totalText = ({ total = 0, unit }: ChartData) =>
   'Total ' + amount(total, unit);
@@ -169,7 +191,7 @@ function handle(
   range.value = String(value);
   range.disabled = edit.disabled;
   range.setAttribute('aria-label', chart.labels[at] + ', ' + chart.title);
-  range.setAttribute('aria-valuetext', amount(value, chart.unit));
+  range.setAttribute('aria-valuetext', amount(value, chart.unit, valueWriter(chart.series)));
   // The others change with it. Say what stays.
   if (chart.total === undefined) range.removeAttribute('aria-description');
   else range.setAttribute('aria-description', totalText(chart));
@@ -177,10 +199,12 @@ function handle(
   chartHandles.set(holder, { ...handled, edit, value });
 }
 
-const valuesAt = ({ series, unit }: ChartData, at: number) =>
-  series
-    .map(([name, values]) => (name ? name + ' ' : '') + amount(values[at], unit))
+function valuesAt({ series, unit }: ChartData, at: number) {
+  const write = valueWriter(series);
+  return series
+    .map(([name, values]) => (name ? name + ' ' : '') + amount(values[at], unit, write))
     .join(', ');
+}
 
 /**
  * Let a person slide along the names of a chart. As with a value, a range
@@ -232,6 +256,7 @@ function slider(
 function bars(host: HTMLElement, chart: ChartData) {
   const { labels, series, mark, edit, slide } = chart;
   const { percent, low, high } = scale(series, edit);
+  const write = valueWriter(series);
   const zero = percent(0);
   let list = host.querySelector<HTMLElement>('.bars');
   if (
@@ -286,9 +311,9 @@ function bars(host: HTMLElement, chart: ChartData) {
       // The key is color. Say the name to a reader who cannot see it.
       number.replaceChildren(
         ...(series.length > 1 ? [element('span', name + ' ', 'series-name')] : []),
-        written(value)
+        write(value)
       );
-      number.title = (name ? name + ' · ' : '') + amount(value, chart.unit);
+      number.title = (name ? name + ' · ' : '') + amount(value, chart.unit, write);
     });
   });
   const rows = list;
@@ -308,6 +333,7 @@ const lines = new WeakMap<HTMLElement, object[]>();
 function line(host: HTMLElement, chart: ChartData, handles?: HTMLElement) {
   const { labels, series, mark, unit, edit, slide } = chart;
   const range = scale(series, edit);
+  const write = valueWriter(series);
   const steps = axisTicks(range.low, range.high);
   const high = steps[0];
   const low = steps[steps.length - 1];
@@ -356,7 +382,7 @@ function line(host: HTMLElement, chart: ChartData, handles?: HTMLElement) {
       marker.style.left = across(i) + '%';
       dots.set(i, marker);
       marker.title =
-        labels[i] + ' · ' + (name ? name + ' ' : '') + amount(value, unit);
+        labels[i] + ' · ' + (name ? name + ' ' : '') + amount(value, unit, write);
       field.append(marker);
     });
     motion.move(
@@ -382,7 +408,7 @@ function line(host: HTMLElement, chart: ChartData, handles?: HTMLElement) {
       point.style.setProperty('--room', 100 / labels.length + '%');
       // The axis names few points. Say which one this is while it is in use.
       point.style.setProperty('--across', String(across(i)));
-      point.setAttribute('data-tip', labels[i] + ' · ' + amount(value, unit));
+      point.setAttribute('data-tip', labels[i] + ' · ' + amount(value, unit, write));
       handle(point, chart, edit, {
         at: i,
         upright: true,
@@ -414,7 +440,7 @@ function line(host: HTMLElement, chart: ChartData, handles?: HTMLElement) {
     tip.style.setProperty('--across', String(across(mark)));
     tip.setAttribute(
       'data-tip',
-      labels[mark] + (several ? '' : ' · ' + amount(series[0][1][mark], unit))
+      labels[mark] + (several ? '' : ' · ' + amount(series[0][1][mark], unit, write))
     );
   }
   const table = element('table');
@@ -434,7 +460,7 @@ function line(host: HTMLElement, chart: ChartData, handles?: HTMLElement) {
     heading.scope = 'row';
     row.append(
       heading,
-      ...series.map(([, values]) => cell('td', written(values[i])))
+      ...series.map(([, values]) => cell('td', write(values[i])))
     );
   });
   const axis = element('div', '', 'axis');

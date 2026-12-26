@@ -1,0 +1,36 @@
+// @vitest-environment jsdom
+import { expect, test } from 'vitest';
+import { drawChart, valueWriter, type ChartData } from './chart';
+
+const written = (...values: number[]) => values.map(valueWriter([['', values]]));
+
+test('the values of a chart share one count of decimals: the most any of them needs, and at most two', () => {
+  expect(written(14, 9.5, 21.75, 0)).toEqual(['14.00', '9.50', '21.75', '0.00']);
+  expect(written(14, 9.5, -3)).toEqual(['14.0', '9.5', '-3.0']);
+  // Whole values stay whole, and what a sum of tenths leaves is no decimal.
+  expect(written(14, 9, 2100)).toEqual(['14', '9', '2,100']);
+  expect(written(0.1 + 0.2, 1.5)).toEqual(['0.3', '1.5']);
+  expect(written(1400.5, 20)).toEqual(['1,400.5', '20.0']);
+  // All the series of a chart are one list to the reader.
+  const write = valueWriter([['Then', [14, 9]], ['Now', [8.25, 7]]]);
+  expect([14, 9, 8.25, 7].map(write)).toEqual(['14.00', '9.00', '8.25', '7.00']);
+});
+test('values that were worked out have as many as leave the largest four figures', () => {
+  expect(written(200 / 3, 25)).toEqual(['66.67', '25.00']);
+  expect(written(2000 / 3, 250)).toEqual(['666.7', '250.0']);
+  expect(written(20000 / 3, 250)).toEqual(['6,667', '250']);
+});
+test('a small value is never rounded to another one for the sake of the rest', () => {
+  expect(written(0.0125, 0.5)).toEqual(['0.0125', '0.5']);
+  expect(written(20000 / 3, 0.4)).toEqual(['6,667', '0.4']);
+});
+test.each(['bar', 'line'] as const)('a %s chart writes them that way, in its labels, its tips and its table', (kind) => {
+  const host = document.createElement('figure');
+  const chart: ChartData = { kind, title: 'Yield', unit: 't', labels: ['North', 'South', 'West'], series: [['', [14, 9.5, 21]]] };
+  drawChart(host, chart);
+  if (kind === 'bar') expect(host.querySelector('.bars')?.textContent).toBe('North14.0South9.5West21.0');
+  else {
+    expect(Array.from(host.querySelectorAll('td'), (td) => td.textContent)).toEqual(['14.0', '9.5', '21.0']);
+    expect(host.querySelector<HTMLElement>('.dot')?.title).toBe('North · 14.0 t');
+  }
+});
