@@ -196,7 +196,9 @@ jobs:
 
   scripts-tests:
     name: Scripts — generator / proxy vitest suites
-    needs: [ci-scope, library-package]
+    # Six short checks yield the package fan-out to browser jobs. Compatibility
+    # is only a scheduling barrier. Its failure or skip must not suppress them.
+    needs: [ci-scope, library-package, angular-compatibility]
     if: >-
       always() && !cancelled() &&
       needs.ci-scope.result == 'success' &&
@@ -602,7 +604,7 @@ jobs:
 
   growth-lifecycle:
     name: Growth lifecycle — Node 22
-    needs: [ci-scope, library-package]
+    needs: [ci-scope, library-package, angular-compatibility]
     if: >-
       always() && !cancelled() &&
       needs.ci-scope.result == 'success' &&
@@ -642,7 +644,7 @@ jobs:
 
   growth-research:
     name: Growth Research — Node 24
-    needs: [ci-scope, library-package]
+    needs: [ci-scope, library-package, angular-compatibility]
     if: >-
       always() && !cancelled() &&
       needs.ci-scope.result == 'success' &&
@@ -666,7 +668,8 @@ jobs:
   # playground. The two source-based suites can start on their own runner.
   answer-ui-browsers:
     name: Answer UI engine — browsers (${{ matrix.lane }})
-    needs: [ci-scope, library-package]
+    # Both lanes build from source. Start before the package fan-out.
+    needs: [ci-scope]
     if: >-
       always() && !cancelled() &&
       needs.ci-scope.result == 'success' &&
@@ -805,7 +808,7 @@ jobs:
 
   cockpit-smoke:
     name: Cockpit — representative capability smoke
-    needs: [ci-scope, library-package]
+    needs: [ci-scope, library-package, angular-compatibility]
     if: >-
       always() && !cancelled() &&
       needs.ci-scope.result == 'success' &&
@@ -824,7 +827,7 @@ jobs:
 
   examples-chat-smoke:
     name: examples/chat — python smoke
-    needs: [ci-scope, library-package]
+    needs: [ci-scope, library-package, angular-compatibility]
     if: >-
       always() && !cancelled() &&
       needs.ci-scope.result == 'success' &&
@@ -2502,7 +2505,7 @@ jobs:
 
   posthog-sync-plan:
     name: PostHog — dashboards-as-code drift check
-    needs: [ci-scope, library-package]
+    needs: [ci-scope, library-package, angular-compatibility]
     if: >-
       always() && !cancelled() &&
       needs.ci-scope.result == 'success' &&
