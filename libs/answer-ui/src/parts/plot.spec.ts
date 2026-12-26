@@ -1,0 +1,715 @@
+import variant from '@jitl/quickjs-wasmfile-release-sync';
+import { newQuickJSWASMModuleFromVariant } from 'quickjs-emscripten-core';
+import { describe, expect, test, vi } from 'vitest';
+import * as z from 'zod';
+import { chartValue, viewChart, viewMark } from '../view/codes';
+import { plotPlace, plotTicks } from '../view/plot';
+import {
+  checkPlot,
+  plotAttributes,
+  plotBase,
+  plotFields,
+  plotGuest,
+  plotItem,
+  plotSteps,
+  type PlotFields,
+} from './plot';
+
+// The helpers of the JSX runtime that the guest code uses.
+const word = (v: unknown) => {
+  if (typeof v !== 'string' && typeof v !== 'number' && typeof v !== 'boolean')
+    throw Error('Expected text');
+  return String(v);
+};
+const color = (v: unknown) => {
+  if (typeof v !== 'string' || !/^#[0-9a-f]+$/i.test(v)) return v;
+  const hex = v.toLowerCase();
+  return hex.length === 4 || hex.length === 5
+    ? '#' + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3]
+    : hex.length === 9
+    ? hex.slice(0, 7)
+    : hex;
+};
+type Props = Record<string, unknown>;
+type Act = (at: number, value: number) => unknown;
+const guest = new Function('word', 'color', 'read', 'return ' + plotGuest)(
+  word,
+  color,
+  (v: unknown) => v
+) as (rest: Props, children: unknown[], handlers: Props) => Act | undefined;
+const shape = z.strictObject(plotFields);
+
+/** What the guest makes of the props a model wrote, as the host checks it. */
+function run(props: Props) {
+  const { onMark, onDrag, onChange, ...rest } = props;
+  const act = guest(rest, [], { onMark, onDrag, onChange });
+  const item = shape.parse(rest);
+  expect(checkPlot(item)).toBeUndefined();
+  return { item, act };
+}
+const item = (props: Props) => run(props).item;
+const refused = (props: Props) => {
+  try {
+    run(props);
+  } catch (error) {
+    return (error as Error).message;
+  }
+  return undefined;
+};
+const curve: [number, number][] = [
+  [0, 48],
+  [30, 51.6],
+  [60, 67.9],
+];
+const base = { label: 'Stall speed', lines: [['Vs', curve]] };
+
+describe('what a model writes', () => {
+  test('lines, areas, dots and rules become the fixed fields', () => {
+    expect(
+      item({
+        label: 'Stall speed against bank',
+        x: 'Bank (°)',
+        y: 'Stall speed (kt)',
+        lines: [['Stall speed', curve]],
+        areas: [['Envelope', [[0, 40], [60, 40], [60, 70]], 'tint']],
+        dots: [['Now', 45, 57]],
+        rules: [['Max', 'y', 65, 'bad'], ['Va', 'x', 50]],
+      })
+    ).toEqual({
+      label: 'Stall speed against bank',
+      xTitle: 'Bank (°)',
+      yTitle: 'Stall speed (kt)',
+      lines: [['Stall speed', curve]],
+      areas: [['Envelope', [[0, 40], [60, 40], [60, 70]], 'tint']],
+      dots: [['Now', 45, 57]],
+      rules: [['Max', 'y', 65, 'bad'], ['Va', 'x', 50]],
+      xMin: 0,
+      xMax: 60,
+      yMin: 40,
+      yMax: 70,
+    });
+  });
+
+  test('a plot is a picture until it has a handler', () => {
+    expect(run(base).act).toBeUndefined();
+    expect(run({ ...base, mark: 30 }).item).toMatchObject({ mark: 30 });
+    expect(run({ ...base, mark: 30 }).item).not.toHaveProperty('scrub');
+  });
+
+  test.each([
+    ['title', { title: 'Speed', lines: [curve] }, { label: 'Speed' }],
+    ['xLabel and yLabel', { ...base, xLabel: 'Bank', yLabel: 'Speed' }, { xTitle: 'Bank', yTitle: 'Speed' }],
+    ['xTitle and yAxis', { ...base, xTitle: 'Bank', yAxis: 'Speed' }, { xTitle: 'Bank', yTitle: 'Speed' }],
+    ['units', { ...base, x: 'Bank', xUnit: '°', y: 'Speed', yUnit: 'kt' }, { xTitle: 'Bank (°)', yTitle: 'Speed (kt)' }],
+    ['a unit that is already there', { ...base, y: 'Speed (kt)', yUnit: 'kt' }, { yTitle: 'Speed (kt)' }],
+    ['a unit alone, as on a chart', { ...base, unit: 'kt' }, { yTitle: 'kt' }],
+    ['series', { label: 'A', series: [['Vs', curve]] }, { lines: [['Vs', curve]] }],
+    ['points', { label: 'A', points: curve }, { lines: [['', curve]] }],
+    ['points with names', { label: 'A', points: [['Now', 1, 2]] }, { dots: [['Now', 1, 2]] }],
+    ['regions', { label: 'A', regions: [['R', curve]] }, { areas: [['R', curve]] }],
+    ['markers', { label: 'A', markers: [['M', 1, 2]] }, { dots: [['M', 1, 2]] }],
+    ['limits', { ...base, limits: [['Max', 'y', 60]] }, { rules: [['Max', 'y', 60]] }],
+    ['minX and maxY', { ...base, minX: -10, maxX: 90, minY: 0, maxY: 100 }, { xMin: -10, xMax: 90, yMin: 0, yMax: 100 }],
+    ['xRange and yRange', { ...base, xRange: [0, 90], yRange: [40, 80] }, { xMin: 0, xMax: 90, yMin: 40, yMax: 80 }],
+    ['log="x"', { ...base, lines: [[1, 2], [10, 3]], log: 'x' }, { logX: true }],
+    ['log', { ...base, log: true }, { logY: true }],
+    ['log="both"', { ...base, lines: [[1, 2], [10, 3]], log: 'both' }, { logX: true, logY: true }],
+    ['yScale="log"', { ...base, yScale: 'log' }, { logY: true }],
+    ['xScale="logarithmic"', { ...base, lines: [[1, 2], [10, 3]], xScale: 'logarithmic' }, { logX: true }],
+  ])('the habit %s', (_, props, fields) => {
+    expect(item(props)).toMatchObject(fields);
+  });
+
+  test.each([
+    ['one series without the list around it', ['Vs', curve]],
+    ['a list of points without a name', curve],
+    ['lists of points without names', [curve]],
+    ['records', [{ $name: 'Vs', $points: curve }]],
+    ['points as records', [['Vs', curve.map(([x, y]) => ({ $x: x, $y: y }))]]],
+    ['numbers in texts', [['Vs', curve.map(([x, y]) => [String(x), y.toFixed(1)])]]],
+  ])('lines given as %s', (_, lines) => {
+    expect(item({ label: 'A', lines }).lines?.[0][1]).toEqual(curve);
+  });
+
+  test('heights alone are one point for each place', () => {
+    expect(item({ label: 'A', lines: [['Heap', [10, 12, 15]]] }).lines).toEqual([
+      ['Heap', [[0, 10], [1, 12], [2, 15]]],
+    ]);
+    expect(item({ label: 'A', lines: [10, 12, 15] }).lines).toEqual([
+      ['', [[0, 10], [1, 12], [2, 15]]],
+    ]);
+  });
+
+  test.each([
+    ['success', 'good'], ['OK', 'good'], ['green', 'good'], ['positive', 'good'],
+    ['warning', 'warn'], ['caution', 'warn'], ['amber', 'warn'], ['yellow', 'warn'], ['orange', 'warn'],
+    ['danger', 'bad'], ['error', 'bad'], ['red', 'bad'], ['critical', 'bad'], ['negative', 'bad'],
+    ['note', 'info'], ['blue', 'info'], ['neutral', 'info'],
+    [' Signal ', 'signal'], ['accent', 'signal'], ['gray', 'muted'], ['black', 'ink'], ['white', 'paper'],
+    ['#ABC', '#aabbcc'], ['#12345678', '#123456'],
+  ])('the paint %s is %s', (written, paint) => {
+    const got = item({
+      label: 'A',
+      lines: [['a', curve, written]],
+      areas: [['b', curve, written]],
+      dots: [['c', 1, 50, written]],
+      rules: [['d', 'y', 50, written]],
+    });
+    expect([got.lines?.[0][2], got.areas?.[0][2], got.dots?.[0][3], got.rules?.[0][3]]).toEqual([
+      paint, paint, paint, paint,
+    ]);
+  });
+
+  test.each(['chartreuse', 'constructor', '#12', 7, null])(
+    'the paint %s is no paint, and the host picks one',
+    (paint) => {
+      const got = item({ label: 'A', lines: [['a', curve, paint]], dots: [['c', 1, 50, paint]] });
+      expect(got.lines).toEqual([['a', curve]]);
+      expect(got.dots).toEqual([['c', 1, 50]]);
+    }
+  );
+
+  test.each([
+    ['with the name first', [['Now', 45, 57, 'good']]],
+    ['with the place first', [[45, 57, 'Now', 'good']]],
+    ['as a record', [{ $name: 'Now', $x: 45, $y: 57, $color: 'green' }]],
+    ['without the list around it', ['Now', '45', 57, 'good']],
+  ])('a dot %s', (_, dots) => {
+    expect(item({ ...base, dots }).dots).toEqual([['Now', 45, 57, 'good']]);
+  });
+
+  test.each([
+    ['with its axis', [['Va', 'x', 99]], ['Va', 'x', 99]],
+    ['without one is a height', [['Max gross', 2550, 'bad']], ['Max gross', 'y', 2550, 'bad']],
+    ['with the axis first', [['x', 99, 'Va']], ['Va', 'x', 99]],
+    ['said to be vertical', [['Va', 'vertical', 99]], ['Va', 'x', 99]],
+    ['said to be horizontal', [['Max', 'Horizontal', '65']], ['Max', 'y', 65]],
+    ['as a record', [{ $label: 'Va', $axis: 'x', $value: 99, $color: 'red' }], ['Va', 'x', 99, 'bad']],
+    ['as a record with x', [{ $name: 'Va', $x: 99 }], ['Va', 'x', 99]],
+    ['without the list around it', ['Va', 'x', 99], ['Va', 'x', 99]],
+  ])('a rule %s', (_, rules, rule) => {
+    expect(item({ ...base, rules }).rules).toEqual([rule]);
+  });
+
+  test('what is not a field of a plot is left out', () => {
+    const got = item({ ...base, className: 'big', style: 'color: red', kind: 'line', step: 5, width: 300 });
+    expect(Object.keys(got).sort()).toEqual(['label', 'lines', 'xMax', 'xMin', 'yMax', 'yMin']);
+  });
+
+  test('a plot without a label is named after its axes, or its first line', () => {
+    expect(item({ lines: [['Vs', curve]], x: 'Bank', y: 'Speed' }).label).toBe('Speed against Bank');
+    expect(item({ lines: [['Vs', curve]], y: 'Speed' }).label).toBe('Speed');
+    expect(item({ lines: [['Vs', curve]] }).label).toBe('Vs');
+    expect(item({ lines: [curve] }).label).toBe('Plot');
+  });
+
+  test('every prop it reads is one the compiler lets through', () => {
+    const read = new Set<string>();
+    for (const [, names] of plotGuest.matchAll(/take\(([^)]*)\)/g))
+      for (const [, name] of names.matchAll(/"(\w+)"/g)) read.add(name);
+    expect([...read].filter((name) => !plotAttributes.includes(name))).toEqual([]);
+    expect(
+      plotAttributes.filter((name) => !read.has(name) && !name.startsWith('on'))
+    ).toEqual([]);
+    expect(new Set(plotAttributes).size).toBe(plotAttributes.length);
+  });
+});
+
+describe('limits', () => {
+  const many = (n: number) => Array.from({ length: n }, (_, i) => ['L' + i, curve]);
+  test('six lines, six areas, twelve dots and eight rules', () => {
+    expect(item({ label: 'A', lines: many(6) }).lines).toHaveLength(6);
+    expect(refused({ label: 'A', lines: many(7) })).toBe('plot lines: takes at most 6, and this has 7');
+    expect(refused({ label: 'A', areas: many(7) })).toBe('plot areas: takes at most 6, and this has 7');
+    expect(refused({ ...base, dots: Array.from({ length: 13 }, (_, i) => ['d', i, i]) })).toBe(
+      'plot dots: takes at most 12, and this has 13'
+    );
+    expect(refused({ ...base, rules: Array.from({ length: 9 }, (_, i) => ['r', 'y', i]) })).toBe(
+      'plot rules: takes at most 8, and this has 9'
+    );
+  });
+
+  test('a line of more than 256 points keeps its ends and its peaks', () => {
+    // A sawtooth with a peak every 20 points.
+    const points = Array.from({ length: 500 }, (_, i) => [i, i % 20 === 19 ? 100 + i : i % 20]);
+    const [[, kept]] = item({ label: 'A', lines: [['Heap', points]] }).lines ?? [];
+    expect(kept.length).toBeLessThanOrEqual(256);
+    expect(kept[0]).toEqual([0, 0]);
+    expect(kept[kept.length - 1]).toEqual([499, 599]);
+    for (let i = 19; i < 500; i += 20) expect(kept).toContainEqual([i, 100 + i]);
+    expect(kept.map(([x]) => x)).toEqual([...kept.map(([x]) => x)].sort((a, b) => a - b));
+    expect(item({ label: 'A', lines: [['L', points.slice(0, 256)]] }).lines?.[0][1]).toHaveLength(256);
+  });
+
+  test('a region of more than 256 corners keeps every so many', () => {
+    const ring = Array.from({ length: 400 }, (_, i) => [Math.cos(i / 63.7), Math.sin(i / 63.7)]);
+    const [[, kept]] = item({ label: 'A', areas: [['Ring', ring]] }).areas ?? [];
+    expect(kept).toHaveLength(256);
+    expect(kept[0]).toEqual(ring[0]);
+    expect(kept[255]).toEqual(ring[399]);
+  });
+
+  test('names are cut to 120 characters', () => {
+    const got = item({ label: 'x'.repeat(200), x: 'y'.repeat(200), lines: [['n'.repeat(200), curve]] });
+    expect([got.label?.length, got.xTitle?.length, got.lines?.[0][0].length]).toEqual([120, 120, 120]);
+  });
+});
+
+describe('what cannot be drawn', () => {
+  test.each([
+    [{ label: 'A' }, 'plot lines: there is nothing to draw: give lines, areas or dots'],
+    [{ label: 'A', rules: [['Max', 'y', 5]] }, 'plot lines: there is nothing to draw: give lines, areas or dots'],
+    [{ label: 'A', lines: 'up' }, 'plot lines: expected a list'],
+    [{ label: 'A', lines: [['Vs', []]] }, 'plot lines: "Vs" needs a point or more, and has 0'],
+    [{ label: 'A', lines: [['Vs', 5]] }, 'plot lines: each one is [name, points], and number 1 is not'],
+    [{ label: 'A', lines: [['Vs', [[0, 1], [1, NaN]]]] }, 'plot lines: "Vs" has a point that is not two finite numbers, at place 2'],
+    [{ label: 'A', lines: [['Vs', [[0, 1], [Infinity, 2]]]] }, 'plot lines: "Vs" has a point that is not two finite numbers, at place 2'],
+    [{ label: 'A', lines: [['Vs', [[0, 1]]], ['', [[0, 'high']]]] }, 'plot lines: number 2 has a point that is not two finite numbers, at place 1'],
+    [{ label: 'A', lines: [['Vs', [[0, 1e16]]]] }, 'plot lines: "Vs" has a point that is not two finite numbers, at place 1'],
+    [{ label: [1, 2], lines: [curve] }, 'plot label: a name is text'],
+    [{ ...base, dots: [[{ $no: 1 }, 1, 2]] }, 'plot dots: a name is text'],
+    [{ label: 'A', areas: [['Envelope', [[0, 0], [1, 1]]]] }, 'plot areas: "Envelope" needs 3 points or more, and has 2'],
+    [{ ...base, dots: [['Now', 45]] }, 'plot dots: "Now" needs two finite numbers, as in [name, x, y]'],
+    [{ ...base, dots: [['Now', 45, 57], 7] }, 'plot dots: each one is [name, x, y], and number 2 is not'],
+    [{ ...base, rules: [['Max', 'y', 'high']] }, 'plot rules: "Max" needs a finite number, as in [name, "y", value]'],
+    [{ ...base, handle: [1] }, 'plot handle: needs two finite numbers, [x, y]'],
+    [{ ...base, handle: 'here' }, 'plot handle: needs two finite numbers, [x, y]'],
+    [{ ...base, onMark: 5 }, 'plot onMark: expected a function'],
+    [{ ...base, handle: [1, 50], onDrag: 'move' }, 'plot onDrag: expected a function'],
+  ])('%j is refused', (props, message) => {
+    expect(refused(props)).toBe(message);
+  });
+
+  test.each([
+    [{ label: 'A', logY: true, lines: [['n log n', [[1, 0], [2, 2]]]] }, 'plot logY: "n log n" has the value 0, and a log axis has no place for zero or less'],
+    [{ label: 'A', logX: true, lines: [[[-1, 5], [2, 2]]] }, 'plot logX: line 1 has the value -1, and a log axis has no place for zero or less'],
+    [{ label: 'A', logY: true, lines: [[[1, 5]]], areas: [[[1, 1], [2, 2], [3, -4]]] }, 'plot logY: area 1 has the value -4, and a log axis has no place for zero or less'],
+    [{ label: 'A', logY: true, lines: [[[1, 5]]], dots: [['Zero', 1, 0]] }, 'plot logY: "Zero" has the value 0, and a log axis has no place for zero or less'],
+    [{ label: 'A', logY: true, lines: [[[1, 5]]], rules: [['Floor', 'y', 0]] }, 'plot logY: "Floor" has the value 0, and a log axis has no place for zero or less'],
+    [{ label: 'A', logX: true, lines: [[[1, 5]]], handle: [0, 5] }, 'plot logX: the handle has the value 0, and a log axis has no place for zero or less'],
+  ])('zero or less on a log axis is refused: %j', (props, message) => {
+    expect(refused(props)).toBe(message);
+  });
+});
+
+describe('the axes', () => {
+  const axes = (props: Props) => {
+    const { xMin, xMax, yMin, yMax } = item({ label: 'A', ...props });
+    return [xMin, xMax, yMin, yMax];
+  };
+  test.each([
+    ['to round numbers', [[3, 52], [57, 71]], [0, 60, 50, 75]],
+    ['to zero when it is near', [[10, 120], [100, 480]], [0, 100, 0, 500]],
+    ['not to zero when it is far', [[35, 1500], [47.3, 2550]], [35, 47.5, 1500, 2750]],
+    ['below zero', [[0, 15], [36089, -56.5]], [0, 40000, -60, 20]],
+    ['to zero from below', [[0, -8], [10, -100]], [0, 10, -100, 0]],
+    ['on both sides of zero', [[-30, -1.52], [30, 3.8]], [-40, 40, -2, 4]],
+    ['small numbers', [[0.002, 0.02], [0.0041, 0.05]], [0.002, 0.0045, 0.02, 0.05]],
+    ['large numbers', [[0, 0], [8e11, 9.3e14]], [0, 8e11, 0, 1e15]],
+  ])('go %s', (_, points, range) => {
+    expect(axes({ lines: [points] })).toEqual(range);
+  });
+
+  test('every end of an axis is one of its ticks, and there are four to six', () => {
+    let seed = 7;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 400; i++) {
+      const size = 10 ** Math.floor(random() * 12 - 6);
+      const a = (random() * 20 - 10) * size;
+      const b = a + random() * 20 * size;
+      const [, , low = 0, high = 0] = axes({ lines: [[[0, a], [1, b]]] });
+      const { values } = plotTicks(low, high);
+      expect([values[0], values[values.length - 1]], `${a} to ${b}`).toEqual([low, high]);
+      expect(values.length, `${a} to ${b}`).toBeGreaterThanOrEqual(4);
+      expect(values.length, `${a} to ${b}`).toBeLessThanOrEqual(6);
+      expect(low).toBeLessThanOrEqual(Math.min(a, b));
+      expect(high).toBeGreaterThanOrEqual(Math.max(a, b));
+    }
+  });
+
+  test('one amount lies in the middle, between zero and twice as much', () => {
+    expect(axes({ lines: [[[3, 42]]] })).toEqual([0, 6, 0, 100]);
+    expect(axes({ lines: [[[0, 8000], [6, 8000]]] })).toEqual([0, 6, 0, 20000]);
+    expect(axes({ lines: [[[0, -5], [6, -5]]] })).toEqual([0, 6, -10, 0]);
+    expect(axes({ lines: [[[0, 0], [6, 0]]] })).toEqual([0, 6, 0, 1]);
+    expect(axes({ dots: [['Here', 0, 0]] })).toEqual([0, 1, 0, 1]);
+  });
+
+  test('limits the model gave stay as they are', () => {
+    expect(axes({ lines: [curve], xMin: 0, xMax: 90, yMin: 40, yMax: 80 })).toEqual([0, 90, 40, 80]);
+    expect(axes({ lines: [curve], yMin: 0 })).toEqual([0, 60, 0, 80]);
+    expect(axes({ lines: [curve], yMax: 123 })).toEqual([0, 60, 40, 123]);
+    expect(axes({ lines: [curve], xMin: '5', xMax: '55.5' })).toEqual([5, 55.5, 45, 70]);
+  });
+
+  test('limits that are no range are put right', () => {
+    expect(axes({ lines: [curve], xMin: 90, xMax: 0 })).toEqual([0, 90, 45, 70]);
+    expect(axes({ lines: [curve], yMin: 50, yMax: 50 })).toEqual([0, 60, 45, 70]);
+    expect(axes({ lines: [curve], yMin: 'low', yMax: NaN })).toEqual([0, 60, 45, 70]);
+    // A start past all there is to draw.
+    expect(axes({ lines: [curve], yMin: 100 })).toEqual([0, 60, 100, 200]);
+    expect(axes({ lines: [curve], yMax: 10 })).toEqual([0, 60, 0, 10]);
+  });
+
+  test('a log axis goes from one power of ten to another', () => {
+    expect(axes({ logY: true, lines: [[[20, 20], [1000, 1e6]]] })).toEqual([0, 1000, 10, 1e6]);
+    expect(axes({ logX: true, logY: true, lines: [[[3, 0.02], [4000, 0.7]]] })).toEqual([1, 10000, 0.01, 1]);
+    expect(axes({ logY: true, lines: [[[0, 100], [5, 100]]] })).toEqual([0, 5, 100, 1000]);
+    expect(axes({ logY: true, lines: [[[0, 7]]] })).toEqual([0, 1, 1, 10]);
+  });
+
+  test('a limit of zero or less on a log axis is not one', () => {
+    expect(axes({ logY: true, lines: [[[0, 5], [5, 500]]], yMin: 0, yMax: 2000 })).toEqual([0, 5, 1, 2000]);
+    expect(axes({ logY: true, lines: [[[0, 5], [5, 500]]], yMin: 2, yMax: -1 })).toEqual([0, 5, 2, 1000]);
+  });
+
+  test('everything with a place is on the axes', () => {
+    expect(
+      axes({ lines: [[[10, 10], [20, 20]]], dots: [['Far', 80, 5]], rules: [['Top', 'y', 95], ['Edge', 'x', -40]], handle: [50, 70] })
+    ).toEqual([-50, 100, 0, 100]);
+  });
+});
+
+describe('the mark', () => {
+  test('one that points something out stays where it is, on the axes', () => {
+    expect(item({ ...base, mark: 45 }).mark).toBe(45);
+    expect(item({ ...base, mark: '45' }).mark).toBe(45);
+    expect(item({ ...base, mark: 75 })).not.toHaveProperty('mark');
+    expect(item({ ...base, mark: 'here' })).not.toHaveProperty('mark');
+    expect(item({ ...base, mark: 45 })).not.toHaveProperty('slide');
+  });
+
+  test('with onMark it slides along the lines in round hundredths', () => {
+    const onMark = vi.fn();
+    const { item: got, act } = run({ ...base, mark: 45, onMark });
+    expect(got).toMatchObject({ mark: 45, scrub: true, slide: [0, 60, 120] });
+    act?.(0, 90);
+    expect(onMark).toHaveBeenLastCalledWith(45);
+    act?.(0, 0);
+    expect(onMark).toHaveBeenLastCalledWith(0);
+    act?.(0, 121);
+    expect(onMark).toHaveBeenLastCalledWith(60);
+    act?.(0, -3);
+    expect(onMark).toHaveBeenLastCalledWith(0);
+    act?.(0, 1);
+    expect(onMark).toHaveBeenLastCalledWith(0.5);
+    // Nothing else moves a plot without a handle.
+    act?.(1, 5);
+    expect(onMark).toHaveBeenCalledTimes(5);
+  });
+
+  test.each([
+    [[[0, 1], [60, 2]], undefined, [0, 60, 120]],
+    [[[0, 1], [60, 2]], 5, [0, 60, 12]],
+    [[[0, 1], [60, 2]], '2.5', [0, 60, 24]],
+    [[[0, 1], [100, 2]], undefined, [0, 100, 100]],
+    [[[0, 1], [47, 2]], undefined, [0, 47, 188]],
+    [[[20, 1], [1000, 2]], 20, [20, 1000, 49]],
+    // On multiples of the step, where the lines hold two of them.
+    [[[3.7, 1], [57.2, 2]], undefined, [4, 57, 106]],
+    [[[3, 1], [57, 2]], 10, [10, 50, 4]],
+    [[[0.2, 1], [0.9, 2]], 1, [0.2, 0.9, 1]],
+    [[[0, 1], [1, 2]], 0.3, [0, 0.9, 3]],
+    // No more steps than a code carries.
+    [[[0, 1], [100000, 2]], 1, [0, 99990, 9090]],
+    [[[0, 1], [0.05, 2]], undefined, [0, 0.05, 100]],
+    [[[5, 1]], undefined, [5, 5, 0]],
+    [[[0, 1], [10, 2]], -1, [0, 10, 100]],
+  ])('the steps of %j with step %j are %j', (points, step, slide) => {
+    const got = item({ label: 'A', lines: [points], step, onMark: () => undefined });
+    expect(got.slide).toEqual(slide);
+    expect(got.slide?.[2]).toBeLessThanOrEqual(plotSteps);
+  });
+
+  test('it starts at the first step, and stays within them', () => {
+    const onMark = () => undefined;
+    expect(item({ ...base, onMark }).mark).toBe(0);
+    expect(item({ ...base, mark: 99, onMark }).mark).toBe(60);
+    expect(item({ ...base, mark: -5, onMark }).mark).toBe(0);
+    expect(item({ label: 'A', lines: [[[10, 1], [20, 2]]], dots: [['Far', 90, 1]], onMark })).toMatchObject({
+      mark: 10,
+      slide: [10, 20, 100],
+      xMax: 100,
+    });
+  });
+
+  test('with no line it slides along the axis', () => {
+    expect(
+      item({ label: 'A', areas: [['R', [[0, 0], [40, 10], [40, 0]]]], onMark: () => undefined }).slide
+    ).toEqual([0, 40, 160]);
+  });
+
+  test('on a log axis it takes a hundred equal ratios', () => {
+    const onMark = vi.fn();
+    const { item: got, act } = run({ label: 'A', logX: true, lines: [[[1, 5], [10000, 9]]], step: 7, mark: 100, onMark });
+    expect(got).toMatchObject({ mark: 100, slide: [1, 10000, 100] });
+    act?.(0, 50);
+    expect(onMark).toHaveBeenLastCalledWith(100);
+    act?.(0, 25);
+    expect(onMark).toHaveBeenLastCalledWith(10);
+    act?.(0, 1);
+    expect(onMark).toHaveBeenLastCalledWith(1.096);
+    act?.(0, 100);
+    expect(onMark).toHaveBeenLastCalledWith(10000);
+  });
+
+  test('onChange alone moves the mark', () => {
+    const onChange = vi.fn();
+    const { item: got, act } = run({ ...base, mark: 30, onChange });
+    expect(got.scrub).toBe(true);
+    act?.(0, 20);
+    expect(onChange).toHaveBeenLastCalledWith(10);
+  });
+});
+
+describe('the handle', () => {
+  const envelope = { label: 'Loading', areas: [['Envelope', [[35, 1500], [41, 2550], [47.3, 2550], [47.3, 1500]]]] };
+  test('one without a handler is a point on the axes', () => {
+    const { item: got, act } = run({ ...envelope, handle: [41.2, 2300] });
+    expect(got.handle).toEqual([41.2, 2300]);
+    expect(got).not.toHaveProperty('drag');
+    expect(got).not.toHaveProperty('grid');
+    expect(act).toBeUndefined();
+    expect(item({ ...envelope, handle: { $x: '41.2', $y: 2300 } }).handle).toEqual([41.2, 2300]);
+  });
+
+  test('it widens the axes, and stays inside limits the model gave', () => {
+    expect(item({ ...envelope, handle: [60, 3100] })).toMatchObject({ xMax: 60, yMax: 3500, handle: [60, 3100] });
+    expect(item({ ...envelope, handle: [60, 3100], xMax: 48, yMax: 2700 }).handle).toEqual([48, 2700]);
+  });
+
+  test('with onDrag it moves over the whole plot, in steps', () => {
+    const onDrag = vi.fn();
+    const { item: got, act } = run({
+      ...envelope, handle: [41.2, 2300], onDrag, stepX: 0.1, stepY: 10, xMin: 34, xMax: 48, yMin: 1400, yMax: 2700,
+    });
+    expect(got).toMatchObject({ drag: true, grid: [34, 48, 140, 1400, 2700, 130] });
+    act?.(1, 72 + plotBase * 90);
+    expect(onDrag).toHaveBeenLastCalledWith(41.2, 2300);
+    act?.(1, 0);
+    expect(onDrag).toHaveBeenLastCalledWith(34, 1400);
+    act?.(1, 140 + plotBase * 130);
+    expect(onDrag).toHaveBeenLastCalledWith(48, 2700);
+    act?.(1, 3 + plotBase * 1);
+    expect(onDrag).toHaveBeenLastCalledWith(34.3, 1410);
+    // The mark has no handler here.
+    act?.(0, 5);
+    expect(onDrag).toHaveBeenCalledTimes(4);
+  });
+
+  test.each([
+    [{}, [35, 47.5, 125, 1500, 2750, 125]],
+    [{ step: 1 }, [35, 47, 12, 1500, 2750, 1250]],
+    [{ step: 1, stepY: 50 }, [35, 47, 12, 1500, 2750, 25]],
+    [{ stepX: 4 }, [36, 44, 2, 1500, 2750, 125]],
+    [{ stepX: 0.001 }, [35, 47.5, 6250, 1500, 2750, 125]],
+  ])('its steps with %j are %j', (steps, grid) => {
+    expect(item({ ...envelope, handle: [41, 2300], onDrag: () => undefined, ...steps }).grid).toEqual(grid);
+  });
+
+  test('the codes of a chart carry every step of a mark and of a handle', () => {
+    expect(plotSteps + plotBase * plotSteps).toBeLessThan(1e8);
+    for (const n of [0, 1, 4567, plotSteps]) expect(chartValue(viewMark(127, n))).toEqual([0, n]);
+    const onDrag = vi.fn();
+    const { act } = run({
+      label: 'Fine', dots: [['Here', 0, 0]], handle: [0, 0], onDrag, step: 1, xMin: 0, xMax: plotSteps, yMin: 0, yMax: plotSteps,
+    });
+    for (const [nx, ny] of [[0, 0], [plotSteps, 0], [0, plotSteps], [plotSteps, plotSteps], [1234, 5678]]) {
+      const [at, value] = chartValue(viewChart(127, 1, nx + plotBase * ny));
+      expect([at, value]).toEqual([1, nx + plotBase * ny]);
+      act?.(at, value);
+      expect(onDrag).toHaveBeenLastCalledWith(nx, ny);
+    }
+  });
+
+  test('on log axes it takes a hundred equal ratios each way', () => {
+    const onDrag = vi.fn();
+    const { item: got, act } = run({ label: 'A', log: 'both', lines: [[[1, 10], [1000, 1e5]]], handle: [10, 100], onDrag });
+    expect(got.grid).toEqual([1, 1000, 100, 10, 1e5, 100]);
+    act?.(1, 50 + plotBase * 25);
+    expect(onDrag).toHaveBeenLastCalledWith(31.62, 100);
+  });
+
+  test('onDrag without a handle is dropped, and onChange with one drags it', () => {
+    expect(run({ ...base, onDrag: () => undefined }).act).toBeUndefined();
+    const onChange = vi.fn();
+    const { item: got, act } = run({ ...envelope, handle: [40, 2000], onChange });
+    expect(got.drag).toBe(true);
+    expect(got).not.toHaveProperty('scrub');
+    act?.(1, 0);
+    expect(onChange).toHaveBeenLastCalledWith(35, 1500);
+  });
+
+  test('a plot can have a mark and a handle', () => {
+    const onMark = vi.fn();
+    const onDrag = vi.fn();
+    const { item: got, act } = run({ ...base, mark: 30, handle: [45, 57], onMark, onDrag });
+    expect(got).toMatchObject({ scrub: true, drag: true });
+    act?.(0, 2);
+    act?.(1, 2 + plotBase * 3);
+    expect(onMark).toHaveBeenCalledExactlyOnceWith(1);
+    expect(onDrag).toHaveBeenCalledExactlyOnceWith(1, 45.75);
+  });
+
+  test('disabled is kept, and nothing else of that kind', () => {
+    expect(item({ ...base, disabled: true, onMark: () => undefined })).toMatchObject({ disabled: true, scrub: true });
+    expect(item({ ...base, disabled: false })).not.toHaveProperty('disabled');
+  });
+});
+
+describe('the page and the guest count steps alike', () => {
+  test.each<[Props]>([
+    [base],
+    [{ ...base, step: 0.3 }],
+    [{ label: 'A', lines: [[[3.7, 1], [57.2, 2]]] }],
+    [{ label: 'A', logX: true, lines: [[[2, 1], [70000, 2]]] }],
+    [{ label: 'A', lines: [[[0.001, 1], [0.004, 2]]] }],
+    [{ label: 'A', lines: [[[-1e9, 1], [1e9, 2]]], step: 1 }],
+  ])('%j', (props) => {
+    const seen: number[] = [];
+    const { item: got, act } = run({ ...props, onMark: (x: number) => seen.push(x) });
+    const [from, to, count] = got.slide ?? [0, 0, 0];
+    for (let n = 0; n <= count; n++) act?.(0, n);
+    expect(seen).toEqual(
+      Array.from({ length: count + 1 }, (_, n) => plotPlace(from, to, count, n, got.logX))
+    );
+    expect(seen[0]).toBe(from);
+    expect(seen[count]).toBe(to);
+    expect(seen).toEqual([...seen].sort((a, b) => a - b));
+  });
+});
+
+describe('the item the host takes', () => {
+  const good: PlotFields = { label: 'A', lines: [['Vs', curve]], xMin: 0, xMax: 60, yMin: 40, yMax: 70 };
+  const parses = (value: unknown) => shape.safeParse(value).success;
+  test('holds what the guest made and nothing else', () => {
+    expect(parses(good)).toBe(true);
+    expect(parses({ ...good, tag: 'plot' })).toBe(false);
+    expect(parses({ ...good, style: 'x' })).toBe(false);
+    expect(parses({ ...good, label: ' ' })).toBe(false);
+    expect(parses({ ...good, lines: Array(7).fill(['a', curve]) })).toBe(false);
+    expect(parses({ ...good, lines: [['a', []]] })).toBe(false);
+    expect(parses({ ...good, lines: [['a', Array(257).fill([0, 0])]] })).toBe(false);
+    expect(parses({ ...good, lines: [['a', curve, 'red']] })).toBe(false);
+    expect(parses({ ...good, lines: [['a', curve, '#AABBCC']] })).toBe(false);
+    expect(parses({ ...good, lines: [['a', curve, '#aabbcc']] })).toBe(true);
+    expect(parses({ ...good, lines: [['a', [[0, Infinity]]]] })).toBe(false);
+    expect(parses({ ...good, lines: [['n'.repeat(121), curve]] })).toBe(false);
+    expect(parses({ ...good, areas: [['a', curve.slice(0, 2)]] })).toBe(false);
+    expect(parses({ ...good, dots: Array(13).fill(['a', 0, 0]) })).toBe(false);
+    expect(parses({ ...good, rules: [['a', 'z', 0]] })).toBe(false);
+    expect(parses({ ...good, rules: Array(9).fill(['a', 'x', 0]) })).toBe(false);
+    expect(parses({ ...good, handle: [1, 2, 3] })).toBe(false);
+    expect(parses({ ...good, logX: false })).toBe(false);
+    expect(parses({ ...good, scrub: true, slide: [0, 60, 10000] })).toBe(false);
+    expect(parses({ ...good, scrub: true, slide: [0, 60, 1.5] })).toBe(false);
+  });
+
+  test.each<[Partial<PlotFields>, string]>([
+    [{ label: undefined }, 'plot label: a plot needs a name'],
+    [{ lines: undefined }, 'plot lines: there is nothing to draw'],
+    [{ xMin: undefined }, 'plot xMin: the x axis needs a start below its end'],
+    [{ xMin: 60 }, 'plot xMin: the x axis needs a start below its end'],
+    [{ yMax: 30 }, 'plot yMin: the y axis needs a start below its end'],
+    [{ logX: true }, 'plot logX: a log axis has no place for zero or less'],
+    [{ logY: true, rules: [['Floor', 'y', 0]] }, 'plot logY: a log axis has no place for zero or less'],
+    [{ logY: true, dots: [['Zero', 5, -1]] }, 'plot logY: a log axis has no place for zero or less'],
+    [{ logY: true, handle: [5, 0] }, 'plot logY: a log axis has no place for zero or less'],
+    [{ mark: 61 }, 'plot mark: the mark is outside the x axis'],
+    [{ mark: -1 }, 'plot mark: the mark is outside the x axis'],
+    [{ handle: [61, 50] }, 'plot handle: the handle is outside the axes'],
+    [{ handle: [30, 39] }, 'plot handle: the handle is outside the axes'],
+    [{ scrub: true }, 'plot onMark: a mark to slide needs its place and its steps'],
+    [{ slide: [0, 60, 10], mark: 5 }, 'plot onMark: a mark to slide needs its place and its steps'],
+    [{ scrub: true, slide: [0, 60, 10] }, 'plot onMark: a mark to slide needs its place and its steps'],
+    [{ scrub: true, slide: [60, 0, 10], mark: 5 }, 'plot onMark: the steps of the mark do not fit its range'],
+    [{ scrub: true, slide: [0, 60, 0], mark: 5 }, 'plot onMark: the steps of the mark do not fit its range'],
+    [{ scrub: true, slide: [10, 50, 10], mark: 55 }, 'plot mark: the mark is outside the range it slides in'],
+    [{ drag: true }, 'plot onDrag: a handle to drag needs its place and its steps'],
+    [{ drag: true, grid: [0, 60, 10, 40, 70, 10] }, 'plot onDrag: a handle to drag needs its place and its steps'],
+    [{ grid: [0, 60, 10, 40, 70, 10], handle: [1, 50] }, 'plot onDrag: a handle to drag needs its place and its steps'],
+    [{ drag: true, grid: [0, 60, 10, 70, 40, 10], handle: [1, 50] }, 'plot onDrag: the steps of the handle do not fit its axes'],
+  ])('%j cannot be drawn', (change, message) => {
+    const item = { ...good, ...change };
+    expect(parses(item)).toBe(true);
+    expect(checkPlot(item)).toBe(message);
+    expect(plotItem(item)).toBeUndefined();
+  });
+
+  test('a checked item is one the renderer takes', () => {
+    expect(plotItem(good)).toBe(good);
+    expect(checkPlot({ ...good, logY: true })).toBeUndefined();
+    expect(checkPlot({ label: 'A', dots: [['Here', 1, 2]], xMin: 0, xMax: 2, yMin: 0, yMax: 4 })).toBeUndefined();
+    expect(checkPlot({ ...good, scrub: true, slide: [5, 5, 0], mark: 5 })).toBeUndefined();
+  });
+});
+
+describe('in the engine that runs an answer', () => {
+  const helpers =
+    'const word=' + word + ';const color=' + color + ';const read=v=>v;const guest=' + plotGuest + ';';
+  const props = {
+    title: 'Latency against load',
+    x: 'Load',
+    xUnit: 'requests/s',
+    y: 'Latency (ms)',
+    log: 'y',
+    series: [
+      { $name: 'p50', $points: [[100, 12], [1000, 130]] },
+      ['p99', [{ $x: 100, $y: '70' }, { $x: 1000, $y: 2800 }], 'red'],
+    ],
+    regions: [['Over', [[800, 500], [1000, 500], [1000, 2800]], 'warning']],
+    markers: [[900, 310, 'Now']],
+    limits: [['SLO', 500, 'danger']],
+    handle: [500, 100],
+    mark: 800,
+    step: 50,
+  };
+
+  test('the guest code is one function, and gives what it gives here', async () => {
+    const engine = await newQuickJSWASMModuleFromVariant(variant);
+    const there = engine.evalCode(
+      '(()=>{' +
+        helpers +
+        'const rest=' +
+        JSON.stringify(props) +
+        ';const heard=[];' +
+        'const act=guest(rest,[],{onMark:x=>heard.push(x),onDrag:(x,y)=>heard.push([x,y])});' +
+        'act(0,3);act(1,7+10000*2);act(1,1e9);' +
+        'return JSON.stringify([rest,heard])})()'
+    );
+    const heard: unknown[] = [];
+    const { item: here, act } = run({
+      ...structuredClone(props),
+      onMark: (x: number) => heard.push(x),
+      onDrag: (x: number, y: number) => heard.push([x, y]),
+    });
+    act?.(0, 3);
+    act?.(1, 7 + plotBase * 2);
+    act?.(1, 1e9);
+    expect(JSON.parse(String(there))).toEqual([here, heard]);
+    expect(here).toMatchObject({
+      label: 'Latency against load',
+      xTitle: 'Load (requests/s)',
+      logY: true,
+      scrub: true,
+      drag: true,
+      slide: [100, 1000, 18],
+      mark: 800,
+    });
+    expect(heard).toHaveLength(3);
+  });
+
+  test('a refusal is an error with the tag and the prop, there as here', async () => {
+    const engine = await newQuickJSWASMModuleFromVariant(variant);
+    const there = engine.evalCode(
+      '(()=>{' + helpers + 'try{guest({label:"A",logY:true,lines:[["n",[[1,0]]]]},[],{})}catch(e){return e.message}})()'
+    );
+    expect(there).toBe('plot logY: "n" has the value 0, and a log axis has no place for zero or less');
+  });
+
+  test('it is written for an engine of 2020', () => {
+    // No syntax later than optional chaining and `??`, and nothing of the page.
+    expect(plotGuest).not.toMatch(/\?\?=|\|\|=|&&=|\.at\(|Object\.hasOwn|structuredClone|\bdocument\b|\bwindow\b|\bglobalThis\b|\bFunction\b|\beval\b/);
+    expect(plotGuest.trimStart().startsWith('(rest,children,handlers)=>')).toBe(true);
+  });
+});
