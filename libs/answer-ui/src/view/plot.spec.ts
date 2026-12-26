@@ -1548,6 +1548,150 @@ describe('names while the mark is moved', () => {
   });
 });
 
+describe('the names of dots on a curve', () => {
+  const speeds = Array.from({ length: 106 }, (_, i) => 35 + i);
+  const need = (parasite: number) => (v: number) => (3 / (v / 58) + parasite * (v / 58) ** 3) / 4;
+  const [clean, flaps] = [need(1), need(1.5)];
+  /** The power that level flight needs, clean and with flaps, and what it is at the mark. */
+  const power = (mark: number, more: Partial<PlotItem> = {}): PlotItem => ({
+    label: 'Power curves',
+    xTitle: 'Airspeed (kt)',
+    lines: [['Clean', speeds.map((v) => [v, clean(v)]), 'muted'], ['Full flaps', speeds.map((v) => [v, flaps(v)]), 'signal']],
+    dots: [['Clean at selected speed', mark, clean(mark), 'muted'], ['Full flaps at selected speed', mark, flaps(mark), 'signal']],
+    mark,
+    scrub: true,
+    slide: [35, 140, 105],
+    xMin: 0,
+    xMax: 150,
+    yMin: 0,
+    yMax: 6,
+    ...more,
+  });
+  /** One curve with its lowest part on the foot of the plot, and a rule there. */
+  const lowest = (mark: number, more: Partial<PlotItem> = {}): PlotItem => {
+    const at = (v: number) => (130 / v + (v / 65) ** 2) / 3;
+    return power(mark, {
+      lines: [['Power required', speeds.map((v) => [v, at(v)]), 'signal']],
+      rules: [['Minimum power speed', 'x', 65, 'muted']],
+      dots: [['Your selected speed', mark, at(mark), 'signal']],
+      yMin: 1,
+      yMax: 2,
+      ...more,
+    });
+  };
+  const covered = (page: ReturnType<typeof draw>) => {
+    const points = page.all('.xy-dots circle').map((dot) => ['cx', 'cy'].map((key) => Number(dot.getAttribute(key))));
+    const { wrong, boxes } = names(page);
+    return [
+      ...wrong.filter((text) => !text.endsWith('on the mark')),
+      ...boxes.flatMap(({ text, box: [a, b, c, d] }) => (points.some(([x, y]) => x > a - 3 && x < c + 3 && y > b - 3 && y < d + 3) ? [text + ' on a dot'] : [])),
+    ];
+  };
+  const pointed = (page: ReturnType<typeof draw>) => page.texts(".xy-name[data-kind='dot']");
+
+  test('never lie on a line, a dot or another name, wherever the mark is, and those at the mark are all there or none is', () => {
+    let some = 0;
+    for (const item of [power, lowest]) {
+      for (const mark of speeds.filter((_, i) => i % 3 === 0)) {
+        const page = draw(item(mark, item === lowest ? { rules: [] } : {}));
+        expect(covered(page), String(mark)).toEqual([]);
+        const { dots = [] } = item(mark);
+        expect([0, dots.length], String(mark)).toContain(pointed(page).length);
+        some += pointed(page).length;
+        // What is not on the drawing is in the row below it and in the words.
+        for (const [name] of dots) expect(page.q('.xy-said').textContent).toContain(`Point ${name}: `);
+        expect(page.all('.xy-read b')).toHaveLength(1 + must(item(mark).lines).length);
+        page.el.remove();
+      }
+    }
+    expect(some).toBeGreaterThan(20);
+  });
+
+  test('one with no free place near it is left off, and the curve and the rule beside it are whole', () => {
+    const page = draw(lowest(50));
+    expect(pointed(page)).toEqual([]);
+    expect(page.all('.xy-dots circle')).toHaveLength(1);
+    expect(page.texts('.xy-read > span').join()).toContain('Power required1.06');
+    expect(page.q('.xy-said').textContent).toContain('Point Your selected speed: Airspeed 50 kt, 1.064.');
+    expect(covered(page)).toEqual([]);
+  });
+
+  test('come and go a few times at most while the mark is dragged there and back, and do not leap', () => {
+    for (const item of [power, lowest]) {
+      const page = draw(item(35));
+      let [was, turns, leaps] = [names(page), 0, 0];
+      for (const mark of [...speeds, ...[...speeds].reverse()]) {
+        page.again(item(mark));
+        const now = names(page);
+        expect(covered(page).filter((text) => !text.startsWith('Minimum')), String(mark)).toEqual([]);
+        const [a, b] = [was, now].map(({ boxes }) => boxes.filter(({ kind }) => kind === 'dot'));
+        if (a.length !== b.length) turns++;
+        else b.forEach(({ box }, i) => (leaps += Number(Math.hypot((box[0] + box[2] - a[i].box[0] - a[i].box[2]) / 2, box[1] - a[i].box[1]) > 25)));
+        was = now;
+      }
+      expect(turns).toBeLessThanOrEqual(8);
+      expect(leaps).toBeLessThanOrEqual(4);
+      // A step and back, anywhere, leaves the names as they were.
+      for (const mark of speeds.filter((_, i) => i % 4 === 1)) {
+        const there = [mark, mark - 1, mark, mark - 1, mark].map((at) => {
+          page.again(item(at));
+          return names(page).boxes.map(({ text, box }) => text + box.map(Math.round).join());
+        });
+        expect(there[4], String(mark)).toEqual(there[2]);
+      }
+      page.el.remove();
+    }
+  });
+
+  test('one that does not move with the mark stands off with a line to its point, and keeps its name as the mark passes', () => {
+    const at = (v: number) => must(lowest(v).dots)[0][2];
+    const item = (mark: number) => lowest(mark, { rules: [], dots: [['Minimum power', 65, at(65), 'info']] });
+    const page = draw(item(120));
+    expect(covered(page)).toEqual([]);
+    const [lead, ...others] = page.all('.xy-leads line');
+    expect(others).toEqual([]);
+    expect(lead.getAttribute('data-paint')).toBe('info');
+    const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map((key) => Number(lead.getAttribute(key)));
+    const [cx, cy] = ['cx', 'cy'].map((key) => Number(page.q('.xy-dots circle').getAttribute(key)));
+    expect(Math.hypot(x1 - cx, y1 - cy)).toBeCloseTo(6, 0);
+    const [a, b, c, d] = names(page).of('Minimum power');
+    expect(x2 >= a - 3 && x2 <= c + 3 && y2 >= b - 3 && y2 <= d + 3).toBe(true);
+    // The line leaves the curve at once.
+    expect(Math.hypot(x2 - cx, y2 - cy)).toBeLessThan(90);
+    expect(y2).toBeLessThan(cy - 12);
+    for (let mark = 120; mark >= 40; mark--) {
+      page.again(item(mark));
+      expect(pointed(page), String(mark)).toEqual(['Minimum power']);
+      expect(covered(page), String(mark)).toEqual([]);
+    }
+    // A name beside its point has no such line.
+    expect(draw({ ...machine, lines: undefined }).all('.xy-leads line')).toEqual([]);
+  });
+
+  test('one at the mark that is on no line keeps its name, whatever is under it', () => {
+    const page = draw(lowest(50, { dots: [['Your engine at this height', 50, 1.12, 'bad']] }));
+    expect(pointed(page)).toEqual(['Your engine at this height']);
+  });
+
+  test('stand clear of the edges of regions where there is room further off', () => {
+    // Bands too narrow for a name, with a point on the edge between two of them.
+    const page = draw({
+      label: 'Bands',
+      areas: [30, 35, 40, 45, 50, 55].map((low) => ['', [[10, low], [10, low + 5], [90, low + 5], [90, low]], 'good'] as const),
+      dots: [['Loaded', 50, 45]],
+      xMin: 0,
+      xMax: 100,
+      yMin: 0,
+      yMax: 100,
+    });
+    const { top } = page.frame();
+    const heights = page.all('.xy-areas polygon').flatMap((el) => must(el.getAttribute('points')).split(' ').map((pair) => Number(pair.split(',')[1]) + top));
+    const [, high, , low] = names(page).of('Loaded');
+    expect(heights.filter((y) => y > high && y < low)).toEqual([]);
+    expect(page.all('.xy-leads line')).toHaveLength(1);
+  });
+});
+
 describe('a line that goes straight up', () => {
   const item = margin(45, { gap: undefined });
   const up: PlotItem = { ...item, lines: [...(item.lines ?? []), ['Margin', [[45, 57.1], [45, 67.5]], 'signal']] };

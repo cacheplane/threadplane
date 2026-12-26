@@ -58,6 +58,8 @@ ${Object.entries(paints)
 .tp-answer-ui-view .xy-areas polygon[data-paint='paper'] { fill-opacity: 1; stroke: ${muted}; }
 .tp-answer-ui-view .xy-rules line { stroke: var(--paint, ${muted}); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .tp-answer-ui-view .xy-dots circle, .tp-answer-ui-view .xy-at circle { fill: var(--paint, ${ink}); stroke: ${paper}; stroke-width: 1.5; }
+/* From a point to its name, where that stands away. */
+.tp-answer-ui-view .xy-leads line { stroke: color-mix(in srgb, var(--paint, ${muted}) 70%, ${paper}); stroke-width: 1; }
 /* Names stay readable over a line or a region. A name has the color of its line, nearer to the ink, as words need. */
 .tp-answer-ui-view .xy-svg text.xy-name { stroke: ${paper}; stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
 .tp-answer-ui-view .xy-svg text.xy-name:is([data-paint], [data-series]) { fill: color-mix(in srgb, var(--paint) 55%, ${ink}); }
@@ -106,6 +108,7 @@ ${Object.entries(paints)
   .tp-answer-ui-view .xy [data-series='4'] { --series: CanvasText; }
   .tp-answer-ui-view .xy [data-series='5'] { --series: GrayText; }
   .tp-answer-ui-view .xy-svg text.xy-name, .tp-answer-ui-view .xy-svg text.xy-tick { fill: CanvasText; }
+  .tp-answer-ui-view .xy-leads line { stroke: CanvasText; }
   .tp-answer-ui-view .xy-y, .tp-answer-ui-view .xy-x, .tp-answer-ui-view .xy-read > span > span { color: CanvasText; }
   .tp-answer-ui-view .xy-thumb, .tp-answer-ui-view .xy-handle[data-move] .xy-grip { fill: Highlight; stroke: Canvas; filter: none; }
 }

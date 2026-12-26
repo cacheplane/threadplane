@@ -636,6 +636,7 @@ function color(el: HTMLElement | SVGElement, paint: PlotPaint | undefined, serie
 }
 
 type Box = [left: number, top: number, right: number, bottom: number];
+const holds = (b: Box, x: number, y: number) => b[0] < x && x < b[2] && b[1] < y && y < b[3];
 const hits = (a: Box, boxes: readonly Box[]) =>
   boxes.some((b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]);
 /** The part of a stretch of a line that is in a box, from 0 to 1 along it, or nothing. */
@@ -658,7 +659,11 @@ function through(
   }
   return from <= to ? [from, to] : undefined;
 }
+/** A box that is so much smaller on every side. */
+const less = ([left, top, right, bottom]: Box, by: number): Box => [left + by, top + by, right - by, bottom - by];
 const crosses = (box: Box, stretch: readonly number[]) => !!through(box, stretch);
+/** From how far off a name has a line to its point. */
+const leadFrom = 14;
 /** Where a line is last seen on its way: its last point, or where it leaves the axes. In parts of the plot from its left and its top. */
 function lastSeen(points: readonly Point[], p: PlotItem): [number, number] {
   const at = points.map(([x, y]) => [
@@ -703,6 +708,8 @@ interface Name {
   y: number;
   anchor: 'start' | 'middle' | 'end';
   kind: 'line' | 'area' | 'dot' | 'rule' | 'gap';
+  /** The point on the page that has the name. */
+  of?: readonly [x: number, y: number];
   paint?: PlotPaint;
   series?: number;
 }
@@ -715,6 +722,8 @@ interface State {
   frame: { width: number; left: number; top: number; across: number; down: number };
   /** Which of its places each name is in. It keeps to it for as long as it is as good as any. */
   readonly sides: Map<string, number>;
+  /** Where each point was, and whether it stayed there when the mark moved. */
+  readonly points: Map<string, { x: number; mark?: number; stays?: boolean }>;
   /** The steps the reader last asked for. An answer may round them away. */
   sent: { mark?: number; x?: number; y?: number };
   /**
@@ -751,6 +760,7 @@ function build(el: HTMLElement) {
   const rules = group('xy-rules');
   const ticks = group('xy-ticks');
   const dots = group('xy-dots');
+  const leads = group('xy-leads');
   // The pole of the mark is under the names, which it would strike through.
   const mark = group('xy-mark');
   const pole = mark.appendChild(shape('line', 'xy-pole'));
@@ -779,7 +789,7 @@ function build(el: HTMLElement) {
   el.replaceChildren(title, yTitle, pic, xTitle, key, read, text);
   return {
     title, yTitle, xTitle, pic, input, svg, grid, field, areas, lines, rules, ticks,
-    dots, names, mark, ends, pole, gap, points, flag, flagBox, flagText, knob, handle, probe,
+    dots, leads, names, mark, ends, pole, gap, points, flag, flagBox, flagText, knob, handle, probe,
     key, read, text,
   };
 }
@@ -1203,6 +1213,8 @@ function paint(el: HTMLElement, s: State) {
   if (p.yMin < 0 && p.yMax > 0) axes.push([left, Y(0), left + across, Y(0)]);
   if (p.xMin < 0 && p.xMax > 0) axes.push([X(0), top, X(0), floor]);
   const stretches = [...curves, ...spans];
+  // From a point to its name, where that stands away.
+  const leads: { line: [number, number, number, number]; paint?: PlotPaint }[] = [];
   const borders = outlines.map((corners) =>
     corners.map(([ax, ay], i) => {
       const [bx, by] = corners[(i + 1) % corners.length];
@@ -1249,49 +1261,79 @@ function paint(el: HTMLElement, s: State) {
   };
   /**
    * What is wrong with a place, worst first: outside or on another name, on
-   * a line or a rule, on an axis, on the mark, on the edge of a region.
-   * With `slack` it needs that much less room on every side.
+   * a line, on a rule, on an axis, on the mark, on the edge of a region.
+   * With `slack` it needs that much less room on every side. The lines are
+   * many, so they are left out for a place that is worse than `most` already.
    */
-  const trouble = (name: Name, slack = 0) => {
+  const trouble = (name: Name, slack = 0, most = Infinity) => {
     const b = box(name);
-    const words: Box = [b[0] + slack, b[1] + slack, b[2] - slack, b[3] - slack];
+    const words = less(b, slack);
     const on = (list: readonly (readonly number[])[]) => list.some((stretch) => crosses(words, stretch));
     let sum = 0;
     // Not on the numbers of the axes.
     if (b[0] < left - 2 || b[2] > width - 1 || b[1] < 0 || b[3] > floor + 3) sum += 1000;
-    if (hits(words, boxes) || hits(words, flags)) sum += 1000;
-    if (on(stretches)) sum += 80;
+    // Its own point is always near, so that one gets no slack.
+    const { of } = name;
+    if (hits(words, of ? boxes.filter((o) => !holds(o, ...of)) : boxes) || hits(words, flags)) sum += 1000;
+    if (of && slack <= 0 && hits(b, boxes.filter((o) => holds(o, ...of)))) sum += 1000;
+    if (sum > most) return sum;
+    if (on(curves) || leads.some(({ line }) => crosses(words, line))) sum += 140;
+    // A dashed line that goes on behind a name still reads.
+    if (on(spans)) sum += 70;
     if (on(axes)) sum += 60;
     if (pole && crosses(words, pole)) sum += 40;
     if (on(edges)) sum += 10;
     return sum;
+  };
+  const taken = new Set<string>();
+  /** A name whose number changes as the reader moves something is the same name. */
+  const keyOf = (kind: Name['kind'], text: string) => {
+    let key = kind + ' ' + text.replace(/-?\d[\d.,]*/g, '0');
+    while (taken.has(key)) key += ' ';
+    taken.add(key);
+    return key;
   };
   /**
    * The best of some places for a name, and the first of those as good. It
    * stays in the one it is in for as long as none is better, and there it
    * needs a little less room, so that it does not go to and fro. Those from
    * `far` on are for a name that has no room near its thing. It comes back
-   * from there once there is room to spare. A name whose number changes as
-   * the reader moves something is the same name.
+   * from there once there is room to spare. `more` is what else is wrong with
+   * a place, and `away` what counts against going there.
    */
-  const taken = new Set<string>();
+  const choose = (
+    key: string,
+    places: readonly Name[],
+    far = places.length,
+    more: (name: Name, slack: number) => number = () => 0,
+    away: (name: Name, held?: Name) => number = () => 0
+  ) => {
+    const cost = (k: number, slack = 0) => {
+      const sum = trouble(places[k], slack, least + 50);
+      // The rest can take a little off.
+      return sum > least + 50 ? sum : sum + more(places[k], slack);
+    };
+    const held = s.sides.get(key) ?? -1;
+    let side = held;
+    let least = Infinity;
+    if (places[side]) least = cost(side, 1.5);
+    for (let k = 0; k < places.length && (least || (side >= far && k < far)); k++) {
+      const extra = away(places[k], places[held]);
+      if (extra >= least && least) continue;
+      const now = cost(k);
+      if (now + extra < least) [side, least] = [k, now + extra];
+      else if (!now && side >= far && k < far && !cost(k, -4)) side = k;
+    }
+    return side;
+  };
   const settle = (
     kind: Name['kind'],
     places: readonly Name[],
-    far = places.length,
-    more: (name: Name) => number = () => 0
+    far?: number,
+    more?: (name: Name) => number
   ) => {
-    let key = kind + ' ' + places[0].text.replace(/-?\d[\d.,]*/g, '0');
-    while (taken.has(key)) key += ' ';
-    taken.add(key);
-    const cost = (k: number, slack = 0) => trouble(places[k], slack) + more(places[k]);
-    let side = s.sides.get(key) ?? -1;
-    let least = places[side] ? cost(side, 1.5) : Infinity;
-    for (let k = 0; k < places.length && (least || (side >= far && k < far)); k++) {
-      const now = cost(k);
-      if (now < least) [side, least] = [k, now];
-      else if (!now && side >= far && k < far && !cost(k, -4)) side = k;
-    }
+    const key = keyOf(kind, places[0].text);
+    const side = choose(key, places, far, more);
     s.sides.set(key, side);
     put(places[side]);
   };
@@ -1446,51 +1488,147 @@ function paint(el: HTMLElement, s: State) {
   }
 
   // Points, each with its name beside it where there is room.
+  const values = marked(p, y);
   fit(parts.dots, dotted.length, () => shape('circle')).forEach((el, i) => {
-    const [name, dx, dy, tone] = dotted[i];
-    const [cx, cy] = [X(dx), Y(dy)];
-    place(el, { cx, cy, r: 4.5 });
+    const [, dx, dy, tone] = dotted[i];
+    place(el, { cx: X(dx), cy: Y(dy), r: 4.5 });
     color(el, tone);
-    if (!name) return;
-    const base = { text: cut(name), kind: 'dot', paint: tone } as const;
+  });
+  // What each name needs to find its place.
+  const pointed = dotted.flatMap(([name, dx, dy, tone], i) => {
+    if (!name) return [];
+    const [cx, cy] = [X(dx), Y(dy)];
+    const key = keyOf('dot', name);
+    const base = { text: cut(name), kind: 'dot', paint: tone, of: [cx, cy] } as const;
     const beside = (x: number, y: number): Name => ({
       ...base,
       x: cx + x,
       y: cy + y,
       anchor: x > 0 ? 'start' : x < 0 ? 'end' : 'middle',
     });
-    // At its side, above and below it, by its corners, then a little further up or down.
-    const places = [
+    /** From the point to the nearest of a name, but for the point itself. */
+    const lead = (name: Name) => {
+      const b = box(name);
+      const [ex, ey] = [Math.max(b[0], Math.min(b[2], cx)), Math.max(b[1], Math.min(b[3], cy))];
+      const long = Math.hypot(ex - cx, ey - cy);
+      const part = 6 / Math.max(6, long);
+      return { long, line: [cx + (ex - cx) * part, cy + (ey - cy) * part, ex, ey] as [number, number, number, number] };
+    };
+    // One that stayed where it was when the mark moved is not the point of the mark.
+    const was = s.points.get(key);
+    const stays = was && was.mark !== mark ? was.x === dx : was?.stays;
+    s.points.set(key, { x: dx, mark, stays });
+    // The values at the mark have those of its lines. A point there on one of them is told by its line.
+    const told =
+      !stays &&
+      pole !== undefined &&
+      Math.abs(cx - pole[0]) < 0.75 &&
+      values.some((at) => (lines[at.i][0] || (lines.length < 2 && at.name)) && at.value !== undefined && Math.abs(Y(at.value) - cy) < 1);
+    // At its side, above and below it, by its corners, then a little further
+    // up or down. Those further off have a line to the point.
+    const near = [
       beside(8, 4), beside(-8, 4), beside(0, -9), beside(0, 18),
       beside(7, -7), beside(-7, -7), beside(7, 16), beside(-7, 16),
       beside(8, 9), beside(-8, 9), beside(8, -1), beside(-8, -1), beside(8, 12), beside(-8, 12),
       beside(0, -15), beside(0, 24), beside(7, -15), beside(-7, -15), beside(7, 24), beside(-7, 24),
-      beside(7, -24), beside(-7, -24), beside(7, 34), beside(-7, 34), beside(7, -34), beside(-7, -34),
-      beside(24, -20), beside(-24, -20), beside(24, 28), beside(-24, 28), beside(42, -27), beside(-42, -27),
+    ];
+    const far = [
+      ...[-24, 34, -34, 44, -46, 56, -58, 68].flatMap((y) =>
+        [7, -7, 24, -24, 42, -42, 60, -60, 0].map((x) => beside(x, y))
+      ),
+      beside(24, 4), beside(-24, 4), beside(40, 4), beside(-40, 4),
       // One too long for all of these is over or under its dot, as far to a side as it needs.
-      ...[-9, 18, -15, 24].map((y) => whole(beside(0, y))),
+      ...[-9, 18, -15, 24, -24, 34, -34, 44, -46, 56].flatMap((y) => [0, 7, -7].map((x) => whole(beside(x, y)))),
+      // No other place on the page has the name, so it goes as far as it needs.
+      ...(told ? [] : [-70, 80, -84, 94]).flatMap((y) => [0, 24, -24].map((x) => beside(x, y))),
     ];
     // On the other side of a limit it would say that the point is over it. A
     // point on the limit itself has no side.
-    const near: Box = [cx - 0.5, cy - 0.5, cx + 0.5, cy + 0.5];
-    const limits = spans.filter((span) => !crosses(near, span));
+    const here: Box = [cx - 0.5, cy - 0.5, cx + 0.5, cy + 0.5];
+    const limits = spans.filter((span) => !crosses(here, span));
     const regions = outlines
-      .filter((_, k) => !borders[k].some((edge) => crosses(near, edge)))
+      .filter((_, k) => !borders[k].some((edge) => crosses(here, edge)))
       .map((corners) => [corners, inside([(cx - left) / across, (cy - top) / down], corners)] as const);
-    const over = (name: Name) => {
-      const b = box(name);
+    const wrong = (name: Name, slack: number) => {
+      const b = less(box(name), slack);
       const [mx, my] = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
-      return limits.some(([x1, y1, x2]) => (x1 === x2 ? (mx - x1) * (cx - x1) < 0 : (my - y1) * (cy - y1) < 0)) ||
+      const { long, line } = lead(name);
+      const on = spans.filter((span) => crosses(b, span));
+      let sum = 0;
+      if (
+        limits.some(([x1, y1, x2]) => (x1 === x2 ? (mx - x1) * (cx - x1) < 0 : (my - y1) * (cy - y1) < 0)) ||
         regions.some(([corners, within]) => inside([(mx - left) / across, (my - top) / down], corners) !== within)
-        ? 200
-        : 0;
+      )
+        sum += 200;
+      if (told && long > 40) sum += 1000;
+      if (long > leadFrom && blocked(line)) sum += 100;
+      if (edges.some((edge) => crosses(b, edge))) sum += 40;
+      // On a dashed line that its point is on as well it is still at its place.
+      if (on.length && !on.some((span) => limits.includes(span))) sum -= 35;
+      return sum;
     };
-    settle('dot', places, 20, over);
+    const solid = [...curves, ...limits, ...(pole ? [pole] : [])];
+    // The line to a name runs through no other name. A few pixels from its
+    // point it is clear of every line, also of the curve its point is on.
+    const blocked = ([x1, y1, x2, y2]: readonly number[]) => {
+      if (boxes.some((b) => !holds(b, cx, cy) && crosses(b, [x1, y1, x2, y2]))) return true;
+      const long = Math.hypot(x2 - x1, y2 - y1);
+      const around: Box = [Math.min(x1, x2) - 2, Math.min(y1, y2) - 2, Math.max(x1, x2) + 2, Math.max(y1, y2) + 2];
+      const close = solid.filter((line) => crosses(around, line));
+      if (!close.length) return false;
+      for (let at = 5; at <= long; at += 4) {
+        const [x, y] = [x1 + ((x2 - x1) * at) / long, y1 + ((y2 - y1) * at) / long];
+        if (close.some((line) => crosses([x - 2, y - 2, x + 2, y + 2], line))) return true;
+      }
+      return false;
+    };
+    return [{ i, cy, tone, told, far: near.length, places: [...near, ...far], lead, wrong, key }];
+  });
+  const first = texts.length;
+  const order: number[] = [];
+  /** Take the best place for a name, and tell whether nothing is under it there. The line of the mark may be. */
+  const point = ({ i, tone, told, places, far, lead, wrong, key }: (typeof pointed)[number]) => {
+    const held = s.sides.get(key);
+    // Rather near than far off, rather where it is than there, and on the side it is on.
+    const side = choose(key, places, far, wrong, (name, old) => {
+      const { long } = lead(name);
+      return (long > leadFrom ? long * 0.4 + (old || long > 64 ? 40 : 0) : 0) + (old && old.anchor !== name.anchor ? 2 : 0);
+    });
+    const name = places[side];
+    const { long, line } = lead(name);
+    // One that was left off is back once it has room to spare.
+    const off = told && held === -1;
+    const slack = off ? -4 : side === held ? 1.5 : 0;
+    const cost = trouble(name, slack) + wrong(name, slack);
+    s.sides.set(key, side);
+    put(name);
+    order.push(i);
+    if (long > leadFrom) leads.push({ line, paint: tone });
+    return !cost || (cost === 40 && long <= leadFrom && !off);
+  };
+  pointed.filter(({ told }) => !told).forEach(point);
+  // The row below the plot has the values of the others. Where they are on
+  // different lines, all of them have their names if each finds room, or none
+  // has. The words for a screen reader have them all.
+  const told = pointed.filter(({ told }) => told);
+  const places = new Set(told.map(({ cy }) => Math.round(cy)));
+  for (const group of places.size > 1 ? [told] : told.map((one) => [one])) {
+    const before = [texts, boxes, leads, order].map((list) => list.length);
+    if (group.map(point).every(Boolean)) continue;
+    [texts, boxes, leads, order].forEach((list, k) => (list.length = before[k]));
+    for (const { key } of group) s.sides.set(key, -1);
+  }
+  // Each keeps its element, whichever came first.
+  const pointers = texts.splice(first);
+  texts.push(...order.map((_, k) => k).sort((a, b) => order[a] - order[b]).map((k) => pointers[k]));
+  fit(parts.leads, leads.length, () => shape('line')).forEach((el, k) => {
+    const [x1, y1, x2, y2] = leads[k].line;
+    place(el, { x1, y1, x2, y2 });
+    color(el, leads[k].paint);
   });
 
   // The name of a region inside it. One with no room goes into the key.
   // The row of values at the mark names the lines as well, but for those it leaves out.
-  const values = marked(p, y);
   const keyed: [name: string, kind: 'line' | 'area', paint: PlotPaint | undefined, series?: number][] = direct
     ? []
     : named
@@ -1516,7 +1654,8 @@ function paint(el: HTMLElement, s: State) {
       put({ text: name, x: at.x, y: at.y + 4, anchor: 'middle', kind: 'area', paint: tone });
     } else keyed.push([name, 'area', tone]);
   });
-  for (const key of s.sides.keys()) if (!taken.has(key)) s.sides.delete(key);
+  for (const known of [s.sides, s.points])
+    for (const key of known.keys()) if (!taken.has(key)) known.delete(key);
 
   fit(parts.names, texts.length, () => shape('text', 'xy-name')).forEach((el, i) => {
     const name = texts[i];
@@ -1667,6 +1806,7 @@ export function drawPlot(
       width: parts.pic.clientWidth,
       frame: { width: 360, left: 0, top: 0, across: 1, down: 1 },
       sides: new Map(),
+      points: new Map(),
       sent: {},
       parts,
       measure: measurer(parts.probe),
