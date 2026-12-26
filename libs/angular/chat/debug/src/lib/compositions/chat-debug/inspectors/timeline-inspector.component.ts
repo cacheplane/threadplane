@@ -39,6 +39,8 @@ export function stepSelection(dir: Direction, current: number, count: number): n
     :host { display: flex; flex-direction: column; height: 100%; outline: none; }
     .timeline__header {
       display: flex;
+      flex-wrap: wrap;
+      gap: 4px 8px;
       align-items: center;
       justify-content: space-between;
       padding: 10px 16px;
@@ -69,6 +71,7 @@ export function stepSelection(dir: Direction, current: number, count: number): n
       font-variant-numeric: tabular-nums;
     }
     .timeline__clear {
+      min-height: 24px;
       background: transparent;
       border: 0;
       cursor: pointer;
@@ -104,10 +107,11 @@ export function stepSelection(dir: Direction, current: number, count: number): n
     .timeline__row { display: flex; flex-direction: column; gap: 8px; }
     .timeline__row-actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
-      padding-left: 12px;
     }
     .timeline__row button.row-action {
+      min-height: 24px;
       background: var(--tplane-chat-debug-bg-deep);
       border: 1px solid var(--tplane-chat-debug-border);
       border-radius: var(--tplane-chat-radius-card);
@@ -128,6 +132,14 @@ export function stepSelection(dir: Direction, current: number, count: number): n
       border: 1px solid var(--tplane-chat-debug-border);
       border-radius: var(--tplane-chat-debug-radius-input);
       color: var(--tplane-chat-debug-text);
+      overflow-wrap: anywhere;
+    }
+    @container (max-width: 240px) {
+      .timeline__header, .timeline__list { padding-inline: 12px; }
+      .timeline__diff { padding: 4px; }
+    }
+    @media (pointer: coarse) {
+      .timeline__clear, .timeline__row button.row-action { min-height: 44px; }
     }
     `,
   ],

@@ -51,7 +51,7 @@ export function interruptReasonText(interrupt: AgentInterrupt | undefined): stri
     }
     .btn {
       min-height: 32px;
-      padding: 6px 14px;
+      padding: 4px 12px;
       border: 1px solid transparent;
       border-radius: var(--tplane-chat-radius-button);
       font: inherit;

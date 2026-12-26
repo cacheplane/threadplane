@@ -40,8 +40,10 @@ describe('Reasoning', () => {
         .getByRole('button', { name: 'Thinking…' })
         .getAttribute('aria-expanded')
     ).toBe('true');
+    expect(view.container.querySelector('.tp-activity-dot')).toBeTruthy();
     source.update({ ...source.getSnapshot().document, phase: 'complete' });
     view.rerender(<Reasoning snapshot={source.getSnapshot()} />);
+    expect(view.container.querySelector('.tp-activity-dot')).toBeNull();
     expect(
       view
         .getByRole('button', { name: 'Show reasoning' })

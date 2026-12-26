@@ -20,7 +20,8 @@ export interface DebugCheckpoint {
     `
     .debug-checkpoint-card {
       width: 100%;
-      text-align: left;
+      text-align: start;
+      font: inherit;
       border-radius: var(--tplane-chat-radius-card);
       border: 1px solid var(--tplane-chat-separator);
       padding: 8px 12px;
@@ -46,8 +47,14 @@ export interface DebugCheckpoint {
     }
     .debug-checkpoint-card__meta {
       display: flex;
+      flex-wrap: wrap;
+      overflow-wrap: anywhere;
       gap: 8px;
       margin-top: 4px;
+    }
+    .debug-checkpoint-card__meta:empty { display: none; }
+    @media (pointer: coarse) {
+      .debug-checkpoint-card { min-height: 44px; }
     }
     .debug-checkpoint-card__badge {
       font-size: var(--tplane-chat-font-size-xs);

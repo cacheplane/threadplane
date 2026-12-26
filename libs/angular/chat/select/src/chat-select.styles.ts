@@ -12,10 +12,11 @@ export const CHAT_SELECT_STYLES = `
     text-overflow: ellipsis;
   }
   .chat-select__trigger {
+    box-sizing: border-box;
     max-width: 100%;
-    height: 32px;
+    min-height: 44px;
     padding: 0 10px;
-    border: 0;
+    border: 1px solid transparent;
     border-radius: var(--tplane-chat-radius-launcher);
     background: transparent;
     color: var(--tplane-chat-text-muted);
@@ -27,9 +28,13 @@ export const CHAT_SELECT_STYLES = `
     cursor: pointer;
     transition: background var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease), color var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease);
   }
-  .chat-select__trigger:hover:not(:disabled) {
-    background: var(--tplane-chat-surface-alt);
+  .chat-select__trigger:hover:not(:disabled),
+  .chat-select__trigger.is-open {
     color: var(--tplane-chat-text);
+  }
+  .chat-select__trigger:focus-visible {
+    outline: 2px solid var(--tplane-chat-focus-ring);
+    outline-offset: 2px;
   }
   .chat-select__trigger:disabled {
     opacity: 0.5;
@@ -70,7 +75,7 @@ export const CHAT_SELECT_STYLES = `
     min-height: 44px;
     overflow-wrap: anywhere;
     width: 100%;
-    text-align: left;
+    text-align: start;
     border: 0;
     background: transparent;
     padding: 8px 10px;
@@ -102,9 +107,6 @@ export const CHAT_SELECT_STYLES = `
   .chat-select__option:disabled {
     opacity: 0.4;
     cursor: not-allowed;
-  }
-  @media (pointer: coarse) {
-    .chat-select__trigger { min-height: 44px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .chat-select__trigger, .chat-select__chevron { transition: none; }

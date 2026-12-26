@@ -1,5 +1,6 @@
 'use client';
 import { useId, useState, type ReactNode } from 'react';
+import { NewChatButton } from './internal/new-chat-button.js';
 import {
   ProjectList,
   type ProjectActionAdapter,
@@ -90,26 +91,7 @@ export function ChatSidenavSections({
         .join(' ')}
     >
       {onNewChat && (
-        <button
-          type="button"
-          className="tp-chat-sidenav-sections__new"
-          onClick={() => onNewChat()}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width="16"
-            height="16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          {newChatLabel}
-        </button>
+        <NewChatButton label={newChatLabel} onNewChat={onNewChat} />
       )}
       {projects != null && (
         <section

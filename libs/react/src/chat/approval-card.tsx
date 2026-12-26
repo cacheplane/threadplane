@@ -96,6 +96,17 @@ export function ApprovalCard({
     }
   }, []);
   const Panel = modal ? 'dialog' : 'section';
+  const message = destructive
+    ? "This can't be undone."
+    : customLead ?? 'Waiting for your approval.';
+  const titleElement = request && (
+    <h2 id={heading} className="tp-approval-card__title">
+      {request}
+    </h2>
+  );
+  // A dialog ends with the primary action. Keep tab order in sync with the
+  // visible buttons, while the first authored action still owns initial focus.
+  const buttons = modal ? [...actions].reverse() : actions;
   return (
     <Panel
       ref={modal ? dialog : undefined}
@@ -113,26 +124,40 @@ export function ApprovalCard({
         if (modal && event.key === 'Escape') event.stopPropagation();
       }}
     >
-      <p id={request ? undefined : heading} className="tp-status-panel__lead">
-        {destructive
-          ? "This can't be undone."
-          : customLead ?? 'Waiting for your approval.'}
-      </p>
-      {request && (
-        <h2 id={heading} className="tp-approval-card__title">
-          {request}
-        </h2>
+      {modal ? (
+        <div className="tp-approval-card__header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4m0 4h.01" />
+          </svg>
+          <div>
+            {titleElement}
+            <strong
+              id={request ? undefined : heading}
+              className={destructive || customLead ? undefined : 'tp-chat-sr-only'}
+            >
+              {message}
+            </strong>
+          </div>
+        </div>
+      ) : (
+        <>
+          <p id={request ? undefined : heading} className="tp-status-panel__lead">
+            {message}
+          </p>
+          {titleElement}
+        </>
       )}
       <div className="tp-approval-card__body">{children}</div>
       <div className="tp-approval-card__actions">
-        {actions.map((action, index) => (
+        {buttons.map((action) => (
           <button
             key={action.id}
-            ref={index === 0 ? firstAction : undefined}
+            ref={action === actions[0] ? firstAction : undefined}
             type="button"
             className={[
               'tp-approval-card__action',
-              index === 0 &&
+              action === actions[0] &&
                 (destructive
                   ? 'tp-approval-card__action--danger'
                   : 'tp-approval-card__action--primary'),

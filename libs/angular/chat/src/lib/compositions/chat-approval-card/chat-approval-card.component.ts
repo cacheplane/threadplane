@@ -55,6 +55,8 @@ export type ChatApprovalPresentation = 'dialog' | 'inline';
       border-radius: var(--tplane-chat-radius-sheet);
       background: var(--tplane-chat-surface);
       color: var(--tplane-chat-text);
+      font-size: var(--tplane-chat-font-size-sm);
+      line-height: var(--tplane-chat-line-height-tight);
       box-shadow: var(--tplane-chat-elevation-float);
     }
     dialog.chat-approval-card::backdrop {
@@ -76,7 +78,7 @@ export type ChatApprovalPresentation = 'dialog' | 'inline';
     }
     .chat-approval-card__header h4 {
       margin: 0;
-      font-size: 14px;
+      font-size: inherit;
       font-weight: 600;
       color: var(--tplane-chat-text);
     }
@@ -87,9 +89,11 @@ export type ChatApprovalPresentation = 'dialog' | 'inline';
       flex: 0 0 16px;
     }
     .chat-approval-card__body {
+      /* Let the dialog scroll before wrapping actions hide the request. */
+      box-sizing: border-box;
+      min-block-size: calc(1lh + 28px);
       overflow: auto;
       padding: 14px 16px;
-      font-size: var(--tplane-chat-font-size-sm, 13px);
       color: var(--tplane-chat-text);
     }
     .chat-approval-card__actions {
@@ -97,35 +101,32 @@ export type ChatApprovalPresentation = 'dialog' | 'inline';
       flex-wrap: wrap;
       padding: 8px 16px 14px;
       display: flex;
-      gap: 6px;
+      gap: 8px;
       justify-content: flex-end;
       align-items: center;
     }
     .btn {
       min-height: 32px;
       overflow-wrap: anywhere;
-      border: 0;
-      padding: 6px 14px;
+      border: 1px solid transparent;
+      padding: 4px 12px;
       border-radius: var(--tplane-chat-radius-button);
-      font-size: 12px;
-      font-weight: 500;
+      font: inherit;
       cursor: pointer;
       transition: transform var(--tplane-chat-motion-duration-slow) var(--tplane-chat-motion-ease), opacity var(--tplane-chat-motion-duration-slow) var(--tplane-chat-motion-ease);
     }
-    .btn:hover { transform: scale(1.03); }
+    .btn:enabled:hover { transform: scale(1.03); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-primary { background: var(--tplane-chat-primary); color: var(--tplane-chat-on-primary); }
     .btn-secondary { background: transparent; color: var(--tplane-chat-text); border: 1px solid var(--tplane-chat-separator); }
     .btn-text {
       background: transparent;
       color: var(--tplane-chat-text-muted);
-      padding: 6px 10px;
     }
     .btn-text:hover { color: var(--tplane-chat-text); }
     .btn:focus-visible { outline: 2px solid var(--tplane-chat-focus-ring); outline-offset: 2px; }
     .btn-danger { background: var(--tplane-chat-destructive); color: var(--tplane-chat-on-destructive); }
-    .chat-approval-card--inline { margin: 8px 0 16px; }
     .chat-approval-card__request { overflow-wrap: anywhere; margin: 0; color: var(--tplane-chat-text); }
-    .chat-approval-card--inline .btn { font-size: 13px; }
     @media (pointer: coarse) { .btn { min-height: 44px; } }
     @media (forced-colors: active) { .btn-primary, .btn-danger { border: 1px solid ButtonText; } }
     `,

@@ -47,7 +47,7 @@ import type { DiffEntry } from './state-diff';
     .debug-state-diff__key { font-weight: 600; }
     .debug-state-diff__value {
       display: block;
-      padding-left: 16px;
+      padding-inline-start: 1em;
       color: var(--tplane-chat-text-muted);
     }
     `,

@@ -6,7 +6,7 @@ export const CHAT_MESSAGE_EDITOR_STYLES = `
   :host {
     display: block;
     margin-top: 0.5rem;
-    margin-left: auto;
+    margin-inline-start: auto;
     width: 80%;
   }
   .chat-message-editor__field {
@@ -36,6 +36,7 @@ export const CHAT_MESSAGE_EDITOR_STYLES = `
   }
   .chat-message-editor__actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: 0.5rem;
     margin-top: 8px;

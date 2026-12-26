@@ -18,9 +18,10 @@ export const CHAT_SCROLL_BUBBLE_STYLES = `
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 36px;
-    height: 36px;
-    padding: 0 12px;
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+    padding: var(--tplane-chat-space-2);
     border-radius: var(--tplane-chat-radius-launcher);
     background: var(--tplane-chat-surface);
     border: 1px solid var(--tplane-chat-separator);

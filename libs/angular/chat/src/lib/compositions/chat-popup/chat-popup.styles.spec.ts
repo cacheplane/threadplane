@@ -30,10 +30,11 @@ function ruleBody(styles: string, selector: string): string {
   return styles.slice(open + 1, styles.indexOf('}', open));
 }
 
-describe('chat-popup launcher offset tokens', () => {
+describe('chat-popup geometry tokens', () => {
   it.each([
     '--tplane-chat-launcher-offset-x: 1rem;',
     '--tplane-chat-launcher-offset-y: 1rem;',
+    '--tplane-chat-popup-height: 600px;',
   ])('defines a default for %s on :root', (decl) => {
     expect(ROOT_TOKEN_STYLES).toContain(decl);
   });
@@ -51,6 +52,12 @@ describe('chat-popup launcher offset tokens', () => {
       ruleBody(popupStyles(), '.chat-popup__window'),
       'the window must track the launcher when the offset is overridden'
     ).toContain('inset-inline-end: var(--popup-inset)');
+  });
+
+  it('uses the same height for the panel and the launcher clearance', () => {
+    const panel = ruleBody(popupStyles(), '.chat-popup__window');
+    expect(panel).toContain('height: var(--tplane-chat-popup-height)');
+    expect(panel).toMatch(/top:[^;]+var\(--tplane-chat-popup-height\)/);
   });
 
   it('leaves no hard-coded corner offsets on the launcher host', () => {

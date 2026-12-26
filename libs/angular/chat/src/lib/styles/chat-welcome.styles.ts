@@ -7,7 +7,7 @@ export const CHAT_WELCOME_STYLES = `
     justify-content: center;
     width: 100%;
     min-height: 0;
-    padding: var(--tplane-chat-welcome-padding, 24px);
+    padding: var(--tplane-chat-welcome-padding, 24px min(24px, 3%));
     box-sizing: border-box;
     animation: tplane-chat-welcome-mount var(--tplane-chat-motion-duration-slow) var(--tplane-chat-motion-ease) both;
   }
@@ -17,6 +17,7 @@ export const CHAT_WELCOME_STYLES = `
     align-items: center;
     gap: var(--tplane-chat-welcome-gap, 1.25rem);
     width: 100%;
+    min-width: 0;
     max-width: var(--tplane-chat-welcome-max-width, 36rem);
     text-align: center;
   }
@@ -65,7 +66,7 @@ export const CHAT_WELCOME_STYLES = `
     justify-content: center;
     gap: 8px;
   }
-  .chat-welcome__suggestions:empty { display: none; }
+  .chat-welcome__input:empty, .chat-welcome__suggestions:empty { display: none; }
 `;
 
 export const CHAT_WELCOME_SUGGESTION_STYLES = `

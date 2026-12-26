@@ -21,18 +21,21 @@ export type TraceState = 'pending' | 'running' | 'done' | 'error';
   template: `
     <button
       type="button"
-      class="chat-trace__header"
+      class="chat-trace__header tp-fold"
       [attr.aria-expanded]="expanded()"
       (click)="toggle()"
     >
-      <svg class="chat-trace__chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M4 2l4 4-4 4"/>
+      <svg class="chat-trace__chevron tp-turn" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 3l5 5-5 5"/>
       </svg>
+      @if (state() === 'running') {
+        <span class="tp-activity-dot" aria-hidden="true"></span>
+      }
       <span class="chat-trace__label">
         <ng-content select="[traceIcon]" />
         <ng-content select="[traceLabel]" />
       </span>
-      <ng-content select="[traceMeta]" />
+      <span class="tp-meta"><ng-content select="[traceMeta]" /></span>
     </button>
     @if (expanded()) {
       <div class="chat-trace__content"><ng-content /></div>

@@ -44,15 +44,15 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
   template: `
     <button
       type="button"
-      class="chat-reasoning__header"
+      class="chat-reasoning__header tp-fold"
       [attr.aria-expanded]="expanded()"
       (click)="toggle()"
     >
-      <svg class="chat-reasoning__chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M4 2l4 4-4 4"/>
+      <svg class="chat-reasoning__chevron tp-turn" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 3l5 5-5 5"/>
       </svg>
       @if (isStreaming()) {
-        <span class="chat-reasoning__pulse" aria-hidden="true"></span>
+        <span class="chat-reasoning__pulse tp-activity-dot" aria-hidden="true"></span>
       }
       <span class="chat-reasoning__label">{{ resolvedLabel() }}</span>
     </button>

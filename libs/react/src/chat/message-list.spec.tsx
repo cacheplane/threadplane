@@ -908,9 +908,12 @@ describe('MessageList', () => {
       expect(view.getByText('Used 5 tools')).toBeTruthy();
       const results = [
         ...view.container.querySelectorAll('.tp-tool-activity'),
-      ].map(
-        (el) => el.querySelector('details pre:nth-of-type(2)')?.textContent
-      );
+      ].map((el) => {
+        const result = [...el.querySelectorAll('details dt')].find(
+          (term) => term.textContent === 'Result'
+        );
+        return result?.nextElementSibling?.textContent;
+      });
       expect(results).toEqual(['false', '0', '', '[]', 'null']);
       content.dispose();
     });

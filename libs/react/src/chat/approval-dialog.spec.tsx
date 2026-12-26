@@ -61,7 +61,7 @@ describe('ApprovalCard dialog presentation', () => {
     expect(view.container.querySelector('section.tp-approval-card')).not.toBeNull();
   });
 
-  it('opens the same content as a named modal and focuses the first action', () => {
+  it('ends the modal with the primary action and focuses that first authored action', () => {
     const view = render(
       <ApprovalCard presentation="dialog" title="Save the note?" actions={actions()}>
         <p>Body</p>
@@ -80,7 +80,7 @@ describe('ApprovalCard dialog presentation', () => {
     expect(view.getByText('Body')).not.toBeNull();
     expect(
       Array.from(dialog.querySelectorAll('button')).map((button) => button.textContent)
-    ).toEqual(['Save note', 'Edit', "Don't save"]);
+    ).toEqual(["Don't save", 'Edit', 'Save note']);
     expect(document.activeElement).toBe(view.getByRole('button', { name: 'Save note' }));
   });
 

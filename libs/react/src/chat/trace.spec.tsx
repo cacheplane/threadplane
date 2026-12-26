@@ -28,6 +28,20 @@ function mount(state?: TraceState, defaultExpanded?: boolean) {
 }
 
 describe('Trace', () => {
+  it('shows a decorative activity dot only while running and omits blank metadata', () => {
+    const view = render(
+      <Trace label="Trip research" state="running" meta={null} />
+    );
+    const button = view.getByRole('button', { name: 'Trip research' });
+    expect(
+      button.querySelector('.tp-activity-dot')?.getAttribute('aria-hidden')
+    ).toBe('true');
+    expect(button.textContent).toBe('Trip research');
+    view.rerender(<Trace label="Trip research" state="done" meta={0} />);
+    expect(button.querySelector('.tp-activity-dot')).toBeNull();
+    expect(view.getByRole('button', { name: 'Trip research 0' })).toBe(button);
+  });
+
   it('is closed while pending or done, and open while running or in error', () => {
     expect(mount().open()).toBe(false);
     expect(mount('pending').open()).toBe(false);

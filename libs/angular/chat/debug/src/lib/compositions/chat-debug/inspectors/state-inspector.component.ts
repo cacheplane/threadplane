@@ -12,6 +12,8 @@ import { DebugStateInspectorComponent } from '../debug-state-inspector.component
     :host { display: flex; flex-direction: column; height: 100%; background: var(--tplane-chat-debug-bg); }
     .state__header {
       display: flex;
+      flex-wrap: wrap;
+      gap: 4px 8px;
       align-items: center;
       justify-content: space-between;
       padding: 10px 16px;
@@ -24,6 +26,7 @@ import { DebugStateInspectorComponent } from '../debug-state-inspector.component
       color: var(--tplane-chat-debug-text-subtle);
     }
     .state__copy {
+      min-height: 24px;
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -48,6 +51,9 @@ import { DebugStateInspectorComponent } from '../debug-state-inspector.component
       border-color: var(--tplane-chat-debug-success);
     }
     .state__copy svg { display: block; }
+    @media (pointer: coarse) {
+      .state__copy { min-height: 44px; }
+    }
     .state__body {
       flex: 1;
       overflow-y: auto;

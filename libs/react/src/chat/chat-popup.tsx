@@ -1,6 +1,7 @@
 'use client';
 import { useId, useRef, type ReactNode } from 'react';
 import { shortcutTargetIsEditable } from './chat-sidenav.js';
+import { CloseIcon } from './internal/close-icon.js';
 import { useIsomorphicLayoutEffect } from './internal/isomorphic-layout-effect.js';
 import { useChatViewport } from './internal/use-chat-viewport.js';
 
@@ -158,9 +159,11 @@ export function ChatPopup({
             ref={close}
             type="button"
             className="tp-chat-popup__close"
+            aria-label={closeLabel}
+            title={closeLabel}
             onClick={() => onOpenChange(false)}
           >
-            {closeLabel}
+            <CloseIcon />
           </button>
         </header>
         <div className="tp-chat-popup__body">{children}</div>

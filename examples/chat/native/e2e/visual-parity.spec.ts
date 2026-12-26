@@ -228,6 +228,8 @@ for (const width of [375, 1280])
             task.querySelector('.tp-markdown__task-box') ?? checkbox
           ).getBoundingClientRect();
           const p = paragraph.getBoundingClientRect();
+          const firstLineCenter =
+            p.top + Number.parseFloat(getComputedStyle(paragraph).lineHeight) / 2;
           const headingTop = pick(
             'article.message-assistant h1'
           ).getBoundingClientRect().top;
@@ -275,9 +277,7 @@ for (const width of [375, 1280])
                 .top -
               pick('article.message-assistant table').getBoundingClientRect()
                 .bottom,
-            taskAligned:
-              Math.abs(c.top + c.height / 2 - (p.top + p.height / 2)) < 8,
-            taskBoxOffset: c.top - task.getBoundingClientRect().top,
+            taskBoxCenterError: Math.abs(c.top + c.height / 2 - firstLineCenter),
             blockOffsets,
             primaryCapture: {
               draft: (pick('textarea') as HTMLTextAreaElement).value,
@@ -367,8 +367,8 @@ for (const width of [375, 1280])
         });
         expect.soft(metrics.cell.padding).toBe('6px 10px');
         expect.soft(metrics.tableToCodeGap).toBe(12);
-        expect.soft(metrics.taskAligned).toBe(true);
-        expect.soft(metrics.taskBoxOffset).toBe(8);
+        // Center on the first line at the actual font size, even for wrapped labels.
+        expect.soft(metrics.taskBoxCenterError).toBeLessThan(0.5);
         if (width === 1280) {
           const paragraphLineHeight = Number.parseFloat(
             metrics.paragraph.lineHeight

@@ -282,6 +282,20 @@ describe('ChatInputComponent', () => {
     expect(cs.borderRadius).toBe('50%');
   });
 
+  it('marks wrapped drafts for smaller corners and restores the pill on one line', () => {
+    const field = fixture.nativeElement.querySelector('textarea') as HTMLTextAreaElement;
+    field.style.lineHeight = '24px';
+    let height = 72;
+    Object.defineProperty(field, 'scrollHeight', { get: () => height });
+    fixture.componentInstance.messageText.set('a long draft that wraps without a newline');
+    fixture.detectChanges();
+    expect(field.hasAttribute('data-multiline')).toBe(true);
+    height = 24;
+    fixture.componentInstance.messageText.set('short');
+    fixture.detectChanges();
+    expect(field.hasAttribute('data-multiline')).toBe(false);
+  });
+
   it('auto-resizes textarea height when messageText changes — bug #198 regression', () => {
     // Live Chrome smoke caught: rows="1" textarea did not grow with
     // multi-line input. clientHeight stayed at 24px while scrollHeight

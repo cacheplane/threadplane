@@ -162,6 +162,7 @@ const CHAT_THREAD_SIDEBAR_STYLES = `
   .chat-thread-sidebar__error-message {
     flex: 1;
     min-width: 0;
+    overflow-wrap: anywhere;
     margin: 0;
   }
   .chat-thread-sidebar__retry {
@@ -190,6 +191,11 @@ const CHAT_THREAD_SIDEBAR_STYLES = `
   .chat-thread-sidebar__new:hover,
   .chat-thread-sidebar__archived-toggle:hover {
     background: var(--tplane-chat-surface-alt);
+  }
+  @media (pointer: coarse) {
+    .chat-thread-sidebar__new,
+    .chat-thread-sidebar__archived-toggle,
+    .chat-thread-sidebar__retry { min-height: 44px; }
   }
   .chat-thread-sidebar__new:focus-visible,
   .chat-thread-sidebar__retry:focus-visible,

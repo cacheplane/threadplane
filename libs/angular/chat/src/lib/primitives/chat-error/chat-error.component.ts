@@ -34,10 +34,12 @@ export function extractErrorMessage(error: unknown): string | null {
   template: `
     @if (agent().error(); as err) {
       <div class="chat-error" role="alert">
-        <svg class="chat-error__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-        </svg>
-        <span class="chat-error__msg">{{ err.message }}</span>
+        <span class="chat-error__msg">
+          <svg class="chat-error__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          {{ err.message }}
+        </span>
         <!-- The action comes before the detail in source order so it shares the
              first row with the message, the way Retry always has. The detail
              claims a full row of its own, so a button after it would be pushed

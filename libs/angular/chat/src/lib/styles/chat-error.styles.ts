@@ -3,8 +3,8 @@ export const CHAT_ERROR_STYLES = `
   .chat-error {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 0.5rem;
+    align-items: center;
+    gap: 0.5rem 1rem;
     background: var(--tplane-chat-error-bg);
     border: 1px solid var(--tplane-chat-error-border);
     color: var(--tplane-chat-error-text);
@@ -14,34 +14,42 @@ export const CHAT_ERROR_STYLES = `
     line-height: var(--tplane-chat-line-height-tight);
     box-sizing: border-box;
     max-width: var(--tplane-chat-max-width);
-    margin: 0 auto var(--tplane-chat-space-2);
+    overflow-wrap: anywhere;
+    margin: 0 auto;
   }
-  .chat-error__icon { flex-shrink: 0; width: 16px; height: 16px; margin-top: 2px; }
-  .chat-error__msg { flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }
+  .chat-error__icon { flex-shrink: 0; width: 16px; height: 16px; }
+  .chat-error__msg {
+    display: flex;
+    align-items: center;
+    gap: var(--tplane-chat-space-2);
+    flex: 1 1 10rem;
+    min-width: 0;
+  }
   .chat-error__detail {
     flex-basis: 100%;
     margin-inline-start: calc(16px + 0.5rem);
-    overflow-wrap: anywhere;
-    font-size: var(--tplane-chat-font-size-sm);
     opacity: 0.85;
   }
-  .chat-error__retry, .chat-error__check {
-    flex-shrink: 0;
+  button {
+    max-width: 100%;
+    min-height: 24px;
     background: transparent;
-    color: var(--tplane-chat-error-text);
+    color: inherit;
     border: 1px solid var(--tplane-chat-error-border);
-    border-radius: var(--tplane-chat-radius-card);
-    padding: 2px 10px;
-    font-size: var(--tplane-chat-font-size-sm);
+    border-radius: var(--tplane-chat-radius-button);
+    padding: 0 var(--tplane-chat-space-3);
+    font: inherit;
     cursor: pointer;
-    transition: background var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease), color var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease);
-    white-space: nowrap;
+    transition: background var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease);
+    overflow-wrap: anywhere;
   }
-  .chat-error__retry:hover, .chat-error__check:hover {
+  @media (pointer: coarse) {
+    button { min-height: 44px; }
+  }
+  button:hover {
     background: var(--tplane-chat-error-border);
-    color: var(--tplane-chat-error-text);
   }
-  .chat-error__retry:focus-visible, .chat-error__check:focus-visible {
+  button:focus-visible {
     outline: 2px solid var(--tplane-chat-focus-ring);
     outline-offset: 2px;
   }

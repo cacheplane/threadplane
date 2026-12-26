@@ -138,6 +138,8 @@ const registry = defineAngularRegistry(views);
 })
 export class AngularExample implements OnInit, OnDestroy {
   readonly name = input.required<data.Name>();
+  readonly preview = input.required<data.Preview>();
+  readonly changePreview = output<data.PreviewAction>();
   readonly action = output<string>();
   readonly selectTrain = () => this.action.emit('09:30 train selected');
   readonly data = data;
@@ -207,12 +209,12 @@ export class AngularExample implements OnInit, OnDestroy {
         this.agent = mockAgent({ subagents: data.activeChildren });
         break;
       case 'ToolCalls':
-        this.agent = mockAgent({ toolCalls: data.toolCalls });
+        this.agent = mockAgent({ toolCalls: this.preview().calls });
         break;
       case 'ToolViews':
         this.agent = mockAgent({
           toolCalls: [
-            { ...data.toolCalls[0], result: JSON.stringify(data.train) },
+            { ...data.trainCall, result: JSON.stringify(data.train) },
           ],
         });
         break;

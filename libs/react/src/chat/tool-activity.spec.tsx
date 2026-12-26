@@ -14,6 +14,19 @@ import { confirmedOutcomes, outcomeSources, resolveToolOutcome } from './tool-ou
 import { phases } from '../../../../fixtures/tool-activity/phases';
 afterEach(cleanup);
 describe('ToolActivity', () => {
+  it('respects the initial disclosure preference and a manual close through completion', () => {
+    const call = { id: 'query', name: 'find_trains' };
+    const view = render(
+      <ToolActivity activity={{ ...call, phase: 'running' }} defaultExpanded />
+    );
+    const [details] = view.container.querySelectorAll('details');
+    expect(details.open).toBe(true);
+    details.open = false;
+    view.rerender(
+      <ToolActivity activity={{ ...call, phase: 'complete' }} defaultExpanded />
+    );
+    expect(details.open).toBe(false);
+  });
   it('uses the call name as the compact disclosure and keeps results visible', () => {
     const activity: ToolActivityInfo = {
       id: 'a',
@@ -23,11 +36,16 @@ describe('ToolActivity', () => {
       outcome: { text: 'Train found' },
     };
     const view = render(<ToolActivity activity={activity} presentation="compact" />);
+    const row = () => view.getByText('Find trains').closest('.tp-tool-activity');
+    expect(row()?.getAttribute('data-presentation')).toBe('compact');
     expect(view.getByText('Find trains').closest('summary')).toBeTruthy();
     expect(view.getByText('Train found').closest('details')).toBeNull();
     view.rerender(<ToolActivityGroup activities={[activity]} presentation="compact" />);
+    expect(row()?.getAttribute('data-presentation')).toBe('compact');
     expect(view.getByText('Find trains').closest('summary')).toBeTruthy();
     expect(view.getByText('Train found').closest('details')).toBeNull();
+    view.rerender(<ToolActivityGroup activities={[activity]} />);
+    expect(row()?.getAttribute('data-presentation')).toBeNull();
   });
   it('shows confirmed outcomes and safe deduplicated sources outside collapsed inspection', () => {
     const activity = {
@@ -219,6 +237,60 @@ describe('ToolActivity', () => {
   });
 });
 describe('ToolActivityGroup', () => {
+  it('can initially reveal the thread while leaving each technical disclosure closed', () => {
+    const activities: ToolActivityInfo[] = [
+      { id: 'route', name: 'find_trains', phase: 'complete', durationMs: 830 },
+      { id: 'seats', name: 'check_seats', phase: 'complete', durationMs: 0 },
+    ];
+    const group = (
+      <ToolActivityGroup
+        activities={activities}
+        label="Trip research"
+        defaultExpanded
+      />
+    );
+    const view = render(group);
+    const [outer, route, seats] = view.container.querySelectorAll('details');
+    expect(outer.open).toBe(true);
+    expect(outer.querySelector('summary')?.textContent).toBe(
+      'Trip research·2 tools'
+    );
+    expect([route.open, seats.open]).toEqual([false, false]);
+    expect(view.getByText('Find trains').closest('summary')).toBe(
+      route.querySelector('summary')
+    );
+    expect(view.getByText('830 ms').closest('summary')).toBe(
+      route.querySelector('summary')
+    );
+    expect(view.getByText('0 ms').closest('summary')).toBe(
+      seats.querySelector('summary')
+    );
+    expect(view.queryByText('Details')).toBeNull();
+    act(() => {
+      outer.open = false;
+      outer.dispatchEvent(new Event('toggle'));
+    });
+    view.rerender(
+      <ToolActivityGroup activities={[...activities]} defaultExpanded />
+    );
+    expect(outer.open).toBe(false);
+  });
+
+  it('keeps the caption and names the active work only once in its cue', () => {
+    const activities = [
+      { id: 'one', name: 'query', phase: 'running', label: 'Checking seats' },
+    ] as const;
+    const view = render(
+      <ToolActivityGroup activities={activities} label="Trip research" />
+    );
+    const cue = () => view.container.querySelector('.tp-tool-activity__cue');
+    expect(cue()?.textContent).toBe('Checking seats');
+    view.rerender(
+      <ToolActivityGroup activities={activities} label="Checking seats" />
+    );
+    expect(cue()).toBeNull();
+  });
+
   it.each([
     ['running', 'Checking references'],
     ['pending', 'Waiting to run tools'],
@@ -424,7 +496,7 @@ describe('settled failure copy', () => {
       'Reading references'
     );
     expect(s.label).toBe('Reading references');
-    expect(s.cue).toContain('Failed');
+    expect(s.cue).toBe('1 failed');
   });
   it('shows de-duplicated failure copy in the group alert', () => {
     const view = render(
@@ -446,12 +518,12 @@ describe('settled failure copy', () => {
     expect(alerts[0].textContent).toBe('Reference B is unavailable.');
     expect(view.container.textContent).not.toContain('Some tools could not finish');
   });
-  it('directs compact errors to the tool heading for both single and grouped calls', () => {
+  it('reports compact failures without suggesting an unavailable retry', () => {
     const call = { id: 'a', name: 'read', phase: 'error' } as const;
     const view = render(<ToolActivity presentation="compact" activity={call} />);
-    expect(view.getByRole('alert').textContent).toContain('Expand the tool call before retrying.');
+    expect(view.getByRole('alert').textContent).toBe('This tool could not finish.');
     view.rerender(<ToolActivityGroup presentation="compact" activities={[call]} />);
-    expect(view.getByRole('alert').textContent).toContain('Expand the tool calls before retrying.');
+    expect(view.getByRole('alert').textContent).toBe('Some tools could not finish.');
   });
   it('falls back to the generic group alert when no summary exists', () => {
     const view = render(
@@ -461,9 +533,7 @@ describe('settled failure copy', () => {
       .getAllByRole('alert')
       .filter((el) => el.closest('details') === null);
     expect(alerts).toHaveLength(1);
-    expect(alerts[0].textContent).toBe(
-      'Some tools could not finish. Check Details before retrying.'
-    );
+    expect(alerts[0].textContent).toBe('Some tools could not finish.');
   });
 });
 
@@ -540,9 +610,7 @@ describe('empty failure copy', () => {
         }}
       />
     );
-    expect(view.getByRole('alert').textContent).toBe(
-      'This tool could not finish. Check Details before retrying.'
-    );
+    expect(view.getByRole('alert').textContent).toBe('This tool could not finish.');
   });
 });
 
@@ -619,12 +687,13 @@ describe('ToolActivityGroup — progress view', () => {
   };
   afterEach(() => vi.useRealTimers());
 
-  it('collapsed: the current step shimmers, then elapsed time and Stop', () => {
+  it('collapsed: the current step has an active dot, then elapsed time and Stop', () => {
     vi.useFakeTimers();
     const onStop = vi.fn();
     const view = render(<ToolActivityGroup activities={running()} onStop={onStop} />);
     expect(summaryLabel(view.container).textContent).toBe('Reading toReversed');
     expect(summaryLabel(view.container).getAttribute('data-active')).toBe('true');
+    expect(summaryLabel(view.container).parentElement?.querySelector('.tp-activity-dot')).toBeTruthy();
     const elapsed = () => view.container.querySelector('.tp-tool-activity-group__elapsed')!.textContent;
     expect(elapsed()).toBe('0s');
     act(() => vi.advanceTimersByTime(65_000));
@@ -635,11 +704,13 @@ describe('ToolActivityGroup — progress view', () => {
     expect(onStop).toHaveBeenCalledTimes(1);
   });
 
-  it('open: a static count heading, the shimmer on the running row, then the plan’s pending steps', () => {
+  it('open: a static count heading, the active dot on the running row, then the plan’s pending steps', () => {
     const view = render(<ToolActivityGroup activities={running()} plan={plan} />);
     openGroup(view.container);
     expect(summaryLabel(view.container).textContent).toBe('Working · 1 of 3 done');
     expect(summaryLabel(view.container).getAttribute('data-active')).toBe('false');
+    expect(summaryLabel(view.container).parentElement?.querySelector('.tp-activity-dot')).toBeNull();
+    expect(view.container.querySelector('[data-tool-id="b"] .tp-activity-dot')).toBeTruthy();
     const active = [...view.container.querySelectorAll('.tp-tool-activity-group__items [data-active="true"]')];
     expect(active.map((el) => el.textContent)).toEqual(['Reading toReversed']);
     expect([...view.container.querySelectorAll('.tp-tool-activity-group__plan-step')].map((p) => p.textContent)).toEqual([

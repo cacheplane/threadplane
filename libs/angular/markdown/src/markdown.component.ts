@@ -130,7 +130,7 @@ import {
         />
       </ul>
       } } @case ('list-item') {
-      <li>
+      <li [class.task]="!!node.task">
         @if (node.task; as task) {
         <input
           type="checkbox"
@@ -318,6 +318,7 @@ import {
   styles: `
     :host {
       display: block;
+      min-inline-size: 0;
       color: var(--tplane-chat-text, var(--ds-text-primary, CanvasText));
       font-family: var(--tplane-chat-font-family, inherit);
       font-size: var(--tplane-chat-font-size, inherit);
@@ -326,6 +327,19 @@ import {
       overflow-wrap: anywhere;
     }
     pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    li.task { position: relative; }
+    ul > li.task { list-style: none; }
+    ul > li.task > input { inset-inline-end: calc(100% + 0.5em); }
+    ol > li.task { padding-inline-start: 1.5em; }
+    ol > li.task > input { inset-inline-start: 0; }
+    li.task > input {
+      position: absolute;
+      inset-block-start: 0.5lh;
+      transform: translateY(-50%);
+      font: inherit;
+      margin: 0;
+    }
+    li.task > input + p { margin-block: 0; }
     .inline-code { white-space: pre-wrap; }
     .tp-markdown__code-title { font-family: var(--tplane-chat-font-mono, ui-monospace, monospace); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .tp-markdown__table-scroll { max-width: 100%; overflow-x: auto; }

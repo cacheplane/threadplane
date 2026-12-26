@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { ChatTraceComponent } from '../chat-trace/chat-trace.component';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ChatToolActivityComponent,
@@ -35,6 +36,74 @@ class Host {
   activities = signal<readonly ToolActivityInfo[]>([]);
 }
 describe('tool activity', () => {
+  it('uses the standalone heading as the only toggle and preserves a manual close across phase updates', () => {
+    const fixture = TestBed.createComponent(ChatToolActivityComponent);
+    const item = { id: 'train', name: 'find_trains', phase: 'running' };
+    fixture.componentRef.setInput('activity', item);
+    fixture.componentRef.setInput('defaultExpanded', true);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const details = root.querySelector('details')!;
+    const summary = details.querySelector('summary')!;
+    expect(details.open).toBe(true);
+    expect(summary.textContent).toContain('Find trains');
+    expect(summary.querySelectorAll('.tp-activity-dot')).toHaveLength(1);
+    summary.click();
+    fixture.componentRef.setInput('activity', { ...item, phase: 'complete', resultText: 'On time' });
+    fixture.detectChanges();
+    expect(root.querySelector('details')).toBe(details);
+    expect(details.open).toBe(false);
+    expect(summary.querySelector('.tp-activity-dot')).toBeNull();
+    expect(details.querySelector('pre')?.textContent).toBe('On time');
+  });
+
+  it('threads direct trace children without suppressing their own alerts or adding a group', () => {
+    @Component({
+      imports: [ChatTraceComponent, ChatToolActivityComponent],
+      template: `<chat-trace state="error">
+        <span traceLabel>Research</span>
+        <span traceMeta>1 failed</span>
+        <chat-tool-activity [activity]="failed" />
+        <chat-tool-activity [activity]="{ id: 'b', name: 'save', phase: 'complete' }" />
+      </chat-trace>`,
+    })
+    class TraceHost {
+      failed: ToolActivityInfo = { id: 'a', name: 'lookup', phase: 'error', errorSummary: 'Offline' };
+    }
+    const fixture = TestBed.createComponent(TraceHost);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('.chat-trace__header .tp-meta')?.textContent).toBe('1 failed');
+    expect(root.querySelectorAll('details')).toHaveLength(2);
+    expect(root.querySelector('.tp-step summary')?.textContent).toContain('Lookup');
+    const alert = root.querySelector<HTMLElement>('[role="alert"]')!;
+    expect(alert.textContent?.trim()).toBe('Offline');
+    expect(getComputedStyle(alert.parentElement!).marginInlineStart).toBe('28px');
+  });
+
+  it('opens a captioned thread on request and retains manual collapse when calls update', () => {
+    const fixture = TestBed.createComponent(ChatToolActivityGroupComponent);
+    const activity = { id: 'a', name: 'find_trains', phase: 'complete', durationMs: 830 };
+    fixture.componentRef.setInput('activities', [activity]);
+    fixture.componentRef.setInput('label', 'Trip research');
+    fixture.componentRef.setInput('defaultExpanded', true);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const group = root.querySelector('details')!;
+    expect(group.open).toBe(true);
+    expect(group.querySelector('summary .tp-meta')?.textContent).toBe('1 tool');
+    const row = group.querySelector('.tp-step summary')!;
+    expect(row.textContent).toContain('Find trains');
+    expect(row.querySelector('.tp-tool-activity__duration')?.textContent).toBe('830 ms');
+    expect(row.querySelector('.tp-tool-activity__phase')?.textContent).toBe('Complete');
+    expect(row.querySelector('.tp-activity-dot')).toBeNull();
+    group.querySelector('summary')!.click();
+    fixture.componentRef.setInput('activities', [activity, { ...activity, id: 'b' }]);
+    fixture.detectChanges();
+    expect(group.open).toBe(false);
+    expect(group.querySelector('summary .tp-meta')?.textContent).toBe('2 tools');
+  });
+
   it.each([
     ['running', 'Checking references'],
     ['pending', 'Waiting to run tools'],
@@ -425,7 +494,7 @@ describe('settled failure copy', () => {
       'Reading references'
     );
     expect(s.label).toBe('Reading references');
-    expect(s.cue).toContain('Failed');
+    expect(s.cue).toBe('1 failed');
   });
   it('shows de-duplicated failure copy in the group alert', () => {
     const root = renderGroup([
@@ -449,7 +518,7 @@ describe('settled failure copy', () => {
     expect(alerts[0].classList.contains('tp-tool-activity__error')).toBe(true);
     expect(
       Array.from(alerts[0].querySelectorAll('p')).map((p) => p.textContent!.trim())
-    ).toEqual(['Some tools could not finish. Check Details before retrying.']);
+    ).toEqual(['Some tools could not finish.']);
   });
 });
 
@@ -523,7 +592,7 @@ describe('empty failure copy', () => {
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
     expect(root.querySelector('[role="alert"]')?.textContent!.trim()).toBe(
-      'This tool could not finish. Check Details before retrying.'
+      'This tool could not finish.'
     );
   });
 });

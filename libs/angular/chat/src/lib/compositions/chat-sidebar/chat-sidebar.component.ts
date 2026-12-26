@@ -81,9 +81,11 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 8px 12px;
+      box-sizing: border-box;
+      padding-block: 5px;
+      padding-inline: var(--tplane-chat-space-6) 4px;
       border-bottom: 1px solid var(--tplane-chat-separator);
-      min-height: 48px;
+      min-height: 56px;
     }
     .chat-sidebar__panel-title {
       min-width: 0;

@@ -18,7 +18,7 @@ import {
 } from '@cacheplane/partial-markdown';
 import type { ViewRegistry } from '@threadplane/angular/render';
 import type { MessageDelivery } from '../agent';
-import { CitationsResolverService } from '@threadplane/angular/chat/shared';
+import { CitationsResolverService, ɵinjectChatRootStyles as injectChatRootStyles } from '@threadplane/angular/chat/shared';
 import { MarkdownChildrenComponent } from '../markdown/markdown-children.component';
 import type { ɵOwnedIntelligentUi } from '@threadplane/angular/chat/intelligent-ui';
 import { MARKDOWN_VIEW_REGISTRY } from '../markdown/markdown-view-registry';
@@ -190,6 +190,8 @@ export class ChatStreamingMdComponent {
   });
 
   constructor() {
+    // A standalone document can be the first chat view in the application.
+    injectChatRootStyles();
     effect(() => {
       const root = this.root();
       this.resolver.markdownDefs.set(root?.citations ?? new Map());

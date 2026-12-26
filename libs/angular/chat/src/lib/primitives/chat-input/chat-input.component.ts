@@ -204,7 +204,11 @@ export class ChatInputComponent {
     const viewport = view?.visualViewport;
     const height = viewport?.scale === 1 ? viewport.height : (view?.innerHeight ?? 600);
     el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, height * 0.4, 320)}px`;
+    const contentHeight = el.scrollHeight;
+    const lineHeight = Number.parseFloat(view?.getComputedStyle?.(el).lineHeight ?? '');
+    // Include soft wrapping. A full pill curves into the first and last lines of tall drafts.
+    el.toggleAttribute('data-multiline', contentHeight > lineHeight + 1);
+    el.style.height = `${Math.min(contentHeight, height * 0.4, 320)}px`;
     // Respect smaller layout caps, and keep a focused end caret in view when
     // the keyboard reduces the rendered box without another keystroke.
     el.style.overflowY = el.scrollHeight > el.clientHeight ? 'auto' : 'hidden';

@@ -8,8 +8,10 @@ describe('ROOT_TOKEN_STYLES — prefers-reduced-motion', () => {
     expect(ROOT_TOKEN_STYLES).toContain('@media (prefers-reduced-motion: reduce)');
   });
 
-  it('applies a universal selector inside the media block', () => {
-    expect(ROOT_TOKEN_STYLES).toMatch(/\*,\s*\*::before,\s*\*::after/);
+  it('scopes the motion reset to component hosts and their descendants', () => {
+    expect(ROOT_TOKEN_STYLES).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)\s*\{\s*:where\(\s*chat,[^)]*chat-streaming-md[^)]*\)\s*\{\s*&, &::before, &::after, \*, \*::before, \*::after/
+    );
   });
 
   it('collapses animation-duration to 0.01ms', () => {
@@ -41,7 +43,7 @@ describe('ROOT_TOKEN_STYLES — prefers-reduced-motion', () => {
     const targets = loopingAnimationTargets();
     // Guard the scan itself: a broken walk would make the check vacuous.
     expect(targets.map(({ target }) => target)).toEqual(
-      expect.arrayContaining(['.chat-typing__dot', '.chat-message__caret', '.chat-reasoning__pulse']),
+      expect.arrayContaining(['.chat-typing__dot', '.chat-message__caret', '.tp-activity-dot']),
     );
     const uncovered = targets.filter(({ target }) =>
       !REDUCED_MOTION_LOOP_SELECTORS.some((selector) => selector.endsWith(target)),

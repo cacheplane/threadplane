@@ -36,11 +36,11 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
     .chat-popup__launcher { position: relative; }
     .chat-popup__window {
       position: fixed;
-      top: calc(var(--tplane-chat-viewport-top, 0px) + max(1rem, calc(var(--tplane-chat-viewport-height, 100dvh) - var(--popup-bottom) - 5rem - 600px)));
+      top: calc(var(--tplane-chat-viewport-top, 0px) + max(1rem, calc(var(--tplane-chat-viewport-height, 100dvh) - var(--popup-bottom) - 5rem - var(--tplane-chat-popup-height))));
       inset-inline-end: var(--popup-inset);
       box-sizing: border-box;
       width: min(24rem, calc(100vw - var(--tplane-chat-debug-claim-right, 0px) - var(--tplane-chat-debug-claim-left, 0px) - 2rem));
-      height: 600px;
+      height: var(--tplane-chat-popup-height);
       max-height: calc(var(--tplane-chat-viewport-height, 100dvh) - var(--popup-bottom) - 6rem);
       background: var(--tplane-chat-bg);
       border: 1px solid var(--tplane-chat-separator);
@@ -74,7 +74,7 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
     @media (prefers-reduced-motion: reduce) { .chat-popup__window { transition: none; } }
     .chat-popup__close:focus-visible { outline: 2px solid var(--tplane-chat-focus-ring); outline-offset: -3px; }
     .chat-popup__close {
-      position: absolute; top: max(4px, env(safe-area-inset-top, 0px)); inset-inline-end: 4px;
+      position: absolute; top: calc(6px + env(safe-area-inset-top, 0px)); inset-inline-end: 4px;
       width: 44px; height: 44px;
       background: transparent; border: 0; cursor: pointer;
       color: var(--tplane-chat-text-muted);
@@ -95,6 +95,7 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
       <chat
+        style="--chat-window-header-end: 56px"
         [agent]="agent()"
         [views]="views()"
         [a2ui]="a2ui()"

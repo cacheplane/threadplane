@@ -133,6 +133,14 @@ export const CHAT_SIDENAV_STYLES = `
     outline: 2px solid var(--tplane-chat-focus-ring);
     outline-offset: 2px;
   }
+  .chat-sidenav__action--search { min-height: 40px; }
+  .chat-sidenav__action--search .chat-sidenav__action-icon { width: 20px; height: 20px; }
+  @media (pointer: coarse) {
+    .chat-sidenav__action,
+    .chat-sidenav__toggle,
+    .chat-sidenav__debug { min-width: 44px; min-height: 44px; }
+    .chat-sidenav__archived-heading { min-height: 44px; }
+  }
   /* Collapsed mode: shrink to 32×32 icon-only square. */
   :host([data-mode="collapsed"]) .chat-sidenav__action--new {
     width: 32px;
@@ -247,6 +255,9 @@ export const CHAT_SIDENAV_STYLES = `
     gap: 4px;
     min-height: 28px;
   }
+  .chat-sidenav__footer:not(:has(> :not(:empty))) {
+    display: none;
+  }
   .chat-sidenav__debug {
     height: 28px;
     min-width: 28px;
@@ -309,6 +320,10 @@ export const CHAT_SIDENAV_STYLES = `
     background: var(--tplane-chat-surface-alt);
     color: var(--tplane-chat-text);
   }
+  .chat-sidenav__toggle:focus-visible {
+    outline: 2px solid var(--tplane-chat-focus-ring);
+    outline-offset: 2px;
+  }
   /* Collapsed mode: footer becomes a vertical stack; debug stays visible. */
   :host([data-mode="collapsed"]) .chat-sidenav__footer {
     flex-direction: column;
@@ -331,6 +346,7 @@ export const CHAT_SIDENAV_STYLES = `
   }
   :host([data-mode="collapsed"]) .chat-sidenav__footer-right {
     flex-direction: column;
+    margin-left: 0;
   }
   /* Legacy [sidenavAccount] slot: kept renderable but visually folded into
      the new footer. Existing consumers' content still projects; the slot
@@ -406,8 +422,8 @@ export const CHAT_SIDENAV_STYLES = `
   }
   :host([data-mode="collapsed"]) .chat-thread-list__new { display: none; }
   :host([data-mode="collapsed"]) .chat-sidenav__action--search {
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
     padding: 0;
     border-radius: var(--tplane-chat-radius-card);
     justify-content: center;
@@ -424,7 +440,7 @@ export const CHAT_SIDENAV_STYLES = `
   :host([data-mode="collapsed"]) .chat-sidenav__primary {
     display: none;
   }
-  /* Collapsed: reduce horizontal padding so 32×32 buttons sit centered. */
+  /* Center the collapsed controls within the narrow rail. */
   :host([data-mode="collapsed"]) .chat-sidenav__topbar,
   :host([data-mode="collapsed"]) .chat-sidenav__actions {
     padding: 8px 4px;

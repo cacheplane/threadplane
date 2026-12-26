@@ -7,6 +7,8 @@ import { previewPosition } from './preview-position.js';
 import { dialogPresentation } from '../chat/internal/dialog-presentation.js';
 import { CitationSourceSummary } from '../chat/internal/citation-source-summary.js';
 
+const previewSize = 360;
+
 function available(target: HTMLElement) {
   const win = target.ownerDocument.defaultView;
   if (
@@ -170,26 +172,40 @@ export function InlinePreview({
     button.ownerDocument.addEventListener('keydown', escape, true);
     const position = () => {
       const viewport = win.visualViewport;
+      const height = viewport?.height ?? win.innerHeight;
+      const top = viewport?.offsetTop ?? 0;
+      const anchor = button.getBoundingClientRect();
+      const bounds = card.getBoundingClientRect();
+      // Scroll long sources inside the preview. Leave the marker reachable
+      // using previewPosition's 6px gap and 8px viewport inset.
+      const space = Math.max(anchor.top - top, top + height - anchor.bottom);
+      // On very short screens prioritize enough room for Close and its padding.
+      const maxHeight = Math.max(
+        0,
+        Math.min(previewSize, height - 16, Math.max(80, space - 14))
+      );
       const inherited = win.getComputedStyle(button);
       setStyle({
         ...dialogPresentation(button),
         ...previewPosition(
-          button.getBoundingClientRect(),
-          card.getBoundingClientRect(),
+          anchor,
+          { width: bounds.width, height: Math.min(bounds.height, maxHeight) },
           {
             width: viewport?.width ?? win.innerWidth,
-            height: viewport?.height ?? win.innerHeight,
+            height,
             left: viewport?.offsetLeft,
-            top: viewport?.offsetTop,
+            top,
           },
           inherited.direction === 'rtl'
         ),
         direction: inherited.direction as 'rtl' | 'ltr',
         maxWidth: Math.max(0, (viewport?.width ?? win.innerWidth) - 16),
-        maxHeight: Math.max(0, (viewport?.height ?? win.innerHeight) - 16),
+        maxHeight,
         fontFamily: inherited.fontFamily,
-        fontSize: inherited.fontSize,
-        lineHeight: inherited.lineHeight,
+        // A superscript marker's small, single-line type is for the number alone.
+        fontSize: 'var(--tplane-chat-font-size-sm, 0.875rem)',
+        fontWeight: 400,
+        lineHeight: 1.5,
         colorScheme: inherited.colorScheme,
         background:
           inherited.getPropertyValue('--tp-chat-surface').trim() ||
@@ -372,9 +388,13 @@ export function InlinePreview({
               position: 'fixed',
               zIndex: 1000,
               boxSizing: 'border-box',
-              width: 360,
+              display: 'grid',
+              gridTemplateColumns: 'minmax(0, 1fr) auto',
+              alignItems: 'center',
+              gap: 12,
+              width: previewSize,
               maxWidth: 'calc(100vw - 16px)',
-              maxHeight: 'calc(100dvh - 16px)',
+              maxHeight: `min(${previewSize}px, 100dvh - 16px)`,
               overflow: 'auto',
               overflowWrap: 'anywhere',
               whiteSpace: 'pre-wrap',
@@ -389,7 +409,19 @@ export function InlinePreview({
           >
             <button
               type="button"
-              style={{ minHeight: 44, minWidth: 44 }}
+              style={{
+                gridArea: '1 / 2',
+                alignSelf: 'start',
+                minHeight: 44,
+                minWidth: 44,
+                paddingInline: 10,
+                font: 'inherit',
+                color: 'inherit',
+                background: 'transparent',
+                border: '1px solid var(--tp-chat-border, var(--tplane-chat-separator, GrayText))',
+                borderRadius: 'var(--tplane-chat-radius-button, 8px)',
+                cursor: 'pointer',
+              }}
               onClick={(event) => {
                 event.stopPropagation();
                 if (
@@ -405,17 +437,19 @@ export function InlinePreview({
               Close
             </button>
             <CitationSourceSummary citation={citation} />
-            <h2>
+            <h2 style={{ gridColumn: '1 / -1', margin: 0, fontSize: '1rem' }}>
               {citation.title ?? citation.url ?? `Source ${citation.index}`}
             </h2>
-            <dl>
-              <dt>Index</dt>
-              <dd>{citation.index}</dd>
+            <dl style={{ gridColumn: '1 / -1', margin: 0, display: 'grid', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <dt style={{ fontWeight: 600 }}>Index</dt>
+                <dd style={{ margin: 0 }}>{citation.index}</dd>
+              </div>
               {(['snippet', 'sourceType', 'publishedAt', 'url'] as const).map(
                 (field) =>
                   citation[field] !== undefined && (
                     <div key={field}>
-                      <dt>
+                      <dt style={{ fontWeight: 600 }}>
                         {
                           {
                             snippet: 'Snippet',
@@ -433,7 +467,16 @@ export function InlinePreview({
               )}
             </dl>
             {href !== undefined && (
-              <a href={href} target="_blank" rel="noopener noreferrer">
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  gridColumn: '1 / -1',
+                  justifySelf: 'start',
+                  color: 'var(--tp-chat-accent, var(--tplane-chat-primary, inherit))',
+                }}
+              >
                 Open source
               </a>
             )}

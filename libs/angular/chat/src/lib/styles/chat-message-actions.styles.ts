@@ -6,6 +6,7 @@
 export const CHAT_MESSAGE_ACTIONS_STYLES = `
   :host {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.5rem;
     transition: opacity var(--tplane-chat-motion-duration-slow) var(--tplane-chat-motion-ease);
   }
@@ -16,7 +17,7 @@ export const CHAT_MESSAGE_ACTIONS_STYLES = `
   }
   /* Earlier answers keep a compact row. It stays in the layout so revealing
      it on hover moves nothing, but only the latest answer gets the full
-     breathing room; otherwise every past turn carried a 52px blank band. */
+     breathing room. */
   :host-context(chat-message[data-role="assistant"]:not([data-current="true"])) {
     padding: 4px 0 0 0;
   }
@@ -24,10 +25,8 @@ export const CHAT_MESSAGE_ACTIONS_STYLES = `
   :host-context(chat-message[data-role="user"]) {
     padding: 4px 0 0 0;
   }
-  :host-context(chat-message[data-role="user"]:hover),
-  :host-context(chat-message[data-role="user"]:focus-within),
-  :host-context(chat-message[data-role="assistant"]:hover),
-  :host-context(chat-message[data-role="assistant"]:focus-within),
+  :host-context(chat-message:hover),
+  :host-context(chat-message:focus-within),
   :host-context(chat-message[data-role="assistant"][data-current="true"]) {
     opacity: 1;
     pointer-events: auto;
@@ -47,8 +46,8 @@ export const CHAT_MESSAGE_ACTIONS_STYLES = `
     }
   }
   .chat-message-actions__btn {
-    width: 24px;
-    height: 24px;
+    width: 36px;
+    height: 36px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -61,7 +60,11 @@ export const CHAT_MESSAGE_ACTIONS_STYLES = `
     cursor: pointer;
     transition: color var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease), transform var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease), background var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease);
   }
-  .chat-message-actions__btn:hover {
+  @media (pointer: coarse) {
+    .chat-message-actions__btn { width: 44px; height: 44px; }
+  }
+  .chat-message-actions__btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .chat-message-actions__btn:enabled:hover {
     color: var(--tplane-chat-text);
     transform: scale(1.05);
     background: var(--tplane-chat-surface-alt);

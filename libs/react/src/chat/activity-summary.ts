@@ -29,17 +29,17 @@ export function activitySummary(
     ? 'complete'
     : 'unknown';
   const settled = !has('running') && !has('waiting') && !has('pending');
+  const count = `${activities.length} ${activities.length === 1 ? 'tool' : 'tools'}`;
+  const failed = activities.filter((item) => item.phase === 'error').length;
   const automatic = active
     ? activities
         .find((item) => item.phase === 'running' && item.label?.trim())
         ?.label?.trim() ?? 'Running tools…'
     : phase === 'complete'
-    ? `Used ${activities.length} ${activities.length === 1 ? 'tool' : 'tools'}`
+    ? `Used ${count}`
     : phase === 'error'
     ? settled
-      ? `Used ${activities.length} ${
-          activities.length === 1 ? 'tool' : 'tools'
-        } · ${activities.filter((item) => item.phase === 'error').length} failed`
+      ? `Used ${count} · ${failed} failed`
       : 'Tool activity failed'
     : phase === 'waiting'
     ? 'Tool activity paused'
@@ -50,7 +50,15 @@ export function activitySummary(
     : 'Tool status unavailable';
   const label = caption ?? automatic;
   const cue = [
-    has('error') && (active || caption !== undefined) ? 'Failed' : '',
+    phase === 'complete' && caption !== undefined ? count : '',
+    phase === 'running' && caption !== undefined && caption !== automatic
+      ? automatic
+      : '',
+    failed && active
+      ? 'Failed'
+      : failed && caption !== undefined
+      ? `${failed} failed`
+      : '',
     has('waiting') && (active || phase !== 'waiting' || caption !== undefined)
       ? 'Paused'
       : '',

@@ -231,11 +231,12 @@ describe('ChatComponent', () => {
     const retryingLines = (root: HTMLElement) =>
       [...root.querySelectorAll<HTMLElement>('.tp-tool-activity__retrying')].map((line) => line.textContent!.trim());
 
-    it('leads the failed call with "Retrying …" from its label, with the progress shimmer', () => {
+    it('leads the failed call with "Retrying …" from its label and the activity indicator', () => {
       const { root } = retrying(false);
       expect(retryingLines(root)).toEqual(['Retrying sorted read']);
       const line = root.querySelector<HTMLElement>('.tp-tool-activity__retrying')!;
       expect(line.dataset['active']).toBe('true');
+      expect(line.querySelector('.tp-activity-dot')).toBeTruthy();
       expect(line.classList.contains('tp-tool-activity__label')).toBe(true);
       // The explanation stays; the control itself is withdrawn while the agent works.
       expect(root.textContent).toContain('Read unavailable');

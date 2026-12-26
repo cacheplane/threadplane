@@ -10,6 +10,34 @@ import {
 
 afterEach(cleanup);
 
+it('keeps New chat in the header in all modes and returns focus on drawer close', () => {
+  const create = vi.fn();
+  const shell = (mode: ChatSidenavMode, open = true) => (
+    <ChatSidenav
+      mode={mode}
+      open={open}
+      onOpenChange={vi.fn()}
+      onModeChange={vi.fn()}
+      onNewChat={create}
+      newChatLabel="Start a trip"
+      onSearch={vi.fn()}
+    />
+  );
+  const view = render(shell('expanded'));
+  const button = view.getByRole('button', { name: 'Start a trip' });
+  expect(view.getAllByRole('button')[0]).toBe(button);
+  view.rerender(shell('collapsed'));
+  expect(view.getByRole('button', { name: 'Start a trip' })).toBe(button);
+  view.rerender(shell('drawer'));
+  button.focus();
+  fireEvent.click(button);
+  expect(create).toHaveBeenCalledOnce();
+  view.rerender(shell('drawer', false));
+  expect(document.activeElement).toBe(
+    view.getByRole('button', { name: 'Open conversations' })
+  );
+});
+
 describe('ChatSidenav logical portal focus ownership', () => {
   const shell = (mode: ChatSidenavMode, open = false) => (
     <>
@@ -127,7 +155,7 @@ describe('ChatSidenav toggle shortcut', () => {
     const view = render(<ChatSidenav {...props} />);
     const button = view.getByRole('button', { name: 'Collapse conversations' });
     expect(button.hasAttribute('aria-keyshortcuts')).toBe(false);
-    expect(button.hasAttribute('title')).toBe(false);
+    expect(button.getAttribute('title')).toBe('Collapse conversations');
     expect(add.mock.calls.filter(([name]) => name === 'keydown')).toHaveLength(
       0
     );
@@ -159,9 +187,16 @@ describe('ChatSidenav toggle shortcut', () => {
     expect(button.hasAttribute('aria-keyshortcuts')).toBe(false);
     expect(button.hasAttribute('title')).toBe(false);
     expect(shortcut().defaultPrevented).toBe(false);
-    view.rerender(<ChatSidenav {...props} toggleShortcut={false} />);
+    view.rerender(
+      <ChatSidenav
+        {...props}
+        mode="collapsed"
+        expandLabel="Widen"
+        toggleShortcut={false}
+      />
+    );
     expect(button.hasAttribute('aria-keyshortcuts')).toBe(false);
-    expect(button.hasAttribute('title')).toBe(false);
+    expect(button.getAttribute('title')).toBe('Widen');
   });
 
   it('claims supported chords before requesting controlled changes using latest committed props', () => {

@@ -40,6 +40,8 @@ A trace opens automatically when its state enters `running` or `error`.
 For `pending` and `done`, use `defaultExpanded` to set its initial state.
 Toggling the disclosure changes only what you see.
 
+Use `meta` for a short count or duration beside the label. A running trace shows a gold dot that stays still when the reader prefers reduced motion. Override `--tplane-chat-activity-signal` on a parent to change its color. For multiple calls, [ToolActivityGroup](/docs/react/chat/components/chat-tool-calls) draws the thread and gives each call its own disclosure.
+
 ## How does this work with saved history?
 
 Choose **Run** and send two questions, A and B.

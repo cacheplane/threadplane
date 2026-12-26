@@ -130,6 +130,7 @@ function toRow(record: AgentDecision, index: number): DecisionRow {
         padding: 0;
       }
       .decisions__row {
+        overflow-wrap: anywhere;
         padding: 10px 16px;
         border-bottom: 1px solid var(--tplane-chat-debug-border);
         font-size: 12px;
