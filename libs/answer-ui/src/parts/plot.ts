@@ -1,6 +1,5 @@
 import * as z from 'zod';
 import { handleBase } from '../view/codes';
-import type { PlotItem } from '../view/plot';
 
 // A plot: lines, regions and points on two numeric axes. This file is its
 // language side: the props a model may write, the fixed item the host
@@ -194,9 +193,6 @@ export function checkPlot(p: PlotFields): string | undefined {
     }
   return undefined;
 }
-/** A checked item is one the renderer takes. */
-export const plotItem = (p: PlotFields): PlotItem | undefined =>
-  checkPlot(p) === undefined ? (p as PlotItem) : undefined;
 
 /**
  * Guest code: `(rest, children, handlers) => handler | undefined`. It turns

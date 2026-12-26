@@ -89,13 +89,6 @@ export function checkTimeline(p: TimelineItem): string | undefined {
   return undefined;
 }
 
-/** A position a person may move the mark to: on the axis, and on a step from its start. */
-export function acceptsTimelineMark(p: TimelineItem, at: number): boolean {
-  if (!p.scrub || p.step === undefined || !(at >= p.min && at <= p.max)) return false;
-  const steps = (at - p.min) / p.step;
-  return at === p.max || Math.abs(steps - Math.round(steps)) * p.step <= 1e-3;
-}
-
 /**
  * Guest source: `(rest, children, handlers) => handler | undefined`. It turns
  * the props a model wrote into the fields above, and returns what the host
