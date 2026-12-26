@@ -1642,7 +1642,7 @@
 }
 .tp-reasoning__body {
   margin-block-start: 8px;
-  color: var(--tp-chat-muted);
+  color: var(--tp-chat-text);
 }
 .tp-trace { min-inline-size: 0; }
 .tp-trace__label {
@@ -2538,7 +2538,7 @@
   gap: 0.5rem;
   box-sizing: border-box;
   width: 100%;
-  min-height: 32px;
+  min-height: 40px;
   min-width: 40px;
   padding: 8px 12px;
   border: 0;
@@ -2553,8 +2553,7 @@
   cursor: pointer;
 }
 .tp-chat-sidenav .tp-chat-sidenav__search svg {
-  flex: 0 0 16px;
-  height: 16px;
+  flex: none;
 }
 .tp-chat-sidenav .tp-chat-sidenav__search:hover {
   background: var(--tp-chat-surface-alt);

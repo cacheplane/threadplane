@@ -286,9 +286,7 @@ native-composer {
 .message threadplane-markdown table code {
   font-size: 12px;
 }
-.message threadplane-markdown li:has(> input[type='checkbox']) {
-  position: relative;
-  list-style: none;
+.message threadplane-markdown ul > li:has(> input[type='checkbox']) {
   margin-inline-start: -20px;
   padding-inline-start: 22px;
 }
@@ -300,9 +298,8 @@ native-composer {
 }
 .message threadplane-markdown li > input[type='checkbox'] {
   appearance: none;
-  position: absolute;
   inset-inline-start: 0;
-  top: 8px;
+  inset-inline-end: auto;
   width: 14px;
   height: 14px;
   margin: 0;

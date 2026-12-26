@@ -6,7 +6,7 @@ export const CHAT_REASONING_STYLES = `
     margin-inline-start: 15px;
     padding-inline-start: 14px;
     border-inline-start: 2px solid var(--tplane-chat-separator);
-    color: var(--tplane-chat-text-muted);
+    color: var(--tplane-chat-text);
   }
   .chat-reasoning__body chat-streaming-md {
     color: inherit;

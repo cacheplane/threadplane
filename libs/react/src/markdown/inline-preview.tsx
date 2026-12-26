@@ -7,6 +7,8 @@ import { previewPosition } from './preview-position.js';
 import { dialogPresentation } from '../chat/internal/dialog-presentation.js';
 import { CitationSourceSummary } from '../chat/internal/citation-source-summary.js';
 
+const previewSize = 360;
+
 function available(target: HTMLElement) {
   const win = target.ownerDocument.defaultView;
   if (
@@ -170,23 +172,35 @@ export function InlinePreview({
     button.ownerDocument.addEventListener('keydown', escape, true);
     const position = () => {
       const viewport = win.visualViewport;
+      const height = viewport?.height ?? win.innerHeight;
+      const top = viewport?.offsetTop ?? 0;
+      const anchor = button.getBoundingClientRect();
+      const bounds = card.getBoundingClientRect();
+      // Scroll long sources inside the preview. Leave the marker reachable
+      // using previewPosition's 6px gap and 8px viewport inset.
+      const space = Math.max(anchor.top - top, top + height - anchor.bottom);
+      // On very short screens prioritize enough room for Close and its padding.
+      const maxHeight = Math.max(
+        0,
+        Math.min(previewSize, height - 16, Math.max(80, space - 14))
+      );
       const inherited = win.getComputedStyle(button);
       setStyle({
         ...dialogPresentation(button),
         ...previewPosition(
-          button.getBoundingClientRect(),
-          card.getBoundingClientRect(),
+          anchor,
+          { width: bounds.width, height: Math.min(bounds.height, maxHeight) },
           {
             width: viewport?.width ?? win.innerWidth,
-            height: viewport?.height ?? win.innerHeight,
+            height,
             left: viewport?.offsetLeft,
-            top: viewport?.offsetTop,
+            top,
           },
           inherited.direction === 'rtl'
         ),
         direction: inherited.direction as 'rtl' | 'ltr',
         maxWidth: Math.max(0, (viewport?.width ?? win.innerWidth) - 16),
-        maxHeight: Math.max(0, (viewport?.height ?? win.innerHeight) - 16),
+        maxHeight,
         fontFamily: inherited.fontFamily,
         // A superscript marker's small, single-line type is for the number alone.
         fontSize: 'var(--tplane-chat-font-size-sm, 0.875rem)',
@@ -378,9 +392,9 @@ export function InlinePreview({
               gridTemplateColumns: 'minmax(0, 1fr) auto',
               alignItems: 'center',
               gap: 12,
-              width: 360,
+              width: previewSize,
               maxWidth: 'calc(100vw - 16px)',
-              maxHeight: 'calc(100dvh - 16px)',
+              maxHeight: `min(${previewSize}px, 100dvh - 16px)`,
               overflow: 'auto',
               overflowWrap: 'anywhere',
               whiteSpace: 'pre-wrap',
@@ -397,6 +411,7 @@ export function InlinePreview({
               type="button"
               style={{
                 gridArea: '1 / 2',
+                alignSelf: 'start',
                 minHeight: 44,
                 minWidth: 44,
                 paddingInline: 10,

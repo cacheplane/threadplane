@@ -133,6 +133,8 @@ export const CHAT_SIDENAV_STYLES = `
     outline: 2px solid var(--tplane-chat-focus-ring);
     outline-offset: 2px;
   }
+  .chat-sidenav__action--search { min-height: 40px; }
+  .chat-sidenav__action--search .chat-sidenav__action-icon { width: 20px; height: 20px; }
   @media (pointer: coarse) {
     .chat-sidenav__action,
     .chat-sidenav__toggle,
@@ -420,8 +422,8 @@ export const CHAT_SIDENAV_STYLES = `
   }
   :host([data-mode="collapsed"]) .chat-thread-list__new { display: none; }
   :host([data-mode="collapsed"]) .chat-sidenav__action--search {
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
     padding: 0;
     border-radius: var(--tplane-chat-radius-card);
     justify-content: center;
@@ -438,7 +440,7 @@ export const CHAT_SIDENAV_STYLES = `
   :host([data-mode="collapsed"]) .chat-sidenav__primary {
     display: none;
   }
-  /* Collapsed: reduce horizontal padding so 32×32 buttons sit centered. */
+  /* Center the collapsed controls within the narrow rail. */
   :host([data-mode="collapsed"]) .chat-sidenav__topbar,
   :host([data-mode="collapsed"]) .chat-sidenav__actions {
     padding: 8px 4px;

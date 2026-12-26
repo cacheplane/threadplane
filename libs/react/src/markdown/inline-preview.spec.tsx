@@ -614,6 +614,39 @@ it('skips concealed details controls and resumes at the next summary', () => {
   fireEvent.keyDown(link, { key: 'Tab' });
   expect(document.activeElement?.textContent).toBe('Next disclosure');
 });
+it('keeps long previews beside the marker with room to interact outside', () => {
+  const viewport = {
+    width: 1280,
+    height: 900,
+    offsetLeft: 0,
+    offsetTop: 0,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  };
+  vi.stubGlobal('visualViewport', viewport);
+  const v = setup();
+  const trigger = v.getAllByRole('button')[0];
+  vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(650, 160, 30, 20)
+  );
+  fireEvent.click(trigger);
+  const card = v.getByRole('dialog');
+  vi.spyOn(card, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(8, 8, 360, 884)
+  );
+  fireEvent.scroll(window);
+  expect(card.style.top).toBe('186px');
+  expect(card.style.maxHeight).toBe('360px');
+  expect(card.style.overflow).toBe('auto');
+  viewport.height = 340;
+  fireEvent.resize(window);
+  expect(card.style.top).toBe('186px');
+  expect(card.style.maxHeight).toBe('146px');
+  viewport.offsetTop = 100;
+  viewport.height = 140;
+  fireEvent.resize(window);
+  expect(card.style.maxHeight).toBe('80px');
+});
 it('constrains card dimensions to the offset visual viewport', () => {
   vi.stubGlobal('visualViewport', {
     width: 180,
