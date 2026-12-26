@@ -51,7 +51,7 @@ const paint = z.union([
   z.enum(['ink', 'muted', 'signal', 'tint', 'paper', 'good', 'warn', 'bad', 'info']),
   z.templateLiteral(['#', z.string().regex(/^[0-9a-f]{6}$/)]),
 ]);
-const amount = z.number().min(-1e15).max(1e15);
+const amount = z.number().min(-1e100).max(1e100);
 const name = z.string().trim().min(1).max(120);
 
 /** The fields of a meter item. Spread them into a strict object beside `tag` and `depth`. */

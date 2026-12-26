@@ -235,7 +235,7 @@ test('the host takes only the fields of a meter, each of its own kind', () => {
     { kind: 'gauge' },
     { min: '0' },
     { max: Infinity },
-    { value: 1e16 },
+    { value: 1e101 },
     { value: NaN },
     { unit: '' },
     { unit: 'u'.repeat(65) },

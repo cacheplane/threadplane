@@ -65,7 +65,7 @@ export const plotAttributes: readonly string[] = [
 ];
 
 // A little past what the guest lets through, for an axis that it widened.
-const amount = z.number().min(-1e16).max(1e16);
+const amount = z.number().min(-1e101).max(1e101);
 const name = z.string().max(120);
 const paint = z.union([
   z.enum(['ink', 'muted', 'signal', 'tint', 'paper', 'good', 'warn', 'bad', 'info']),
@@ -196,7 +196,7 @@ export const plotGuest = `(rest,children,handlers)=>{
   const field=(v,...names)=>{for(const key of names)if(v["$"+key]!=null)return v["$"+key]};
   // A number, also one in a text, as toFixed leaves it.
   const num=v=>typeof v==="string"&&read(v).trim()!==""?Number(v):v;
-  const fin=v=>typeof v==="number"&&Math.abs(v)<=1e15;
+  const fin=v=>typeof v==="number"&&Math.abs(v)<=1e100;
   const title=(v,prop)=>{
     if(v==null)return "";
     if(typeof v!=="string"&&typeof v!=="number"&&typeof v!=="boolean")fail(prop,"a name is text");

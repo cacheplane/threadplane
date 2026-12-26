@@ -352,6 +352,10 @@ test('numbers are written the way a browser writes them', () => {
     { minimumIntegerDigits: 2 },
     { maximumSignificantDigits: 3 },
     { notation: 'compact' },
+    { notation: 'scientific' },
+    { notation: 'scientific', maximumSignificantDigits: 2 },
+    { notation: 'engineering' },
+    { notation: 'engineering', maximumFractionDigits: 1 },
     { style: 'currency', currency: 'USD', notation: 'compact' },
   ];
   for (const value of [0, -0.4, 1.005, 2.5, 12.345, 999.995, 1234.5, -98765.4321, 999999, 12345, 1234567.891, 1e15])
@@ -475,9 +479,12 @@ test('native text searches and unknown number options are refused', () => {
     '"a".repeat(9000).includes("a".repeat(4500)+"b")',
     '(1).toLocaleString("en-US",{style:"currency",currency:"constructor"})',
     '(1).toLocaleString("en-US",{style:"unit",unit:"liter"})',
-    '(1).toLocaleString("en-US",{style:"list"})',
   ])
     expect(() => shown('', expression), expression).toThrow();
+});
+test('a setting of a number format that has no meaning is the usual one', () => {
+  for (const options of ['{style:"list"}', '{notation:"words"}', '{signDisplay:"loud"}'])
+    expect(shown('', `(1234.5).toLocaleString("en-US",${options})`)).toBe('1,234.5');
 });
 test('a position stays a position among text choices, and a value a value', () => {
   const { guest } = open(

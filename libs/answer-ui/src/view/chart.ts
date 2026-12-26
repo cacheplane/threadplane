@@ -1,5 +1,6 @@
 import { motionIn } from './motion.js';
 import { cell, sheet } from './sheet.js';
+import { vast } from './vast.js';
 
 /** A chart of either kind of node: one or more series over shared categories. */
 export interface ChartData {
@@ -81,7 +82,7 @@ const fine = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 4 });
 const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 /** Four digits say enough about a small number, and every digit of a large one. */
 const written = (value: number) =>
-  (Math.abs(value) >= 1000 ? whole : fine).format(value);
+  vast(value) ?? (Math.abs(value) >= 1000 ? whole : fine).format(value);
 /** One count of decimals for every value, or none that would suit them all. */
 const alike = [0, 1, 2].map(
   (digits) => new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
@@ -102,7 +103,7 @@ export function valueWriter(series: ChartData['series']): (value: number) => str
     values.every((value) => Math.abs(rounded(value, digits) - value) <= 1e-9 * Math.max(1, Math.abs(value)));
   const largest = Math.max(1, ...values.map(Math.abs));
   const digits = [0, 1, 2].find(exact) ?? Math.max(0, Math.min(2, 3 - Math.floor(Math.log10(largest))));
-  return values.every((value) => says(value, digits)) ? (value) => alike[digits].format(value || 0) : written;
+  return values.every((value) => says(value, digits) && !vast(value)) ? (value) => vast(value) ?? alike[digits].format(value || 0) : written;
 }
 const tick = new Intl.NumberFormat('en-US', {
   notation: 'compact',
@@ -341,7 +342,7 @@ function line(host: HTMLElement, chart: ChartData, handles?: HTMLElement) {
   const plot = plotted('plot');
   const ticks = element('div', '', 'ticks');
   for (const value of steps)
-    ticks.append(element('span', tick.format(value)));
+    ticks.append(element('span', vast(value, 3) ?? tick.format(value)));
   const graph = svg('svg', {
     viewBox: '0 0 100 100',
     preserveAspectRatio: 'none',

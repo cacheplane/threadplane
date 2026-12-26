@@ -252,7 +252,7 @@ const plain = z.strictObject({
   unit: z.string().trim().max(64).optional(),
   labels: z.array(name).min(1).max(128).optional(),
   series: z
-    .array(z.tuple([z.string().max(120), z.array(z.number().min(-1e15).max(1e15))]))
+    .array(z.tuple([z.string().max(120), z.array(z.number().min(-1e100).max(1e100))]))
     .min(1)
     .max(4)
     .optional(),
@@ -710,7 +710,8 @@ export const jsxRuntime = `${totalRuntime}
    return own;
  };
  // Numbers as people write them. The guest has no locale data, so this is
- // the English form of the three styles, with the currencies' own signs.
+ // the English form of the three styles, with the currencies' own signs. A
+ // setting it has no word for is the usual one, and never costs the answer.
  const signs=new Map([["USD","$"],["EUR","€"],["GBP","£"],["JPY","¥"],["CNY","CN¥"],["INR","₹"],["KRW","₩"],["CAD","CA$"],["AUD","A$"],["NZD","NZ$"],["MXN","MX$"],["BRL","R$"],["ILS","₪"],["VND","₫"],["PHP","₱"],["HKD","HK$"],["TWD","NT$"],["XCD","EC$"],["XAF","FCFA\\u00a0"],["XOF","F\\u202fCFA\\u00a0"],["XPF","CFPF\\u00a0"]]);
  const whole=new Set("AFN ALL BIF CLP COP DJF GNF HUF IDR IQD IRR ISK JPY KMF KPW KRW LAK LBP MGA MMK PKR PYG RWF SLL SOS SYP UGX VND VUV XAF XOF XPF YER".split(" "));
  const thousandths=new Set(["BHD","JOD","KWD","LYD","OMR","TND"]);
@@ -720,15 +721,16 @@ export const jsxRuntime = `${totalRuntime}
  const digit=v=>v==null?v:Number(read(v));
  const format=(value,{style="decimal",currency,minimumFractionDigits:least,maximumFractionDigits:most,maximumSignificantDigits:figures,minimumIntegerDigits:lead=1,notation="standard",signDisplay="auto",useGrouping=true})=>{
    if(typeof value!=="number")throw Error("Expected number");
-   if(!["decimal","percent","currency"].includes(style)||!["standard","compact"].includes(notation)||!["auto","always","exceptZero","never"].includes(signDisplay))throw Error("Unsupported number format");
+   if(!["percent","currency"].includes(style))style="decimal";
    if(style==="currency"&&!(typeof currency==="string"&&/^[A-Z]{3}$/.test(currency)))throw Error("Expected a currency code");
    if(!Number.isFinite(value))return String(value);
    [least,most,figures,lead]=[least,most,figures,lead].map(digit);
    if(style==="percent")value*=100;
    const compact=notation==="compact";
-   const usual=style==="currency"?(whole.has(currency)?[0,0]:thousandths.has(currency)?[3,3]:[2,2]):style==="percent"?[0,0]:[0,3];
+   const step=notation==="scientific"?1:notation==="engineering"?3:0;
+   const usual=step&&style==="currency"?[0,0]:style==="currency"?(whole.has(currency)?[0,0]:thousandths.has(currency)?[3,3]:[2,2]):style==="percent"?[0,0]:[0,3];
    const size=Math.abs(value);
-   if(size>=1e21)return String(value);
+   if(size>=1e21&&!step)return String(value);
    const tails=["","K","M","B","T"];
    let power=0;
    if(compact)while(power<4&&size/1000**power>=1000)power++;
@@ -739,14 +741,18 @@ export const jsxRuntime = `${totalRuntime}
      low=Math.min(20,Math.max(0,low));high=Math.min(20,Math.max(low,high));
      return [round(scaled,high),low];
    };
-   let [text,low]=digits(size/1000**power);
+   // The digits before the power of ten, as the number itself writes them.
+   const [lone,tens]=size.toExponential().split("e").map(Number);
+   let ten=step?Math.floor(tens/step)*step:0;
+   let [text,low]=digits(step?lone*10**(tens-ten):size/1000**power);
+   if(step&&Number(text)>=10**step){ten+=step;[text,low]=digits(1)}
    if(compact&&power<4&&Number(text)>=1000)[text,low]=digits(size/1000**++power);
    let [int,part=""]=text.split(".");
    while(part.length>low&&part.endsWith("0"))part=part.slice(0,-1);
    int=int.padStart(Math.min(21,lead),"0");
    let grouped="";
    if(useGrouping&&!(compact&&int.length<5))while(int.length>3){grouped=","+int.slice(-3)+grouped;int=int.slice(0,-3)}
-   text=int+grouped+(part?"."+part:"")+tails[power];
+   text=int+grouped+(part?"."+part:"")+(step?"E"+ten:tails[power]);
    const some=/[1-9]/.test(text);
    const sign=signDisplay==="never"?"":value<0&&some?"-":signDisplay==="always"||(signDisplay==="exceptZero"&&some)?"+":"";
    if(style==="percent")return sign+text+"%";

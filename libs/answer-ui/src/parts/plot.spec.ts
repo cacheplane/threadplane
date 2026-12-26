@@ -265,7 +265,7 @@ describe('what cannot be drawn', () => {
     [{ label: 'A', lines: [['Vs', [[0, 1], [1, NaN]]]] }, 'plot lines: "Vs" has a point that is not two finite numbers, at place 2'],
     [{ label: 'A', lines: [['Vs', [[0, 1], [Infinity, 2]]]] }, 'plot lines: "Vs" has a point that is not two finite numbers, at place 2'],
     [{ label: 'A', lines: [['Vs', [[0, 1]]], ['', [[0, 'high']]]] }, 'plot lines: number 2 has a point that is not two finite numbers, at place 1'],
-    [{ label: 'A', lines: [['Vs', [[0, 1e16]]]] }, 'plot lines: "Vs" has a point that is not two finite numbers, at place 1'],
+    [{ label: 'A', lines: [['Vs', [[0, 1e101]]]] }, 'plot lines: "Vs" has a point that is not two finite numbers, at place 1'],
     [{ label: [1, 2], lines: [curve] }, 'plot label: a name is text'],
     [{ ...base, dots: [[{ $no: 1 }, 1, 2]] }, 'plot dots: a name is text'],
     [{ label: 'A', areas: [['Envelope', [[0, 0], [1, 1]]]] }, 'plot areas: "Envelope" needs 3 points or more, and has 2'],

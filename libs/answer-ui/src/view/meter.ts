@@ -1,5 +1,6 @@
 import type { Paint as Named } from '../api.js';
 import { fitTo, inLine, several, widthOf } from './label-room.js';
+import { vast } from './vast.js';
 
 /** A theme color, one of the four that carry a meaning, or a color of its own. */
 type Paint = Named | 'good' | 'warn' | 'bad' | 'info';
@@ -42,7 +43,7 @@ const find = <E extends Element = HTMLElement>(el: Element, name: string) =>
 const fine = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 4 });
 const large = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 /** Four digits say enough about a small number. A large one keeps its thousands apart. */
-const written = (value: number) => (Math.abs(value) >= 1000 ? large : fine).format(value);
+const written = (value: number) => vast(value) ?? (Math.abs(value) >= 1000 ? large : fine).format(value);
 /** A sign such as % or ° stands against its number. */
 const unitOf = ({ unit }: MeterItem) => (!unit ? '' : /^[%°′″'"]/.test(unit) ? unit : ' ' + unit);
 

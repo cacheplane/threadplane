@@ -3,6 +3,8 @@
 // draws. It builds its elements once and moves them afterwards: the slider,
 // the handle and the picture are the same ones from frame to frame.
 
+import { vast } from './vast.js';
+
 /** A color of the page's theme by name, or a color of its own as `#rrggbb`. */
 export type PlotPaint =
   | 'ink'
@@ -190,6 +192,8 @@ function written(value: number, least: number, most = least) {
         maximumFractionDigits: most,
       }))
     );
+  const much = vast(value);
+  if (much) return much;
   // Rounded to nothing, it has no sign.
   return format.format(value).replace(/^-(?=[0.]*$)/, '');
 }
@@ -201,6 +205,8 @@ const tails = [
 ] as const;
 /** A long number in few letters: 1.5k, 2M. */
 function short(value: number, figures: number) {
+  const much = vast(value, figures);
+  if (much) return much;
   const size = Math.abs(value);
   for (const [unit, tail] of tails)
     if (size >= unit) return Number((value / unit).toPrecision(figures)) + tail;
