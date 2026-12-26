@@ -36,7 +36,7 @@ function parts(at: number) {
 const yearOf = (at: number) => parts(at).year;
 const time = (minutes: number) => `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
 
-/** A date in full, such as `Mar 14, 2024`, and with `timed` its time of day after it. */
+/** A date in full, such as `Sep 17, 2022`, and with `timed` its time of day after it. */
 export function dateText(at: number, timed = false): string {
   const { year, month, date, minutes } = parts(at);
   return `${names[month - 1]} ${date}, ${year}${timed ? ' ' + time(minutes) : ''}`;
