@@ -81,6 +81,8 @@ export function planCockpitShards(caps) {
 }
 
 const SHARED_SETUP_FILES = new Set([
+  '.github/actions/runner-resources/action.yml', '.github/actions/runner-resources/measure.cjs',
+  'scripts/runner-resources.spec.mjs',
   '.github/workflows/ci.yml', '.github/actions/setup-workspace/action.yml', 'package.json', 'package-lock.json', '.npmrc', 'binding.gyp',
   'scripts/cockpit-matrix.mjs', 'scripts/cockpit-matrix.spec.mjs',
 ]);
