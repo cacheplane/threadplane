@@ -1,4 +1,6 @@
 import type { ViewItem } from '../api.js';
+import { aimHeads, headsOf, hidden } from './arrow.js';
+import { pathEnds, readPath, under, writePath, type End, type Step } from './path.js';
 
 // Short movement of what is drawn from one frame to the next, so that a
 // person sees what went where. Only geometry takes part. Words, values and
@@ -350,6 +352,41 @@ export function drawnItem(el: Element, p: ViewItem): ViewItem {
   );
   return { ...p, ...Object.fromEntries(own) };
 }
+/** A whole number of turns, to go the short way round from the angle drawn last. */
+const turnOf = (el: Element, at: number, angle: number) =>
+  360 * Math.round(((shapes.get(el)?.to[at] ?? angle) - angle) / 360);
+/** A curve along a circle, clockwise from the top or back. Two halves, as for a sector. */
+function arcPath([cx, cy, r, from, to]: Values) {
+  const way = to < from ? 0 : 1;
+  return (
+    'M' +
+    point(cx, cy, r, from) +
+    [(from + to) / 2, to]
+      .map((a) => `A${r} ${r} 0 0 ${way} ${point(cx, cy, r, a)}`)
+      .join('')
+  );
+}
+/** Aim the heads of a line through these places. It comes back ending under them. */
+function pointed(head: Element, p: ViewItem, flat: Values): Values {
+  const last = flat.length - 2;
+  const tip = (at: number, from: number): End => [
+    flat[at],
+    flat[at + 1],
+    flat[at] - flat[from],
+    flat[at + 1] - flat[from + 1],
+  ];
+  const ends = [tip(0, 2), tip(last, last - 2)] as const;
+  aimHeads(head, p, ...ends);
+  const all = [...flat];
+  ends.forEach((end, i) => {
+    if (p.arrow === (i ? 'start' : 'end')) return;
+    all.splice(i * last, 2, ...under(end, hidden(p), Math.hypot(end[2], end[3])));
+  });
+  return all;
+}
+/** The letters of the last path drawn in an element, and the flags of its arcs. */
+const kinds = new WeakMap<Element, string>();
+const round = (n: number) => Number(n.toFixed(3));
 /** Put a shape where the answer has it. The last one may still be on its way. */
 export function placeShape(
   el: Element,
@@ -357,6 +394,7 @@ export function placeShape(
   motion: Motion,
   options: { jump: boolean; far: number }
 ) {
+  const head = headsOf(el, p);
   if (p.points) {
     motion.move(
       el,
@@ -364,7 +402,9 @@ export function placeShape(
       (all) =>
         el.setAttribute(
           'points',
-          all.map((n, i) => (i ? (i % 2 ? ',' : ' ') : '') + n).join('')
+          (head ? pointed(head, p, all) : all)
+            .map((n, i) => (i ? (i % 2 ? ',' : ' ') : '') + n)
+            .join('')
         ),
       options
     );
@@ -373,7 +413,7 @@ export function placeShape(
   if (p.tag === 'sector') {
     const { cx = 0, cy = 0, r = 0, inner = 0, from = 0, to = 0 } = p;
     // The short way round to its next angle.
-    const turn = 360 * Math.round(((shapes.get(el)?.to[4] ?? from) - from) / 360);
+    const turn = turnOf(el, 4, from);
     motion.move(
       el,
       [cx, cy, r, inner, from + turn, to + turn],
@@ -382,14 +422,112 @@ export function placeShape(
     );
     return;
   }
+  if (p.tag === 'arc') {
+    const { cx = 0, cy = 0, r = 0, from = 0, to = 0 } = p;
+    const turn = turnOf(el, 3, from);
+    motion.move(
+      el,
+      [cx, cy, r, from + turn, to + turn],
+      (all) => {
+        const [cx, cy, r] = all;
+        let [, , , from, to] = all;
+        if (head) {
+          const way = to < from ? -1 : 1;
+          const cut =
+            way *
+            Math.min(
+              Math.abs(to - from) / 2,
+              ((hidden(p) / (r || 1)) * 180) / Math.PI
+            );
+          // A head lies along the curve: it points the way the curve goes
+          // where it ends under the head, which is the middle of the head.
+          const end = (angle: number, back: number, out: number): End => {
+            const [at, aim] = [angle, angle - back].map((a) => (a * Math.PI) / 180);
+            return [
+              cx + r * Math.sin(at),
+              cy - r * Math.cos(at),
+              out * Math.cos(aim),
+              out * Math.sin(aim),
+            ];
+          };
+          aimHeads(head, p, end(from, -cut, -way), end(to, cut, way));
+          if (p.arrow !== 'end') from += cut;
+          if (p.arrow !== 'start') to -= cut;
+        }
+        el.setAttribute('d', arcPath([cx, cy, r, from, to]));
+      },
+      options
+    );
+    return;
+  }
+  if (p.tag === 'path') {
+    const steps = readPath(p.d ?? '') ?? [];
+    // The two flags of an arc are no amounts. They tell paths apart as letters do.
+    const kind = steps
+      .map(([letter, ...n]) => letter + (letter === 'A' ? `${n[3]}${n[4]}` : ''))
+      .join();
+    // Only the same steps with other numbers can move from one to the next.
+    const jump = options.jump || kinds.get(el) !== kind;
+    kinds.set(el, kind);
+    motion.move(
+      el,
+      steps.flatMap(([, ...n]) => n),
+      (all) => {
+        let at = 0;
+        let now: readonly Step[] = steps.map(
+          ([letter, ...n]): Step => [letter, ...all.slice(at, (at += n.length))]
+        );
+        if (head) {
+          const ends = pathEnds(now, hidden(p), p.arrow);
+          aimHeads(head, p, ends.start, ends.end);
+          now = ends.steps;
+        }
+        el.setAttribute('d', writePath(now));
+      },
+      { ...options, jump }
+    );
+    return;
+  }
+  if (p.tag === 'g') {
+    const { x = 0, y = 0, rotate = 0, scale = 1, cx = 0, cy = 0 } = p;
+    motion.move(
+      el,
+      [x, y, rotate + turnOf(el, 2, rotate), scale, cx, cy],
+      (all) => {
+        const [x, y, turn, size, cx, cy] = all.map(round);
+        el.setAttribute(
+          'transform',
+          `translate(${x} ${y}) rotate(${turn} ${cx} ${cy}) scale(${size})`
+        );
+      },
+      options
+    );
+    return;
+  }
   const own = places.filter((name) => p[name] !== undefined);
   for (const name of places) if (!own.includes(name)) el.removeAttribute(name);
+  // Words turn about their own place, wherever that is on its way to.
+  const words = p.tag === 'text';
+  if (words && p.rotate === undefined) el.removeAttribute('transform');
+  const { rotate = 0 } = p;
   motion.move(
     el,
-    places.map((name) => p[name] ?? 0),
+    [
+      ...places.map((name) => p[name] ?? 0),
+      ...(words ? [rotate + turnOf(el, places.length, rotate)] : []),
+    ],
     (all) => {
+      // The ends of a line come after the first two places.
+      const now = head
+        ? [...all.slice(0, 2), ...pointed(head, p, all.slice(2, 6)), ...all.slice(6)]
+        : all;
       for (const name of own)
-        el.setAttribute(name, String(all[places.indexOf(name)]));
+        el.setAttribute(name, String(now[places.indexOf(name)]));
+      if (words && p.rotate !== undefined)
+        el.setAttribute(
+          'transform',
+          `rotate(${[all[places.length], all[0], all[1]].map(round).join(' ')})`
+        );
     },
     options
   );

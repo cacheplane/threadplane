@@ -138,9 +138,12 @@ ${cardStyles}.tp-answer-ui-view button[aria-pressed='false'] { color: var(--tp-a
 ${offStyles}.tp-answer-ui-view [data-size='large'] { font-size: clamp(1.25em, 3vw, 1.7em); font-weight: 650; letter-spacing: -0.025em; }
 .tp-answer-ui-view [data-size='small'] { font-size: max(12px, 0.8125em); }
 .tp-answer-ui-view .primitive-view svg[data-primitive] { display: block; width: 100%; height: auto; max-height: 330px; }
-.tp-answer-ui-view .primitive-view svg[data-primitive] text { font: 500 var(--name, 12px)/1 system-ui, sans-serif; }
+.tp-answer-ui-view .primitive-view svg[data-primitive] text { --size: 1; font: 500 calc(var(--name, 12px) * var(--size) / var(--grown, 1))/1 system-ui, sans-serif; }
+.tp-answer-ui-view .primitive-view svg[data-primitive] text[data-size='small'] { --size: 0.875; }
+.tp-answer-ui-view .primitive-view svg[data-primitive] text[data-size='large'] { --size: 1.35; }
+.tp-answer-ui-view .primitive-view svg[data-primitive] text[data-weight] { font-weight: 700; }
 /* Names stay readable over a line or a dark shape. */
-.tp-answer-ui-view svg text:is([data-fill='ink'], [data-fill='own']) { stroke: var(--halo, var(--tp-answer-ui-paper-used)); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
+.tp-answer-ui-view svg text:is([data-fill='ink'], [data-fill='own']) { stroke: var(--halo, var(--tp-answer-ui-paper-used)); stroke-width: calc(3px / var(--grown, 1)); stroke-linejoin: round; paint-order: stroke; }
 .tp-answer-ui-view [data-pointer] { touch-action: none; user-select: none; cursor: grab; }
 .tp-answer-ui-view svg[data-pointer] { cursor: crosshair; }
 .tp-answer-ui-view [data-pointer]:active { cursor: grabbing; }
@@ -162,6 +165,7 @@ ${['ink', 'paper', 'signal', 'muted', 'tint', ...toneNames]
     // As words the accent is darker on a light page, and lighter on a dark one. So is a color that means something.
     const words = name === 'signal' || toneNames.includes(name) ? `color-mix(in srgb, ${color} 60%, var(--tp-answer-ui-ink-used))` : color;
     return `.tp-answer-ui-view [data-fill='${name}'] { fill: ${color}; }
+.tp-answer-ui-view [data-head='${name}'] { fill: ${color}; }
 .tp-answer-ui-view [data-stroke='${name}'] { stroke: ${color}; }
 .tp-answer-ui-view [data-tone='${name}'] { color: ${words}; }`;
   })

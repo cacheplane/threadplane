@@ -15,7 +15,7 @@ const interactive = (p: ViewItem) =>
   // A table with rows to press.
   (p.tag === 'table' && !!p.scrub);
 const holder = (p: ViewItem) =>
-  ['stack', 'row', 'box', 'grid', 'svg', 'details'].includes(p.tag);
+  ['stack', 'row', 'box', 'grid', 'svg', 'details', 'g'].includes(p.tag);
 /**
  * Work once for each object and remember it. Every control of a frame asks
  * about all the others, and a clock can send such frames without a pause.

@@ -2,12 +2,16 @@ import type { JSXElement, JSXFragment, Node } from '@babel/types';
 import { attributes, renames } from './primitives';
 const decoration = new Set([
   'align',
+  'alignmentBaseline',
   'className',
+  'dominantBaseline',
   'fillOpacity',
   'fontSize',
   'fontWeight',
   'gap',
   'justify',
+  'markerEnd',
+  'markerStart',
   'opacity',
   'padding',
   'strokeDasharray',
@@ -16,6 +20,23 @@ const decoration = new Set([
   'strokeOpacity',
   'textAnchor',
 ]);
+// Habits of SVG that say something in a drawing. On these tags they go on to
+// the guest, which reads each one as the prop it stands for.
+const lines = ['line', 'polyline', 'path', 'arc'];
+const drawn = [...lines, 'rect', 'circle', 'ellipse', 'sector', 'polygon'];
+const said: Record<string, readonly string[]> = {
+  fillOpacity: [...drawn, 'g', 'text'],
+  strokeOpacity: [...drawn, 'g', 'text'],
+  strokeDasharray: drawn,
+  strokeLinecap: lines,
+  markerEnd: lines,
+  markerStart: lines,
+  textAnchor: ['text'],
+  fontWeight: ['text'],
+  fontSize: ['text'],
+  transform: ['g'],
+  viewBox: ['svg'],
+};
 // How a field behaves on the page is the host's to decide as well.
 const habits = new Set([
   'autoCapitalize',
@@ -118,15 +139,21 @@ export function jsxElement(
       if (written(real) || seen.has(real)) continue;
       name = real;
     }
+    const known =
+      !!helper ||
+      attributes[tag].includes(name) ||
+      (Object.hasOwn(said, name) && said[name].includes(tag));
     // Looks belong to the host. Leaving one out changes no meaning, so it is
-    // not worth the whole answer. Its value is never read.
-    if (!helper && (decoration.has(name) || (tag === 'input' && habits.has(name))))
-      continue;
+    // not worth the whole answer. Its value is never read. An arc has no fill
+    // to leave out.
     if (
-      seen.has(name) ||
-      name === 'children' ||
-      (!helper && !attributes[tag].includes(name))
+      !known &&
+      (decoration.has(name) ||
+        (tag === 'input' && habits.has(name)) ||
+        (tag === 'arc' && name === 'fill'))
     )
+      continue;
+    if (seen.has(name) || name === 'children' || !known)
       throw Error(
         'Invalid ' + tag + ' prop ' + name + ' at line ' + attr.loc?.start.line
       );
@@ -141,7 +168,14 @@ export function jsxElement(
       props.push((helper ? field(name) : name) + ':true');
       continue;
     }
-    const code = read(value);
+    let code: string;
+    try {
+      code = read(value);
+    } catch (error) {
+      // A look that cannot be read is left out, as all of them once were.
+      if (!helper && decoration.has(name)) continue;
+      throw error;
+    }
     if (name === 'label') label = code;
     const late =
       !helper &&
