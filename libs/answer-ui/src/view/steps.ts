@@ -1,3 +1,5 @@
+import { disable } from './part.js';
+
 /** An ordered list of steps: a procedure, a checklist or a walk through an algorithm. */
 export interface StepsItem {
   /** Names the list. */
@@ -56,18 +58,6 @@ function say(el: Element, text: string) {
 const tags = { read: 'div', press: 'button', check: 'label' } as const;
 /** A check the host draws, as text and never as an emoji. */
 const check = '\u2713\ufe0e';
-
-/**
- * A button in use that is switched off stays where the person is, and does
- * nothing. A browser would send the focus back to the top of the page.
- */
-function disable(button: HTMLButtonElement, off: boolean) {
-  const used = off && button.ownerDocument.activeElement === button;
-  button.disabled = off && !used;
-  button.onblur = used ? () => disable(button, true) : null;
-  if (used) button.setAttribute('aria-disabled', 'true');
-  else button.removeAttribute('aria-disabled');
-}
 
 /** One row: what marks it, then its words. All of it is the control. */
 function row(kind: Kind) {

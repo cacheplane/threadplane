@@ -145,7 +145,9 @@ test('refuses in words what cannot be drawn, and cuts nothing off', () => {
   expect(run({ value: { $a: 1 } })).toThrow('code value must be text');
   expect(run({}, { tag: 'text', props: {}, children: ['a'] })).toThrow('code children must be text');
   expect(run({ lines: [], label: {} })).toThrow('code label must be text');
-  expect(run({ lines: [], label: 'x'.repeat(121) })).toThrow('code label holds up to 120 characters');
+  // A name that is too long for its line ends in an ellipsis. No line of the code does.
+  expect(shaped({ lines: [], label: 'x'.repeat(121) }).label).toBe('x'.repeat(119) + '\u2026');
+  expect(shaped({ lines: [], label: 'x'.repeat(120) }).label).toBe('x'.repeat(120));
   expect(run({ lines: [], language: [] })).toThrow('code language must be text');
 });
 

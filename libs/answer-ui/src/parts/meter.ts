@@ -129,18 +129,19 @@ export const meterGuest = `(rest)=>{
     if(e===null||typeof e!=="object")return [e];
     return fields.map(names=>{for(const n of names){if(e["$"+n]!==undefined)return e["$"+n]}});
   };
-  const label=take("label","title","name");
-  if(label==null||!word(label).trim())throw Error("meter: label is missing");
+  let label=take("label","title","name");
   const kind=take("kind","type","variant","shape");
   const value=take("value","current","now");
   const max=take("max","capacity","total","limit");
   const min=rest.min;
   const unit=take("unit","units","suffix");
   const display=take("display","valueText","text");
-  const zones=take("zones","bands","ranges","thresholds","arcs");
+  let zones=take("zones","bands","ranges","thresholds","arcs");
   let marks=take("marks","mark","ticks","markers","limits","lines");
   const parts=take("parts","segments","items","stack","breakdown","data");
   delete rest.min;
+  // Without a name it says what it is.
+  if(label==null||label===false||!word(label).trim())label=parts!==undefined?"Total":"Value";
   rest.label=word(label).trim().slice(0,120);
   if(unit!=null&&word(unit).trim())rest.unit=word(unit).trim().slice(0,64);
   if(display!=null&&word(display))rest.display=word(display).slice(0,60);
@@ -169,6 +170,8 @@ export const meterGuest = `(rest)=>{
   let high=max==null?undefined:num(max,"max");
   if(high!==undefined&&high<low)[low,high]=[high,low];
   if(typeof marks==="number"||typeof marks==="string")marks=[marks];
+  // Numbers alone say where a zone ends and not what it means: they are marks.
+  if(Array.isArray(zones)&&zones.length&&zones.every(numeric)){marks=[...(marks===undefined?[]:list(marks,"marks")),...zones];zones=undefined}
   const named=marks===undefined?[]:list(marks,"marks").map(e=>{
     let [a,b,c]=entry(e,["at","value","position"],["text","label","name"],["paint","color","tone"]);
     if(!numeric(a)&&numeric(b))[a,b]=[b,a];

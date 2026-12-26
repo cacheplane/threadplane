@@ -14,7 +14,8 @@ import { makeup, motionIn, placeShape } from './motion.js';
 import { focusBlock } from './focus.js';
 import { fitNames, markNames, sizeNames } from './names.js';
 import { note } from './note.js';
-import { disable, fillSelect, type Part } from './part.js';
+import { disable, fillSelect, markOf, type Part } from './part.js';
+import { tagParts } from './parts.js';
 import { fillRange, showValue } from './range-fill.js';
 import { createRangeSlot, type MountRange, type RangeSlot } from './range.js';
 import { sheet } from './sheet.js';
@@ -34,6 +35,7 @@ const parts: Partial<Record<ViewItem['tag'], Part>> = {
   facts,
   details,
   choice,
+  ...tagParts,
 };
 const partOf = (el: Element) =>
   parts[el.getAttribute('data-primitive') as ViewItem['tag']];
@@ -242,6 +244,8 @@ export function renderItems(
       // Its sliders hold what the reader chose, also when the answer did not.
       !p.change &&
       !p.scrub &&
+      // Its handle is where the reader left it, also when the answer did not move it.
+      !(part && p.drag) &&
       // Its name has the words inside it.
       !(p.tag === 'box' && p.press) &&
       JSON.stringify(last.items[i]) === JSON.stringify(p)
@@ -367,12 +371,12 @@ export function renderItems(
     }
     if (p.tag === 'chart') {
       drawChart(el as HTMLElement, {
-        kind: p.kind ?? 'bar',
+        kind: p.kind === 'line' ? 'line' : 'bar',
         title: p.label ?? '',
         unit: p.unit ?? '',
         labels: p.labels ?? [],
         series: p.series ?? [],
-        mark: p.mark,
+        mark: markOf(p),
         total: p.total,
         edit: p.change && {
           min: p.min ?? 0,

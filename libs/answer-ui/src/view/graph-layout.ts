@@ -405,7 +405,16 @@ function flow(
   }
   layers = best;
   const size = (v: number) => (v >= n ? 0 : down ? boxes[v].w : boxes[v].h);
-  const apart = (a: number, b: number) => (size(a) + size(b)) / 2 + (a < n && b < n ? (down ? 14 : 10) * (tight ? 0.6 : 1) : a < n || b < n ? 12 : 9);
+  // Side by side in a flow that runs across, two nodes whose lines say
+  // something leave those words a line of their own each.
+  const wordy = new Set(p.edges.flatMap(([from, to, text]) => (text ? [from, to] : [])));
+  const apart = (a: number, b: number) =>
+    (size(a) + size(b)) / 2 +
+    (a < n && b < n
+      ? (down ? 14 : wordy.has(a) && wordy.has(b) ? 26 : 10) * (tight ? 0.6 : 1)
+      : a < n || b < n
+      ? 12
+      : 9);
   const along: number[] = [];
   for (const layer of layers) {
     let at = 0;
@@ -501,8 +510,19 @@ function flow(
     const t = chain.length > 2 || fan === meet || (fan > 1 && meet > 1) ? 0.5 : fan > meet ? 0.66 : 0.34;
     const [a, b] = [stops[at][1], stops[at + 1][0]];
     const [, c1x, c1y, c2x, c2y] = curve(a, b);
-    const on = (k: 0 | 1, c1: number, c2: number) =>
-      (1 - t) ** 3 * a[k] + 3 * t * (1 - t) ** 2 * c1 + 3 * t * t * (1 - t) * c2 + t ** 3 * b[k];
+    const on = (k: 0 | 1, c1: number, c2: number, at: number) =>
+      (1 - at) ** 3 * a[k] + 3 * at * (1 - at) ** 2 * c1 + 3 * at * at * (1 - at) * c2 + at ** 3 * b[k];
+    // Two lines between the same two nodes, there and back, lie on each other:
+    // each says its words on a side of its own, clear of the line.
+    const twin = chain.length > 2 ? -1 : ways.findIndex(([u, v], k) => k !== j && chains[k].length === 2 && u === ways[j][0] && v === ways[j][1]);
+    const side = twin < 0 || !text || !p.edges[twin][2] ? 0 : j < twin ? -1 : 1;
+    const beside = side * (down ? labelWidth(text) / 2 + 6 : 13);
+    const said = (at: number): Point => {
+      const [x, y] = [on(0, c1x, c2x, at), on(1, c1y, c2y, at)];
+      return down ? [x + beside, y] : [x, y + beside];
+    };
+    // Its place, or the nearest one along the line that is free.
+    const others = [0.5, 0.34, 0.66, 0.22, 0.78].filter((at) => at !== t).map(said);
     if (ways[j][0] !== from) stops = stops.reverse().map(([come, go]): [Point, Point] => [go, come]);
     const parts: Part[] = [['M', ...stops[0][1]]];
     stops.slice(1).forEach(([come, go], i) => {
@@ -514,7 +534,7 @@ function flow(
     return {
       parts,
       tip: arrows ? [end, down ? [0, Math.sign(end[1] - before[1])] : [Math.sign(end[0] - before[0]), 0]] : undefined,
-      label: text ? [[on(0, c1x, c2x), on(1, c1y, c2y)], text] : undefined,
+      label: text ? [said(side ? 0.5 : t), text, others] : undefined,
     };
   });
 }

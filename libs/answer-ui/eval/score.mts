@@ -82,6 +82,20 @@ const fit = (text: string, most = 1024) =>
     ? text.slice(0, most).replace(/[\ud800-\udbff]$/, '')
     : text;
 
+/** The tags that each draw one thing by themselves, and take their own inputs. */
+const partTags = [
+  'code',
+  'tokens',
+  'plot',
+  'graph',
+  'sequence',
+  'meter',
+  'timeline',
+  'formula',
+  'steps',
+];
+const isPart = (p: Item) => partTags.includes(p?.tag);
+
 type Edit = {
   node: number;
   item: number;
@@ -106,6 +120,26 @@ function edits(frame: Frame, next: () => number): Edit[] {
           code,
           goal,
         });
+      if (isPart(p)) {
+        // Any part, message, step, node or place of it.
+        const any = (count: number) => Math.floor(next() * count);
+        if (p.tag === 'tokens' && p.scrub) {
+          const live = p.parts.flatMap((part: string[], at: number) => (part[1] ? [at] : []));
+          if (live.length) add(codes.viewMark(i, live[any(live.length)]));
+        }
+        if (p.tag === 'sequence' && p.scrub) add(codes.viewMark(i, any(p.messages.length)));
+        if (p.tag === 'steps' && p.change) {
+          const at = any(p.items.length);
+          add(codes.viewChart(i, at, p.done?.[at] ? 0 : 1));
+        } else if (p.tag === 'steps' && p.scrub) add(codes.viewMark(i, any(p.items.length)));
+        if (p.tag === 'graph' && p.press) add(codes.viewMark(i, any(p.nodes.length)));
+        if (p.tag === 'timeline' && p.scrub)
+          add(codes.viewMark(i, any(codes.stepCount(p.min, p.max, p.step) + 1)));
+        if (p.tag === 'plot' && p.scrub) add(codes.viewMark(i, any(p.slide[2] + 1)));
+        if (p.tag === 'plot' && p.drag)
+          add(codes.viewHandle(i, any(p.grid[2] + 1), any(p.grid[5] + 1)));
+        return;
+      }
       if (p.press) add(i + 1);
       if (p.type === 'text') {
         // Half the time a word this very answer shows somewhere.
@@ -224,6 +258,15 @@ const parts = [
   'facts',
   'details',
   'clock',
+  ...partTags,
+  'tokens to mark',
+  'plot mark',
+  'plot handle',
+  'graph to press',
+  'sequence to step',
+  'timeline mark',
+  'steps to tick',
+  'steps to step',
 ];
 function used(frame: Frame, clocks: number) {
   const has = new Set<string>();
@@ -234,11 +277,19 @@ function used(frame: Frame, clocks: number) {
         p.enter && 'enter',
         p.pointer && 'pointer',
         p.keyboard && 'keyboard',
-        p.drag && 'drag',
+        p.drag && !isPart(p) && 'drag',
+        p.tag === 'tokens' && p.scrub && 'tokens to mark',
+        p.tag === 'plot' && p.scrub && 'plot mark',
+        p.tag === 'plot' && p.drag && 'plot handle',
+        p.tag === 'graph' && p.press && 'graph to press',
+        p.tag === 'sequence' && p.scrub && 'sequence to step',
+        p.tag === 'timeline' && p.scrub && 'timeline mark',
+        p.tag === 'steps' && p.change && 'steps to tick',
+        p.tag === 'steps' && p.scrub && 'steps to step',
         p.arrow && 'arrow',
         p.tag === 'chart' && p.change && 'chart values',
         p.total && 'chart total',
-        p.marks && 'table marks',
+        p.tag === 'table' && p.marks && 'table marks',
         p.tones && 'table tones',
         p.tag === 'table' && p.scrub && 'table rows to press',
         p.tag === 'metric' && p.tone && 'metric tone',
@@ -258,8 +309,16 @@ const texts = (frame: Frame) =>
       p.label,
       p.detail,
       ...(p.tag === 'table' || p.tag === 'facts' ? p.rows.flat() : []),
+      // The words of a plot, a list of steps and the like. Code, the parts of
+      // a string and a formula are quoted, and may say NaN and mean it.
+      ...(isPart(p) && !['code', 'tokens', 'formula'].includes(p.tag)
+        ? wordsIn([p.spans, p.items, p.messages, p.actors, p.nodes, p.edges, p.marks, p.parts, p.unit, p.xTitle, p.yTitle])
+        : []),
     ])
   );
+/** Every text in a list of lists. */
+const wordsIn = (value: unknown): string[] =>
+  typeof value === 'string' ? [value] : Array.isArray(value) ? value.flatMap(wordsIn) : [];
 
 /** The box of a shape, or about the room of a text, in the group they are in. */
 function shapeBox(p: Item): [number, number, number, number] {
@@ -466,7 +525,7 @@ function scoreBlock(
           if (item.total && Math.abs(all - item.total) > 1e-6 * item.total + 0.002)
             slips.add(`${edit.name}: not its total`);
         }
-        if (edit.goal && item?.drag) {
+        if (edit.goal && item?.drag && !isPart(item)) {
           const from = placeOf(JSON.parse(own));
           const off = ([x, y]: [number, number]) =>
             Math.hypot(x - (edit.goal?.[0] ?? 0), y - (edit.goal?.[1] ?? 0));
@@ -480,8 +539,14 @@ function scoreBlock(
           own !== JSON.stringify(frame.nodes[edit.node].items[edit.item]);
         // A control that moves while everything else stands still.
         const key = `${edit.node}/${edit.item}/${edit.name}`;
-        // The other parts of a total are in the same item.
-        if (before !== after || item?.total || guest.clocks().length !== running)
+        // The other parts of a total are in the same item. So is what a
+        // listing, a plot and the like say about the part that is marked.
+        if (
+          before !== after ||
+          item?.total ||
+          (isPart(item) && changed) ||
+          guest.clocks().length !== running
+        )
           moved.set(key, true);
         else if (changed && !moved.has(key)) moved.set(key, false);
         for (const part of used(frame, 0)) seen.add(part);
@@ -498,7 +563,7 @@ function scoreBlock(
     if (!block.failure)
       block.stuck = frame.nodes.flatMap((node, n) =>
         (node.items ?? []).flatMap((p: Item, i: number) => {
-          if (!p.drag) return [];
+          if (!p.drag || isPart(p)) return [];
           const keys = [
             'ArrowLeft',
             'ArrowRight',
@@ -629,7 +694,7 @@ const controls = (source: string) =>
   new Set(
     (frameAfter(compile(source))?.nodes ?? []).flatMap((n) =>
       (n.items ?? []).flatMap((p: Item) =>
-        p.tag === 'input' || p.tag === 'select' || p.tag === 'choice' || p.press || p.drag || (p.tag === 'table' && p.scrub)
+        p.tag === 'input' || p.tag === 'select' || p.tag === 'choice' || p.press || p.drag || (p.scrub && p.tag !== 'chart')
           ? [p.label ?? p.text]
           : []
       )

@@ -91,9 +91,8 @@ export const codeGuest = String.raw`(rest,children)=>{
     return String(v);
   };
   const label=take("label","title","filename","fileName","file","caption");
-  const name=label==null?"":text(label,"label").trim();
-  if(name.length>120)throw Error("code label holds up to 120 characters");
-  if(name)rest.label=name;
+  const name=label==null||label===false?"":text(label,"label").trim();
+  if(name)rest.label=name.length>120?name.slice(0,119)+"\u2026":name;
   const language=take("language","lang");
   const called=language==null?"":text(language,"language").trim();
   // Longer than any name of a language: leave it out, the code is what matters.

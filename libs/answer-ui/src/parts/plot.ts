@@ -1,17 +1,18 @@
 import * as z from 'zod';
+import { handleBase } from '../view/codes';
 import type { PlotItem } from '../view/plot';
 
 // A plot: lines, regions and points on two numeric axes. This file is its
 // language side: the props a model may write, the fixed item the host
 // validates and draws, and the guest code that turns the first into the second.
 
-/** How many steps a mark or a handle has along one axis, at most. */
-export const plotSteps = 9999;
 /**
  * A handle's place travels as one number: its step across, plus this many
  * times its step up. The largest is just under what a chart code carries.
  */
-export const plotBase = plotSteps + 1;
+export const plotBase = handleBase;
+/** How many steps a mark or a handle has along one axis, at most. */
+export const plotSteps = plotBase - 1;
 
 /** Every prop a model may write on `plot`, with the names of its habits. */
 export const plotAttributes: readonly string[] = [

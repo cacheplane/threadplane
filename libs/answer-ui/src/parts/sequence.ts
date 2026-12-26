@@ -75,6 +75,9 @@ export const sequenceGuest = `(rest,children,handlers)=>{${guestHabits}
   if(raw.length>32)throw Error("sequence messages: "+raw.length+" messages are too many to read. Draw 32 or fewer");
   const parts=raw.map(message=>{
     if(record(message))return [field(message,"from","source"),field(message,"to","target"),field(message,"text","label","message"),field(message,"kind","type")];
+    // An arrow written out: "Client -> Server: Hello", and "-->" for a reply.
+    const arrow=typeof message==="string"?/^(.+?)\\s*(--?>>?|\u2192)\\s*(.+?)\\s*:\\s*(.*)$/.exec(read(message).trim()):null;
+    if(arrow)return [arrow[1].trim(),arrow[3].trim(),arrow[4],arrow[2].startsWith("--")?"reply":""];
     return Array.isArray(message)?message:[];
   });
   let actors=take("actors","participants","lifelines","lanes");
@@ -100,8 +103,10 @@ export const sequenceGuest = `(rest,children,handlers)=>{${guestHabits}
     // A note over one actor needs no second one.
     const ends=kind==="note"&&part[1]==null?[part[0],part[0]]:[part[0],part[1]];
     const [from,to]=ends.map(v=>{
-      const at=placeOf(rest.actors,v);
-      if(at<0)throw Error("sequence messages["+i+"]: "+(typeof v==="string"||typeof v==="number"?JSON.stringify(v):"an end")+" is not an actor. Write [from, to, text] and name an actor by its position, 0 to "+(count-1)+", or by its exact name");
+      let at=placeOf(rest.actors,v);
+      // Someone the list left out speaks all the same, where there is room.
+      if(at<0&&typeof v==="string"&&read(v).trim()&&!/^\\d+$/.test(read(v).trim())&&rest.actors.length<6)at=rest.actors.push(v.trim().slice(0,40))-1;
+      if(at<0)throw Error("sequence messages["+i+"]: "+(typeof v==="string"||typeof v==="number"?JSON.stringify(v):"an end")+" is not an actor. Write [from, to, text] and name an actor by its position, 0 to "+(count-1)+", or by its exact name. There is room for 6 actors");
       return at;
     });
     if(part[2]!=null&&!plain(part[2]))throw Error("sequence messages["+i+']: expected text for what is said, like [from, to, "Hello"]');

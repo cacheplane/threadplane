@@ -1,4 +1,5 @@
 import type { Paint } from '../api.js';
+import { disable } from './part.js';
 
 /** A theme color by name, or the real color of a thing. */
 export type TokenPaint = Paint | 'good' | 'warn' | 'bad' | 'info';
@@ -37,18 +38,6 @@ function paint(el: HTMLElement, color?: string) {
 const write = (el: Element, text: string) => {
   if (el.textContent !== text) el.textContent = text;
 };
-
-/**
- * A chip in use that is switched off stays where the person is, and does
- * nothing. A browser would send the focus back to the top of the page.
- */
-function disable(button: HTMLButtonElement, off: boolean) {
-  const used = off && button.ownerDocument.activeElement === button;
-  button.disabled = off && !used;
-  button.onblur = used ? () => disable(button, true) : null;
-  if (used) button.setAttribute('aria-disabled', 'true');
-  else button.removeAttribute('aria-disabled');
-}
 
 /**
  * Draw the parts into `el`, which the caller made and keeps. With `act.mark`

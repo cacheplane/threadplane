@@ -75,7 +75,15 @@ test('a message from an actor that is not there is refused, and the message is n
   expect(() => item({ actors, messages: [[0, 1, 'a'], [0, 2, 'b']] })).toThrow(
     'sequence messages[1]: 2 is not an actor. Write [from, to, text] and name an actor by its position, 0 to 1, or by its exact name'
   );
-  expect(() => item({ actors, messages: [['Client', 'Database', 'query']] })).toThrow('sequence messages[0]: "Database" is not an actor');
+  // Someone the list left out, named in a message, joins the others while there is room for one more.
+  expect(item({ actors, messages: [['Client', 'Database', 'query']] })).toMatchObject({
+    actors: [...actors, 'Database'],
+    messages: [[0, actors.length, 'query', '']],
+  });
+  const full = ['A', 'B', 'C', 'D', 'E', 'F'];
+  expect(() => item({ actors: full, messages: [['A', 'G', 'x']] })).toThrow(
+    'sequence messages[0]: "G" is not an actor. Write [from, to, text] and name an actor by its position, 0 to 5, or by its exact name. There is room for 6 actors'
+  );
   expect(() => item({ actors, messages: [[-1, 0, 'x']] })).toThrow('sequence messages[0]: -1 is not an actor');
   expect(() => item({ actors, messages: [[0, null, 'x']] })).toThrow('sequence messages[0]: an end is not an actor');
   expect(() => item({ actors, messages: ['Client -> Server'] })).toThrow('sequence messages[0]: an end is not an actor');

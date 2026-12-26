@@ -27,7 +27,8 @@ export const graphStyles = `.tp-answer-ui-view .graph { width: 100%; min-width: 
 ${paints.map(([name, color]) => `.tp-answer-ui-view .graph [data-paint='${name}'] { --paint: ${color}; }`).join('\n')}
 .tp-answer-ui-view .graph .node[data-paint]:not([data-paint='tint']) rect { fill: color-mix(in srgb, var(--paint) 17%, var(--tp-answer-ui-paper-used)); stroke: var(--paint); stroke-width: 1.5; }
 .tp-answer-ui-view .graph .node[data-paint='paper'] rect { fill: var(--tp-answer-ui-paper-used); stroke: var(--tp-answer-ui-muted-used); stroke-width: 1; }
-.tp-answer-ui-view .graph .node[data-mark] rect { fill: ${mark}; stroke: ${mark}; }
+/* Also when it has a color of its own: its words are the accent's, and would not read on a wash. */
+.tp-answer-ui-view .graph .node[data-mark][data-mark] rect { fill: ${mark}; stroke: ${mark}; }
 .tp-answer-ui-view .graph .node[data-mark] text { fill: var(--tp-answer-ui-on-mark-used, #15253e); }
 .tp-answer-ui-view .graph .edge path { fill: none; stroke: var(--tp-answer-ui-muted-used); stroke-width: 1.5; stroke-linecap: round; }
 .tp-answer-ui-view .graph .edge polygon { fill: var(--tp-answer-ui-muted-used); }

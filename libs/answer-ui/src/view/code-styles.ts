@@ -19,6 +19,8 @@ export const codeStyles = `/* A host often has a style for every pre and code in
 }
 .tp-answer-ui-view .listing [hidden] { display: none; }
 .tp-answer-ui-view .listing-head { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 2px 4px 2px 12px; border-bottom: 1px solid var(--listing-edge); }
+/* The button brings its own room at the end of the line. Without it the words need some. */
+.tp-answer-ui-view .listing-head:has(> button[hidden]) { padding-inline-end: 12px; }
 .tp-answer-ui-view .listing-name { flex: 1 1 auto; min-width: 0; font-family: ${mono}; font-weight: 600; overflow-wrap: anywhere; }
 .tp-answer-ui-view .listing-kind { flex: none; margin-inline-start: auto; color: var(--listing-dim); }
 .tp-answer-ui-view .listing-name:empty { display: none; }

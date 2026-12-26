@@ -4,6 +4,8 @@ import type {
   AnswerUiControl,
   AnswerUiSettings,
 } from '../settings.js';
+import { markOf, rowMarks } from './part.js';
+import { describePart, isPart, partSettings } from './parts.js';
 import { toneName } from './sign.js';
 import { timeText } from './text.js';
 import { drawingOf, placeNote } from './travel.js';
@@ -11,6 +13,8 @@ import { drawingOf, placeNote } from './travel.js';
 // A block may hold far more than a message should carry.
 const CONTROLS = 24;
 const LINES = 24;
+// A listing or a graph says itself in many lines. A few say what it is.
+const PART = 6;
 const TEXT = 160;
 // What a person typed is their own words, such as a list, and not a label.
 const TYPED = 500;
@@ -72,8 +76,14 @@ export function describeFrame(
             control(item.label, item.options?.[item.value ?? 0] ?? 'none');
           else if (item.tag === 'chart' && item.change)
             control(item.label, item.series?.[0][1].join(', ') ?? '');
-          else if (item.tag === 'table') {
-            const { rows = [], marks = [], tones = [] } = item;
+          else if (isPart(item)) {
+            // What a person set in it, and a few lines of what it shows.
+            for (const [name, value] of partSettings(item)) control(name, value);
+            for (const line of (describePart(item) ?? '').split('\n').slice(0, PART))
+              show(line);
+          } else if (item.tag === 'table') {
+            const { rows = [], tones = [] } = item;
+            const marks = rowMarks(item);
             // The rows a person marked are a setting. All of them are on screen.
             if (item.scrub)
               control(
@@ -88,7 +98,7 @@ export function describeFrame(
               show(cells.join(' · ') + (marks.includes(r) ? ' (marked)' : ''));
             });
           } else if (item.scrub)
-            control(item.label, item.labels?.[item.mark ?? 0] ?? '');
+            control(item.label, item.labels?.[markOf(item) ?? 0] ?? '');
           else if (item.tag === 'box' && item.pressed !== undefined) {
             let last = at;
             while (node.items[last + 1]?.depth > item.depth) last++;

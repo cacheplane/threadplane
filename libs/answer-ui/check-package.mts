@@ -88,7 +88,11 @@ try {
       /^(messages|part-feed|binding|react|angular|view\/)/.test(name)
   )) {
     const text = await readFile(resolve(out, file), 'utf8');
-    assert.ok(text.length < 16384, file + ' inlines the compiler');
+    // The compiler is over a megabyte. A binding is a few kilobytes, and one
+    // file of the renderer that draws a plot, lays out a graph or sets a
+    // formula is some tens of them.
+    const most = file.startsWith('view/') ? 65536 : 16384;
+    assert.ok(text.length < most, file + ' inlines the compiler');
     assert.doesNotMatch(text, /@babel|JSXOpeningElement/, file);
   }
   for (const file of ['messages.js', 'part-feed.js'])

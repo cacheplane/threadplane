@@ -2,6 +2,7 @@ import type { AnswerUiNode, Frame, ViewItem } from './api';
 import { linear } from './view/color';
 import { boxIn, groupsOf, inGroup, outOf } from './view/group';
 import { makeup } from './view/motion';
+import { markOf, rowMarks } from './view/part';
 import { timeText } from './view/text';
 import { arcPoints, pathPoints } from './view/path';
 
@@ -228,7 +229,7 @@ function plot(areas: Area[], p: ViewItem, x: number, y: number, w: number) {
         },
       });
     // Below it are the first name, the last one and the one pointed out.
-    const names = [labels[0], labels[labels.length - 1], labels[mark ?? -1]];
+    const names = [labels[0], labels[labels.length - 1], labels[markOf(p) ?? -1]];
     const third = (w - 40) / 3;
     const below = names.map((name = '', i) =>
       write(areas, name, x + 40 + i * third, y + top + 146, third, small)
@@ -281,6 +282,150 @@ const wordsOf = ({ tag, type, text = '', label = '', display, options, value = 0
     : tag === 'metric' || tag === 'note'
     ? [label, text]
     : [text || (tag === 'button' || tag === 'details' ? label : '')];
+/** The tags that each draw one thing by themselves, on a line of their own. */
+const drawn = [
+  'code',
+  'tokens',
+  'plot',
+  'graph',
+  'sequence',
+  'meter',
+  'timeline',
+  'formula',
+  'steps',
+];
+/**
+ * One of those, about as the page has it: its name, its words, and a color
+ * wherever it has one that an answer can change. A mark, a tick, a zone and
+ * the paint of a part are such colors. Fine lines are not.
+ */
+function part(areas: Area[], p: ViewItem, x: number, y: number, w: number) {
+  let down = write(areas, p.label ?? '', x, y, w);
+  const band = (paint: string | undefined, h: number, left = x, width = w) => {
+    if (paint && width > 0)
+      areas.push({ x: left, y: y + down, w: width, h, at: () => paint });
+  };
+  /** Rows of words, each with the color behind it. */
+  const rows = (all: readonly (readonly [text: string, paint?: string])[], tall = 24) => {
+    for (const [text, paint] of all) {
+      const said: Area[] = [];
+      const h = Math.max(tall, write(said, text, x + 16, y + down, w - 32));
+      band(paint, h);
+      areas.push(...said);
+      down += h;
+    }
+  };
+  const mark = markOf(p);
+  const share = (at: number, low: number, high: number) =>
+    Math.min(1, Math.max(0, (at - low) / (high - low || 1)));
+  switch (p.tag) {
+    case 'code': {
+      const marks = Array.isArray(p.mark) ? p.mark : [];
+      rows(
+        (p.lines as string[]).map((line, i) => [
+          line,
+          p.add?.includes(i + 1)
+            ? 'good note'
+            : p.remove?.includes(i + 1)
+            ? 'bad note'
+            : marks.includes(i + 1)
+            ? 'mark row'
+            : 'tint',
+        ]),
+        20
+      );
+      break;
+    }
+    case 'tokens': {
+      const parts = (p.parts ?? []) as [string, string, string?][];
+      const each = w / (parts.length || 1);
+      parts.forEach(([, means, paint], i) =>
+        band(i === mark ? 'signal' : means ? paint ?? 'tint' : undefined, 36, x + i * each, each - 4)
+      );
+      down += 36 + gap;
+      rows(p.scrub ? [[parts[mark ?? -1]?.[1] ?? '']] : parts.map(([text, means]) => [text + ' ' + means]));
+      break;
+    }
+    case 'formula':
+      rows((p.lines as string[]).map((line, i) => [line, i === mark ? 'mark row' : undefined]), 40);
+      break;
+    case 'steps':
+      rows(
+        (p.items ?? []).map(([text, detail], i) => [
+          text + ' ' + detail,
+          i === mark ? 'tint' : p.done?.[i] ? 'good note' : undefined,
+        ]),
+        44
+      );
+      break;
+    case 'sequence':
+      rows([[p.actors?.join(' ') ?? '', 'tint']]);
+      rows(
+        (p.messages ?? []).map(([, , text], i) => [text, i === mark ? 'mark row' : undefined]),
+        36
+      );
+      break;
+    case 'graph': {
+      const nodes = p.nodes ?? [];
+      const across = Math.max(1, Math.min(nodes.length, Math.floor(w / 160)));
+      nodes.forEach(([text, paint], i) => {
+        const [left, top] = [x + (i % across) * 160, Math.floor(i / across) * 64];
+        const lit = p.marked?.includes(i) ? 'signal' : paint || 'tint';
+        areas.push({ x: left, y: y + down + top, w: 140, h: 44, at: () => lit });
+        write(areas, text, left + 8, y + down + top + 10, 124);
+      });
+      down += Math.ceil(nodes.length / across) * 64;
+      break;
+    }
+    case 'meter': {
+      const { min = 0, max = min + 1, value = min } = p;
+      const parts = (p.kind === 'stack' ? p.parts ?? [] : []) as [string, number, string?][];
+      const sum = parts.reduce((all, [, amount]) => all + amount, 0);
+      band('tint', 16);
+      let left = 0;
+      parts.forEach(([, amount, paint], i) => {
+        const wide = (amount / Math.max(sum, max, 1e-9)) * w;
+        band(paint ?? 'series ' + i, 16, x + left, wide);
+        left += wide;
+      });
+      for (const [from, to, paint] of p.zones ?? [])
+        band(paint, 16, x + share(from, min, max) * w, (share(to, min, max) - share(from, min, max)) * w);
+      if (!parts.length) band('signal', 16, x, share(value, min, max) * w);
+      down += 16 + gap;
+      rows([[`${p.display ?? value} ${p.unit ?? ''}`]]);
+      break;
+    }
+    case 'timeline': {
+      const { min = 0, max = min + 1 } = p;
+      for (const [name, from, to, paint] of p.spans ?? []) {
+        const left = share(from, min, max) * w;
+        band(paint, 24, x + left, Math.max(8, (share(to, min, max) - share(from, min, max)) * w));
+        write(areas, name, x + left + 4, y + down + 2, w, { tall: 18 });
+        down += 32;
+      }
+      break;
+    }
+    case 'plot': {
+      const { xMin = 0, xMax = 1, yMin = 0, yMax = 1 } = p;
+      const high = 300;
+      // A region is about the box around its corners.
+      for (const [, points, paint] of p.areas ?? []) {
+        const xs = points.map(([px]) => share(px, xMin, xMax));
+        const ys = points.map(([, py]) => 1 - share(py, yMin, yMax));
+        areas.push({
+          x: x + Math.min(...xs) * w,
+          y: y + down + Math.min(...ys) * high,
+          w: (Math.max(...xs) - Math.min(...xs)) * w,
+          h: (Math.max(...ys) - Math.min(...ys)) * high,
+          at: () => (paint ?? 'tint') + ' note',
+        });
+      }
+      down += high;
+      break;
+    }
+  }
+  return down;
+}
 /** What has an edge or a color of its own around its words. */
 const boxed = ['box', 'input', 'select', 'choice', 'note', 'badge', 'details'];
 /** How wide an item is with its words on one line, or on as many as they allow. */
@@ -298,13 +443,13 @@ function asks(items: ViewItem[], i: number, whole: boolean): number {
   const most = Math.max(whole ? sum(long) : 0, ...long, ...inner);
   if (tag === 'row') return whole ? Math.max(0, sum(inner)) : most;
   if (tag === 'grid') return whole ? columns * (most + gap) : most;
-  if (tag === 'svg') return whole ? 300 : 0;
+  if (tag === 'svg' || drawn.includes(tag)) return whole ? 300 : 0;
   if (tag === 'button') return most + 44;
   return boxed.includes(tag) ? most + 32 : most;
 }
 /** What takes a line of its own, and what shares the rest of one. */
 const isWide = ({ tag }: ViewItem) =>
-  ['svg', 'chart', 'table', 'details'].includes(tag);
+  ['svg', 'chart', 'table', 'details', ...drawn].includes(tag);
 const grows = ({ tag, type }: ViewItem) =>
   ['box', 'select', 'choice', 'note', 'facts'].includes(tag) ||
   (tag === 'input' && type !== 'checkbox');
@@ -417,7 +562,8 @@ function lay(
     case 'chart':
       return plot(areas, p, x, y, w);
     case 'table': {
-      const { head = [], rows = [], marks = [], tones = [] } = p;
+      const { head = [], rows = [], tones = [] } = p;
+      const marks = rowMarks(p);
       const each = Math.max(narrow, w / (head.length || 2));
       let down = 0;
       [head, ...rows].forEach((row, at) => {
@@ -438,6 +584,16 @@ function lay(
       });
       return down;
     }
+    case 'code':
+    case 'tokens':
+    case 'plot':
+    case 'graph':
+    case 'sequence':
+    case 'meter':
+    case 'timeline':
+    case 'formula':
+    case 'steps':
+      return part(areas, p, x, y, w);
     case 'svg': {
       const end = items.findIndex((q, j) => j > i && q.depth <= p.depth);
       return draw(areas, items.slice(i, end < 0 ? undefined : end), x, y, w);

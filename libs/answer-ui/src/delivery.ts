@@ -12,6 +12,7 @@ import type {
   ViewItem,
 } from './api';
 import { keptPlace, nameOf } from './view/match';
+import { rowMarks } from './view/part';
 import { mergeText, roomIn } from './view/text';
 import {
   chartValue,
@@ -19,7 +20,7 @@ import {
   viewPosition,
   viewValue,
 } from './primitives';
-import { readCode } from './view/codes';
+import { readCode, stepPlace } from './view/codes';
 
 /** One edit in the queue: a node and what it takes. */
 export type Entry = [index: number, value: InputValue];
@@ -88,7 +89,10 @@ export function createFrameDelivery(
     if (isPointerMove(a[1]) && isPointerMove(b[1])) return true;
     if (a[1] > 0 || b[1] > 0) return false;
     const item = node.items[viewPosition(a[1])];
-    if (item?.tag === 'chart') return chartValue(a[1])[0] === chartValue(b[1])[0];
+    // The same bar of a chart, or the same thing a person slides along a
+    // timeline or across a plot: only where it is now matters.
+    if (['chart', 'plot', 'timeline'].includes(item?.tag ?? ''))
+      return chartValue(a[1])[0] === chartValue(b[1])[0];
     return ['range', 'number'].includes(item?.type ?? '');
   }
   /** Where the control at `at` is in a later list. */
@@ -142,7 +146,20 @@ export function createFrameDelivery(
     if (typeof value !== 'number') return !!value.text && p.text === value.text;
     if (value > 0) return false;
     // A row of a table that was pressed is among its marks.
-    if (p.tag === 'table') return !!p.marks?.includes(chartValue(value)[1]);
+    if (p.tag === 'table') return rowMarks(p).includes(chartValue(value)[1]);
+    // The part, the message, the step or the place that the mark went to.
+    if (['tokens', 'sequence', 'steps'].includes(p.tag) && p.scrub)
+      return p.mark === chartValue(value)[1];
+    if (p.tag === 'timeline')
+      return p.mark === stepPlace(p.min ?? 0, p.max ?? 0, p.step ?? 1, chartValue(value)[1]);
+    // The node that was pressed is marked, and the step that was ticked is done.
+    if (p.tag === 'graph') return !!p.marked?.includes(chartValue(value)[1]);
+    if (p.tag === 'steps') {
+      const [at, on] = chartValue(value);
+      return !!p.change && p.done?.[at] === !!on;
+    }
+    // A plot rounds what it is given to the steps of its own axes.
+    if (p.tag === 'plot') return false;
     if (p.tag !== 'chart') return p.value === viewValue(value);
     const [at, amount] = chartValue(value);
     if (p.scrub) return p.mark === amount;

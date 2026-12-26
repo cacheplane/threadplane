@@ -25,6 +25,13 @@ export type Paint =
   | 'info'
   | `#${string}`;
 export type PointerPhase = 'down' | 'move' | 'up' | 'cancel';
+/**
+ * One item of a view. Ask for its `tag` first: a field is only ever on the
+ * tags that hold it, and a few names mean another thing on another tag. The
+ * last nine tags each draw one thing by themselves and hold no other item: a
+ * listing, a string taken apart, a plot, a graph, a sequence, a meter, a
+ * timeline, a formula and a list of steps.
+ */
 export type ViewItem = {
   tag:
     | 'stack'
@@ -53,7 +60,16 @@ export type ViewItem = {
     | 'badge'
     | 'facts'
     | 'details'
-    | 'choice';
+    | 'choice'
+    | 'code'
+    | 'tokens'
+    | 'plot'
+    | 'graph'
+    | 'sequence'
+    | 'meter'
+    | 'timeline'
+    | 'formula'
+    | 'steps';
   depth: number;
   /** What it says. For a text field, what it holds. */
   text?: string;
@@ -89,18 +105,28 @@ export type ViewItem = {
   /** What a control or a draggable shape says for its value, such as "$6.40". */
   display?: string;
   options?: string[];
-  kind?: 'bar' | 'line';
+  /** A chart of bars or of lines. A `meter`: a straight scale, an arc, or parts side by side. */
+  kind?: 'bar' | 'line' | 'dial' | 'stack';
   unit?: string;
   /** A chart's categories. Each series has one value for each. */
   labels?: string[];
   series?: [string, number[]][];
-  /** The position of the category to point out. */
-  mark?: number;
-  /** The positions of the rows of a table to point out, in their order. */
-  marks?: number[];
+  /**
+   * What to point out. A chart: the position of the category. `tokens`,
+   * `sequence`, `formula` and `steps`: the position of one part, message,
+   * line or step, from 0. `timeline`: a position on its axis. `plot`: an x.
+   * `code`: the places of its lines, from 1.
+   */
+  mark?: number | number[];
+  /**
+   * The positions of the rows of a table to point out, in their order. A
+   * `meter`: named places on its scale.
+   */
+  marks?: number[] | [at: number, text: string, paint?: Paint][];
   /**
    * The person can slide along the chart to move the mark, or press a row of
-   * the table. Either sends `viewChart(i, 0, position)`.
+   * the table. Either sends `viewChart(i, 0, position)`. So does a part of
+   * `tokens`, a message of a `sequence` and a step of `steps` that has it.
    */
   scrub?: true;
   /** What the values of the first series add up to, whichever the person moves. */
@@ -161,7 +187,87 @@ export type ViewItem = {
   y1?: number;
   y2?: number;
   strokeWidth?: number;
+  /**
+   * `code`: its lines, none with a line break. `formula`: one formula as it
+   * is typed on each. `plot`: up to 6 lines of up to 256 points each.
+   */
+  lines?: string[] | PlotSeries[];
+  /**
+   * `tokens`: each piece of the string, what it means, and a color. A piece
+   * without a meaning is a separator. `meter` of kind `stack`: each part by
+   * name, its amount, and a color.
+   */
+  parts?:
+    | [text: string, meaning: string, paint?: Paint][]
+    | [name: string, amount: number, paint?: Paint][];
+  /** `code`: as the answer calls it, such as `py` or `bash`. */
+  language?: string;
+  /** `code`: the places of the lines that are new, and of those that are gone, from 1. */
+  add?: number[];
+  remove?: number[];
+  /** `code`: whether the lines are numbered. Left out, the page decides. */
+  numbers?: boolean;
+  /** `code`: the number of the first line, 1 if left out. */
+  start?: number;
+  /** `plot`: what each axis measures, with the unit in brackets at the end. */
+  xTitle?: string;
+  yTitle?: string;
+  /** `plot`: up to 6 regions of 3 to 256 corners each. */
+  areas?: PlotSeries[];
+  /** `plot`: up to 12 named points that do not move. */
+  dots?: [name: string, x: number, y: number, paint?: Paint][];
+  /** `plot`: up to 8 dashed lines across it, at a value of one axis. */
+  rules?: [name: string, axis: 'x' | 'y', value: number, paint?: Paint][];
+  /** `plot`: a point the reader can take hold of where it has `drag`. */
+  handle?: Point;
+  /** `plot`: where its axes begin and end. On a log axis both are above zero. */
+  xMin?: number;
+  xMax?: number;
+  yMin?: number;
+  yMax?: number;
+  logX?: true;
+  logY?: true;
+  /**
+   * `plot`: where a mark with `scrub` goes: its first place, its last, and
+   * the steps between. It sends `viewMark(i, n)` for step `n`.
+   */
+  slide?: [from: number, to: number, steps: number];
+  /**
+   * `plot`: where a handle with `drag` goes, as for the mark: across, then
+   * up. It sends `viewChart(i, 1, nx + 10000 * ny)` for step `nx` across and
+   * `ny` up.
+   */
+  grid?: [fromX: number, toX: number, stepsX: number, fromY: number, toY: number, stepsY: number];
+  /** `graph`: the words of each node, and its color or `''`. */
+  nodes?: [text: string, paint: Paint | ''][];
+  /** `graph`: lines between nodes by their positions, and what each says. */
+  edges?: [from: number, to: number, text: string][];
+  layout?: 'tree' | 'flow' | 'ring' | 'line' | 'stack';
+  /** `graph`: its lines have no direction. */
+  directed?: false;
+  /** `graph`: the positions of the nodes to point out, in the order of a path. With `press`, a node sends `viewMark(i, position)`. */
+  marked?: number[];
+  /** `sequence`: who takes part, side by side. */
+  actors?: string[];
+  /** `sequence`: who sends to whom, by position, the words, and `reply`, `note` or `''` for a call. */
+  messages?: [from: number, to: number, text: string, kind: '' | 'reply' | 'note'][];
+  /** `meter`: colored stretches of its scale, in order. */
+  zones?: [from: number, to: number, paint: Paint][];
+  /** `timeline`: positions are minutes after midnight, or seconds, minutes or hours as its unit says. */
+  format?: 'clock' | 'duration';
+  /** `timeline`: what lasts from one position to another. One that ends where it starts is a moment. */
+  spans?: [name: string, from: number, to: number, paint: Paint, detail?: string][];
+  /** `timeline`: positions the answer named on its axis. */
+  ticks?: [at: number, text?: string][];
+  /** `steps`: each step, and a second line for it, which is `''` for none. */
+  items?: [text: string, detail: string][];
+  /** `steps`: which of them are done. With `change`, a tick sends `viewChart(i, position, 1)` and clearing it `viewChart(i, position, 0)`. */
+  done?: boolean[];
 };
+/** A place on the two axes of a plot. */
+type Point = [x: number, y: number];
+/** A line or a region of a plot: its name, its points and its color. */
+type PlotSeries = [name: string, points: Point[], paint?: Paint];
 export type AnswerUiNode =
   | { type: 'view'; items: ViewItem[] }
   | { type: 'button'; label: string; disabled: boolean }

@@ -516,7 +516,8 @@ describe('without a chat theme', () => {
       return (high + 0.05) / (low + 0.05);
     };
     const series = [...answerUiStyles.matchAll(/--series: (#\w+)/g)].map(([, color]) => color);
-    expect(series).toHaveLength(3);
+    // Three of a chart, and two more that only a plot has.
+    expect(series).toHaveLength(5);
     // The canvas of a page: white, or what Chromium and Safari make it in the dark.
     for (const [scheme, pages] of [['#ffffff'], ['#121212', '#1e1e1e']].entries()) {
       const color = (name: string) => colors(name)[scheme];

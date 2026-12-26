@@ -188,8 +188,10 @@ test('text is cut to what the host takes', () => {
 });
 
 test('what cannot be drawn is refused in words that name the tag and the prop', () => {
-  expect(refused({ value: 1 })).toThrow('meter: label is missing');
-  expect(refused({ label: '  ', value: 1 })).toThrow('meter: label is missing');
+  // Without a name it says what it is: a value, or the total of its parts.
+  expect(shaped({ value: 1 }).label).toBe('Value');
+  expect(shaped({ label: '  ', value: 1 }).label).toBe('Value');
+  expect(shaped({ parts: [['a', 1], ['b', 2]] }).label).toBe('Total');
   expect(refused({ label: {}, value: 1 })).toThrow('Expected text');
   expect(refused({ label: 'a' })).toThrow('meter: value is missing. Give value, or parts');
   expect(refused({ label: 'a', value: 'high' })).toThrow('meter: value must be a number');

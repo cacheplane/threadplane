@@ -277,13 +277,22 @@ const handlers: Record<string, string[]> = {
   chart: ['onChange', 'onMark'],
   circle: ['onDrag'],
   rect: ['onDrag'],
+  tokens: ['onMark'],
+  sequence: ['onMark'],
+  timeline: ['onMark'],
+  graph: ['onPress'],
+  // A list to tick, or one with a current step.
+  steps: ['onChange', 'onMark'],
+  plot: ['onDrag', 'onMark'],
 };
 /** The props that show what a handler sets. */
 const shown: Record<string, string[]> = {
   onChange: ['value', 'checked', 'values', 'series'],
-  onPress: ['pressed'],
+  // A graph shows what was pressed as its mark.
+  onPress: ['pressed', 'mark'],
   onMark: ['mark'],
-  onDrag: ['cx', 'cy', 'x', 'y'],
+  // A plot has its handle, and `x` and `y` are the names of its axes.
+  onDrag: ['cx', 'cy', 'x', 'y', 'handle'],
 };
 /** What is wrong with a control that ignores the person, if anything is. */
 function idleness(
@@ -493,7 +502,7 @@ function outline(source: string) {
   // Only a shape takes onDrag. On another tag it is something to drag, but
   // the shape it belongs on can be a control already.
   const astray = (tag: string) =>
-    drag(tag) && !form(tag) && !/^(rect|circle)\b/.test(tag);
+    drag(tag) && !form(tag) && !/^(rect|circle|plot)\b/.test(tag);
   const controls = tags.filter(
     (tag) => form(tag) || (/\son[A-Z]\w*=/.test(tag) && !astray(tag))
   );

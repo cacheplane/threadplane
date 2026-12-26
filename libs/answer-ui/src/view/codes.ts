@@ -44,6 +44,18 @@ export function viewChart(index: number, at: number, value: number) {
 /** The person moved the mark of a chart. It travels as the value of one place. */
 export const viewMark = (index: number, mark: number) =>
   viewChart(index, 0, mark);
+/**
+ * The handle of a plot moves in steps across and up. Both travel as one
+ * value at place 1 of the plot: the step across, plus this many times the
+ * step up.
+ */
+export const handleBase = 10000;
+/** The person moved the handle of a plot to step `nx` across and `ny` up. */
+export function viewHandle(index: number, nx: number, ny: number) {
+  if (![nx, ny].every((n) => Number.isInteger(n) && n >= 0 && n < handleBase))
+    throw RangeError('Invalid handle step');
+  return viewChart(index, 1, nx + handleBase * ny);
+}
 /** The position and the value a chart code carries. */
 export function chartValue(code: number): [at: number, value: number] {
   const payload = Math.floor((-code - 1) / slots);
@@ -51,6 +63,31 @@ export function chartValue(code: number): [at: number, value: number] {
     payload % slots,
     (Math.floor(payload / slots) - chartOffset) / grain,
   ];
+}
+/**
+ * A mark that moves in steps along an axis travels as the number of its step,
+ * counted from the start of the axis. A place is then exact whatever the axis
+ * measures: thousandths of a unit, or tens of thousands of them. The last step
+ * is the end of the axis, also where that is not a whole step away.
+ */
+export function stepCount(min: number, max: number, step: number) {
+  const count = Math.ceil((max - min) / step - 1e-9);
+  return count > 0 && Number.isFinite(count) ? count : 0;
+}
+/** The step nearest to a place on the axis. */
+export function stepOf(min: number, max: number, step: number, at: number) {
+  const count = stepCount(min, max, step);
+  if (at >= max) return count;
+  const n = Math.round((at - min) / step);
+  return n > 0 ? Math.min(count, n) : 0;
+}
+/** The place of a step. The guest has the same sum. */
+export function stepPlace(min: number, max: number, step: number, n: number) {
+  n = Math.round(n);
+  if (!(n > 0)) return min;
+  return n >= stepCount(min, max, step)
+    ? max
+    : Number((min + n * step).toPrecision(12));
 }
 export function viewPosition(code: InputValue) {
   if (typeof code !== 'number') return code.item;

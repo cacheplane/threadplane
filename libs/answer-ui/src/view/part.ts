@@ -25,6 +25,13 @@ export interface Drawing {
   readonly was?: ViewItem;
 }
 
+/** The one place an item points out. A listing points out several lines under the same name. */
+export const markOf = (p: ViewItem) =>
+  typeof p.mark === 'number' ? p.mark : undefined;
+/** The rows of a table that are pointed out. A meter has named places under the same name. */
+export const rowMarks = (p: ViewItem): number[] =>
+  p.tag === 'table' && p.marks ? (p.marks as number[]) : [];
+
 /**
  * A button in use that is switched off stays where the person is, and does
  * nothing. A browser would send the focus back to the top of the page.

@@ -8,6 +8,7 @@ import { factsStyles } from './facts-styles.js';
 import { metricStyles } from './metric-styles.js';
 import { noteStyles } from './note-styles.js';
 import { offStyles } from './off-styles.js';
+import { tagStyles } from './parts.js';
 import { rangeStyles } from './range-styles.js';
 import { tableMarkStyles, tableStyles } from './table-styles.js';
 import { timeStyles } from './time-styles.js';
@@ -33,6 +34,7 @@ const partStyles = [
   factsStyles,
   detailsStyles,
   choiceStyles,
+  tagStyles,
 ].join('');
 const toneNames = Object.keys(tones);
 

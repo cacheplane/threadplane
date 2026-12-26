@@ -3,6 +3,7 @@
  * the figures the words present as results and looks for each one in the
  * example's first frame. Nothing here knows a question or its answer.
  */
+import { describePart } from '../src/view/parts';
 import { timeText } from '../src/view/text';
 
 /** The part of a frame this reads: view items, or one early control. */
@@ -282,6 +283,48 @@ export function shownFigures(frame: {
       if (p.tag === 'facts') {
         say(p.label);
         for (const [name, value] of p.rows) say(value, name);
+        continue;
+      }
+      if (p.tag === 'meter') {
+        say(p.label);
+        const kind = kindOf(p.unit);
+        if (p.kind === 'stack')
+          for (const [name, amount] of p.parts ?? []) exact(amount, kind, `${p.label} ${name}`);
+        else exact(p.value, kind, p.label);
+        say(p.display, p.label);
+        for (const [at, name] of p.marks ?? []) exact(at, kind, `${p.label} ${name}`);
+        continue;
+      }
+      if (p.tag === 'code') {
+        // What a listing quotes is not a result of the answer.
+        say(p.label);
+        continue;
+      }
+      if (p.tag === 'formula') {
+        say(p.label);
+        for (const line of p.lines) say(line, p.label);
+        continue;
+      }
+      if (p.tag === 'tokens') {
+        say(p.label);
+        for (const [text, means] of p.parts) say(means, text);
+        continue;
+      }
+      if (p.tag === 'steps') {
+        say(p.label);
+        for (const [text, detail] of p.items) {
+          say(text);
+          say(detail, text);
+        }
+        continue;
+      }
+      if (['plot', 'timeline', 'sequence', 'graph'].includes(p.tag)) {
+        // All it shows, as it says so itself. Where a mark or a handle is, is a setting.
+        say(p.label);
+        const whole = p.tag === 'plot' || p.tag === 'timeline';
+        // Those two say everything in one line. The others begin with their name.
+        for (const line of (describePart(p) ?? '').split('\n').slice(whole || !p.label ? 0 : 1))
+          say(line, whole ? p.label : '', !!(p.scrub || p.drag));
         continue;
       }
       const control =

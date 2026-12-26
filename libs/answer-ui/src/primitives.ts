@@ -19,7 +19,14 @@ import { day, isFit, longest, roomIn, unfit } from './view/text';
 import { totalRuntime } from './total';
 import { drawingOf } from './view/travel';
 import { pathLimits, readPath } from './view/path';
-import type { InputValue } from './api';
+import type { InputValue, ViewItem } from './api';
+import {
+  acceptsPartInput,
+  partAttributes,
+  partChecks,
+  partGuests,
+  partItems,
+} from './parts';
 export {
   chartValue,
   viewChart,
@@ -135,6 +142,9 @@ export const attributes: Record<string, readonly string[]> = {
   facts: ['label', 'rows'],
   details: ['label', 'open'],
   choice: ['label', 'options', 'value', 'disabled', 'onChange'],
+  // The tags with a file of their own in `parts/`. Each list has the names of
+  // its habits too, which the guest reads as the prop they stand for.
+  ...partAttributes,
 };
 // Other names a model gives a prop out of habit. The compiler writes the prop
 // itself, so the guest and the host know one name for each.
@@ -172,7 +182,7 @@ const amount = z.number().min(-bound, limit).max(bound, limit);
 const name = z.string().trim().min(1).max(120);
 const cell = z.string().max(240);
 
-const item = z.strictObject({
+const plain = z.strictObject({
   tag: z.enum([
     'grid',
     'input',
@@ -290,7 +300,21 @@ const item = z.strictObject({
   to: z.number().min(-360).max(720).optional(),
   strokeWidth: length.max(16).optional(),
 });
-type Item = z.infer<typeof item>;
+type Plain = z.infer<typeof plain>;
+type Fits<A extends B, B> = A;
+/** What a frame holds is what the page is given to draw. */
+export type PlainItem = Fits<Plain, ViewItem>;
+/**
+ * One item: any of the tags above, or a tag with a file of its own, which has
+ * its own fields and no other. A name such as `mark` or `lines` can have
+ * another form there, so each tag is checked against its own.
+ */
+const item = z.discriminatedUnion('tag', [
+  plain,
+  ...partItems,
+]) as unknown as z.ZodType<ViewItem>;
+type Item = ViewItem;
+const isPart = (tag: string) => Object.hasOwn(partChecks, tag);
 function inRange(p: Item, value: number) {
   return (
     p.min !== undefined &&
@@ -304,6 +328,7 @@ export function acceptsViewInput(items: Item[], code: InputValue) {
   const index = viewPosition(code);
   const p = items[index];
   if (!p || p.disabled) return false;
+  if (isPart(p.tag)) return acceptsPartInput(p, code);
   if (typeof code !== 'number') {
     if (!Number.isInteger(code.item)) return false;
     if (code.enter) return !!p.enter;
@@ -374,6 +399,12 @@ const eventProps: Record<string, string> = {
   marks: 'mark',
   tones: 'rows',
 };
+/**
+ * These can be wider than the column and then scroll in a box of their own
+ * that takes the keyboard, and a listing has a button. None of that can be
+ * inside another button.
+ */
+const scrolled = ['code', 'plot', 'graph', 'sequence', 'formula'];
 /** What a card that is one button cannot hold. */
 const held = (p: Item) =>
   p.press ||
@@ -381,7 +412,8 @@ const held = (p: Item) =>
   p.pointer ||
   p.keyboard ||
   p.drag ||
-  ['chart', 'table', 'details'].includes(p.tag);
+  p.scrub ||
+  ['chart', 'table', 'details', ...scrolled].includes(p.tag);
 /** The tags that hold others, and those whose children are their words. */
 const holders = ['stack', 'row', 'box', 'grid', 'svg', 'details', 'g'];
 const worded = ['text', 'button', 'metric', 'note', 'badge'];
@@ -436,8 +468,8 @@ export const view = z.strictObject({
     .max(slots)
     .refine((items) => {
       const parents: string[] = [];
-      for (const [i, p] of items.entries()) {
-        const { depth, tag } = p;
+      for (const [i, raw] of items.entries()) {
+        const { depth, tag } = raw;
         if (depth > parents.length || (i > 0 && depth === 0)) return false;
         parents.length = depth;
         const parent = parents.at(-1);
@@ -449,9 +481,16 @@ export const view = z.strictObject({
             : shapes.includes(tag)
         )
           return false;
-        // The pointer is in the coordinates of the drawing, not of a group.
-        if ((p.pointer || p.drag) && parents.includes('g')) return false;
         parents.push(tag);
+        // Its own fields have their form. This is what a form cannot say.
+        if (isPart(tag)) {
+          if (partChecks[tag](raw) !== undefined) return false;
+          continue;
+        }
+        const p = raw as Plain;
+        // The pointer is in the coordinates of the drawing, not of a group.
+        if ((p.pointer || p.drag) && parents.slice(0, -1).includes('g'))
+          return false;
         for (const key of Object.keys(p)) {
           if (['tag', 'depth', 'text', 'heard'].includes(key)) continue;
           if (!attributes[tag].includes(eventProps[key] ?? key)) return false;
@@ -1049,6 +1088,10 @@ export const jsxRuntime = `${totalRuntime}
    },
  };
  shape.choice=shape.select;
+ // The tags with a file of their own. Each turns its props into its item and
+ // holds nothing else: what is between its tags is its own to read.
+ const part=${partGuests};
+ const isPart=tag=>Object.prototype.hasOwnProperty.call(part,tag);
  s.view=root=>{
    const items=[],actions=[],pointers=[],keys=[],enters=[];
    let visits=0;
@@ -1063,6 +1106,14 @@ export const jsxRuntime = `${totalRuntime}
      if(!node||typeof node!=="object"||items.length>=${slots})throw Error("Expected primitive");
      const {tag,props,children}=node;
      const {onPress,onChange,onPointer,onKey,onDrag,onEnter,onMark,...rest}=props;
+     if(isPart(tag)){
+       if(parent==="svg"||parent==="g")throw Error(tag+" cannot be inside a drawing: put it beside the svg");
+       // What it gives back is called with what a person did: a place, or a place and a value.
+       const act=part[tag](rest,children,{onPress,onChange,onDrag,onMark});
+       items.push({tag,depth,...rest});
+       if(act)actions[items.length]=act;
+       return;
+     }
      for(const key of ["fill","stroke","tone"])if(rest[key]!==undefined)rest[key]=color(rest[key]);
      let change=onChange;
      if((valued.includes(tag)||onChange!==undefined)&&typeof onChange!=="function")throw Error("Expected input callback");
@@ -1124,7 +1175,7 @@ export const jsxRuntime = `${totalRuntime}
        const at=items.indexOf(item);
        const inside=items.slice(at+1);
        // A card with controls of its own is not a button around them.
-       if(item.press&&inside.some(p=>p.press||p.change||p.pointer||p.keyboard||p.drag||p.tag==="chart"||p.tag==="table"||p.tag==="details")){
+       if(item.press&&inside.some(p=>p.press||p.change||p.pointer||p.keyboard||p.drag||p.scrub||p.tag==="chart"||p.tag==="table"||p.tag==="details"||${JSON.stringify(scrolled)}.includes(p.tag))){
          delete item.press;actions[at+1]=undefined;
        }
        if(!item.press){delete item.pressed;delete item.disabled}
@@ -1154,6 +1205,11 @@ export const jsxRuntime = `${totalRuntime}
      }
      const index=(-code-1)%${slots};
      const payload=Math.floor((-code-1)/${slots});
+     if(isPart(items[index].tag)){
+       const at=payload%${slots},value=(Math.floor(payload/${slots})-${chartBound * grain})/${grain};
+       // A plot has a mark and a handle, and a list of steps to tick has a tick for each.
+       return items[index].tag==="plot"||items[index].change?actions[index+1](at,value):actions[index+1](value);
+     }
      if(items[index].scrub)return actions[index+1](Math.floor(payload/${slots})/${grain}-${chartBound});
      if(items[index].tag==="chart")return actions[index+1](payload%${slots},(Math.floor(payload/${slots})-${chartBound * grain})/${grain});
      const value=(payload-${bound * grain})/${grain};

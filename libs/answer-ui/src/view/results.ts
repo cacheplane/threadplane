@@ -1,4 +1,5 @@
 import type { Frame, ViewItem } from '../api.js';
+import { describePart } from './parts.js';
 import { toneName } from './sign.js';
 
 /** More than this is not a result any more, and takes long to hear. */
@@ -29,6 +30,11 @@ function lines({ nodes }: Frame): string[] {
         else if (p.tag === 'text' || p.tag === 'badge') say(p.text);
         else if (p.tag === 'facts')
           for (const [name, value] of p.rows ?? []) say(name, value);
+        // A meter says its value, and a formula each of its lines. The other
+        // parts are pictures and lists, which say what changed themselves.
+        else if (p.tag === 'meter') say(describePart(p)?.split('. ')[0]);
+        else if (p.tag === 'formula')
+          for (const line of (describePart(p) ?? '').split('\n')) say(line);
       }
     }
   }

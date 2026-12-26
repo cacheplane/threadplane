@@ -84,7 +84,7 @@ export const stepsGuest = `(rest,children,handlers)=>{
     items.push([line,detail]);
   }
   const n=items.length;
-  if(!n)throw Error("steps: items needs at least one step");
+  if(!n)throw Error('steps: items needs at least one step, like items={["First", ["Second", "more about it"]]}');
   if(n>${stepsMost})throw Error("steps: items holds at most ${stepsMost} steps, not "+n);
   rest.items=items;
   const name=label==null||label===false?"":text(label,"label");

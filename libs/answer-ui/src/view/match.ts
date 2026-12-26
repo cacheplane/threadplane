@@ -11,9 +11,13 @@ const interactive = (p: ViewItem) =>
   !!p.pointer ||
   !!p.keyboard ||
   !!p.drag ||
-  (p.tag === 'chart' && (!!p.change || !!p.scrub)) ||
-  // A table with rows to press.
-  (p.tag === 'table' && !!p.scrub);
+  (p.tag === 'chart' && !!p.change) ||
+  // A mark to move: on a chart, a row of a table to press, a part of a
+  // string, a message, a step, or a place on a timeline or a plot.
+  !!p.scrub ||
+  // A list of steps to tick, and a graph with nodes to press.
+  (p.tag === 'steps' && !!p.change) ||
+  (p.tag === 'graph' && !!p.press);
 const holder = (p: ViewItem) =>
   ['stack', 'row', 'box', 'grid', 'svg', 'details', 'g'].includes(p.tag);
 /**

@@ -1,4 +1,5 @@
 import type { JSXElement, JSXFragment, Node } from '@babel/types';
+import { partAttributes } from './parts';
 import { attributes, renames } from './primitives';
 const decoration = new Set([
   'align',
@@ -74,16 +75,21 @@ export function doesNothing(n: Node): boolean {
 const spare = (tag: string, name: string, shown: boolean) =>
   name === 'onMark' ||
   name === 'onDrag' ||
-  (name === 'onChange' && tag === 'chart') ||
+  // A chart, and what draws one thing by itself, is as well only read.
+  (name === 'onChange' && (tag === 'chart' || Object.hasOwn(partAttributes, tag))) ||
   (name === 'onPress' && tag !== 'button' && !shown);
 /** The children of an element or a fragment, with JSX's own white space rules. */
 export function jsxChildren(
   nodes: (JSXElement | JSXFragment)['children'],
-  read: (x: Node) => string
+  read: (x: Node) => string,
+  /** The text is kept as it is written, line breaks and all. */
+  verbatim = false
 ) {
   const children: string[] = [];
   for (const x of nodes) {
-    if (x.type === 'JSXText') {
+    if (x.type === 'JSXText' && verbatim) {
+      if (x.value.trim()) children.push(JSON.stringify(x.value));
+    } else if (x.type === 'JSXText') {
       const lines = x.value.split('\n');
       const text = lines
         .map((line, i) => {
@@ -195,7 +201,12 @@ export function jsxElement(
         (late ? '(...args)=>(' + code + ')(...args)' : code)
     );
   }
-  const children = jsxChildren(node.children, read);
+  // The lines of a listing and of a derivation are lines of the answer too.
+  const children = jsxChildren(
+    node.children,
+    read,
+    !helper && (tag === 'code' || tag === 'formula')
+  );
   if (!helper && tag === 'button' && !children.length) {
     if (!label)
       throw Error(

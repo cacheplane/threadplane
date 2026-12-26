@@ -122,8 +122,9 @@ export const timelineGuest = `(rest,children,handlers)=>{
     if(e===null||typeof e!=="object")return [e];
     return fields.map(names=>{for(const n of names){if(e["$"+n]!==undefined)return e["$"+n]}});
   };
-  const label=take("label","title","name");
-  if(label==null||!word(label).trim())throw Error("timeline: label is missing");
+  // Without a name it says what it is.
+  let label=take("label","title","name");
+  if(label==null||label===false||!word(label).trim())label="Timeline";
   const unit=take("unit","units");
   const kind=take("format","type","kind","scale");
   const spans=take("spans","items","events","bars","rows","data","segments","tasks");
@@ -250,7 +251,11 @@ export const timelineGuest = `(rest,children,handlers)=>{
       size=([5,2,1].find(n=>n*power<=rough)??1)*power;
     }
   }
-  rest.step=Math.max(size,(max-min)/1e5);
+  const pace=Math.max(size,(max-min)/1e5);
+  rest.step=pace;
   rest.scrub=true;
-  return x=>move(x);
+  // The mark travels as the number of its step from the start, so a place is
+  // exact whatever the axis counts. The last step is the end of the axis.
+  const count=Math.max(0,Math.ceil((max-min)/pace-1e-9));
+  return n=>{n=Math.round(n);return move(!(n>0)?min:n>=count?max:Number((min+n*pace).toPrecision(12)))};
 }`;

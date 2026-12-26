@@ -230,13 +230,19 @@ test('onMark makes the mark one a person can move, in steps that read well', () 
   const onMark = vi.fn(() => 'done');
   const made = shaped({ label: 'a', spans: [['b', 18, 32]], mark: 23 }, { onMark });
   expect(made).toMatchObject({ mark: 23, scrub: true, step: 0.1 });
-  expect(made.handler?.(24.5)).toBe('done');
+  // A mark comes in as the number of its step from the start, and the answer gets the place.
+  expect(made.handler?.(65)).toBe('done');
   expect(onMark).toHaveBeenCalledWith(24.5);
+  // Before the first step is the start of the axis, and past the last is its end.
+  made.handler?.(-3);
+  expect(onMark).toHaveBeenLastCalledWith(18);
+  made.handler?.(9999);
+  expect(onMark).toHaveBeenLastCalledWith(32);
   // No mark given: it starts where the axis does.
   expect(shaped({ label: 'a', spans: [['b', 18, 32]] }, { onMark })).toMatchObject({ mark: 18, scrub: true });
   // People also call it onChange.
   const onChange = vi.fn();
-  shaped({ label: 'a', spans: [['b', 0, 10]] }, { onChange }).handler?.(3);
+  shaped({ label: 'a', spans: [['b', 0, 10]] }, { onChange }).handler?.(30);
   expect(onChange).toHaveBeenCalledWith(3);
   // A hundredth of the axis, rounded down to 1, 2 or 5 of a power of ten.
   const step = (from: number, to: number, more = {}) => shaped({ label: 'a', spans: [['b', from, to]], ...more }, { onMark }).step;
@@ -254,8 +260,9 @@ test('onMark makes the mark one a person can move, in steps that read well', () 
 });
 
 test('what cannot be drawn is refused in words that name the tag and the prop', () => {
-  expect(refused({ spans: [['a', 1, 2]] })).toThrow('timeline: label is missing');
-  expect(refused({ label: ' ', spans: [['a', 1, 2]] })).toThrow('timeline: label is missing');
+  // Without a name it says what it is.
+  expect(shaped({ spans: [['a', 1, 2]] }).label).toBe('Timeline');
+  expect(shaped({ label: ' ', spans: [['a', 1, 2]] }).label).toBe('Timeline');
   expect(refused({ label: 'a' })).toThrow('Expected a list of spans');
   expect(refused({ label: 'a', spans: 'VFR' })).toThrow('Expected a list of spans');
   expect(refused({ label: 'a', spans: [] })).toThrow('timeline: spans are empty');
