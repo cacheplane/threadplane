@@ -5,6 +5,11 @@ import { interactiveAnswerBlocks } from '../message-parts/index.js';
 import { interactiveEligible, interactiveLimits } from './index.js';
 import { scanFences } from './interactive.js';
 
+// This project has no Node types.
+declare const process: {
+  cpuUsage(from?: object): { user: number; system: number };
+};
+
 const fence = (source: string, close = true) =>
   '```threadplane-ui-v1\n' + source + (close ? '\n```' : '');
 
@@ -146,6 +151,7 @@ describe('interactiveAnswerBlocks', () => {
       () => '```ts\nconst a = `x`;\n```',
       () => '~~~md\n```threadplane-ui-v1\nquoted\n```\n~~~',
       () => '```threadplane-ui-v1 title\nnot a block\n```',
+      () => '~~~js\u2028title\ncode\n~~~',
       () => '| a | b |\n| - | - |\n| 1 | 2 |',
     ];
     const sources = [
@@ -158,7 +164,11 @@ describe('interactiveAnswerBlocks', () => {
     const tagged = () => {
       const mark = pick(['```', '~~~']);
       const body = pick(sources);
-      const open = pick([`${mark}threadplane-ui-v1`, `${mark} threadplane-ui-v1  `]);
+      const open = pick([
+        `${mark}threadplane-ui-v1`,
+        `${mark} threadplane-ui-v1  `,
+        `${mark}\u2029threadplane-ui-v1\u2028`,
+      ]);
       return `${open}\n${body}\n${pick([mark, `${mark}  `, ` ${mark}`, `${mark}${mark[0]}`])}`;
     };
     for (let run = 0; run < 80; run++) {
@@ -204,10 +214,60 @@ describe('interactiveAnswerBlocks', () => {
       ).toBe(wanted);
       owner.dispose();
     }
-  });
+  }, 30_000);
 
   it('skips a fence that has opened without source', () => {
     expect(locate('A\n\n```threadplane-ui-v1\n', 'streaming').size).toBe(0);
+  });
+
+  it('is quick on a line that once took a time cubic in its length', () => {
+    const spent = (work: () => unknown) => {
+      const from = process.cpuUsage();
+      work();
+      const { user, system } = process.cpuUsage(from);
+      return (user + system) / 1000;
+    };
+    // The small size first, so a slow pattern fails here and never hangs.
+    for (const size of [1_600, 60_000])
+      for (const line of [
+        '```' + ' '.repeat(size) + '`',
+        '```a' + ' \t'.repeat(size / 2) + '`',
+        '~~~' + ' '.repeat(size) + 'a\u2028b',
+        '# a' + ' '.repeat(size) + 'b',
+      ]) {
+        expect(spent(() => scanFences(line))).toBeLessThan(500);
+        // The tilde line opens a fence, which has to end before the block.
+        const end = line.startsWith('~~~') ? '\n~~~' : '';
+        const content = `${line}${end}\n\n${fence('a')}`;
+        expect(
+          spent(() =>
+            expect([...locate(content, 'complete').values()]).toMatchObject([
+              { source: 'a', phase: 'complete' },
+            ])
+          )
+        ).toBeLessThan(1_500);
+      }
+  }, 60_000);
+
+  it('reads a Unicode line separator in an opening line as the parser does', () => {
+    for (const separator of ['\u2028', '\u2029'])
+      for (const mark of ['```', '~~~']) {
+        const other = `${mark}js${separator}title\ncode\n${mark}`;
+        expect([...locate(`${other}\n\n${fence('a')}`, 'complete').values()]).toMatchObject([
+          { source: 'a', phase: 'complete' },
+        ]);
+        // A second word after the language is a title: never interactive.
+        const titled = `${mark}threadplane-ui-v1${separator}title\na\n${mark}`;
+        expect([...locate(titled, 'complete')]).toEqual([]);
+      }
+  });
+
+  it('finds a block that holds a line with a long run of spaces', () => {
+    const source = `<p>\n# a${' '.repeat(5_000)}b\n</p>`;
+    for (const phase of ['streaming', 'complete'] as const)
+      expect([...locate(fence(source), phase).values()]).toMatchObject([
+        { source: expect.stringMatching(/^<p>\n# a +b\n<\/p>$/) },
+      ]);
   });
 
   it('marks only blocks past the limit', () => {

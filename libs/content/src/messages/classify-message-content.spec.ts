@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   a2uiMarker,
   classifyMessageContent,
@@ -111,6 +111,28 @@ describe('classifyMessageContent', () => {
     expect(classifyMessageContent(content, 'streaming')).toEqual(streaming);
     expect(classifyMessageContent(content, 'complete')).toEqual(complete);
   });
+
+  it.each([128, 3000, 1000000])(
+    'treats JSON nested %i levels past its first as text that does not parse, and does not parse it',
+    (levels) => {
+      const nest = '['.repeat(levels) + ']'.repeat(levels);
+      const within = `{"answer":${'['.repeat(127)}${']'.repeat(127)}}`;
+      const parse = vi.spyOn(JSON, 'parse');
+      try {
+        for (const content of [
+          `{"answer":${nest}}`,
+          `{"root":"card","elements":{"card":{"type":"Card","props":{"x":${nest}}}}}`,
+        ]) {
+          expect(classifyMessageContent(content, 'streaming')).toEqual(candidate);
+          expect(classifyMessageContent(content, 'complete')).toEqual(candidate);
+        }
+        expect(parse).not.toHaveBeenCalled();
+        expect(classifyMessageContent(within, 'complete')).toEqual(markdown);
+      } finally {
+        parse.mockRestore();
+      }
+    }
+  );
 
   it('returns frozen results', () => {
     expect(Object.isFrozen(classifyMessageContent('x', 'complete'))).toBe(true);

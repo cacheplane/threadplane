@@ -1,3 +1,4 @@
+import { createParserText } from '../markdown/parser-text.js';
 import type { InteractivePart } from './create-message-parts.js';
 import {
   locateBlocks,
@@ -17,8 +18,8 @@ export function prose(
   source: string,
   parts: readonly InteractivePart[]
 ): string | undefined {
-  // Scan and slice the same LF text used to locate the rendered blocks.
-  const content = source.replace(/\r\n?/g, '\n');
+  // Scan and slice the same text used to locate the rendered blocks.
+  const content = createParserText()(source);
   const fences = scanFences(content);
   const kept: string[] = [];
   let cursor = 0;

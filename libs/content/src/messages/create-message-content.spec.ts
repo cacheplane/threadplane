@@ -64,7 +64,8 @@ describe('createMessageContent', () => {
       const rows = content.project(input);
       expect(rows[0].reasoning?.document).toEqual({
         generation: 'g1:reasoning',
-        phase: 'streaming',
+        // The answer has begun, so the thinking is over.
+        phase: 'complete',
         content: '**Why**',
       });
       expect(rows[0].reasoning?.root).not.toBeNull();
@@ -145,7 +146,7 @@ describe('createMessageContent', () => {
     expect(complete[0].reasoning?.document.phase).toBe('complete');
     const next = content.project(
       snapshot([
-        message('a', 'Answer', {
+        message('a', '', {
           reasoning: 'New',
           delivery: streamingDelivery('g2'),
         }),
