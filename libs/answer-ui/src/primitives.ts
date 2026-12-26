@@ -889,6 +889,18 @@ export const jsxRuntime = `${totalRuntime}
    }
    return ops;
  };
+ // Where the view box of the drawing begins, and a shape right in it as if that were 0 0.
+ let corner=[0,0];
+ const moved=(rest,tag)=>{
+   const [x,y]=corner,by={x,cx:x,x1:x,x2:x,y,cy:y,y1:y,y2:y};
+   // A group is at 0 0 where it does not say, and turns about a point of its own.
+   if(tag==="g")for(const key of ["x","y"]){const at=(rest[key]??0)-by[key];if(at)rest[key]=at;else delete rest[key]}
+   else for(const key of Object.keys(by))if(typeof rest[key]==="number")rest[key]-=by[key];
+   if(Array.isArray(rest.points))rest.points=rest.points.map(at=>Array.isArray(at)?at.map((n,i)=>typeof n==="number"?n-corner[i]:n):at);
+   for(const [key,by] of [["dragX",x],["dragY",y]])if(Array.isArray(rest[key]))rest[key]=rest[key].map(n=>typeof n==="number"?n-by:n);
+ };
+ // A place in the drawing goes back to the answer as the answer counts.
+ const placed=f=>{const [x,y]=corner;return x||y?(a,b,...more)=>f(a+x,b+y,...more):f};
  const lines=["line","polyline","path","arc"];
  // How a shape looks, also under the names SVG has for it. A value that says
  // nothing here is left out, and never costs the answer.
@@ -913,13 +925,17 @@ export const jsxRuntime = `${totalRuntime}
  };
  // Turn the props a model writes into the fixed shape the host validates.
  const shape={
-   // A view box alone says the size. Its first two numbers are not used.
+   // A view box says which part of the plane is drawn. The numbers in the
+   // drawing are in it, so its size is the size, and width and height are only
+   // how large the page would show it. What it holds moves to begin at 0 0.
    svg(rest){
      const box=take(rest,"viewBox");
+     corner=[0,0];
      if(typeof box!=="string")return;
-     const [,,wide,high]=read(box).split(/[\\s,]+/).filter(Boolean).map(Number);
-     if(rest.width===undefined&&wide>0)rest.width=wide;
-     if(rest.height===undefined&&high>0)rest.height=high;
+     const [x,y,wide,high]=read(box).split(/[\\s,]+/).filter(Boolean).map(Number);
+     if(!Number.isFinite(x)||!Number.isFinite(y)||!(wide>0&&high>0))return;
+     rest.width=wide;rest.height=high;
+     corner=[x,y];
    },
    // A group is a place, then a turn about a point, then a size. A transform
    // in that order is the same thing. Any other comes to one without the point.
@@ -1184,6 +1200,16 @@ export const jsxRuntime = `${totalRuntime}
      if(shape[tag])change=shape[tag](rest,children,onChange,drawing)??onChange;
      if(drawing){
        look(rest,tag);
+       if(parent==="svg"&&(corner[0]||corner[1])){
+         // The steps of a path stay as they are, in a group that moves them.
+         if(tag==="path"){
+           const group={tag:"g",depth};
+           moved(group,"g");
+           items.push(group);
+           if(items.length>=${itemsMost})throw full();
+           depth++;
+         }else moved(rest,tag);
+       }
        // To the thousandth, as in a path. More digits show nothing and fill the frame.
        for(const key of ["x","y","x1","y1","x2","y2","cx","cy","r","rx","ry","width","height"])if(typeof rest[key]==="number")rest[key]=Math.round(rest[key]*1000)/1000;
        if(Array.isArray(rest.points)&&rest.points.length>128)throw Error(tag+" has "+rest.points.length+" points, and takes at most 128: draw it as a path");
@@ -1195,13 +1221,13 @@ export const jsxRuntime = `${totalRuntime}
      items.push(item);
      if(onPointer!==undefined){
        if(typeof onPointer!=="function")throw Error("Expected pointer callback");
-       pointers[items.length-1]=onPointer;item.pointer=true;
+       pointers[items.length-1]=placed(onPointer);item.pointer=true;
      }
      if(onDrag!==undefined){
        if(typeof onDrag!=="function")throw Error("Expected drag callback");
        if(onPointer)throw Error("Use onDrag or onPointer");
        if(onPress!==undefined)throw Error("Use onDrag or onPress, not both");
-       pointers[items.length-1]=onDrag;item.drag=true;
+       pointers[items.length-1]=placed(onDrag);item.drag=true;
      }
      if(onKey!==undefined){
        if(typeof onKey!=="function")throw Error("Expected key callback");
