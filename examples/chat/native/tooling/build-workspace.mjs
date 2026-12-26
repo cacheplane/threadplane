@@ -11,7 +11,7 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { excludedSourcePath, externalPackageStyles } from './source-policy.mjs';
-import { selectedFramework } from './commands.mjs';
+import { frameworkDependencies, selectedFramework } from './commands.mjs';
 
 // These are real build inputs, not an Nx workspace clone. For React,
 // telemetry metadata satisfies LangGraph's graph edge and no telemetry task or
@@ -24,6 +24,7 @@ export function selectedBuildInputRoots(root, framework) {
     'libs/a2ui',
     'libs/content',
     'libs/' + selectedFramework(framework),
+    ...frameworkDependencies(framework).map((name) => 'libs/' + name),
     ...externalPackageStyles(framework),
     'libs/langgraph',
     selectedFramework(framework) === 'angular'

@@ -11,6 +11,7 @@ import {
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { assertInstalledArtifacts } from '../../../../scripts/react-parity/langgraph-package.mjs';
 import { assertTemplateDiagnostic } from '../../../../scripts/react-parity/markdown-presentation-build.mjs';
+import { frameworkDependencies } from './commands.mjs';
 import { externalPackageStyles, mirrorDestination } from './source-policy.mjs';
 import { startProxy } from './proxy.mjs';
 
@@ -29,12 +30,14 @@ function selection(framework, profile) {
     framework,
     profile,
     opposite: framework === 'react' ? 'angular' : 'react',
-    locals: (framework === 'react'
-      ? ['a2ui', 'content', 'core', 'langgraph', 'react']
-      : // `@threadplane/angular` requires A2UI and telemetry; the consumer
-        // installs them, and only their declarations may enter the build.
-        ['a2ui', 'content', 'core', 'langgraph', 'telemetry', 'angular']
-    )
+    locals: [
+      ...(framework === 'react'
+        ? ['a2ui', 'content', 'core', 'langgraph', 'react']
+        : // `@threadplane/angular` requires A2UI and telemetry; the consumer
+          // installs them, and only their declarations may enter the build.
+          ['a2ui', 'content', 'core', 'langgraph', 'telemetry', 'angular']),
+      ...frameworkDependencies(framework),
+    ]
       .map((name) => '@threadplane/' + name)
       .sort(),
     tools:
@@ -147,6 +150,7 @@ function selectedInputs(p, selected) {
         // `@threadplane/angular` depends on telemetry, so its build is a
         // foundation of the Angular consumer.
         ...(framework === 'angular' ? ['libs/telemetry/'] : []),
+        ...frameworkDependencies(framework).map((name) => `libs/${name}/`),
       ].some((prefix) => path.startsWith(prefix)) ||
       styles.includes(path) ||
       path === 'libs/telemetry/project.json' ||

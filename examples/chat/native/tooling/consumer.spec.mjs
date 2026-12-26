@@ -316,6 +316,7 @@ function fixture(t) {
   for (const path of [
     'libs/core/src/index.ts',
     'libs/a2ui/src/index.ts',
+    'libs/answer-ui/src/index.ts',
     'libs/content/src/index.ts',
     'libs/react/src/index.ts',
     'libs/angular/src/index.ts',

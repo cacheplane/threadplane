@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { e2eClientOptions, e2eIntelligentUiRefused } from './e2e-overrides';
+import { e2eClientOptions, e2eAnswerUiRefused } from './e2e-overrides';
 
 const KEY = 'THREADPLANE_E2E_MAX_RETRIES';
 
@@ -28,20 +28,20 @@ describe('e2eClientOptions', () => {
   });
 });
 
-describe('e2eIntelligentUiRefused', () => {
-  const FLAG = 'THREADPLANE_E2E_INTELLIGENT_UI';
+describe('e2eAnswerUiRefused', () => {
+  const FLAG = 'THREADPLANE_E2E_ANSWER_UI';
   afterEach(() => localStorage.removeItem(FLAG));
 
   it('is false when the flag is absent (production default preserved)', () => {
-    expect(e2eIntelligentUiRefused()).toBe(false);
+    expect(e2eAnswerUiRefused()).toBe(false);
   });
 
   it('is true only for the exact value "refuse"', () => {
     localStorage.setItem(FLAG, 'refuse');
-    expect(e2eIntelligentUiRefused()).toBe(true);
+    expect(e2eAnswerUiRefused()).toBe(true);
     for (const other of ['', 'accept', 'true', 'REFUSE', 'all']) {
       localStorage.setItem(FLAG, other);
-      expect(e2eIntelligentUiRefused()).toBe(false);
+      expect(e2eAnswerUiRefused()).toBe(false);
     }
   });
 });

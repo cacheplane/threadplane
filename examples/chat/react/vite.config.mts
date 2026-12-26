@@ -9,7 +9,7 @@ export default defineConfig({
   // The workspace libraries are read from source through tsconfig paths.
   plugins: [nxViteTsPaths()],
   esbuild: { jsx: 'automatic' },
-  // The Intelligent UI guest runs in a module worker.
+  // The Answer UI guest runs in a module worker.
   worker: { format: 'es', plugins: () => [nxViteTsPaths()] },
   // Find the worker's dependencies up front. Otherwise the dev server
   // reloads the page the first time an interactive block starts QuickJS.

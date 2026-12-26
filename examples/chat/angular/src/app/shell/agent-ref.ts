@@ -16,7 +16,12 @@ export interface DemoStateStop {
 export type DemoBlockSettings = {
   readonly message: string;
   readonly block: number;
-  readonly controls: readonly { readonly label: string; readonly value: number | boolean | string }[];
+  readonly controls: readonly {
+    readonly label: string;
+    readonly value: number | boolean | string;
+    /** How many messages the person sent after it last changed. */
+    readonly saidSince?: number;
+  }[];
   readonly shows: readonly string[];
 };
 
@@ -31,7 +36,7 @@ export interface DemoState {
   reasoning_effort?: string | null;
   gen_ui_mode?: string | null;
   /** Where the person left the controls of earlier blocks. Sent with a message, never saved. */
-  intelligent_ui_settings?: DemoBlockSettings[];
+  answer_ui_settings?: DemoBlockSettings[];
   itinerary?: DemoStateStop[];
 }
 

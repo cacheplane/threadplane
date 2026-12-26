@@ -26,7 +26,7 @@ export type PaletteKey = keyof PaletteState;
 const ALLOWED = {
   model:       new Set(['gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6-luna']),
   effort:      new Set(['default', 'none', 'low', 'medium', 'high']),
-  genUiMode:   new Set(['a2ui', 'json-render', 'intelligent-ui']),
+  genUiMode:   new Set(['a2ui', 'json-render', 'answer-ui']),
   theme:       new Set(['default-dark', 'default-light', 'material-dark', 'material-light']),
   colorScheme: new Set<string>(['light', 'dark']),
   sidenavMode: new Set<string>(['expanded', 'collapsed']),
@@ -34,6 +34,11 @@ const ALLOWED = {
 } as const satisfies Partial<Record<PaletteKey, ReadonlySet<string>>>;
 
 type EnumKey = keyof typeof ALLOWED;
+
+/** A stored or linked value under its current name: Answer UI was `intelligent-ui` before 0.5.0. */
+export function currentPaletteValue<T>(key: PaletteKey, value: T): T | 'answer-ui' {
+  return key === 'genUiMode' && value === 'intelligent-ui' ? 'answer-ui' : value;
+}
 
 /** Whether a value is one the palette still offers for an enum-like field;
  * any value passes for a field without an allowed set. */
@@ -57,7 +62,7 @@ export function isOfferedPaletteValue(key: PaletteKey, value: string): boolean {
 export class PalettePersistence {
   read<K extends PaletteKey>(key: K): PaletteState[K] | null {
     const raw = this.load();
-    const value = (raw[key] as PaletteState[K] | undefined) ?? null;
+    const value = currentPaletteValue(key, raw[key] ?? null) as PaletteState[K] | null;
 
     if (key in ALLOWED && value !== null && value !== undefined) {
       const allowed = ALLOWED[key as EnumKey] as ReadonlySet<string>;

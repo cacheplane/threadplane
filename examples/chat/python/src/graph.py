@@ -7,7 +7,7 @@ State the client may send via the LangGraph ``submit``'s ``state`` field:
                            Default: unset, so the model's own default
                            effort applies. Demos surface this as a palette
                            dropdown so users can dial in visible reasoning.
-  - ``gen_ui_mode`` — 'a2ui' | 'json-render' | 'intelligent-ui'. The format
+  - ``gen_ui_mode`` — 'a2ui' | 'json-render' | 'answer-ui'. The format
                       the next answer uses when the user asks for UI.
                       Default, and any unknown value: 'a2ui'. See
                       ``src/generative_ui.py``.
@@ -17,8 +17,10 @@ State the client may send via the LangGraph ``submit``'s ``state`` field:
 
 Topology:
 
+  __start__ → [Answer UI question] → mark_question → generate
   __start__ → generate ─┬─ [has tool_calls] ─→ tools ─→ generate (loop)
-                        └─ [no tool_calls]  ─→ attach_citations ─→ generate_title ─→ __end__
+                        └─ [no tool_calls]  ─→ attach_citations ─→ correct_answer_ui_block
+                                                ─→ generate_title ─→ __end__
 
 The terminal ``attach_citations`` node walks back from the final AI
 message to the most recent ToolMessage, parses its JSON content, and
@@ -26,6 +28,12 @@ replaces the AI message with one carrying ``additional_kwargs.citations``
 populated. Uses RemoveMessage + AIMessage with the same id (standard
 LangGraph in-place edit pattern), keeping the chat composition's
 track-by-id stable.
+
+``correct_answer_ui_block`` does the same for an Answer UI answer with a
+block that does not compile or run. See ``src/answer_ui_correction.py``.
+
+``mark_question`` saves the format of an Answer UI turn on its question, so
+an answer stopped before ``generate`` returns can still be told from other text.
 """
 import json
 import os
@@ -58,10 +66,12 @@ from src.backups import Backup, delete_backups, list_backups
 from src.generative_ui import (
     GENERATIVE_UI_FORMAT_KEY,
     GENERATIVE_UI_FORMATS,
-    intelligent_ui_instructions,
+    GenerativeUiFormat,
+    answer_ui_instructions,
     select_generative_ui_format,
     with_control_settings,
 )
+from src.answer_ui_correction import correct_answer_ui_message
 from src.streaming.a2ui_partial_handler import A2uiPartialHandler
 from src.streaming.envelope_tool import A2uiEnvelope, render_a2ui_surface
 from src.schemas.a2ui_v1 import (
@@ -237,11 +247,11 @@ _PLANNER_FRAMING = (
     "call of the turn and add no prose after it."
 )
 
-# Intelligent UI mode binds no schema-generation tool, so the base prompt's
+# Answer UI mode binds no schema-generation tool, so the base prompt's
 # rule about dispatching one has to be withdrawn before the engine's own
 # instructions (src/generative_ui.py) are appended.
-_INTELLIGENT_UI_FRAMING = (
-    "\n\n--- INTELLIGENT UI ---\n"
+_ANSWER_UI_FRAMING = (
+    "\n\n--- ANSWER UI ---\n"
     "No schema-generation tool is bound for this request, so the rule above "
     "about dispatching one does not apply. Answer directly in one Markdown "
     "message that follows the instructions below, which also say when an "
@@ -513,7 +523,7 @@ class State(TypedDict):
     a2ui_renderer_capabilities: Annotated[dict, UntrackedValue(dict)]
     # Where the person left the controls of earlier interactive blocks when
     # they sent this message. True only for this run, so it is never saved.
-    intelligent_ui_settings: Annotated[list, UntrackedValue(list)]
+    answer_ui_settings: Annotated[list, UntrackedValue(list)]
     # Frontend client-tool catalog. The @threadplane/langgraph SDK path
     # (mergeClientTools) sends the browser-declared tool stubs under
     # ``client_tools`` in the run payload; the threadplane-middleware
@@ -553,9 +563,9 @@ def build_system_prompt(
                 "\n\nCURRENT ITINERARY (do not re-add existing stops):\n"
                 + _json.dumps(itinerary, ensure_ascii=False)
             )
-    if gen_ui_mode == "intelligent-ui":
+    if gen_ui_mode == "answer-ui":
         # Last, so the programming rules are the final thing the model reads.
-        system = system + _INTELLIGENT_UI_FRAMING + intelligent_ui_instructions()
+        system = system + _ANSWER_UI_FRAMING + answer_ui_instructions()
     return system
 
 
@@ -620,12 +630,43 @@ def _gen_ui_preference(state: State, config: RunnableConfig) -> object:
     return state.get("gen_ui_mode")
 
 
+def _turn_format(state: State, config: RunnableConfig) -> GenerativeUiFormat:
+    """The palette's choice is a preference. It is honored when it names a
+    format this deployment produces; a missing or unknown value is A2UI,
+    never a silent JSON Render."""
+    return select_generative_ui_format(
+        _gen_ui_preference(state, config), allowed=GENERATIVE_UI_FORMATS, fallback="a2ui",
+    )
+
+
+def start_turn(state: State, config: RunnableConfig) -> Literal["mark_question", "generate"]:
+    """Conditional entry: a question asked in Answer UI mode is marked
+    first. A run that brings a tool result or nothing continues a turn whose
+    question already is."""
+    messages = state.get("messages") or []
+    asked = bool(messages) and isinstance(messages[-1], HumanMessage)
+    return "mark_question" if asked and _turn_format(state, config) == "answer-ui" else "generate"
+
+
+async def mark_question(state: State) -> dict:
+    """Record on the question that this graph asked for interactive blocks.
+
+    ``generate`` marks its answer, but a run stopped while the model writes
+    saves nothing of that step. The client then saves the text it showed, which
+    has no mark. A node of its own, so the question's mark is saved before the
+    model starts, and a reload can still tell where that text came from.
+    """
+    question = state["messages"][-1]
+    kwargs = {**(question.additional_kwargs or {}), GENERATIVE_UI_FORMAT_KEY: "answer-ui"}
+    return {"messages": [question.model_copy(update={"additional_kwargs": kwargs})]}
+
+
 def _control_settings(state: State, config: RunnableConfig) -> object:
     """Where the person left the controls. It travels as ``gen_ui_mode`` does:
     in the input state of a submitted turn, and in the run metadata of a
     regenerated or edited one. Untrusted; ``with_control_settings`` decides."""
-    sent = ((config or {}).get("metadata") or {}).get("intelligent_ui_settings")
-    return sent if sent is not None else state.get("intelligent_ui_settings")
+    sent = ((config or {}).get("metadata") or {}).get("answer_ui_settings")
+    return sent if sent is not None else state.get("answer_ui_settings")
 
 
 async def generate(state: State, config: RunnableConfig) -> dict:
@@ -634,14 +675,10 @@ async def generate(state: State, config: RunnableConfig) -> dict:
     reasoning = _reasoning_param(model_name, state.get("reasoning_effort"))
     if reasoning is not None:
         kwargs["reasoning"] = reasoning
-    # The palette's choice is a preference. It is honored when it names a
-    # format this deployment produces; a missing or unknown value is A2UI,
-    # never a silent JSON Render. At most ONE GenUI tool is bound per request
-    # so the parent LLM has a single, unambiguous render tool to choose.
-    # ToolNode below is bound to BOTH so either resolves at execution time.
-    gen_ui_format = select_generative_ui_format(
-        _gen_ui_preference(state, config), allowed=GENERATIVE_UI_FORMATS, fallback="a2ui",
-    )
+    # At most ONE GenUI tool is bound per request so the parent LLM has a
+    # single, unambiguous render tool to choose. ToolNode below is bound to
+    # BOTH so either resolves at execution time.
+    gen_ui_format = _turn_format(state, config)
     callbacks = []
     match gen_ui_format:
         case "a2ui":
@@ -652,7 +689,7 @@ async def generate(state: State, config: RunnableConfig) -> dict:
             callbacks.append(A2uiPartialHandler(tool_name="render_a2ui_surface"))
         case "json-render":
             gen_ui_tools = [generate_json_render_spec]
-        case "intelligent-ui":
+        case "answer-ui":
             # The answer itself carries the interactive blocks, as Markdown.
             # The instructions join the system prompt below.
             gen_ui_tools = []
@@ -679,7 +716,7 @@ async def generate(state: State, config: RunnableConfig) -> dict:
     # LLM knows how to construct the envelopes directly. When the frontend
     # client-tool catalog is present (App mode), also inject the trip-planner
     # framing + the current itinerary so the model populates state via the tools.
-    # In intelligent-ui mode the engine's message instructions come last.
+    # In answer-ui mode the engine's message instructions come last.
     system = build_system_prompt(
         gen_ui_mode=gen_ui_format,
         client_tools=state.get("client_tools") or [],
@@ -690,7 +727,7 @@ async def generate(state: State, config: RunnableConfig) -> dict:
         with_control_settings(state["messages"], _control_settings(state, config))
     )
     response = await llm.ainvoke(messages, config={"callbacks": callbacks})
-    if gen_ui_format == "intelligent-ui":
+    if gen_ui_format == "answer-ui":
         # Record on the message itself that this graph asked for interactive
         # blocks. The message object and its id are the streamed ones; only
         # this key is added. A client restoring the thread reads it to tell
@@ -910,6 +947,31 @@ async def attach_citations(state: State) -> dict:
     }
 
 
+async def _ask_for_correction(instructions: str, request: str) -> str:
+    # Nobody reads this answer as it arrives: the client gets the corrected
+    # message whole, in place of the one it has.
+    llm = ChatOpenAI(
+        model="gpt-6.1-terra",
+        reasoning_effort="none",
+        max_tokens=4000,
+        max_retries=0,
+        tags=[TAG_NOSTREAM],
+    )
+    response = await llm.ainvoke([SystemMessage(content=instructions), HumanMessage(content=request)])
+    return _as_text(response.content)
+
+
+async def correct_answer_ui_block(state: State) -> dict:
+    """Correct one interactive block that does not compile or run, in place.
+
+    A node of its own, so the answer is already saved: a run stopped here
+    keeps it. The corrected message has the same id and replaces it. At most
+    one model request, and none for an answer whose blocks all work.
+    """
+    corrected = await correct_answer_ui_message(state["messages"][-1], _ask_for_correction)
+    return {"messages": [corrected]} if corrected else {}
+
+
 _builder = StateGraph(State)
 _builder.add_node("generate", generate)
 _builder.add_node("tools", ToolNode([
@@ -918,8 +980,13 @@ _builder.add_node("tools", ToolNode([
 ]))
 _builder.add_node("emit_generated_surface", emit_generated_surface)
 _builder.add_node("attach_citations", attach_citations)
+_builder.add_node("correct_answer_ui_block", correct_answer_ui_block)
 _builder.add_node("generate_title", generate_title)
-_builder.set_entry_point("generate")
+_builder.add_node("mark_question", mark_question)
+_builder.set_conditional_entry_point(
+    start_turn, {"mark_question": "mark_question", "generate": "generate"},
+)
+_builder.add_edge("mark_question", "generate")
 _builder.add_conditional_edges(
     "generate",
     should_continue,
@@ -937,7 +1004,8 @@ _builder.add_conditional_edges(
     },
 )
 _builder.add_edge("emit_generated_surface", "generate_title")
-_builder.add_edge("attach_citations", "generate_title")
+_builder.add_edge("attach_citations", "correct_answer_ui_block")
+_builder.add_edge("correct_answer_ui_block", "generate_title")
 _builder.add_edge("generate_title", END)
 
 
@@ -948,7 +1016,7 @@ def _compile_graph(*, checkpointer=None):
     # per-request renderer capabilities and settings out of the stream as well.
     compiled.stream_channels = [
         key for key in compiled.stream_channels_list
-        if key not in ("a2ui_renderer_capabilities", "intelligent_ui_settings")
+        if key not in ("a2ui_renderer_capabilities", "answer_ui_settings")
     ]
     return compiled
 

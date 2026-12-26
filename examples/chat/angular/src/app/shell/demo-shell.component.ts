@@ -37,6 +37,7 @@ import { itineraryClientTools } from '../client-tools';
 import { ThreadplaneTelemetryService } from '@threadplane/telemetry/browser';
 import {
   ChatHistorySearchPaletteComponent,
+  STREAMING_MARKDOWN_CONTRACT_VIOLATION_POLICY,
   injectThreadRouting,
   type InterruptAction,
   type ThreadMatch,
@@ -52,15 +53,15 @@ import {
 import {
   ChatSelectComponent,
 } from '@threadplane/angular/chat/select';
-import { PalettePersistence, isOfferedPaletteValue, type PaletteKey } from './palette-persistence.service';
+import { PalettePersistence, currentPaletteValue, isOfferedPaletteValue, type PaletteKey } from './palette-persistence.service';
 import { ProjectsService } from './projects.service';
 import { MapCanvasComponent } from '../map-canvas.component';
 import { ItineraryPanelComponent } from '../itinerary-panel.component';
 import { DEMO_AGENT } from './shell-tokens';
 import { createCanonicalDemoRuntimeTelemetrySink, oncePerAgent } from './runtime-telemetry';
-import { createIntelligentUiProvenance } from './intelligent-ui-provenance';
-import { e2eIntelligentUiRefused } from './e2e-overrides';
-import { answerSettings, demoIntelligentUi } from '../intelligent-ui';
+import { createAnswerUiProvenance } from './answer-ui-provenance';
+import { e2eAnswerUiRefused } from './e2e-overrides';
+import { answerUiSettings, demoAnswerUi, type AnswerUiTurn } from '../answer-ui';
 import { environment } from '../../environments/environment';
 
 export type DemoMode = 'embed' | 'popup' | 'sidebar';
@@ -80,16 +81,19 @@ const threadIdState = signal<string | null>(null);
 // agent creates delegates telemetry to this sink so it can read the live
 // model selection + injected telemetry service (which the static config can't).
 let telemetrySink: LangGraphTelemetrySink | undefined;
-// Which assistant messages may host Intelligent UI blocks. Module scope for
+// Which assistant messages may host Answer UI blocks. Module scope for
 // the same reason: `createSession` below tells it when a session starts.
-const intelligentUiProvenance = createIntelligentUiProvenance({ refused: e2eIntelligentUiRefused });
+const answerUiProvenance = createAnswerUiProvenance({ refused: e2eAnswerUiRefused });
 // The Gen UI preference at the time of the read. Populated by the DemoShell
 // `agent` field initializer, like `telemetrySink`: `createSession` below
 // wraps each session's regenerate and edit with it.
 let readGenUiMode: (() => string) | undefined;
-/** Where the person left the controls, as the run carries them. Empty says they moved none. */
-function usedSettings(): { intelligent_ui_settings: DemoBlockSettings[] } {
-  return { intelligent_ui_settings: answerSettings.read() };
+/**
+ * Where the person left the controls, as the run carries them. Empty says they
+ * moved none. `target` is the message regenerated or edited.
+ */
+function usedSettings(messages: AnswerUiTurn['messages'], target?: string): { answer_ui_settings: DemoBlockSettings[] } {
+  return { answer_ui_settings: answerUiSettings.read({ messages, target }) };
 }
 
 /**
@@ -132,7 +136,7 @@ export function withSubmitState(
  *
  * Both restart a turn from the checkpoint saved before its prompt and resend
  * only text. That checkpoint holds an earlier turn's `gen_ui_mode`, or none,
- * so an Intelligent UI answer would be regenerated as something else. These
+ * so an Answer UI answer would be regenerated as something else. These
  * send the current preference as run metadata (`metadata.gen_ui_mode`), where
  * the graph reads it; the answer is produced in the format chosen now, as the
  * next submitted turn would be. Metadata belongs to that one run, while the
@@ -144,7 +148,8 @@ export function withSubmitState(
  * It returns the call to make when that run has ended.
  *
  * `readMetadata`, when given, adds to the run's metadata: where the person
- * left the controls, which these runs cannot carry as input state either.
+ * left the controls, which these runs cannot carry as input state either. It
+ * is given the id of the message regenerated or edited.
  *
  * The two commands are wrapped on the session, not on the agent, so a
  * session that cannot branch keeps not offering them.
@@ -153,11 +158,11 @@ export function withRerunPreference(
   session: DemoSession,
   readMode: () => string | null | undefined,
   onTurn?: (mode: string, transcript: readonly string[]) => () => void,
-  readMetadata?: () => LangGraphRunOptions['metadata'],
+  readMetadata?: (target: string) => LangGraphRunOptions['metadata'],
 ): DemoSession {
-  const withPreference = (options: LangGraphRunOptions | undefined, mode: string): LangGraphRunOptions => ({
+  const withPreference = (options: LangGraphRunOptions | undefined, mode: string, target: string): LangGraphRunOptions => ({
     ...options,
-    metadata: { ...options?.metadata, ...readMetadata?.(), gen_ui_mode: mode },
+    metadata: { ...options?.metadata, ...readMetadata?.(target), gen_ui_mode: mode },
   });
   /** The ids on screen, without `promptId`: that message is the turn's own. */
   const without = (promptId: string | undefined): string[] =>
@@ -188,12 +193,12 @@ export function withRerunPreference(
   const regenerate: DemoSession['regenerate'] = again && ((messageId, options) => {
     const mode = readMode();
     if (mode == null) return again.call(session, messageId, options);
-    return turn(mode, promptOf(messageId), () => again.call(session, messageId, withPreference(options, mode)));
+    return turn(mode, promptOf(messageId), () => again.call(session, messageId, withPreference(options, mode, messageId)));
   });
   const edit: DemoSession['edit'] = change && ((messageId, content, options) => {
     const mode = readMode();
     if (mode == null) return change.call(session, messageId, content, options);
-    return turn(mode, messageId, () => change.call(session, messageId, content, withPreference(options, mode)));
+    return turn(mode, messageId, () => change.call(session, messageId, content, withPreference(options, mode, messageId)));
   });
   // Own members are copied with their descriptors so getters such as
   // `threadId` keep reading the session.
@@ -283,6 +288,10 @@ export function isConflict(err: unknown): boolean {
   templateUrl: './demo-shell.component.html',
   styleUrl: './demo-shell.component.css',
   providers: [
+    // The graph may write an answer again under its id to correct one
+    // interactive block. A production build draws the new text by default. A
+    // development build takes it for a mistake and throws.
+    { provide: STREAMING_MARKDOWN_CONTRACT_VIOLATION_POLICY, useValue: 'rebuild' },
     // Scoped agent (Option B): the agent follows the active-thread signal,
     // mirrors auto-created ids back, and routes telemetry through the shell's
     // model selection — all per-instance. The telemetry sink delegates to the
@@ -302,7 +311,7 @@ export function isConflict(err: unknown): boolean {
       createSession: async (context) => {
         // A new session shows another thread, or this one restored: nothing
         // the shell saw being produced before vouches for its messages.
-        intelligentUiProvenance.sessionStarted();
+        answerUiProvenance.sessionStarted();
         const session = createDemoSession(context, {
           // Relates `research` tool calls to the child graphs they start, so
           // agent.subagents() carries each child's tool call and task.
@@ -316,8 +325,8 @@ export function isConflict(err: unknown): boolean {
         return withRerunPreference(
           session,
           () => readGenUiMode?.(),
-          (mode, transcript) => intelligentUiProvenance.turnSubmitted(mode, transcript),
-          usedSettings,
+          (mode, transcript) => answerUiProvenance.turnSubmitted(mode, transcript),
+          (target) => usedSettings(session.getSnapshot().messages, target),
         );
       },
     }),
@@ -628,7 +637,7 @@ export class DemoShell {
   /**
    * GenUI format for the next UI-render prompt: which tool the graph binds
    * (render_a2ui_surface or generate_json_render_spec), or, for
-   * 'intelligent-ui', that the answer itself carries interactive blocks.
+   * 'answer-ui', that the answer itself carries interactive blocks.
    * It changes the next turn only; earlier answers keep their own format.
    * Persisted across reloads.
    */
@@ -745,7 +754,7 @@ export class DemoShell {
   protected readonly genUiOptions = signal<readonly { value: string; label: string }[]>([
     { value: 'a2ui',           label: 'A2UI' },
     { value: 'json-render',    label: 'json-render' },
-    { value: 'intelligent-ui', label: 'Intelligent UI' },
+    { value: 'answer-ui', label: 'Answer UI' },
   ]);
 
   protected readonly themeOptions = signal<readonly { value: string; label: string }[]>([
@@ -838,12 +847,12 @@ export class DemoShell {
         model: this.model(),
         reasoning_effort: this.effort() === 'default' ? null : this.effort(),
         gen_ui_mode: this.genUiMode(),
-        ...usedSettings(),
+        ...usedSettings(untracked(() => injected.messages())),
         itinerary: this.itinerary.stops().map((stop) => ({ ...stop })),
       }),
       // The record of what this shell asked its own agent for, made as the
       // turn is sent: the mode it carried and the messages already shown.
-      (state) => intelligentUiProvenance.turnSubmitted(
+      (state) => answerUiProvenance.turnSubmitted(
         state.gen_ui_mode,
         untracked(() => injected.messages()).map((message) => message.id),
       ),
@@ -851,13 +860,13 @@ export class DemoShell {
   })();
 
   /**
-   * The `[intelligentUi]` value of every chat surface, in every Gen UI mode:
-   * an earlier Intelligent UI answer stays interactive after the preference
+   * The `[answerUi]` value of every chat surface, in every Gen UI mode:
+   * an earlier Answer UI answer stays interactive after the preference
    * moves on. It accepts a message by provenance only; see
-   * `intelligent-ui-provenance.ts`.
+   * `answer-ui-provenance.ts`.
    */
-  readonly answers = demoIntelligentUi(
-    (message) => intelligentUiProvenance.accepts(message, () => this.agent.messages()),
+  readonly answers = demoAnswerUi(
+    (message) => answerUiProvenance.accepts(message, () => this.agent.messages()),
   );
 
   /** Typed read: proves DemoState flows through DI. Not used at runtime. */
@@ -961,7 +970,7 @@ export class DemoShell {
     // A link can name a value the pickers no longer offer, such as a retired
     // model; it falls back to the current value, as a stored one does.
     const offered = (key: PaletteKey, name: string) => {
-      const value = params.get(name);
+      const value = currentPaletteValue(key, params.get(name));
       return value !== null && isOfferedPaletteValue(key, value) ? value : null;
     };
 

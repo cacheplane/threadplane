@@ -495,9 +495,9 @@ describe('DemoShell — URL knob hydration', () => {
     expect(cmp.theme()).not.toBe('retired');
   });
 
-  it('offers Intelligent UI beside A2UI and json-render, and hydrates it from the URL', async () => {
+  it('offers Answer UI beside A2UI and json-render, and hydrates it from the URL', async () => {
     const router = TestBed.inject(Router);
-    await router.navigateByUrl('/embed?genui=intelligent-ui');
+    await router.navigateByUrl('/embed?genui=answer-ui');
     const fx = TestBed.createComponent(DemoShell);
     fx.detectChanges();
 
@@ -505,8 +505,8 @@ describe('DemoShell — URL knob hydration', () => {
       genUiMode: () => string;
       genUiOptions: () => readonly { value: string; label: string }[];
     };
-    expect(cmp.genUiOptions().map((option) => option.value)).toEqual(['a2ui', 'json-render', 'intelligent-ui']);
-    expect(cmp.genUiMode()).toBe('intelligent-ui');
+    expect(cmp.genUiOptions().map((option) => option.value)).toEqual(['a2ui', 'json-render', 'answer-ui']);
+    expect(cmp.genUiMode()).toBe('answer-ui');
   });
 
   it('does NOT write to localStorage when hydrating from URL (ephemeral semantics)', async () => {
@@ -905,14 +905,14 @@ describe('DemoShell — submit injects itinerary into state', () => {
     const shell = fx.componentInstance;
 
     expect(shell.genUiMode()).toBe('a2ui');
-    for (const mode of ['a2ui', 'json-render', 'intelligent-ui']) {
+    for (const mode of ['a2ui', 'json-render', 'answer-ui']) {
       shell.genUiMode.set(mode);
       await shell.agent.submit({ message: `in ${mode}` });
       expect((capturing.lastPayload as { gen_ui_mode?: unknown }).gen_ui_mode).toBe(mode);
     }
   });
 
-  it('passes one Intelligent UI registration to every surface, and it refuses a bare fence', () => {
+  it('passes one Answer UI registration to every surface, and it refuses a bare fence', () => {
     TestBed.overrideComponent(DemoShell, {
       set: { providers: [ItineraryStore, ...capturingAgent(new CapturingTransport())] },
     });
@@ -922,18 +922,18 @@ describe('DemoShell — submit injects itinerary into state', () => {
 
     expect(typeof answers.component).toBe('function');
     // Text alone never authorizes: no turn of this shell and no mark from the graph.
-    expect(answers.accepts({
+    expect(answers.accepts?.({
       id: 'restored',
       role: 'assistant',
-      content: '```threadplane-ui-v1\nfunction Answer() { return <stack><text>x</text></stack> }\n```',
+      content: '```answer-ui-v1\nfunction Answer() { return <stack><text>x</text></stack> }\n```',
       delivery: { generation: 'restored', phase: 'complete', outcome: 'success' },
     })).toBe(false);
-    expect(answers.accepts({
+    expect(answers.accepts?.({
       id: 'marked',
       role: 'assistant',
       content: 'x',
       delivery: { generation: 'marked', phase: 'complete', outcome: 'success' },
-      extra: { additional_kwargs: { generative_ui_format: 'intelligent-ui' } },
+      extra: { additional_kwargs: { generative_ui_format: 'answer-ui' } },
     })).toBe(true);
   });
 
@@ -981,7 +981,7 @@ describe('withSubmitState — turn record', () => {
     const events: string[] = [];
     const derived = withSubmitState(
       agent,
-      () => ({ gen_ui_mode: 'intelligent-ui' }),
+      () => ({ gen_ui_mode: 'answer-ui' }),
       (state) => {
         events.push(`sent:${state.gen_ui_mode}:${sent.length}`);
         return () => events.push('ended');
@@ -990,18 +990,18 @@ describe('withSubmitState — turn record', () => {
 
     const run = derived.submit('simulate a delay');
     // Recorded before the agent saw the turn, and still open while it runs.
-    expect(events).toEqual(['sent:intelligent-ui:0']);
-    expect(sent).toEqual([{ message: 'simulate a delay', state: { gen_ui_mode: 'intelligent-ui' } }]);
+    expect(events).toEqual(['sent:answer-ui:0']);
+    expect(sent).toEqual([{ message: 'simulate a delay', state: { gen_ui_mode: 'answer-ui' } }]);
     settle();
     await run;
     await Promise.resolve();
-    expect(events).toEqual(['sent:intelligent-ui:0', 'ended']);
+    expect(events).toEqual(['sent:answer-ui:0', 'ended']);
   });
 
   it('records nothing for a run with no message', () => {
     const { agent, sent } = fakeAgent();
     const onTurn = vi.fn(() => () => undefined);
-    void withSubmitState(agent, () => ({ gen_ui_mode: 'intelligent-ui' }), onTurn).submit(null as never);
+    void withSubmitState(agent, () => ({ gen_ui_mode: 'answer-ui' }), onTurn).submit(null as never);
     expect(onTurn).not.toHaveBeenCalled();
     expect(sent).toEqual([null]);
   });
@@ -1035,9 +1035,9 @@ describe('withRerunPreference — regenerate and edit', () => {
     const { session, regenerate } = fakeSession();
     let mode = 'a2ui';
     const derived = withRerunPreference(session, () => mode);
-    mode = 'intelligent-ui';
+    mode = 'answer-ui';
     void derived.regenerate?.('a2');
-    expect(regenerate).toHaveBeenCalledWith('a2', { metadata: { gen_ui_mode: 'intelligent-ui' } });
+    expect(regenerate).toHaveBeenCalledWith('a2', { metadata: { gen_ui_mode: 'answer-ui' } });
   });
 
   it('sends an edit the same way and keeps the run options it was given', () => {
@@ -1060,33 +1060,45 @@ describe('withRerunPreference — regenerate and edit', () => {
     const { session, regenerate, edit } = fakeSession();
     const used = [{ message: 'a1', block: 0, controls: [{ label: 'MPG', value: 31 }], shows: [] }];
     let metadata = {};
-    const derived = withRerunPreference(session, () => 'intelligent-ui', undefined, () => metadata);
-    metadata = { intelligent_ui_settings: used };
+    const derived = withRerunPreference(session, () => 'answer-ui', undefined, () => metadata);
+    metadata = { answer_ui_settings: used };
     void derived.regenerate?.('a2');
     void derived.edit?.('u2', 'Again');
-    const sent = { metadata: { gen_ui_mode: 'intelligent-ui', intelligent_ui_settings: used } };
+    const sent = { metadata: { gen_ui_mode: 'answer-ui', answer_ui_settings: used } };
     expect(regenerate).toHaveBeenCalledWith('a2', sent);
     expect(edit).toHaveBeenCalledWith('u2', 'Again', sent);
+  });
+
+  it('reads the controls for the message that is answered again', () => {
+    const { session } = fakeSession();
+    const targets: string[] = [];
+    const derived = withRerunPreference(session, () => 'answer-ui', undefined, (target) => {
+      targets.push(target);
+      return {};
+    });
+    void derived.regenerate?.('a2');
+    void derived.edit?.('u1', 'Again');
+    expect(targets).toEqual(['a2', 'u1']);
   });
 
   it('tells the record which turn is open, without the prompt that turn sends again, and ends it with the run', async () => {
     const { session, settle } = fakeSession();
     const events: string[] = [];
-    const derived = withRerunPreference(session, () => 'intelligent-ui', (mode, transcript) => {
+    const derived = withRerunPreference(session, () => 'answer-ui', (mode, transcript) => {
       events.push(`${mode}:${transcript.join(',')}`);
       return () => events.push('ended');
     });
 
     // The prompt behind a2 is u2: the record must see it as this turn's.
     const regenerated = derived.regenerate?.('a2');
-    expect(events).toEqual(['intelligent-ui:u1,a1,a2']);
+    expect(events).toEqual(['answer-ui:u1,a1,a2']);
     settle();
     await regenerated;
     await Promise.resolve();
-    expect(events).toEqual(['intelligent-ui:u1,a1,a2', 'ended']);
+    expect(events).toEqual(['answer-ui:u1,a1,a2', 'ended']);
 
     const edited = derived.edit?.('u1', 'Edited');
-    expect(events.at(-1)).toBe('intelligent-ui:a1,u2,a2');
+    expect(events.at(-1)).toBe('answer-ui:a1,u2,a2');
     settle();
     await edited;
     await Promise.resolve();
@@ -1097,7 +1109,7 @@ describe('withRerunPreference — regenerate and edit', () => {
     const { session, regenerate } = fakeSession();
     regenerate.mockRejectedValueOnce(new Error('running'));
     const ended = vi.fn();
-    const derived = withRerunPreference(session, () => 'intelligent-ui', () => ended);
+    const derived = withRerunPreference(session, () => 'answer-ui', () => ended);
     await expect(derived.regenerate?.('a2')).rejects.toThrow('running');
     await Promise.resolve();
     expect(ended).toHaveBeenCalledTimes(1);
@@ -1112,7 +1124,7 @@ describe('withRerunPreference — regenerate and edit', () => {
 
   it('keeps every other member, and offers the two commands only when the session has them', () => {
     const { session, submit } = fakeSession(false);
-    const derived = withRerunPreference(session, () => 'intelligent-ui');
+    const derived = withRerunPreference(session, () => 'answer-ui');
     expect(derived.regenerate).toBeUndefined();
     expect(derived.edit).toBeUndefined();
     expect('regenerate' in derived).toBe(false);

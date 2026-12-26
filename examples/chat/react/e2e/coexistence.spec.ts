@@ -10,6 +10,10 @@ import {
   settled,
 } from './support';
 
+// The result as it is drawn. A screen reader's announcement repeats its words.
+const drawn = (page: Page, text: string) =>
+  page.locator('[data-primitive=text]').getByText(text);
+
 // The Angular example's prompts and recorded answers: see serve.mjs.
 const ALERT = 'Set up a flight alert form for UA 328 to Denver.';
 const DASHBOARD =
@@ -60,11 +64,11 @@ async function expectAllThreeWork(page: Page, typed: string): Promise<void> {
   await note.fill(typed);
   await expect(note).toHaveValue(typed);
 
-  // Intelligent UI: the simulator starts from the authored delay, as
+  // Answer UI: the simulator starts from the authored delay, as
   // controls and not as its program text.
   await expect(delay(page)).toHaveValue('20');
-  await expect(page.getByText('Buffer at the gate: 10 min')).toBeVisible();
-  await expect(page.getByText('Connection: Comfortable')).toBeVisible();
+  await expect(drawn(page, 'Buffer at the gate: 10 min')).toBeVisible();
+  await expect(drawn(page, 'Connection: Comfortable')).toBeVisible();
   await expect(page.locator('pre', { hasText: 'function Answer' })).toHaveCount(
     0
   );
@@ -87,11 +91,11 @@ test('a form, a dashboard and a simulator share one conversation', async ({
   // Turn 2, JSON Render: an operations dashboard.
   await choose(page, 'JSON Render');
   await send(page, DASHBOARD);
-  await expect(page.getByText('Operations dashboard')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Operations dashboard' })).toBeVisible();
   await settled(page);
 
-  // Turn 3, Intelligent UI: a connection-delay simulator.
-  await choose(page, 'Intelligent UI');
+  // Turn 3, Answer UI: a connection-delay simulator.
+  await choose(page, 'Answer UI');
   await send(page, SIMULATOR);
   await expect(delay(page)).toBeVisible();
   await settled(page);
@@ -99,7 +103,7 @@ test('a form, a dashboard and a simulator share one conversation', async ({
   expect(sentModes(await apiRequests(page))).toEqual([
     'a2ui',
     'json-render',
-    'intelligent-ui',
+    'answer-ui',
   ]);
   await expectAllThreeWork(page, '555 0100');
 
@@ -110,19 +114,19 @@ test('a form, a dashboard and a simulator share one conversation', async ({
   await delay(page).focus();
   await page.keyboard.press('ArrowRight');
   await expect(delay(page)).toHaveValue('25');
-  await expect(page.getByText('Buffer at the gate: 5 min')).toBeVisible();
-  await expect(page.getByText('Connection: Tight')).toBeVisible();
+  await expect(drawn(page, 'Buffer at the gate: 5 min')).toBeVisible();
+  await expect(drawn(page, 'Connection: Tight')).toBeVisible();
   // A revision does not take the focus from the control in use.
   await expect(delay(page)).toBeFocused();
   const box = await delay(page).boundingBox();
   if (!box) throw new Error('The delay slider has no box');
   await page.mouse.click(box.x + box.width - 2, box.y + box.height / 2);
   await expect(delay(page)).toHaveValue('90');
-  await expect(page.getByText('Buffer at the gate: -60 min')).toBeVisible();
-  await expect(page.getByText('Connection: Missed')).toBeVisible();
+  await expect(drawn(page, 'Buffer at the gate: -60 min')).toBeVisible();
+  await expect(drawn(page, 'Connection: Missed')).toBeVisible();
   await page.getByRole('button', { name: 'Reset to 20 minutes' }).click();
   await expect(delay(page)).toHaveValue('20');
-  await expect(page.getByText('Connection: Comfortable')).toBeVisible();
+  await expect(drawn(page, 'Connection: Comfortable')).toBeVisible();
   expect((await apiRequests(page)).length).toBe(before);
   expect(await modelCalls(page)).toBe(calls);
 
@@ -152,12 +156,12 @@ test('a form, a dashboard and a simulator share one conversation', async ({
   await expect(
     page.getByRole('heading', { name: 'Flight alert' })
   ).toBeVisible();
-  await expect(page.getByText('Operations dashboard')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Operations dashboard' })).toBeVisible();
   await expectAllThreeWork(page, '555 0122');
   await delay(page).focus();
   await page.keyboard.press('ArrowLeft');
   await expect(delay(page)).toHaveValue('15');
-  await expect(page.getByText('Buffer at the gate: 15 min')).toBeVisible();
+  await expect(drawn(page, 'Buffer at the gate: 15 min')).toBeVisible();
   expect(runs(await apiRequests(page))).toEqual([]);
   expect(await modelCalls(page)).toBe(served);
   expect(errors).toEqual([]);
@@ -179,7 +183,7 @@ test('a block from a turn sent in another mode stays inert code', async ({
   await expect(code).toBeVisible();
   await expect(code).toContainText('useState(20)');
   await expect(page.getByRole('slider')).toHaveCount(0);
-  await expect(page.locator('.tp-answer')).toHaveCount(0);
+  await expect(page.locator('.tp-answer-ui')).toHaveCount(0);
 
   // Still code after a reload: the graph did not mark the answer either.
   const served = await modelCalls(page);
@@ -187,7 +191,7 @@ test('a block from a turn sent in another mode stays inert code', async ({
   await page.reload();
   await expect(code).toBeVisible();
   await expect(page.getByRole('slider')).toHaveCount(0);
-  await expect(page.locator('.tp-answer')).toHaveCount(0);
+  await expect(page.locator('.tp-answer-ui')).toHaveCount(0);
   expect(runs(await apiRequests(page))).toEqual([]);
   expect(await modelCalls(page)).toBe(served);
 });

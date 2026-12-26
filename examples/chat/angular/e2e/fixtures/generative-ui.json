@@ -56,6 +56,15 @@
     },
     {
       "match": {
+        "systemMessage": "In 3-5 words, summarize",
+        "userMessage": "three road trip calculators: fuel, time and snacks"
+      },
+      "response": {
+        "content": "Three trip calculators"
+      }
+    },
+    {
+      "match": {
         "userMessage": "preview_alert"
       },
       "response": {
@@ -183,7 +192,7 @@
         "userMessage": "Denver connection if UA 328 leaves late"
       },
       "response": {
-        "content": "UA 328 is scheduled into Denver 55 minutes before your connection boards, and the walk between concourses takes about 25 minutes. Slide the delay to see what is left.\n\n```threadplane-ui-v1\nfunction Answer() {\n  const [delay, setDelay] = useState(20)\n  const layover = 55\n  const walk = 25\n  const buffer = layover - delay - walk\n  const verdict = buffer >= 10 ? \"Comfortable\" : buffer >= 0 ? \"Tight\" : \"Missed\"\n  return (\n    <stack>\n      <input label=\"Departure delay (minutes)\" type=\"range\" min={0} max={90} step={5} value={delay} onChange={setDelay} />\n      <text size=\"large\">{\"Buffer at the gate: \" + buffer + \" min\"}</text>\n      <text tone=\"muted\">{\"Connection: \" + verdict}</text>\n      <button onPress={() => setDelay(20)}>Reset to 20 minutes</button>\n    </stack>\n  )\n}\n```\n\nThe 55 minute layover and the 25 minute walk are example values, not live airline data. Anything past a 30 minute delay misses the connection.\n"
+        "content": "UA 328 is scheduled into Denver 55 minutes before your connection boards, and the walk between concourses takes about 25 minutes. Slide the delay to see what is left.\n\n```answer-ui-v1\nfunction Answer() {\n  const [delay, setDelay] = useState(20)\n  const layover = 55\n  const walk = 25\n  const buffer = layover - delay - walk\n  const verdict = buffer >= 10 ? \"Comfortable\" : buffer >= 0 ? \"Tight\" : \"Missed\"\n  return (\n    <stack>\n      <input label=\"Departure delay (minutes)\" type=\"range\" min={0} max={90} step={5} value={delay} onChange={setDelay} />\n      <text size=\"large\">{\"Buffer at the gate: \" + buffer + \" min\"}</text>\n      <text tone=\"muted\">{\"Connection: \" + verdict}</text>\n      <button onPress={() => setDelay(20)}>Reset to 20 minutes</button>\n    </stack>\n  )\n}\n```\n\nThe 55 minute layover and the 25 minute walk are example values, not live airline data. Anything past a 30 minute delay misses the connection.\n"
       }
     },
     {
@@ -191,7 +200,7 @@
         "userMessage": "source of a delay simulator block"
       },
       "response": {
-        "content": "Here is the block as text.\n\n```threadplane-ui-v1\nfunction Answer() {\n  const [delay, setDelay] = useState(20)\n  const layover = 55\n  const walk = 25\n  const buffer = layover - delay - walk\n  const verdict = buffer >= 10 ? \"Comfortable\" : buffer >= 0 ? \"Tight\" : \"Missed\"\n  return (\n    <stack>\n      <input label=\"Departure delay (minutes)\" type=\"range\" min={0} max={90} step={5} value={delay} onChange={setDelay} />\n      <text size=\"large\">{\"Buffer at the gate: \" + buffer + \" min\"}</text>\n      <text tone=\"muted\">{\"Connection: \" + verdict}</text>\n      <button onPress={() => setDelay(20)}>Reset to 20 minutes</button>\n    </stack>\n  )\n}\n```\n\nThe 55 minute layover and the 25 minute walk are example values, not live airline data. Anything past a 30 minute delay misses the connection.\n"
+        "content": "Here is the block as text.\n\n```answer-ui-v1\nfunction Answer() {\n  const [delay, setDelay] = useState(20)\n  const layover = 55\n  const walk = 25\n  const buffer = layover - delay - walk\n  const verdict = buffer >= 10 ? \"Comfortable\" : buffer >= 0 ? \"Tight\" : \"Missed\"\n  return (\n    <stack>\n      <input label=\"Departure delay (minutes)\" type=\"range\" min={0} max={90} step={5} value={delay} onChange={setDelay} />\n      <text size=\"large\">{\"Buffer at the gate: \" + buffer + \" min\"}</text>\n      <text tone=\"muted\">{\"Connection: \" + verdict}</text>\n      <button onPress={() => setDelay(20)}>Reset to 20 minutes</button>\n    </stack>\n  )\n}\n```\n\nThe 55 minute layover and the 25 minute walk are example values, not live airline data. Anything past a 30 minute delay misses the connection.\n"
       }
     },
     {
@@ -199,7 +208,7 @@
         "userMessage": "two quick road trip calculators"
       },
       "response": {
-        "content": "Here are two quick calculators for the drive. They are independent: change one and the other keeps its own numbers.\n\n```threadplane-ui-v1\nfunction Answer() {\n  const [miles, setMiles] = useState(300)\n  const cost = miles / 30 * 4\n  return (\n    <stack>\n      <input label=\"Trip distance (miles)\" type=\"range\" min={100} max={900} step={50} value={miles} onChange={setMiles} />\n      <text size=\"large\">{\"Fuel cost: $\" + cost.toFixed(2)}</text>\n      <text tone=\"muted\">Assumes 30 miles per gallon at $4.00 per gallon.</text>\n    </stack>\n  )\n}\n```\n\nFuel is usually the smaller surprise. Time is the bigger one.\n\n```threadplane-ui-v1\nfunction Answer() {\n  const [speed, setSpeed] = useState(60)\n  const hours = 300 / speed\n  return (\n    <stack>\n      <input label=\"Average speed (mph)\" type=\"range\" min={40} max={80} step={5} value={speed} onChange={setSpeed} />\n      <text size=\"large\">{\"Drive time: \" + hours.toFixed(1) + \" hours\"}</text>\n      <text tone=\"muted\">Assumes a 300 mile route with no stops.</text>\n    </stack>\n  )\n}\n```\n\nBoth use example numbers. Add your own stops to the drive time.\n"
+        "content": "Here are two quick calculators for the drive. They are independent: change one and the other keeps its own numbers.\n\n```answer-ui-v1\nfunction Answer() {\n  const [miles, setMiles] = useState(300)\n  const cost = miles / 30 * 4\n  return (\n    <stack>\n      <input label=\"Trip distance (miles)\" type=\"range\" min={100} max={900} step={50} value={miles} onChange={setMiles} />\n      <text size=\"large\">{\"Fuel cost: $\" + cost.toFixed(2)}</text>\n      <text tone=\"muted\">Assumes 30 miles per gallon at $4.00 per gallon.</text>\n    </stack>\n  )\n}\n```\n\nFuel is usually the smaller surprise. Time is the bigger one.\n\n```answer-ui-v1\nfunction Answer() {\n  const [speed, setSpeed] = useState(60)\n  const hours = 300 / speed\n  return (\n    <stack>\n      <input label=\"Average speed (mph)\" type=\"range\" min={40} max={80} step={5} value={speed} onChange={setSpeed} />\n      <text size=\"large\">{\"Drive time: \" + hours.toFixed(1) + \" hours\"}</text>\n      <text tone=\"muted\">Assumes a 300 mile route with no stops.</text>\n    </stack>\n  )\n}\n```\n\nBoth use example numbers. Add your own stops to the drive time.\n"
       }
     },
     {
@@ -207,7 +216,7 @@
         "userMessage": "fuel calculator with the tip splitter"
       },
       "response": {
-        "content": "Here is the fuel calculator again, followed by a tip splitter.\n\n```threadplane-ui-v1\nfunction Answer() {\n  const [miles, setMiles] = useState(300)\n  const cost = miles / 30 * 4\n  return (\n    <stack>\n      <input label=\"Trip distance (miles)\" type=\"range\" min={100} max={900} step={50} value={miles} onChange={setMiles} />\n      <text size=\"large\">{\"Fuel cost: $\" + cost.toFixed(2)}</text>\n      <text tone=\"muted\">Assumes 30 miles per gallon at $4.00 per gallon.</text>\n    </stack>\n  )\n}\n```\n\nThe tip splitter divides the dinner bill between travelers.\n\n```threadplane-ui-v1\nfunction Answer() {\n  const [people, setPeople] = useState(2)\n  let share = 0\n  for (let i = 0; i < people; i++) { share = share + 60 / people }\n  return (\n    <stack>\n      <input label=\"Travelers\" type=\"range\" min={1} max={8} value={people} onChange={setPeople} />\n      <text size=\"large\">{\"Each pays $\" + share.toFixed(2)}</text>\n    </stack>\n  )\n}\n```\n\nUse the fuel calculator while the splitter is being fixed.\n"
+        "content": "Here is the fuel calculator again, followed by a tip splitter.\n\n```answer-ui-v1\nfunction Answer() {\n  const [miles, setMiles] = useState(300)\n  const cost = miles / 30 * 4\n  return (\n    <stack>\n      <input label=\"Trip distance (miles)\" type=\"range\" min={100} max={900} step={50} value={miles} onChange={setMiles} />\n      <text size=\"large\">{\"Fuel cost: $\" + cost.toFixed(2)}</text>\n      <text tone=\"muted\">Assumes 30 miles per gallon at $4.00 per gallon.</text>\n    </stack>\n  )\n}\n```\n\nThe tip splitter divides the dinner bill between travelers.\n\n```answer-ui-v1\nfunction Answer() {\n  const [people, setPeople] = useState(2)\n  let share = 0\n  for (let i = 0; i < people; i++) { share = share + 60 / people }\n  return (\n    <stack>\n      <input label=\"Travelers\" type=\"range\" min={1} max={8} value={people} onChange={setPeople} />\n      <text size=\"large\">{\"Each pays $\" + share.toFixed(2)}</text>\n    </stack>\n  )\n}\n```\n\nUse the fuel calculator while the splitter is being fixed.\n"
       }
     },
     {
@@ -215,10 +224,28 @@
         "userMessage": "Take your time with two road trip calculators"
       },
       "response": {
-        "content": "Here are the two calculators, one after the other. They are independent: change one and the other keeps its own numbers.\n\n```threadplane-ui-v1\nfunction Answer() {\n  const [miles, setMiles] = useState(300)\n  const cost = miles / 30 * 4\n  return (\n    <stack>\n      <input label=\"Trip distance (miles)\" type=\"range\" min={100} max={900} step={50} value={miles} onChange={setMiles} />\n      <text size=\"large\">{\"Fuel cost: $\" + cost.toFixed(2)}</text>\n      <text tone=\"muted\">Assumes 30 miles per gallon at $4.00 per gallon.</text>\n    </stack>\n  )\n}\n```\n\nFuel is usually the smaller surprise. Time is the bigger one.\n\n```threadplane-ui-v1\nfunction Answer() {\n  const [speed, setSpeed] = useState(60)\n  const hours = 300 / speed\n  return (\n    <stack>\n      <input label=\"Average speed (mph)\" type=\"range\" min={40} max={80} step={5} value={speed} onChange={setSpeed} />\n      <text size=\"large\">{\"Drive time: \" + hours.toFixed(1) + \" hours\"}</text>\n      <text tone=\"muted\">Assumes a 300 mile route with no stops.</text>\n    </stack>\n  )\n}\n```\n\nBoth use example numbers. Add your own stops to the drive time.\n\nA few notes while you try them:\n\n- Fuel prices move every week, so check a station near the route before you leave.\n- Mountain passes and city traffic lower the average speed more than most drivers expect.\n- A full car and a roof box both raise fuel use, sometimes by a fifth.\n- Plan a stop every two hours; it adds time, and it is still the faster way to arrive rested.\n- Tolls, parking and snacks are not in either number.\n\nIf the trip crosses a time zone, the drive time is still the time spent on the road, not the difference between the two clocks. For a longer route, run the fuel calculator once per leg and add the results, because the distance slider stops at 900 miles. When two people share the driving, the drive time does not change, only how tired each of you is at the end of it. Weather is the one thing neither calculator knows about: snow or heavy rain can add an hour to a route like this one, so leave a margin on a winter trip and check the forecast the evening before you go.\n"
+        "content": "Here are the two calculators, one after the other. They are independent: change one and the other keeps its own numbers.\n\n```answer-ui-v1\nfunction Answer() {\n  const [miles, setMiles] = useState(300)\n  const cost = miles / 30 * 4\n  return (\n    <stack>\n      <input label=\"Trip distance (miles)\" type=\"range\" min={100} max={900} step={50} value={miles} onChange={setMiles} />\n      <text size=\"large\">{\"Fuel cost: $\" + cost.toFixed(2)}</text>\n      <text tone=\"muted\">Assumes 30 miles per gallon at $4.00 per gallon.</text>\n    </stack>\n  )\n}\n```\n\nFuel is usually the smaller surprise. Time is the bigger one.\n\n```answer-ui-v1\nfunction Answer() {\n  const [speed, setSpeed] = useState(60)\n  const hours = 300 / speed\n  return (\n    <stack>\n      <input label=\"Average speed (mph)\" type=\"range\" min={40} max={80} step={5} value={speed} onChange={setSpeed} />\n      <text size=\"large\">{\"Drive time: \" + hours.toFixed(1) + \" hours\"}</text>\n      <text tone=\"muted\">Assumes a 300 mile route with no stops.</text>\n    </stack>\n  )\n}\n```\n\nBoth use example numbers. Add your own stops to the drive time.\n\nA few notes while you try them:\n\n- Fuel prices move every week, so check a station near the route before you leave.\n- Mountain passes and city traffic lower the average speed more than most drivers expect.\n- A full car and a roof box both raise fuel use, sometimes by a fifth.\n- Plan a stop every two hours; it adds time, and it is still the faster way to arrive rested.\n- Tolls, parking and snacks are not in either number.\n\nIf the trip crosses a time zone, the drive time is still the time spent on the road, not the difference between the two clocks. For a longer route, run the fuel calculator once per leg and add the results, because the distance slider stops at 900 miles. When two people share the driving, the drive time does not change, only how tired each of you is at the end of it. Weather is the one thing neither calculator knows about: snow or heavy rain can add an hour to a route like this one, so leave a margin on a winter trip and check the forecast the evening before you go.\n"
       },
       "chunkSize": 12,
       "latency": 60
+    },
+    {
+      "match": {
+        "userMessage": "three road trip calculators: fuel, time and snacks"
+      },
+      "response": {
+        "content": "Three small calculators for the drive.\n\n```answer-ui-v1\nfunction Answer() {\n  const [miles, setMiles] = useState(300)\n  const cost = miles / 30 * 4\n  return (\n    <stack>\n      <input label=\"Trip distance (miles)\" type=\"range\" min={100} max={900} step={50} value={miles} onChange={setMiles} />\n      <text size=\"large\">{\"Fuel cost: $\" + cost.toFixed(2)}</text>\n      <text tone=\"muted\">Assumes 30 miles per gallon at $4.00 per gallon.</text>\n    </stack>\n  )\n}\n```\n\nThen the time it takes.\n\n```answer-ui-v1\nfunction Answer() {\n  const [cruise, setCruise] = useState(60)\n  const hours = 300 / cruise\n  return (\n    <stack>\n      <input label=\"Cruising speed (mph)\" type=\"range\" min={40} max={80} step={5} value={cruise} onChange={setCruise} />\n      <text size=\"large\">{\"Time at that speed: \" + hours.toFixed(1 + \" hours\"}</text>\n    </stack>\n  )\n}\n```\n\nAnd something to eat.\n\n```answer-ui-v1\nfunction Answer() {\n  const [people, setPeople] = useState(2)\n  return (\n    <stack>\n      <input label=\"Travelers with snacks\" type=\"range\" min={1} max={8} value={people} onChange={setPeople} />\n      <text size=\"large\">{\"Snack budget: $\" + people * 6}</text>\n    </stack>\n  )\n}\n```\n\nEach one works on its own.\n"
+      }
+    },
+    {
+      "match": {
+        "userMessage": "<input label=\"Cruising speed (mph)\""
+      },
+      "response": {
+        "content": "function Answer() {\n  const [cruise, setCruise] = useState(60)\n  const hours = 300 / cruise\n  return (\n    <stack>\n      <input label=\"Cruising speed (mph)\" type=\"range\" min={40} max={80} step={5} value={cruise} onChange={setCruise} />\n      <text size=\"large\">{\"Time at that speed: \" + hours.toFixed(1) + \" hours\"}</text>\n    </stack>\n  )\n}"
+      },
+      "chunkSize": 12,
+      "latency": 150
     }
   ]
 }

@@ -20,6 +20,7 @@ import {
   readRetainedBuild,
   startRetainedServer,
 } from './retained-build.mjs';
+import { frameworkDependencies } from './commands.mjs';
 
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const negativeDeclarations = [
@@ -105,9 +106,12 @@ function fixture(t, framework = 'react') {
     artifacts = {},
     dependencies = {},
     lockPackages = {};
-  for (const name of framework === 'react'
-    ? ['core', 'content', 'a2ui', 'react', 'langgraph']
-    : ['core', 'content', 'a2ui', 'telemetry', 'angular', 'langgraph']) {
+  for (const name of [
+    ...(framework === 'react'
+      ? ['core', 'content', 'a2ui', 'react', 'langgraph']
+      : ['core', 'content', 'a2ui', 'telemetry', 'angular', 'langgraph']),
+    ...frameworkDependencies(framework),
+  ]) {
     const packageName = '@threadplane/' + name,
       file = join(temporary, name + '.tgz');
     hashes[packageName] = put(temporary, name + '.tgz', 'archive-' + name);

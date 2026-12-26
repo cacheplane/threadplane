@@ -23,12 +23,16 @@ const QUOTED_PROMPT = 'Paste the source of a delay simulator block so I can read
 
 const DELAY = 'Departure delay (minutes)';
 
+// The result as it is drawn. A screen reader's announcement repeats its words.
+const drawn = (within: Locator, text: string) =>
+  within.locator('[data-primitive=text]').getByText(text);
+
 interface Surfaces {
   /** Turn 1: the A2UI flight-alert form. */
   readonly alert: Locator;
   /** Turn 2: the JSON Render operations dashboard. */
   readonly dashboard: Locator;
-  /** Turn 3: the Intelligent UI connection-delay simulator. */
+  /** Turn 3: the Answer UI connection-delay simulator. */
   readonly simulator: Locator;
 }
 
@@ -47,7 +51,7 @@ async function expectAllRendered({ alert, dashboard, simulator }: Surfaces): Pro
   await expect(dashboard.getByText('On-time departures: 87%')).toBeVisible({ timeout: 30_000 });
   await expect(dashboard.getByRole('checkbox', { name: 'Show delayed flights only' })).toBeVisible();
   await expect(simulator.getByRole('slider', { name: DELAY })).toHaveValue('20', { timeout: 30_000 });
-  await expect(simulator.getByText('Buffer at the gate: 10 min')).toBeVisible();
+  await expect(drawn(simulator, 'Buffer at the gate: 10 min')).toBeVisible();
   // The block is controls, not its program text.
   await expect(simulator.locator('pre')).toHaveCount(0);
   await expect(simulator).not.toContainText('function Answer');
@@ -60,17 +64,17 @@ async function exerciseSimulator(page: Page, simulator: Locator): Promise<void> 
   await delay.focus();
   await page.keyboard.press('ArrowRight');
   await expect(delay).toHaveValue('25');
-  await expect(simulator.getByText('Buffer at the gate: 5 min')).toBeVisible();
-  await expect(simulator.getByText('Connection: Tight')).toBeVisible();
+  await expect(drawn(simulator, 'Buffer at the gate: 5 min')).toBeVisible();
+  await expect(drawn(simulator, 'Connection: Tight')).toBeVisible();
   await page.keyboard.press('End');
-  await expect(simulator.getByText('Buffer at the gate: -60 min')).toBeVisible();
-  await expect(simulator.getByText('Connection: Missed')).toBeVisible();
+  await expect(drawn(simulator, 'Buffer at the gate: -60 min')).toBeVisible();
+  await expect(drawn(simulator, 'Connection: Missed')).toBeVisible();
   // A revision must not take the focus away from the control being used.
   await expect(delay).toBeFocused();
   await simulator.getByRole('button', { name: 'Reset to 20 minutes' }).click();
   await expect(delay).toHaveValue('20');
-  await expect(simulator.getByText('Buffer at the gate: 10 min')).toBeVisible();
-  await expect(simulator.getByText('Connection: Comfortable')).toBeVisible();
+  await expect(drawn(simulator, 'Buffer at the gate: 10 min')).toBeVisible();
+  await expect(drawn(simulator, 'Connection: Comfortable')).toBeVisible();
 }
 
 /** The two earlier surfaces still take input. Values typed here are local. */
@@ -97,7 +101,7 @@ async function humanMessages(threadId: string | null): Promise<string[]> {
     .map((message) => (typeof message.content === 'string' ? message.content : JSON.stringify(message.content)));
 }
 
-test('generative ui: A2UI, JSON Render and Intelligent UI share one conversation', async ({ page }) => {
+test('generative ui: A2UI, JSON Render and Answer UI share one conversation', async ({ page }) => {
   test.setTimeout(180_000);
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
@@ -117,7 +121,7 @@ test('generative ui: A2UI, JSON Render and Intelligent UI share one conversation
   await exerciseEarlierSurfaces(all, '555 0100');
 
   // Turn 3.
-  await selectToolbarOption(page, 'Gen UI', 'Intelligent UI');
+  await selectToolbarOption(page, 'Gen UI', 'Answer UI');
   await sendTurnAndWait(page, SIMULATOR_PROMPT, 3);
   await expectAllRendered(all);
   // What the reader typed into the earlier surfaces survived the later turns.
@@ -180,8 +184,8 @@ test('generative ui: A2UI, JSON Render and Intelligent UI share one conversation
   expect(await modelRequestCount()).toBe(afterAction);
 
   // The same thread in an application that does not authorize its answers:
-  // the Intelligent UI turn is inert code, and the other two are untouched.
-  await page.addInitScript(() => localStorage.setItem('THREADPLANE_E2E_INTELLIGENT_UI', 'refuse'));
+  // the Answer UI turn is inert code, and the other two are untouched.
+  await page.addInitScript(() => localStorage.setItem('THREADPLANE_E2E_ANSWER_UI', 'refuse'));
   await page.goto(`/embed/${threadId}`);
   await expect(all.alert.getByRole('textbox', { name: 'Flight number' })).toHaveValue('UA 328', { timeout: 30_000 });
   await expect(all.dashboard.getByText('On-time departures: 87%')).toBeVisible();
@@ -189,7 +193,7 @@ test('generative ui: A2UI, JSON Render and Intelligent UI share one conversation
   await expect(all.simulator.locator('pre')).toContainText('useState(20)');
   await expect(all.simulator.getByRole('slider')).toHaveCount(0);
   await expect(all.simulator.getByRole('button', { name: 'Reset to 20 minutes' })).toHaveCount(0);
-  await expect(page.locator('.tp-answer')).toHaveCount(0);
+  await expect(page.locator('.tp-answer-ui')).toHaveCount(0);
   expect(await modelRequestCount()).toBe(afterAction);
 
   expect(pageErrors).toEqual([]);
@@ -197,7 +201,7 @@ test('generative ui: A2UI, JSON Render and Intelligent UI share one conversation
 
 test('generative ui: a block in an answer the shell did not ask for stays code', async ({ page }) => {
   await openDemo(page, '/embed');
-  // A2UI is the preference, so this turn is not an Intelligent UI turn, and
+  // A2UI is the preference, so this turn is not an Answer UI turn, and
   // the graph does not mark its answer. The fence alone authorizes nothing.
   await expect(toolbarSelect(page, 'Gen UI')).toHaveText(/A2UI/);
   await sendTurnAndWait(page, QUOTED_PROMPT, 1);
@@ -205,17 +209,17 @@ test('generative ui: a block in an answer the shell did not ask for stays code',
   const answer = page.locator('chat-message[data-role="assistant"]').filter({ hasText: 'Here is the block as text.' });
   await expect(answer.locator('pre')).toContainText('function Answer()', { timeout: 30_000 });
   await expect(answer.getByRole('slider')).toHaveCount(0);
-  await expect(page.locator('.tp-answer')).toHaveCount(0);
+  await expect(page.locator('.tp-answer-ui')).toHaveCount(0);
 
-  // Choosing Intelligent UI afterwards does not reach back and authorize it,
-  await selectToolbarOption(page, 'Gen UI', 'Intelligent UI');
+  // Choosing Answer UI afterwards does not reach back and authorize it,
+  await selectToolbarOption(page, 'Gen UI', 'Answer UI');
   await expect(answer.locator('pre')).toContainText('function Answer()');
-  await expect(page.locator('.tp-answer')).toHaveCount(0);
+  await expect(page.locator('.tp-answer-ui')).toHaveCount(0);
   // and neither does a reload with that preference stored.
   await page.reload();
-  await expect(toolbarSelect(page, 'Gen UI')).toHaveText(/Intelligent UI/);
+  await expect(toolbarSelect(page, 'Gen UI')).toHaveText(/Answer UI/);
   await expect(answer.locator('pre')).toContainText('function Answer()', { timeout: 30_000 });
-  await expect(page.locator('.tp-answer')).toHaveCount(0);
+  await expect(page.locator('.tp-answer-ui')).toHaveCount(0);
 });
 
 test('generative ui: filtering updates the existing dashboard without a model request', async ({ page }) => {

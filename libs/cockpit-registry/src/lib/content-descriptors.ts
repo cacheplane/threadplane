@@ -703,29 +703,29 @@ const capabilityModuleData: RegisteredCapabilityModule[] = [
     devPort: 4406,
   },
   {
-    id: 'render-intelligent-ui-angular',
+    id: 'render-answer-ui-angular',
     runtimeAdapter: 'none',
     manifestIdentity: {
       product: 'render',
       section: 'core-capabilities',
-      topic: 'intelligent-ui',
+      topic: 'answer-ui',
       page: 'overview',
       language: 'angular',
     },
-    title: 'Render Intelligent UI (Angular)',
-    docsPath: '/docs/angular/render/guides/intelligent-ui',
-    promptAssetPaths: ['cockpit/render/intelligent-ui/angular/prompts/intelligent-ui.md'],
+    title: 'Render Answer UI (Angular)',
+    docsPath: '/docs/angular/render/guides/answer-ui',
+    promptAssetPaths: ['cockpit/render/answer-ui/angular/prompts/answer-ui.md'],
     codeAssetPaths: [
-      'cockpit/render/intelligent-ui/angular/src/main.ts',
-      'cockpit/render/intelligent-ui/angular/src/app.ts',
-      'cockpit/render/intelligent-ui/playback.ts',
-      'libs/intelligent-ui/demo/room-service.ts',
-      'libs/intelligent-ui/demo/answer-view.ts',
-      'libs/intelligent-ui/demo/chart.ts',
-      'cockpit/render/intelligent-ui/prepare.mts',
+      'cockpit/render/answer-ui/angular/src/main.ts',
+      'cockpit/render/answer-ui/angular/src/app.ts',
+      'cockpit/render/answer-ui/playback.ts',
+      'libs/answer-ui/demo/room-service.ts',
+      'libs/answer-ui/demo/answer-ui-view.ts',
+      'libs/answer-ui/demo/chart.ts',
+      'cockpit/render/answer-ui/prepare.mts',
     ],
     backendAssetPaths: [],
-    runtimeUrl: 'render/intelligent-ui',
+    runtimeUrl: 'render/answer-ui',
     devPort: 4407,
   },
   {
@@ -1423,19 +1423,19 @@ const renderElementReact = (() => {
   });
 })();
 
-const intelligentUiReact = (() => {
-  const canonical = capabilityModules.find(descriptor => descriptor.id === 'render-intelligent-ui-angular');
-  const frontend = getCockpitFrontends().find(entry => entry.project === 'cockpit-render-intelligent-ui-react');
-  if (!canonical || !frontend) throw new Error('Intelligent UI frontend registration is missing');
+const answerUiReact = (() => {
+  const canonical = capabilityModules.find(descriptor => descriptor.id === 'render-answer-ui-angular');
+  const frontend = getCockpitFrontends().find(entry => entry.project === 'cockpit-render-answer-ui-react');
+  if (!canonical || !frontend) throw new Error('Answer UI frontend registration is missing');
   return freezeCapabilityDescriptor({
-    ...canonical, id: 'render-intelligent-ui-react', frontend: 'react', title: 'Intelligent UI (React)',
+    ...canonical, id: 'render-answer-ui-react', frontend: 'react', title: 'Answer UI (React)',
     codeAssetPaths: [
-      'cockpit/render/intelligent-ui/react/src/main.tsx',
-      'cockpit/render/intelligent-ui/playback.ts',
-      'libs/intelligent-ui/demo/room-service.ts',
-      'libs/intelligent-ui/demo/react.tsx',
-      'libs/intelligent-ui/demo/chart.ts',
-      'cockpit/render/intelligent-ui/prepare.mts',
+      'cockpit/render/answer-ui/react/src/main.tsx',
+      'cockpit/render/answer-ui/playback.ts',
+      'libs/answer-ui/demo/room-service.ts',
+      'libs/answer-ui/demo/react.tsx',
+      'libs/answer-ui/demo/chart.ts',
+      'cockpit/render/answer-ui/prepare.mts',
     ],
     runtimeUrl: frontend.runtimePath, devPort: frontend.port,
   });
@@ -1572,7 +1572,7 @@ export const frontendCapabilityModules: readonly RegisteredCapabilityModule[] =
     renderRegistryReact,
     renderElementReact,
     computedFunctionsReact,
-    intelligentUiReact,
+    answerUiReact,
     ...reactExamples.map(({ topic, title }) => {
       const canonical = capabilityModules.find((descriptor) => descriptor.id === `langgraph-${topic}-python`);
       const frontend = getCockpitFrontends().find((entry) => entry.project === `cockpit-langgraph-${topic}-react`);
