@@ -78,11 +78,11 @@ const datesOf = (p: TimelineItem): DateAxis => ({
   max: p.max,
   timed: [p.min, p.max, p.mark ?? 0, p.step ?? 1, ...placesOf(p)].some((at) => !Number.isInteger(at)),
 });
-/** Whole numbers that are years are written as years: 1969, and never 1,969. */
-const yearly = (p: TimelineItem) =>
-  !p.format &&
-  (!p.unit || /^(years?|yrs?|ad|ce)$/i.test(p.unit)) &&
-  placesOf(p).every((at) => Number.isInteger(at) && at >= 1000 && at < 3000);
+/** Years are written as years: 1969, and never 1,969. Without a unit that says so, they are whole numbers. */
+const yearly = (p: TimelineItem) => {
+  const said = /^(years?|yrs?|ad|ce)$/i.test(p.unit ?? '');
+  return !p.format && (said || !p.unit) && placesOf(p).every((at) => (said || Number.isInteger(at)) && at >= 1000 && at < 3000);
+};
 /** A time of day written with a.m. or p.m., in minutes since midnight, or nothing for other words. */
 function twelve(text: string) {
   const [, hours, minutes = '0', half] = /^(\d{1,2})(?::([0-5]\d))?\s*([ap])\.?\s?m\.?$/i.exec(text.trim()) ?? [];
@@ -129,7 +129,8 @@ function sayer(p: TimelineItem) {
   /** Where the mark is: with the unit, where a number alone would not say what it counts, and with the name of a tick there. */
   const whole = (at: number) => {
     const name = names.get(at);
-    if (!p.format) return name ?? number(at) + (p.unit ? ' ' + p.unit : '');
+    // 1969 is a year, and not 1969 years.
+    if (!p.format) return name ?? number(at) + (p.unit && !(years && /^y/i.test(p.unit)) ? ' ' + p.unit : '');
     const place = number(at) + (p.unit && p.format === 'clock' ? ' ' + p.unit : '');
     return name && name !== number(at) ? `${place} · ${name}` : place;
   };

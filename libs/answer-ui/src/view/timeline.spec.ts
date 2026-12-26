@@ -353,6 +353,11 @@ test('years are written as years', () => {
   const eras: TimelineItem = { label: 'Eras', min: 1961, max: 2011, spans: [['First', 1961, 1972, 'ink']], mark: 1969 };
   expect(timelineTicks(eras).map(([, text]) => text)).toEqual(['1970', '1980', '1990', '2000', '2010']);
   expect(describeTimeline(eras)).toBe('Eras: First from 1961 to 1972. Marked at 1969: First.');
+  // The middle of a year is no whole number, and is one where the unit says years.
+  const half: TimelineItem = { ...eras, unit: 'years', spans: [['First', 1961.5, 1972, 'ink']] };
+  expect(describeTimeline(half)).toContain('First from 1961.5 to 1972');
+  expect(describeTimeline(half)).toContain('Marked at 1969:');
+  expect(describeTimeline({ ...half, unit: undefined })).toContain('First from 1,961.5 to 1,972');
   // Milliseconds of that size are numbers like any other.
   expect(describeTimeline({ ...eras, unit: 'ms' })).toContain('First from 1,961 to 1,972');
 });

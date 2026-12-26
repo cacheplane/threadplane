@@ -1656,6 +1656,53 @@ describe('the ticks an answer chose, and the ends of an axis', () => {
   });
 });
 
+describe('years on an axis', () => {
+  const eras = (more: Partial<PlotItem> = {}): PlotItem => ({
+    label: 'A', xTitle: 'Year', lines: [['', [[1995, 1000], [2015, 4000]]]], dots: [['Founded', 2005, 2500]], mark: 2005,
+    xMin: 1995, xMax: 2015, yMin: 0, yMax: 4000, ...more,
+  });
+  /** What the first and the last tick across say, and the flag of the mark. */
+  const across = (more: Partial<PlotItem>) => {
+    const { texts, q } = draw(eras(more));
+    const ticks = texts('.xy-tick').filter(Boolean);
+    return [ticks[ticks.length - 1], q('.xy-flag text').textContent];
+  };
+  test('a year is written 2005 on the ticks, on the flag and in words, and an amount keeps its thousands apart', () => {
+    const page = draw(eras());
+    expect(page.texts('.xy-tick')).toEqual(['0', '1,000', '2,000', '3,000', '4,000', '1995', '2000', '2005', '2010', '2015']);
+    expect(page.q('.xy-flag text').textContent).toBe('2005');
+    const words = describePlot(eras());
+    expect(words).toContain('Year from 1995 to 2015.');
+    expect(words).toContain('starts at 1,000 at 1995');
+    expect(words).toContain('Marked: Year 2005: ');
+    expect(words).not.toMatch(/1,995|2,0[01]\d/);
+    // Ticks the answer chose, and an end that is not round.
+    expect(draw(eras({ xTicks: [1995, 2004] })).texts('.xy-tick').slice(-2)).toEqual(['1995', '2004']);
+    expect(across({ xMax: 2013 })).toEqual(['2013', '2005']);
+  });
+  test.each(['Year', 'Year built', 'Model year', 'Calendar year (AD)', 'Time (years)', 'Founded', '', 'Tax year'])('an axis named "%s" holds them', (xTitle) => {
+    expect(across({ xTitle })).toEqual(['2015', xTitle.endsWith('(AD)') ? '2005 AD' : '2005']);
+  });
+  test.each(['Weight (lb)', 'Weight, lb', 'Altitude in ft', 'Cost ($/year)', 'Cost per year', 'Income by year', 'Year-end balance', 'Sales this year'])(
+    'an axis named "%s" holds amounts',
+    (xTitle) => {
+      expect(across({ xTitle })[0]).toMatch(/^2,015/);
+      expect(across({ xTitle })[1]).toMatch(/^2,005/);
+    }
+  );
+  test('one named for years has them wherever it begins, and one without a name only where every tick is a year of our time', () => {
+    const old = { lines: [['', [[0, 1], [2000, 2]]]] as PlotItem['lines'], dots: [], xMin: 0, xMax: 2000, mark: 1066 };
+    expect(across(old)).toEqual(['2000', '1066']);
+    for (const xTitle of ['', 'Years since the start']) expect(across({ ...old, xTitle })[1]).toBe('1,066');
+    expect(across({ ...old, xTitle: 'Time (years)' })[1]).toBe('1,066 years');
+    expect(across({ xTitle: '', xMin: 1995, xMax: 2400 })[0]).toBe('2,400');
+    // Up the side as well.
+    const up = describePlot(eras({ yTitle: 'Year built', yMin: 1900, yMax: 2000, lines: [['', [[1995, 1950], [2015, 1960]]]], dots: [] }));
+    expect(up).toContain('Year built from 1900 to 2000.');
+    expect(up).toContain('Marked: Year 2005: Year built 1955.');
+  });
+});
+
 describe('the unit of an axis', () => {
   const read = (yTitle: string) =>
     draw({ label: 'A', yTitle, lines: [['Old', [[0, 40], [10, 40]]]], mark: 5, xMin: 0, xMax: 10, yMin: 0, yMax: 50 }).texts('.xy-read b')[1];

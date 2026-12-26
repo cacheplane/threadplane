@@ -198,8 +198,10 @@ export function plotTicks(
 }
 
 const formats = new Map<string, Intl.NumberFormat>();
-function written(value: number, least: number, most = least) {
-  const key = least + ' ' + most;
+/** An amount with its thousands apart. A year, `years`, has none: 2005. */
+function written(value: number, least: number, most = least, years = false) {
+  const plain = years && Math.abs(value) < 1e4;
+  const key = least + ' ' + most + (plain ? ' year' : '');
   let format = formats.get(key);
   if (!format)
     formats.set(
@@ -207,6 +209,7 @@ function written(value: number, least: number, most = least) {
       (format = new Intl.NumberFormat('en-US', {
         minimumFractionDigits: least,
         maximumFractionDigits: most,
+        useGrouping: !plain,
       }))
     );
   const much = vast(value);
@@ -239,22 +242,23 @@ function decimals(step: number) {
   return 6;
 }
 /** What the ticks of one axis say. All of them are written the same way. */
-export function plotTickTexts(values: readonly number[], step: number) {
+export function plotTickTexts(values: readonly number[], step: number, years = false) {
   if (!step) return values.map((value) => short(value, 3));
   if (values.some((value) => Math.abs(value) >= 1e4)) {
     const texts = values.map((value) => short(value, 3));
     if (new Set(texts).size === texts.length) return texts;
   }
   const d = decimals(step);
-  return values.map((value) => (value ? written(value, d) : '0'));
+  return values.map((value) => (value ? written(value, d, d, years) : '0'));
 }
 
+const placeOf = (tick: Tick) => (typeof tick === 'number' ? tick : tick[0]);
 /** A number with every decimal it was written with, up to six. */
-const plain = (value: number) => (value ? written(value, 0, 6) : '0');
+const plain = (value: number, years = false) => (value ? written(value, 0, 6, years) : '0');
 /** The ticks the answer chose, each as it wrote it. */
-function chosenTicks(ticks: readonly Tick[], wide = Infinity, measure = (text: string) => text.length) {
-  const values = ticks.map((tick) => (typeof tick === 'number' ? tick : tick[0]));
-  let texts = values.map(plain);
+function chosenTicks(ticks: readonly Tick[], wide = Infinity, measure = (text: string) => text.length, years = false) {
+  const values = ticks.map(placeOf);
+  let texts = values.map((value) => plain(value, years));
   if (values.some((value) => Math.abs(value) >= 1e4)) {
     const few = values.map((value) => short(value, 3));
     if (values.every((value) => Number(value.toPrecision(3)) === value)) texts = few;
@@ -272,12 +276,34 @@ function chosenTicks(ticks: readonly Tick[], wide = Infinity, measure = (text: s
  * What the ticks of an axis say at an end that none of them is on. An end
  * that was worked out, with more decimals than one would read, says nothing.
  */
-function endText(value: number, values: readonly number[], step: number) {
+function endText(value: number, values: readonly number[], step: number, years: boolean) {
   if (!step || Math.max(...values.map(Math.abs), Math.abs(value)) >= 1e4)
     return Number(value.toPrecision(3)) === value ? short(value, 3) : '';
   const [own, theirs] = [decimals(value), decimals(step)];
   if (own > theirs + 1 || tidy(Number(value.toFixed(own))) !== tidy(value)) return '';
-  return value ? written(value, Math.max(own, theirs)) : '0';
+  const digits = Math.max(own, theirs);
+  return value ? written(value, digits, digits, years) : '0';
+}
+/** What makes "year" a part of an amount: "Cost per year", "Income by year", "Year-end balance", "Year 1 sales". */
+const yearly = /(?:\b(?:per|by|an?|each|every|this|last|next|first|of|over|the|in)\s*|[/-])year\b|\byear(?:-|\s+(?:\d|to\b|on\b|over\b|end\b))/i;
+/**
+ * Whether an axis holds years: its name says so, or it has no unit and every
+ * tick is a whole number that is a year of our time. An amount of something
+ * else in that range is told by its unit.
+ */
+function holdsYears(p: PlotItem, side: 'x' | 'y') {
+  const [title = '', low, high, log, chosen] =
+    side === 'x' ? [p.xTitle, p.xMin, p.xMax, p.logX, p.xTicks] : [p.yTitle, p.yMin, p.yMax, p.logY, p.yTicks];
+  if (log) return false;
+  // Years are no unit here: they may be counted from any start, as in "Age (years)", so there the ticks tell.
+  const said = title.replace(/\s*\((?:years?|yrs?|ad|ce)\)\s*$/i, '');
+  if (/\([^()]*\)\s*$/.test(said)) return false;
+  // "Year", "Year built", "Model year".
+  if (/\byear\b/i.test(said) && !yearly.test(said)) return true;
+  // A unit can also be after a comma or "in".
+  if (/,|\bin\s+\S+\s*$/.test(said) || yearly.test(said)) return false;
+  const ticks = chosen?.length ? chosen.map(placeOf) : plotTicks(low, high).values;
+  return ticks.length > 1 && ticks.every((at) => Number.isInteger(at) && at >= 1500 && at <= 2200);
 }
 
 /**
@@ -288,13 +314,14 @@ function endText(value: number, values: readonly number[], step: number) {
 function ticksOf(
   [low, high, log]: readonly [low: number, high: number, log?: boolean],
   chosen: readonly Tick[] | undefined,
+  years: boolean,
   room: (part: number, near: number, text: string, other: string) => boolean = () => true,
   wide?: number,
   measure?: (text: string) => number
 ) {
-  if (chosen?.length) return chosenTicks(chosen, wide, measure);
+  if (chosen?.length) return chosenTicks(chosen, wide, measure, years);
   const { values, step } = plotTicks(low, high, log);
-  const texts = plotTickTexts(values, step);
+  const texts = plotTickTexts(values, step, years);
   for (const [end, at] of [
     [low, 0],
     [high, 1],
@@ -302,7 +329,7 @@ function ticksOf(
     const next = at ? values.length - 1 : 0;
     const near = along(values[next], low, high, log);
     if (Math.abs(near - at) < 1e-6) continue;
-    const text = endText(end, values, step);
+    const text = endText(end, values, step, years);
     if (!text || !room(at, near, text, texts[next])) continue;
     values.splice(at ? values.length : 0, 0, end);
     texts.splice(at ? texts.length : 0, 0, text);
@@ -317,6 +344,8 @@ interface Axis {
   readonly low: number;
   readonly high: number;
   readonly log: boolean;
+  /** Its amounts are years. */
+  readonly years: boolean;
   /**
    * An amount read off it, with the unit: a digit finer than its ticks, or as
    * fine as `grain`, the step of what the reader moves.
@@ -356,8 +385,11 @@ function axisOf(p: PlotItem, side: 'x' | 'y'): Axis {
     side === 'x' ? [p.xMin, p.xMax, !!p.logX] : [p.yMin, p.yMax, !!p.logY];
   // The unit is in brackets at the end, unless what is there is something else.
   const found = /\s\(([^()]+)\)\s*$/.exec(title)?.[1].trim() ?? '';
-  const unit = measures(found) ? found : '';
-  const name = unit ? title.replace(/\s*\([^()]+\)\s*$/, '').trim() : title.trim();
+  const years = holdsYears(p, side);
+  const measured = measures(found);
+  // 2005 is a year, and not 2005 years.
+  const unit = measured && !(years && /^y(?:ea)?rs?$/i.test(found)) ? found : '';
+  const name = measured ? title.replace(/\s*\([^()]+\)\s*$/, '').trim() : title.trim();
   const { step } = plotTicks(low, high, log);
   // A unit that is a word stands apart: 57 kt, but 45° and 30%.
   const tail = (unit && /^\p{L}/u.test(unit) ? ' ' : '') + unit;
@@ -367,27 +399,27 @@ function axisOf(p: PlotItem, side: 'x' | 'y'): Axis {
     if (log) return written(Number(value.toPrecision(3)), 0, figures(value, 3)) + tail;
     const fine = Math.ceil(-Math.log10(step / 10) - 1e-9);
     const most = Math.max(fine, grain ? decimals(grain) : 0);
-    return written(value, 0, Math.min(6, Math.max(0, most))) + tail;
+    return written(value, 0, Math.min(6, Math.max(0, most)), years) + tail;
   };
   const given = (value: number) =>
-    (Math.abs(value) >= 1e6 ? short(value, 4) : written(value, 0, figures(value, 4))) + tail;
+    (Math.abs(value) >= 1e6 ? short(value, 4) : written(value, 0, figures(value, 4), years)) + tail;
   const onLine = (value: number, points: readonly Point[], mark: number) => {
     if (Math.abs(value) >= 1e6) return full(value);
     const near = 1e-9 * Math.abs(points[points.length - 1][0] - points[0][0]);
     // At one of its points the amount is the one that was written there.
     const at = points.find(([px]) => Math.abs(px - mark) <= near);
     const own = decimals(at ? at[1] : 0);
-    if (at && own <= 3) return written(at[1], 0, own) + tail;
+    if (at && own <= 3) return written(at[1], 0, own, years) + tail;
     if (log) return full(value);
     const all = Math.max(...points.map(([, py]) => decimals(py)));
     const fine = Math.min(6, Math.max(0, Math.ceil(-Math.log10(step / 10) - 1e-9)));
     // Under a thousand a worked-out amount has a decimal, as people round it.
     const most = all <= 3 ? all : Math.max(figures(value, 3), Math.abs(value) < 1000 ? 1 : 0);
-    return written(value, 0, Math.max(fine, most)) + tail;
+    return written(value, 0, Math.max(fine, most), years) + tail;
   };
   const apart = (value: number, fine: number) =>
     (Math.abs(value) >= 1e6 ? short(value, 4) : written(value, 0, fine)) + tail;
-  return { name, unit, low, high, log, full, onLine, given, apart };
+  return { name, unit, low, high, log, years, full, onLine, given, apart };
 }
 
 /** What a line is at `x`: between two of its points, straight on the page. */
@@ -1041,6 +1073,7 @@ function paint(el: HTMLElement, s: State) {
   const { values: yValues, texts: yTexts } = ticksOf(
     [p.yMin, p.yMax, p.logY],
     p.yTicks,
+    y.years,
     (part, near) => Math.abs(part - near) * down >= 15,
     width * 0.25,
     wordy
@@ -1066,12 +1099,13 @@ function paint(el: HTMLElement, s: State) {
     const wide = measure(name, 'xy-name') + 12;
     return direct && part > 0 ? Math.min(wide, width - left - (width - left - wide) / part) : 0;
   });
-  const lastText = ticksOf([p.xMin, p.xMax, p.logX], p.xTicks).texts.slice(-1)[0] ?? '';
+  const lastText = ticksOf([p.xMin, p.xMax, p.logX], p.xTicks, x.years).texts.slice(-1)[0] ?? '';
   const right = Math.ceil(Math.max(...beside, wordy(lastText) / 2 + 2, 12));
   const across = width - left - right;
   const { values: xValues, texts: xTexts } = ticksOf(
     [p.xMin, p.xMax, p.logX],
     p.xTicks,
+    x.years,
     (part, near, text, other) =>
       Math.abs(part - near) * across >= (wordy(text) + wordy(other)) / 2 + 8
   );
