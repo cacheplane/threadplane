@@ -110,14 +110,6 @@ export const CHAT_THREAD_LIST_STYLES = `
     font-size: 13px;
     flex-shrink: 0;
   }
-  .chat-thread-list__item-pin {
-    width: 11px;
-    height: 11px;
-    margin-right: 4px;
-    color: var(--tplane-chat-text-muted);
-    vertical-align: -1px;
-    display: inline-block;
-  }
   .chat-thread-list__edit {
     flex: 1 1 auto;
     min-width: 0;
@@ -139,13 +131,14 @@ export const CHAT_THREAD_LIST_STYLES = `
     justify-content: center;
     width: 13px;
     height: 13px;
-    margin-right: 4px;
+    margin-inline-end: 0.5em;
     flex-shrink: 0;
     vertical-align: -1px;
   }
   .chat-thread-list__pin-slot .chat-thread-list__item-pin {
     position: absolute;
     inset: 0;
+    color: var(--tplane-chat-text-muted);
     width: 13px;
     height: 13px;
     opacity: 1;

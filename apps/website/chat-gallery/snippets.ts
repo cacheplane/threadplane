@@ -104,6 +104,7 @@ export const snippets = {
   inspection={inspection}
   onInspect={inspect}
   defaultDock="bottom"
+  defaultTab="timeline"
 />`,
   },
   ToolViews: {

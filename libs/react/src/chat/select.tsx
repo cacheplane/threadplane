@@ -148,6 +148,18 @@ export function Select({
                     change.current(option.value, event);
                 }}
               >
+                {option.value === value && (
+                  <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16">
+                    <path
+                      d="m3 8 3 3 7-7"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      fill="none"
+                    />
+                  </svg>
+                )}
                 <span className="tp-select__option-label">{option.label}</span>
                 {option.description ? (
                   <span className="tp-select__option-description">

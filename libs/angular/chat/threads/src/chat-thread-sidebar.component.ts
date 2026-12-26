@@ -244,6 +244,9 @@ const CHAT_THREAD_SIDEBAR_STYLES = `
     flex-shrink: 0;
     transition: transform var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease);
   }
+  .chat-thread-sidebar__chevron:dir(rtl) {
+    transform: scaleX(-1);
+  }
   .chat-thread-sidebar__section[data-open="true"] .chat-thread-sidebar__chevron {
     transform: rotate(90deg);
   }

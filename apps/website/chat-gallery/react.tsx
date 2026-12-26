@@ -149,6 +149,7 @@ function Inspector({ notify }: { notify: (text: string) => void }) {
         <ChatDebug
           launcher="none"
           defaultDock="bottom"
+          defaultTab="timeline"
           open
           onOpenChange={(next) => {
             setOpen(next);
@@ -385,7 +386,11 @@ export function ReactExample({
           {data.details}
         </ApprovalCard>
       );
-    case 'ApprovalDialog':
+    case 'ApprovalDialog': {
+      const cancel = () => {
+        setOpen(false);
+        notify('Save canceled');
+      };
       return (
         <>
           <button className="demo-button" onClick={() => setOpen(true)}>
@@ -395,7 +400,7 @@ export function ReactExample({
             <ApprovalCard
               presentation="dialog"
               title={data.approval}
-              onDismiss={() => setOpen(false)}
+              onDismiss={cancel}
               actions={[
                 {
                   id: 'approve',
@@ -408,10 +413,7 @@ export function ReactExample({
                 {
                   id: 'cancel',
                   label: 'Cancel',
-                  onSelect: () => {
-                    setOpen(false);
-                    notify('Save canceled');
-                  },
+                  onSelect: cancel,
                 },
               ]}
             >
@@ -420,6 +422,7 @@ export function ReactExample({
           )}
         </>
       );
+    }
     case 'Interrupt':
       return (
         <StatusPanel tone="warning" lead="Agent paused.">
