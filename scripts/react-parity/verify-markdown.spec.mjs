@@ -45,6 +45,7 @@ test('content Markdown exports only its public helpers, including passive A2UI t
     codeBlockTitle() {},
     createA2uiTextSnapshot() {},
     createMarkdown() {},
+    createParserText() {},
     markdownUrl() {},
   };
   for (const name of Object.keys(entry)) {

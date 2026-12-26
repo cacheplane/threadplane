@@ -117,13 +117,14 @@ reset the list; a title refresh keeps its DOM and scroll position. The React-onl
 production scroll test covers these behaviors against installed candidates.
 Where `ResizeObserver` is available, one observer watches the content wrapper and
 scroll region to follow disclosure growth and viewport resizing while pinned.
-Readers above the bottom keep their position; without the observer, row-update
-following remains available. The installed proof checks both resize directions,
+Readers above the bottom keep their position until they send a message, and a
+control they press stays where it is; without the observer, row-update following
+remains available. The installed proof checks both resize directions,
 repinning, and retained region/row identity.
 
 React assistant rows also compose `Reasoning` using independently owned reasoning
 Markdown snapshots. Saved reasoning starts collapsed; streamed reasoning starts
-expanded. Manual choices persist through completion and reset for a new response
+expanded and collapses when the answer starts. Manual choices persist through completion and reset for a new response
 generation. The application supplies no elapsed timing. User/system/tool reasoning
 is preserved by content ownership but not displayed here. Angular reasoning display
 is outside this React slice. Installed production tests cover keyboard disclosure,

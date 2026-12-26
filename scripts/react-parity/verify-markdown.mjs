@@ -83,6 +83,7 @@ export function assertMarkdownFeatureExports(entry) {
     'codeBlockTitle',
     'createA2uiTextSnapshot',
     'createMarkdown',
+    'createParserText',
     'markdownUrl',
   ];
   for (const name of names) assert.equal(typeof entry[name], 'function', `Markdown feature missing ${name}`);
