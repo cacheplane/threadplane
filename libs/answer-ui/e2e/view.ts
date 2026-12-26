@@ -178,7 +178,9 @@ async function pickUp(page: Page, framework: 'react' | 'angular') {
   for (const end of ['still', 'cancel', 'let go', 'move'] as const) {
     let start = await seen();
     let from = 0;
-    // The computer may be busy and miss the movement, which takes 180 ms.
+    // The computer may be busy and miss the movement, which takes 180 ms, or
+    // press where the ball, 45 in radius, no longer is.
+    let onBall = false;
     for (let tries = 0; tries < 20; tries++) {
       await tell({ x: 50 });
       await page.waitForTimeout(300);
@@ -188,10 +190,11 @@ async function pickUp(page: Page, framework: 'react' | 'angular') {
       await page.mouse.move(box.x + from + 20, y);
       await page.mouse.down();
       start = await seen();
-      if (start.ball < 340 && start.told === 350) break;
+      onBall = Math.abs(start.ball - from - 20) < 45;
+      if (onBall && start.ball < 340 && start.told === 350) break;
       await page.mouse.up();
     }
-    assert.ok(start.ball > 50 && start.ball < 340, framework + ' on its way');
+    assert.ok(onBall && start.ball > 50 && start.ball < 340, framework + ' on its way');
     assert.equal(start.name, start.ball);
     await page.waitForTimeout(250);
     const held = await seen();
