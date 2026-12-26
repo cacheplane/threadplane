@@ -9,12 +9,12 @@ const under = new WeakMap<Element, string>();
 const steps = [1.6, 1.35, 1.2, 1.1, 1];
 /** A value beside its name is larger than the name, or it is no headline. */
 const least = 1.1;
-/** How wide an element is with all of it on one line. */
+/** How wide an element is with all of it on one line, or a little more: a page rounds this and the room, and half a pixel too many breaks the line. */
 function wide(el: HTMLElement) {
   el.setAttribute('data-measured', '');
   const width = el.offsetWidth;
   el.removeAttribute('data-measured');
-  return width;
+  return width && width + 1;
 }
 /**
  * Let a value be as large as leaves it on one line: beside its name, and under

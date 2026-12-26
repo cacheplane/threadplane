@@ -405,8 +405,8 @@ describe('metrics beside each other', () => {
     };
   }
   test('a value that gets longer stays beside its name, in a line as high as before', () => {
-    // The name takes 134 px and leaves 244.
-    const say = single(() => 390);
+    // The name takes 134 px and leaves 246.
+    const say = single(() => 392);
     expect(say('524,288')).toEqual([false, '', '']);
     // 13 letters take 234 px. 16 of them are set smaller by the style sheet.
     expect(say('1,073,741,824')).toEqual([false, '', '']);
@@ -431,6 +431,11 @@ describe('metrics beside each other', () => {
     expect(say('1,125,899,906,842,624')[0]).toBe(true);
     room = 400;
     expect(say('8')[0]).toBe(false);
+  });
+  test('a value as wide as its room has a smaller size, since a page rounds both', () => {
+    // 13 letters at 30 px take 234 px, and the name and the space between them 146.
+    expect(single(() => 381)('1,073,741,824')).toEqual([false, '1.6em', '1.17']);
+    expect(single(() => 383)('1,073,741,824')).toEqual([false, '', '']);
   });
   test('a metric with room for its value has no size of its own', () => {
     laid(() => 408);
