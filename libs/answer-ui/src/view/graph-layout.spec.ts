@@ -352,6 +352,14 @@ test('odd graphs are drawn too: one node, no lines, loops, twins, islands, empty
       }
 });
 
+test('a line whose words are only spaces is a line without words', () => {
+  for (const layout of layouts) {
+    const lines = (text: string) => graph(['A', ' ', 'C'], [[0, 1, text], [1, 0, text], [1, 2, text], [2, 2, text], [0, 2, 'x']], layout);
+    expect(layoutGraph(lines(' '), 320)).toEqual(layoutGraph(lines(''), 320));
+    sound(layoutGraph(lines('\u00a0'), 320));
+  }
+});
+
 test('any graph a model can write is placed, without a box on another', () => {
   const roll = dice(42);
   const words = ['A', 'node', 'parseConfig(path)', 'Timed out?', '', 'a much longer name for one node', '12', 'ESTABLISHED'];
@@ -373,4 +381,39 @@ test('any graph a model can write is placed, without a box on another', () => {
 test('the same graph is placed the same way every time', () => {
   expect(layoutGraph(packages, 320)).toEqual(layoutGraph(packages, 320));
   expect(layoutGraph(fib, 440)).toEqual(layoutGraph(fib, 440));
+});
+
+// Forty nodes, eighty lines, and as many of them with words as are looked after one by one.
+const largest = (layout: Layout) =>
+  graph(
+    Array.from({ length: 40 }, (_, i) => 'n' + i),
+    Array.from({ length: 80 }, (_, i) => [(i * 7) % 40, (i * 13 + 5) % 40, i < 24 ? 'some words that are long ' + i : ''] as const),
+    layout
+  );
+test.each(['flow', 'tree', 'ring'] as const)('the largest graph takes a small share of a second to place: %s', (layout) => {
+  // Not the time, which depends on what else the machine does, but how many
+  // distances are looked at. Every line for every place was 200 million.
+  const { abs } = Math;
+  let looks = 0;
+  // By hand: a spy would keep every call.
+  Math.abs = (n) => {
+    if (++looks > 1e7) throw new Error('This graph takes too long to place.');
+    return abs(n);
+  };
+  try {
+    layoutGraph(largest(layout), 408);
+  } finally {
+    Math.abs = abs;
+  }
+  expect(looks).toBeGreaterThan(1e4);
+});
+test('the words of a crowded graph go to the places that are best among all of them', () => {
+  // What a look at every line, for every place and in every picture, finds.
+  const [flow, tree, ring] = (['flow', 'tree', 'ring'] as const).map((layout) => {
+    const { width, height, crowded, wires } = layoutGraph(largest(layout), 408);
+    return [width, height, crowded, ...wires.slice(0, 3).map(({ label }) => [label?.x, label?.y, label?.lines.length])];
+  });
+  expect(flow).toEqual([679, 712, 22, [128.4, 18, 2], [147.9, 308.1, 2], [339.2, 574.2, 2]]);
+  expect(tree).toEqual([660, 307, 254, [70.4, 63.5, 2], [307.9, 70.7, 1], [545.4, 153.5, 2]]);
+  expect(ring).toEqual([764, 1436, 56, [642.3, 292.7, 2], [522.5, 1141.1, 4], [399.3, 858.9, 3]]);
 });

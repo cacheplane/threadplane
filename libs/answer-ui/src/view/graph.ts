@@ -95,7 +95,11 @@ interface Drawn {
   item: GraphItem;
   act?: GraphActions;
   off: boolean;
+  /** The width of the column. While the graph is hidden, what it was before that. */
   space: number;
+  /** The picture on the page, and what it was laid out from. */
+  picture?: Picture;
+  from?: string;
   name: HTMLElement;
   box: HTMLElement;
   svg: SVGSVGElement;
@@ -130,16 +134,28 @@ function build(el: HTMLElement): Drawn {
   if (typeof ResizeObserver !== 'undefined')
     new ResizeObserver(() => {
       // The column changed: a tree may turn, and a row may break elsewhere.
-      if (el.isConnected && Math.abs(box.clientWidth - state.space) >= 1) paint(state);
+      const now = box.clientWidth;
+      if (el.isConnected && now && Math.abs(now - state.space) >= 1) paint(state);
       more(box);
     }).observe(box);
   return state;
 }
 
+/** Where everything goes. A color, a mark or a handler that changes moves nothing, so the picture stays the one it was. */
+function pictureOf(state: Drawn) {
+  const { item: p, space } = state;
+  const from = JSON.stringify([space, p.layout, p.directed, p.nodes.map(([text]) => text), p.edges]);
+  if (!state.picture || state.from !== from) {
+    state.picture = layoutGraph(p, space || 360);
+    state.from = from;
+  }
+  return state.picture;
+}
+
 function paint(state: Drawn) {
   const { item: p, act, off, box, svg } = state;
-  state.space = box.clientWidth;
-  const picture: Picture = layoutGraph(p, state.space || 360);
+  state.space = box.clientWidth || state.space;
+  const picture = pictureOf(state);
   const { width, height } = picture;
   set(svg, 'viewBox', `0 0 ${width} ${height}`);
   set(svg, 'width', width);

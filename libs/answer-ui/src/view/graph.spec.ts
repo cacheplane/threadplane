@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { describeGraph, drawGraph, type GraphItem } from './graph.js';
+import { layoutGraph } from './graph-layout.js';
 import { graphStyles } from './graph-styles.js';
+
+vi.mock('./graph-layout.js', async (original) => {
+  const real = await original<typeof import('./graph-layout.js')>();
+  return { ...real, layoutGraph: vi.fn(real.layoutGraph) };
+});
 
 let el: HTMLElement;
 beforeEach(() => {
@@ -321,4 +327,44 @@ test('the styles use theme colors, and answer forced colors and reduced motion',
     expect(['ink', 'paper', 'signal', 'muted', 'tint', 'line', 'good', 'warn', 'bad', 'info', 'mark', 'on-mark']).toContain(token);
   // The four tones are not in every theme, so each use has a color to fall back on.
   expect(graphStyles).not.toMatch(/var\(--tp-answer-ui-(good|warn|bad|info)-used\)/);
+});
+
+test('is laid out again only for other words, other lines or another width', () => {
+  let resized = () => undefined as void;
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(told: () => void) {
+        resized = told;
+      }
+      observe = vi.fn();
+    }
+  );
+  let width = 400;
+  const wide = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => width);
+  const laid = vi.mocked(layoutGraph);
+  laid.mockClear();
+  drawGraph(el, tree);
+  resized();
+  expect(laid).toHaveBeenCalledTimes(1);
+  // Another mark, another color and a handler move nothing.
+  const same = structuredClone({ ...tree, marked: [2], press: true as const });
+  drawGraph(el, { ...same, nodes: same.nodes.map(([text]) => [text, 'info'] as const) }, { press: vi.fn() });
+  expect(laid).toHaveBeenCalledTimes(1);
+  expect(nodes().map((g) => g.hasAttribute('data-mark'))).toEqual([false, false, true, false, false]);
+  // Closed away and opened again, it is as wide as before.
+  width = 0;
+  resized();
+  drawGraph(el, tree);
+  width = 400;
+  resized();
+  expect(laid).toHaveBeenCalledTimes(1);
+  width = 320;
+  resized();
+  expect(laid).toHaveBeenLastCalledWith(tree, 320);
+  drawGraph(el, { ...tree, edges: tree.edges.slice(1) });
+  drawGraph(el, { ...tree, directed: false });
+  expect(laid).toHaveBeenCalledTimes(4);
+  wide.mockRestore();
+  vi.unstubAllGlobals();
 });
