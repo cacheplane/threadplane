@@ -3,9 +3,12 @@
 from collections.abc import Collection, Mapping
 from typing import Literal
 
-GenerativeUiFormat = Literal["a2ui", "json-render", "intelligent-ui", "markdown"]
+# ``"intelligent-ui"`` is the former name of ``"answer-ui"``: the same format,
+# kept for saved values and existing graphs.
+GenerativeUiFormat = Literal["a2ui", "json-render", "answer-ui", "markdown", "intelligent-ui"]
 
-_FORMATS = ("a2ui", "json-render", "intelligent-ui", "markdown")
+_FORMATS = ("a2ui", "json-render", "answer-ui", "markdown", "intelligent-ui")
+_FORMER = {"answer-ui": "intelligent-ui", "intelligent-ui": "answer-ui"}
 
 
 def _plain(value: object) -> GenerativeUiFormat | None:
@@ -15,16 +18,19 @@ def _plain(value: object) -> GenerativeUiFormat | None:
     return None
 
 
-def _lists(value: object, name: str) -> bool:
-    """Whether ``value`` is a collection of formats with ``name`` as a member."""
+def _listed(value: object, name: GenerativeUiFormat) -> GenerativeUiFormat | None:
+    """``name`` as the collection of formats ``value`` spells it, or ``None``."""
     # Text and mappings are collections too, but of characters and of keys.
     if not isinstance(value, Collection) or isinstance(
         value, (str, bytes, bytearray, Mapping)
     ):
-        return False
+        return None
     # Compare the members themselves. The collection's own ``in`` may match by
     # substring, as ``collections.UserString`` does.
-    return any(isinstance(member, str) and member == name for member in value)
+    for spelling in (name, _FORMER.get(name)):
+        if any(isinstance(member, str) and member == spelling for member in value):
+            return spelling  # type: ignore[return-value]
+    return None
 
 
 def select_generative_ui_format(
@@ -61,6 +67,10 @@ def select_generative_ui_format(
     ``allowed`` or one the client ruled out through ``supported``, except
     ``"markdown"``.
 
+    ``"intelligent-ui"`` and ``"answer-ui"`` name one format. Either matches the
+    other, and the result is spelled as ``allowed`` spells it, so a graph that
+    still uses the old name keeps working.
+
     Advertised support only stops the server producing something the client
     cannot read. It never authorizes execution on the client.
     """
@@ -70,16 +80,9 @@ def select_generative_ui_format(
     if preferred == "markdown":
         return "markdown"
 
-    def usable(value: GenerativeUiFormat | None) -> bool:
-        return (
-            value is not None
-            and _lists(allowed, value)
-            and (supported is None or _lists(supported, value))
-        )
+    def usable(value: GenerativeUiFormat | None) -> GenerativeUiFormat | None:
+        if value is None or (supported is not None and _listed(supported, value) is None):
+            return None
+        return _listed(allowed, value)
 
-    if preferred is not None and usable(preferred):
-        return preferred
-    default = _plain(fallback)
-    if default is not None and usable(default):
-        return default
-    return "markdown"
+    return usable(preferred) or usable(_plain(fallback)) or "markdown"

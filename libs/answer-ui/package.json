@@ -1,0 +1,71 @@
+{
+  "name": "@threadplane/answer-ui",
+  "version": "0.5.0-rc.5",
+  "description": "Interactive answers for React and Angular chat. Experimental: the language and the API can change in any release.",
+  "keywords": [
+    "generative-ui",
+    "agent-ui",
+    "chat-ui",
+    "react",
+    "angular",
+    "streaming",
+    "threadplane"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cacheplane/threadplane.git",
+    "directory": "libs/answer-ui"
+  },
+  "homepage": "https://github.com/cacheplane/threadplane/tree/main/libs/answer-ui#readme",
+  "bugs": {
+    "url": "https://github.com/cacheplane/threadplane/issues"
+  },
+  "type": "module",
+  "exports": {
+    "./effects": "./src/effects.ts",
+    "./effect": "./src/effect.ts",
+    ".": "./src/index.ts",
+    "./angular": "./src/angular.ts",
+    "./angular/chat": "./src/angular-chat.ts",
+    "./messages": "./src/messages.ts",
+    "./react": "./src/react.ts",
+    "./react/chat": "./src/react-chat.ts",
+    "./compiler": "./src/compiler-api.ts"
+  },
+  "peerDependencies": {
+    "@threadplane/core": "0.5.0-rc.5",
+    "effect": "^4.2.1",
+    "@angular/core": "^20.0.0 || ^21.0.0 || ^22.0.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4"
+  },
+  "peerDependenciesMeta": {
+    "@threadplane/core": {
+      "optional": true
+    },
+    "effect": {
+      "optional": true
+    },
+    "@angular/core": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@babel/parser": "7.29.21",
+    "@babel/types": "7.29.20",
+    "@jitl/quickjs-singlefile-browser-release-sync": "0.32.0",
+    "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
+    "@threadplane/content": "0.5.0-rc.5",
+    "effect": "4.2.1",
+    "openai": "7.10.0",
+    "quickjs-emscripten-core": "0.32.0",
+    "zod": "4.6.7"
+  }
+}

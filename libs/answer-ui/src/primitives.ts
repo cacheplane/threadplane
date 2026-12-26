@@ -1,0 +1,762 @@
+import * as z from 'zod';
+import { jsLiteral } from './js-literal';
+// The input encodings live with the renderer that sends them.
+import {
+  bound,
+  chartBound,
+  chartValue,
+  grain,
+  stepBase,
+  phases,
+  pointerBase,
+  side,
+  slots,
+  viewKeys,
+  viewPosition,
+  viewValue,
+} from './view/codes';
+import { isFit, longest, roomIn, unfit } from './view/text';
+import { totalRuntime } from './total';
+import { drawingOf } from './view/travel';
+import type { InputValue } from './api';
+export {
+  chartValue,
+  viewChart,
+  viewValue,
+  viewChange,
+  viewPosition,
+  viewKeys,
+  viewKey,
+  viewPointer,
+  isPointerMove,
+} from './view/codes';
+
+// Shared vocabulary for the compiler and the frame validator. The host
+// receives a bounded preorder list, never executable code or markup.
+const drag = ['onDrag', 'dragX', 'dragY', 'display'];
+export const attributes: Record<string, readonly string[]> = {
+  row: [],
+  stack: [],
+  box: ['label', 'fill', 'pressed', 'disabled', 'onPress'],
+  grid: ['columns'],
+  input: [
+    'type',
+    'label',
+    'min',
+    'max',
+    'step',
+    'value',
+    'checked',
+    'disabled',
+    'display',
+    'maxLength',
+    'onChange',
+    'onEnter',
+  ],
+  select: ['label', 'options', 'value', 'disabled', 'onChange'],
+  option: ['value'],
+  metric: ['label', 'value'],
+  chart: [
+    'kind',
+    'label',
+    'unit',
+    'labels',
+    'values',
+    'series',
+    'mark',
+    'total',
+    'min',
+    'max',
+    'step',
+    'onChange',
+    'onMark',
+  ],
+  table: ['label', 'columns', 'rows'],
+  text: ['tone', 'size', 'x', 'y', 'fill'],
+  button: ['onPress', 'disabled', 'label', 'pressed'],
+  polyline: ['points', 'stroke', 'strokeWidth'],
+  polygon: ['points', 'fill', 'stroke', 'strokeWidth'],
+  svg: ['width', 'height', 'label', 'onPointer', 'onKey'],
+  rect: [
+    'x',
+    'y',
+    'width',
+    'height',
+    'rx',
+    'fill',
+    'stroke',
+    'strokeWidth',
+    'onPress',
+    'label',
+    'onPointer',
+    'onKey',
+    ...drag,
+  ],
+  circle: [
+    'cx',
+    'cy',
+    'r',
+    'fill',
+    'stroke',
+    'strokeWidth',
+    'onPress',
+    'label',
+    'onPointer',
+    'onKey',
+    ...drag,
+  ],
+  ellipse: ['cx', 'cy', 'rx', 'ry', 'fill', 'stroke', 'strokeWidth'],
+  sector: [
+    'cx',
+    'cy',
+    'r',
+    'inner',
+    'from',
+    'to',
+    'fill',
+    'stroke',
+    'strokeWidth',
+    'onPress',
+    'label',
+  ],
+  line: ['x1', 'y1', 'x2', 'y2', 'stroke', 'strokeWidth'],
+};
+const travels = z
+  .tuple([z.number(), z.number()])
+  .refine(([low, high]) => low <= high);
+// A theme color by name, or the real color of a thing.
+const paint = z.union([
+  z.enum(['ink', 'muted', 'signal', 'tint', 'paper']),
+  z.templateLiteral(['#', z.string().regex(/^[0-9a-f]{6}$/)]),
+]);
+const coord = z.number().min(-4096).max(4096);
+const length = z.number().min(0).max(4096);
+const limit = `an input holds amounts up to ${bound.toLocaleString(
+  'en-US'
+)} either way, so use a larger unit, such as millions`;
+const amount = z.number().min(-bound, limit).max(bound, limit);
+const name = z.string().trim().min(1).max(120);
+const cell = z.string().max(240);
+
+const item = z.strictObject({
+  tag: z.enum([
+    'grid',
+    'input',
+    'select',
+    'metric',
+    'chart',
+    'table',
+    'polygon',
+    'polyline',
+    'stack',
+    'row',
+    'box',
+    'button',
+    'text',
+    'svg',
+    'rect',
+    'circle',
+    'ellipse',
+    'sector',
+    'line',
+  ]),
+  depth: z.int().min(0).max(8),
+  text: z.string().max(longest).optional(),
+  maxLength: z.int().min(1).max(longest).optional(),
+  enter: z.literal(true).optional(),
+  heard: z.int().min(0).optional(),
+  label: name.optional(),
+  press: z.literal(true).optional(),
+  pointer: z.literal(true).optional(),
+  keyboard: z.literal(true).optional(),
+  drag: z.literal(true).optional(),
+  dragX: travels.optional(),
+  dragY: travels.optional(),
+  pressed: z.boolean().optional(),
+  change: z.literal(true).optional(),
+  columns: z.int().min(1).max(8).optional(),
+  points: z
+    .array(z.tuple([coord, coord]))
+    .min(2)
+    .max(128)
+    .optional(),
+  type: z.enum(['range', 'number', 'checkbox', 'text']).optional(),
+  // First, because the limits widen to a value past them. It is the mistake.
+  value: amount.optional(),
+  min: amount.optional(),
+  max: amount.optional(),
+  step: z
+    .number()
+    .min(1 / grain)
+    .max(2 * bound)
+    .optional(),
+  display: z.string().max(60).optional(),
+  options: z.array(name).min(1).max(256).optional(),
+  kind: z.enum(['bar', 'line']).optional(),
+  unit: z.string().trim().max(64).optional(),
+  labels: z.array(name).min(1).max(128).optional(),
+  series: z
+    .array(z.tuple([z.string().max(120), z.array(z.number().min(-1e15).max(1e15))]))
+    .min(1)
+    .max(4)
+    .optional(),
+  mark: z.int().min(0).max(127).optional(),
+  scrub: z.literal(true).optional(),
+  total: z.number().gt(0).max(chartBound).optional(),
+  head: z.array(cell).min(1).max(8).optional(),
+  rows: z.array(z.array(cell).max(8)).max(64).optional(),
+  checked: z.boolean().optional(),
+  disabled: z.boolean().optional(),
+  size: z.enum(['small', 'large']).optional(),
+  tone: paint.optional(),
+  fill: paint.optional(),
+  stroke: paint.optional(),
+  x: coord.optional(),
+  y: coord.optional(),
+  cx: coord.optional(),
+  cy: coord.optional(),
+  x1: coord.optional(),
+  x2: coord.optional(),
+  y1: coord.optional(),
+  y2: coord.optional(),
+  width: length.optional(),
+  height: length.optional(),
+  rx: length.optional(),
+  ry: length.optional(),
+  r: length.optional(),
+  inner: length.optional(),
+  from: z.number().min(0).max(360).optional(),
+  to: z.number().min(0).max(720).optional(),
+  strokeWidth: length.max(16).optional(),
+});
+type Item = z.infer<typeof item>;
+function inRange(p: Item, value: number) {
+  return (
+    p.min !== undefined &&
+    p.max !== undefined &&
+    p.min <= p.max &&
+    value >= p.min &&
+    value <= p.max
+  );
+}
+export function acceptsViewInput(items: Item[], code: InputValue) {
+  const index = viewPosition(code);
+  const p = items[index];
+  if (!p || p.disabled) return false;
+  if (typeof code !== 'number') {
+    if (!Number.isInteger(code.item)) return false;
+    if (code.enter) return !!p.enter;
+    const { text } = code;
+    return (
+      p.type === 'text' &&
+      typeof text === 'string' &&
+      text.length <= roomIn(p) &&
+      isFit(text)
+    );
+  }
+  if (code > 0) {
+    const payload = Math.floor((code - 1) / slots);
+    if (!payload) return !!p.press;
+    if (payload < pointerBase) return !!p.keyboard || !!p.drag;
+    if (!p.pointer && !p.drag) return false;
+    const point = Math.floor((payload - pointerBase) / phases.length);
+    const svg = drawingOf(items, index);
+    return (
+      svg.tag === 'svg' &&
+      point % side <= (svg.width ?? 0) &&
+      Math.floor(point / side) <= (svg.height ?? 0)
+    );
+  }
+  if (p.scrub) {
+    const [at, mark] = chartValue(code);
+    return !at && Number.isInteger(mark) && mark >= 0 && mark < (p.labels?.length ?? 0);
+  }
+  if (!p.change || p.type === 'text') return false;
+  const [at, value] =
+    p.tag === 'chart' ? chartValue(code) : [0, viewValue(code)];
+  if (at >= (p.labels?.length ?? 1)) return false;
+  if (p.type === 'checkbox') return value === 0 || value === 1;
+  if (p.tag === 'select')
+    return Number.isInteger(value) && value >= 0 && value < (p.options?.length ?? 0);
+  // A person moves in steps. A value the model computed need not be on one.
+  const steps = (value - stepBase(p.min)) / (p.step ?? 1);
+  return (
+    inRange(p, value) &&
+    // Steps such as a third are carried to the nearest thousandth.
+    (value === p.max ||
+      Math.abs(steps - Math.round(steps)) * (p.step ?? 1) <= 1 / grain)
+  );
+}
+const shapes = [
+  'rect',
+  'circle',
+  'ellipse',
+  'sector',
+  'line',
+  'polyline',
+  'polygon',
+];
+const eventProps: Record<string, string> = {
+  press: 'onPress',
+  change: 'onChange',
+  enter: 'onEnter',
+  pointer: 'onPointer',
+  keyboard: 'onKey',
+  drag: 'onDrag',
+  head: 'columns',
+  scrub: 'onMark',
+};
+/** What a card that is one button cannot hold. */
+const held = (p: Item) =>
+  p.press || p.change || p.pointer || p.keyboard || p.drag || p.tag === 'chart' || p.tag === 'table';
+export const view = z.strictObject({
+  type: z.literal('view'),
+  items: z
+    .array(item)
+    .min(1)
+    .max(slots)
+    .refine((items) => {
+      const parents: string[] = [];
+      for (const [i, p] of items.entries()) {
+        const { depth, tag } = p;
+        if (depth > parents.length || (i > 0 && depth === 0)) return false;
+        parents.length = depth;
+        const parent = parents.at(-1);
+        if (parent && !['stack', 'row', 'box', 'grid', 'svg'].includes(parent))
+          return false;
+        if (
+          parent === 'svg'
+            ? !shapes.includes(tag) && tag !== 'text'
+            : shapes.includes(tag)
+        )
+          return false;
+        parents.push(tag);
+        for (const key of Object.keys(p)) {
+          if (['tag', 'depth', 'text', 'heard'].includes(key)) continue;
+          if (!attributes[tag].includes(eventProps[key] ?? key)) return false;
+        }
+        if (tag === 'grid' && !p.columns) return false;
+        if (tag === 'input') {
+          if (!p.type || !p.change || !p.label) return false;
+          if (p.type !== 'text') {
+            if (p.maxLength || (p.enter && p.type !== 'number')) return false;
+          } else if (
+            [p.checked, p.value, p.min, p.max, p.step, p.display].some(
+              (v) => v !== undefined
+            )
+          )
+            return false;
+          if (p.type === 'range' || p.type === 'number') {
+            if (
+              p.checked !== undefined ||
+              p.value === undefined ||
+              !inRange(p, p.value)
+            )
+              return false;
+          } else if (
+            p.type === 'checkbox' &&
+            (p.checked === undefined ||
+              [p.value, p.min, p.max, p.step].some((v) => v !== undefined))
+          )
+            return false;
+        }
+        if (tag === 'polyline' && (!p.points || !p.stroke)) return false;
+        if (tag === 'polygon' && (!p.points || p.points.length < 3 || !p.fill))
+          return false;
+        if (tag === 'select') {
+          const { options, value } = p;
+          if (!p.label || !p.change || !options || value === undefined)
+            return false;
+          // Minus one is no choice.
+          if (!Number.isInteger(value) || value < -1 || value >= options.length)
+            return false;
+        }
+        if (tag === 'metric' && !p.label) return false;
+        if (tag === 'box') {
+          if (!p.press && (p.pressed !== undefined || p.disabled !== undefined))
+            return false;
+          let named = !!p.label;
+          for (let k = i + 1; p.press && items[k]?.depth > depth; k++) {
+            if (held(items[k])) return false;
+            named ||= !!(items[k].text?.trim() || items[k].label);
+          }
+          if (p.press && !named) return false;
+        }
+        if (tag === 'chart') {
+          const { kind, label, labels, series, mark } = p;
+          if (!kind || !label || !labels || !series) return false;
+          if (series.some(([, values]) => values.length !== labels.length))
+            return false;
+          if (mark !== undefined && mark >= labels.length) return false;
+          if (p.total !== undefined && !p.change) return false;
+          if (p.scrub && (p.change || mark === undefined)) return false;
+          if (
+            p.change &&
+            (!p.step || series[0][1].some((value) => !inRange(p, value)))
+          )
+            return false;
+        }
+        if (tag === 'table') {
+          const { head, rows } = p;
+          if (!head || !rows || rows.some((row) => row.length !== head.length))
+            return false;
+        }
+        if (
+          (['text', 'button', 'metric'].includes(tag) || p.type === 'text') !==
+            (p.text !== undefined) ||
+          (p.heard !== undefined && p.type !== 'text')
+        )
+          return false;
+        if (tag === 'button' && (!p.press || !p.text?.trim())) return false;
+        if (
+          tag === 'text' &&
+          parent === 'svg' &&
+          (p.x === undefined || p.y === undefined)
+        )
+          return false;
+        if (tag === 'svg' && (!p.width || !p.height || !p.label)) return false;
+        if (
+          tag === 'rect' &&
+          (p.x === undefined ||
+            p.y === undefined ||
+            p.width === undefined ||
+            p.height === undefined)
+        )
+          return false;
+        if (
+          tag === 'circle' &&
+          (p.cx === undefined || p.cy === undefined || p.r === undefined)
+        )
+          return false;
+        if (tag === 'ellipse' && [p.cx, p.cy, p.rx, p.ry].includes(undefined))
+          return false;
+        if (tag === 'sector') {
+          const { from, to, fill } = p;
+          if ([p.cx, p.cy, p.r, fill].includes(undefined)) return false;
+          // One turn at most, clockwise from the top.
+          if (from === undefined || to === undefined) return false;
+          if (to < from || to - from > 360 + 1e-6) return false;
+        }
+        if (tag === 'line' && [p.x1, p.x2, p.y1, p.y2].includes(undefined))
+          return false;
+        if (p.press && tag !== 'button' && tag !== 'box' && !p.label)
+          return false;
+        if ((p.pointer || p.keyboard || p.drag) && (!p.label || p.press))
+          return false;
+        if (p.pointer && p.drag) return false;
+      }
+      return true;
+    }, 'Invalid JSX layout'),
+});
+
+/**
+ * Keep a range honest about its own value. Bounds a model computes can cross
+ * each other or pass the value; widen them, because the value is what every
+ * formula on the page is using. `clamped` is the value a person could have
+ * reached instead, for the runtime to offer to the control's own handler.
+ */
+export function fitRange(p: {
+  tag?: unknown;
+  type?: unknown;
+  min?: unknown;
+  max?: unknown;
+  value?: unknown;
+  change?: unknown;
+  series?: unknown;
+}): { fit: () => void } | undefined {
+  let values = [p.value];
+  if (p.tag === 'chart') {
+    const list = Array.isArray(p.series) ? p.series[0]?.[1] : undefined;
+    if (!p.change || !Array.isArray(list)) return;
+    values = list;
+  } else if (p.tag !== 'input' || (p.type !== 'range' && p.type !== 'number'))
+    return;
+  const { min } = p;
+  let { max } = p;
+  if (![min, max, ...values].every(Number.isFinite)) return;
+  const low = min as number;
+  max = Math.max(low, max as number);
+  const high = max as number;
+  const least = Math.min(...(values as number[]));
+  const most = Math.max(...(values as number[]));
+  if (max === p.max && least >= low && most <= high) return;
+  return {
+    fit() {
+      p.min = Math.min(low, least);
+      p.max = Math.max(high, most);
+    },
+  };
+}
+
+// The numbered press callbacks stay in the same QuickJS context as state.
+// `read` charges for a text, here as in the code the compiler writes.
+export const jsxRuntime = `${totalRuntime}
+ // Read one entry of a list, a string or a record. A record's fields carry a
+ // dollar sign, so no name written by the model is a built-in property.
+ const place=key=>typeof key==="string"&&/^(0|[1-9]\\d*)$/.test(read(key))?Number(key):key;
+ s.at=(from,key)=>{
+   if(Array.isArray(from)||typeof from==="string"){
+     key=place(key);
+     return typeof key==="number"?from[key]:undefined;
+   }
+   if(from===null||typeof from!=="object")throw Error("Expected a list or a record");
+   const field="$"+String(read(key));
+   return Object.prototype.hasOwnProperty.call(from,field)?from[field]:undefined;
+ };
+ // Write one entry of a list, or the one after its last. As in JavaScript, a
+ // key that is no place, such as -1, changes nothing one can see.
+ s.put=(list,key,make)=>{
+   if(!Array.isArray(list))throw Error("Expected a list");
+   key=place(key);
+   const at=Number.isInteger(key)&&key>=0?key:-1;
+   const value=make(list[at]);
+   if(at>list.length)throw Error("No place "+at+" in a list of "+list.length);
+   if(at>=0)list[at]=value;
+ };
+ // Text for text. The built-in reads dollar signs in the new text as orders.
+ s.swap=(from,old,by,all)=>{
+   if(typeof from!=="string")throw Error("Expected text");
+   old=word(old);by=word(by);
+   const at=from.indexOf(old);
+   const parts=!all?at<0?[from]:[from.slice(0,at),from.slice(at+old.length)]:old?from.split(old):["",...from.split(""),""];
+   if(from.length+(parts.length-1)*(by.length-old.length)>16384)throw Error("Text too long");
+   return parts.join(by);
+ };
+ // A record may have a field of its own called length.
+ s.size=from=>{
+   if(Array.isArray(from)||typeof from==="string")return from.length;
+   const own=from.$length;
+   if(own!==null&&(typeof own==="object"||typeof own==="function"))throw Error("Expected a length");
+   return own;
+ };
+ // Numbers as people write them. The guest has no locale data, so this is
+ // the English form of the three styles, with the currencies' own signs.
+ const signs=new Map([["USD","$"],["EUR","€"],["GBP","£"],["JPY","¥"],["CNY","CN¥"],["INR","₹"],["KRW","₩"],["CAD","CA$"],["AUD","A$"],["NZD","NZ$"],["MXN","MX$"],["BRL","R$"],["ILS","₪"],["VND","₫"],["PHP","₱"],["HKD","HK$"],["TWD","NT$"],["XCD","EC$"],["XAF","FCFA\\u00a0"],["XOF","F\\u202fCFA\\u00a0"],["XPF","CFPF\\u00a0"]]);
+ const whole=new Set("AFN ALL BIF CLP COP DJF GNF HUF IDR IQD IRR ISK JPY KMF KPW KRW LAK LBP MGA MMK PKR PYG RWF SLL SOS SYP UGX VND VUV XAF XOF XPF YER".split(" "));
+ const thousandths=new Set(["BHD","JOD","KWD","LYD","OMR","TND"]);
+ // Half of the last digit rounds away from zero, whatever its binary form.
+ const round=(size,digits)=>(size*10**digits<1e15?size*(1+Number.EPSILON):size).toFixed(digits);
+ // A count of digits may be a text, and is used several times.
+ const digit=v=>v==null?v:Number(read(v));
+ const format=(value,{style="decimal",currency,minimumFractionDigits:least,maximumFractionDigits:most,maximumSignificantDigits:figures,minimumIntegerDigits:lead=1,notation="standard",signDisplay="auto",useGrouping=true})=>{
+   if(typeof value!=="number")throw Error("Expected number");
+   if(!["decimal","percent","currency"].includes(style)||!["standard","compact"].includes(notation)||!["auto","always","exceptZero","never"].includes(signDisplay))throw Error("Unsupported number format");
+   if(style==="currency"&&!(typeof currency==="string"&&/^[A-Z]{3}$/.test(currency)))throw Error("Expected a currency code");
+   if(!Number.isFinite(value))return String(value);
+   [least,most,figures,lead]=[least,most,figures,lead].map(digit);
+   if(style==="percent")value*=100;
+   const compact=notation==="compact";
+   const usual=style==="currency"?(whole.has(currency)?[0,0]:thousandths.has(currency)?[3,3]:[2,2]):style==="percent"?[0,0]:[0,3];
+   const size=Math.abs(value);
+   if(size>=1e21)return String(value);
+   const tails=["","K","M","B","T"];
+   let power=0;
+   if(compact)while(power<4&&size/1000**power>=1000)power++;
+   const digits=scaled=>{
+     let [low,high]=compact?[0,scaled&&scaled<1?1-Math.floor(Math.log10(scaled)):scaled<9.95?1:0]:usual;
+     low=least??Math.min(low,most??20);high=most??Math.max(high,least??0);
+     if(figures!==undefined&&scaled){low=0;high=figures-1-Math.floor(Math.log10(scaled));if(high<0){const unit=10**-high;scaled=Math.round(scaled/unit)*unit;high=0}}
+     low=Math.min(20,Math.max(0,low));high=Math.min(20,Math.max(low,high));
+     return [round(scaled,high),low];
+   };
+   let [text,low]=digits(size/1000**power);
+   if(compact&&power<4&&Number(text)>=1000)[text,low]=digits(size/1000**++power);
+   let [int,part=""]=text.split(".");
+   while(part.length>low&&part.endsWith("0"))part=part.slice(0,-1);
+   int=int.padStart(Math.min(21,lead),"0");
+   let grouped="";
+   if(useGrouping&&!(compact&&int.length<5))while(int.length>3){grouped=","+int.slice(-3)+grouped;int=int.slice(0,-3)}
+   text=int+grouped+(part?"."+part:"")+tails[power];
+   const some=/[1-9]/.test(text);
+   const sign=signDisplay==="never"?"":value<0&&some?"-":signDisplay==="always"||(signDisplay==="exceptZero"&&some)?"+":"";
+   if(style==="percent")return sign+text+"%";
+   if(style==="currency")return sign+(signs.get(currency)??currency+"\\u00a0")+text;
+   return sign+text;
+ };
+ // String(n).toLocaleString(...) means the number. Words stay as they are.
+ s.format=(value,options)=>{
+   if(typeof value!=="string")return format(value,options);
+   return /^-?\\d+(\\.\\d+)?$/.test(read(value))&&Object.keys(options).length?format(Number(value),options):value;
+ };
+ const word=v=>{
+   if(typeof v!=="string"&&typeof v!=="number"&&typeof v!=="boolean")throw Error("Expected text");
+   return String(v);
+ };
+ const list=(v,what)=>{if(!Array.isArray(v))throw Error("Expected a list of "+what);return v};
+ // Colors as people write them, in the one form the host takes.
+ const color=v=>{
+   if(typeof v!=="string"||!/^#[0-9a-f]+$/i.test(read(v)))return v;
+   const hex=v.toLowerCase();
+   return hex.length===4||hex.length===5?"#"+hex[1]+hex[1]+hex[2]+hex[2]+hex[3]+hex[3]:hex.length===9?hex.slice(0,7):hex;
+ };
+ // Turn the props a model writes into the fixed shape the host validates.
+ const shape={
+   input(rest){
+     // As in HTML, a field without a type holds text.
+     if(rest.type===undefined&&typeof rest.value==="string")rest.type="text";
+     if(rest.type==="text"){
+       // One line, as the page draws it, and only what a field may hold.
+       rest.text=rest.value==null?"":word(rest.value).replace(${unfit}," ");
+       for(const key of ["value","checked","min","max","step","display"])delete rest[key];
+       const most=Number(rest.maxLength);
+       if(most>=1)rest.maxLength=Math.min(${longest},Math.floor(most));else delete rest.maxLength;
+       return;
+     }
+     delete rest.maxLength;
+     if(rest.type==="checkbox")return;
+     const typed=rest.type==="number";
+     rest.min??=typed?${-bound}:0;
+     rest.max??=typed?${bound}:100;
+     if(rest.display!==undefined)rest.display=word(rest.display);
+   },
+   select(rest,children,onChange){
+     let options=rest.options;
+     let values;
+     if(options===undefined){
+       const flat=[];
+       const walk=nodes=>{for(const n of nodes){if(Array.isArray(n))walk(n);else if(n)flat.push(n)}};
+       walk(children);
+       options=flat.map(n=>{if(n.tag!=="option")throw Error("Expected option");return n.children.map(word).join("")});
+       values=flat.map((n,i)=>n.props.value??options[i]);
+     }else values=list(options,"options");
+     rest.options=options.map(word);
+     // The value is one of the choices. A number among choices that are words
+     // is a position, on every render, so its handler gets positions. Among
+     // choices that are written numbers it is one of those numbers.
+     // Anything else is no choice yet, which shows as an empty control.
+     const {value}=rest;
+     if(typeof value==="number"&&values.every(v=>typeof v==="string")&&!values.every(v=>read(v).trim()&&Number.isFinite(Number(v))))values=values.map((_,i)=>i);
+     let at=values.indexOf(value);
+     if(at<0&&(typeof value==="string"||typeof value==="number"))at=values.findIndex(v=>read(String(v))===String(value));
+     rest.value=at;
+     // State that names a choice which is not there, as opposed to none.
+     if(at<0&&value!==null&&value!==undefined&&value!=="")rest.lost=true;
+     return i=>onChange(values[i]);
+   },
+   metric(rest){rest.text=word(rest.value);delete rest.value},
+   chart(rest,children,onChange){
+     const {values}=rest;
+     delete rest.values;
+     rest.labels=list(rest.labels,"labels").map(word);
+     rest.series=rest.series===undefined?[["",list(values,"values")]]:list(rest.series,"series");
+     // The nearest label. A place outside the chart is none.
+     const mark=rest.mark==null?-1:Number(read(rest.mark));
+     if(mark>=0&&mark<rest.labels.length)rest.mark=Math.min(rest.labels.length-1,Math.round(mark));else delete rest.mark;
+     const own=Array.isArray(rest.series[0])?rest.series[0][1]:undefined;
+     if(!onChange||!Array.isArray(own)){delete rest.total;return}
+     const chart=s.fitTotal(rest,own);
+     // The handler also gets the whole new list, so it cannot get it wrong.
+     return (at,value)=>onChange(at,value,chart?s.share(chart,at,value,rest):own.map((n,i)=>i===at?value:n));
+   },
+   // Angles go round. Keep one turn, from a start between 0 and 360.
+   sector(rest){
+     let {from,to}=rest;
+     if(!Number.isFinite(from)||!Number.isFinite(to))return;
+     // A hair too far is nothing, not all of the way round.
+     if(to<from&&from-to<1e-6)from=to;
+     if(to<from)[from,to]=from<=360&&to>=0?[from,to+360]:[to,from];
+     const start=from-360*Math.floor(from/360);
+     rest.from=start;
+     rest.to=start+Math.min(360,to-from);
+   },
+   table(rest){
+     rest.head=list(rest.columns,"columns").map(word);
+     delete rest.columns;
+     rest.rows=list(rest.rows,"rows").map(row=>list(row,"cells").map(word));
+   },
+ };
+ s.view=root=>{
+   const items=[],actions=[],pointers=[],keys=[],enters=[];
+   let visits=0;
+   function visit(node,depth,level){
+     if(++visits>512||level>32||depth>8)throw Error("View too large");
+     if(Array.isArray(node)){for(const child of node)visit(child,depth,level+1);return}
+     if(node===false||node===true||node==null)return;
+     // {message && <text/>} is the empty message when there is none, and
+     // {list.length && <table/>} is 0. Neither is something to draw.
+     if(node===0||node!==node||typeof node==="string"&&!node.trim())return;
+     if(typeof node==="string"||typeof node==="number")node={tag:"text",props:{},children:[node]};
+     if(!node||typeof node!=="object"||items.length>=${slots})throw Error("Expected primitive");
+     const {tag,props,children}=node;
+     const {onPress,onChange,onPointer,onKey,onDrag,onEnter,onMark,...rest}=props;
+     for(const key of ["fill","stroke","tone"])if(rest[key]!==undefined)rest[key]=color(rest[key]);
+     let change=onChange;
+     if((tag==="input"||tag==="select"||onChange!==undefined)&&typeof onChange!=="function")throw Error("Expected input callback");
+     if(shape[tag])change=shape[tag](rest,children,onChange)??onChange;
+     const item={tag,depth,...rest};
+     items.push(item);
+     if(onPointer!==undefined){
+       if(typeof onPointer!=="function")throw Error("Expected pointer callback");
+       pointers[items.length-1]=onPointer;item.pointer=true;
+     }
+     if(onDrag!==undefined){
+       if(typeof onDrag!=="function")throw Error("Expected drag callback");
+       if(onPointer)throw Error("Use onDrag or onPointer");
+       if(onPress!==undefined)throw Error("Use onDrag or onPress, not both");
+       pointers[items.length-1]=onDrag;item.drag=true;
+     }
+     if(onKey!==undefined){
+       if(typeof onKey!=="function")throw Error("Expected key callback");
+       keys[items.length-1]=onKey;item.keyboard=true;
+     }
+     if(onEnter!==undefined&&(rest.type==="text"||rest.type==="number")){
+       if(typeof onEnter!=="function")throw Error("Expected Enter callback");
+       enters[items.length-1]=onEnter;item.enter=true;
+     }
+     // One of the two moves a chart. Changing its values says more.
+     if(onMark!==undefined&&onChange===undefined){
+       if(typeof onMark!=="function")throw Error("Expected mark callback");
+       item.mark=Math.min(item.labels.length-1,Math.max(0,Math.round(read(props.mark??0))||0));
+       item.scrub=true;actions[items.length]=onMark;
+     }
+     if(change&&(tag==="input"||tag==="select"||tag==="chart")){actions[items.length]=change;item.change=true}
+     if(onPress!==undefined){
+       if(typeof onPress!=="function")throw Error("Expected press callback");
+       actions[items.length]=onPress;item.press=true;
+     }
+     if(tag==="text"||tag==="button"){
+       const words=children.filter(x=>typeof x!=="boolean"&&x!=null);
+       if(!words.every(x=>typeof x==="string"||typeof x==="number"))throw Error("Expected text");
+       item.text=words.join("");
+     }else if(tag!=="select")for(const child of children)visit(child,depth+1,level+1);
+     if(tag==="box"){
+       const at=items.indexOf(item);
+       const inside=items.slice(at+1);
+       // A card with controls of its own is not a button around them.
+       if(item.press&&inside.some(p=>p.press||p.change||p.pointer||p.keyboard||p.drag||p.tag==="chart"||p.tag==="table")){
+         delete item.press;actions[at+1]=undefined;
+       }
+       if(!item.press){delete item.pressed;delete item.disabled}
+       // Nothing to read on it: it goes by its number.
+       else if(!item.label&&!inside.some(p=>p.label||p.text!==undefined&&p.text.trim()))item.label=String(items.filter(p=>p.tag==="box"&&p.press).length);
+     }
+   }
+   visit(root,0,0);
+   return {type:"view",items,activate:code=>{
+     // A text, or null for Enter. Everything else is a number.
+     if(typeof code==="string"){
+       const [i,text]=JSON.parse(code);
+       return text===null?enters[i](items[i].text??items[i].value):actions[i+1](text);
+     }
+     if(code>0){
+       const payload=Math.floor((code-1)/${slots});
+       if(!payload)return actions[code]();
+       const i=(code-1)%${slots};
+       if(payload<${pointerBase})return keys[i](${jsLiteral(
+  viewKeys
+)}[payload-1]);
+       const offset=payload-${pointerBase};
+       const point=Math.floor(offset/${phases.length});
+       return pointers[i](point%${side},Math.floor(point/${side}),${jsLiteral(
+  phases
+)}[offset%${phases.length}]);
+     }
+     const index=(-code-1)%${slots};
+     const payload=Math.floor((-code-1)/${slots});
+     if(items[index].scrub)return actions[index+1](Math.floor(payload/${slots})/${grain}-${chartBound});
+     if(items[index].tag==="chart")return actions[index+1](payload%${slots},(Math.floor(payload/${slots})-${chartBound * grain})/${grain});
+     const value=(payload-${bound * grain})/${grain};
+     actions[index+1](items[index].type==="checkbox"?!!value:value);
+   }};
+ };
+`;

@@ -36,13 +36,13 @@
     "descriptorSources": [
       "{workspaceRoot}/cockpit/*/*/python/src/index.ts",
       "{workspaceRoot}/cockpit/runtimes/mastra/angular/src/index.ts",
-      "{workspaceRoot}/cockpit/render/intelligent-ui/angular/src/index.ts"
+      "{workspaceRoot}/cockpit/render/answer-ui/angular/src/index.ts"
     ],
     "descriptorAssets": [
       "{workspaceRoot}/cockpit/**/prompts/**",
       "{workspaceRoot}/cockpit/**/angular/src/**",
-      "{workspaceRoot}/cockpit/render/intelligent-ui/*",
-      "{workspaceRoot}/libs/intelligent-ui/demo/**",
+      "{workspaceRoot}/cockpit/render/answer-ui/*",
+      "{workspaceRoot}/libs/answer-ui/demo/**",
       "{workspaceRoot}/cockpit/**/react/src/**",
       "{workspaceRoot}/libs/cockpit-a2ui-react/src/**",
       "{workspaceRoot}/cockpit/**/python/src/**",

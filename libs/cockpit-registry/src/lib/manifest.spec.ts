@@ -44,7 +44,7 @@ const expectedTopics = {
     ['core-capabilities', 'registry'],
     ['core-capabilities', 'repeat-loops'],
     ['core-capabilities', 'computed-functions'],
-    ['core-capabilities', 'intelligent-ui'],
+    ['core-capabilities', 'answer-ui'],
   ],
   chat: [
     ['getting-started', 'overview'],

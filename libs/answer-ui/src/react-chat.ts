@@ -1,0 +1,221 @@
+'use client';
+
+import {
+  createElement,
+  lazy,
+  Suspense,
+  type ReactNode,
+} from 'react';
+import type { AnswerUiBindingOptions } from './binding.js';
+import type { AnswerUiPart } from './part-feed.js';
+import type { AnswerUiComponents, AnswerUiBlockProps } from './view/react.js';
+import type { AnswerUiLabels } from './view/labels.js';
+import {
+  chatLabels,
+  chatOptions,
+  createPreload,
+  RELOAD,
+  reloadHost,
+  reportRenderer,
+  UNLOADED,
+} from './preload.js';
+import type { AnswerUiSettings } from './settings.js';
+
+export type { AnswerUiBindingOptions, WorkerPolicy } from './binding.js';
+export type { AnswerUiPart } from './part-feed.js';
+export type { AnswerUiComponents } from './view/react.js';
+export type { RangeControl } from './view/range.js';
+export type { AnswerUiLabels } from './view/labels.js';
+export {
+  createAnswerUiSettings,
+  type AnswerUiBlockSettings,
+  type AnswerUiControl,
+  type AnswerUiSettings,
+  type AnswerUiTurn,
+} from './settings.js';
+
+// The renderer, the feed and everything behind them load with the first
+// authorized block. A transcript without one never asks for this module.
+const Block = lazy(() =>
+  import('./view/react.js').then(
+    (m) => ({ default: m.AnswerUiBlock }),
+    (error) => {
+      reportRenderer(error);
+      return { default: Unloaded };
+    }
+  )
+);
+
+// Neither the browser nor `lazy` asks for the renderer twice, so every block
+// of this page ends here. The style sheet did not come either.
+function Unloaded({ labels, options }: AnswerUiBlockProps) {
+  return createElement(
+    'div',
+    { className: 'tp-answer-ui' },
+    createElement(
+      'p',
+      { className: 'tp-answer-ui__status', role: 'status' },
+      labels?.unloaded ?? UNLOADED
+    ),
+    createElement(
+      'button',
+      {
+        type: 'button',
+        className: 'tp-answer-ui__retry',
+        style: { minHeight: 44 },
+        onClick: () => reloadHost(options),
+      },
+      labels?.reload ?? RELOAD
+    )
+  );
+}
+
+/** The strings chat hands a block renderer. */
+export interface AnswerUiSlotLabels {
+  readonly incomplete: string;
+  readonly unavailable: string;
+  readonly retry: string;
+  /** Beside a block of an earlier message, which has not run. Chat shows it. */
+  readonly waiting?: string;
+  /** The control that runs such a block. Chat shows it. */
+  readonly run?: string;
+}
+/** What the chat passes for one interactive block. */
+export interface AnswerUiSlotProps<M> {
+  readonly part: AnswerUiPart;
+  readonly message: M;
+  readonly labels: AnswerUiSlotLabels;
+}
+export interface AnswerUiOptions<M, P = never> {
+  /**
+   * The authorization. Return true only for a message the application trusts
+   * by provenance, never because of what its text says. Its answer decides
+   * alone: an accepted block runs at once, and any other stays code.
+   *
+   * Leave it out for the chat's own rule: a block runs by itself in a reply
+   * this page saw arrive, and waits for a click in any other message.
+   */
+  readonly accepts?: (message: M) => boolean;
+  /** Replace selected controls of the default renderer. */
+  readonly components?: AnswerUiComponents;
+  /** Replaces the chat's strings for these blocks. */
+  readonly labels?: Partial<AnswerUiLabels>;
+  /**
+   * False says nothing beside a control whose change the answer undid, for
+   * an application that tells people itself.
+   */
+  readonly notices?: boolean;
+  /**
+   * Worker policy and runtime loader for every block. Keep it stable.
+   * `workers` chooses how blocks hold their workers. Left out, chat blocks
+   * are `'managed'`: a block keeps a dedicated worker while it is on screen,
+   * and off screen its state is saved in memory and restored on return.
+   * `'always'` keeps every worker for as long as its block is mounted, and
+   * `'pooled'` shares two workers among all blocks. See `WorkerPolicy`.
+   *
+   * @example
+   * ```tsx
+   * const slot = answerUi({ options: { workers: 'always' } });
+   * ```
+   */
+  readonly options?: AnswerUiBindingOptions;
+  /**
+   * Remembers where people leave the controls of these blocks, for the next
+   * message. Left out, nothing is remembered. See `createAnswerUiSettings`.
+   */
+  readonly settings?: AnswerUiSettings;
+  /**
+   * `createMessageParts` from `@threadplane/content/message-parts`, handed
+   * to chat unchanged as the slot's `parts`. Leave it out and chat loads the
+   * block tracker the first time an authorized message names the block
+   * language, so the first render of such a message is its prose with the
+   * fence withheld. Set it when the first render has to hold the blocks: a
+   * server render, a static export, or rows that are projected once. The
+   * tracker is then part of the first download. The renderer, the compiler
+   * and the worker still load with the first block. `Chat`'s default
+   * projector reads it once for each session; a `Chat` with its own
+   * `content` projector ignores it, so give that projector `parts` instead.
+   *
+   * @example
+   * ```tsx
+   * import { createMessageParts } from '@threadplane/content/message-parts';
+   *
+   * const slot = answerUi({ parts: createMessageParts });
+   * ```
+   */
+  readonly parts?: () => P;
+}
+/** The value of `generativeUi.answerUi` in `@threadplane/react/chat`. */
+export interface AnswerUiSlot<M, P = never> {
+  /** Present only when the registration was given `accepts`. */
+  readonly accepts?: (message: M) => boolean;
+  /** Present only when the registration was given `parts`. */
+  readonly parts?: () => P;
+  readonly render: (props: AnswerUiSlotProps<M>) => ReactNode;
+  readonly labels?: Partial<AnswerUiSlotLabels>;
+}
+
+/**
+ * Register Answer UI with stock React chat:
+ * `generativeUi={{ answerUi: answerUi() }}`. Calling
+ * this loads nothing. The renderer, the compiler, the runtime and the guest
+ * engine start loading together when chat hands over the first authorized
+ * block, which is when its fence opens. A transcript without such a block
+ * loads none of them.
+ */
+export function answerUi<M extends { readonly id: string }, P = never>(
+  options: AnswerUiOptions<M, P> & { readonly accepts: (message: M) => boolean }
+): AnswerUiSlot<M, P> & { readonly accepts: (message: M) => boolean };
+export function answerUi<M extends { readonly id: string }, P = never>(
+  options?: AnswerUiOptions<M, P>
+): AnswerUiSlot<M, P>;
+export function answerUi<M extends { readonly id: string }, P = never>(
+  options: AnswerUiOptions<M, P> = {}
+): AnswerUiSlot<M, P> {
+  const { accepts, components, labels, notices, parts, settings } = options;
+  const binding = chatOptions(options.options);
+  const preload = createPreload(binding);
+  function render(props: AnswerUiSlotProps<M>): ReactNode {
+    // A block that did not finish has nothing to compile or run.
+    if (props.part.phase !== 'incomplete') preload();
+    const merged: Partial<AnswerUiLabels> = labels
+      ? { ...props.labels, ...labels }
+      : props.labels;
+    return createElement(
+      Suspense,
+      {
+        // The style sheet comes with the renderer, so this keeps its own room.
+        // It is no status: the renderer's placeholder announces the wait.
+        fallback: createElement(
+          'div',
+          {
+            className: 'tp-answer-ui',
+            'aria-busy': true,
+            style: { minHeight: 96 },
+          },
+          createElement(
+            'div',
+            { className: 'tp-answer-ui__skeleton' },
+            merged.loading ?? 'Loading interactive block'
+          )
+        ),
+      },
+      createElement(Block, {
+        part: props.part,
+        // A block key is unique only within its message.
+        rowId: props.message.id,
+        components,
+        labels: merged,
+        notices,
+        options: binding,
+        settings,
+      })
+    );
+  }
+  return {
+    ...(accepts ? { accepts } : {}),
+    render,
+    ...(parts ? { parts } : {}),
+    ...chatLabels(labels),
+  };
+}

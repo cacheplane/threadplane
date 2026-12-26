@@ -175,12 +175,12 @@ export function reactCockpitConfiguration(topic = 'streaming') {
       project: 'cockpit-chat-messages-react',
       backend: aimockLanggraph('chat/messages', 4620),
     });
-  if (topic === 'render-intelligent-ui')
+  if (topic === 'render-answer-ui')
     return Object.freeze({
-      topic: 'intelligent-ui', adapter: 'none',
-      appPath: 'cockpit/render/intelligent-ui/react',
-      base: '/render/intelligent-ui/react/', port: 4650,
-      project: 'cockpit-render-intelligent-ui-react',
+      topic: 'answer-ui', adapter: 'none',
+      appPath: 'cockpit/render/answer-ui/react',
+      base: '/render/answer-ui/react/', port: 4650,
+      project: 'cockpit-render-answer-ui-react',
     });
   if (topic === 'render-computed-functions')
     return Object.freeze({

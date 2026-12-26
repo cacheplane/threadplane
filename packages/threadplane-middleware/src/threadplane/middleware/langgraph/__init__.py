@@ -1,5 +1,6 @@
 """LangGraph middleware for client tools, custom events, model decisions and interactive answers."""
 
+from threadplane.middleware.langgraph.answer_ui import answer_ui_node, intelligent_ui_answer
 from threadplane.middleware.langgraph.custom_events import emit_custom_event
 from threadplane.middleware.langgraph.decisions import (
     adecide,
@@ -14,7 +15,6 @@ from threadplane.middleware.langgraph.generative_ui import (
     GenerativeUiFormat,
     select_generative_ui_format,
 )
-from threadplane.middleware.langgraph.intelligent_ui import intelligent_ui_answer
 from threadplane.middleware.langgraph.middleware import (
     a2ui_renderer_capabilities,
     announce_subagent,
@@ -32,6 +32,7 @@ __all__ = [
     "a2ui_renderer_capabilities",
     "adecide",
     "announce_subagent",
+    "answer_ui_node",
     "bind_client_tools",
     "client_tool_names",
     "client_tool_specs",

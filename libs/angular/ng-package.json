@@ -48,7 +48,8 @@
   ],
   "allowedNonPeerDependencies": [
     "@cacheplane/partial-json",
-    "@cacheplane/partial-markdown"
+    "@cacheplane/partial-markdown",
+    "@threadplane/answer-ui"
   ],
   "keepLifecycleScripts": true
 }

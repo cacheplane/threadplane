@@ -1,6 +1,6 @@
 import { A2uiMessageSurfaces, a2uiBasicCatalog } from '@threadplane/react/a2ui';
 import type { MessageGenerativeUi } from '@threadplane/react/chat';
-import { intelligentUi } from '@threadplane/intelligent-ui/react';
+import { answerUi } from '@threadplane/answer-ui/react/chat';
 import type { Shell } from './shell';
 
 /**
@@ -17,8 +17,8 @@ import type { Shell } from './shell';
  *   bindings run it.
  * - `renderA2ui`: an `---a2ui_JSON---` message becomes its surfaces, and a
  *   button's action goes back to the agent as a user turn.
- * - `intelligentUi`: `threadplane-ui-v1` blocks of the answers the shell
- *   authorizes by provenance. Calling `intelligentUi()` loads nothing; the
+ * - `answerUi`: `answer-ui-v1` blocks of the answers the shell
+ *   authorizes by provenance. Calling `answerUi()` loads nothing; the
  *   renderer, the compiler and the worker load with the first such block.
  */
 export function createGenerativeUi(
@@ -33,7 +33,7 @@ export function createGenerativeUi(
         onAction={(action) => shell.sendAction(action)}
       />
     ),
-    intelligentUi: intelligentUi({
+    answerUi: answerUi({
       accepts: shell.accepts,
       settings: shell.settings,
     }),

@@ -15,7 +15,7 @@ import { Chat } from './index';
 afterEach(cleanup);
 
 const SOURCE = 'function Answer() {\n  return (<stack><text>Hi</text></stack>)\n}';
-const CONTENT = `Before.\n\n\`\`\`threadplane-ui-v1\n${SOURCE}\n\`\`\`\n\nAfter.`;
+const CONTENT = `Before.\n\n\`\`\`answer-ui-v1\n${SOURCE}\n\`\`\`\n\nAfter.`;
 
 function session(messages: readonly Message[]): AgentSession {
   const current: AgentSnapshot = { status: 'idle', messages, toolCalls: [] };
@@ -42,7 +42,7 @@ describe('Chat before the parts tracker has loaded', () => {
       <Chat
         session={session([assistant('Before.\n\n```', true)])}
         generativeUi={{
-          intelligentUi: { accepts: () => true, render: () => <section data-block="" /> },
+          answerUi: { accepts: () => true, render: () => <section data-block="" /> },
         }}
       />
     );
@@ -54,7 +54,7 @@ describe('Chat before the parts tracker has loaded', () => {
       <Chat
         session={session([assistant(CONTENT)])}
         generativeUi={{
-          intelligentUi: {
+          answerUi: {
             accepts: () => true,
             render: ({ part }) => {
               load();
@@ -91,7 +91,7 @@ describe('Chat before the parts tracker has loaded', () => {
       [...(body?.children ?? [])].map((node) =>
         node.matches('.tp-markdown') ? 'markdown' : node.getAttribute('data-kind')
       )
-    ).toEqual(['markdown', 'intelligent-ui', 'markdown']);
+    ).toEqual(['markdown', 'answer-ui', 'markdown']);
 
     // A first render is the same once the process has loaded the tracker: a
     // server that has rendered before and a browser that has not agree, so

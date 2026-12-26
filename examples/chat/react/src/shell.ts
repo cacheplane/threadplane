@@ -4,10 +4,11 @@ import type {
   LangGraphSession,
 } from '@threadplane/langgraph';
 import {
-  createAnswerSettings,
-  type AnswerBlockSettings,
-  type AnswerSettings,
-} from '@threadplane/intelligent-ui/react/chat';
+  createAnswerUiSettings,
+  type AnswerUiBlockSettings,
+  type AnswerUiSettings,
+  type AnswerUiTurn,
+} from '@threadplane/answer-ui/react/chat';
 import type { GenUiMode } from './preference';
 import { createProvenance, type Provenance } from './provenance';
 
@@ -18,7 +19,7 @@ import { createProvenance, type Provenance } from './provenance';
 export interface DemoState {
   gen_ui_mode?: string | null;
   /** Where the person left the controls of earlier blocks. Never saved. */
-  intelligent_ui_settings?: AnswerBlockSettings[];
+  answer_ui_settings?: AnswerUiBlockSettings[];
 }
 
 /** The LangGraph session behind the shell. */
@@ -43,13 +44,13 @@ export interface Shell {
   newConversation(): void;
   /** Sends an A2UI action to the agent as a user turn, as the chat does. */
   sendAction(action: object): void;
-  /** The Intelligent UI authorization. Stable for the life of the shell. */
+  /** The Answer UI authorization. Stable for the life of the shell. */
   accepts(message: Message): boolean;
   /**
    * Where people left the controls of the blocks on screen. The blocks write
    * it and a sent turn reads it. Moving a control sends nothing.
    */
-  readonly settings: AnswerSettings;
+  readonly settings: AnswerUiSettings;
   dispose(): void;
 }
 
@@ -60,7 +61,7 @@ export interface Shell {
  */
 function withPreference(
   options: LangGraphRunOptions | undefined,
-  preference: Pick<DemoState, 'intelligent_ui_settings'> & {
+  preference: Pick<DemoState, 'answer_ui_settings'> & {
     readonly gen_ui_mode: GenUiMode;
   }
 ): LangGraphRunOptions {
@@ -86,11 +87,18 @@ export function withSubmitState(
   inner: DemoSession,
   readMode: () => GenUiMode,
   provenance: Provenance,
-  readSettings: () => AnswerBlockSettings[]
+  readSettings: (turn: AnswerUiTurn) => AnswerUiBlockSettings[]
 ): DemoSession {
-  /** What a turn carries: the format, and the controls. Empty says none were used. */
-  function preference(mode: GenUiMode) {
-    return { gen_ui_mode: mode, intelligent_ui_settings: readSettings() };
+  /**
+   * What a turn carries: the format, and the controls. Empty says none were
+   * used. `target` is the message regenerated or edited.
+   */
+  function preference(mode: GenUiMode, target?: string) {
+    const { messages } = inner.getSnapshot();
+    return {
+      gen_ui_mode: mode,
+      answer_ui_settings: readSettings({ messages, target }),
+    };
   }
   /** Opens a turn in `mode`, starts its run, and ends the turn with the run. */
   function turn<T>(mode: GenUiMode, start: () => Promise<T>): Promise<T> {
@@ -125,7 +133,11 @@ export function withSubmitState(
     ((messageId, options) => {
       const mode = readMode();
       return turn(mode, () =>
-        again.call(inner, messageId, withPreference(options, preference(mode)))
+        again.call(
+          inner,
+          messageId,
+          withPreference(options, preference(mode, messageId))
+        )
       );
     });
   const edit: DemoSession['edit'] =
@@ -137,7 +149,7 @@ export function withSubmitState(
           inner,
           messageId,
           content,
-          withPreference(options, preference(mode))
+          withPreference(options, preference(mode, messageId))
         )
       );
     });
@@ -171,7 +183,7 @@ export function createShell(options: {
   readonly onModeChange?: (mode: GenUiMode) => void;
 }): Shell {
   const provenance = createProvenance();
-  const settings = createAnswerSettings();
+  const settings = createAnswerUiSettings();
   const listeners = new Set<() => void>();
   let mode = options.mode;
   let disposed = false;
@@ -233,7 +245,8 @@ export function createShell(options: {
         .submit({ message: JSON.stringify(action) })
         .catch(() => undefined);
     },
-    accepts: (message) => provenance.accepts(message),
+    accepts: (message) =>
+      provenance.accepts(message, () => inner.getSnapshot().messages),
     settings,
     dispose() {
       if (disposed) return;

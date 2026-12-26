@@ -15,7 +15,7 @@ import { WelcomeSuggestionsComponent } from './welcome-suggestions.component';
     <chat
       [agent]="agent"
       [clientTools]="shell.clientTools"
-      [views]="catalog" [a2ui]="a2ui" [intelligentUi]="shell.answers"
+      [views]="catalog" [a2ui]="a2ui" [answerUi]="shell.answers"
       [modelOptions]="shell.modelOptions()"
       [selectedModel]="shell.model()"
       [showModelPicker]="shell.showInlineModelPicker()"

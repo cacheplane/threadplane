@@ -2,13 +2,13 @@
 
 A small app: the stock `<Chat>` from `@threadplane/react/chat` against the
 same Python graph as the [Angular trip planner](../angular). One conversation
-can hold an A2UI form, a JSON Render dashboard and an Intelligent UI
+can hold an A2UI form, a JSON Render dashboard and an Answer UI
 simulator. There is no `renderMessage`; every row is the library's own.
 
 ```tsx
 <Chat
   session={session}
-  generativeUi={{ registry, renderA2ui, intelligentUi }}
+  generativeUi={{ registry, renderA2ui, answerUi }}
 />
 ```
 
@@ -36,7 +36,7 @@ Open <http://127.0.0.1:4340/>. Pick a format beside **Send**, then ask:
 
 1. **A2UI**: "Set up a flight alert form for UA 328 to Denver."
 2. **JSON Render**: "Show an operations dashboard for today's departures, with a way to filter to delayed flights only."
-3. **Intelligent UI**: "What happens to my Denver connection if UA 328 leaves late?"
+3. **Answer UI**: "What happens to my Denver connection if UA 328 leaves late?"
 
 The preference applies to the next turn, so all three end up in the same
 conversation. The address bar keeps the conversation (`?thread=`); a reload
@@ -47,13 +47,15 @@ The dev server proxies `/api` to `http://127.0.0.1:2024`. Set
 
 ## Which blocks run
 
-A `threadplane-ui-v1` fence is only a request. The app runs a block when the
+Stock chat runs the blocks of new replies with no setup and shows a Run button
+on those of a reopened conversation. This app passes its own `accepts` instead,
+so that answers its server marked run with no click. It runs a block when the
 answer comes from one of two places:
 
-- a turn this page sent in Intelligent UI mode, to the agent it is configured
+- a turn this page sent in Answer UI mode, to the agent it is configured
   with, in this session; or
 - the server's own history, on a message the graph marked as produced in
-  Intelligent UI mode.
+  Answer UI mode.
 
 Nothing a person or a model can type grants it: not the fence, not a message
 id, not the thread id in the address bar. Any other block stays a code block.

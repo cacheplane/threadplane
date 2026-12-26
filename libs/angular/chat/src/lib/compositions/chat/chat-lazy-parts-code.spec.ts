@@ -6,25 +6,25 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { InteractivePart } from '@threadplane/content/messages';
+import type { AnswerUiPart } from '@threadplane/content/messages';
 import { rawMessagesAgent } from '../../../testing/raw-messages-agent';
 import { completeDelivery, streamingDelivery, type Message } from '../../agent';
 import { ChatComponent } from './chat.component';
-import type { ChatIntelligentUiInputs, ChatIntelligentUiRenderer } from './chat-intelligent-ui';
+import type { ChatAnswerUiInputs, ChatAnswerUiRenderer } from './chat-answer-ui';
 
 // Counts how often the lazily loaded entry point is evaluated.
 const lazy = vi.hoisted(() => ({ loads: 0 }));
-vi.mock('@threadplane/angular/chat/intelligent-ui', async (original) => {
+vi.mock('@threadplane/angular/chat/answer-ui', async (original) => {
   lazy.loads++;
   return original();
 });
 
 @Component({ selector: 'chat-test-block', standalone: true, template: `` })
 class BlockComponent {
-  readonly part = input.required<InteractivePart>();
+  readonly part = input.required<AnswerUiPart>();
   readonly message = input.required<Message>();
   readonly options = input<unknown>();
-  readonly labels = input.required<ChatIntelligentUiInputs['labels']>();
+  readonly labels = input.required<ChatAnswerUiInputs['labels']>();
 }
 
 const assistant = (id: string, content: string, delivery: Message['delivery']): Message =>
@@ -32,19 +32,19 @@ const assistant = (id: string, content: string, delivery: Message['delivery']): 
 
 describe('ChatComponent with a renderer and only ordinary code', () => {
   it('shows every code block at first paint and never loads the block code', async () => {
-    const renderer: ChatIntelligentUiRenderer = { component: BlockComponent, accepts: () => true };
+    const renderer: ChatAnswerUiRenderer = { component: BlockComponent, accepts: () => true };
     const agent = rawMessagesAgent({
       messages: [
         assistant('done', 'Code.\n\n```ts\nconst a = 1;\n```', completeDelivery('run', 'success')),
         assistant('live', 'More.\n\n~~~py\nb = 2', streamingDelivery('run')),
         // A fence that may still name the block language is withheld, with
         // nothing loaded, until it does.
-        assistant('bare', 'Intro.\n\n```thread', streamingDelivery('run')),
+        assistant('bare', 'Intro.\n\n```answer', streamingDelivery('run')),
       ],
     });
     const fixture = TestBed.createComponent(ChatComponent);
     fixture.componentRef.setInput('agent', agent);
-    fixture.componentRef.setInput('intelligentUi', renderer);
+    fixture.componentRef.setInput('answerUi', renderer);
     const root = fixture.nativeElement as HTMLElement;
     const body = (id: string) => root.querySelector<HTMLElement>(`[data-message-id="${id}"] chat-streaming-md`)!;
 

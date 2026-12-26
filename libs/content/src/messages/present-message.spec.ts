@@ -10,7 +10,7 @@ import { createMessageParts } from '../message-parts/index.js';
 import { presentMessage } from './index.js';
 
 const fence = (source: string, close = true, mark = '```') =>
-  `${mark}threadplane-ui-v1\n${source}${close ? `\n${mark}` : ''}`;
+  `${mark}answer-ui-v1\n${source}${close ? `\n${mark}` : ''}`;
 const done = completeDelivery('g1', 'success');
 
 function present(
@@ -169,7 +169,7 @@ describe('presentMessage', () => {
     const { presentation, markdown } = present(content, done, { tracked: true });
     expect(markdown.document.content).toBe(content);
     expect(presentation.parts[1]).toMatchObject({
-      type: 'interactive', phase: 'complete', source,
+      type: 'answer-ui', phase: 'complete', source,
     });
     expect(presentation.copyText).toBe('Before\n\nAfter');
     expect(present(content).presentation.copyText).toBe(content);
@@ -178,7 +178,7 @@ describe('presentMessage', () => {
   it('copies prose around a block that holds a line with a long run of spaces', () => {
     const content = `Before\n\n${fence(`<p>\n# a${' '.repeat(5_000)}b\n</p>`)}\n\nAfter`;
     const { presentation } = present(content, done, { tracked: true });
-    expect(presentation.parts.map((part) => part.type)).toEqual(['markdown', 'interactive', 'markdown']);
+    expect(presentation.parts.map((part) => part.type)).toEqual(['markdown', 'answer-ui', 'markdown']);
     expect(presentation.copyText).toBe('Before\n\nAfter');
   });
 
@@ -211,7 +211,7 @@ describe('presentMessage', () => {
   });
 
   it('copies prose around a block padded with empty lines', () => {
-    const content = 'Before\n\n```threadplane-ui-v1\n\n\na\n\n\n ```  \n\nAfter';
+    const content = 'Before\n\n```answer-ui-v1\n\n\na\n\n\n ```  \n\nAfter';
     const { presentation } = present(content, done, { tracked: true });
     expect(presentation.parts.map((part) => part.key)).toEqual(['md:0', '0:0', 'md:1']);
     expect(presentation.copyText).toBe('Before\n\nAfter');
@@ -257,7 +257,7 @@ describe('presentMessage', () => {
   });
 
   it('leaves an indented fence in place as ordinary code', () => {
-    const indented = 'Intro\n\n ```threadplane-ui-v1\n a\n ```\n\nEnd';
+    const indented = 'Intro\n\n ```answer-ui-v1\n a\n ```\n\nEnd';
     const { presentation } = present(indented, done, { tracked: true });
     expect(presentation.parts.map((part) => part.key)).toEqual(['md:0']);
     expect(presentation.copyText).toBe(indented);
@@ -298,10 +298,10 @@ describe('presentMessage', () => {
 
   it.each([
     // An indented code line, an empty fence, then the real block.
-    '\t```threadplane-ui-v1\na\n```\n```\n```threadplane-ui-v1\na\n```\nafter',
+    '\t```answer-ui-v1\na\n```\n```\n```answer-ui-v1\na\n```\nafter',
   ])('never copies the real block while dropping other text: %j', (content) => {
     const { presentation, markdown } = present(content, done, { tracked: true });
-    const blocks = presentation.parts.filter((part) => part.type === 'interactive');
+    const blocks = presentation.parts.filter((part) => part.type === 'answer-ui');
     expect(blocks).toHaveLength(1);
     const { copyText } = presentation;
     if (copyText !== content) {
@@ -312,7 +312,7 @@ describe('presentMessage', () => {
         owner.getSnapshot(),
         createMessageParts()
       );
-      expect(left.parts.filter((part) => part.type === 'interactive')).toHaveLength(0);
+      expect(left.parts.filter((part) => part.type === 'answer-ui')).toHaveLength(0);
       const kept = (root: typeof markdown.root) =>
         (root?.children ?? []).filter((_, index) => index !== blocks[0].position).length;
       expect(owner.getSnapshot().root?.children.length).toBe(kept(markdown.root));
@@ -325,10 +325,10 @@ describe('presentMessage', () => {
   // The scan counts a fence inside an HTML block and the parser does not, so
   // the message has no interactive block and Copy is the raw content.
   it.each([
-    '<div>\n  ```threadplane-ui-v1\na\n  ```\n</div>\n\n```threadplane-ui-v1\na\n```',
-    '<div>\n```threadplane-ui-v1\na\n```\n</div>\n\n ```threadplane-ui-v1\na\n ```',
-    '<div>\n```threadplane-ui-v1\nP1\n```\n</div>\n\n ```threadplane-ui-v1\nP1\n ```\n\nafter',
-    '<div>\n```threadplane-ui-v1\na\n```\n</div>\n\n```threadplane-ui-v1\na\n```\nafter',
+    '<div>\n  ```answer-ui-v1\na\n  ```\n</div>\n\n```answer-ui-v1\na\n```',
+    '<div>\n```answer-ui-v1\na\n```\n</div>\n\n ```answer-ui-v1\na\n ```',
+    '<div>\n```answer-ui-v1\nP1\n```\n</div>\n\n ```answer-ui-v1\nP1\n ```\n\nafter',
+    '<div>\n```answer-ui-v1\na\n```\n</div>\n\n```answer-ui-v1\na\n```\nafter',
   ])('presents a look-alike fence inside an HTML block as plain Markdown: %j', (content) => {
     for (const delivery of [done, streamingDelivery('g1'), completeDelivery('g1', 'error')]) {
       const { presentation, markdown } = present(content, delivery, { tracked: true });
@@ -338,9 +338,9 @@ describe('presentMessage', () => {
   });
 
   it('copies the first reviewer input without its real block', () => {
-    const content = '\t```threadplane-ui-v1\na\n```\n```\n```threadplane-ui-v1\na\n```\nafter';
+    const content = '\t```answer-ui-v1\na\n```\n```\n```answer-ui-v1\na\n```\nafter';
     expect(present(content, done, { tracked: true }).presentation.copyText).toBe(
-      '\t```threadplane-ui-v1\na\n```\n```\n\nafter'
+      '\t```answer-ui-v1\na\n```\n```\n\nafter'
     );
   });
 });

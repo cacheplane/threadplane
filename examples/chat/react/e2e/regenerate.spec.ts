@@ -10,6 +10,10 @@ import {
   settled,
 } from './support';
 
+// The result as it is drawn. A screen reader's announcement repeats its words.
+const drawn = (page: Page, text: string) =>
+  page.locator('[data-primitive=text]').getByText(text);
+
 // Regenerate restarts a turn from the checkpoint saved before its prompt and
 // resends only the prompt's text. That checkpoint holds an earlier turn's
 // format, or none, so the shell sends the preference as the run's metadata.
@@ -35,15 +39,15 @@ async function regenerate(page: Page): Promise<void> {
 
 async function expectSimulator(page: Page): Promise<void> {
   await expect(delay(page)).toHaveValue('20');
-  await expect(page.getByText('Buffer at the gate: 10 min')).toBeVisible();
+  await expect(drawn(page, 'Buffer at the gate: 10 min')).toBeVisible();
   await expect(source(page)).toHaveCount(0);
 }
 
-test('a regenerated Intelligent UI answer comes back as controls', async ({
+test('a regenerated Answer UI answer comes back as controls', async ({
   page,
 }) => {
   await open(page);
-  await choose(page, 'Intelligent UI');
+  await choose(page, 'Answer UI');
   await send(page, SIMULATOR);
   await expect(delay(page)).toBeVisible();
   await settled(page);
@@ -54,8 +58,8 @@ test('a regenerated Intelligent UI answer comes back as controls', async ({
   await regenerate(page);
   await expectSimulator(page);
   expect(sentModes(await apiRequests(page))).toEqual([
-    'intelligent-ui',
-    'intelligent-ui',
+    'answer-ui',
+    'answer-ui',
   ]);
   // One prompt, answered again by one model call.
   expect(await modelCalls(page)).toBe(calls + 1);
@@ -64,7 +68,7 @@ test('a regenerated Intelligent UI answer comes back as controls', async ({
   // The new answer works, and the graph marked it: a reload restores it.
   await delay(page).focus();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByText('Buffer at the gate: 5 min')).toBeVisible();
+  await expect(drawn(page, 'Buffer at the gate: 5 min')).toBeVisible();
   await page.request.post('/__reset');
   await page.reload();
   await expectSimulator(page);
@@ -81,7 +85,7 @@ test('it comes back as controls after a turn in another format', async ({
   ).toBeVisible();
   await settled(page);
 
-  await choose(page, 'Intelligent UI');
+  await choose(page, 'Answer UI');
   await send(page, SIMULATOR);
   await expect(delay(page)).toBeVisible();
   await settled(page);
@@ -91,8 +95,8 @@ test('it comes back as controls after a turn in another format', async ({
   await expectSimulator(page);
   expect(sentModes(await apiRequests(page))).toEqual([
     'a2ui',
-    'intelligent-ui',
-    'intelligent-ui',
+    'answer-ui',
+    'answer-ui',
   ]);
   await expect(
     page.getByRole('textbox', { name: 'Flight number' })
@@ -112,5 +116,5 @@ test('a regenerated answer asked for in another format stays code', async ({
   expect(sentModes(await apiRequests(page))).toEqual(['a2ui', 'a2ui']);
   await expect(source(page)).toBeVisible();
   await expect(page.getByRole('slider')).toHaveCount(0);
-  await expect(page.locator('.tp-answer')).toHaveCount(0);
+  await expect(page.locator('.tp-answer-ui')).toHaveCount(0);
 });

@@ -1,4 +1,4 @@
-"""Tests for ``select_generative_ui_format`` and ``intelligent_ui_answer``.
+"""Tests for ``select_generative_ui_format`` and ``answer_ui_node``.
 
 The case tables live in ``tests/fixtures/generative-ui.json``. The TypeScript
 spec ``libs/middleware/src/generative-ui.spec.ts`` reads the same file, so
@@ -18,6 +18,7 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langgraph.graph import END, START, MessagesState, StateGraph
 
 from threadplane.middleware.langgraph import (
+    answer_ui_node,
     intelligent_ui_answer,
     select_generative_ui_format,
 )
@@ -27,8 +28,17 @@ _FIXTURE = json.loads(
 )
 _SELECT = _FIXTURE["selectFormat"]
 _GUARD = _FIXTURE["answerGuard"]
-_FORMATS = ("a2ui", "json-render", "intelligent-ui", "markdown")
+_FORMATS = ("a2ui", "json-render", "answer-ui", "markdown", "intelligent-ui")
 _UNSET = object()
+
+
+def _current(value):
+    """The former name and the current one are one format."""
+    return "answer-ui" if value == "intelligent-ui" else value
+
+
+def test_the_former_name_of_the_node_still_works():
+    assert intelligent_ui_answer is answer_ui_node
 
 
 def _params(cases):
@@ -68,7 +78,7 @@ def test_select_is_markdown_or_allowed_and_supported_for_every_combination():
         [],
         ["a2ui"],
         ["json-render", "markdown"],
-        ["a2ui", "intelligent-ui"],
+        ["a2ui", "answer-ui"],
         list(_FORMATS),
     )
     alloweds = (
@@ -76,7 +86,7 @@ def test_select_is_markdown_or_allowed_and_supported_for_every_combination():
         ["a2ui"],
         ["markdown"],
         ["a2ui", "json-render"],
-        ["intelligent-ui", "markdown"],
+        ["answer-ui", "markdown"],
         list(_FORMATS),
     )
     fallbacks = (_UNSET, "html", *_FORMATS)
@@ -87,12 +97,13 @@ def test_select_is_markdown_or_allowed_and_supported_for_every_combination():
         extra = {} if fallback is _UNSET else {"fallback": fallback}
         result = select_generative_ui_format(preference, supported, allowed=allowed, **extra)
         assert result == "markdown" or (
-            result in allowed and (supported is None or result in supported)
+            result in allowed
+            and (supported is None or _current(result) in map(_current, supported))
         ), (preference, supported, allowed, fallback, result)
         if preference == "markdown":
             assert result == "markdown"
         checked += 1
-    assert checked == 6 * 6 * 6 * 6
+    assert checked == 7 * 6 * 6 * 7
 
 
 def test_select_accepts_tuples_and_sets():
@@ -110,9 +121,9 @@ def test_shared_tables_keep_enough_cases():
 
 
 @pytest.mark.parametrize("case", _params(_GUARD))
-def test_intelligent_ui_answer_guard(case):
+def test_answer_ui_node_guard(case):
     result = AIMessage(**case["message"])
-    node = intelligent_ui_answer(_Model(result), "Format rules")
+    node = answer_ui_node(_Model(result), "Format rules")
     if case["error"] is None:
         assert asyncio.run(node(_state(), {})) == {"messages": [result]}
     else:
@@ -126,12 +137,12 @@ def test_an_id_cleared_after_construction_is_rejected():
     result = AIMessage(id="run-1", content="Answer")
     result.id = None
     with pytest.raises(ValueError, match="message id"):
-        asyncio.run(intelligent_ui_answer(_Model(result), "Format rules")(_state(), {}))
+        asyncio.run(answer_ui_node(_Model(result), "Format rules")(_state(), {}))
 
 
 def test_blank_instructions_are_rejected():
     with pytest.raises(ValueError, match="Missing interactive answer instructions"):
-        intelligent_ui_answer(_Model(AIMessage(id="run-1", content="Answer")), " \n")
+        answer_ui_node(_Model(AIMessage(id="run-1", content="Answer")), " \n")
 
 
 def test_instructions_reach_the_model_and_only_the_original_message_returns():
@@ -139,7 +150,7 @@ def test_instructions_reach_the_model_and_only_the_original_message_returns():
     model = _Model(result)
     state = _state()
     config = {"tags": ["answer"]}
-    update = asyncio.run(intelligent_ui_answer(model, "Format rules")(state, config))
+    update = asyncio.run(answer_ui_node(model, "Format rules")(state, config))
     sent, passed = model.calls[0]
     assert len(sent) == 2
     assert isinstance(sent[0], SystemMessage)
@@ -159,7 +170,7 @@ def test_compile_message_runs_and_its_failure_rejects_the_node():
         seen.append(text)
 
     asyncio.run(
-        intelligent_ui_answer(_Model(result), "Format rules", compile_message=compile_message)(
+        answer_ui_node(_Model(result), "Format rules", compile_message=compile_message)(
             _state(), {}
         )
     )
@@ -170,7 +181,7 @@ def test_compile_message_runs_and_its_failure_rejects_the_node():
 
     with pytest.raises(RuntimeError, match="bad block"):
         asyncio.run(
-            intelligent_ui_answer(_Model(result), "Format rules", compile_message=failing)(
+            answer_ui_node(_Model(result), "Format rules", compile_message=failing)(
                 _state(), {}
             )
         )
@@ -182,7 +193,7 @@ def test_a_rejected_answer_is_not_compiled():
     async def compile_message(text):
         seen.append(text)
 
-    node = intelligent_ui_answer(
+    node = answer_ui_node(
         _Model(AIMessage(content="Answer")), "Format rules", compile_message=compile_message
     )
     with pytest.raises(ValueError, match="message id"):
@@ -265,7 +276,7 @@ def test_select_returns_a_plain_string_for_a_str_subclass():
 def test_compile_message_may_be_a_sync_function():
     result = AIMessage(id="run-1", content="Answer")
     seen = []
-    node = intelligent_ui_answer(_Model(result), "Format rules", compile_message=seen.append)
+    node = answer_ui_node(_Model(result), "Format rules", compile_message=seen.append)
     assert asyncio.run(node(_state(), {})) == {"messages": [result]}
     assert seen == ["Answer"]
 
@@ -274,7 +285,7 @@ def test_compile_message_may_be_a_sync_function():
 
     with pytest.raises(RuntimeError, match="bad block"):
         asyncio.run(
-            intelligent_ui_answer(_Model(result), "Format rules", compile_message=failing)(
+            answer_ui_node(_Model(result), "Format rules", compile_message=failing)(
                 _state(), {}
             )
         )
@@ -287,7 +298,7 @@ def test_compile_message_may_be_a_sync_function():
 def _graph(model=None):
     model = model or FakeListChatModel(responses=["hello world"])
     builder = StateGraph(MessagesState)
-    builder.add_node("answer", intelligent_ui_answer(model, "Format rules"))
+    builder.add_node("answer", answer_ui_node(model, "Format rules"))
     builder.add_edge(START, "answer")
     builder.add_edge("answer", END)
     return builder.compile()

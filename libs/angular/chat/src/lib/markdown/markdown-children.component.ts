@@ -11,7 +11,7 @@ import { NgComponentOutlet } from '@angular/common';
 import type { ViewRegistry } from '@threadplane/angular/render';
 import type { MarkdownNode } from '@cacheplane/partial-markdown';
 import { MARKDOWN_VIEW_REGISTRY } from './markdown-view-registry';
-import type { ɵIntelligentUiItem, ɵOwnedIntelligentUi, ɵPlacedIntelligentUi } from '@threadplane/angular/chat/intelligent-ui';
+import type { ɵAnswerUiItem, ɵOwnedAnswerUi, ɵPlacedAnswerUi } from '@threadplane/angular/chat/answer-ui';
 
 /**
  * Recursively dispatches a parent node's children through the markdown view
@@ -24,7 +24,7 @@ import type { ɵIntelligentUiItem, ɵOwnedIntelligentUi, ɵPlacedIntelligentUi }
  * interactive block of an authorized message is the exception: it is tracked
  * by its part key, so its renderer survives a streaming update and is
  * replaced with its epoch. A withheld fence keeps its position and renders
- * nothing. What places the blocks loads on demand; see `interactive`.
+ * nothing. What places the blocks loads on demand; see `answerUi`.
  */
 @Component({
   selector: 'chat-md-children',
@@ -46,7 +46,7 @@ import type { ɵIntelligentUiItem, ɵOwnedIntelligentUi, ɵPlacedIntelligentUi }
 export class MarkdownChildrenComponent {
   readonly parent = input.required<MarkdownNode>();
   /** @internal The interactive blocks of an authorized message; set on the root only. */
-  readonly interactive = input<ɵOwnedIntelligentUi>();
+  readonly answerUi = input<ɵOwnedAnswerUi>();
   private readonly registry = inject<ViewRegistry>(MARKDOWN_VIEW_REGISTRY);
 
   protected readonly children = computed<readonly MarkdownNode[]>(() => {
@@ -56,23 +56,23 @@ export class MarkdownChildrenComponent {
       : [];
   });
 
-  protected readonly items = computed<readonly ɵIntelligentUiItem[]>(() => {
+  protected readonly items = computed<readonly ɵAnswerUiItem[]>(() => {
     const children = this.children();
-    return this.interactive()?.place(children) ?? children;
+    return this.answerUi()?.place(children) ?? children;
   });
 
   // The key comes from the item itself: Angular asks for the key of a live
   // view again with its old item, so a key read from current state would
   // match a replaced block to its predecessor.
-  protected key(index: number, item: ɵIntelligentUiItem): string | number {
+  protected key(index: number, item: ɵAnswerUiItem): string | number {
     return this.placed(item)?.key ?? index;
   }
 
-  protected placed(item: ɵIntelligentUiItem): ɵPlacedIntelligentUi | undefined {
+  protected placed(item: ɵAnswerUiItem): ɵPlacedAnswerUi | undefined {
     return item && 'host' in item ? item : undefined;
   }
 
-  protected node(item: ɵIntelligentUiItem): MarkdownNode {
+  protected node(item: ɵAnswerUiItem): MarkdownNode {
     return item as MarkdownNode;
   }
 

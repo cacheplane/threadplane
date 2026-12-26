@@ -4,7 +4,7 @@ import { resolve } from 'path';
 
 /**
  * Every LangGraph-backed AG-UI server in the repo owns a copy of
- * `edit_forking_agent.py`, because cockpit examples are standalone. This spec
+ * `edit_forking_agent.py`, because the examples are standalone. This spec
  * keeps the copies identical and checks that each server mounts one, so an
  * edited message replaces its turn on all of them.
  */
@@ -83,5 +83,19 @@ describe('EditForkingAgent in the cockpit AG-UI backends', () => {
         new RegExp(`^class ${cls}\\(EditForkingAgent\\):`, 'm')
       );
     }
+  });
+});
+
+describe('EditForkingAgent in the Answer UI server example', () => {
+  const demo = 'libs/answer-ui/demo';
+
+  it('owns an identical copy', () => {
+    expect(read(`${demo}/edit_forking_agent.py`)).toBe(read(SOURCE));
+  });
+
+  it('mounts a subclass of it', () => {
+    const server = read(`${demo}/agent_server.py`);
+    expect(server).toMatch(/^class AnswerAgent\(EditForkingAgent\):/m);
+    expect(server).toMatch(/^ {4}agent = AnswerAgent\($/m);
   });
 });

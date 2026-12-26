@@ -8,7 +8,10 @@
   "targets": {
     "typecheck": {
       "executor": "nx:run-commands",
-      "dependsOn": [{ "target": "engine", "projects": ["a2ui"] }],
+      "dependsOn": [
+        { "target": "engine", "projects": ["a2ui"] },
+        { "target": "build", "projects": ["answer-ui"] }
+      ],
       "options": {
         "commands": [
           "node node_modules/typescript/bin/tsc -p examples/chat/react/tsconfig.json",
@@ -22,7 +25,7 @@
       "dependsOn": [
         "typecheck",
         { "target": "engine", "projects": ["a2ui"] },
-        { "target": "build-wasm", "projects": ["intelligent-ui"] }
+        { "target": "build", "projects": ["answer-ui"] }
       ],
       "outputs": ["{workspaceRoot}/dist/examples/chat/react"],
       "options": {
@@ -34,7 +37,7 @@
       "continuous": true,
       "dependsOn": [
         { "target": "engine", "projects": ["a2ui"] },
-        { "target": "build-wasm", "projects": ["intelligent-ui"] }
+        { "target": "build", "projects": ["answer-ui"] }
       ],
       "options": {
         "command": "vite --config examples/chat/react/vite.config.mts"
@@ -44,7 +47,7 @@
       "executor": "@nx/vitest:test",
       "dependsOn": [
         { "target": "engine", "projects": ["a2ui"] },
-        { "target": "build-wasm", "projects": ["intelligent-ui"] }
+        { "target": "build", "projects": ["answer-ui"] }
       ],
       "options": {
         "configFile": "examples/chat/react/vite.config.mts"

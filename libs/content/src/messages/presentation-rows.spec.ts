@@ -17,7 +17,7 @@ const createMessageContent = (options: MessageContentOptions = {}) =>
   createContent({ parts: createMessageParts, ...options });
 
 const fence = (source: string, close = true) =>
-  '```threadplane-ui-v1\n' + source + (close ? '\n```' : '');
+  '```answer-ui-v1\n' + source + (close ? '\n```' : '');
 const message = (
   id: string,
   content: string,
@@ -71,8 +71,8 @@ describe('createMessageContent presentation', () => {
   });
 
   it('asks the application only about assistant messages that name the language', () => {
-    const interactive = vi.fn((asked: Message) => asked.role === 'assistant');
-    const content = createMessageContent({ interactive });
+    const answerUi = vi.fn((asked: Message) => asked.role === 'assistant');
+    const content = createMessageContent({ answerUi });
     const text = `A\n\n${fence('a')}`;
     const done = completeDelivery('g1', 'success');
     const rows = content.project(
@@ -84,7 +84,7 @@ describe('createMessageContent presentation', () => {
         message('a', text, { delivery: done }),
       ])
     );
-    expect(interactive.mock.calls.map(([asked]) => asked.id)).toEqual(['a']);
+    expect(answerUi.mock.calls.map(([asked]) => asked.id)).toEqual(['a']);
     expect(rows.map(keys)).toEqual([['md:0'], ['md:0'], ['md:0'], ['md:0'], ['md:0', '0:0']]);
     expect(rows[4].presentation.copyText).toBe('A');
     expect(rows[4].markdown.document.content).toBe(text);
@@ -93,15 +93,15 @@ describe('createMessageContent presentation', () => {
 
   it('asks again on every projection and gives a newly authorized message its parts', () => {
     let allowed = false;
-    const interactive = vi.fn(() => allowed);
-    const content = createMessageContent({ interactive });
+    const answerUi = vi.fn(() => allowed);
+    const content = createMessageContent({ answerUi });
     const text = `A\n\n${fence('a')}\n\nB`;
     const view = snapshot([message('a', text, { delivery: completeDelivery('g1', 'success') })]);
     const before = content.project(view);
     expect(keys(before[0])).toEqual(['md:0']);
     expect(before[0].presentation.copyText).toBe(text);
     expect(content.project(view)).toBe(before);
-    expect(interactive).toHaveBeenCalledTimes(2);
+    expect(answerUi).toHaveBeenCalledTimes(2);
     allowed = true;
     const after = content.project(view);
     expect(after).not.toBe(before);
@@ -111,13 +111,13 @@ describe('createMessageContent presentation', () => {
     expect(keys(after[0])).toEqual(['md:0', '0:0', 'md:1']);
     expect(after[0].presentation.copyText).toBe('A\n\nB');
     expect(content.project(view)).toBe(after);
-    expect(interactive).toHaveBeenCalledTimes(4);
+    expect(answerUi).toHaveBeenCalledTimes(4);
     content.dispose();
   });
 
   it('takes the parts away from a message that lost its authorization', () => {
     let allowed = true;
-    const content = createMessageContent({ interactive: () => allowed });
+    const content = createMessageContent({ answerUi: () => allowed });
     const text = `A\n\n${fence('a')}\n\nB`;
     const view = snapshot([message('a', text, { delivery: completeDelivery('g1', 'success') })]);
     const before = content.project(view);
@@ -141,14 +141,14 @@ describe('createMessageContent presentation', () => {
   });
 
   it('keeps one key through a block whose line could have been a closing fence', () => {
-    const content = createMessageContent({ interactive: () => true });
+    const content = createMessageContent({ answerUi: () => true });
     const full =
-      'Here:\n\n```threadplane-ui-v1\nconst label = [\n  `Total: ${n}`,\n].join("");\nreturn <Text>{label}</Text>;\n```\n\nDone';
+      'Here:\n\n```answer-ui-v1\nconst label = [\n  `Total: ${n}`,\n].join("");\nreturn <Text>{label}</Text>;\n```\n\nDone';
     const seen = new Set<string>();
     for (let end = 1; end <= full.length; end++) {
       const [row] = content.project(snapshot([message('a', full.slice(0, end))]));
       for (const part of row.presentation.parts)
-        if (part.type === 'interactive') seen.add(part.key);
+        if (part.type === 'answer-ui') seen.add(part.key);
       expect(row.presentation.copyText).toBe(full.slice(0, end));
     }
     expect([...seen]).toEqual(['0:0']);
@@ -161,7 +161,7 @@ describe('createMessageContent presentation', () => {
   });
 
   it('keeps one key when complete text streams again from a prefix under a new generation', () => {
-    const content = createMessageContent({ interactive: () => true });
+    const content = createMessageContent({ answerUi: () => true });
     const full = `Here:\n\n${fence('const a = 1;\nreturn <A />;')}\n\nDone`;
     const complete = (generation: string) =>
       content.project(
@@ -174,7 +174,7 @@ describe('createMessageContent presentation', () => {
       const [row] = content.project(
         snapshot([message('a', full.slice(0, end), { delivery: streamingDelivery('g2') })])
       );
-      const blocks = row.presentation.parts.filter((part) => part.type === 'interactive');
+      const blocks = row.presentation.parts.filter((part) => part.type === 'answer-ui');
       expect(blocks).toHaveLength(1);
       seen.add(blocks[0].key);
     }
@@ -186,9 +186,9 @@ describe('createMessageContent presentation', () => {
   });
 
   it('does not show the opening fence of a block that is about to start', () => {
-    const content = createMessageContent({ interactive: () => true });
+    const content = createMessageContent({ answerUi: () => true });
     const labels = new Set<string>();
-    const full = 'Here:\n\n```threadplane-ui-v1\nreturn 1;';
+    const full = 'Here:\n\n```answer-ui-v1\nreturn 1;';
     for (let end = 1; end <= full.length; end++) {
       const [row] = content.project(snapshot([message('a', full.slice(0, end))]));
       for (const part of row.presentation.parts)
@@ -202,7 +202,7 @@ describe('createMessageContent presentation', () => {
   });
 
   it('shows a bare opening fence of a message the application did not authorize', () => {
-    const [declined] = createMessageContent({ interactive: () => false }).project(
+    const [declined] = createMessageContent({ answerUi: () => false }).project(
       snapshot([message('a', 'Here:\n\n```')])
     );
     const [unasked] = createMessageContent().project(snapshot([message('a', 'Here:\n\n```')]));
@@ -216,7 +216,7 @@ describe('createMessageContent presentation', () => {
   });
 
   it('shows an empty fence once its opening line has ended without a language', () => {
-    const content = createMessageContent({ interactive: () => true });
+    const content = createMessageContent({ answerUi: () => true });
     const shown = (text: string) => {
       const [part] = content.project(snapshot([message('a', text)]))[0].presentation.parts;
       return part.type === 'markdown' ? part.markdown.root?.children.length : -1;
@@ -228,11 +228,11 @@ describe('createMessageContent presentation', () => {
     content.dispose();
   });
 
-  it.each(['``` threadplane-ui-v1', '```\tthreadplane-ui-v1', '~~~  threadplane-ui-v1'])(
+  it.each(['``` answer-ui-v1', '```\tanswer-ui-v1', '~~~  answer-ui-v1'])(
     'does not show an opening fence with space before its language: %j',
     (open) => {
-      const interactive = vi.fn(() => true);
-      const content = createMessageContent({ interactive });
+      const answerUi = vi.fn(() => true);
+      const content = createMessageContent({ answerUi });
       const labels = new Set<string>();
       const full = `Here:\n\n${open}\nreturn 1;`;
       for (let end = 1; end <= full.length; end++) {
@@ -245,13 +245,13 @@ describe('createMessageContent presentation', () => {
       expect([...labels]).toEqual([]);
       // Asked from the third fence mark on, when the line can first be a fence.
       const first = full.indexOf(open) + 2;
-      expect(interactive).toHaveBeenCalledTimes(full.length - first);
+      expect(answerUi).toHaveBeenCalledTimes(full.length - first);
       content.dispose();
     }
   );
 
   it('leaves a message inert when the application declines it', () => {
-    const content = createMessageContent({ interactive: (asked) => asked.id === 'yes' });
+    const content = createMessageContent({ answerUi: (asked) => asked.id === 'yes' });
     const text = fence('a');
     const rows = content.project(snapshot([message('no', text), message('yes', text)]));
     expect(rows.map(keys)).toEqual([['md:0'], ['0:0']]);
@@ -259,7 +259,7 @@ describe('createMessageContent presentation', () => {
   });
 
   it('hosts blocks on tool-bearing messages and on messages with other blocks', () => {
-    const content = createMessageContent({ interactive: () => true });
+    const content = createMessageContent({ answerUi: () => true });
     const call = Object.freeze({ id: 'c1', name: 'lookup', args: {}, status: 'running' as const });
     const rows = content.project(
       snapshot(
@@ -277,24 +277,62 @@ describe('createMessageContent presentation', () => {
       )
     );
     expect(rows[0].presentation.parts).toEqual([
-      { type: 'interactive', key: '0:0', index: 0, position: 0, epoch: 0, source: 'a', phase: 'complete' },
+      { type: 'answer-ui', key: '0:0', index: 0, position: 0, epoch: 0, source: 'a', phase: 'complete' },
     ]);
     content.dispose();
   });
 
-  it('labels blocks of a failed delivery instead of dropping them', () => {
-    const content = createMessageContent({ interactive: () => true });
-    const rows = content.project(
-      snapshot([message('a', fence('a'), { delivery: completeDelivery('g1', 'aborted') })])
-    );
-    expect(rows[0].presentation.parts).toMatchObject([
-      { type: 'interactive', phase: 'incomplete', reason: 'delivery' },
-    ]);
+  it('keeps a finished block and its part when the run is stopped, and after a reload', () => {
+    const text = `Intro\n\n${fence('a')}\n\nMiddle\n\n${fence('b').slice(0, -4)}`;
+    const content = createMessageContent({ answerUi: () => true });
+    const live = content.project(snapshot([message('a', text)]))[0];
+    const stopped = content.project(
+      snapshot([message('a', text, { delivery: completeDelivery('g1', 'aborted') })])
+    )[0];
+    expect(keys(stopped)).toEqual(keys(live));
+    expect(stopped.presentation.parts[1]).toMatchObject({ key: '0:0', source: 'a', phase: 'complete' });
+    expect(stopped.presentation.parts[3]).toMatchObject({ phase: 'incomplete', reason: 'unclosed' });
+    // Copy takes the prose, without either block.
+    expect(stopped.presentation.copyText).toBe('Intro\n\nMiddle');
+    // The saved thread says how the reply ended, under the message's own ID.
+    const saved = snapshot([message('a', text, { delivery: completeDelivery('a', 'aborted') })]);
+    expect(content.project(saved)[0].presentation.parts[1]).toBe(stopped.presentation.parts[1]);
+    const opened = createMessageContent({ answerUi: () => true, parts: createMessageParts });
+    expect(opened.project(saved)[0].presentation).toMatchObject({
+      copyText: stopped.presentation.copyText,
+      parts: [{}, { phase: 'complete' }, {}, { phase: 'incomplete', reason: 'unclosed' }],
+    });
     content.dispose();
+    opened.dispose();
+  });
+
+  it('keeps an answer whose run is stopped or fails in a later step', () => {
+    for (const outcome of ['aborted', 'error', 'interrupted'] as const) {
+      const content = createMessageContent({ answerUi: () => true });
+      const first = message('a', fence('a'), { toolCallIds: ['c1'] });
+      const call = Object.freeze({ id: 'c1', name: 'lookup', args: {}, status: 'running' as const });
+      const live = content.project(snapshot([first], [call]))[0];
+      const ended = completeDelivery('g1', outcome);
+      const rows = content.project(
+        snapshot(
+          [
+            { ...first, delivery: ended },
+            message('b', fence('b').slice(0, -4), { delivery: ended }),
+          ],
+          [call]
+        )
+      );
+      expect(rows[0].presentation.parts).toMatchObject([{ key: '0:0', phase: 'complete' }]);
+      expect(keys(rows[0])).toEqual(keys(live));
+      expect(rows[1].presentation.parts).toMatchObject([
+        { phase: 'incomplete', reason: 'unclosed' },
+      ]);
+      content.dispose();
+    }
   });
 
   it('keeps part identity across a stream, a reload and a correction', () => {
-    const content = createMessageContent({ interactive: () => true });
+    const content = createMessageContent({ answerUi: () => true });
     const text = `Intro\n\n${fence('a')}\n\nEnd`;
     const live = content.project(snapshot([message('a', text.slice(0, -1))]))[0];
     const more = content.project(snapshot([message('a', text)]))[0];
@@ -319,7 +357,7 @@ describe('createMessageContent presentation', () => {
   });
 
   it('keeps the presentation when only tool calls changed', () => {
-    const content = createMessageContent({ interactive: () => true });
+    const content = createMessageContent({ answerUi: () => true });
     const a = message('a', fence('a'), { toolCallIds: ['c1'] });
     const running = Object.freeze({ id: 'c1', name: 'lookup', args: {}, status: 'running' as const });
     const complete = Object.freeze({ ...running, status: 'complete' as const, result: 'ok' });
@@ -330,7 +368,7 @@ describe('createMessageContent presentation', () => {
   });
 
   it('starts a returning message from a new tracker', () => {
-    const content = createMessageContent({ interactive: () => true });
+    const content = createMessageContent({ answerUi: () => true });
     content.project(snapshot([message('a', fence('a'))]));
     content.project(snapshot([]));
     const rows = content.project(snapshot([message('a', fence('b'))]));

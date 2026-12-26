@@ -207,7 +207,7 @@ describe('generate runtime parent origins', () => {
     expect(workflow).not.toContain('https://*.vercel.app');
   });
 
-  it('allows WebAssembly only in the two Intelligent UI recording workers', () => {
+  it('allows WebAssembly and workers made from text only in the two Answer UI recordings', () => {
     const policy = generateRuntimeParentOriginPolicy(source, [
       'https://website-pr-123.vercel.app',
     ]);
@@ -219,18 +219,18 @@ describe('generate runtime parent origins', () => {
       return matches[0].headers;
     };
     const base = policy.deploymentHeaders;
-    expect(base['Content-Security-Policy']).not.toContain('unsafe-eval');
-    for (const root of ['/render/intelligent-ui/', '/render/intelligent-ui/react/']) {
-      expect(headers(root + 'runtime/worker.js')).toEqual({
-        ...base,
-        'Content-Security-Policy': base['Content-Security-Policy'].replace(
-          "script-src 'self';", "script-src 'self' 'wasm-unsafe-eval';"
-        ),
-      });
-      for (const file of ['', 'index.html', 'runtime/index.js', 'runtime/workerXjs', 'runtime/worker.js/extra'])
-        expect(headers(root + file)).toEqual(base);
-    }
-    expect(headers('/chat/a2ui/runtime/worker.js')).toEqual(base);
+    expect(base['Content-Security-Policy']).not.toMatch(/unsafe-eval|blob:/);
+    for (const root of ['/render/answer-ui', '/render/answer-ui/react'])
+      for (const file of ['', '/', '/index.html', '/chunk-ABC.js'])
+        expect(headers(root + file)).toEqual({
+          ...base,
+          'Content-Security-Policy': base['Content-Security-Policy'].replace(
+            "script-src 'self';",
+            "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:;"
+          ),
+        });
+    for (const path of ['/render/answer-ui-guide/', '/render/registry/', '/chat/a2ui/'])
+      expect(headers(path)).toEqual(base);
   });
 
   it('lets every A2UI example load the icon font it links', () => {

@@ -211,6 +211,33 @@ describe('release installation instructions', () => {
     );
   });
 
+  it('accepts Answer UI as a dependency of React and Angular only at the exact release version', async () => {
+    const workspaceRoot = await createWorkspace({
+      react: version,
+      angular: version,
+      'answer-ui': version,
+    });
+    for (const project of ['react', 'angular']) {
+      const path = join(workspaceRoot, 'libs', project, 'package.json');
+      const manifest = { name: `@threadplane/${project}`, version };
+      const write = (range) =>
+        writeJson(path, {
+          ...manifest,
+          dependencies: { '@threadplane/answer-ui': range },
+        });
+      for (const range of [old, `^${version}`]) {
+        await write(range);
+        await expect(verifyReleaseVersions({ workspaceRoot })).rejects.toThrow(
+          /dependencies.*@threadplane\/answer-ui/
+        );
+      }
+      await write(version);
+      await expect(
+        verifyReleaseVersions({ workspaceRoot })
+      ).resolves.toMatchObject({ version });
+    }
+  });
+
   it('leaves all READMEs alone when one package has no install command', async () => {
     const workspaceRoot = await createWorkspace({
       core: version,

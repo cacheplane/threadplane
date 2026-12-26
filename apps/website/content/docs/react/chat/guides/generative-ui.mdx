@@ -1,6 +1,6 @@
 ---
 title: Generative UI
-description: Display a React dashboard inside chat and mix Markdown, Render specs, A2UI surfaces and Intelligent UI blocks in one conversation.
+description: Display a React dashboard inside chat and mix Markdown, Render specs, A2UI surfaces and Answer UI blocks in one conversation.
 ---
 
 # Show a dashboard inside a React conversation
@@ -12,12 +12,13 @@ Let's ask an agent for an airline dashboard and then change the data without rep
 1. Choose a renderer for an assistant message.
 2. Display only components your app knows.
 3. Keep a layout and its data in sync.
-4. Use JSON Render, A2UI and Intelligent UI in one conversation.
+4. Use JSON Render, A2UI and Answer UI in one conversation.
 
 ## How does Chat choose a renderer?
 
 The default transcript displays Markdown.
-Enable `generativeUi` on `Chat` or `MessageList` to handle other kinds of assistant content.
+Set `generativeUi` on `Chat` or `MessageList` to render JSON specs and A2UI.
+Answer UI blocks inside Markdown need no setting on `Chat`.
 
 ~~~tsx
 import type { AgentSession } from '@threadplane/core';
@@ -52,14 +53,14 @@ The [A2UI 1.0 reader](/docs/react/chat/a2ui/surface-component) tracks surfaces f
 This example imports the renderer up front and logs actions locally. For chat that starts with text, [load the renderer on the first A2UI message](/docs/react/chat/a2ui/overview).
 Other text keeps its Markdown.
 Enable only the formats your agent produces.
-[Three formats in one conversation](#three-formats-in-one-conversation) adds the third one, Intelligent UI blocks inside a Markdown answer.
+[Three formats in one conversation](#three-formats-in-one-conversation) covers the third one, Answer UI blocks inside a Markdown answer.
 
 `sourceDetails` adds a closed disclosure under a surface.
 Use a `MessageSourceLabels` object to change the summary and headings.
 Review the source before exposing it to readers.
 The built-in transcript hides the dispatcher calls `generate_a2ui_schema`, `generate_json_render_spec` and `render_spec`.
 Pass `genuiToolNames={[]}` to see them.
-If you replace `renderMessage`, you're responsible for rendering its content.
+If you replace `renderMessage`, you render its content, and Answer UI blocks [stay in the text](/docs/react/render/guides/answer-ui#messages-you-draw-yourself) unless you pass an `answerUi` object.
 
 ## Can I see the dashboard?
 
@@ -102,24 +103,26 @@ Reloading clears the local view.
 
 ## Three formats in one conversation
 
-One conversation can hold a Render spec, an A2UI surface and a Markdown answer with Intelligent UI blocks.
+One conversation can hold a Render spec, an A2UI surface and a Markdown answer with Answer UI blocks.
 Chat decides from the content of each assistant message, so an earlier answer keeps its format when the next answer uses another one.
 
 | Format | The agent sends | Your application supplies | Local state lives in |
 | --- | --- | --- | --- |
 | JSON Render | A spec with `root` and `elements` as the whole message | `registry`, and optionally `store` and `handlers` | Your store, or a store for that message |
 | A2UI 1.0 | `---a2ui_JSON---` followed by JSONL envelopes as the whole message | `renderA2ui` and a catalog | The A2UI surface model |
-| Intelligent UI | Markdown with up to four `threadplane-ui-v1` fences | `intelligentUi` with an `accepts` predicate | An isolated QuickJS guest for each block |
+| Answer UI | Markdown with up to four `answer-ui-v1` fences | Nothing | An isolated QuickJS guest for each block |
 
 Picture one airline thread.
 A traveler asks which flight delays to be told about, and a form fits: A2UI.
 The traveler asks for the operations dashboard and then filters it to cancellations, which updates views your application registered: JSON Render.
-The traveler asks what connection time is left if the first flight is 25 minutes late, and the model writes a small calculation with a slider: Intelligent UI.
+The traveler asks what connection time is left if the first flight is 25 minutes late, and the model writes a small calculation with a slider: Answer UI.
 Moving that slider sends no request.
 
-<Callout type="warning" title="Intelligent UI is a private preview">
-`@threadplane/intelligent-ui` is not published to npm, so the third format cannot be installed yet.
-JSON Render and A2UI do not depend on it.
+<Callout type="info" title="Answer UI is on by default">
+From the release after `0.5.0-rc.5`, chat runs Answer UI blocks with no setup in the application.
+Your server still has to give the model the [instructions for the format](/docs/react/render/guides/answer-ui#tell-the-model-how-to-write-a-block).
+Earlier releases show a block as code.
+The API is experimental.
 </Callout>
 
 ### Is placement the same as format?
@@ -132,28 +135,23 @@ A Render spec or an A2UI stream is placed as the whole message: one surface in p
 Chat hides the built-in message actions on a surface, because there is no prose to copy.
 An A2UI message can publish several surfaces, and they all belong to that one message.
 
-Intelligent UI blocks are placed inline.
+Answer UI blocks are placed inline.
 The message stays Markdown, the blocks render between the prose in order, and the message keeps its actions because the prose is the answer.
 JSON Render and A2UI have no inline form in this release.
 
 ### How do I enable each format?
 
-Each key of `generativeUi` turns on one format.
+`registry` turns on JSON Render and `renderA2ui` turns on A2UI.
+Answer UI is on already.
 
 ```jsx
 import { Chat } from '@threadplane/react/chat';
 import { A2uiMessageSurfaces } from '@threadplane/react/a2ui';
-import { intelligentUi } from '@threadplane/intelligent-ui/react/chat';
 
-// Create the registration once, outside render.
-const answers = intelligentUi({
-  accepts: (message) => trustedIds.has(message.id),
-});
-
+// Create it once, outside render.
 const ui = {
   registry, // JSON Render
   renderA2ui: (content) => <A2uiMessageSurfaces content={content} />, // A2UI 1.0
-  intelligentUi: answers, // Intelligent UI
 };
 
 export function Conversation({ session }) {
@@ -161,11 +159,11 @@ export function Conversation({ session }) {
 }
 ```
 
-`trustedIds` stands for a set your application keeps: the IDs of the answers its own session received from a route it trusts.
 A message is treated as a surface only when its renderer is configured.
 Without `registry`, a spec shows as text.
 Without `renderA2ui`, an A2UI message shows as its source.
-Without `intelligentUi`, or for a message that `accepts` refuses, a block shows as an ordinary code block.
+An Answer UI block runs by itself in a new reply, and shows a **Run** button in any other message, such as one of a reopened conversation.
+With `answerUi: false` it is an ordinary code block.
 
 ### How does Chat classify a message?
 
@@ -196,18 +194,18 @@ Angular chat now does the same instead of waiting forever.
 Copy copies prose.
 For a completed answer with rendered blocks, Copy copies the text with each block removed, and `messageActions.onCopy` receives that text.
 Program source is never copied in place of the explanation.
-Without `intelligentUi`, the blocks show as code and Copy copies the content as it is.
+With `answerUi: false`, the blocks show as code and Copy copies the content as it is.
 
-### What does an Intelligent UI block need?
+### What does an Answer UI block need?
 
-Three things, and the [Intelligent UI guide](/docs/react/render/guides/intelligent-ui) covers each one in depth.
+Three things, and the [Answer UI guide](/docs/react/render/guides/answer-ui) covers each one in depth.
 
-- **Authorization by trusted provenance.** `accepts` returns `true` only for a message your own session received from a route you trust. The fence only locates a block. Never decide from the text.
-- **Limits.** A message can hold 4 blocks and 65,536 UTF-16 code units. A block over a limit, an unclosed block and every block of a failed run show a labelled fallback, and a broken block leaves its neighbors usable.
+- **Instructions.** The model writes a block only when your server tells it how. A page with a strict Content Security Policy also has to [allow WebAssembly and the worker](/docs/react/render/guides/answer-ui#allow-blocks-in-a-content-security-policy).
+- **Limits.** A message can hold 4 blocks and 65,536 UTF-16 code units. A block over a limit and a block without its closing fence show a labelled fallback, and a broken block leaves its neighbors usable. A finished block stays when the run is stopped or fails.
 - **Isolation.** A block runs in a QuickJS guest in a worker with no DOM, no network and no access to your handlers or store. The language is a restricted subset of JSX. Unrestricted browser JavaScript is not supported.
 
-`intelligentUi({ accepts })` is the ready-made level, `components: { range }` replaces a control, and `usePartAnswer` is headless.
-The same guide has the [server helpers](/docs/react/render/guides/intelligent-ui#prompt-and-validate-on-the-server) for TypeScript and Python and the [transports table](/docs/react/render/guides/intelligent-ui#which-transports-carry-it).
+`answerUi()` from `@threadplane/answer-ui/react/chat` changes the defaults: `components: { range }` replaces a control, and `accepts` [decides which blocks run](/docs/react/render/guides/answer-ui#decide-which-blocks-run).
+The same guide has the [server helpers](/docs/react/render/guides/answer-ui#prompt-and-validate-on-the-server) for TypeScript and Python and the [transports table](/docs/react/render/guides/answer-ui#which-transports-carry-it).
 
 ## Conclusion
 

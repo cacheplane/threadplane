@@ -9,31 +9,32 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Component, ErrorHandler, input, signal, type OnDestroy, type Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import type { InteractivePart } from '@threadplane/content/messages';
-import { loadIntelligentUi } from '../../markdown/intelligent-ui-runtime';
+import type { AnswerUiPart } from '@threadplane/content/messages';
+import { loadAnswerUi } from '../../markdown/answer-ui-runtime';
 import { views } from '@threadplane/angular/render/registry';
 import { rawMessagesAgent } from '../../../testing/raw-messages-agent';
 import { mockAgent } from '../../testing/mock-agent';
 import { completeDelivery, streamingDelivery, type Message } from '../../agent';
+import { STREAMING_MARKDOWN_CONTRACT_VIOLATION_POLICY } from '../../streaming/streaming-markdown.component';
 import { ChatMessageActionsComponent } from '../../primitives/chat-message-actions/chat-message-actions.component';
 import { ChatPopupComponent } from '../chat-popup/chat-popup.component';
 import { ChatSidebarComponent } from '../chat-sidebar/chat-sidebar.component';
 import { ChatComponent } from './chat.component';
-import type { ChatIntelligentUiInputs, ChatIntelligentUiRenderer } from './chat-intelligent-ui';
+import type { ChatAnswerUiInputs, ChatAnswerUiRenderer } from './chat-answer-ui';
 
 interface Turn {
   readonly name: string;
   readonly role: Message['role'];
   readonly content: string;
   readonly phase: 'streaming' | 'complete';
-  readonly outcome?: 'success' | 'error' | 'paused';
+  readonly outcome?: 'success' | 'error' | 'aborted' | 'paused';
   readonly authorized: boolean;
   readonly toolCallIds?: readonly string[];
   readonly expect: {
     readonly format: 'pending' | 'markdown' | 'json-render' | 'a2ui';
     readonly surface: boolean;
     readonly parts: readonly string[];
-    readonly phases?: readonly InteractivePart['phase'][];
+    readonly phases?: readonly AnswerUiPart['phase'][];
     readonly reasons?: readonly string[];
     readonly copyText?: string;
   };
@@ -58,10 +59,10 @@ let destroyed: BlockComponent[] = [];
   template: `<span class="chat-test-block">{{ part().key }}|{{ part().phase }}|{{ labels().retry }}</span>`,
 })
 class BlockComponent implements OnDestroy {
-  readonly part = input.required<InteractivePart>();
+  readonly part = input.required<AnswerUiPart>();
   readonly message = input.required<Message>();
   readonly options = input<unknown>();
-  readonly labels = input.required<ChatIntelligentUiInputs['labels']>();
+  readonly labels = input.required<ChatAnswerUiInputs['labels']>();
   constructor() { blocks.push(this); }
   ngOnDestroy(): void { destroyed.push(this); }
 }
@@ -81,13 +82,13 @@ class A2uiStubComponent {
 class CardComponent {}
 
 const fence = (body: string, closed = true) =>
-  '```threadplane-ui-v1\n' + body + (closed ? '\n```' : '');
+  '```answer-ui-v1\n' + body + (closed ? '\n```' : '');
 const assistant = (id: string, content: string, delivery: Message['delivery'], extra: Partial<Message> = {}): Message =>
   ({ id, role: 'assistant', content, delivery, ...extra }) as Message;
 const renderer = (
-  accepts: ChatIntelligentUiRenderer['accepts'] = () => true,
+  accepts: ChatAnswerUiRenderer['accepts'] = () => true,
   component: Type<unknown> = BlockComponent,
-): ChatIntelligentUiRenderer => ({ component, accepts, options: { theme: 'test' } });
+): ChatAnswerUiRenderer => ({ component, accepts, options: { theme: 'test' } });
 
 async function mount(messages: Message[], inputs: Record<string, unknown> = {}) {
   const agent = rawMessagesAgent({ messages });
@@ -119,15 +120,15 @@ function partsOf(row: HTMLElement, type: string): string[] {
   for (const child of body.children) {
     // The renderer is its host's next sibling and belongs to the same part.
     if (child.tagName === 'CHAT-TEST-BLOCK') continue;
-    const part = child.tagName === 'CHAT-INTELLIGENT-UI-PART' ? 'interactive' : 'markdown';
-    if (part === 'interactive' || parts[parts.length - 1] !== 'markdown') parts.push(part);
+    const part = child.tagName === 'CHAT-ANSWER-UI-PART' ? 'answer-ui' : 'markdown';
+    if (part === 'answer-ui' || parts[parts.length - 1] !== 'markdown') parts.push(part);
   }
   return parts;
 }
 
 // What finds and hosts interactive blocks loads on first use. Loaded up
 // front, a row has its blocks the first time it is rendered.
-beforeAll(async () => { await loadIntelligentUi(); });
+beforeAll(async () => { await loadAnswerUi(); });
 
 // TestBed destroys the last fixture after a test's own afterEach hooks.
 beforeEach(() => { blocks = []; destroyed = []; });
@@ -149,7 +150,7 @@ describe('ChatComponent recorded generative UI turns', () => {
       views: views({ Card: CardComponent }),
       loadRender: load,
       a2ui: { component: A2uiStubComponent },
-      intelligentUi: renderer(() => turn.authorized),
+      answerUi: renderer(() => turn.authorized),
     });
     const row = view.row('turn');
     const expected = turn.expect;
@@ -196,7 +197,7 @@ describe('ChatComponent recorded generative UI turns', () => {
 
     // Interactive blocks, in order, with their keys.
     const phases = expected.phases ?? [];
-    expect(phases).toHaveLength(expected.parts.filter(type => type === 'interactive').length);
+    expect(phases).toHaveLength(expected.parts.filter(type => type === 'answer-ui').length);
     const live = phases.flatMap((phase, index) => (phase === 'incomplete' ? [] : [`${index}:0`]));
     expect(blocks.map(block => block.part().key)).toEqual(live);
     expect([...row!.querySelectorAll('.chat-test-block')].map(element => element.textContent?.split('|')[0])).toEqual(live);
@@ -205,18 +206,18 @@ describe('ChatComponent recorded generative UI turns', () => {
       expect(block.message()).toBe(message);
       expect(block.options()).toEqual({ theme: 'test' });
     });
-    const hosts = [...row!.querySelectorAll('chat-intelligent-ui-part')];
+    const hosts = [...row!.querySelectorAll('chat-answer-ui-part')];
     expect(hosts).toHaveLength(phases.length);
     // Each block's phase and, when it did not finish, the reason, in order.
     expect(hosts.map(host => host.querySelector('[role="status"]')?.getAttribute('data-state') ?? 'live'))
       .toEqual(phases.map(phase => (phase === 'incomplete' ? 'incomplete' : 'live')));
-    const statuses = [...row!.querySelectorAll('chat-intelligent-ui-part [role="status"]')];
+    const statuses = [...row!.querySelectorAll('chat-answer-ui-part [role="status"]')];
     expect(statuses.map(status => status.getAttribute('data-reason'))).toEqual(expected.reasons ?? []);
     statuses.forEach(status => expect(status.textContent).toBe('This interactive block did not finish.'));
     if (phases.length) {
       // The program source is never shown as code.
       expect(row!.querySelector('chat-streaming-md')!.textContent).not.toContain('function Answer');
-    } else if (expected.format === 'markdown' && turn.content.includes('threadplane-ui-v1')) {
+    } else if (expected.format === 'markdown' && turn.content.includes('answer-ui-v1')) {
       // An unauthorized or nested fence is an ordinary code block.
       expect(row!.querySelector('chat-streaming-md pre')).not.toBeNull();
     }
@@ -301,7 +302,7 @@ describe('ChatComponent classification defects', () => {
       assistant('a', 'Done.', completeDelivery('run', 'success')),
     ], {
       views: views({ Card: CardComponent }), loadRender: load,
-      a2ui: { component: A2uiStubComponent }, intelligentUi: renderer(),
+      a2ui: { component: A2uiStubComponent }, answerUi: renderer(),
     });
     expect(view.root.querySelector('chat-generative-ui, chat-test-a2ui')).toBeNull();
     expect(view.row('u1')!.textContent).toContain('---a2ui_JSON---');
@@ -313,11 +314,11 @@ describe('ChatComponent classification defects', () => {
   });
 });
 
-describe('Copy without an intelligentUi renderer: recorded turns', () => {
+describe('Copy with answerUi off: recorded turns', () => {
   // The same assertion as React chat's, over the same fixture: a block that
   // is shown as code is copied as code.
   const answers = turns.filter(turn =>
-    turn.role === 'assistant' && turn.phase === 'complete' && turn.expect.parts.includes('interactive'));
+    turn.role === 'assistant' && turn.phase === 'complete' && turn.expect.parts.includes('answer-ui'));
 
   it('covers every recorded answer with blocks', () => {
     expect(answers.length).toBeGreaterThanOrEqual(5);
@@ -329,25 +330,26 @@ describe('Copy without an intelligentUi renderer: recorded turns', () => {
       delivery: completeDelivery('run', turn.outcome ?? 'success'),
       ...(turn.toolCallIds && { toolCallIds: turn.toolCallIds }),
     } as Message;
-    // The other renderers are configured; only the block renderer is not.
+    // The other renderers are configured; only the blocks are off.
     const view = await mount([message], {
       views: views({ Card: CardComponent }),
       a2ui: { component: A2uiStubComponent },
+      answerUi: false,
     });
-    expect(view.row('turn')!.querySelector('chat-intelligent-ui-part')).toBeNull();
+    expect(view.row('turn')!.querySelector('chat-answer-ui-part')).toBeNull();
     expect(view.row('turn')!.querySelector('chat-streaming-md pre')).not.toBeNull();
     expect(view.copyText('turn')).toBe(turn.content);
   });
 });
 
-describe('ChatComponent [intelligentUi]', () => {
+describe('ChatComponent [answerUi]', () => {
   const intro = 'Fuel first.\n\n';
   const done = completeDelivery('run', 'success');
 
-  it('leaves the fence a code block without a renderer, and costs the row nothing', async () => {
+  it('leaves the fence a code block with false, and costs the row nothing', async () => {
     const content = intro + fence('function Answer() {}') + '\n\nDone.';
-    const view = await mount([assistant('a', content, done)]);
-    expect(view.row('a')!.querySelector('chat-intelligent-ui-part')).toBeNull();
+    const view = await mount([assistant('a', content, done)], { answerUi: false });
+    expect(view.row('a')!.querySelector('chat-answer-ui-part')).toBeNull();
     expect(view.row('a')!.querySelector('chat-streaming-md')!.textContent).toContain('function Answer');
     expect(view.copyText('a')).toBe(content);
   });
@@ -357,7 +359,7 @@ describe('ChatComponent [intelligentUi]', () => {
     const split = content.indexOf('first\r') + 'first\r'.length;
     const view = await mount(
       [assistant('a', content.slice(0, split), streamingDelivery('run'))],
-      { intelligentUi: renderer() },
+      { answerUi: renderer() },
     );
     await view.publish([assistant('a', content, done)]);
     expect(blocks).toHaveLength(1);
@@ -369,7 +371,7 @@ describe('ChatComponent [intelligentUi]', () => {
     const streaming = streamingDelivery('run');
     const view = await mount(
       [assistant('a', intro + fence('function Answer() {\n  return (', false), streaming)],
-      { intelligentUi: renderer() },
+      { answerUi: renderer() },
     );
     expect(blocks).toHaveLength(1);
     const first = blocks[0];
@@ -402,9 +404,32 @@ describe('ChatComponent [intelligentUi]', () => {
     expect(view.row('a')!.querySelectorAll('.chat-test-block')).toHaveLength(1);
   });
 
+  it('corrects one block while the run goes on, and its neighbours keep their instances', async () => {
+    // The default in production. In development the default is to throw, so an
+    // application whose server corrects its answers provides this.
+    TestBed.overrideProvider(STREAMING_MARKDOWN_CONTRACT_VIOLATION_POLICY, { useValue: 'rebuild' });
+    const answer = (program: string) =>
+      ['Intro', fence('one'), 'Then', fence(program), 'And', fence('three'), 'End'].join('\n\n');
+    const view = await mount([assistant('a', answer('broken ('), streamingDelivery('run'))], { answerUi: renderer() });
+    const [first, broken, third] = blocks;
+    const shown = [...view.row('a')!.querySelectorAll('.chat-test-block')];
+
+    // The server put the corrected message in place under the same id.
+    await view.publish([assistant('a', answer('fixed ()'), streamingDelivery('run'))]);
+    await view.publish([assistant('a', answer('fixed ()'), done)]);
+    expect(blocks).toHaveLength(4);
+    expect(destroyed).toEqual([broken]);
+    expect(blocks[3].part()).toMatchObject({ key: '1:1', source: 'fixed ()', phase: 'complete' });
+    expect([first, third].map(block => block.part().phase)).toEqual(['complete', 'complete']);
+    const after = [...view.row('a')!.querySelectorAll('.chat-test-block')];
+    expect([after[0], after[2]]).toEqual([shown[0], shown[2]]);
+    expect(after[1].textContent).toContain('1:1');
+    expect(view.row('a')!.textContent).toContain('End');
+  });
+
   it('keeps the instance when identical content reloads under another generation', async () => {
     const content = intro + fence('function Answer() {}') + '\n\nDone.';
-    const view = await mount([assistant('a', content, done)], { intelligentUi: renderer() });
+    const view = await mount([assistant('a', content, done)], { answerUi: renderer() });
     const first = blocks[0];
     await view.publish([assistant('a', content, completeDelivery('a', 'success'))]);
     expect(blocks).toEqual([first]);
@@ -416,7 +441,7 @@ describe('ChatComponent [intelligentUi]', () => {
     const trusted = signal(false);
     const accepts = vi.fn((message: Message) => trusted() && message.id === 'a');
     const content = intro + fence('function Answer() {}') + '\n\nDone.';
-    const view = await mount([assistant('a', content, done)], { intelligentUi: renderer(accepts) });
+    const view = await mount([assistant('a', content, done)], { answerUi: renderer(accepts) });
     expect(accepts).toHaveBeenCalled();
     expect(blocks).toHaveLength(0);
     expect(view.row('a')!.querySelector('chat-streaming-md')!.textContent).toContain('function Answer');
@@ -439,7 +464,7 @@ describe('ChatComponent [intelligentUi]', () => {
     trusted.set(false);
     await view.settle();
     expect(destroyed).toHaveLength(1);
-    expect(view.row('a')!.querySelector('chat-intelligent-ui-part')).toBeNull();
+    expect(view.row('a')!.querySelector('chat-answer-ui-part')).toBeNull();
     expect(view.row('a')!.querySelector('chat-streaming-md')!.textContent).toContain('function Answer');
     expect(view.copyText('a')).toBe(content);
   });
@@ -450,15 +475,66 @@ describe('ChatComponent [intelligentUi]', () => {
       assistant('a', 'Plain **answer**.', done),
       assistant('b', '```ts\nconst a = 1;\n```', done),
       { id: 'u', role: 'user', content: fence('x'), delivery: completeDelivery('u', 'success') } as Message,
-    ], { intelligentUi: renderer(accepts) });
+    ], { answerUi: renderer(accepts) });
     expect(accepts).not.toHaveBeenCalled();
+  });
+
+  it.each(['aborted', 'error', 'interrupted'] as const)(
+    'keeps a finished block, its values and its focus when the run ends %s',
+    async (outcome) => {
+      @Component({ selector: 'chat-test-field', standalone: true, template: `<input class="chat-test-field" value="1">` })
+      class FieldComponent extends BlockComponent {}
+      // Four blocks, the last one cut off.
+      const program = 'function Answer() {}';
+      const content = intro + [fence(program), fence(program), fence(program), fence('function Answer() {', false)].join('\n\n');
+      const view = await mount([assistant('a', content, streamingDelivery('run'))], { answerUi: renderer(() => true, FieldComponent) });
+      const fields = () => [...view.row('a')!.querySelectorAll<HTMLInputElement>('.chat-test-field')];
+      const before = fields();
+      const live = [...blocks];
+      expect(before).toHaveLength(4);
+      before[1].value = '42';
+      before[1].focus();
+      expect(document.activeElement).toBe(before[1]);
+
+      await view.publish([assistant('a', content, completeDelivery('run', outcome))]);
+      expect(fields()).toEqual(before.slice(0, 3));
+      expect(before[1].value).toBe('42');
+      expect(document.activeElement).toBe(before[1]);
+      expect(blocks).toEqual(live);
+      expect(destroyed).toEqual([live[3]]);
+      expect(live.slice(0, 3).map(block => [block.part().key, block.part().phase])).toEqual([
+        ['0:0', 'complete'], ['1:0', 'complete'], ['2:0', 'complete'],
+      ]);
+      const statuses = [...view.row('a')!.querySelectorAll('chat-answer-ui-part [role="status"]')];
+      expect(statuses.map(status => [status.getAttribute('data-reason'), status.textContent])).toEqual([
+        ['unclosed', 'This interactive block did not finish.'],
+      ]);
+      expect(view.copyText('a')).toBe('Fuel first.');
+
+      // A reload reads the message back under its own ID, with the saved outcome.
+      await view.publish([assistant('a', content, completeDelivery('a', outcome))]);
+      expect(fields()).toEqual(before.slice(0, 3));
+      expect(blocks).toEqual(live);
+    },
+  );
+
+  it('keeps the block of an earlier step when a later step is stopped', async () => {
+    const content = intro + fence('function Answer() {}');
+    const first = assistant('a', content, streamingDelivery('run'), { toolCallIds: ['c1'] });
+    const view = await mount([first], { answerUi: renderer() });
+    const aborted = completeDelivery('run', 'aborted');
+    await view.publish([{ ...first, delivery: aborted }, assistant('b', 'Looking it', aborted)]);
+    expect(blocks).toHaveLength(1);
+    expect(destroyed).toHaveLength(0);
+    expect(blocks[0].part().phase).toBe('complete');
+    expect(view.root.querySelector('chat-answer-ui-part [role="status"]')).toBeNull();
   });
 
   it('shows the incomplete label with a status role and creates no renderer', async () => {
     const content = intro + fence('function Answer() {', false);
     const view = await mount([assistant('a', content, streamingDelivery('run'))], {
-      intelligentUi: renderer(),
-      intelligentUiLabels: { incomplete: 'Bloc inachevé.' },
+      answerUi: renderer(),
+      answerUiLabels: { incomplete: 'Bloc inachevé.' },
     });
     expect(blocks).toHaveLength(1);
     expect(blocks[0].labels()).toEqual({
@@ -468,11 +544,36 @@ describe('ChatComponent [intelligentUi]', () => {
     await view.publish([assistant('a', content, completeDelivery('run', 'aborted'))]);
     expect(destroyed).toHaveLength(1);
     expect(view.row('a')!.querySelector('.chat-test-block')).toBeNull();
-    const status = view.row('a')!.querySelector('chat-intelligent-ui-part [role="status"]')!;
+    const status = view.row('a')!.querySelector('chat-answer-ui-part [role="status"]')!;
     expect(status.textContent).toBe('Bloc inachevé.');
     expect(status.getAttribute('data-state')).toBe('incomplete');
     expect(view.row('a')!.querySelector('chat-streaming-md')!.textContent).toContain('Fuel first.');
     expect(view.row('a')!.querySelector('chat-streaming-md')!.textContent).not.toContain('function Answer');
+  });
+
+  it('takes the strings of the registration, and [answerUiLabels] goes before them', async () => {
+    const labels = { incomplete: 'Unvollständig.', retry: 'Nochmal' };
+    const answers = { ...renderer(), labels };
+    const view = await mount([
+      assistant('a', intro + fence('function Answer() {}'), done),
+      assistant('b', intro + fence('function Answer() {', false), completeDelivery('b', 'aborted')),
+    ], { answerUi: answers });
+    const status = () => view.row('b')!.querySelector('chat-answer-ui-part [role="status"]')!.textContent;
+    expect(status()).toBe('Unvollständig.');
+    expect(blocks.at(-1)!.labels()).toEqual({
+      unavailable: 'This interactive block is unavailable.', ...labels,
+    });
+
+    view.fixture.componentRef.setInput('answerUiLabels', { incomplete: 'Bloc inachevé.' });
+    await view.settle();
+    expect(status()).toBe('Bloc inachevé.');
+    expect(blocks.at(-1)!.labels().retry).toBe('Nochmal');
+
+    // Another registration brings its own strings.
+    view.fixture.componentRef.setInput('answerUiLabels', undefined);
+    view.fixture.componentRef.setInput('answerUi', { ...answers, labels: { incomplete: 'Unfinished.' } });
+    await view.settle();
+    expect(status()).toBe('Unfinished.');
   });
 
   it.each([
@@ -481,10 +582,10 @@ describe('ChatComponent [intelligentUi]', () => {
   ] as const)('shows the unavailable label when the renderer throws in %s', async (_where, base, reason) => {
     @Component({ selector: 'chat-test-broken', standalone: true, template: `{{ $any(this).broken }}` })
     class BrokenComponent extends (base as unknown as new () => object) {
-      readonly part = input<InteractivePart>();
+      readonly part = input<AnswerUiPart>();
       readonly message = input<Message>();
       readonly options = input<unknown>();
-      readonly labels = input<ChatIntelligentUiInputs['labels']>();
+      readonly labels = input<ChatAnswerUiInputs['labels']>();
     }
     const handleError = vi.fn();
     TestBed.configureTestingModule({ providers: [{ provide: ErrorHandler, useValue: { handleError } }] });
@@ -492,8 +593,8 @@ describe('ChatComponent [intelligentUi]', () => {
     const view = await mount([
       assistant('a', content, done),
       assistant('b', 'A later answer.', completeDelivery('b', 'success')),
-    ], { intelligentUi: renderer(() => true, BrokenComponent) });
-    const status = view.row('a')!.querySelector('chat-intelligent-ui-part [role="status"]')!;
+    ], { answerUi: renderer(() => true, BrokenComponent) });
+    const status = view.row('a')!.querySelector('chat-answer-ui-part [role="status"]')!;
     expect(status.textContent).toBe('This interactive block is unavailable.');
     expect(status.getAttribute('data-state')).toBe('unavailable');
     expect(view.row('a')!.querySelector('chat-test-broken')).toBeNull();
@@ -512,18 +613,18 @@ describe('ChatComponent [intelligentUi]', () => {
   it('keeps a failing block from taking its neighbor down', async () => {
     @Component({ selector: 'chat-test-picky', standalone: true, template: `<span class="chat-test-picky">{{ part().key }}</span>` })
     class PickyComponent {
-      readonly part = input.required<InteractivePart>();
+      readonly part = input.required<AnswerUiPart>();
       readonly message = input<Message>();
       readonly options = input<unknown>();
-      readonly labels = input<ChatIntelligentUiInputs['labels']>();
+      readonly labels = input<ChatAnswerUiInputs['labels']>();
       constructor() { if (PickyComponent.created++ === 0) throw new Error('first block failed'); }
       static created = 0;
     }
     TestBed.configureTestingModule({ providers: [{ provide: ErrorHandler, useValue: { handleError: vi.fn() } }] });
     const content = intro + fence('function Answer() { return 1 }') + '\n\nThen the hotel.\n\n' +
       fence('function Answer() { return 2 }') + '\n\nDone.';
-    const view = await mount([assistant('a', content, done)], { intelligentUi: renderer(() => true, PickyComponent) });
-    const hosts = [...view.row('a')!.querySelectorAll('chat-intelligent-ui-part')];
+    const view = await mount([assistant('a', content, done)], { answerUi: renderer(() => true, PickyComponent) });
+    const hosts = [...view.row('a')!.querySelectorAll('chat-answer-ui-part')];
     expect(hosts).toHaveLength(2);
     expect(hosts[0].querySelector('[role="status"]')?.textContent).toBe('This interactive block is unavailable.');
     expect(hosts[1].querySelector('[role="status"]')).toBeNull();
@@ -541,7 +642,7 @@ describe('ChatComponent generative UI review findings', () => {
     const view = await mount([
       assistant('a', fence('function Answer() {}'), done),
       assistant('b', intro + fence('function Answer() {}'), done),
-    ], { intelligentUi: renderer() });
+    ], { answerUi: renderer() });
     expect(blocks).toHaveLength(2);
     expect(view.copyText('a')).toBe('');
     // Nothing to copy: a dead button is worse than none.
@@ -553,7 +654,7 @@ describe('ChatComponent generative UI review findings', () => {
 
   it('copies the source of a block-only answer that is shown as code', async () => {
     const content = fence('function Answer() {}');
-    const view = await mount([assistant('a', content, done)], { intelligentUi: renderer(() => false) });
+    const view = await mount([assistant('a', content, done)], { answerUi: renderer(() => false) });
     expect(view.copyText('a')).toBe(content);
     expect(copyButton(view.row('a')!)).not.toBeNull();
   });
@@ -561,14 +662,14 @@ describe('ChatComponent generative UI review findings', () => {
   it.each([
     ['only its marks', '```', '```'],
     ['only its marks and a space', '~~~ ', '~~~ '],
-    ['a partial info string', '```thread', '```'],
-    ['a partial info string after spaces', '```  threadplane-ui', '```  '],
-    ['the whole info string and no line feed', '```threadplane-ui-v1', '```'],
-    ['the whole info string and no source', '```threadplane-ui-v1\n', '```'],
-    ['a tilde fence', '~~~threadplane-', '~~~'],
+    ['a partial info string', '```answer', '```'],
+    ['a partial info string after spaces', '```  answer-ui', '```  '],
+    ['the whole info string and no line feed', '```answer-ui-v1', '```'],
+    ['the whole info string and no source', '```answer-ui-v1\n', '```'],
+    ['a tilde fence', '~~~answer-', '~~~'],
   ])('withholds a trailing fence with %s from an authorized streaming answer', async (_name, tail, marks) => {
     const streaming = streamingDelivery('run');
-    const view = await mount([assistant('a', intro + tail, streaming)], { intelligentUi: renderer() });
+    const view = await mount([assistant('a', intro + tail, streaming)], { answerUi: renderer() });
     const body = () => view.row('a')!.querySelector('chat-streaming-md')!;
     expect(body().textContent).toContain('Fuel first.');
     expect(body().querySelector('pre')).toBeNull();
@@ -576,35 +677,35 @@ describe('ChatComponent generative UI review findings', () => {
     expect(blocks).toHaveLength(0);
 
     // The first source line turns the withheld fence into a block: no code block in between.
-    await view.publish([assistant('a', intro + marks + 'threadplane-ui-v1\nfunction Answer() {\n', streaming)]);
+    await view.publish([assistant('a', intro + marks + 'answer-ui-v1\nfunction Answer() {\n', streaming)]);
     expect(body().querySelector('pre')).toBeNull();
     expect(blocks.map(block => block.part().key)).toEqual(['0:0']);
   });
 
   it('shows the same trailing fence as code when the message is not authorized, or completed', async () => {
     const view = await mount(
-      [assistant('a', intro + '```threadplane-ui-v1\n', streamingDelivery('run'))],
-      { intelligentUi: renderer(() => false) },
+      [assistant('a', intro + '```answer-ui-v1\n', streamingDelivery('run'))],
+      { answerUi: renderer(() => false) },
     );
     expect(view.row('a')!.querySelector('chat-streaming-md pre')).not.toBeNull();
 
     const other = await mount(
       [assistant('b', intro + '```thread', completeDelivery('run', 'success'))],
-      { intelligentUi: renderer() },
+      { answerUi: renderer() },
     );
     expect(other.row('b')!.querySelector('chat-streaming-md pre')).not.toBeNull();
   });
 
-  it('shows a bare trailing fence as code when the message is not authorized, has no renderer, or its line ended', async () => {
+  it('shows a bare trailing fence as code when the message is not authorized, blocks are off, or its line ended', async () => {
     const streaming = streamingDelivery('run');
-    const refused = await mount([assistant('a', intro + '```', streaming)], { intelligentUi: renderer(() => false) });
+    const refused = await mount([assistant('a', intro + '```', streaming)], { answerUi: renderer(() => false) });
     expect(refused.row('a')!.querySelector('chat-streaming-md pre')).not.toBeNull();
 
-    const plain = await mount([assistant('b', intro + '```', streaming)]);
+    const plain = await mount([assistant('b', intro + '```', streaming)], { answerUi: false });
     expect(plain.row('b')!.querySelector('chat-streaming-md pre')).not.toBeNull();
 
     // An opening line that ended without a language is an ordinary code block.
-    const ended = await mount([assistant('c', intro + '```\n', streaming)], { intelligentUi: renderer() });
+    const ended = await mount([assistant('c', intro + '```\n', streaming)], { answerUi: renderer() });
     expect(ended.row('c')!.querySelector('chat-streaming-md pre')).not.toBeNull();
   });
 
@@ -612,7 +713,7 @@ describe('ChatComponent generative UI review findings', () => {
     const accepts = vi.fn(() => true);
     const view = await mount(
       [assistant('a', intro + '```python\n', streamingDelivery('run'))],
-      { intelligentUi: renderer(accepts) },
+      { answerUi: renderer(accepts) },
     );
     expect(accepts).not.toHaveBeenCalled();
     expect(view.row('a')!.querySelector('chat-streaming-md pre')).not.toBeNull();
@@ -632,9 +733,9 @@ describe('ChatComponent generative UI review findings', () => {
       other('d4', '---a2ui', streamingDelivery('d4')),
     ], {
       views: views({ Card: CardComponent }), loadRender: load,
-      a2ui: { component: A2uiStubComponent }, intelligentUi: renderer(accepts),
+      a2ui: { component: A2uiStubComponent }, answerUi: renderer(accepts),
     });
-    expect(view.root.querySelector('chat-generative-ui, chat-test-a2ui, chat-a2ui-source, chat-intelligent-ui-part')).toBeNull();
+    expect(view.root.querySelector('chat-generative-ui, chat-test-a2ui, chat-a2ui-source, chat-answer-ui-part')).toBeNull();
     expect(view.row('d1')!.querySelector('chat-streaming-md')!.textContent).toContain('a2ui_JSON');
     expect(view.row('d2')!.querySelector('chat-streaming-md')!.textContent).toContain('"root":"card"');
     expect(view.row('d3')!.querySelector('chat-streaming-md pre')).not.toBeNull();
@@ -661,10 +762,10 @@ describe('ChatComponent generative UI review findings', () => {
   it('tries a renderer that failed while streaming again when the block moves on', async () => {
     @Component({ selector: 'chat-test-flaky', standalone: true, template: `<span class="chat-test-flaky">{{ part().phase }}</span>` })
     class FlakyComponent {
-      readonly part = input.required<InteractivePart>();
+      readonly part = input.required<AnswerUiPart>();
       readonly message = input<Message>();
       readonly options = input<unknown>();
-      readonly labels = input<ChatIntelligentUiInputs['labels']>();
+      readonly labels = input<ChatAnswerUiInputs['labels']>();
       constructor() { if (FlakyComponent.created++ === 0) throw new Error('partial source failed'); }
       static created = 0;
     }
@@ -672,8 +773,8 @@ describe('ChatComponent generative UI review findings', () => {
     TestBed.configureTestingModule({ providers: [{ provide: ErrorHandler, useValue: { handleError } }] });
     const streaming = streamingDelivery('run');
     const open = intro + fence('function Answer() {\n  return (', false);
-    const view = await mount([assistant('a', open, streaming)], { intelligentUi: renderer(() => true, FlakyComponent) });
-    const status = () => view.row('a')!.querySelector('chat-intelligent-ui-part [role="status"]');
+    const view = await mount([assistant('a', open, streaming)], { answerUi: renderer(() => true, FlakyComponent) });
+    const status = () => view.row('a')!.querySelector('chat-answer-ui-part [role="status"]');
     expect(status()?.getAttribute('data-state')).toBe('unavailable');
     expect(handleError).toHaveBeenCalledTimes(1);
 
@@ -694,21 +795,21 @@ describe('ChatComponent generative UI review findings', () => {
   it('offers a retry beside the unavailable label, named by labels.retry', async () => {
     @Component({ selector: 'chat-test-once', standalone: true, template: `<span class="chat-test-once">ok</span>` })
     class OnceComponent {
-      readonly part = input.required<InteractivePart>();
+      readonly part = input.required<AnswerUiPart>();
       readonly message = input<Message>();
       readonly options = input<unknown>();
-      readonly labels = input<ChatIntelligentUiInputs['labels']>();
+      readonly labels = input<ChatAnswerUiInputs['labels']>();
       constructor() { if (OnceComponent.created++ === 0) throw new Error('first attempt failed'); }
       static created = 0;
     }
     TestBed.configureTestingModule({ providers: [{ provide: ErrorHandler, useValue: { handleError: vi.fn() } }] });
     const content = intro + fence('function Answer() {}') + '\n\nDone.';
     const view = await mount([assistant('a', content, done)], {
-      intelligentUi: renderer(() => true, OnceComponent),
-      intelligentUiLabels: { retry: 'Réessayer' },
+      answerUi: renderer(() => true, OnceComponent),
+      answerUiLabels: { retry: 'Réessayer' },
     });
-    const host = view.row('a')!.querySelector('chat-intelligent-ui-part')!;
-    const retry = host.querySelector<HTMLButtonElement>('button.chat-intelligent-ui__retry')!;
+    const host = view.row('a')!.querySelector('chat-answer-ui-part')!;
+    const retry = host.querySelector<HTMLButtonElement>('button.chat-answer-ui__retry')!;
     expect(retry.textContent?.trim()).toBe('Réessayer');
     expect(retry.type).toBe('button');
     retry.click();
@@ -721,17 +822,17 @@ describe('ChatComponent generative UI review findings', () => {
   it('styles the fallback of a block', async () => {
     const view = await mount(
       [assistant('a', intro + fence('function Answer() {', false), completeDelivery('run', 'aborted'))],
-      { intelligentUi: renderer() },
+      { answerUi: renderer() },
     );
-    expect(view.row('a')!.querySelector('.chat-intelligent-ui__status')).not.toBeNull();
+    expect(view.row('a')!.querySelector('.chat-answer-ui__status')).not.toBeNull();
     const sheets = [...document.querySelectorAll('style')].map(style => style.textContent ?? '');
-    const rule = sheets.find(text => text.includes('.chat-intelligent-ui__status'));
+    const rule = sheets.find(text => text.includes('.chat-answer-ui__status'));
     expect(rule).toBeDefined();
-    expect(rule).toMatch(/\.chat-intelligent-ui__status[^{]*\{[^}]*color:\s*var\(--tplane-chat-text-muted\)/);
+    expect(rule).toMatch(/\.chat-answer-ui__status[^{]*\{[^}]*color:\s*var\(--tplane-chat-text-muted\)/);
   });
 });
 
-describe('[intelligentUi] on the popup and the sidebar', () => {
+describe('[answerUi] on the popup and the sidebar', () => {
   it.each([
     ['ChatPopupComponent', ChatPopupComponent],
     ['ChatSidebarComponent', ChatSidebarComponent],
@@ -740,12 +841,12 @@ describe('[intelligentUi] on the popup and the sidebar', () => {
     const answers = renderer();
     const labels = { retry: 'Réessayer' };
     fixture.componentRef.setInput('agent', mockAgent({ messages: [] }));
-    fixture.componentRef.setInput('intelligentUi', answers);
-    fixture.componentRef.setInput('intelligentUiLabels', labels);
+    fixture.componentRef.setInput('answerUi', answers);
+    fixture.componentRef.setInput('answerUiLabels', labels);
     fixture.detectChanges();
     await fixture.whenStable();
     const chat = fixture.debugElement.query(By.directive(ChatComponent)).componentInstance as ChatComponent;
-    expect(chat.intelligentUi()).toBe(answers);
-    expect(chat.intelligentUiLabels()).toBe(labels);
+    expect(chat.answerUi()).toBe(answers);
+    expect(chat.answerUiLabels()).toBe(labels);
   });
 });

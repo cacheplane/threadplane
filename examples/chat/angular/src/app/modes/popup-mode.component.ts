@@ -28,7 +28,7 @@ import { AppModePromoComponent } from './app-mode-promo.component';
     <chat-popup
       [agent]="agent"
       [clientTools]="shell.clientTools"
-      [views]="catalog" [a2ui]="a2ui" [intelligentUi]="shell.answers"
+      [views]="catalog" [a2ui]="a2ui" [answerUi]="shell.answers"
       [modelOptions]="shell.modelOptions()"
       [selectedModel]="shell.model()"
       [showModelPicker]="false"

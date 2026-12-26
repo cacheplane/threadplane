@@ -6,7 +6,10 @@
   "targets": {
     "build": {
       "executor": "@angular/build:application",
-      "dependsOn": [{ "target": "engine", "projects": ["a2ui"] }],
+      "dependsOn": [
+        { "target": "engine", "projects": ["a2ui"] },
+        { "target": "build", "projects": ["answer-ui"] }
+      ],
       "outputs": [
         "{options.outputPath.base}"
       ],
@@ -66,7 +69,10 @@
     "serve": {
       "continuous": true,
       "executor": "@angular/build:dev-server",
-      "dependsOn": [{ "target": "engine", "projects": ["a2ui"] }],
+      "dependsOn": [
+        { "target": "engine", "projects": ["a2ui"] },
+        { "target": "build", "projects": ["answer-ui"] }
+      ],
       "configurations": {
         "production": {
           "buildTarget": "cockpit-chat-a2ui-angular:build:production"

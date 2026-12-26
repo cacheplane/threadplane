@@ -21,14 +21,14 @@ import type {
 import {
   a2uiMarker,
   classifyMessageContent,
-  interactiveEligible,
-  interactiveLimits,
+  answerUiEligible,
+  answerUiLimits,
   loadMessageParts,
   presentMessage,
   renderableSpec,
   type ContentClassification,
-  type InteractiveAnswerPart,
-  type InteractivePart,
+  type AnswerUiBlockPart,
+  type AnswerUiPart,
   type MessageContentOptions,
   type MessagePart,
   type MessageParts,
@@ -36,7 +36,7 @@ import {
 } from './index.js';
 import {
   createMessageParts,
-  interactiveAnswerBlocks,
+  answerUiBlocks,
 } from '../message-parts/index.js';
 import * as presentationEntry from './index.js';
 type PresentationEqual<A, B> = (<T>() => T extends A ? 1 : 2) extends <
@@ -66,34 +66,34 @@ export type A2uiMarkerContract = PresentationAssert<
 export type RenderableSpecContract = PresentationAssert<
   PresentationEqual<typeof renderableSpec, (value: unknown) => boolean>
 >;
-export type InteractiveLimitsContract = PresentationAssert<
+export type AnswerUiLimitsContract = PresentationAssert<
   PresentationEqual<
-    typeof interactiveLimits,
+    typeof answerUiLimits,
     () => {
-      readonly language: 'threadplane-ui-v1';
+      readonly language: 'answer-ui-v1';
       readonly blocks: 4;
       readonly messageUnits: 65536;
     }
   >
 >;
-export type InteractiveEligibleContract = PresentationAssert<
+export type AnswerUiEligibleContract = PresentationAssert<
   PresentationEqual<
-    typeof interactiveEligible,
+    typeof answerUiEligible,
     (message: PresentedMessage) => boolean
   >
 >;
-export type InteractivePartContract = PresentationAssert<
+export type AnswerUiPartContract = PresentationAssert<
   PresentationEqual<
-    InteractivePart,
+    AnswerUiPart,
     {
-      readonly type: 'interactive';
+      readonly type: 'answer-ui';
       readonly key: string;
       readonly index: number;
       readonly position: number;
       readonly epoch: number;
       readonly source: string;
       readonly phase: 'streaming' | 'closed' | 'complete' | 'incomplete';
-      readonly reason?: 'unclosed' | 'limit' | 'delivery';
+      readonly reason?: 'unclosed' | 'limit';
     }
   >
 >;
@@ -112,7 +112,7 @@ export type MessagePartContract = PresentationAssert<
         readonly settled: boolean;
       }
     | { readonly type: 'a2ui'; readonly key: string; readonly source: string }
-    | InteractivePart
+    | AnswerUiPart
   >
 >;
 export type MessagePartsContract = PresentationAssert<
@@ -126,7 +126,7 @@ export type MessagePartsContract = PresentationAssert<
       ): readonly MessagePart[];
       prose?(
         content: string,
-        parts: readonly InteractivePart[]
+        parts: readonly AnswerUiPart[]
       ): string | undefined;
     }
   >
@@ -159,28 +159,28 @@ export type PresentMessageContract = PresentationAssert<
 export type RowPresentationContract = PresentationAssert<
   PresentationEqual<MessageRow['presentation'], MessagePresentation>
 >;
-export type InteractiveOptionContract = PresentationAssert<
+export type AnswerUiOptionContract = PresentationAssert<
   PresentationEqual<
-    MessageContentOptions['interactive'],
+    MessageContentOptions['answerUi'],
     ((message: PresentedMessage) => boolean) | undefined
   >
 >;
-export type InteractiveAnswerBlocksContract = PresentationAssert<
+export type AnswerUiBlocksContract = PresentationAssert<
   PresentationEqual<
-    ReturnType<typeof interactiveAnswerBlocks>,
-    ReadonlyMap<number, InteractiveAnswerPart>
+    ReturnType<typeof answerUiBlocks>,
+    ReadonlyMap<number, AnswerUiBlockPart>
   >
 >;
-export type InteractiveAnswerPartContract = PresentationAssert<
+export type AnswerUiBlockPartContract = PresentationAssert<
   PresentationEqual<
-    InteractiveAnswerPart,
-    Omit<InteractivePart, 'key' | 'epoch'>
+    AnswerUiBlockPart,
+    Omit<AnswerUiPart, 'key' | 'epoch'>
   >
 >;
 declare const presentedDocument: PresentedDocument;
-interactiveAnswerBlocks(presentedDocument, row.markdown.root?.children ?? []);
-createMessageContent({ interactive: (message) => message.role === 'assistant' });
-// @ts-expect-error The prototype option was replaced by `interactive`.
+answerUiBlocks(presentedDocument, row.markdown.root?.children ?? []);
+createMessageContent({ answerUi: (message) => message.role === 'assistant' });
+// @ts-expect-error The prototype option was replaced by `answerUi`.
 createMessageContent({ interactiveAnswers: () => true });
 // @ts-expect-error Rows no longer carry `parts`; read `presentation.parts`.
 void row.parts;
@@ -191,7 +191,7 @@ row.presentation.parts.push(row.presentation.parts[0]);
 for (const part of row.presentation.parts) {
   // @ts-expect-error Every part has a readonly key.
   part.key = 'changed';
-  if (part.type === 'interactive') {
+  if (part.type === 'answer-ui') {
     const epoch: number = part.epoch;
     void epoch;
     const position: number = part.position;
@@ -222,9 +222,9 @@ renderableSpec();
 // @ts-expect-error A presentation has no format options.
 presentMessage(row.message, row.markdown, undefined, { formats: ['a2ui'] });
 // @ts-expect-error Limits are readonly.
-interactiveLimits().blocks = 5;
+answerUiLimits().blocks = 5;
 // @ts-expect-error Eligibility is decided from a message.
-interactiveEligible('assistant');
+answerUiEligible('assistant');
 // @ts-expect-error The tracker needs the application's decision.
 createMessageParts().update(row.markdown, row.message);
 // @ts-expect-error A presentation needs the Markdown snapshot.
@@ -233,13 +233,13 @@ presentMessage(row.message);
 // this entry never puts them in an application's initial JavaScript.
 // @ts-expect-error createMessageParts is exported by message-parts.
 void presentationEntry.createMessageParts;
-// @ts-expect-error interactiveAnswerBlocks is exported by message-parts.
-void presentationEntry.interactiveAnswerBlocks;
+// @ts-expect-error answerUiBlocks is exported by message-parts.
+void presentationEntry.answerUiBlocks;
 export type LoadMessagePartsContract = PresentationAssert<
   PresentationEqual<typeof loadMessageParts, () => Promise<() => MessageParts>>
 >;
 // A projector takes the tracker either entry makes, and nothing else.
-createMessageContent({ interactive: () => true, parts: createMessageParts });
+createMessageContent({ answerUi: () => true, parts: createMessageParts });
 void loadMessageParts().then((parts) => createMessageContent({ parts }));
 // @ts-expect-error `parts` makes a tracker; it is not one.
 createMessageContent({ parts: createMessageParts() });
@@ -252,7 +252,7 @@ export type MessageContentSubscribeContract = PresentationAssert<
 >;
 // @ts-expect-error The prototype splitter was removed.
 void presentationEntry.interactiveMessageParts;
-// @ts-expect-error The language is read from interactiveLimits().
+// @ts-expect-error The language is read from answerUiLimits().
 void presentationEntry.interactiveAnswerLanguage;
 
 import type { Citation as DisplayCitation } from '@threadplane/core';

@@ -1,11 +1,11 @@
 import { createParserText } from '../markdown/parser-text.js';
-import type { InteractivePart } from './create-message-parts.js';
+import type { AnswerUiPart } from './create-message-parts.js';
 import {
   locateBlocks,
   matchFence,
   scanFences,
   type ParserFactory,
-} from './interactive.js';
+} from './answer-ui.js';
 
 /**
  * The content with every interactive block removed, from its opening line
@@ -16,7 +16,7 @@ import {
 export function prose(
   createParser: ParserFactory,
   source: string,
-  parts: readonly InteractivePart[]
+  parts: readonly AnswerUiPart[]
 ): string | undefined {
   // Scan and slice the same text used to locate the rendered blocks.
   const content = createParserText()(source);

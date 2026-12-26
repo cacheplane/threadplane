@@ -19,6 +19,7 @@
     --tp-auto-shadow-far: light-dark(#00000014, #00000080);
     --tp-auto-scrim: light-dark(#00000052, #0009);
     --tp-auto-success: light-dark(#15803d, #4ade80);
+    --tp-auto-success-dot: light-dark(#16a34a, #4ade80);
     --tp-auto-warning-soft: light-dark(#b45309, #fcd34d);
     --tp-auto-success-soft: light-dark(#15803d, #86efac);
     --tp-auto-status: light-dark(#5f6368, #b0b0b0);
@@ -161,14 +162,15 @@
 }
 .tp-scroll-bubble__dots {
   display: inline-flex;
-  gap: 3px;
+  align-items: center;
+  gap: 4px;
 }
 .tp-scroll-bubble__dots > span {
-  inline-size: 4px;
-  block-size: 4px;
+  inline-size: 6px;
+  block-size: 6px;
   border-radius: 50%;
-  background: currentColor;
-  animation: tp-scroll-bubble-pulse 1.2s infinite alternate;
+  background: var(--tp-chat-muted);
+  animation: tp-typing-indicator-pulse 1.4s ease-in-out infinite both;
 }
 .tp-scroll-bubble__dots > span:nth-child(2) {
   animation-delay: 0.2s;
@@ -176,12 +178,12 @@
 .tp-scroll-bubble__dots > span:nth-child(3) {
   animation-delay: 0.4s;
 }
-@keyframes tp-scroll-bubble-pulse {
-  from {
-    opacity: 0.4;
+@media (prefers-reduced-motion: no-preference) {
+  .tp-scroll-bubble {
+    transition: transform var(--tplane-chat-motion-duration, 150ms) var(--tplane-chat-motion-ease, cubic-bezier(0.22, 1, 0.36, 1));
   }
-  to {
-    opacity: 1;
+  .tp-scroll-bubble:enabled:hover {
+    transform: scale(1.05);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1155,25 +1157,24 @@
   inline-size: 8px;
   block-size: 8px;
   margin-inline-start: 0.25rem;
+  margin-block-end: 2px;
+  vertical-align: middle;
   border-radius: 50%;
-  background: linear-gradient(
-    var(--tp-chat-text, var(--tplane-chat-text, CanvasText)),
-    var(--tp-chat-muted, var(--tplane-chat-text-muted, CanvasText))
-  );
-  opacity: 1;
-  animation: tp-chat-message-pulse 1.2s infinite alternate;
+  background: radial-gradient(circle at 30% 30%, var(--tp-chat-text), var(--tp-chat-muted) 70%, transparent);
+  box-shadow: var(--tp-caret-shadow, 0 0 6px var(--tp-chat-muted));
 }
-@keyframes tp-chat-message-pulse {
-  from {
-    opacity: 0.4;
-  }
-  to {
-    opacity: 1;
-  }
+@keyframes tp-chat-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
 }
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes tp-chat-caret-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
   .tp-chat-message__caret {
-    animation: none;
+    animation: tp-chat-caret-fade-in 200ms ease-out 300ms both,
+               tp-chat-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) 500ms infinite;
   }
 }
 @media (forced-colors: active) {
@@ -1718,6 +1719,7 @@
   box-sizing: border-box;
   max-block-size: 250px;
   padding-block-start: 6px;
+  line-height: var(--tp-chat-line-height-tight);
   overflow: auto;
 }
 .tp-trace__content[hidden] { display: none; }
@@ -2718,18 +2720,30 @@
   outline-offset: 3px;
 }
 .tp-chat-sidenav .tp-chat-sidenav__devtools-dot {
+  flex: none;
   inline-size: 8px;
   block-size: 8px;
   border-radius: 50%;
-  background: var(--tp-chat-muted, var(--tplane-chat-text-muted, CanvasText));
+  background: var(--tplane-chat-success, var(--tp-auto-success-dot, #16a34a));
 }
-.tp-chat-sidenav .tp-chat-sidenav__devtools-dot[data-streaming='true'] {
-  background: var(--tp-chat-accent);
-  animation: tp-chat-message-pulse 1.2s infinite alternate;
-}
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .tp-chat-sidenav .tp-chat-sidenav__devtools-dot[data-streaming='true'] {
-    animation: none;
+    animation: tp-chat-sidenav-debug-pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes tp-chat-sidenav-debug-pulse {
+    50% { opacity: 0.6; transform: scale(0.85); }
+  }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .tp-chat-sidenav .tp-chat-sidenav__devtools-dot[data-streaming='true'] {
+    position: relative;
+  }
+  .tp-chat-sidenav .tp-chat-sidenav__devtools-dot[data-streaming='true']::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
   }
 }
 .tp-chat-sidenav [hidden] {
@@ -3342,6 +3356,20 @@
   border-radius: 50%;
   background: radial-gradient(circle at 30% 30%, var(--tp-chat-text), var(--tp-chat-muted) 70%, transparent);
 }
+@media (prefers-reduced-motion: no-preference) {
+  .tp-welcome,
+  .tp-chat--welcome {
+    animation: tp-welcome-mount var(--tplane-chat-motion-duration-slow, 250ms) var(--tplane-chat-motion-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+  @keyframes tp-welcome-mount {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .tp-chat__welcome-title > h2::before,
+  .tp-welcome__title > h2::before {
+    animation: tp-chat-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+}
 .tp-chat__welcome-title + .tp-chat-list + .tp-chat-input,
 .tp-welcome__title:not(:empty) + .tp-welcome__content {
   margin-block-start: var(--tplane-chat-space-2, 8px);
@@ -3460,11 +3488,20 @@
   transform: scaleX(-1);
 }
 .tp-welcome-suggestion:enabled:hover {
-  border-color: var(--tp-chat-accent, var(--tplane-chat-primary, var(--ds-accent, Highlight)));
+  background: var(--tp-chat-surface-alt);
+  border-color: var(--tp-chat-muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tp-welcome-suggestion {
+    transition-property: background-color, border-color, transform;
+    transition-duration: var(--tplane-chat-motion-duration, 150ms);
+    transition-timing-function: var(--tplane-chat-motion-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+  .tp-welcome-suggestion:enabled:active { transform: scale(0.98); }
 }
 .tp-welcome-suggestion:focus-visible {
   outline: 2px solid var(--tplane-chat-focus-ring, var(--tp-chat-accent, var(--tplane-chat-primary, var(--ds-accent, Highlight))));
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 .tp-welcome-suggestion:disabled {
   opacity: 0.6;
@@ -3662,7 +3699,7 @@
   font-size: var(--tp-chat-font-size-sm);
 }
 .tp-tool-activity-group,
-.tp-tool-activity__details {
+.tp-tool-activity {
   min-inline-size: 0;
   container-type: inline-size;
 }
@@ -3949,6 +3986,8 @@
 }
 .tp-subagent-card__text {
   margin: 0;
+  font-size: var(--tp-chat-font-size-base);
+  line-height: var(--tp-chat-line-height);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -4097,7 +4136,14 @@
   white-space: nowrap;
   border: 0;
 }
-.tp-tool-outcomes { margin-block:8px 16px; overflow-wrap:anywhere; }
+.tp-tool-outcomes {
+  margin-block: var(--tplane-chat-space-2, 8px) var(--tplane-chat-space-4, 16px);
+  overflow-wrap: anywhere;
+}
+/* Keep the outcomes' trailing space when a failure panel follows them. */
+.tp-tool-activity-group > .tp-tool-outcomes + .tp-status-panel:last-child {
+  margin-block-end: var(--tplane-chat-space-4, 16px);
+}
 .tp-tool-outcomes p { margin:4px 0; }
 .tp-tool-outcomes ul { display:flex; flex-wrap:wrap; gap:8px 16px; padding:0; list-style:none; margin:8px 0; }
 .tp-tool-outcomes a { color:var(--tp-chat-accent); text-decoration:underline; text-underline-offset:3px; }
@@ -4157,6 +4203,10 @@
   min-inline-size: 0;
   max-inline-size: 100%;
 }
+/* Only takes the focus of a Run button that left. The next Tab goes inside. */
+.tp-chat-generative-ui:focus {
+  outline: none;
+}
 /* The text caret has no place under a surface. */
 .tp-chat-message__body:has(> .tp-chat-generative-ui) > .tp-chat-message__caret {
   display: none;
@@ -4176,11 +4226,47 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-/* Stands in for an Intelligent UI block that did not finish or could not render. */
+/* Stands in for an Answer UI block that did not finish or could not render. */
 .tp-chat-generative-ui__status {
   margin-block: 12px;
   color: var(--tp-chat-muted, var(--ds-text-secondary, GrayText));
   font-size: 13px;
+}
+/* Asks before an Answer UI block of an earlier message runs. */
+.tp-chat-generative-ui__waiting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  margin-block: 12px;
+  padding: 0 12px;
+  border: 1px dashed var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
+  border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, 0.75rem));
+  color: var(--tp-chat-muted, var(--ds-text-secondary, GrayText));
+  font-size: 13px;
+}
+.tp-chat-generative-ui__waiting > p {
+  margin-block: 8px;
+}
+.tp-chat-generative-ui__waiting > button {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tp-chat-text, var(--tplane-chat-text, var(--ds-text-primary, CanvasText)));
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* Its code is still loading. The place is kept, so nothing moves after. */
+.tp-chat-generative-ui__waiting > button:disabled {
+  visibility: hidden;
+}
+.tp-chat-generative-ui__waiting > button:focus-visible {
+  outline: 2px solid var(--tplane-chat-focus-ring, var(--tp-chat-accent, var(--tplane-chat-primary, var(--ds-accent, Highlight))));
+  outline-offset: -2px;
 }
 
 .tp-genui-skeleton {

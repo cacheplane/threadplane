@@ -11,6 +11,7 @@ import {
   preparationEnvironment,
   foundationCommands,
 } from './run.mjs';
+import { frameworkDependencies } from './commands.mjs';
 
 test('build defaults to production and accepts Nx-consumed configuration', () => {
   assert.deepEqual(parseOptions(['build'], {}), {
@@ -52,7 +53,7 @@ test('closed framework selection propagates through launcher and foundation comm
   assert.deepEqual(
     foundationCommands('/owned/root', 'angular').map(({ args }) => args[2]),
     // The Angular chat UI uses the telemetry package.
-    ['core', 'a2ui', 'content', 'telemetry:build:node', 'telemetry:build:browser', 'telemetry', 'angular']
+    ['core', 'a2ui', 'content', 'telemetry:build:node', 'telemetry:build:browser', 'telemetry', ...frameworkDependencies('angular'), 'angular']
   );
   assert.throws(() => foundationCommands('/owned/root', 'vue'), /framework/i);
   assert.equal(
@@ -198,13 +199,13 @@ test('preparation disables installed Nx plugin isolation in a real child', () =>
 test('foundation invocations build only the ordered selected libraries', () => {
   assert.deepEqual(
     foundationCommands('/owned/root'),
-    ['core', 'a2ui', 'content', 'react'].map((project) => ({
+    ['core', 'a2ui', 'content', ...frameworkDependencies('react'), 'react'].map((project) => ({
       command: process.execPath,
       args: [
         join('/owned/root/node_modules/nx', createRequire(import.meta.url)('nx/package.json').bin.nx),
         'build',
         project,
-        ...(project === 'a2ui' ? [] : ['--excludeTaskDependencies']),
+        ...(['a2ui', 'answer-ui'].includes(project) ? [] : ['--excludeTaskDependencies']),
         '--skip-nx-cache',
         '--outputStyle=stream',
       ],
@@ -296,6 +297,7 @@ test('Nx target owns preparation without outer dependency builds or unsupported 
   assert.equal(project.targets.test.executor, 'nx:run-commands');
   assert.deepEqual(project.targets['copy-test'].dependsOn, [
     { target: 'engine', projects: ['a2ui'] },
+    { target: 'build', projects: ['answer-ui'] },
   ]);
   assert.deepEqual(project.targets['provider-test'], {
     executor: 'nx:run-commands',

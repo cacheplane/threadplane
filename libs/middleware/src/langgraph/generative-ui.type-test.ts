@@ -3,14 +3,14 @@ import type { AIMessage, BaseMessage } from '@langchain/core/messages';
 import type { RunnableConfig } from '@langchain/core/runnables';
 import type { Assert, Equal } from './decisions/type-assert.type-test.js';
 import {
-  intelligentUIAnswer,
+  answerUiNode,
   selectGenerativeUiFormat,
   type GenerativeUiFormat,
   type SelectGenerativeUiFormatInput,
 } from './index.js';
 
-export type FormatIsTheFourNames = Assert<
-  Equal<GenerativeUiFormat, 'a2ui' | 'json-render' | 'intelligent-ui' | 'markdown'>
+export type FormatIsTheFourNamesAndAFormerOne = Assert<
+  Equal<GenerativeUiFormat, 'a2ui' | 'json-render' | 'answer-ui' | 'markdown' | 'intelligent-ui'>
 >;
 export type ResultIsAFormat = Assert<
   Equal<ReturnType<typeof selectGenerativeUiFormat>, GenerativeUiFormat>
@@ -20,7 +20,7 @@ export type InputIsExported = Assert<
 >;
 
 declare const state: { gen_ui_mode?: string; formats?: string[] };
-const allowed = ['a2ui', 'json-render', 'intelligent-ui'] as const;
+const allowed = ['a2ui', 'json-render', 'answer-ui'] as const;
 
 // Untyped state values are accepted for the preference and the client's list.
 const chosen: GenerativeUiFormat = selectGenerativeUiFormat({
@@ -43,7 +43,7 @@ selectGenerativeUiFormat({ allowed, fallback: 'html' });
 declare const model: {
   invoke(messages: BaseMessage[], config?: RunnableConfig): Promise<AIMessage>;
 };
-const node = intelligentUIAnswer(model, 'instructions', { compile: (text: string) => text });
+const node = answerUiNode(model, 'instructions', { compile: (text: string) => text });
 export type NodeReturnsTheOriginalMessage = Assert<
   Equal<Awaited<ReturnType<typeof node>>, { messages: AIMessage[] }>
 >;

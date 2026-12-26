@@ -11,7 +11,7 @@ import {
   a2uiMarker,
   classifyMessageContent,
   createMessageContent,
-  type InteractivePart,
+  type AnswerUiPart,
 } from './index.js';
 
 interface Turn {
@@ -19,7 +19,7 @@ interface Turn {
   readonly role: Message['role'];
   readonly content: string;
   readonly phase: 'streaming' | 'complete';
-  readonly outcome?: 'success' | 'error' | 'paused';
+  readonly outcome?: 'success' | 'error' | 'aborted' | 'paused';
   readonly authorized: boolean;
   readonly toolCallIds?: readonly string[];
   readonly expect: {
@@ -48,7 +48,7 @@ function project(turn: Turn) {
     ...(turn.role === 'tool' ? { toolCallId: 'call_0' } : {}),
   } as Message;
   const [row] = createMessageContent({
-    interactive: () => turn.authorized,
+    answerUi: () => turn.authorized,
     parts: createMessageParts,
   }).project({ status: 'idle', messages: [message], toolCalls: [] });
   return row.presentation;
@@ -73,7 +73,7 @@ describe('recorded turns', () => {
         recorded.parts
       );
       const blocks = presentation.parts.filter(
-        (part): part is InteractivePart => part.type === 'interactive'
+        (part): part is AnswerUiPart => part.type === 'answer-ui'
       );
       expect(blocks.map((block) => block.phase)).toEqual(recorded.phases ?? []);
       expect(blocks.flatMap((block) => block.reason ?? [])).toEqual(

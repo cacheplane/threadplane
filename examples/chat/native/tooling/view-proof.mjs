@@ -222,6 +222,8 @@ function checkPath(path, selected) {
         'langgraph',
         selected.framework,
         'a2ui',
+        // Chat loads it with the first interactive block.
+        'answer-ui',
         // `@threadplane/angular/chat` declarations name telemetry types.
         ...(selected.angular ? ['telemetry'] : []),
       ].includes(local[1]),

@@ -18,12 +18,12 @@ const answer = [
   'second();',
   '```',
   '',
-  '```threadplane-ui-v1',
+  '```answer-ui-v1',
   'const a = 1;',
   '',
   '<A />',
   '```',
-  '~~~threadplane-ui-v1',
+  '~~~answer-ui-v1',
   '<B />',
   '~~~',
   'After.',
@@ -31,7 +31,7 @@ const answer = [
 const lf = (text: string) => text.replace(/\r\n?/g, '\n');
 
 const project = (options: MessageContentOptions) => {
-  const content = createMessageContent({ interactive: () => true, ...options });
+  const content = createMessageContent({ answerUi: () => true, ...options });
   return (text: string, streaming: boolean) => {
     const [{ presentation, markdown }] = content.project({
       status: 'running',
@@ -70,8 +70,8 @@ describe.each([
     const { parts, copyText } = project({ parts: createMessageParts })(text, false);
     expect(parts).toMatchObject([
       { type: 'markdown', key: 'md:0' },
-      { type: 'interactive', key: '0:0', source: 'const a = 1;\n\n<A />', phase: 'complete' },
-      { type: 'interactive', key: '1:0', source: '<B />', phase: 'complete' },
+      { type: 'answer-ui', key: '0:0', source: 'const a = 1;\n\n<A />', phase: 'complete' },
+      { type: 'answer-ui', key: '1:0', source: '<B />', phase: 'complete' },
       { type: 'markdown', key: 'md:2' },
     ]);
     expect(parts[0]).toMatchObject({

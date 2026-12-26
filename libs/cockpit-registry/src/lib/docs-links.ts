@@ -91,8 +91,8 @@ export const COCKPIT_DOCS_LINKS: Readonly<Record<string, string>> = {
   // `$computed` resolves against the `functions` map registered by provideRender().
   'render/core-capabilities/computed-functions':
     '/docs/angular/render/guides/computed-functions',
-  'render/core-capabilities/intelligent-ui':
-    '/docs/angular/render/guides/intelligent-ui',
+  'render/core-capabilities/answer-ui':
+    '/docs/angular/render/guides/answer-ui',
 
   // chat
   'chat/getting-started/overview': '/docs/angular/chat/getting-started/introduction',

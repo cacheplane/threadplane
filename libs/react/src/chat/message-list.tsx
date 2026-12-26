@@ -57,10 +57,12 @@ import {
 import {
   carriesA2ui,
   GenerativeUiContent,
-  InteractiveBlock,
   useRowPresentation,
   type MessageGenerativeUi,
 } from './generative-ui.js';
+// A relative import would bypass the package's browser condition and break synchronous SSR or code splitting.
+// eslint-disable-next-line @nx/enforce-module-boundaries
+import { AnswerUiMessageBlock } from '#chat-renderer';
 import { classNames } from './internal/class-names.js';
 
 type RenderRow<TRow extends MessageRow> = [TRow] extends [never]
@@ -249,8 +251,9 @@ export interface MessageListProps<TRow extends MessageRow = MessageRow> {
   /**
    * Renders generated UI carried by an assistant message in place of its text: a json-render spec through
    * `registry`, A2UI content through `renderA2ui`, with a "Building UI…" placeholder while it streams. A message
-   * shown as a surface gets no built-in message actions. Keep the object stable; custom renderMessage retains
-   * full ownership. Off unless set.
+   * shown as a surface gets no built-in message actions. Interactive blocks inside Markdown answers need no
+   * configuration; `answerUi: false` turns them off. Keep the object stable; custom renderMessage retains full
+   * ownership.
    */
   readonly generativeUi?: MessageGenerativeUi;
   /**
@@ -659,7 +662,6 @@ function RowView<TRow extends MessageRow>({
     a2uiActionLabels !== false && row.role === 'user'
       ? a2uiActionLabel(row.message.content)
       : null;
-  const intelligentUi = generativeUi?.intelligentUi;
   const text =
     pendingText !== undefined ? (
       <div className="tp-markdown" data-pending-edit="">
@@ -669,37 +671,34 @@ function RowView<TRow extends MessageRow>({
       <div className="tp-markdown" data-a2ui-action="">
         <p>{actionLabel}</p>
       </div>
-    ) : shown.inline && generativeUi && intelligentUi ? (
+    ) : (
       // Ordered Markdown slices and blocks, also before the first block
       // arrives: a slice keeps its key, so the prose is not remounted when a
       // block appears after it, and the fence of an arriving block is never
-      // shown as code. A block keeps its key, and so its mounted renderer,
-      // for as long as its content is only extended.
-      shown.presentation.parts.map((part) =>
+      // shown as code. A block keeps `part.key`, and so its mounted renderer,
+      // for as long as its content is only extended; its place outlasts that.
+      (shown.inline
+        ? shown.presentation.parts
+        : [{ type: 'markdown', key: 'md:0', markdown: row.markdown } as const]
+      ).map((part, _at, all) =>
         part.type === 'markdown' ? (
           <Markdown
             key={part.key}
             snapshot={part.markdown}
-            citations={row.message.citations}
+            citations={assistant ? row.message.citations : undefined}
             math={math}
             components={markdownComponents}
           />
-        ) : part.type === 'interactive' ? (
-          <InteractiveBlock
-            key={part.key}
+        ) : part.type === 'answer-ui' ? (
+          <AnswerUiMessageBlock
+            key={part.index}
             part={part}
             message={row.message}
-            options={{ ...generativeUi, intelligentUi }}
+            several={all.some((each) => 'index' in each && each.index > 0)}
+            options={generativeUi}
           />
         ) : null
       )
-    ) : (
-      <Markdown
-        snapshot={row.markdown}
-        citations={row.role === 'assistant' ? row.message.citations : undefined}
-        math={math}
-        components={markdownComponents}
-      />
     );
   const reasoning = mergeReasoning
     ? row.reasoningRun

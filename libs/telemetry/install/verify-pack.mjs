@@ -5,6 +5,7 @@ import { promisify } from 'node:util';
 import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { publishedDependencies } from '../scripts/published-dependencies.mjs';
 const execute = promisify(execFile);
 const packages = ['angular', 'langgraph', 'ag-ui'];
 const temporary = await mkdtemp(join(tmpdir(), 'threadplane-install-pack-'));
@@ -25,12 +26,14 @@ if(options.method!=='POST'||options.headers.authorization||options.headers.cooki
 const request=new EventEmitter();request.destroy=()=>{};request.end=body=>{fs.appendFileSync(process.env.INSTALL_CAPTURE,body+'\\n');queueMicrotask(()=>callback({statusCode:200,destroy(){}}));};return request;};`
   );
   const tarballs = [],
-    versions = new Map();
+    versions = new Map(),
+    dependencies = new Set();
   for (const name of packages) {
     const dist = resolve('dist/libs', name);
     const pkg = JSON.parse(await readFile(join(dist, 'package.json'), 'utf8'));
     assert.equal(pkg.scripts.postinstall, 'node install/postinstall.cjs');
     versions.set(pkg.name, pkg.version);
+    for (const project of publishedDependencies(pkg)) dependencies.add(project);
     const packed = JSON.parse(
       (
         await run('npm', [
@@ -112,6 +115,19 @@ const request=new EventEmitter();request.destroy=()=>{};request.end=body=>{fs.ap
         readme.includes('DO_NOT_TRACK=1'),
       `${name} missing install disclosure`
     );
+  }
+  // What these packages depend on installs with them. Before a release only a
+  // local tarball has that version.
+  for (const name of dependencies) {
+    const { stdout } = await run('npm', [
+      'pack',
+      resolve('dist/libs', name),
+      '--ignore-scripts',
+      '--json',
+      '--pack-destination',
+      temporary,
+    ]);
+    tarballs.push(join(temporary, JSON.parse(stdout)[0].filename));
   }
   // npm ci caches lockfile tarballs, but a fresh runner may have no registry
   // metadata for their semver ranges. Resolve dependencies with scripts disabled

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, mkdtemp, rm, symlink } from 'node:fs/promises';
+import { readFile, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,7 +11,7 @@ import {
   refreshConsumerDependencies,
   strictNpmEnv,
 } from './consumer-package.mjs';
-import { parseArgs, THREADPLANE_PACKAGES } from './cli.mjs';
+import { packLocalPackages, parseArgs, THREADPLANE_PACKAGES } from './cli.mjs';
 
 function runNode(args) {
   return new Promise((resolve, reject) => {
@@ -195,6 +195,32 @@ test('packs and pins every @threadplane package the template depends on', async 
   for (const { name, dist } of THREADPLANE_PACKAGES) {
     assert.equal(name, `@threadplane/${dist}`);
   }
+});
+
+test('packs what a local package lists as its own Threadplane dependency', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'smoke-dist-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const packs = join(root, 'packs');
+  await mkdir(packs);
+  for (const dist of [...THREADPLANE_PACKAGES.map((pkg) => pkg.dist), 'answer-ui']) {
+    await mkdir(join(root, dist));
+    await writeFile(
+      join(root, dist, 'package.json'),
+      JSON.stringify({
+        name: `@threadplane/${dist}`,
+        version: '1.0.0',
+        ...(dist === 'angular' && {
+          dependencies: { '@threadplane/answer-ui': '1.0.0', tslib: '*' },
+        }),
+      })
+    );
+  }
+  const specs = await packLocalPackages(root, packs);
+  assert.equal(
+    specs.get('@threadplane/answer-ui'),
+    `file:${join(packs, 'threadplane-answer-ui-1.0.0.tgz')}`
+  );
+  assert.equal(specs.size, THREADPLANE_PACKAGES.length + 1);
 });
 
 test('the compatibility probe uses the one Angular provider, not a backend-specific one', async () => {

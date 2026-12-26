@@ -21,6 +21,7 @@ export const SCOPE_KEYS = [
   'scripts_tests',
   'growth_lifecycle',
   'growth_research',
+  'answer_ui',
 ];
 
 const GLOBAL_CI_FILES = new Set([
@@ -158,9 +159,9 @@ const PARITY_PREFIXES = [
   'fixtures/decisions/',
   // Recorded answers the content, React and engine suites replay.
   'fixtures/generative-ui/',
-  // The library lane tests this private engine. The scope:library tag is for
-  // published libraries, which must have an API reference.
-  'libs/intelligent-ui/',
+  // The library lane tests this package. The scope:library tag is for
+  // libraries with an API reference, which this one does not have yet.
+  'libs/answer-ui/',
   'packages/threadplane-middleware/',
   `${parityScope.docsRoot}/`,
   ...[...parityScope.libraries, ...foundationProjects]
@@ -302,7 +303,17 @@ function changedFilesBetween(base, head, workspaceRoot) {
     .filter(Boolean);
 }
 
-function loadAffectedProjects(base, head, workspaceRoot) {
+export function projectsFromGraph(names, graph) {
+  return names.map((name) => {
+    const node = Object.hasOwn(graph.nodes, name) && graph.nodes[name];
+    if (!node || node.name !== name || !node.data || !Array.isArray(node.data.tags ?? [])) {
+      throw new Error(`Invalid Nx project metadata for affected project ${name}`);
+    }
+    return { name, tags: node.data.tags ?? [] };
+  });
+}
+
+async function loadAffectedProjects(base, head, workspaceRoot) {
   const namesJson = execFileSync(
     'npx',
     [
@@ -319,15 +330,12 @@ function loadAffectedProjects(base, head, workspaceRoot) {
     { cwd: workspaceRoot, encoding: 'utf8' }
   );
   const names = JSON.parse(namesJson);
-  return names.map((name) => {
-    const projectJson = execFileSync(
-      'npx',
-      ['nx', 'show', 'project', name, '--json'],
-      { cwd: workspaceRoot, encoding: 'utf8' }
-    );
-    const project = JSON.parse(projectJson);
-    return { name: project.name ?? name, tags: project.tags ?? [] };
-  });
+  if (!Array.isArray(names)) throw new Error('Invalid Nx affected project list');
+  if (!names.length) return [];
+  // Keep the CLI's affected calculation, but read the resolved tags together.
+  // Loading Devkit here also keeps the push and test-only paths Nx-free.
+  const { createProjectGraphAsync } = await import('@nx/devkit');
+  return projectsFromGraph(names, await createProjectGraphAsync());
 }
 
 function writeOutputs(scope, outputPath) {
@@ -347,7 +355,7 @@ function parseArgs(argv) {
   return args;
 }
 
-function main() {
+async function main() {
   const args = parseArgs(process.argv.slice(2));
   const workspaceRoot = process.cwd();
 
@@ -373,7 +381,7 @@ function main() {
   }
 
   const scriptsTestOnly = isScriptsTestOnlyChange(changedFiles);
-  const affectedProjects = scriptsTestOnly ? [] : loadAffectedProjects(
+  const affectedProjects = scriptsTestOnly ? [] : await loadAffectedProjects(
     args.base,
     args.head,
     workspaceRoot
@@ -393,7 +401,9 @@ function main() {
 
 if (isEntryPoint(import.meta.url)) {
   try {
-    main();
+    // A persistent daemon connection can keep this short-lived CLI open.
+    process.env.NX_DAEMON = 'false';
+    await main();
   } catch (error) {
     console.error(
       `::error::${error instanceof Error ? error.message : String(error)}`

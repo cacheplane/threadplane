@@ -248,7 +248,7 @@ export const createWebsitePlaywrightConfig = (
                   timeout: 180_000,
                 },
                 {
-                  command: 'npx nx run cockpit-render-intelligent-ui-angular:serve:cockpit --port 4407',
+                  command: 'npx nx run cockpit-render-answer-ui-angular:serve:cockpit --port 4407',
                   cwd: '../..',
                   url: 'http://localhost:4407',
                   reuseExistingServer,
@@ -458,7 +458,7 @@ export const createWebsitePlaywrightConfig = (
                   timeout: 180_000,
                 },
                 {
-                  command: 'node scripts/react-cockpit/serve.mjs render-intelligent-ui',
+                  command: 'node scripts/react-cockpit/serve.mjs render-answer-ui',
                   cwd: '../..',
                   url: 'http://127.0.0.1:4650',
                   reuseExistingServer,
@@ -584,8 +584,8 @@ export const createWebsitePlaywrightConfig = (
         ]
       : undefined,
   });
-  if (environment['WEBSITE_E2E_REACT_TOPIC'] === 'render-intelligent-ui') {
-    config.testMatch = '**/react-intelligent-ui-preview.spec.ts';
+  if (environment['WEBSITE_E2E_REACT_TOPIC'] === 'render-answer-ui') {
+    config.testMatch = '**/react-answer-ui-preview.spec.ts';
     if (Array.isArray(config.webServer)) {
       config.webServer = config.webServer.filter(server =>
         [localURL, 'http://localhost:4407', 'http://127.0.0.1:4650'].includes(server.url ?? '')

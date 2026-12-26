@@ -1,6 +1,6 @@
 # Release Process
 
-The eight publishable libraries (`@threadplane/core`, `@threadplane/content`, `@threadplane/angular`, `@threadplane/react`, `@threadplane/langgraph`, `@threadplane/ag-ui`, `@threadplane/a2ui`, `@threadplane/telemetry`) ship together at a synchronized version via Nx Release. A release with breaking changes bumps the **minor** (`0.2.0` → `0.3.0`); a release with only features and fixes bumps the **patch** (`0.3.0` → `0.3.1`). **Never cut `1.0.0` without explicit approval from the repository owner, every time.**
+The nine publishable libraries (`@threadplane/core`, `@threadplane/content`, `@threadplane/angular`, `@threadplane/react`, `@threadplane/langgraph`, `@threadplane/ag-ui`, `@threadplane/a2ui`, `@threadplane/telemetry`, `@threadplane/answer-ui`) ship together at a synchronized version via Nx Release. A release with breaking changes bumps the **minor** (`0.2.0` → `0.3.0`); a release with only features and fixes bumps the **patch** (`0.3.0` → `0.3.1`). **Never cut `1.0.0` without explicit approval from the repository owner, every time.**
 
 Nx updates internal dependency and peer ranges with the synchronized release. `preserveMatchingDependencyRanges` is disabled so a prior `^0.0.x` peer range cannot block the next patch or leave companion packages on incompatible versions. External dependency ranges remain unchanged.
 
@@ -44,7 +44,7 @@ npx nx release changelog "$v" --git-commit=false --git-tag=false --dry-run
 ```
 
 Nx stages the manifests, internal ranges and lockfile. The README command updates
-only Threadplane install commands in the eight package READMEs. Review and stage
+only Threadplane install commands in the nine package READMEs. Review and stage
 those edits too. Leave the website SDK versions, live installation guides,
 repository README and generated public guides on the last verified npm version.
 
@@ -60,10 +60,12 @@ repository README and generated public guides on the last verified npm version.
    Angular chat, Angular render, LangGraph and AG-UI. Include them in the PR.
 
 ```bash
-projects=core,content,angular,langgraph,ag-ui,a2ui,telemetry,react
+projects=core,content,angular,langgraph,ag-ui,a2ui,telemetry,react,answer-ui
 npx nx run-many -t build --projects="$projects" --skip-nx-cache
 node scripts/verify-release-versions.mjs --packed --tag "v$v"
 npx nx test scripts --testFile=verify-release-versions.spec.mjs
+npx nx run answer-ui:check-package --skip-nx-cache
+npx nx run answer-ui:verify-install
 npx nx run website:whitepaper-evidence
 node scripts/react-parity/inventory.mjs --check --drift warn
 npx nx release publish --groups=publishable --tag "$(node scripts/verify-release-versions.mjs --dist-tag)" --dry-run
@@ -73,6 +75,10 @@ The default verifier checks the fixed release group, internal dependency version
 and install commands. `--packed` also runs `npm pack` on each built package and reads
 its manifest and README from the archive. Library CI and Publish both run this
 check. If it fails, fix the source, rebuild and check again. Never patch `dist`.
+
+`verify-install` builds clean React and Angular apps from the packed library and
+uses them in a browser. It takes about ten minutes, needs the npm registry, and no
+workflow runs it. After publishing, run it again with `--registry <version>`.
 
 CI reports parity inventory drift as a warning. Investigate unexpected changes.
 A routine version bump does not require regenerating or committing
@@ -119,17 +125,18 @@ does not depend on recording or rendering.
    Set `sha` to the merge SHA from step 1. Sign that commit with
    `git tag -s "v$v" -m "v$v" "$sha"`.
    Check `git tag -v "v$v"`. **`git push origin "v$v"` starts publication to npm.**
-4. Watch the tag's Publish run. Verify **Publish to npm** succeeded. Create the
+4. Watch the tag's Publish run. Verify **Publish Answer UI to npm** and
+   **Publish to npm** succeeded. Create the
    GitHub release from the matching changelog section with
    `gh release create "v$v" --verify-tag --title "v$v" --notes-file "$notes"`,
    where `notes` points to a file containing only that section.
    Add `--prerelease` for a candidate. Confirm the provenance workflow attaches
-   all eight tarballs and the signed SLSA attestation.
+   all nine tarballs and the signed SLSA attestation.
 5. Check the registry. A dist-tag can move before npm serves the tarball. Retry
    until every download returns 200 and the intended tag matches the version.
 
 ```bash
-for p in core content angular react a2ui telemetry ag-ui langgraph; do
+for p in core content angular react a2ui telemetry ag-ui langgraph answer-ui; do
   npm view "@threadplane/$p" dist-tags --json
   curl -sS -o /dev/null -w "%{http_code} $p-$v.tgz\n" \
     "https://registry.npmjs.org/@threadplane/$p/-/$p-$v.tgz"
@@ -148,6 +155,12 @@ quickstart and upgrade pages, changelog and relevant install dialog tests.
 Check the Angular peer tables, adapter guide, chat and render entry-point READMEs,
 and getting-started prompt. Preserve historical examples, including the stable
 0.3.7 chat pair. For a stable release, review the release candidate wording too.
+
+After the first `@threadplane/answer-ui` publication, also remove the wording that says
+which release it starts with: `git grep -n "after .0.5.0-rc.5"`. It is in the generative UI
+and Answer UI guides of both frameworks, the package and middleware READMEs and
+`libs/answer-ui/design`. Then add the package to the root README table, `llms.txt` and the
+API reference registry.
 
 ```bash
 npm run generate-agent-context
@@ -234,7 +247,7 @@ its nonzero status before cleanup.
 
 The version step regenerates `package-lock.json`. On macOS that can drop the Linux
 `@next/swc-*` bindings and break CI. The diff should be **only** the version
-lines for the eight libs and their internal peer ranges:
+lines for the nine libs and their internal peer ranges:
 
 ```bash
 git diff --cached package-lock.json | grep -E '^-' | grep -icE 'linux|darwin|musl|gnu'
@@ -273,7 +286,16 @@ section and verify the stable versions in fresh apps before updating the website
 
 ## First `@threadplane` release
 
-All eight packages have already shipped. Use the standard flow for them.
+Eight packages have already shipped. Use the standard flow for them.
+`@threadplane/answer-ui` has not. The owner publishes it by hand once, before the next
+tag is pushed. npm installs it with React and Angular, so their new versions cannot be
+installed until it is there. The Publish run therefore publishes it first and stops
+if that fails, with nothing else published. To recover, publish the same version by hand
+from the tagged commit with the same dist-tag, set up its trusted publisher, then rerun
+the failed jobs.
+
+`@threadplane/answer-ui` is experimental but follows the group's dist-tags. Its
+first publication can set `latest`, and the first stable release of the group will.
 For a new package, follow [Adding a package to the release group](#adding-a-package-to-the-release-group).
 Build and check the actual tarballs before the first manual publish. Use the
 same dist-tag as the release workflow.
@@ -323,7 +345,7 @@ per package, and only after the package exists. Do both steps before the next ta
 
 1. **First publish, by hand.** From the release commit, before its tag is pushed (the tag's
    publish run fails at a package npm has never seen), after `npm ci` and a fresh build of all
-   eight projects: `npm publish dist/libs/<name> --access public` (add `--tag next` for a
+   nine projects: `npm publish dist/libs/<name> --access public` (add `--tag next` for a
    release candidate). Run `npm whoami` first. An expired login makes `npm publish` fail
    with `E404 Not Found - PUT https://registry.npmjs.org/@threadplane%2f<name>`, the same
    message a missing permission gives; `npm login` fixes it.
@@ -341,7 +363,10 @@ per package, and only after the package exists. Do both steps before the next ta
    `publish.yml` runs `npm publish` directly, so the publisher needs that action; npm's
    staged-publishing default alone is not enough. Saving asks for a one-time code. The
    publisher shows **Pending validation** until the first publish from CI, which must
-   happen within two days.
+   happen within two days. The first tag does not count: its run skips the version you
+   published by hand. If the two days pass, the publisher expires and cannot be
+   edited: delete it and create it again within two days of the next CI publish. Check
+   it with `npm trust list @threadplane/<name> --json`.
 
 Before tagging, check `npm trust list @threadplane/react --json` and the other
 packages. If the CLI returns 401, sign in to npm and check the package settings.
@@ -351,7 +376,7 @@ Look for `cacheplane/threadplane`, `publish.yml` and permission to run
 If publication fails partway through, check which versions reached npm. Verify
 the failing package's publisher, workflow and permissions before retrying.
 After fixing the cause, rerun the failed jobs with
-`gh run rerun <run-id> --failed`. Leave the signed tag in place. Check all eight
+`gh run rerun <run-id> --failed`. Leave the signed tag in place. Check all nine
 packages again before updating the site.
 
 ## Dry run

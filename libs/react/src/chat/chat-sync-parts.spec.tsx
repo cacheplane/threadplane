@@ -11,12 +11,12 @@ import { createMessageContent } from '@threadplane/content/messages';
 // Imported statically and handed over. Nothing in this file awaits a load:
 // each spec file has its own module graph, so the tracker is never "warm".
 import { createMessageParts } from '@threadplane/content/message-parts';
-import { Chat, MessageList, type MessageIntelligentUi } from './index';
+import { Chat, MessageList, type MessageAnswerUi } from './index';
 
 afterEach(cleanup);
 
 const SOURCE = 'function Answer() {\n  return (<stack><text>Hi</text></stack>)\n}';
-const CONTENT = `Before.\n\n\`\`\`threadplane-ui-v1\n${SOURCE}\n\`\`\`\n\nAfter.`;
+const CONTENT = `Before.\n\n\`\`\`answer-ui-v1\n${SOURCE}\n\`\`\`\n\nAfter.`;
 const snapshot: AgentSnapshot = {
   status: 'idle',
   messages: [
@@ -35,7 +35,7 @@ const session = {
   submit: async () => undefined,
   stop: async () => undefined,
 } as unknown as AgentSession;
-const slot: MessageIntelligentUi = {
+const slot: MessageAnswerUi = {
   accepts: () => true,
   render: ({ part }) => <section data-block={part.key} />,
 };
@@ -43,13 +43,13 @@ const slot: MessageIntelligentUi = {
 describe('interactive blocks without waiting for the tracker to load', () => {
   it('MessageList shows the block of rows projected once by a projector that was handed the tracker', () => {
     const content = createMessageContent({
-      interactive: () => true,
+      answerUi: () => true,
       parts: createMessageParts,
     });
     const view = render(
       <MessageList
         rows={content.project(snapshot)}
-        generativeUi={{ intelligentUi: slot }}
+        generativeUi={{ answerUi: slot }}
       />
     );
     expect(view.container.querySelectorAll('[data-block="0:0"]')).toHaveLength(1);
@@ -59,11 +59,11 @@ describe('interactive blocks without waiting for the tracker to load', () => {
 
   it('MessageList never gets the block of rows projected once without it', async () => {
     // The trap the option exists for: one projection, nothing listening.
-    const content = createMessageContent({ interactive: () => true });
+    const content = createMessageContent({ answerUi: () => true });
     const view = render(
       <MessageList
         rows={content.project(snapshot)}
-        generativeUi={{ intelligentUi: slot }}
+        generativeUi={{ answerUi: slot }}
       />
     );
     await vi.dynamicImportSettled();
@@ -71,11 +71,11 @@ describe('interactive blocks without waiting for the tracker to load', () => {
     expect(view.container.textContent).not.toContain('function Answer');
   });
 
-  it('Chat renders the block in its first render, on a server too, when intelligentUi.parts is set', () => {
+  it('Chat renders the block in its first render, on a server too, when answerUi.parts is set', () => {
     const ui = (
       <Chat
         session={session}
-        generativeUi={{ intelligentUi: { ...slot, parts: createMessageParts } }}
+        generativeUi={{ answerUi: { ...slot, parts: createMessageParts } }}
       />
     );
     const html = renderToString(ui);

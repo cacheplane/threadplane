@@ -23,6 +23,24 @@ import {
 // the graph in-process here too. Nx reads this lazily, on the first graph call.
 process.env.NX_DAEMON = 'false';
 
+it('preserves affected order, resolved tags and untagged projects and rejects incomplete metadata', () => {
+  const graph = { nodes: {
+    website: { name: 'website', data: { tags: ['scope:website', 'scope:website-e2e'] } },
+    root: { name: 'root', data: {} },
+    other: { name: 'other', data: { tags: ['scope:library'] } },
+  } };
+  const projects = scopePolicy.projectsFromGraph(['root', 'website'], graph);
+  assert.deepEqual(projects, [
+    { name: 'root', tags: [] },
+    { name: 'website', tags: ['scope:website', 'scope:website-e2e'] },
+  ]);
+  assert.equal(classifyFromAffected(['apps/website/project.json'], projects).website_e2e, true);
+  for (const key of ['missing', '__proto__', 'toString'])
+    assert.throws(() => scopePolicy.projectsFromGraph([key], graph), /Invalid Nx/);
+  graph.nodes.website.data.tags = 'scope:website';
+  assert.throws(() => scopePolicy.projectsFromGraph(['website'], graph), /Invalid Nx/);
+});
+
 describe('reviewed Scripts test-only changes', () => {
   const reviewed = 'scripts/generate-shared-deployment-config.spec.ts';
   const consumers = SCOPE_KEYS.map(name => ({ name, tags: [`scope:${name.replaceAll('_', '-')}`] }));
@@ -73,7 +91,12 @@ describe('reviewed Scripts test-only changes', () => {
 
   it('preserves the complete real Nx scope for generator source and mixed inputs', async () => {
     const graph = await createProjectGraphAsync();
-    const owners = files => nxAffectedFiles(files).map(name => ({ name, tags: graph.nodes[name].data.tags ?? [] }));
+    const owners = files => {
+      const names = nxAffectedFiles(files);
+      const actual = scopePolicy.projectsFromGraph(names, graph);
+      assert.deepEqual(actual, names.map(name => ({ name, tags: graph.nodes[name].data.tags ?? [] })));
+      return actual;
+    };
     const specOwners = owners(reviewed);
     assert.ok(specOwners.some(project => project.tags.includes('scope:scripts-tests')));
     assert.deepEqual(classifyFromAffected([reviewed], specOwners), scriptsOnly);
@@ -347,7 +370,7 @@ describe('decisions compatibility gate', () => {
   for (const file of [
     'fixtures/decisions/systemone/decisions/placeholder.json',
     'fixtures/generative-ui/turns.json',
-    'libs/intelligent-ui/src/runtime.ts',
+    'libs/answer-ui/src/runtime.ts',
     'packages/threadplane-middleware/uv.lock',
   ])
     it(`requires library for ${file}`, () => {
@@ -1355,7 +1378,7 @@ describe('classifyFromAffected — examples/ag-ui', () => {
 });
 
 describe('SCOPE_KEYS export', () => {
-  it('contains the 14 documented scope keys', () => {
+  it('contains the 15 documented scope keys', () => {
     assert.deepEqual(SCOPE_KEYS, [
       'library',
       'angular_compatibility',
@@ -1371,7 +1394,44 @@ describe('SCOPE_KEYS export', () => {
       'scripts_tests',
       'growth_lifecycle',
       'growth_research',
+      'answer_ui',
     ]);
+  });
+});
+
+describe('generative UI engine browsers', () => {
+  const readProject = async (path) =>
+    JSON.parse(await readFile(path, 'utf8'));
+
+  it('an affected engine selects its browser suites', async () => {
+    const project = await readProject('libs/answer-ui/project.json');
+    // This proves only that the engine's tag selects the job, whichever file
+    // changed. That a change in libs/content affects the engine is up to Nx:
+    // npx nx show projects --affected --files=libs/content/src/index.ts
+    for (const file of [
+      'libs/answer-ui/src/view/dom.ts',
+      'libs/content/src/index.ts',
+    ])
+      assert.equal(
+        classifyFromAffected([file], [project]).answer_ui,
+        true,
+        file
+      );
+  });
+
+  it('nothing else does', async () => {
+    const website = await readProject('apps/website/project.json');
+    assert.equal(
+      classifyFromAffected(['apps/website/src/app/layout.tsx'], [website])
+        .answer_ui,
+      false
+    );
+    // Recorded answers feed the unit suites of the library job only.
+    assert.equal(
+      classifyFromAffected(['fixtures/generative-ui/turns.json'], [])
+        .answer_ui,
+      false
+    );
   });
 });
 

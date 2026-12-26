@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 
 export const AIMOCK = 'http://127.0.0.1:5342';
 
-export type Mode = 'A2UI' | 'JSON Render' | 'Intelligent UI';
+export type Mode = 'A2UI' | 'JSON Render' | 'Answer UI';
 
 export interface ApiRequest {
   readonly path: string;

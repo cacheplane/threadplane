@@ -1,0 +1,203 @@
+import { cardStyles, cardWordStyles } from './card-styles.js';
+import { chartStyles } from './chart-styles.js';
+import { offStyles } from './off-styles.js';
+import { rangeStyles } from './range-styles.js';
+import { tableStyles } from './table-styles.js';
+import { tokenStyles } from './token-styles.js';
+
+// The look of the default renderer. Its colors are in token-styles.ts.
+//
+// While a block arrives it is never shorter than its placeholder, so the page
+// does not jump back. It takes its own height when its fence closes, before
+// there is text below it to move. Dots below it say that more is on its way.
+// They sit in the margin and move nothing. Angular chat shows its own caret
+// there. The words of the placeholder do not fade with it, and themes that
+// take its color away show its outline.
+
+/** A button that says nothing about being chosen, and is no tile. */
+const plain = `button:not([aria-pressed], [data-primitive='box'])`;
+
+/** The style sheet of the default renderer, scoped to `.tp-answer-ui` and `.tp-answer-ui-view`. */
+export const answerUiStyles = `
+${tokenStyles}.tp-answer-ui { display: block; position: relative; margin-block: 12px; color: var(--tp-answer-ui-ink-used); }
+.tp-answer-ui[aria-busy='true']:not([data-phase='closed']) { min-height: 96px; }
+.tp-answer-ui[aria-busy='true']:not([data-phase='closed'], chat-message[data-streaming='true'] *):has(> .tp-answer-ui-view)::after {
+  content: ''; position: absolute; bottom: -9px; width: 30px; height: 6px; color: var(--tp-answer-ui-muted-used);
+  background: radial-gradient(circle, currentColor 2.5px, #0000 3px) 0 / 10px 6px;
+}
+.tp-answer-ui-view {
+  position: relative; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+  color: var(--tp-answer-ui-ink-used); font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.tp-answer-ui-view { --tp-answer-ui-line-used: color-mix(in srgb, var(--tp-answer-ui-ink-used) 14%, var(--tp-answer-ui-paper-used)); }
+.tp-answer-ui-view :is(svg, figure) { --tp-answer-ui-tint-used: var(--tp-answer-ui-tint, var(--tp-answer-ui-line-used)); }
+.tp-answer-ui-view > [data-node] > * { width: 100%; min-width: 0; margin: 0; box-sizing: border-box; }
+/* Its widest word or table asks for no width: the host may lay the block out in a row or a grid of its own, and would grow with it. Buttons and words with no box around them stay side by side. */
+.tp-answer-ui-view :is([data-node], .primitive-view) > .sheet, .tp-answer-ui-view > [data-node] > .primitive-view:has(> div:only-child) { display: grid; grid-template-columns: minmax(0, 1fr); }
+.tp-answer-ui-view label, .tp-answer-ui-view [data-range] {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px;
+  padding: 14px 16px 10px; border-radius: 12px; font-weight: 600;
+  background: var(--tp-answer-ui-tint-used); color: var(--tp-answer-ui-ink-used);
+}
+.tp-answer-ui-view label.choice { padding-block: 11px; display: flex; flex-wrap: wrap; justify-content: space-between; }
+/* A long choice goes below its name, which is never broken inside a word to make room. */
+.tp-answer-ui-view label.choice:not(.words) > span { flex: 1 1 7em; min-width: 0; overflow-wrap: break-word; }
+${rangeStyles}.tp-answer-ui-view .choice select, .tp-answer-ui-view .choice input { justify-self: end; min-width: 0; }
+.tp-answer-ui-view .choice input { width: 20px; height: 20px; cursor: pointer; accent-color: var(--tp-answer-ui-signal-used); }
+.tp-answer-ui-view .choice input:is([type='number'], [type='text']) {
+  width: 100%; max-width: 9em; height: auto; min-height: 36px; padding: 5px 9px; box-sizing: border-box;
+  font: inherit; text-align: right; border-radius: 8px; cursor: text;
+  color: inherit; background: var(--tp-answer-ui-paper-used); border: 1px solid var(--tp-answer-ui-muted-used);
+}
+/* Words need room: the field is under its name, on a line of its own. */
+.tp-answer-ui-view label.words { grid-template-columns: minmax(0, 1fr); }
+.tp-answer-ui-view [data-primitive='row'] > .words { flex: 1 1 12em; }
+/* Other controls share a row evenly, so a slider has all the room there is. None is too narrow for a word in it. A box to check needs no room and stays by its name. */
+.tp-answer-ui-view [data-primitive='row'] > :is([data-primitive='input'], [data-primitive='select']):not(.words, :has([type='checkbox'])) { flex: 1 1 8em; min-width: auto; overflow-wrap: break-word; }
+.tp-answer-ui-view .words input[type='text'] { max-width: none; min-height: 44px; font-size: max(16px, 1em); text-align: start; }
+.tp-answer-ui-view figure[data-primitive='chart'] { width: 100%; margin: 0; box-sizing: border-box; }
+/* Said beside a control. It floats, so nothing moves. The second one is for screen readers. */
+.tp-answer-ui-view .tp-answer-ui__notice {
+  position: absolute; z-index: 2; box-sizing: border-box; width: max-content; max-width: min(100%, 27em); padding: 6px 12px;
+  font-size: max(13px, 0.8125em); font-weight: 450; line-height: 1.4; text-align: start; text-wrap: balance; pointer-events: none; border-radius: 10px;
+  color: var(--tp-answer-ui-ink-used); background: var(--tp-answer-ui-paper-used);
+  border: 1px solid color-mix(in srgb, var(--tp-answer-ui-muted-used) 55%, var(--tp-answer-ui-paper-used)); box-shadow: 0 3px 10px rgb(0 0 0 / 0.14);
+  opacity: 0;
+}
+.tp-answer-ui-view .tp-answer-ui__notice[data-shown] { opacity: 1; }
+.tp-answer-ui-view .tp-answer-ui__said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* A condition that draws nothing leaves no gap. */
+.tp-answer-ui-view [data-primitive='stack']:empty, .tp-answer-ui-view .primitive-view:has(> [data-primitive='stack']:empty) { display: none; }
+.tp-answer-ui-view select {
+  font: inherit; max-width: 100%; padding: 7px 9px; border-radius: 8px; cursor: pointer;
+  color: inherit; background: var(--tp-answer-ui-paper-used); border: 1px solid var(--tp-answer-ui-muted-used);
+}
+/* Phones zoom in on a field with smaller text, and stay there. */
+@media (pointer: coarse) {
+  .tp-answer-ui-view .choice :is(input, select) { font-size: max(16px, 1em); }
+  .tp-answer-ui-view :is(select, input[type='number'], label > input[type='range']) { min-height: 44px; }
+  .tp-answer-ui-view summary { padding-block: 12px; }
+}
+.tp-answer-ui-view button, .tp-answer-ui__retry {
+  font: inherit; font-weight: 600; min-height: 44px; min-width: 44px; padding: 10px 22px;
+  border: 0; border-radius: 10px; cursor: pointer;
+  color: var(--tp-answer-ui-on-signal-used); background: var(--tp-answer-ui-signal-used);
+}
+.tp-answer-ui-view > [data-node] > button { width: auto; }
+.tp-answer-ui-view :focus-visible, .tp-answer-ui__retry:focus-visible { outline: 2px solid var(--tp-answer-ui-ink-used); outline-offset: 2px; }
+.tp-answer-ui-view .metric, .tp-answer-ui-view figcaption, .tp-answer-ui-view .axis {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+}
+.tp-answer-ui-view .metric { flex-wrap: wrap; font-weight: 600; }
+.tp-answer-ui-view .metric b { font-size: 1.9em; font-weight: 700; line-height: 1.15; letter-spacing: -0.03em; }
+/* The first metric is the headline. Those in later parts support it. */
+.tp-answer-ui-view > [data-node]:has(.metric[data-primitive]) ~ [data-node] .metric[data-primitive] b { font-size: 1.35em; letter-spacing: -0.02em; }
+.tp-answer-ui-view strong { font-weight: 500; }
+.tp-answer-ui-view figure { padding: 16px 0 0; border-top: 1px solid var(--tp-answer-ui-line-used); }
+.tp-answer-ui-view figcaption { font-weight: 600; margin-bottom: 14px; }
+.tp-answer-ui-view figcaption span, .tp-answer-ui-view .axis, .tp-answer-ui-view .ticks { font-size: max(12px, 0.75em); font-weight: 400; color: var(--tp-answer-ui-muted-used); }
+.tp-answer-ui-view figcaption span { flex: none; max-width: 50%; }
+.tp-answer-ui-view .axis { position: relative; }
+.tp-answer-ui-view .series-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tp-answer-ui-view .axis:has(.here) { padding-bottom: 1.5em; }
+.tp-answer-ui-view .axis .here { position: absolute; bottom: 0; white-space: nowrap; color: var(--tp-answer-ui-ink-used); }
+${chartStyles}.tp-answer-ui-view details { margin-top: 10px; font-size: max(13px, 0.8125em); }
+.tp-answer-ui-view summary { cursor: pointer; font-weight: 550; padding-block: 4px; }
+${tableStyles}.tp-answer-ui-view [data-primitive='grid'] { display: grid; gap: 8px; }
+.tp-answer-ui-view [data-primitive='row'], .tp-answer-ui-view [data-primitive='stack'], .tp-answer-ui-view [data-primitive='box'] { display: flex; flex-direction: column; gap: 12px; }
+.tp-answer-ui-view [data-primitive='row'] { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+/* Buttons alone in a row are one set of choices: keep them together. */
+.tp-answer-ui-view [data-primitive='row']:not(:has(> :not(button))) { justify-content: flex-start; gap: 8px; }
+/* Nothing in a row or a card is wider than that: what does not fit in it breaks after all. */
+.tp-answer-ui-view :is([data-primitive='row'], [data-primitive='box'], .metric) > * { max-width: 100%; }
+/* The first plain button leads, and one after it, such as Reset, steps back. Three or more are equals, and one in color would look chosen. It also would beside a button that can be chosen. */
+.tp-answer-ui-view button:where([data-primitive='row']:has(> [aria-pressed]) > ${plain}, [data-primitive='row']:has(> ${plain} ~ ${plain} ~ ${plain}) > ${plain}, [data-primitive='row'] > ${plain} ~ ${plain}) { color: var(--tp-answer-ui-ink-used); background: var(--tp-answer-ui-tint-used); box-shadow: inset 0 0 0 1px var(--tp-answer-ui-line-used); }
+${cardStyles}.tp-answer-ui-view button[aria-pressed='false'] { color: var(--tp-answer-ui-ink-used); background: var(--tp-answer-ui-tint-used); box-shadow: inset 0 0 0 1px var(--tp-answer-ui-line-used); }
+${offStyles}.tp-answer-ui-view [data-size='large'] { font-size: clamp(1.25em, 3vw, 1.7em); font-weight: 650; letter-spacing: -0.025em; }
+.tp-answer-ui-view [data-size='small'] { font-size: max(12px, 0.8125em); }
+.tp-answer-ui-view .primitive-view svg[data-primitive] { display: block; width: 100%; height: auto; max-height: 330px; }
+.tp-answer-ui-view .primitive-view svg[data-primitive] text { font: 500 var(--name, 12px)/1 system-ui, sans-serif; }
+/* Names stay readable over a line or a dark shape. */
+.tp-answer-ui-view svg text:is([data-fill='ink'], [data-fill='own']) { stroke: var(--halo, var(--tp-answer-ui-paper-used)); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
+.tp-answer-ui-view [data-pointer] { touch-action: none; user-select: none; cursor: grab; }
+.tp-answer-ui-view svg[data-pointer] { cursor: crosshair; }
+.tp-answer-ui-view [data-pointer]:active { cursor: grabbing; }
+.tp-answer-ui-view svg [role='button'] { cursor: pointer; }
+.tp-answer-ui-view [data-drag] { touch-action: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
+/* A pale or a dark shape keeps an edge on any page. */
+.tp-answer-ui-view svg :is([data-fill='own'], [data-fill='tint']):not(text, [data-stroke]) { stroke: color-mix(in srgb, var(--tp-answer-ui-ink-used) 30%, transparent); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.tp-answer-ui-view [data-drag]:active { cursor: grabbing; }
+.tp-answer-ui-view [data-drag='x'] { cursor: ew-resize; }
+.tp-answer-ui-view [data-drag='y'] { cursor: ns-resize; }
+/* The name on a shape leaves the pointer to the shape. One to drag can get under any of them. */
+.tp-answer-ui-view svg:has([data-drag]) text, .tp-answer-ui-view svg text[data-over] { pointer-events: none; }
+/* Raised and ringed, so that it looks like something to pick up. */
+.tp-answer-ui-view [data-drag]:not([data-stroke]) { stroke: var(--tp-answer-ui-paper-used); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.tp-answer-ui-view [data-drag] { filter: drop-shadow(0 1.5px 1.5px rgb(0 0 0 / 0.45)); }
+${['ink', 'paper', 'signal', 'muted', 'tint']
+  .map((name) => {
+    const color = `var(--tp-answer-ui-${name === 'signal' ? 'mark' : name}-used)`;
+    // As words the accent is darker on a light page, and lighter on a dark one.
+    const words = name === 'signal' ? `color-mix(in srgb, ${color} 60%, var(--tp-answer-ui-ink-used))` : color;
+    return `.tp-answer-ui-view [data-fill='${name}'] { fill: ${color}; }
+.tp-answer-ui-view [data-stroke='${name}'] { stroke: ${color}; }
+.tp-answer-ui-view [data-tone='${name}'] { color: ${words}; }`;
+  })
+  .join('\n')}
+${cardWordStyles}.tp-answer-ui__status { margin: 0 0 8px; color: var(--tp-answer-ui-muted-used); }
+.tp-answer-ui__skeleton {
+  position: relative; z-index: 0; display: grid; place-content: center; min-height: 96px; font-size: max(13px, 0.8125em); text-align: center;
+  border-radius: 12px; outline: 1px solid transparent;
+}
+.tp-answer-ui__skeleton::before {
+  content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--tp-answer-ui-tint-used);
+}
+@keyframes tp-answer-ui-pulse { 50% { opacity: 0.55; } }
+/* The colors a person picked for all pages. Only these stay there: any other background or border is replaced. Text keeps its one color. */
+@media (forced-colors: active) {
+  .tp-answer-ui, .tp-answer-ui-view {
+    --tp-answer-ui-ink-used: CanvasText; --tp-answer-ui-paper-used: Canvas; --tp-answer-ui-signal-used: Highlight; --tp-answer-ui-on-signal-used: HighlightText;
+    --tp-answer-ui-mark-used: Highlight; --tp-answer-ui-on-mark-used: HighlightText; --tp-answer-ui-muted-used: GrayText; --tp-answer-ui-tint-used: color-mix(in srgb, CanvasText 25%, Canvas);
+  }
+  .tp-answer-ui-view { --tp-answer-ui-line-used: var(--tp-answer-ui-tint-used); }
+  .tp-answer-ui-view :is(svg, figure) { --tp-answer-ui-tint-used: color-mix(in srgb, CanvasText 25%, Canvas); }
+  .tp-answer-ui::after { forced-color-adjust: none; color: CanvasText !important; }
+  .tp-answer-ui__status, .tp-answer-ui-view :is(figcaption span, .axis, .ticks, thead th, [data-tone]) { color: CanvasText; }
+  .tp-answer-ui-view button, .tp-answer-ui__retry { forced-color-adjust: none; }
+  .tp-answer-ui-view .track { outline: 1px solid CanvasText; }
+  .tp-answer-ui-view [data-series='1'] { --series: CanvasText; }
+  .tp-answer-ui-view [data-series='2'] { --series: GrayText; }
+  .tp-answer-ui-view [data-series='3'] { --series: LinkText; }
+  .tp-answer-ui-view path[data-fill]:not([data-stroke]) { stroke: Canvas; }
+  .tp-answer-ui-view svg [data-fill='paper']:not(text, [data-stroke]) { stroke: CanvasText; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tp-answer-ui__skeleton::before, .tp-answer-ui::after { animation: tp-answer-ui-pulse 1.4s ease-in-out infinite; }
+  .tp-answer-ui-view button { transition: background-color 0.16s ease-out, box-shadow 0.16s ease-out, transform 0.12s ease-out; }
+  .tp-answer-ui-view button:active:not(:disabled) { transform: scale(0.97); }
+  .tp-answer-ui-view svg [data-fill] { transition: fill 0.2s ease-out; }
+  .tp-answer-ui-view .track span { transition: left 0.18s ease-out, width 0.18s ease-out; }
+  .tp-answer-ui-view .tp-answer-ui__notice { transition: opacity 0.15s ease-out; }
+}
+`;
+
+/**
+ * Add the style sheet to a document once. The ready-made components call
+ * this when they mount, and do nothing when the document already has an
+ * element marked `data-tp-answer-ui`. A Content Security Policy that forbids
+ * inline styles blocks the element they would add. Then do one of two things
+ * before the first block mounts: call this yourself with the `nonce` your
+ * policy allows, or serve `answerUiStyles` from your own style sheet and mark
+ * its `<link>` with `data-tp-answer-ui`.
+ */
+export function installAnswerUiStyles(
+  doc: Document = document,
+  options: { readonly nonce?: string } = {}
+) {
+  if (doc.head.querySelector('[data-tp-answer-ui]')) return;
+  const style = doc.createElement('style');
+  style.setAttribute('data-tp-answer-ui', '');
+  if (options.nonce) style.nonce = options.nonce;
+  style.textContent = answerUiStyles;
+  doc.head.append(style);
+}

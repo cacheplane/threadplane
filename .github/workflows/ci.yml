@@ -61,6 +61,7 @@ jobs:
       scripts_tests: ${{ steps.scope.outputs.scripts_tests }}
       growth_lifecycle: ${{ steps.scope.outputs.growth_lifecycle }}
       growth_research: ${{ steps.scope.outputs.growth_research }}
+      answer_ui: ${{ steps.scope.outputs.answer_ui }}
     steps:
       - name: Validate manual main recovery
         if: github.event_name == 'workflow_dispatch'
@@ -185,6 +186,8 @@ jobs:
         run: node --test --test-name-pattern='^debug ' scripts/react-cockpit/chat-debug-configuration.spec.mjs
       - name: Validate CI workflow guards
         run: node --test scripts/ci-workflow.spec.mjs
+      - name: Validate runner resource counters and lifecycle
+        run: node --test scripts/runner-resources.spec.mjs
       # These specs read event names and telemetry types from the website,
       # the cockpit and the libraries, so no path scope covers them: a change
       # in any of those can break them. They take under a second.
@@ -228,7 +231,7 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: ./.github/actions/setup-workspace
       - name: Build production library artifact
-        run: npx nx run-many -t build --projects=$FOUNDATIONS,$LIBS --configuration=production --parallel=2 --skip-nx-cache
+        run: npx nx run-many -t build --projects=$FOUNDATIONS,$LIBS,answer-ui --configuration=production --parallel=2 --skip-nx-cache
       - name: Upload production library artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -272,10 +275,10 @@ jobs:
         run: npx nx run-many -t lint test type-tests build --projects=$FOUNDATIONS --parallel=2
       - name: Verify the generative UI engine
         if: matrix.lane == 'quality'
-        run: npx nx run-many -t lint test check-package --projects=intelligent-ui --parallel=1 --skip-nx-cache
+        run: npx nx run-many -t lint test check-package --projects=answer-ui --parallel=1 --skip-nx-cache
       - name: Build SDK packages for isolated validation
         if: contains(fromJson('["native", "packages", "installed", "renderers"]'), matrix.lane)
-        run: npx nx run-many -t build --projects=$FOUNDATIONS --parallel=2 --skip-nx-cache
+        run: npx nx run-many -t build --projects=$FOUNDATIONS,answer-ui --parallel=2 --skip-nx-cache
       - name: Verify isolated backend runtimes and types
         if: matrix.lane == 'native'
         run: |
@@ -658,6 +661,58 @@ jobs:
       - run: npx nx test growth-research
       - run: npx nx check growth-research
       - run: npx nx build growth-research
+
+  # The engine's own suites in real browsers. Lint, unit tests and the package
+  # check run in the library job. One job for all three: installing and building
+  # cost more than running the suites side by side would save.
+  answer-ui-browsers:
+    name: Answer UI engine — browsers
+    needs: [ci-scope, library-package]
+    if: >-
+      always() && !cancelled() &&
+      needs.ci-scope.result == 'success' &&
+      needs.ci-scope.outputs.queue_verified != 'true' &&
+      (github.event_name == 'push' || needs.ci-scope.outputs.answer_ui == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: ./.github/actions/setup-workspace
+      - name: Configure bounded Ubuntu package downloads
+        run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
+      - name: Install Chromium
+        timeout-minutes: 10
+        uses: ./.github/actions/install-playwright-browser
+        with:
+          browser: chromium
+      - name: Configure bounded Ubuntu package downloads
+        run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
+      - name: Install Firefox
+        timeout-minutes: 10
+        uses: ./.github/actions/install-playwright-browser
+        with:
+          browser: firefox
+      - name: Configure bounded Ubuntu package downloads
+        run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
+      - name: Install WebKit
+        timeout-minutes: 10
+        uses: ./.github/actions/install-playwright-browser
+        with:
+          browser: webkit
+      - name: Verify the generative UI engine in Chromium, Firefox and WebKit
+        # Below the job limit, so that a hung browser fails the step and the
+        # upload still runs. One suite at a time: they measure movement. The
+        # stream keeps what a hung suite has printed.
+        timeout-minutes: 20
+        run: npx nx run-many -t e2e-view e2e-browsers e2e --projects=answer-ui --parallel=1 --skip-nx-cache --output-style=stream
+      - name: Upload what the pages showed on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: answer-ui-browser-evidence
+          path: output/playwright/answer-ui/
+          if-no-files-found: warn
+          retention-days: 7
 
   cockpit:
     name: Workspace libraries — lint / test
@@ -1539,6 +1594,7 @@ jobs:
       - growth-lifecycle
       - lifecycle
       - growth-research
+      - answer-ui-browsers
     # `CI — required` is the only required status context. A merge queue
     # waits on it for each candidate, so it must report on merge_group too —
     # otherwise every queued merge blocks forever on a check that never runs.
@@ -1574,6 +1630,7 @@ jobs:
           RESULT_GROWTH_LIFECYCLE: ${{ needs.growth-lifecycle.result }}
           RESULT_LIFECYCLE: ${{ needs.lifecycle.result }}
           RESULT_GROWTH_RESEARCH: ${{ needs.growth-research.result }}
+          RESULT_ANSWER_UI_BROWSERS: ${{ needs.answer-ui-browsers.result }}
           SCOPE_LIBRARY: ${{ needs.ci-scope.outputs.library }}
           SCOPE_ANGULAR_COMPATIBILITY: ${{ needs.ci-scope.outputs.angular_compatibility }}
           SCOPE_WEBSITE: ${{ needs.ci-scope.outputs.website }}
@@ -1588,6 +1645,7 @@ jobs:
           SCOPE_SCRIPTS_TESTS: ${{ needs.ci-scope.outputs.scripts_tests }}
           SCOPE_GROWTH_LIFECYCLE: ${{ needs.ci-scope.outputs.growth_lifecycle }}
           SCOPE_GROWTH_RESEARCH: ${{ needs.ci-scope.outputs.growth_research }}
+          SCOPE_ANSWER_UI: ${{ needs.ci-scope.outputs.answer_ui }}
           # The preview lanes need repository secrets, so they skip on fork
           # PRs, and they do not run for merge-queue candidates. Their scope
           # keys are computed from changed files alone, so there they can be in
@@ -1693,6 +1751,7 @@ jobs:
           require_scoped "growth_lifecycle" "Growth lifecycle — Node 22" "$RESULT_GROWTH_LIFECYCLE" "$SCOPE_GROWTH_LIFECYCLE"
           require_scoped "growth_lifecycle" "Lifecycle — Node 24" "$RESULT_LIFECYCLE" "$SCOPE_GROWTH_LIFECYCLE"
           require_scoped "growth_research" "Growth Research — Node 24" "$RESULT_GROWTH_RESEARCH" "$SCOPE_GROWTH_RESEARCH"
+          require_scoped "answer_ui" "Answer UI engine — browsers" "$RESULT_ANSWER_UI_BROWSERS" "$SCOPE_ANSWER_UI"
 
           if [[ "$failed" -ne 0 ]]; then
             exit 1
@@ -1742,6 +1801,7 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           fetch-depth: 0
+      - uses: ./.github/actions/runner-resources
       # Pushes to main do not cancel in-progress runs, so a slower older run can
       # reach this job after a newer commit has already been promoted. Building
       # --prod from this run's (older) checkout would then overwrite production
@@ -2343,6 +2403,7 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           fetch-depth: 0
+      - uses: ./.github/actions/runner-resources
       - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
           node-version: 22

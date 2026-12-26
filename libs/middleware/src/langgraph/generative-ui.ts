@@ -1,7 +1,16 @@
-/** A format an assistant answer can take. `markdown` is always available. */
-export type GenerativeUiFormat = 'a2ui' | 'json-render' | 'intelligent-ui' | 'markdown';
+/**
+ * A format an assistant answer can take. `markdown` is always available. `intelligent-ui` is
+ * the former name of `answer-ui`: the same format, kept for saved values and existing graphs.
+ */
+export type GenerativeUiFormat =
+  | 'a2ui'
+  | 'json-render'
+  | 'answer-ui'
+  | 'markdown'
+  | 'intelligent-ui';
 
-const FORMATS: readonly string[] = ['a2ui', 'json-render', 'intelligent-ui', 'markdown'];
+const FORMATS: readonly unknown[] = ['a2ui', 'json-render', 'answer-ui', 'markdown'];
+const current = (value: unknown): unknown => (value === 'intelligent-ui' ? 'answer-ui' : value);
 
 export interface SelectGenerativeUiFormatInput {
   /** What the next answer should use, for example a `gen_ui_mode` value from state. Untrusted. */
@@ -32,6 +41,9 @@ export interface SelectGenerativeUiFormatInput {
  * result is never a format outside `allowed` or one the client ruled out through
  * `supported`, except `markdown`.
  *
+ * `intelligent-ui` and `answer-ui` name one format. Either matches the other, and the result
+ * is spelled as `allowed` spells it, so a graph that still uses the old name keeps working.
+ *
  * Advertised support only stops the server producing something the client cannot read. It
  * never authorizes execution on the client.
  */
@@ -39,16 +51,16 @@ export function selectGenerativeUiFormat(input: SelectGenerativeUiFormatInput): 
   // Values arrive from graph state and configuration, so the checks are on runtime values.
   const allowed: readonly unknown[] = Array.isArray(input.allowed) ? input.allowed : [];
   const supported: unknown = input.supported;
-  const known = (value: unknown): value is GenerativeUiFormat =>
-    typeof value === 'string' && FORMATS.includes(value);
-  const usable = (value: unknown): value is GenerativeUiFormat =>
-    known(value) &&
-    allowed.includes(value) &&
-    (supported == null || (Array.isArray(supported) && supported.includes(value)));
+  const listed = (list: readonly unknown[], value: unknown): unknown =>
+    list.includes(value) ? value : list.find((each) => current(each) === current(value));
+  const usable = (value: unknown): GenerativeUiFormat | undefined =>
+    FORMATS.includes(current(value)) &&
+    (supported == null || (Array.isArray(supported) && listed(supported, value) !== undefined))
+      ? (listed(allowed, value) as GenerativeUiFormat | undefined)
+      : undefined;
   const preference: unknown = input.preference;
   // Every client reads Markdown, so asking for it never depends on configuration.
   if (preference === 'markdown') return 'markdown';
-  if (usable(preference)) return preference;
   const fallback: unknown = input.fallback === undefined ? 'markdown' : input.fallback;
-  return usable(fallback) ? fallback : 'markdown';
+  return usable(preference) ?? usable(fallback) ?? 'markdown';
 }

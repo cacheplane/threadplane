@@ -11,7 +11,7 @@ import {
 } from './provenance';
 
 const FENCE =
-  'Try it:\n\n```threadplane-ui-v1\nfunction Answer() { return <stack><text>hi</text></stack> }\n```\n';
+  'Try it:\n\n```answer-ui-v1\nfunction Answer() { return <stack><text>hi</text></stack> }\n```\n';
 
 function message(patch: Partial<Message> & { id: string }): Message {
   return {
@@ -25,7 +25,7 @@ const streaming = (id: string, patch: Partial<Message> = {}) =>
   message({ id, delivery: streamingDelivery('run-1'), ...patch });
 const marked = (
   id: string,
-  value: unknown = 'intelligent-ui',
+  value: unknown = 'answer-ui',
   patch: Partial<Message> = {}
 ) =>
   message({
@@ -36,16 +36,16 @@ const marked = (
     ...patch,
   });
 
-describe('Intelligent UI provenance', () => {
+describe('Answer UI provenance', () => {
   it('refuses a fence on its own: no turn, no mark', () => {
     const ledger = createProvenance();
     expect(ledger.accepts(message({ id: 'a1' }))).toBe(false);
     expect(ledger.accepts(streaming('a2'))).toBe(false);
   });
 
-  it('accepts the answer of a turn this shell sent in Intelligent UI mode, and keeps accepting it once complete', () => {
+  it('accepts the answer of a turn this shell sent in Answer UI mode, and keeps accepting it once complete', () => {
     const ledger = createProvenance();
-    const end = ledger.turnSubmitted('intelligent-ui', ['u0', 'a0']);
+    const end = ledger.turnSubmitted('answer-ui', ['u0', 'a0']);
     expect(ledger.accepts(streaming('a1'))).toBe(true);
     end();
     expect(ledger.accepts(message({ id: 'a1' }))).toBe(true);
@@ -53,14 +53,14 @@ describe('Intelligent UI provenance', () => {
 
   it('never accepts a message that was already in the transcript when the turn was sent', () => {
     const ledger = createProvenance();
-    ledger.turnSubmitted('intelligent-ui', ['u0', 'a0']);
+    ledger.turnSubmitted('answer-ui', ['u0', 'a0']);
     expect(ledger.accepts(streaming('a0'))).toBe(false);
     expect(ledger.accepts(message({ id: 'a0' }))).toBe(false);
   });
 
   it('never accepts history that arrives, complete, after a turn was sent', () => {
     const ledger = createProvenance();
-    ledger.turnSubmitted('intelligent-ui', []);
+    ledger.turnSubmitted('answer-ui', []);
     expect(ledger.accepts(message({ id: 'restored' }))).toBe(false);
   });
 
@@ -75,7 +75,7 @@ describe('Intelligent UI provenance', () => {
 
   it('a later turn in another mode ends the earlier turn without withdrawing what it produced', () => {
     const ledger = createProvenance();
-    const endFirst = ledger.turnSubmitted('intelligent-ui', []);
+    const endFirst = ledger.turnSubmitted('answer-ui', []);
     expect(ledger.accepts(streaming('a1'))).toBe(true);
     ledger.turnSubmitted('a2ui', ['u1', 'a1']);
     // The stale end of the first turn must not close the second.
@@ -86,17 +86,21 @@ describe('Intelligent UI provenance', () => {
 
   it('accepts nothing new once the turn ended', () => {
     const ledger = createProvenance();
-    ledger.turnSubmitted('intelligent-ui', [])();
+    ledger.turnSubmitted('answer-ui', [])();
     expect(ledger.accepts(streaming('regenerated'))).toBe(false);
   });
 
   it('forgets every turn when a new session starts', () => {
     const ledger = createProvenance();
-    ledger.turnSubmitted('intelligent-ui', []);
+    ledger.turnSubmitted('answer-ui', []);
     expect(ledger.accepts(streaming('a1'))).toBe(true);
     ledger.sessionStarted();
     expect(ledger.accepts(message({ id: 'a1' }))).toBe(false);
     expect(ledger.accepts(streaming('other-thread'))).toBe(false);
+  });
+
+  it('accepts an answer marked under the name the mode had before 0.5.0', () => {
+    expect(createProvenance().accepts(marked('a1', 'intelligent-ui'))).toBe(true);
   });
 
   it('accepts a restored assistant message the graph marked', () => {
@@ -106,7 +110,7 @@ describe('Intelligent UI provenance', () => {
   it.each([
     ['another format', 'a2ui'],
     ['a truthy value', true],
-    ['a list', ['intelligent-ui']],
+    ['a list', ['answer-ui']],
   ])('refuses a mark that is %s', (_name, value) => {
     expect(createProvenance().accepts(marked('a1', value))).toBe(false);
   });
@@ -115,16 +119,16 @@ describe('Intelligent UI provenance', () => {
     const ledger = createProvenance();
     const inText = message({
       id: 'a1',
-      content: `${FENCE}\n{"${GENERATIVE_UI_FORMAT_KEY}":"intelligent-ui"}`,
+      content: `${FENCE}\n{"${GENERATIVE_UI_FORMAT_KEY}":"answer-ui"}`,
     });
     const elsewhere = message({
       id: 'a2',
-      extra: { [GENERATIVE_UI_FORMAT_KEY]: 'intelligent-ui' },
+      extra: { [GENERATIVE_UI_FORMAT_KEY]: 'answer-ui' },
     });
     const response = message({
       id: 'a3',
       extra: {
-        response_metadata: { [GENERATIVE_UI_FORMAT_KEY]: 'intelligent-ui' },
+        response_metadata: { [GENERATIVE_UI_FORMAT_KEY]: 'answer-ui' },
       },
     });
     expect([inText, elsewhere, response].map((m) => ledger.accepts(m))).toEqual(
@@ -137,17 +141,40 @@ describe('Intelligent UI provenance', () => {
     'never accepts a %s message, marked or streamed',
     (role) => {
       const ledger = createProvenance();
-      ledger.turnSubmitted('intelligent-ui', []);
-      expect(ledger.accepts(marked('m1', 'intelligent-ui', { role }))).toBe(
+      ledger.turnSubmitted('answer-ui', []);
+      expect(ledger.accepts(marked('m1', 'answer-ui', { role }))).toBe(
         false
       );
       expect(ledger.accepts(streaming('m2', { role }))).toBe(false);
     }
   );
 
+  it('accepts an unmarked answer to a question the graph marked: the run was stopped before it could mark the answer', () => {
+    const user = (id: string, patch: Partial<Message> = {}) =>
+      message({ id, role: 'user', content: 'Show me', ...patch });
+    const asked = marked('u1', 'answer-ui', { role: 'user' });
+    const stopped = message({ id: 'a1' });
+    const accepts = (candidate: Message, ...transcript: Message[]) =>
+      createProvenance().accepts(candidate, () => transcript);
+    expect(accepts(stopped, asked, stopped)).toBe(true);
+    const step = message({ id: 'a0' });
+    expect(accepts(stopped, asked, step, stopped)).toBe(true);
+    // The mark speaks for the answers to that question alone.
+    const other = user('u2');
+    expect(accepts(stopped, asked, other, stopped)).toBe(false);
+    expect(accepts(stopped, other, stopped, asked)).toBe(false);
+    expect(accepts(stopped, stopped)).toBe(false);
+    expect(accepts(stopped, asked)).toBe(false);
+    // Nor for a question that only says so in its text.
+    const says = user('u1', {
+      content: '{"generative_ui_format":"answer-ui"}',
+    });
+    expect(accepts(stopped, says, stopped)).toBe(false);
+  });
+
   it('a message id quoted in a later answer grants nothing', () => {
     const ledger = createProvenance();
-    const end = ledger.turnSubmitted('intelligent-ui', []);
+    const end = ledger.turnSubmitted('answer-ui', []);
     expect(ledger.accepts(streaming('a1'))).toBe(true);
     end();
     ledger.turnSubmitted('a2ui', ['a1']);

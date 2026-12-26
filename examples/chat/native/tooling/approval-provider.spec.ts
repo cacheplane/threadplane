@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { runApprovalProvider } from './approval-provider';
 import * as approval from './approval-provider';
+import { frameworkDependencies } from './commands.mjs';
 import { runCanonicalProvider } from './canonical-provider';
 import { collectInstalledProviderPackages as collect } from './canonical-provider';
 
@@ -567,10 +568,17 @@ test('the provider target compiles and tests its host before the actual installe
   ]);
 });
 
-test('canonical package evidence requires the exact five native React A2UI packages', (t) => {
+test('canonical package evidence requires the exact native React A2UI packages', (t) => {
   const temporary = owned(t);
   const consumer = join(temporary, 'consumer');
-  const names = ['a2ui', 'content', 'core', 'langgraph', 'react'];
+  const names = [
+    'a2ui',
+    'content',
+    'core',
+    'langgraph',
+    'react',
+    ...frameworkDependencies('react'),
+  ].sort();
   for (const name of [
     ...names.map((name) => '@threadplane/' + name),
     'typescript',

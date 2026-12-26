@@ -18,7 +18,7 @@ vi.mock('./create-message-parts.js', async (original) => {
 });
 
 const fence = (source: string, close = true) =>
-  '```threadplane-ui-v1\n' + source + (close ? '\n```' : '');
+  '```answer-ui-v1\n' + source + (close ? '\n```' : '');
 const message = (
   id: string,
   content: string,
@@ -55,20 +55,20 @@ describe('the parts tracker loads on first use', () => {
     const text = `Before\n\n${fence('return 1;')}\n\nAfter`;
 
     // Markdown-only and unauthorized transcripts never ask for the tracker.
-    const plain = createMessageContent({ interactive: () => false });
+    const plain = createMessageContent({ answerUi: () => false });
     const listener = vi.fn();
     plain.subscribe?.(listener);
     const [code] = plain.project(snapshot([message('a', text, { delivery: done })]));
-    expect(blocks(code)).toEqual(['paragraph', 'code:threadplane-ui-v1', 'paragraph']);
+    expect(blocks(code)).toEqual(['paragraph', 'code:answer-ui-v1', 'paragraph']);
     createMessageContent().project(snapshot([message('a', text, { delivery: done })]));
     await vi.dynamicImportSettled();
     expect(tracker.loads).toBe(0);
 
     // A last line that may become the fence is withheld without the tracker.
-    const content = createMessageContent({ interactive: () => true });
+    const content = createMessageContent({ answerUi: () => true });
     const arrived = vi.fn();
     const unsubscribe = content.subscribe?.(arrived);
-    for (const tail of ['Before\n\n```', 'Before\n\n```thread']) {
+    for (const tail of ['Before\n\n```', 'Before\n\n```answer']) {
       const [row] = content.project(snapshot([message('a', tail)]));
       expect(blocks(row)).toEqual(['paragraph']);
     }
@@ -102,7 +102,7 @@ describe('the parts tracker loads on first use', () => {
     // A projection depends on its projector alone, never on what the process
     // has loaded: a new projector starts as the first one did, so a server
     // that has rendered before and a browser that has not agree.
-    const later = createMessageContent({ interactive: () => true });
+    const later = createMessageContent({ answerUi: () => true });
     const again = vi.fn();
     later.subscribe?.(again);
     const whole = snapshot([message('b', text, { delivery: done })]);
@@ -118,10 +118,15 @@ describe('the parts tracker loads on first use', () => {
 
     // Handed the loaded tracker, a projector has its parts at once.
     const handed = createMessageContent({
-      interactive: () => true,
+      answerUi: () => true,
       parts: await loadMessageParts(),
     });
     expect(shape(handed.project(whole)[0])).toEqual(['md:0', '0:0', 'md:1']);
+    // A reply saved before the block language had its present name.
+    const saved = text.replace('answer-ui-v1', 'threadplane-ui-v1');
+    const [old] = handed.project(snapshot([message('c', saved, { delivery: done })]));
+    expect(shape(old)).toEqual(['md:0', '0:0', 'md:1']);
+    expect(old.presentation.copyText).toBe('Before\n\nAfter');
     handed.dispose();
 
     unsubscribe?.();

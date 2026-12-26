@@ -236,7 +236,7 @@ export const docsConfig: DocsLibrary[] = [
           { title: 'Repeat Loops', slug: 'repeat-loops', section: 'guides' },
           { title: 'Events & Handlers', slug: 'events', section: 'guides' },
           { title: 'Lifecycle Signals', slug: 'lifecycle', section: 'guides' },
-          { title: 'Intelligent UI', slug: 'intelligent-ui', section: 'guides' },
+          { title: 'Answer UI', slug: 'answer-ui', section: 'guides' },
         ],
       },
       {

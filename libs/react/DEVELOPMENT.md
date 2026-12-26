@@ -855,8 +855,9 @@ const actions = {
 ### Generated UI in the transcript
 
 `generativeUi` on `Chat` and `MessageList` renders generated UI carried by an
-assistant message in place of that message's text. It is off unless set, and
-each kind is turned on separately.
+assistant message in place of that message's text. `registry` and `renderA2ui`
+turn on one kind each. Answer UI blocks inside Markdown need no setting on
+`Chat`; `answerUi: false` turns them off.
 
 ```tsx
 import { Chat, type MessageGenerativeUi } from '@threadplane/react/chat';

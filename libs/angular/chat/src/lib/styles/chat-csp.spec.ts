@@ -13,7 +13,7 @@ import { basicCatalogId } from '@threadplane/a2ui';
 import { A2uiV1SurfaceComponent } from '../../../../a2ui/src/native-surface.component';
 import { a2uiRenderer } from '../../../a2ui/public-api';
 import { ChatDebugComponent } from '../../../debug/public-api';
-import { ChatIntelligentUiPartComponent } from '../../../intelligent-ui/src/part.component';
+import { ChatAnswerUiPartComponent } from '../../../answer-ui/src/part.component';
 import {
   ChatConnectedOverlayDirective,
   ChatOverlayOriginDirective,
@@ -63,7 +63,7 @@ class RendererComponent {
   template: `<ng-container *ngComponentOutlet="part; inputs: inputs()" />`,
 })
 class PartOutletComponent {
-  readonly part = ChatIntelligentUiPartComponent;
+  readonly part = ChatAnswerUiPartComponent;
   readonly inputs = input<Record<string, unknown>>();
 }
 
@@ -126,11 +126,12 @@ describe('the hosts that take no box of their own', () => {
       () =>
         // Chat creates it with an outlet, so the element has its own name.
         mount(PartOutletComponent, { inputs: {
-          part: { type: 'interactive', key: '0:0', index: 0, phase: 'complete', source: '' },
+          part: { type: 'answer-ui', key: '0:0', index: 0, phase: 'complete', source: '' },
           message: { id: 'a', role: 'assistant', content: '' },
           renderer: { component: RendererComponent, accepts: () => true },
           labels: { incomplete: '', unavailable: '', retry: '' },
-        } }).nativeElement.querySelector('chat-intelligent-ui-part'),
+          ran: new Map(),
+        } }).nativeElement.querySelector('chat-answer-ui-part'),
     ],
     [
       'the host of one A2UI component',

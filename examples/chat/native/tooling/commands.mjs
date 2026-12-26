@@ -1,5 +1,7 @@
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { publishedDependencies } from '../../../../scripts/react-parity/package-policy.mjs';
 
 // Use the installed CLI layout, but run it from the isolated build workspace.
 const nxEntry = createRequire(import.meta.url)('nx/package.json').bin.nx;
@@ -9,6 +11,15 @@ export function selectedFramework(framework = 'react') {
   if (framework !== 'react' && framework !== 'angular')
     throw new Error('Unsupported framework selection');
   return framework;
+}
+
+// The Threadplane projects npm installs with the framework package itself.
+export function frameworkDependencies(framework) {
+  const manifest = new URL(
+    `../../../../libs/${selectedFramework(framework)}/package.json`,
+    import.meta.url
+  );
+  return publishedDependencies(JSON.parse(readFileSync(manifest, 'utf8')));
 }
 
 export function validateServeOptions(options) {
@@ -68,10 +79,16 @@ export function foundationCommands(root, framework) {
   // `@threadplane/angular` holds the chat UI, which uses the telemetry package.
   // Telemetry's `build` assembles what `build:node` and `build:browser` emit,
   // and task dependencies are excluded here, so those run first, in order.
-  const targets =
-    selectedFramework(framework) === 'angular'
-      ? ['core', 'a2ui', 'content', 'telemetry:build:node', 'telemetry:build:browser', 'telemetry', 'angular']
-      : ['core', 'a2ui', 'content', selectedFramework(framework)];
+  const targets = [
+    'core',
+    'a2ui',
+    'content',
+    ...(selectedFramework(framework) === 'angular'
+      ? ['telemetry:build:node', 'telemetry:build:browser', 'telemetry']
+      : []),
+    ...frameworkDependencies(framework),
+    selectedFramework(framework),
+  ];
   return targets.map(
     (target) => ({
       command: process.execPath,
@@ -79,8 +96,11 @@ export function foundationCommands(root, framework) {
         nxBin(root),
         target.includes(':') ? 'run' : 'build',
         target,
-        // A2UI generates its engine inside this isolated workspace before tsc.
-        ...(target === 'a2ui' ? [] : ['--excludeTaskDependencies']),
+        // A2UI and Answer UI generate their engines inside this isolated
+        // workspace before they build.
+        ...(['a2ui', 'answer-ui'].includes(target)
+          ? []
+          : ['--excludeTaskDependencies']),
         '--skip-nx-cache',
         '--outputStyle=stream',
       ],
