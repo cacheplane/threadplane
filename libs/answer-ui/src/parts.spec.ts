@@ -984,7 +984,7 @@ describe('vectors', () => {
       label: 'Wind on runway 27',
       unit: 'kt',
       // Its name gets its length. A wind is written by where it comes from.
-      arrows: [['Wind 18 kt', 240, 18, 'signal', 'from']],
+      arrows: [['Wind from 240°, 18 kt', 240, 18, 'signal', 'from']],
       resolve: 270,
       // Worked out by the host, never by the answer.
       parts: ['Headwind 15.6 kt', 'Crosswind 9 kt from the left'],
@@ -995,7 +995,7 @@ describe('vectors', () => {
     // The step round and the step out, as the handle of a plot travels.
     let next = send(viewHandle(1, 30, 25));
     expect(next[1]).toMatchObject({
-      arrows: [['Wind 25 kt', 300, 25, 'signal', 'from']],
+      arrows: [['Wind from 300°, 25 kt', 300, 25, 'signal', 'from']],
       parts: ['Headwind 21.7 kt', 'Crosswind 12.5 kt from the right'],
     });
     expect(next[2].rows).toEqual([['Wind', '300 at 25']]);
@@ -1021,7 +1021,7 @@ describe('vectors', () => {
         depth: 0,
         label: 'Wind triangle',
         unit: 'kt',
-        arrows: [['Heading and airspeed 120 kt', 75, 120, 'ink', 'to'], ['Wind 30 kt', 330, 30, 'signal', 'from']],
+        arrows: [['Heading and airspeed 075°, 120 kt', 75, 120, 'ink', 'to'], ['Wind from 330°, 30 kt', 330, 30, 'signal', 'from']],
         sum: 'Track and groundspeed 088°, 131 kt',
         // Between the first arrow and the sum.
         angle: 13,
@@ -1068,14 +1068,14 @@ describe('vectors', () => {
       depth: 0,
       label: 'x',
       unit: 'kt',
-      arrows: [['Wind 30 kt', 330, 30, 'ink', 'to']],
+      arrows: [['Wind 330°, 30 kt', 330, 30, 'ink', 'to']],
       resolve: 270,
       parts: ['Head 15 kt', 'Cross 26 kt to the right'],
       drag: true,
       step: 1,
       lengthStep: 1,
     });
-    expect(send(viewHandle(0, 270, 12))[0]).toMatchObject({ arrows: [['Wind 12 kt', 270, 12, 'ink', 'to']], parts: ['Head 12 kt', 'Cross 0 kt'] });
+    expect(send(viewHandle(0, 270, 12))[0]).toMatchObject({ arrows: [['Wind 270°, 12 kt', 270, 12, 'ink', 'to']], parts: ['Head 12 kt', 'Cross 0 kt'] });
     // A point of the compass is its bearing.
     expect(open('<vectors label="x" arrows={[["Wind","west",3]]} />').first[0].arrows).toEqual([['Wind 3', 270, 3, 'ink', 'to']]);
   });
@@ -1543,7 +1543,7 @@ const [wind,setWind]=useState([240,18]); const [roll,setRoll]=useState(900)`
     expect(send(viewHandle(at('map'), 90, 10))[at('map')].places?.[1]).toEqual(['You', 5, 0, 'aircraft']);
     expect(send(viewMark(at('cells'), 2))[at('cells')].mark).toEqual([2]);
     expect(send(viewMark(at('compass'), 2))[at('compass')].needles?.[0][0]).toBe(10);
-    expect(send(viewHandle(at('vectors'), 30, 25))[at('vectors')].arrows?.[0]).toEqual(['Wind 25 kt', 300, 25, 'signal', 'from']);
+    expect(send(viewHandle(at('vectors'), 30, 25))[at('vectors')].arrows?.[0]).toEqual(['Wind from 300°, 25 kt', 300, 25, 'signal', 'from']);
     expect(send(viewMark(at('runway'), 40))[at('runway')].mark).toBe(2000);
     const stepped = send(viewMark(at('player'), 0));
     // The player and the cells show the same step, as the answer wrote them.

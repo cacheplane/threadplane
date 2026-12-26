@@ -123,6 +123,9 @@ function armsOf(p: VectorsItem, shape: ReturnType<typeof shapeOf>) {
   return { from, turn: turnBetween(from, bearingTo(other[2] - other[0], other[3] - other[1])), at: [first[0], first[1]] };
 }
 
+/** An arrow the other way round. */
+const flipped = ([x1, y1, x2, y2]: Stroke): Stroke => [x2, y2, x1, y1];
+
 /** One sentence for each arrow, then what they come to. */
 function wordsOf(p: VectorsItem) {
   const north = p.north !== false;
@@ -374,8 +377,20 @@ function paint(s: State) {
   fitTo(s.box, (room) => place(s, room));
 }
 
-/** The arrows to one scale that fits the column, every name where it has room, and the box as high as that takes. */
+/** The arrows in the column, as large as leaves every name room by its own arrow. */
 function place(s: State, room: number) {
+  const tied = arrange(s, room, 0.13);
+  if (!tied || s.held) return;
+  // A little smaller, where that saves a name from being off its arrow on a line.
+  if (![0.17, 0.21].some((margin) => arrange(s, room, margin) < tied)) arrange(s, room, 0.13);
+}
+
+/**
+ * The arrows to one scale that leaves a part of the width free at each side,
+ * every name where it has room, and the box as high as that takes. It gives
+ * how many names are tied to their arrow with a line.
+ */
+function arrange(s: State, room: number, margin: number) {
   const { p } = s;
   const shape = shapeOf(p);
   const all = [...shape.parts, ...(shape.sum ? [shape.sum] : []), ...shape.arrows];
@@ -383,7 +398,7 @@ function place(s: State, room: number) {
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   // Under a finger the picture stays as it is, so that the head follows the finger.
   if (!s.held || s.room !== room) {
-    const [across, down] = [room - 2 * Math.max(30, room * 0.13), Math.min(230, room * 0.62)];
+    const [across, down] = [room - 2 * Math.max(30, room * margin), Math.min(230, room * 0.62)];
     const scale = Math.min(x1 > x0 ? across / (x1 - x0) : Infinity, y1 > y0 ? down / (y1 - y0) : Infinity);
     // Arrows without a length have no scale.
     s.lay = scale < Infinity ? { scale, x: room / 2 - (scale * (x0 + x1)) / 2, y: -scale * y0 } : { scale: 0, x: room / 2, y: 0 };
@@ -394,6 +409,25 @@ function place(s: State, room: number) {
   const drawnAt = all.map(px);
   const [midX, midY] = [x + (scale * (x0 + x1)) / 2, y + (scale * (y0 + y1)) / 2];
 
+  /**
+   * How far from one of its ends an arrow is clear of every other that starts
+   * or ends in the same place. Two that leave together at 8 degrees are apart
+   * only after some 40 pixels.
+   */
+  const apart = (i: number, atHead: boolean) => {
+    const [x1, y1, x2, y2] = atHead ? flipped(drawnAt[i]) : drawnAt[i];
+    const far = drawnAt.flatMap((stroke, k) =>
+      [stroke, flipped(stroke)].map(([ax, ay, bx, by], ends) => {
+        if (k === i || Math.hypot(bx - ax, by - ay) < 2.5 || Math.hypot(ax - x1, ay - y1) > 0.5) return 0;
+        const turn = Math.abs(turnBetween(bearingTo(x2 - x1, y2 - y1), bearingTo(bx - ax, by - ay)));
+        // Half of its line and half of the other's edge, or of the head of one that ends there.
+        return turn < 90 ? (ends ? 8 : 5.5) / Math.sin((Math.max(0.5, turn) * Math.PI) / 180) : 0;
+      })
+    );
+    // One that never gets clear is still seen at its other end.
+    return Math.min(Math.hypot(x2 - x1, y2 - y1) * (atHead ? 0.25 : 0.7), Math.max(0, ...far));
+  };
+
   // Each arrow: a line that ends under its head, so that the tip of the head is the end and is sharp.
   Array.from(s.lines.children).forEach((g, i) => {
     const [x1, y1, x2, y2] = drawnAt[i];
@@ -401,14 +435,21 @@ function place(s: State, room: number) {
     const [ux, uy] = long ? [(x2 - x1) / long, (y2 - y1) / long] : [0, 0];
     const head = Math.min(11, long * 0.55);
     const [bx, by] = [x2 - ux * head, y2 - uy * head];
-    const line = `M${near(x1)} ${near(y1)}L${near(bx)} ${near(by)}`;
     const [edge, shaft, tip] = Array.from(g.children);
     // Too short to see is a dot where it starts.
     const dot = long < 2.5;
-    // The edge of paper starts a little after the tail, where the head of the arrow before it may be.
-    const clear = Math.min(8, long / 3);
-    attribute(edge, 'd', !dot && `M${near(x1 + ux * clear)} ${near(y1 + uy * clear)}L${near(bx)} ${near(by)}`);
-    attribute(shaft, 'd', !dot && line);
+    const rest = apart(i, false);
+    const last = Math.max(head, apart(i, true));
+    const from = (far: number) => `M${near(x1 + ux * far)} ${near(y1 + uy * far)}`;
+    const end = `L${near(bx)} ${near(by)}`;
+    // The edge of paper starts after the tail, where the head of the arrow before it may be, and where it cuts no slivers off another.
+    attribute(edge, 'd', !dot && from(Math.max(Math.min(8, long / 3), rest)) + `L${near(x2 - ux * last)} ${near(y2 - uy * last)}`);
+    // The path begins at the tail. A dashed line is drawn from where all of a dash can be seen, and ends with a whole dash.
+    const dash = { sum: [7, 5], part: [4, 4] }[g.getAttribute('data-kind') ?? ''];
+    const start = dash ? rest : 0;
+    attribute(shaft, 'd', !dot && from(0) + (start ? from(start) : '') + end);
+    const count = dash && Math.max(1, Math.round((long - head - start + dash[1]) / (dash[0] + dash[1])));
+    attribute(shaft, 'pathLength', !!count && !dot && String(count * (dash[0] + dash[1]) - dash[1]));
     tip.setAttribute(
       'd',
       dot
@@ -457,7 +498,10 @@ function place(s: State, room: number) {
   if (arms) {
     const at = names.length - 1;
     const second = drawnAt[shape.parts.length + (shape.sum ? 0 : 1)];
-    const far = Math.max(16, Math.min(34, 0.4 * Math.min(Math.hypot(hx - tx, hy - ty), Math.hypot(second[2] - second[0], second[3] - second[1]))));
+    const least = Math.min(Math.hypot(hx - tx, hy - ty), Math.hypot(second[2] - second[0], second[3] - second[1]));
+    // A small angle is marked farther out, where its arc is long enough to be seen between the two lines.
+    const open = 14 / Math.max(0.01, (Math.abs(arms.turn) * Math.PI) / 180);
+    const far = Math.max(16, Math.min(34, 0.4 * least), Math.min(open, 0.7 * least));
     const [[ax, ay], [bx, by]] = [toward(arms.from, far), toward(arms.from + arms.turn, far)];
     arc = `M${near(tx + ax)} ${near(ty + ay)}A${near(far)} ${near(far)} 0 0 ${arms.turn < 0 ? 0 : 1} ${near(tx + bx)} ${near(ty + by)}`;
     const [width, height] = sizeOf(names[at], 60);
@@ -586,6 +630,7 @@ function place(s: State, room: number) {
     rule.style.width = near(round * scale) + 'px';
     text.textContent = fine.format(round) + unitOf(p);
   }
+  return leaders.length;
 }
 
 /**

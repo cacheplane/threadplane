@@ -159,6 +159,38 @@ test('a chain has a sum, with the bearing and the length the guest worked out', 
   expect(made({ unit: 'lb', arrows: [['Lift', 0, 2400], ['Weight', 180, 2400], ['Thrust', 90, 400], ['Drag', 270, 400]], chain: true }).sum).toBe('Sum 0 lb');
 });
 
+test('a sum has no more decimals than its arrows, and never fewer than two digits', () => {
+  const sum = (...lengths: unknown[]) => made({ unit: 'kt', arrows: [['Heading', 41.2, lengths[0]], ['Wind', 20, lengths[1], 'from']], sum: 'Track' }).sum;
+  // 82.7 and 110.9 out of whole knots are both whole.
+  expect(sum(110, 30)).toBe('Track 049°, 83 kt');
+  expect(sum(140, 30)).toBe('Track 047°, 113 kt');
+  expect(sum('110', '30')).toBe('Track 049°, 83 kt');
+  expect(sum(110, 30.5)).toBe('Track 049°, 82.3 kt');
+  // Of whole numbers below ten, a whole sum would be off by too much.
+  expect(made({ arrows: [['A', 0, 1], ['B', 90, 1]], sum: true }).sum).toBe('Sum 045°, 1.4');
+  expect(made({ arrows: [['A', 0, 30, 'xy'], ['B', 40.5, 0, 'xy']], sum: true, north: false }).sum).toBe('Sum 50.4, 53° right of up');
+  expect(made({ arrows: [['A', 0, 30, 'xy'], ['B', 41, 0, 'xy']], sum: true, north: false }).sum).toBe('Sum 51, 54° right of up');
+});
+
+test('in a sum and in a split an arrow says its bearing, as the sum does', () => {
+  const said = (more: Props, rows: unknown[] = [['Heading', 41.2, 110], ['Wind', 20, 30, 'from']]) =>
+    (arrows(rows, { unit: 'kt', ...more }) as string[][]).map(([text]) => text);
+  expect(said({ sum: 'Track' })).toEqual(['Heading 041°, 110 kt', 'Wind from 020°, 30 kt']);
+  expect(said({ chain: true })).toEqual(['Heading 041°, 110 kt', 'Wind from 020°, 30 kt']);
+  expect(said({ resolve: 260 }, [['Wind', 360, 15, 'from']])).toEqual(['Wind from 360°, 15 kt']);
+  // Not twice, and not for one that has no direction, no bearing or words with a number of their own.
+  expect(said({ sum: true }, [['Wind from', 20, 30, 'from'], ['', 90, 5], ['Calm', 0, 0], ['Leg 1', 90, 5], ['Lift', 0, 5, 'xy']])).toEqual([
+    'Wind from 020°, 30 kt',
+    '090°, 5 kt',
+    'Calm 0 kt',
+    'Leg 1',
+    'Lift 5 kt',
+  ]);
+  expect(said({ sum: true, north: false })).toEqual(['Heading 110 kt', 'Wind 30 kt']);
+  // Side by side, an arrow is its length to scale.
+  expect(said({})).toEqual(['Heading 110 kt', 'Wind 30 kt']);
+});
+
 test('the first arrow in two parts, along a bearing and across it', () => {
   expect(made(crosswind)).toMatchObject({ resolve: 260, parts: ['Headwind 11.5 kt', 'Crosswind 9.6 kt from the right'] });
   // A headwind from behind is a tailwind.
