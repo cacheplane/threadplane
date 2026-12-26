@@ -69,7 +69,7 @@ ${tokenStyles}.tp-answer-ui { display: block; position: relative; margin-block: 
 ${rangeStyles}.tp-answer-ui-view .choice select, .tp-answer-ui-view .choice input { justify-self: end; min-width: 0; }
 .tp-answer-ui-view .choice input { width: 20px; height: 20px; cursor: pointer; accent-color: var(--tp-answer-ui-signal-used); }
 .tp-answer-ui-view .choice input:is([type='number'], [type='text']) {
-  width: 100%; max-width: 9em; height: auto; min-height: 36px; padding: 5px 9px; box-sizing: border-box;
+  width: 100%; max-width: max(9em, var(--long, 0) * 1ch + 3.5em); height: auto; min-height: 36px; padding: 5px 9px; box-sizing: border-box;
   font: inherit; text-align: right; border-radius: 8px; cursor: text;
   color: inherit; background: var(--tp-answer-ui-paper-used); border: 1px solid var(--tp-answer-ui-muted-used);
 }

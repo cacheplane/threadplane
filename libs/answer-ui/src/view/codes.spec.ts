@@ -1,18 +1,25 @@
 import { expect, test } from 'vitest';
 import {
+  bound,
+  carried,
   chartBound,
   chartValue,
+  fine,
+  grain,
   handleBase,
+  slots,
   stepCount,
   stepOf,
   stepPlace,
   stepStart,
   turnOf,
   turnSteps,
+  viewChange,
   viewChart,
   viewHandle,
   viewMark,
   viewPosition,
+  viewValue,
 } from './codes';
 
 // A mark that a person slides along an axis travels as the number of its
@@ -140,4 +147,32 @@ test('the head of an arrow and the aircraft of a map travel as the handle of a p
   const [at, value] = chartValue(aircraft);
   expect([at, value % handleBase, Math.floor(value / handleBase)]).toEqual([1, 359, 9999]);
   expect(value).toBeLessThanOrEqual(chartBound);
+});
+
+test('the limits of an input: every value to the thousandth up to one, and whole up to the other', () => {
+  expect([fine, bound]).toEqual([1e9, 3e13]);
+  for (const value of [0, 0.001, -0.001, 6.25, 1e9 - 0.001, 1e9, 1e9 + 1, 1.8e9, 1.8e12, 2 ** 40, 3e13 - 1, 3e13])
+    for (const signed of [value, -value])
+      for (const index of [0, 1, slots - 1]) {
+        const code = viewChange(index, signed);
+        // One integer that no sum on the way rounds.
+        expect(Number.isSafeInteger(code)).toBe(true);
+        expect(viewPosition(code)).toBe(index);
+        expect(viewValue(code)).toBeCloseTo(signed, 9);
+      }
+  // The largest code of all still has a neighbor on both sides.
+  expect(-viewChange(slots - 1, bound)).toBeLessThan(Number.MAX_SAFE_INTEGER);
+  // One more thousandth, or one more item slot of them, would not fit.
+  expect(2 * bound * grain * slots).toBeGreaterThan(Number.MAX_SAFE_INTEGER);
+  for (const value of [bound + 1, -bound - 1, Infinity, NaN]) expect(() => viewChange(0, value)).toThrow('Invalid view change');
+  // Codes that were there before are the same.
+  expect(viewChange(2, 6.25)).toBe(-(1 + 2 + 128 * (6250 + 1e12)));
+  expect(viewChange(0, true)).toBe(viewChange(0, 1));
+});
+
+test('what cannot travel is the nearest that can, and no two codes are one', () => {
+  expect([0.0004, 2 / 3, 1e9 + 0.4, 1e9 + 0.6, -1e9 - 0.6, 2e12 + 0.25].map(carried)).toEqual([0, 0.667, 1e9, 1e9 + 1, -1e9 - 1, 2e12]);
+  expect(viewValue(viewChange(5, 1e9 + 0.0004))).toBe(1e9);
+  const near = [-3e13, -1e9 - 1, -1e9, -1e9 + 0.001, 1e9 - 0.001, 1e9, 1e9 + 1, 3e13];
+  expect(new Set(near.map((value) => viewChange(0, value))).size).toBe(near.length);
 });

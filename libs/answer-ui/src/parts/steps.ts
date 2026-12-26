@@ -1,9 +1,13 @@
 import * as z from 'zod';
 import type { StepsItem } from '../view/steps.js';
 
-/** The most steps in one list, and the most characters in a step or its second line. */
+/**
+ * The most steps in one list, and the most characters in a step or its second
+ * line: a paragraph, which wraps. What is longer ends in an ellipsis there,
+ * so that words too many never cost the reader the list.
+ */
 export const stepsMost = 24;
-export const stepsLongest = 240;
+export const stepsLongest = 600;
 
 /** Every prop a model may write on `steps`. The first of each line is its name, the others are habits. */
 export const stepsAttributes: readonly string[] = [
@@ -56,6 +60,8 @@ export const stepsGuest = `(rest,children,handlers)=>{
     if(typeof v!=="string"&&typeof v!=="number")throw Error("steps: "+what+" must be text");
     return String(read(v)).replace(/\\s+/g," ").trim();
   };
+  // Words past the most that is drawn end in an ellipsis, and never in half a character.
+  const cut=(v,most)=>v.length>most?v.slice(0,most-1).replace(/[\\ud800-\\udbff]$/,"")+"\\u2026":v;
   // A record made by the answer has a dollar sign before each name.
   const field=(from,...names)=>{for(const name of names){const v=from["$"+name]??from[name];if(v!=null&&v!==false)return v}};
   const label=take("label","title","caption");
@@ -80,15 +86,14 @@ export const stepsGuest = `(rest,children,handlers)=>{
     detail=detail==null||detail===false?"":text(detail,"the detail of step "+at);
     if(!line)[line,detail]=[detail,""];
     if(!line)continue;
-    if(line.length>${stepsLongest}||detail.length>${stepsLongest})throw Error("steps: step "+at+" is longer than ${stepsLongest} characters");
-    items.push([line,detail]);
+    items.push([cut(line,${stepsLongest}),cut(detail,${stepsLongest})]);
   }
   const n=items.length;
   if(!n)throw Error('steps: items needs at least one step, like items={["First", ["Second", "more about it"]]}');
   if(n>${stepsMost})throw Error("steps: items holds at most ${stepsMost} steps, not "+n);
   rest.items=items;
   const name=label==null||label===false?"":text(label,"label");
-  if(name)rest.label=name.length>120?name.slice(0,119)+"\\u2026":name;
+  if(name)rest.label=cut(name,120);
   // The nearest step. A place outside the list is none.
   const at=mark==null||mark===false||mark===""?NaN:Math.round(Number(typeof mark==="string"?read(mark):mark));
   if(at>=0&&at<n)rest.mark=at;

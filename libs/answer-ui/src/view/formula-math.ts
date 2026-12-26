@@ -229,12 +229,41 @@ function tokens(text: string): Token[] {
       }
     }
   }
-  return out;
+  return crossed(out);
 }
 
 const prefix = '−+±∓¬';
 const products = '*×·÷';
 const postfix = '!%°′';
+/**
+ * A lone x with a space on each side, between two things, is the cross people
+ * type for a product. Before a number it is always one, since the letter
+ * comes after its number: `12 x 7`. Before anything else, as in
+ * `rate x time`, it is one unless something else on the line says that x is a
+ * letter: another x that is one, a y or a z, or a function of a letter as in
+ * `2 x sin(t)`.
+ */
+function crossed(toks: Token[]): Token[] {
+  const letter = (t: Token | undefined, of: RegExp) => t?.k === 'id' && of.test(t.v);
+  const lone = (t: Token | undefined) => letter(t, /^x$/);
+  const ends = (t: Token | undefined) =>
+    !!t &&
+    (['num', 'unit', 'text', 'close', 'raised', 'lowered', 'half'].includes(t.k) ||
+      (t.k === 'id' && !lone(t) && !fns.has(t.v)) ||
+      (t.k === 'op' && postfix.includes(t.v)));
+  const starts = (i: number) => {
+    const t = toks[i];
+    if (!t?.sp || lone(t)) return false;
+    if (t.k === 'id' && fns.has(t.v)) return !letter(toks[i + 1]?.k === 'open' ? toks[i + 2] : toks[i + 1], /^.$/u);
+    // A minus that touches its number is the sign of the number.
+    const minus = t.v === '−' && toks[i + 1]?.k === 'num' && !toks[i + 1].sp;
+    return ['num', 'id', 'text', 'open', 'half', 'cmd'].includes(t.k) || (t.k === 'op' && (minus || '√∛'.includes(t.v)));
+  };
+  const sure = toks.map((t, i) => (lone(t) || (letter(t, /^X$/) && toks[i - 1]?.k === 'num')) && t.sp && ends(toks[i - 1]) && starts(i + 1) && ['num', 'half'].includes(toks[i + 1].k));
+  const cross = toks.map((t, i) => sure[i] || (lone(t) && t.sp && ends(toks[i - 1]) && starts(i + 1)));
+  const named = toks.some((t, i) => (lone(t) && !cross[i]) || letter(t, /^[yz]$/));
+  return toks.map((t, i): Token => ((named ? sure : cross)[i] ? { k: 'op', v: '×', sp: true } : t));
+}
 const empty: Mathy = { k: 'row', c: [] };
 const blank = (n: Mathy) => n.k === 'row' && !n.c.length;
 const one = (list: readonly Mathy[]): Mathy => (list.length === 1 ? list[0] : { k: 'row', c: list });

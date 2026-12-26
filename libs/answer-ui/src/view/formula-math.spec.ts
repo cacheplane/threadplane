@@ -111,6 +111,39 @@ test('a product has a cross between numbers and words, and a dot between symbols
   expect(sayFormula('E = mc^2')).toBe('E equals m c squared');
 });
 test.each([
+  ['12 x 7', '12 times 7'],
+  ['12 X 7', '12 times 7'],
+  ['hours x rate', 'hours times rate'],
+  ['hours x 3', 'hours times 3'],
+  ['3 x (4 + 5)', '3 times (4 plus 5)'],
+  ['(a + b) x 3', '(a plus b) times 3'],
+  ['20% x 300', '20 percent times 300'],
+  ['5 x sin(30)', '5 times sin of 30'],
+  ['12 x -3', '12 times minus 3'],
+  // Before a number it is never the letter, whatever else is on the line.
+  ['x = 3 x 4', 'x equals 3 times 4'],
+])('an x between two things is a cross: %s', (source, said) => {
+  expect(sayFormula(source)).toBe(said);
+});
+test.each([
+  ['2 x + 3', '2 x plus 3'],
+  ['2 x - 3', '2 x minus 3'],
+  ['y = 2 x -3', 'y equals 2 x minus 3'],
+  ['x * y', 'x times y'],
+  ['2 x y', '2 x y'],
+  ['2 x (y + 1)', '2 x (y plus 1)'],
+  ['2 x sin(t)', '2 x sin of t'],
+  ['f(x) = 2 x (x + 1)', 'f of x equals 2 x (x plus 1)'],
+  ['x', 'x'],
+  ['2 X', '2 X'],
+])('an x that is a letter stays one: %s', (source, said) => {
+  expect(sayFormula(source)).toBe(said);
+});
+test('a hyphen between two things is a minus, with or without its spaces', () => {
+  for (const source of ['income - rent', 'income-rent']) expect(readFormula(source)).toEqual([id('income'), op('−'), id('rent')]);
+  expect(readFormula('15-2')).toEqual([num('15'), op('−'), num('2')]);
+});
+test.each([
   ['a <= b', 'a is less than or equal to b'],
   ['a >= b', 'a is greater than or equal to b'],
   ['a != b', 'a is not equal to b'],

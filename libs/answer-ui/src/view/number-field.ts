@@ -1,5 +1,5 @@
 import type { InputValue, ViewItem } from '../api.js';
-import { bound, stepBase, viewChange } from './codes.js';
+import { bound, carried, stepBase, viewChange } from './codes.js';
 import { drafts, isEnter } from './text-field.js';
 
 /**
@@ -11,6 +11,11 @@ const entered = new WeakMap<HTMLInputElement, number>();
 function finish(input: HTMLInputElement) {
   entered.set(input, input.valueAsNumber);
   input.select();
+}
+
+/** A long number has a wider field, so that all of it is in sight. */
+function widen(input: HTMLInputElement) {
+  input.style.setProperty('--long', String(input.value.length));
 }
 
 /** Draw one number field into an input of the page. */
@@ -41,12 +46,16 @@ export function drawNumber(
   }
   const base = stepBase(min);
   const nearest = (typed: number) =>
-    Math.min(
-      max,
-      Math.max(min, base + Math.round((typed - base) / step) * step)
+    carried(
+      Math.min(
+        max,
+        Math.max(min, base + Math.round((typed - base) / step) * step)
+      )
     );
   let sent = false;
+  widen(input);
   input.oninput = () => {
+    widen(input);
     drafts.add(input);
     entered.delete(input);
     const typed = input.valueAsNumber;
@@ -65,7 +74,8 @@ export function drawNumber(
       input.value = String(value);
       return;
     }
-    input.value = String(Number(next.toFixed(3)));
+    input.value = String(next);
+    widen(input);
     // Enter has sent it, and maybe acted on it by now.
     if (next === value || entered.get(input) === input.valueAsNumber) return;
     sent = true;
@@ -87,6 +97,7 @@ export function drawNumber(
     drafts.delete(input);
     entered.delete(input);
     if (!sent) input.value = String(value);
+    widen(input);
   };
 }
 

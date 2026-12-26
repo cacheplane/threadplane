@@ -78,6 +78,31 @@ test('a color of its own is set, and a theme color is left to the style sheet', 
   expect(button.style.backgroundColor).toBe('');
   expect(button.style.color).toBe('');
 });
+test('words in a color of their own on a card in one too are a pair to look at, drawn as written', () => {
+  const { host, draw } = mount();
+  const words = () => Array.from(host.querySelectorAll<HTMLElement>("[data-primitive='text']"), (el) => el.style.color);
+  const pair = (fill?: ViewItem['fill'], tone?: ViewItem['tone']): ViewItem[] => [
+    { tag: 'box', depth: 0, fill },
+    { tag: 'row', depth: 1 },
+    { tag: 'text', depth: 2, text: 'Deep', tone },
+    { tag: 'text', depth: 1, text: 'Plain' },
+    { tag: 'text', depth: 0, text: 'After', tone },
+  ];
+  // Right there and no further: what follows the card keeps to the page.
+  draw(pair('#fafafa', '#8a8a8a'));
+  expect(words()).toEqual(['rgb(138, 138, 138)', '', '']);
+  draw(pair('#fafafa', '#7a7a7a'));
+  expect(words()).toEqual(['rgb(122, 122, 122)', '', '']);
+  // A theme color on either side is left to the page, also after a pair.
+  draw(pair('tint', '#7a7a7a'));
+  expect(words()).toEqual(['', '', '']);
+  draw(pair('#fafafa', '#7a7a7a'));
+  draw(pair('#fafafa', 'bad'));
+  expect(words()).toEqual(['', '', '']);
+  // A card inside it with no color of its own is a page of its own.
+  draw([{ tag: 'box', depth: 0, fill: '#fafafa' }, { tag: 'box', depth: 1 }, { tag: 'text', depth: 2, text: 'In', tone: '#7a7a7a' }]);
+  expect(words()).toEqual(['']);
+});
 test.each(['line', 'bar'] as const)('a %s chart to slide along has one slider that says where it is', (kind) => {
   const { host, sent, draw } = mount();
   const chart = (mark: number): ViewItem[] => [

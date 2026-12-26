@@ -670,7 +670,7 @@ test('charts and tables in a view are labelled, keep their rows and stay text', 
   expect(row?.firstChild?.textContent).toBe('<i>a</i>');
   render({ ...bar, series: [['', [2345.6, 1]]] });
   expect(host.querySelector('.bar-row')).toBe(row);
-  expect(row?.querySelector('b')?.textContent).toBe('2,346');
+  expect(row?.querySelector('b')?.textContent).toBe('2,345.6');
   render({
     ...bar,
     series: [
@@ -844,6 +844,21 @@ test.each([
   render(stack, [field('Loan', 3)]);
   expect(document.activeElement).toBe(input);
   expect(input.value).toBe('3');
+});
+test('a field is as wide as its number, and shows a number as it travels', () => {
+  const { host, render, sent } = mounted(stack, [{ ...field('Size', 2 ** 40), min: -3e13, max: 3e13, step: 0.25 }]);
+  const input = host.querySelector('input') as HTMLInputElement;
+  const long = () => input.style.getPropertyValue('--long');
+  expect([input.value, long()]).toEqual(['1099511627776', '13']);
+  // The limits of every number are no limits to show.
+  expect([input.hasAttribute('min'), input.hasAttribute('max')]).toEqual([false, false]);
+  input.value = '2000000000.25';
+  input.dispatchEvent(new Event('change'));
+  // Past a billion it is whole, in the field as in the answer.
+  expect([input.value, long()]).toEqual(['2000000000', '10']);
+  expect(sent).toEqual([viewChange(1, 2e9)]);
+  render(stack, [field('Size', 7)]);
+  expect([input.value, long()]).toEqual(['7', '1']);
 });
 test('a removed field sends nothing more', () => {
   const { host, render, sent } = mounted(stack, [field('Loan', 1)]);

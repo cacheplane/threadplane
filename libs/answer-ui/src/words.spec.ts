@@ -152,12 +152,12 @@ describe('a badge', () => {
       { tag: 'badge', depth: 1, tone: 'info', text: 'New' },
     ]);
   });
-  test('holds up to 40 characters', () => {
-    expect(open(`<badge>${'x'.repeat(40)}</badge>`).items[0].text).toHaveLength(40);
-    expect(refusal(`<badge>${'x'.repeat(41)}</badge>`)).toBe('A badge takes up to 40 characters');
-    const badge = { tag: 'badge', depth: 0, tone: 'warn', text: 'x'.repeat(40) };
+  test('holds up to 80 characters, and ends in an ellipsis past that', () => {
+    expect(open(`<badge>${'x'.repeat(80)}</badge>`).items[0].text).toHaveLength(80);
+    expect(open(`<badge>${'x'.repeat(81)}</badge>`).items[0].text).toBe('x'.repeat(79) + '\u2026');
+    const badge = { tag: 'badge', depth: 0, tone: 'warn', text: 'x'.repeat(80) };
     expect(sound(badge)).toBe(true);
-    expect(sound({ ...badge, text: 'x'.repeat(41) })).toBe(false);
+    expect(sound({ ...badge, text: 'x'.repeat(81) })).toBe(false);
     expect(sound({ ...badge, tone: 'ink' })).toBe(false);
     expect(sound({ ...badge, text: '' })).toBe(false);
     expect(sound({ ...badge, label: 'A' })).toBe(false);
@@ -368,5 +368,62 @@ describe('a choice', () => {
       expect(sound({ ...choice, ...wrong }), JSON.stringify(wrong)).toBe(false);
     // In a card that is one button it would be a control inside a control.
     expect(sound({ tag: 'box', depth: 0, press: true, label: 'Card' }, { ...choice, depth: 1 })).toBe(false);
+  });
+});
+
+describe('words too many for their place', () => {
+  const long = (n: number) => 'x'.repeat(n);
+  const cut = (n: number) => 'x'.repeat(n - 1) + '\u2026';
+  test('a name ends in an ellipsis, and the answer is drawn', () => {
+    const { items } = open(
+      `<stack>
+<input type="range" label="${long(130)}" min={0} max={9} value={n} onChange={setN} />
+<metric label="${long(121)}" value={n} />
+<details label="${long(200)}"><text>a</text></details>
+<svg width={40} height={20} label="${long(400)}"><circle cx={10} cy={10} r={4} /></svg>
+<chart kind="bar" label="${long(121)}" labels={["${long(121)}", "b"]} values={[1, 2]} />
+<select label="A" options={["${long(121)}", "b"]} value="b" onChange={setN} />
+<note label="${long(121)}">a</note>
+</stack>`
+    );
+    const named = items.filter((p) => p.label && p.label !== 'A');
+    expect(named.map((p) => p.tag)).toEqual(['input', 'metric', 'details', 'svg', 'chart', 'note']);
+    for (const p of named) expect(p.label, p.tag).toBe(cut(120));
+    expect(items.find((p) => p.tag === 'chart')?.labels).toEqual([cut(120), 'b']);
+    expect(items.find((p) => p.tag === 'select')).toMatchObject({ options: [cut(120), 'b'], value: 1 });
+    // One that fits is left as it is.
+    expect(open(`<metric label="${long(120)}" value={1} />`).items[0].label).toBe(long(120));
+  });
+  test('the choice a person makes is still the whole of what the answer wrote', () => {
+    const { items, send } = open(
+      `<stack><select label="A" options={["${long(121)}", "b"]} value={n === 0 ? "b" : "${long(121)}"} onChange={(v) => setN(v.length)} /><text>{n}</text></stack>`
+    );
+    expect(items[1].value).toBe(1);
+    expect(itemsOf(send(viewChange(1, 0)))[2].text).toBe('121');
+  });
+  test('a cell, a paragraph and a pill hold what wraps, and are cut past that', () => {
+    const { items } = open(
+      `<stack>
+<table columns={["A", "${long(601)}"]} rows={[["${long(600)}", ["${long(700)}", "good"]]]} />
+<facts rows={[["${long(601)}", "${long(10)}"]]} />
+<text>${long(1024)}</text>
+<text>${long(1025)}</text>
+<note tone="warn">${long(2000)}</note>
+<button onPress={() => setN(1)}>${long(1100)}</button>
+</stack>`
+    );
+    const [, table, facts, fits, text, note, button] = items;
+    expect(table.head).toEqual(['A', cut(600)]);
+    expect(table.rows).toEqual([[long(600), cut(600)]]);
+    expect(table.tones).toEqual([[0, 1, 'good']]);
+    expect(facts.rows).toEqual([[cut(600), long(10)]]);
+    expect(fits.text).toBe(long(1024));
+    for (const p of [text, note, button]) expect(p.text, p.tag).toBe(cut(1024));
+    expect(sound({ tag: 'facts', depth: 0, rows: [[long(600), long(601)]] })).toBe(false);
+  });
+  test('an ellipsis never follows half a character', () => {
+    const plane = '\u{1f6eb}';
+    expect(open(`<badge>${plane.repeat(41)}</badge>`).items[0].text).toBe(plane.repeat(39) + '\u2026');
+    expect(open(`<metric label="${'a' + plane.repeat(60)}" value={1} />`).items[0].label).toBe('a' + plane.repeat(59) + '\u2026');
   });
 });

@@ -40,10 +40,36 @@ function close(sign: string, form?: 'prefix' | 'postfix') {
   return el;
 }
 const one = (parts: Element[]) => (parts.length === 1 ? parts[0] : math('mrow', ...parts));
-const wordLike = (n: Mathy | undefined) => !!n && (n.k === 'text' || (n.k === 'id' && n.v.length > 1));
+/** A bracket that was opened, so that a long line may go on below inside it. */
+interface Edge {
+  readonly k: 'edge';
+  readonly v: string;
+  readonly open: boolean;
+  /** It stands beside a fraction and grows with it. */
+  readonly tall: boolean;
+}
+/** A place between two words where a line may go on below. */
+interface Rest {
+  readonly k: 'rest';
+}
+type Bit = Mathy | Edge | Rest;
+/**
+ * Where a line may go on below. `open` is before the signs between its parts,
+ * `deep` also inside brackets, and `flat` also between words, beside a
+ * division, which then stays on the line, and inside a root.
+ */
+type Broken = 'open' | 'deep' | 'flat';
+const wordLike = (n: Bit | undefined) => !!n && (n.k === 'text' || (n.k === 'id' && n.v.length > 1));
 
-function row(parts: readonly Mathy[]): Element[] {
+function row(parts: readonly Bit[]): Element[] {
   return parts.flatMap((part, i) => {
+    if (part.k === 'edge') {
+      const sign = part.v === '|' ? close('|', part.open ? 'prefix' : 'postfix') : math('mo', part.v);
+      sign.setAttribute('form', part.open ? 'prefix' : 'postfix');
+      if (!part.tall) sign.setAttribute('stretchy', 'false');
+      return [sign];
+    }
+    if (part.k === 'rest') return [];
     if (part.k !== 'gap') return draw(part);
     const next = parts[i + 1];
     const before = parts[i - 1];
@@ -106,25 +132,68 @@ function draw(n: Mathy): Element[] {
 }
 
 /** Some parts of a line as one `math` element, which a browser never breaks. */
-function typeset(parts: readonly Mathy[]) {
+function typeset(parts: readonly Bit[]) {
   const el = math('math', ...row(parts));
   // Fractions get their full size.
   el.setAttribute('displaystyle', 'true');
   // The sign a piece begins with stands between two things, with room on both sides.
-  if (el.firstElementChild?.localName === 'mo' && parts.length > 1) el.firstElementChild.setAttribute('form', 'infix');
+  if (el.firstElementChild?.localName === 'mo' && parts.length > 1 && parts[0].k !== 'edge') el.firstElementChild.setAttribute('form', 'infix');
   return el;
+}
+/** The signs a line of its kind may break before. */
+const breaking = (sign: string, how: Broken) => breaks.has(sign) || (how === 'flat' && sign === '/');
+/**
+ * The parts of a line with its brackets opened, and its divisions that stay
+ * on the line, so that a line too long for the page can also go on below
+ * inside them. A bracket keeps what is raised on it.
+ */
+function opened(parts: readonly Mathy[], how: Broken): Bit[] {
+  const flat = how === 'flat';
+  return parts.flatMap((part): Bit[] => {
+    if (flat && part.k === 'text' && part.v.includes(' '))
+      return part.v.split(' ').flatMap((word, i, all): Bit[] =>
+        i < all.length - 1 ? [{ k: 'text', v: word + '\u00a0' }, { k: 'rest' }] : [{ k: 'text', v: word }]
+      );
+    // What was over or under a bar has brackets again.
+    const beside = (n: Mathy): Bit[] => opened([n.k === 'row' ? { k: 'fence', open: '(', close: ')', a: n } : n], how);
+    if (flat && part.k === 'root' && !part.n && part.a.k === 'row') return [{ k: 'op', v: '√' }, ...beside(part.a)];
+    if (flat && part.k === 'frac' && part.bar) return [...beside(part.a), { k: 'op', v: '/' }, ...beside(part.b)];
+    if (part.k === 'slash' && (flat || part.a.k === 'row'))
+      return [...opened(part.a.k === 'row' ? part.a.c : [part.a], how), { k: 'op', v: '/' }, ...opened([part.b], how)];
+    const called = part.k === 'apply' && !part.bare ? part : undefined;
+    const raised = part.k === 'script' && !part.over ? part : undefined;
+    const fence = called?.a ?? raised?.a ?? part;
+    if (fence.k !== 'fence' || !fence.open || !fence.close) return [part];
+    const inner = opened(fence.a.k === 'row' ? fence.a.c : [fence.a], how);
+    // With nowhere to break inside, it is better left whole.
+    if (!inner.some((bit, i) => bit.k === 'rest' || (i && bit.k === 'op' && breaking(bit.v, how)))) return [part];
+    const tall = !flat && stacked(fence.a) > 0;
+    return [
+      ...(called ? [called.f, { k: 'gap', tight: true } as const] : []),
+      { k: 'edge', v: fence.open, open: true, tall },
+      ...inner,
+      { k: 'edge', v: fence.close, open: false, tall },
+      // What was raised on the bracket stands after it, on nothing.
+      ...(raised ? [{ ...raised, a: { k: 'row', c: [] } } as const] : []),
+    ];
+  });
 }
 /**
  * A side of a line in the pieces a narrow screen may put below each other:
  * each starts with a sign that stands between two things, or after a comma.
  */
-function pieces(parts: readonly Mathy[]) {
-  const out: Mathy[][] = [[]];
-  parts.forEach((part, i) => {
+function pieces(parts: readonly Mathy[], how: Broken) {
+  const out: Bit[][] = [[]];
+  const bits = how === 'open' ? parts : opened(parts, how);
+  bits.forEach((part, i) => {
     const sign = part.k === 'op' ? part.v : '';
-    if (i && breaks.has(sign) && out[out.length - 1].length) out.push([]);
+    const last = out[out.length - 1];
+    // A bracket that closes stays with what it closes, also after a comma.
+    if (part.k === 'edge' && !part.open && !last.length && out.length > 1) out.pop();
+    // Nothing is left alone with the bracket that opens it.
+    else if (i && breaking(sign, how) && last.some((bit) => bit.k !== 'edge' || !bit.open)) out.push([]);
     out[out.length - 1].push(part);
-    if (sign === ',' || sign === ';') out.push([]);
+    if (sign === ',' || sign === ';' || part.k === 'rest') out.push([]);
   });
   return out.filter((piece) => piece.length).map(typeset);
 }
@@ -136,14 +205,86 @@ function element(tag: 'div' | 'span', className: string) {
 }
 /** What each line was drawn from, so that a line that did not change is left alone. */
 const drawn = new WeakMap<Element, string>();
+/** The width each box was last fitted to. */
+const fitted = new WeakMap<Element, number>();
+/** The smallest a line is set, as a share of its size, to stay on the page. */
+const smallest = 0.8;
 
 /**
- * A formula can be wider than a phone. It then scrolls in its box and not the
- * page. The box is a tab stop only while there is something to scroll.
+ * Typeset one line from its text. `run` sets it as one run of pieces, with no
+ * column for what is before its first sign.
+ */
+function set(line: HTMLElement, text: string, run = false, how: Broken = 'open') {
+  const [left, right] = sides(readFormula(text));
+  const [before, after] = [element('span', 'formula-left'), element('span', 'formula-right')];
+  (run ? after : before).append(...pieces(left, how));
+  after.append(...pieces(right, how));
+  // The lines of a derivation line up on their first sign. One without a sign starts where they start.
+  const whole = run || right[0]?.k !== 'op' || !relations.has(right[0].v);
+  line.replaceChildren(...(whole ? [after] : [before, after]));
+  line.toggleAttribute('data-whole', whole);
+  line.toggleAttribute('data-run', run);
+}
+
+/**
+ * Keep every line on the page. The lines of a derivation line up on their
+ * first sign, which leaves a line with much before that sign no room after
+ * it, and a long product in brackets has no sign to break before. Such a
+ * line is set as one run and broken inside its brackets too, and at last
+ * between its words. A formula that is only a little too wide is set a little
+ * smaller instead, all its lines alike. Only what is still too wide after
+ * that scrolls.
+ */
+function fit(box: HTMLElement) {
+  const lines = box.firstElementChild as HTMLElement;
+  fitted.set(box, box.clientWidth);
+  const room = lines.clientWidth;
+  // Not on a page yet, or one that lays nothing out.
+  if (!room) return;
+  box.scrollLeft = 0;
+  const all = Array.from(lines.children) as HTMLElement[];
+  const again = (line: HTMLElement, run: boolean, how?: Broken) => set(line, drawn.get(line) ?? '', run, how);
+  // Each starts again as it is set best. The room may have grown.
+  lines.style.removeProperty('--formula-scale');
+  for (const line of all) if (line.hasAttribute('data-run')) again(line, false);
+  // What is before the sign takes its width from every line. One that takes much of it is no column to line up on.
+  for (const line of all) {
+    const before = line.querySelector('.formula-left');
+    if (before && before.getBoundingClientRect().width > room * 0.4) again(line, true);
+  }
+  const end = lines.getBoundingClientRect().right;
+  /** The share of its size at which the widest piece of a line ends where the line does. */
+  const share = (line: Element) => {
+    let least = 1;
+    for (const piece of line.querySelectorAll('math')) {
+      const { left, right, width } = piece.getBoundingClientRect();
+      if (width > 0 && right > end + 0.5) least = Math.min(least, Math.max(0, end - left) / width);
+    }
+    return least;
+  };
+  let scale = 1;
+  for (const line of all) {
+    let needs = share(line);
+    if (needs >= 1) continue;
+    for (const how of ['deep', 'flat'] as const) {
+      if (needs >= smallest) break;
+      again(line, true, how);
+      needs = share(line);
+    }
+    // A hair less, so that rounding never leaves it a pixel over.
+    if (needs < 1) scale = Math.min(scale, Math.max(smallest, Math.floor(needs * 100 - 1) / 100));
+  }
+  if (scale < 1) lines.style.setProperty('--formula-scale', String(scale));
+}
+
+/**
+ * What is still wider than the page after all that scrolls in its box and not
+ * the page. The box is a tab stop only while there is something to scroll.
  */
 function watch(box: HTMLElement) {
   if (typeof ResizeObserver === 'undefined') return;
   const look = () => {
+    if (fitted.get(box) !== box.clientWidth) fit(box);
     const over = box.scrollWidth - box.clientWidth;
     box.toggleAttribute('data-more', over - Math.abs(box.scrollLeft) > 1);
     if (over > 1) box.tabIndex = 0;
@@ -179,24 +320,21 @@ export function drawFormula(el: HTMLElement, p: FormulaItem): void {
   const lines = box.firstElementChild as HTMLElement;
   // One formula runs on like a sentence. Several are set in two columns.
   lines.toggleAttribute('data-flow', p.lines.length === 1);
+  let changed = lines.children.length !== p.lines.length;
   while (lines.children.length > p.lines.length) lines.lastElementChild?.remove();
   p.lines.forEach((text, i) => {
-    const line = lines.children[i] ?? lines.appendChild(element('div', 'formula-line'));
+    const line = (lines.children[i] ?? lines.appendChild(element('div', 'formula-line'))) as HTMLElement;
     if (drawn.get(line) !== text) {
       drawn.set(line, text);
-      const [left, right] = sides(readFormula(text));
-      const [before, after] = [element('span', 'formula-left'), element('span', 'formula-right')];
-      before.append(...pieces(left));
-      after.append(...pieces(right));
-      // The lines of a derivation line up on their first sign. One without a sign starts where they start.
-      const whole = right[0]?.k !== 'op' || !relations.has(right[0].v);
-      line.replaceChildren(...(whole ? [after] : [before, after]));
-      line.toggleAttribute('data-whole', whole);
+      set(line, text);
       line.setAttribute('role', 'math');
       line.setAttribute('aria-label', sayFormula(text));
+      changed = true;
     }
     line.toggleAttribute('data-mark', i === p.mark);
     if (i === p.mark) line.setAttribute('aria-current', 'true');
     else line.removeAttribute('aria-current');
   });
+  // A mark alone moves nothing.
+  if (changed) fit(box);
 }

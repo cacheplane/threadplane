@@ -74,7 +74,9 @@ describe('checkMessage', () => {
     expect(syntax.line).toBe(5);
     expect(syntax.message).not.toMatch(/\(\d+:\d+\)/);
     // The end of the program is its last line, not the fence after it.
-    expect(only(good.slice(0, -2))[0].line).toBe(8);
+    expect(only(good.slice(0, good.lastIndexOf('</stack>')) + '\n  )\n}')[0].line).toBe(9);
+    // Without the closers of its return and its function it is whole.
+    for (const end of ['\n}', '\n  )\n}']) expect(only(good.slice(0, -end.length))).toEqual([]);
   });
 
   test('explains a block that is cut short or over a limit', () => {
@@ -820,13 +822,11 @@ describe('the first run', () => {
         engine
       ).diagnostics[0].message;
     const rule =
-      'an input holds amounts up to 1,000,000,000 either way, so use a larger unit, such as millions';
-    expect(rate('value={1000000000000}')).toBe(
+      'an input holds amounts up to 30,000,000,000,000 either way, so use a larger unit, such as millions';
+    expect(rate('value={1000000000000000}')).toBe(
       `Failed when it first ran, at child 2 of the stack: value: ${rule}`
     );
-    expect(rate('value={-2e9} max={3e9}')).toContain(`: value: ${rule}`);
-    // This one the model wrote itself.
-    expect(rate('value={5} max={3e9}')).toContain(`: max: ${rule}`);
+    expect(rate('value={-2e15} max={3e15}')).toContain(`: value: ${rule}`);
   });
 
   test('is corrected in the same way', () => {

@@ -43,8 +43,8 @@ test('draws a head with the name, the language and a button, then the lines', ()
   clipboard();
   const el = mounted({ label: 'main.py', language: 'py', lines: python, mark: [2] });
   expect(el.className).toBe('listing');
-  expect([...el.children].map((child) => child.className)).toEqual(['listing-head', 'listing-scroll']);
-  const [head, box] = [...el.children] as HTMLElement[];
+  expect([...el.children].map((child) => child.className)).toEqual(['listing-head', '']);
+  const [head, pre] = [...el.children] as HTMLElement[];
   expect(head.hidden).toBe(false);
   expect(must(head.querySelector('.listing-name')).textContent).toBe('main.py');
   expect(must(head.querySelector('.listing-kind')).textContent).toBe('Python');
@@ -52,8 +52,8 @@ test('draws a head with the name, the language and a button, then the lines', ()
   expect([copy.type, copy.textContent, copy.getAttribute('aria-label'), copy.hidden]).toEqual(['button', 'Copy', 'Copy code', false]);
   expect(must(head.querySelector('[role=status]')).textContent).toBe('');
   // Code and a file name read from left to right on every page.
-  expect([box.dir, must(head.querySelector<HTMLElement>('.listing-name')).dir]).toEqual(['ltr', 'ltr']);
-  expect(must(box.querySelector('pre > code')).children).toHaveLength(4);
+  expect([pre.dir, must(head.querySelector<HTMLElement>('.listing-name')).dir]).toEqual(['ltr', 'ltr']);
+  expect(must(el.querySelector('pre > code')).children).toHaveLength(4);
   expect(seen(el)).toEqual(['|1||def f(n):\n', '*|2||    return n * 2\n', '|3||\n', '|4||print(f(4))\n']);
   expect([el.hasAttribute('data-numbers'), el.hasAttribute('data-diff'), el.getAttribute('data-look')]).toEqual([true, false, null]);
   // What is selected and copied by hand is the code and nothing else.
@@ -74,8 +74,8 @@ test('code is text: nothing in it becomes markup, an attribute or a style', () =
   expect(lines(el).map((line) => must(line.querySelector('.listing-text')).textContent)).toEqual([evil + '\n', '</code></pre><b>\n']);
   for (const node of all(el, '*'))
     for (const { name, value } of [...node.attributes]) {
-      expect(name).toMatch(/^(class|dir|type|role|aria-label|aria-hidden|hidden|style|data-(numbers|diff|look|mark|change|token|more))$/);
-      if (name === 'style') expect(value).toMatch(/^--digits: ?\d;?$/);
+      expect(name).toMatch(/^(class|dir|type|role|aria-label|aria-hidden|hidden|style|data-(numbers|diff|look|mark|change|token|split|whole))$/);
+      if (name === 'style') expect(value).toMatch(/^--(digits: ?\d|hang: ?\d+ch);?$/);
       if (name !== 'class') expect(value).not.toContain('onerror');
     }
   // The same in HTML, where the pieces are the tags themselves.
@@ -239,47 +239,22 @@ test('an element that held something else is built once, and one emptied is buil
   expect(seen(el)).toEqual(['|1||c\n']);
 });
 
-test('lines too long for the box are reached with the keys, and only then', () => {
-  const looks: (() => void)[] = [];
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      constructor(look: () => void) {
-        looks.push(look);
-      }
-      observe() {
-        return undefined;
-      }
-    }
-  );
-  const el = mounted({ label: 'main.py', language: 'py', lines: ['x = 1'] });
-  const box = must(el.querySelector<HTMLElement>('.listing-scroll'));
-  const size = (scroll: number, client: number) => {
-    Object.defineProperties(box, {
-      scrollWidth: { value: scroll, configurable: true },
-      clientWidth: { value: client, configurable: true },
-    });
-    looks.forEach((look) => look());
-    return ['tabindex', 'role', 'aria-label', 'data-more'].map((name) => box.getAttribute(name));
-  };
-  const none = [null, null, null, null];
-  expect(size(300, 300)).toEqual(none);
-  expect(size(400, 300)).toEqual(['0', 'group', 'main.py, Python code', '']);
-  // The name follows the listing.
-  drawCode(el, { language: 'bash', lines: ['x = 1'] });
-  expect(box.getAttribute('aria-label')).toBe('Shell');
-  box.scrollLeft = 100;
-  box.dispatchEvent(new Event('scroll'));
-  expect(box.hasAttribute('data-more')).toBe(false);
-  // The person is in it. It stays a stop until they leave.
-  box.focus();
-  expect(size(300, 300).slice(0, 2)).toEqual(['0', 'group']);
-  box.blur();
-  expect(size(300, 300)).toEqual(none);
-  // Lines never wrap: the box scrolls, and the page does not.
-  expect(codeStyles).toMatch(/\.listing-scroll \{[^}]*overflow: auto hidden/);
-  expect(codeStyles).toMatch(/\.listing pre \{[^}]*white-space: pre;/);
-  expect(codeStyles).not.toMatch(/white-space: (pre-wrap|normal)/);
+test('a line too long for the page goes on below, further in than it starts, and nothing scrolls', () => {
+  const el = mounted({ language: 'bash', lines: ['a', '    b c', ' '.repeat(30) + 'd', '  ' + 'e'.repeat(40) + ' f', 'g'.repeat(40), '$ h --all --' + 'i'.repeat(30)] });
+  const texts = all(el, '.listing-text');
+  // In past its own indent, but never so far that a phone has no room left.
+  expect(texts.map((text) => text.style.getPropertyValue('--hang'))).toEqual(['2ch', '6ch', '12ch', '4ch', '2ch', '2ch']);
+  // Only a long word that follows an indent has to break where the line ends.
+  expect(texts.map((text) => text.hasAttribute('data-split'))).toEqual([false, false, false, true, false, false]);
+  // A flag stays whole, unless it has no room on a line of its own.
+  expect(all(el, '[data-token=flag]').map((flag) => flag.hasAttribute('data-whole'))).toEqual([true, false]);
+  // A line drawn again gets the indent it has now.
+  drawCode(el, { language: 'bash', lines: ['  a'] });
+  expect(all(el, '.listing-text').map((text) => text.style.getPropertyValue('--hang'))).toEqual(['4ch']);
+  expect(el.querySelector('[tabindex]')).toBeNull();
+  expect(codeStyles).toMatch(/\.listing pre \{[^}]*white-space: pre-wrap; overflow-wrap: anywhere;/);
+  expect(codeStyles).toMatch(/\.listing-text \{[^}]*text-indent: calc\(-1 \* var\(--hang, 2ch\)\)/);
+  expect(codeStyles).not.toMatch(/overflow: auto|mask-image|sticky/);
 });
 
 test('says in words what it is, which lines stand out, and the lines', () => {
@@ -299,7 +274,7 @@ test('says in words what it is, which lines stand out, and the lines', () => {
 });
 
 test('the largest listing, of lines of every kind of character, is drawn and drawn again', () => {
-  const big = Array.from({ length: 80 }, (_, i) => (i % 2 ? '"\u{1f6eb}\u05e9' : '/* ') + 'x'.repeat(236));
+  const big = Array.from({ length: 80 }, (_, i) => (i % 2 ? '"\u{1f6eb}\u05e9' : '/* ') + 'x'.repeat(596));
   const el = mounted({ language: 'ts', lines: big, mark: [80] });
   expect(lines(el)).toHaveLength(80);
   expect(must(lines(el)[79].querySelector('.listing-text')).textContent).toBe(big[79] + '\n');

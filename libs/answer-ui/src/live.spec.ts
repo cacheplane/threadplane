@@ -46,7 +46,10 @@ test('the server frames raw JSX and requires a complete response and a complete 
     sent.flatMap((e) => (e.type === 'delta' ? [e.text] : [])).join('')
   ).toBe(':::jsx\n' + code + '</stack>}\n:::\n');
   expect(sent.at(-1)).toEqual({ type: 'done', revision: 1 });
-  await expect(run('</stack>', true)).rejects.toThrow(/incomplete UI/);
+  // The closers after the outer stack may be missing, and the stack may not.
+  await run('</stack>', true);
+  expect(sent.at(-1)).toEqual({ type: 'done', revision: 1 });
+  await expect(run('<text>More</text>', true)).rejects.toThrow(/incomplete UI/);
   await expect(run('</stack>}', false)).rejects.toThrow(/disconnected/);
 });
 test('a hook stream ends at the first closing stack even if a second marker shares the delta', async () => {
