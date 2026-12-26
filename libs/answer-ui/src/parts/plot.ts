@@ -1,0 +1,463 @@
+import * as z from 'zod';
+import type { PlotItem } from '../view/plot';
+
+// A plot: lines, regions and points on two numeric axes. This file is its
+// language side: the props a model may write, the fixed item the host
+// validates and draws, and the guest code that turns the first into the second.
+
+/** How many steps a mark or a handle has along one axis, at most. */
+export const plotSteps = 9999;
+/**
+ * A handle's place travels as one number: its step across, plus this many
+ * times its step up. The largest is just under what a chart code carries.
+ */
+export const plotBase = plotSteps + 1;
+
+/** Every prop a model may write on `plot`, with the names of its habits. */
+export const plotAttributes: readonly string[] = [
+  'label',
+  'title',
+  'x',
+  'y',
+  'xLabel',
+  'yLabel',
+  'xTitle',
+  'yTitle',
+  'xAxis',
+  'yAxis',
+  'xUnit',
+  'yUnit',
+  'unit',
+  'lines',
+  'series',
+  'points',
+  'areas',
+  'regions',
+  'dots',
+  'markers',
+  'rules',
+  'limits',
+  'handle',
+  'mark',
+  'step',
+  'stepX',
+  'stepY',
+  'xMin',
+  'xMax',
+  'yMin',
+  'yMax',
+  'minX',
+  'maxX',
+  'minY',
+  'maxY',
+  'xRange',
+  'yRange',
+  'logX',
+  'logY',
+  'log',
+  'xScale',
+  'yScale',
+  'disabled',
+  'onMark',
+  'onDrag',
+  'onChange',
+];
+
+// A little past what the guest lets through, for an axis that it widened.
+const amount = z.number().min(-1e16).max(1e16);
+const name = z.string().max(120);
+const paint = z.union([
+  z.enum(['ink', 'muted', 'signal', 'tint', 'paper', 'good', 'warn', 'bad', 'info']),
+  z.templateLiteral(['#', z.string().regex(/^[0-9a-f]{6}$/)]),
+]);
+const point = z.tuple([amount, amount]);
+const series = (least: number) => {
+  const points = z.array(point).min(least).max(256);
+  return z
+    .array(z.union([z.tuple([name, points]), z.tuple([name, points, paint])]))
+    .max(6);
+};
+const axis = z.enum(['x', 'y']);
+const steps = z.int().min(0).max(plotSteps);
+
+/**
+ * The fields of a plot item, without `tag` and `depth`. All are optional
+ * here, so that they can lie beside the fields of other tags. `checkPlot`
+ * says which of them a plot cannot do without.
+ */
+export const plotFields = {
+  label: z.string().trim().min(1).max(120).optional(),
+  xTitle: name.optional(),
+  yTitle: name.optional(),
+  lines: series(1).optional(),
+  areas: series(3).optional(),
+  dots: z
+    .array(z.union([z.tuple([name, amount, amount]), z.tuple([name, amount, amount, paint])]))
+    .max(12)
+    .optional(),
+  rules: z
+    .array(z.union([z.tuple([name, axis, amount]), z.tuple([name, axis, amount, paint])]))
+    .max(8)
+    .optional(),
+  handle: point.optional(),
+  mark: amount.optional(),
+  xMin: amount.optional(),
+  xMax: amount.optional(),
+  yMin: amount.optional(),
+  yMax: amount.optional(),
+  logX: z.literal(true).optional(),
+  logY: z.literal(true).optional(),
+  scrub: z.literal(true).optional(),
+  slide: z.tuple([amount, amount, steps]).optional(),
+  drag: z.literal(true).optional(),
+  grid: z.tuple([amount, amount, steps, amount, amount, steps]).optional(),
+  disabled: z.boolean().optional(),
+};
+export type PlotFields = {
+  [K in keyof typeof plotFields]?: z.infer<(typeof plotFields)[K]>;
+};
+
+/** Why this item cannot be drawn, or nothing when it can. */
+export function checkPlot(p: PlotFields): string | undefined {
+  const { lines = [], areas = [], dots = [], rules = [], handle, slide, grid } = p;
+  if (!p.label) return 'plot label: a plot needs a name';
+  if (!lines.length && !areas.length && !dots.length && !handle)
+    return 'plot lines: there is nothing to draw';
+  for (const [prop, log, low, high] of [
+    ['x', p.logX, p.xMin, p.xMax],
+    ['y', p.logY, p.yMin, p.yMax],
+  ] as const) {
+    if (low === undefined || high === undefined || !(low < high))
+      return `plot ${prop}Min: the ${prop} axis needs a start below its end`;
+    if (!log) continue;
+    const values = [
+      low,
+      ...[...lines, ...areas].flatMap(([, points]) =>
+        points.map((at) => at[prop === 'x' ? 0 : 1])
+      ),
+      ...dots.map((dot) => dot[prop === 'x' ? 1 : 2]),
+      ...rules.flatMap(([, axis, value]) => (axis === prop ? [value] : [])),
+      ...(handle ? [handle[prop === 'x' ? 0 : 1]] : []),
+    ];
+    if (values.some((value) => !(value > 0)))
+      return `plot log${prop.toUpperCase()}: a log axis has no place for zero or less`;
+  }
+  // Lines and regions are cut off at the axes. What has one place is on them.
+  const { xMin = 0, xMax = 0, yMin = 0, yMax = 0 } = p;
+  if (p.mark !== undefined && (p.mark < xMin || p.mark > xMax))
+    return 'plot mark: the mark is outside the x axis';
+  if (handle && (handle[0] < xMin || handle[0] > xMax || handle[1] < yMin || handle[1] > yMax))
+    return 'plot handle: the handle is outside the axes';
+  if (!p.scrub !== !slide || (p.scrub && p.mark === undefined))
+    return 'plot onMark: a mark to slide needs its place and its steps';
+  if (slide) {
+    const [from, to, count] = slide;
+    if (!(from <= to) || (from === to) !== (count === 0))
+      return 'plot onMark: the steps of the mark do not fit its range';
+    if (p.mark === undefined || p.mark < from || p.mark > to)
+      return 'plot mark: the mark is outside the range it slides in';
+  }
+  if (!p.drag !== !grid || (p.drag && !handle))
+    return 'plot onDrag: a handle to drag needs its place and its steps';
+  if (grid)
+    for (const at of [0, 3]) {
+      const [from, to, count] = grid.slice(at, at + 3);
+      if (!(from <= to) || (from === to) !== (count === 0))
+        return 'plot onDrag: the steps of the handle do not fit its axes';
+    }
+  return undefined;
+}
+/** A checked item is one the renderer takes. */
+export const plotItem = (p: PlotFields): PlotItem | undefined =>
+  checkPlot(p) === undefined ? (p as PlotItem) : undefined;
+
+/**
+ * Guest code: `(rest, children, handlers) => handler | undefined`. It turns
+ * the props a model wrote into the fields above, in `rest` itself, and returns
+ * what the host calls when the reader moves something: `(0, n)` for the mark
+ * on its step `n`, and `(1, nx + plotBase * ny)` for the handle on step `nx`
+ * across and `ny` up. The guest turns the steps back into amounts, so the
+ * answer gets exactly the numbers the page shows.
+ *
+ * It uses `word`, `color` and `read` of the JSX runtime.
+ */
+export const plotGuest = `(rest,children,handlers)=>{
+  const fail=(prop,why)=>{throw Error("plot "+prop+": "+why)};
+  // What the model wrote under one of these names. The first one counts.
+  const take=(...names)=>{
+    let got;
+    for(const key of names){if(got===undefined&&rest[key]!=null)got=rest[key];delete rest[key]}
+    return got;
+  };
+  const rows=(v,prop)=>{if(!Array.isArray(v))fail(prop,"expected a list");return v};
+  const record=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
+  // The fields of a record carry a dollar sign.
+  const field=(v,...names)=>{for(const key of names)if(v["$"+key]!=null)return v["$"+key]};
+  // A number, also one in a text, as toFixed leaves it.
+  const num=v=>typeof v==="string"&&read(v).trim()!==""?Number(v):v;
+  const fin=v=>typeof v==="number"&&Math.abs(v)<=1e15;
+  const title=(v,prop)=>{
+    if(v==null)return "";
+    if(typeof v!=="string"&&typeof v!=="number"&&typeof v!=="boolean")fail(prop,"a name is text");
+    return word(v).trim().slice(0,120);
+  };
+  const quoted=(text,i)=>text?'"'+text+'"':"number "+(i+1);
+  const tidy=v=>Number(v.toPrecision(12));
+  // The paints, and the words people use for them.
+  const paints={ink:"ink",black:"ink",muted:"muted",gray:"muted",grey:"muted",signal:"signal",accent:"signal",primary:"signal",tint:"tint",paper:"paper",white:"paper",
+    good:"good",success:"good",ok:"good",positive:"good",green:"good",
+    warn:"warn",warning:"warn",caution:"warn",amber:"warn",yellow:"warn",orange:"warn",
+    bad:"bad",danger:"bad",error:"bad",negative:"bad",red:"bad",critical:"bad",
+    info:"info",note:"info",blue:"info",neutral:"info"};
+  // A paint that is none of them is left out, and the host picks one.
+  const paint=v=>{
+    if(typeof v!=="string")return;
+    v=color(v);
+    if(/^#[0-9a-f]{6}$/.test(read(v)))return v;
+    const key=read(v).trim().toLowerCase();
+    return Object.prototype.hasOwnProperty.call(paints,key)?paints[key]:undefined;
+  };
+  // Points as pairs, as records with x and y, or as heights alone, one per place.
+  const points=(v,prop,who)=>rows(v,prop).map((at,i)=>{
+    const [x,y]=Array.isArray(at)?[num(at[0]),num(at[1])]:record(at)?[num(field(at,"x")),num(field(at,"y"))]:[i,num(at)];
+    if(!fin(x)||!fin(y))fail(prop,who+" has a point that is not two finite numbers, at place "+(i+1));
+    return [x,y];
+  });
+  // Too many points for a line: keep the lowest and the highest of each stretch.
+  const thin=pts=>{
+    if(pts.length<=256)return pts;
+    const out=[pts[0]],size=(pts.length-2)/127;
+    for(let b=0;b<127;b++){
+      let low=-1,high=-1;
+      for(let i=1+Math.floor(b*size);i<1+Math.floor((b+1)*size);i++){
+        if(low<0||pts[i][1]<pts[low][1])low=i;
+        if(high<0||pts[i][1]>pts[high][1])high=i;
+      }
+      if(low<0)continue;
+      out.push(pts[Math.min(low,high)]);
+      if(low!==high)out.push(pts[Math.max(low,high)]);
+    }
+    out.push(pts[pts.length-1]);
+    return out;
+  };
+  // Too many corners for a region: keep every so many.
+  const sparse=pts=>pts.length<=256?pts:Array.from({length:256},(_,i)=>pts[Math.round(i*(pts.length-1)/255)]);
+  const series=(v,prop,least)=>{
+    if(v==null)return [];
+    let all=rows(v,prop);
+    const parts=e=>Array.isArray(e)
+      ?Array.isArray(e[1])&&!Array.isArray(e[0])&&!record(e[0])?[e[0],e[1],e[2]]:Array.isArray(e[0])||record(e[0])?["",e]:undefined
+      :record(e)&&field(e,"points","data","values")!==undefined?[field(e,"name","label"),field(e,"points","data","values"),field(e,"paint","color","stroke","fill")]:undefined;
+    // One series without the list around it, or one list of points without a name.
+    const spot=e=>typeof e==="number"||record(e)&&field(e,"x")!==undefined||Array.isArray(e)&&e.length<4&&e.every(v=>typeof v==="number"||typeof v==="string"&&Number(read(v)||"x")===Number(v));
+    if(typeof all[0]==="string"&&Array.isArray(all[1]))all=[all];
+    else if(all.length&&!parts(all[0])&&spot(all[0]))all=[["",all]];
+    if(all.length>6)fail(prop,"takes at most 6, and this has "+all.length);
+    return all.map((e,i)=>{
+      const got=parts(e);
+      if(!got)fail(prop,"each one is [name, points], and number "+(i+1)+" is not");
+      const text=title(got[0],prop),who=quoted(text,i);
+      const pts=points(got[1],prop,who);
+      if(pts.length<least)fail(prop,who+" needs "+(least>1?least+" points":"a point")+" or more, and has "+pts.length);
+      const tone=paint(got[2]),kept=prop==="lines"?thin(pts):sparse(pts);
+      return tone?[text,kept,tone]:[text,kept];
+    });
+  };
+  // One thing without the list around it.
+  const each=(v,prop,most)=>{
+    if(v==null)return [];
+    let all=rows(v,prop);
+    if(all.length&&!Array.isArray(all[0])&&!record(all[0]))all=[all];
+    if(all.length>most)fail(prop,"takes at most "+most+", and this has "+all.length);
+    return all;
+  };
+  const dotted=v=>each(v,"dots",12).map((e,i)=>{
+    let text,x,y,tone;
+    if(record(e)){text=field(e,"name","label","text");x=field(e,"x");y=field(e,"y");tone=field(e,"paint","color","fill")}
+    else if(!Array.isArray(e))fail("dots","each one is [name, x, y], and number "+(i+1)+" is not");
+    // The name first, or the place first.
+    else if(typeof e[0]==="number")[x,y,text,tone]=e;
+    else [text,x,y,tone]=e;
+    text=title(text,"dots");x=num(x);y=num(y);
+    if(!fin(x)||!fin(y))fail("dots",quoted(text,i)+" needs two finite numbers, as in [name, x, y]");
+    tone=paint(tone);
+    return tone?[text,x,y,tone]:[text,x,y];
+  });
+  const sides={x:"x",y:"y",vertical:"x",horizontal:"y"};
+  const side=v=>typeof v==="string"&&Object.prototype.hasOwnProperty.call(sides,read(v).trim().toLowerCase())?sides[v.trim().toLowerCase()]:undefined;
+  const ruled=v=>each(v,"rules",8).map((e,i)=>{
+    let text,axis,value,tone;
+    if(record(e)){
+      text=field(e,"name","label","text");axis=field(e,"axis");value=field(e,"value","at");tone=field(e,"paint","color","stroke");
+      if(value===undefined)for(const key of ["x","y"])if(field(e,key)!==undefined){axis=key;value=field(e,key)}
+    }
+    else if(!Array.isArray(e))fail("rules","each one is [name, axis, value], and number "+(i+1)+" is not");
+    // The axis first, as in ["x", 99, "Va"].
+    else if(side(e[0])&&typeof e[2]==="string"&&typeof num(e[1])==="number")[axis,value,text,tone]=e;
+    else{
+      [text,axis,value,tone]=e;
+      // Without an axis it is a height: [name, value].
+      if(!side(axis)){tone=value;value=axis}
+    }
+    text=title(text,"rules");value=num(value);
+    if(!fin(value))fail("rules",quoted(text,i)+" needs a finite number, as in [name, \\"y\\", value]");
+    tone=paint(tone);
+    return tone?[text,side(axis)??"y",value,tone]:[text,side(axis)??"y",value];
+  });
+  let {onMark,onDrag}=handlers;
+  for(const [key,f] of [["onMark",onMark],["onDrag",onDrag],["onChange",handlers.onChange]])if(f!==undefined&&typeof f!=="function")fail(key,"expected a function");
+
+  const on=v=>v===true||v==="true"||v===1;
+  const logs=v=>typeof v==="string"&&/^log/i.test(read(v).trim());
+  const both=take("log"),way=typeof both==="string"?read(both).trim().toLowerCase():"";
+  const logX=on(take("logX"))||logs(take("xScale"))||way==="x"||way==="xy"||way==="both";
+  const logY=on(take("logY"))||logs(take("yScale"))||on(both)||way==="y"||way==="xy"||way==="both";
+
+  const unit=(text,u)=>{u=title(u,"unit");return !u||text.endsWith(")")?text:text?text+" ("+u+")":u};
+  const yUnit=take("yUnit","unit");
+  const xTitle=unit(title(take("x","xLabel","xTitle","xAxis"),"x"),take("xUnit")).slice(0,120);
+  const yTitle=unit(title(take("y","yLabel","yTitle","yAxis"),"y"),yUnit).slice(0,120);
+
+  // Loose things with a name first are dots. Anything else under points is a line.
+  let loose=take("points"),spots=take("dots","markers");
+  if(spots===undefined&&Array.isArray(loose)&&(typeof loose[0]==="string"||Array.isArray(loose[0])&&typeof loose[0][0]==="string")){spots=loose;loose=undefined}
+  const lines=series(take("lines","series")??loose,"lines",1);
+  const areas=series(take("areas","regions"),"areas",3);
+  const dots=dotted(spots);
+  const rules=ruled(take("rules","limits"));
+  let handle=take("handle");
+  if(handle!=null){
+    const [x,y]=Array.isArray(handle)?[num(handle[0]),num(handle[1])]:record(handle)?[num(field(handle,"x")),num(field(handle,"y"))]:[];
+    if(!fin(x)||!fin(y))fail("handle","needs two finite numbers, [x, y]");
+    handle=[x,y];
+  }
+  if(!lines.length&&!areas.length&&!dots.length&&!handle)fail("lines","there is nothing to draw: give lines, areas or dots");
+
+  // Every amount along each axis. A log axis has no place for zero or less.
+  const xs=[],ys=[];
+  const note=(x,y,who)=>{
+    if(logX&&x<=0)fail("logX",who+" has the value "+x+", and a log axis has no place for zero or less");
+    if(logY&&y<=0)fail("logY",who+" has the value "+y+", and a log axis has no place for zero or less");
+    if(x!==undefined)xs.push(x);
+    if(y!==undefined)ys.push(y);
+  };
+  for(const [list,what] of [[lines,"line "],[areas,"area "]])list.forEach(([text,pts],i)=>pts.forEach(([x,y])=>note(x,y,text?'"'+text+'"':what+(i+1))));
+  dots.forEach(([text,x,y],i)=>note(x,y,text?'"'+text+'"':"dot "+(i+1)));
+  rules.forEach(([text,axis,value],i)=>{const who=text?'"'+text+'"':"rule "+(i+1);if(axis==="x")note(value,undefined,who);else note(undefined,value,who)});
+  if(handle)note(handle[0],handle[1],"the handle");
+
+  // Round numbers for an axis: the smallest step that takes it to six of them
+  // at most, a free end at one of them. The page finds the same step again.
+  const stretch=(a,b,lowSet,highSet)=>{
+    for(let k=Math.floor(Math.log10((b-a)/8));;k++)for(const m of [1,2,2.5,5]){
+      const s=m*Number("1e"+k);
+      const from=lowSet?a:tidy(Math.floor(a/s+1e-9)*s),to=highSet?b:tidy(Math.ceil(b/s-1e-9)*s);
+      if(Math.floor(to/s+1e-9)-Math.ceil(from/s-1e-9)<6)return [from,to];
+    }
+  };
+  // An axis from its amounts: to round numbers, and to zero when that is near.
+  // A limit the model gave stays as it is.
+  const fit=(all,low,high,log)=>{
+    let a=Infinity,b=-Infinity;
+    for(const v of all){if(v<a)a=v;if(v>b)b=v}
+    if(!all.length){a=log?1:0;b=log?10:1}
+    let lowSet=fin(low)&&!(log&&low<=0),highSet=fin(high)&&!(log&&high<=0);
+    if(lowSet&&highSet&&low>high)[low,high]=[high,low];
+    if(lowSet&&highSet&&low===high)lowSet=highSet=false;
+    if(lowSet)a=low;
+    if(highSet)b=high;
+    if(lowSet&&!highSet&&b<a)b=a;
+    if(highSet&&!lowSet&&a>b)a=b;
+    if(log){
+      if(!lowSet)a=Number("1e"+Math.floor(Math.log10(a)+1e-9));
+      if(!highSet)b=Number("1e"+Math.ceil(Math.log10(b)-1e-9));
+      if(!(b>a)){if(highSet&&!lowSet)a=b/10;else b=a*10}
+      return [a,b];
+    }
+    if(lowSet&&highSet)return [a,b];
+    if(!(b-a>Math.max(Math.abs(a),Math.abs(b))*1e-9)){
+      // One amount. It goes in the middle, between zero and twice as much.
+      const size=Math.abs(a)||1;
+      if(lowSet)b=a+size;else if(highSet)a=b-size;else if(a>0){b=2*a;a=0}else if(a<0){a=2*a;b=0}else b=1;
+    }else{
+      if(!lowSet&&a>0&&a<(b-a)/2)a=0;
+      if(!highSet&&b<0&&-b<(b-a)/2)b=0;
+    }
+    return stretch(a,b,lowSet,highSet);
+  };
+  const pair=v=>Array.isArray(v)?v:[];
+  const xRange=pair(take("xRange")),yRange=pair(take("yRange"));
+  const [xMin,xMax]=fit(xs,num(take("xMin","minX")??xRange[0]),num(take("xMax","maxX")??xRange[1]),logX);
+  const [yMin,yMax]=fit(ys,num(take("yMin","minY")??yRange[0]),num(take("yMax","maxY")??yRange[1]),logY);
+
+  // The places a mark or a handle can take: the first, the last and how many
+  // steps lie between. On a log axis they are a hundred equal ratios.
+  const pace=(from,to,step,log)=>{
+    const span=to-from;
+    if(!(span>0))return [from,from,0];
+    if(log)return [from,to,100];
+    if(!(fin(step)&&step>0)){
+      // A round hundredth of the way.
+      const rough=span/100,power=Number("1e"+Math.floor(Math.log10(rough)));
+      step=[5,2.5,2,1].find(m=>m*power<=rough*(1+1e-9))*power;
+    }
+    step=Math.min(step,span);
+    if(span/step>${plotSteps})step*=Math.ceil(span/step/${plotSteps});
+    // On multiples of the step, where the range holds two of them.
+    let first=Math.ceil(from/step-1e-9)*step,count=Math.floor((to-first)/step+1e-9);
+    if(count<1){first=from;count=Math.floor(span/step+1e-9)}
+    return [tidy(first),tidy(first+count*step),count];
+  };
+  const place=(from,to,count,n,log)=>{
+    n=Math.round(n);
+    return !(n>0)||count<1?from:n>=count?to:log?Number((from*(to/from)**(n/count)).toPrecision(4)):tidy(from+(to-from)*n/count);
+  };
+  const step=num(take("step")),stepX=num(take("stepX")),stepY=num(take("stepY"));
+  const within=(v,low,high)=>Math.min(high,Math.max(low,v));
+
+  // A plot with a handle and one handler for it means the handle.
+  if(handlers.onChange!==undefined){if(handle&&onDrag===undefined)onDrag=handlers.onChange;else if(!handle&&onMark===undefined)onMark=handlers.onChange}
+  if(!handle)onDrag=undefined;
+  let mark=num(take("mark")),slide,grid;
+  if(onMark){
+    // Along the lines, where there is something to read.
+    let from=xMin,to=xMax;
+    if(lines.length){
+      from=Infinity;to=-Infinity;
+      for(const [,pts] of lines)for(const [x] of pts){if(x<from)from=x;if(x>to)to=x}
+      from=within(from,xMin,xMax);to=within(to,xMin,xMax);
+    }
+    slide=pace(from,to,step,logX);
+    mark=fin(mark)?within(mark,slide[0],slide[1]):slide[0];
+  }else if(!fin(mark)||mark<xMin||mark>xMax)mark=undefined;
+  if(handle){
+    handle=[within(handle[0],xMin,xMax),within(handle[1],yMin,yMax)];
+    if(onDrag)grid=[...pace(xMin,xMax,stepX??step,logX),...pace(yMin,yMax,stepY??step,logY)];
+  }
+  const off=on(take("disabled"));
+  const text=title(take("label","title"),"label");
+  const label=text||(yTitle&&xTitle?yTitle+" against "+xTitle:yTitle||(lines[0]||areas[0]||dots[0]||[])[0]||"Plot").slice(0,120);
+
+  for(const key of Object.keys(rest))delete rest[key];
+  rest.label=label;
+  if(xTitle)rest.xTitle=xTitle;
+  if(yTitle)rest.yTitle=yTitle;
+  if(lines.length)rest.lines=lines;
+  if(areas.length)rest.areas=areas;
+  if(dots.length)rest.dots=dots;
+  if(rules.length)rest.rules=rules;
+  if(handle)rest.handle=handle;
+  if(mark!==undefined)rest.mark=mark;
+  rest.xMin=xMin;rest.xMax=xMax;rest.yMin=yMin;rest.yMax=yMax;
+  if(logX)rest.logX=true;
+  if(logY)rest.logY=true;
+  if(slide){rest.scrub=true;rest.slide=slide}
+  if(grid){rest.drag=true;rest.grid=grid}
+  if(off)rest.disabled=true;
+  if(!slide&&!grid)return;
+  return (at,value)=>{
+    value=Math.round(value);
+    if(at===1&&grid)return onDrag(place(grid[0],grid[1],grid[2],value%${plotBase},logX),place(grid[3],grid[4],grid[5],Math.floor(value/${plotBase}),logY));
+    if(at===0&&slide)return onMark(place(slide[0],slide[1],slide[2],value,logX));
+  };
+}`;
