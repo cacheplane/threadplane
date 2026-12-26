@@ -175,6 +175,10 @@ A `view` node holds `items`, a flat list in reading order. `depth` gives the nes
 | `table` | `label`, `head`, `rows` | |
 | `chart` | `kind`, `label`, `unit`, `labels`, `series` as `[name, values]` pairs, `mark`, `total` | `viewChart(i, position, value)` if `change` is set, `viewChart(i, 0, place)` if `scrub` is set |
 | `svg` and its shapes | Their numbers, `fill` and `stroke` as [paint tokens](#model-authored-jsx) | See [Direct manipulation](#direct-manipulation) |
+| `g` | Its children, and where it puts them: `x`, `y`, `rotate` in degrees about `cx` and `cy`, `scale` and `opacity` | |
+| `path` | `d`, checked and in one form: each step with its letter and one space between its numbers. `fill`, `stroke` | |
+| `arc` | `cx`, `cy`, `r`, and `from` and `to` in degrees, clockwise from the top. `to` is below `from` when it runs back | |
+| Any shape, and `text` in a drawing | `opacity`, and on a shape `dash`, the length of a dash. A `line`, `polyline`, `path` or `arc` can have `arrow` (`start`, `end` or `both`) and `cap` (`round`). Text can have `anchor`, `rotate` and `weight` | |
 
 Any control can be `disabled`. A shape or a box with `press` is a button. Draw such a box as one `<button>` around its children, which are never controls, charts or tables. Name it by its `label` and the text inside it. Import the `view…` functions and `ViewItem` from `/react` or `/angular`. They bring nothing else into the first download there.
 
@@ -270,8 +274,26 @@ JSX calculations support ES2020 `Math` constants and methods except `Math.random
 | `rect`, `circle` | Rectangles use `x`, `y`, `width`, `height` and optional `rx`. Circles use `cx`, `cy`, `r`. Both accept `fill`. An `ellipse` with `cx`, `cy`, `rx`, `ry` is drawn the same way and cannot be pressed or dragged. Supply a unique, stable `label` for interactive shapes. Choose `onPress` for activation or the direct input handlers below. |
 | `sector` | A piece of a disc: center `cx` and `cy`, radius `r`, and the angles `from` and `to` in degrees, clockwise from the top. `inner` leaves a hole of that radius, for a ring or a dial. Takes `fill`, `stroke` and `strokeWidth`, and `label` with `onPress`. |
 | `line` | `x1`, `y1`, `x2`, `y2`, optional `stroke` and `strokeWidth`. |
+| `path` | `d` as SVG writes it, a text or a template with numbers worked out: the commands `M L H V C S Q T A Z` in either case, up to 200 steps and 2,000 characters, and numbers no further than 4,096 from zero. Filled with ink or its `fill`. With a `stroke` and no `fill` it is a line. |
+| `arc` | An open curve on a circle: `cx`, `cy`, `r`, and `from` and `to` in degrees, clockwise from the top as for a `sector`. With `to` below `from` it runs the other way round. One turn at most. Takes `stroke`, ink without one, and `strokeWidth`. |
+| `g` | A group of shapes, text and other groups. `x` and `y` put it, `rotate` turns it by degrees about its own origin, `scale` sizes it and `opacity` fades it. |
 
-Map the paint tokens `ink`, `muted`, `signal`, `tint` and `paper` to your own colors. A `view` holds at most 128 items with depth 0 to 8. Give each tag a fixed element of yours, set words as text, and never forward an attribute or install HTML.
+A `line`, `polyline`, `path` or `arc` takes `arrow` for a head at its end, or `arrow="start"` or `arrow="both"`, and `cap="round"` for round ends. Any shape takes `dash`, alone or with the length of a dash, and `opacity` from 0 to 1, which a `g` and text in a drawing take too. Text in a drawing has its middle at `x`. `anchor="start"` or `anchor="end"` puts its beginning or its end there, `rotate` turns it by degrees about that place, and `weight="bold"` and `size` work as elsewhere. An `svg` with `viewBox="0 0 320 200"` and no `width` or `height` is that large.
+
+```jsx
+<svg width={320} height={160} label="Wind and heading">
+  <g x={160} y={80} rotate={heading}>
+    <line x1={0} y1={40} x2={0} y2={-40} stroke="ink" strokeWidth={2} arrow />
+    <text x={0} y={-48} weight="bold">{heading + "°"}</text>
+  </g>
+  <arc cx={160} cy={80} r={56} from={0} to={heading} stroke="signal" arrow dash />
+  <path d={`M 20 140 Q 160 ${100 + drift} 300 140`} stroke="muted" cap="round" />
+</svg>
+```
+
+The names SVG itself has for these are read as the same thing, so an answer written from habit still draws: `transform` on a `g` with `translate`, `rotate` and `scale` (one number, or the same one twice), `markerEnd` and `markerStart`, `strokeDasharray` (its first number is the length of a dash), `fillOpacity` and `strokeOpacity` (the least of them counts), `strokeLinecap`, and on text `textAnchor`, `fontWeight` and `fontSize` (11 or less is small, 16 or more is large). A value that says nothing here, such as `cap="square"`, is left out. What cannot be drawn is refused with a message that names the tag and the prop: a `path` whose `d` has a number that came out as `NaN`, a `g` with `skewX` or two different scales, an `arc` without `to`. There is no `use`, `defs` or `marker`, and no `style`.
+
+Map the paint tokens `ink`, `muted`, `signal`, `tint` and `paper` to your own colors. A `view` holds at most 128 items with depth 0 to 8. Give each tag a fixed element of yours, set words as text, and never forward an attribute or install HTML. In a drawing of your own, give a `g` the transform `translate(x y) rotate(rotate cx cy) scale(scale)`, draw an `arc` as an open path, and set `stroke-dasharray` from `dash` and `stroke-linecap` from `cap`. The `d` of a `path` has been checked sign by sign, so it is safe to set as it is. Draw the head of an `arrow` yourself, in the paint of the line and with its tip on the end of the line: the supplied renderers add one filled triangle after the line, 4 units plus three widths of the line long, and end the line half of that sooner so that the tip stays sharp. A marker would need a definition and an id for every color.
 
 Ranges and number fields take `min`, `max` and `value` between −1,000,000,000 and 1,000,000,000 and an optional `step` (default 1), as fine as 0.001. A range can carry a `display`, the text to show and read out in place of the number. A value outside its limits widens them. Checkboxes take a boolean `checked`. A handler receives the new number or boolean directly.
 
@@ -289,7 +311,7 @@ Skip an Enter with `isComposing` in a text field: it ends a composition. A perso
 
 ### Direct manipulation
 
-Give a labelled `circle` or `rect` an `onDrag` and the reader can move it with a mouse, a finger or the arrow keys. The handler receives the shape's own new place in the coordinates of the drawing: `cx` and `cy` of a circle, or `x` and `y` of a rectangle. `dragX` and `dragY` are the limits, `[min, max]`. With only one of them the shape moves along that axis alone. `display` says the amount in words, for a screen reader and for the [settings a message carries](#tell-the-model-where-people-left-the-controls). Without it both get only how far along its range the shape is. A key moves the shape by the smallest step your rounding allows. The handler can run more than once to find it, but only the state of the last run is kept.
+Give a labelled `circle` or `rect` an `onDrag` and the reader can move it with a mouse, a finger or the arrow keys. Draw it outside any `g`: the pointer is in the coordinates of the drawing, so a shape with `onDrag` or `onPointer` inside a group is refused. One with `onPress` can be in a group. The handler receives the shape's own new place in the coordinates of the drawing: `cx` and `cy` of a circle, or `x` and `y` of a rectangle. `dragX` and `dragY` are the limits, `[min, max]`. With only one of them the shape moves along that axis alone. `display` says the amount in words, for a screen reader and for the [settings a message carries](#tell-the-model-where-people-left-the-controls). Without it both get only how far along its range the shape is. A key moves the shape by the smallest step your rounding allows. The handler can run more than once to find it, but only the state of the last run is kept.
 
 ```jsx
 <circle cx={20 + metres * 40} cy={60} r={10} label="Foot" fill="signal"
@@ -320,7 +342,7 @@ The supplied renderers handle capture, touch, keys, limits and names. In your ow
 
 Charts go from left to right on every page, also on one that reads from right to left: bars, points, the names of the axis, grips and arrow keys agree. Titles, keys to the colors and tables follow the page.
 
-Shapes, text in a drawing and the lines of a chart move to their next place in 180 milliseconds, or in the time between two steps of a clock. If you wrap `input` for `<AnswerUiView>` or `<tp-answer-ui-view>`, return what it returns: the view needs it to follow a drag. Nothing moves for a reader who prefers reduced motion. Values and names for assistive technology are the new ones from the start.
+Shapes, text in a drawing and the lines of a chart move to their next place in 180 milliseconds, or in the time between two steps of a clock. A `g` moves, turns the short way round and grows, with all that is in it. An `arc` moves like a `sector`. A `path` moves when its next `d` has the same steps with other numbers, and is drawn at once when it has not. If you wrap `input` for `<AnswerUiView>` or `<tp-answer-ui-view>`, return what it returns: the view needs it to follow a drag. Nothing moves for a reader who prefers reduced motion. Values and names for assistive technology are the new ones from the start.
 
 A large part of a block that a clock changes flashes at most three times in any second, the limit of WCAG 2.3.1, in your own renderer too. A frame past that waits up to a second while the clocks go on, and then the newest one is drawn; what a person does shows at once, and if that lets a waiting step through, the clocks rest until they may flash again. The client judges each block by itself and by an estimate of its layout at any page width, in which two different theme colors always count as light and dark, so two blocks that flash together, and changes the person makes themselves, are not limited.
 

@@ -1,6 +1,8 @@
 import type { AnswerUiNode, Frame, ViewItem } from './api';
 import { linear } from './view/color';
+import { boxIn, groupsOf, inGroup, outOf } from './view/group';
 import { makeup } from './view/motion';
+import { arcPoints, pathPoints } from './view/path';
 
 // Large areas that flash more than three times in a second can cause a
 // seizure (WCAG 2.3.1), and a clock needs nobody to press anything. So the
@@ -78,6 +80,16 @@ function write(
   return h;
 }
 
+/** A path or an arc as a line through its corners, which stands for it here. */
+const cornered = (p: ViewItem): ViewItem =>
+  p.tag === 'path'
+    ? { ...p, points: pathPoints(p.d) }
+    : p.tag === 'arc'
+    ? { ...p, points: arcPoints(p) }
+    : p;
+/** A path has a fill unless it is given a line around it and none. */
+const filled = (p: ViewItem) =>
+  p.tag === 'polygon' || (p.tag === 'path' && !!(p.fill || !p.stroke));
 /** How far a point is inside of a shape, or outside where it is negative. */
 function inside(p: ViewItem, x: number, y: number) {
   const { cx = 0, cy = 0, r = 0, rx = 0, ry = 0, points = [] } = p;
@@ -99,7 +111,7 @@ function inside(p: ViewItem, x: number, y: number) {
   const ends = p.tag === 'line' ? [[x1, y1], [x2, y2]] : points;
   let near = Infinity;
   let turns = 0;
-  for (let i = p.tag === 'polygon' ? 0 : 1; i < ends.length; i++) {
+  for (let i = filled(p) ? 0 : 1; i < ends.length; i++) {
     const [ax, ay] = ends[(i || ends.length) - 1];
     const [bx, by] = ends[i];
     const [dx, dy] = [bx - ax, by - ay];
@@ -109,10 +121,10 @@ function inside(p: ViewItem, x: number, y: number) {
     if (ay <= y !== by <= y && ax + ((y - ay) / dy) * dx > x)
       turns += dy > 0 ? 1 : -1;
   }
-  return p.tag === 'polygon' && turns ? near : -near;
+  return filled(p) && turns ? near : -near;
 }
-/** The box a shape is in: left, top, right and bottom. */
-function reach(p: ViewItem) {
+/** The box a shape is in, in its group: left, top, right and bottom. */
+function reach(p: ViewItem): [number, number, number, number] {
   const { cx = 0, cy = 0, r = 0, rx = r, ry = r } = p;
   if (p.tag === 'rect') {
     const { x = 0, y = 0, width = 0, height = 0 } = p;
@@ -133,31 +145,44 @@ function draw(areas: Area[], items: ViewItem[], x: number, y: number, w: number)
   const h = height * scale;
   // It is in the middle, and what lies beside it can be seen.
   const start = x + (w - width * scale) / 2;
-  for (const p of items.slice(1)) {
+  const groups = groupsOf(items);
+  for (const [i, item] of items.entries()) {
+    if (!i || item.tag === 'g') continue;
+    const p = cornered(item);
+    const group = groups[i];
     const fill = p.fill ?? p.tone ?? 'ink';
     if (p.tag === 'text') {
       const { text = '' } = p;
       const long = [...text].length * (solid.test(text) ? 10 : 5);
-      const [mid, base] = [start + (p.x ?? 0) * scale, y + (p.y ?? 0) * scale];
-      write(areas, text, mid - long / 2, base - 12, oneLine, { tall: 15, color: fill });
+      const [at, line] = inGroup(group, p.x ?? 0, p.y ?? 0);
+      const [mid, base] = [start + at * scale, y + line * scale];
+      // They begin, end or have their middle there. A turn is not seen here.
+      const lead = p.anchor === 'start' ? 0 : p.anchor === 'end' ? long : long / 2;
+      write(areas, text, mid - lead, base - 12, oneLine, { tall: 15, color: fill });
       continue;
     }
-    const stroke = p.stroke ?? (p.tag === 'line' ? 'ink' : undefined);
+    const stroke =
+      p.stroke ?? (p.tag === 'line' || p.tag === 'arc' ? 'ink' : undefined);
     const half = stroke ? (p.strokeWidth ?? 1) / 2 : 0;
-    const open = p.tag === 'line' || p.tag === 'polyline';
-    const [left, top, right, bottom] = reach(p);
-    const from = Math.max(x, start + (left - half) * scale);
-    const above = Math.max(y, y + (top - half) * scale);
+    const open = p.tag === 'line' || (!!p.points && !filled(p));
+    const [l, t, r, b] = reach(p);
+    const [left, top, right, bottom] = boxIn(group, [
+      l - half,
+      t - half,
+      r + half,
+      b + half,
+    ]);
+    const from = Math.max(x, start + left * scale);
+    const above = Math.max(y, y + top * scale);
     areas.push({
       x: from,
       y: above,
-      w: Math.min(x + w, start + (right + half) * scale) - from,
-      h: Math.min(y + h, y + (bottom + half) * scale) - above,
+      w: Math.min(x + w, start + right * scale) - from,
+      h: Math.min(y + h, y + bottom * scale) - above,
       at(px, py) {
         const deep = inside(
           p,
-          (from + px - start) / scale,
-          (above + py - y) / scale
+          ...outOf(group, (from + px - start) / scale, (above + py - y) / scale)
         );
         if (stroke && Math.abs(deep) <= half) return stroke;
         return deep > 0 && !open ? fill : undefined;
@@ -507,6 +532,7 @@ function between(before: Frame, after: Frame): Frame[] {
     if (node === old || node.type !== 'view' || old?.type !== 'view')
       return undefined;
     const from = new Map<number, ViewItem>();
+    const groups = [groupsOf(old.items), groupsOf(node.items)];
     const drawings = old.items.flatMap((p, i) => (p.tag === 'svg' ? [i] : []));
     node.items.forEach((p, at) => {
       if (p.tag !== 'svg') return;
@@ -517,7 +543,10 @@ function between(before: Frame, after: Frame): Frame[] {
         const [a, b] = [old.items[was + j], node.items[at + j]];
         from.set(at + j, a);
         if (b.tag === 'text') continue;
-        const [one, two] = [reach(a), reach(b)];
+        const [one, two] = [
+          boxIn(groups[0][was + j], reach(cornered(a))),
+          boxIn(groups[1][at + j], reach(cornered(b))),
+        ];
         for (const [e, edge] of one.entries())
           far = Math.max(far, Math.abs(edge - two[e]) * scaleOf(p));
       }

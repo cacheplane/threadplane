@@ -27,6 +27,9 @@ export type ViewItem = {
     | 'button'
     | 'text'
     | 'svg'
+    | 'g'
+    | 'path'
+    | 'arc'
     | 'rect'
     | 'circle'
     | 'ellipse'
@@ -93,7 +96,24 @@ export type ViewItem = {
   r?: number;
   /** Where a sector begins, from its center. */
   inner?: number;
-  /** The angles of a sector in degrees, clockwise from the top. */
+  /** The steps of a path, as SVG writes them in `d`. */
+  d?: string;
+  /** Degrees clockwise: a group about its own origin, or about `cx` and `cy` from it, and the words of a text about their place. */
+  rotate?: number;
+  /** How many times larger a group draws what is in it. */
+  scale?: number;
+  /** From 0, which is not there, to 1. */
+  opacity?: number;
+  /** The ends of a line, a polyline, a path or an arc that have an arrowhead. */
+  arrow?: 'start' | 'end' | 'both';
+  /** The length of each dash of a dashed line. */
+  dash?: number;
+  /** Round ends for a line, a polyline, a path or an arc. */
+  cap?: 'round';
+  /** The end of the words of a text in a drawing that is at its `x`. Their middle, if none. */
+  anchor?: 'start' | 'middle' | 'end';
+  weight?: 'bold';
+  /** The angles of a sector or an arc in degrees, clockwise from the top. An arc with `to` below `from` goes the other way. */
   from?: number;
   to?: number;
   rx?: number;

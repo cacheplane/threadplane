@@ -1,4 +1,5 @@
 import type { InputValue, ViewItem } from '../api.js';
+import { dropShape, pastShape } from './arrow.js';
 import { drawChart } from './chart.js';
 import { viewChange, viewChart, viewMark } from './codes.js';
 import { cardName, cssColor, paintCard, paintName, wordsOn } from './color.js';
@@ -6,7 +7,7 @@ import { bindDirectInput, heldShape } from './direct-input.js';
 import { matchItems } from './match.js';
 import { makeup, motionIn, placeShape } from './motion.js';
 import { focusBlock } from './focus.js';
-import { fitNames, markNames } from './names.js';
+import { fitNames, markNames, sizeNames } from './names.js';
 import { fillRange, showValue } from './range-fill.js';
 import { createRangeSlot, type MountRange, type RangeSlot } from './range.js';
 import { cell, sheet } from './sheet.js';
@@ -205,7 +206,7 @@ export function renderItems(
       }
       silence(el);
       last.ranges.get(i)?.destroy();
-      el.remove();
+      dropShape(el);
     }
   } else host.replaceChildren();
   const hand = heldShape(host);
@@ -227,12 +228,15 @@ export function renderItems(
     const spot = ahead.has(parent) ? ahead.get(parent) : parent.firstChild;
     let el = last?.elements[kept[i]];
     if (el) {
-      ahead.set(parent, el.nextSibling);
+      ahead.set(parent, pastShape(el));
       const range = last?.ranges.get(kept[i]);
       if (range) ranges.set(i, range);
     } else {
       el = drawing
-        ? document.createElementNS(svg, p.tag === 'sector' ? 'path' : p.tag)
+        ? document.createElementNS(
+            svg,
+            p.tag === 'sector' || p.tag === 'arc' ? 'path' : p.tag
+          )
         : document.createElement(
             p.tag === 'button' || (p.tag === 'box' && p.press)
               ? 'button'
@@ -448,19 +452,31 @@ export function renderItems(
       if (p.tag === 'svg') {
         attr('viewBox', '0 0 ' + p.width + ' ' + p.height);
         fitNames(el as SVGSVGElement);
+      } else if (p.tag === 'g') {
+        placeShape(el, p, motion, glide);
+        attr('opacity', p.opacity);
       } else {
         placeShape(el, p, motion, glide);
         attr('stroke-width', p.strokeWidth);
-        const fill =
-          p.tag === 'polyline' ? undefined : p.fill ?? p.tone ?? 'ink';
-        const stroke = p.stroke ?? (p.tag === 'line' ? 'ink' : undefined);
+        // A curve is a line. A path with a line around it is one too, unless it has a fill.
+        const open =
+          p.tag === 'polyline' || p.tag === 'arc' || (p.tag === 'path' && p.stroke);
+        const fill = open ? p.fill : p.fill ?? p.tone ?? 'ink';
+        const stroke =
+          p.stroke ?? (p.tag === 'line' || p.tag === 'arc' ? 'ink' : undefined);
+        attr('opacity', p.opacity);
+        // A gap is shorter than its dash, so the line still reads as one.
+        attr('stroke-dasharray', p.dash && p.dash + ' ' + p.dash * 0.75);
+        attr('stroke-linecap', p.cap);
         attr('fill', fill ? cssColor(fill) : 'none');
         attr('data-fill', fill && paintName(fill));
         attr('stroke', stroke && cssColor(stroke));
         attr('data-stroke', stroke && paintName(stroke));
         const shape = el as SVGElement;
         if (p.tag === 'text') {
-          attr('text-anchor', 'middle');
+          attr('text-anchor', p.anchor ?? 'middle');
+          attr('data-size', p.size);
+          attr('data-weight', p.weight);
           // The page color would eat pale words on a dark shape.
           if (fill && paintName(fill) === 'own')
             shape.style.setProperty('--halo', wordsOn(cssColor(fill)));
@@ -486,6 +502,7 @@ export function renderItems(
     }
   }
   markNames(items, elements);
+  sizeNames(items, elements);
   if (
     items.some(direct) ||
     last?.items.some(direct)

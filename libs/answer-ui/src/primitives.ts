@@ -18,6 +18,7 @@ import {
 import { isFit, longest, roomIn, unfit } from './view/text';
 import { totalRuntime } from './total';
 import { drawingOf } from './view/travel';
+import { pathLimits, readPath } from './view/path';
 import type { InputValue } from './api';
 export {
   chartValue,
@@ -34,6 +35,9 @@ export {
 // Shared vocabulary for the compiler and the frame validator. The host
 // receives a bounded preorder list, never executable code or markup.
 const drag = ['onDrag', 'dragX', 'dragY', 'display'];
+// How any shape can look, and a line that ends somewhere.
+const look = ['dash', 'opacity'];
+const ends = ['arrow', 'cap', ...look];
 export const attributes: Record<string, readonly string[]> = {
   row: [],
   stack: [],
@@ -72,11 +76,14 @@ export const attributes: Record<string, readonly string[]> = {
     'onMark',
   ],
   table: ['label', 'columns', 'rows'],
-  text: ['tone', 'size', 'x', 'y', 'fill'],
+  text: ['tone', 'size', 'x', 'y', 'fill', 'anchor', 'rotate', 'weight', 'opacity'],
   button: ['onPress', 'disabled', 'label', 'pressed'],
-  polyline: ['points', 'stroke', 'strokeWidth'],
-  polygon: ['points', 'fill', 'stroke', 'strokeWidth'],
+  polyline: ['points', 'stroke', 'strokeWidth', ...ends],
+  polygon: ['points', 'fill', 'stroke', 'strokeWidth', ...look],
   svg: ['width', 'height', 'label', 'onPointer', 'onKey'],
+  g: ['x', 'y', 'rotate', 'scale', 'cx', 'cy', 'opacity'],
+  path: ['d', 'fill', 'stroke', 'strokeWidth', ...ends],
+  arc: ['cx', 'cy', 'r', 'from', 'to', 'stroke', 'strokeWidth', ...ends],
   rect: [
     'x',
     'y',
@@ -91,6 +98,7 @@ export const attributes: Record<string, readonly string[]> = {
     'onPointer',
     'onKey',
     ...drag,
+    ...look,
   ],
   circle: [
     'cx',
@@ -104,8 +112,9 @@ export const attributes: Record<string, readonly string[]> = {
     'onPointer',
     'onKey',
     ...drag,
+    ...look,
   ],
-  ellipse: ['cx', 'cy', 'rx', 'ry', 'fill', 'stroke', 'strokeWidth'],
+  ellipse: ['cx', 'cy', 'rx', 'ry', 'fill', 'stroke', 'strokeWidth', ...look],
   sector: [
     'cx',
     'cy',
@@ -118,8 +127,9 @@ export const attributes: Record<string, readonly string[]> = {
     'strokeWidth',
     'onPress',
     'label',
+    ...look,
   ],
-  line: ['x1', 'y1', 'x2', 'y2', 'stroke', 'strokeWidth'],
+  line: ['x1', 'y1', 'x2', 'y2', 'stroke', 'strokeWidth', ...ends],
 };
 const travels = z
   .tuple([z.number(), z.number()])
@@ -154,6 +164,9 @@ const item = z.strictObject({
     'button',
     'text',
     'svg',
+    'g',
+    'path',
+    'arc',
     'rect',
     'circle',
     'ellipse',
@@ -225,8 +238,18 @@ const item = z.strictObject({
   ry: length.optional(),
   r: length.optional(),
   inner: length.optional(),
+  d: z.string().max(pathLimits.length).optional(),
+  rotate: z.number().min(-360).max(360).optional(),
+  scale: z.number().gt(0).max(100).optional(),
+  opacity: z.number().min(0).max(1).optional(),
+  arrow: z.enum(['start', 'end', 'both']).optional(),
+  dash: z.number().gt(0).max(4096).optional(),
+  cap: z.literal('round').optional(),
+  anchor: z.enum(['start', 'middle', 'end']).optional(),
+  weight: z.literal('bold').optional(),
   from: z.number().min(0).max(360).optional(),
-  to: z.number().min(0).max(720).optional(),
+  // An arc may go back from where it starts.
+  to: z.number().min(-360).max(720).optional(),
   strokeWidth: length.max(16).optional(),
 });
 type Item = z.infer<typeof item>;
@@ -288,6 +311,9 @@ export function acceptsViewInput(items: Item[], code: InputValue) {
   );
 }
 const shapes = [
+  'g',
+  'path',
+  'arc',
   'rect',
   'circle',
   'ellipse',
@@ -322,14 +348,20 @@ export const view = z.strictObject({
         if (depth > parents.length || (i > 0 && depth === 0)) return false;
         parents.length = depth;
         const parent = parents.at(-1);
-        if (parent && !['stack', 'row', 'box', 'grid', 'svg'].includes(parent))
-          return false;
         if (
-          parent === 'svg'
+          parent &&
+          !['stack', 'row', 'box', 'grid', 'svg', 'g'].includes(parent)
+        )
+          return false;
+        const drawing = parent === 'svg' || parent === 'g';
+        if (
+          drawing
             ? !shapes.includes(tag) && tag !== 'text'
             : shapes.includes(tag)
         )
           return false;
+        // The pointer is in the coordinates of the drawing, not of a group.
+        if ((p.pointer || p.drag) && parents.includes('g')) return false;
         parents.push(tag);
         for (const key of Object.keys(p)) {
           if (['tag', 'depth', 'text', 'heard'].includes(key)) continue;
@@ -410,10 +442,20 @@ export const view = z.strictObject({
         if (tag === 'button' && (!p.press || !p.text?.trim())) return false;
         if (
           tag === 'text' &&
-          parent === 'svg' &&
-          (p.x === undefined || p.y === undefined)
+          (drawing
+            ? p.x === undefined || p.y === undefined
+            : [p.anchor, p.rotate, p.weight, p.opacity].some(
+                (v) => v !== undefined
+              ))
         )
           return false;
+        if (tag === 'path' && (!p.d || !readPath(p.d))) return false;
+        if (tag === 'arc') {
+          const { from, to } = p;
+          if ([p.cx, p.cy, p.r, from, to].includes(undefined)) return false;
+          // One turn at most, either way.
+          if (Math.abs((to ?? 0) - (from ?? 0)) > 360 + 1e-6) return false;
+        }
         if (tag === 'svg' && (!p.width || !p.height || !p.label)) return false;
         if (
           tag === 'rect' &&
@@ -589,8 +631,174 @@ export const jsxRuntime = `${totalRuntime}
    const hex=v.toLowerCase();
    return hex.length===4||hex.length===5?"#"+hex[1]+hex[1]+hex[2]+hex[2]+hex[3]+hex[3]:hex.length===9?hex.slice(0,7):hex;
  };
+ // What a model wrote for an amount: 2, "2" or "2px".
+ const amount=v=>typeof v==="string"?parseFloat(read(v)):typeof v==="number"?v:NaN;
+ const take=(rest,key)=>{const v=rest[key];delete rest[key];return v};
+ // The ways to say that something is not there.
+ const off=v=>v==null||v===false||v===""||v==="none"||v===0;
+ // A path as SVG writes it, checked sign by sign. It comes back in one form:
+ // each step with its letter, and one space between its numbers.
+ const takes={M:2,L:2,H:1,V:1,C:6,S:4,Q:4,T:2,A:7,Z:0};
+ const pathOf=d=>{
+   if(typeof d!=="string"||!read(d).trim())throw Error("path needs d, such as \\"M 10 10 L 50 10\\"");
+   if(d.length>${pathLimits.length})throw Error("path d is longer than ${pathLimits.length} characters");
+   // A sum that went wrong, written into the text.
+   const wrong=/NaN|Infinity|undefined|null/.exec(d);
+   if(wrong)throw Error("path d has "+wrong[0]+" where a number belongs");
+   const signs=d.match(/[a-zA-Z]|[-+]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?|[^\\s,]/g);
+   let out="",letter="",args=[],steps=0,owed=false;
+   const few=()=>Error("path d: "+letter+" takes "+takes[letter.toUpperCase()]+" numbers at a time");
+   for(let i=0;i<signs.length;i++){
+     let sign=signs[i];
+     if(/^[a-zA-Z]$/.test(sign)){
+       const kind=sign.toUpperCase();
+       if(!(kind in takes))throw Error("path d has "+sign+", which is no path command");
+       // A letter is owed its numbers at least once.
+       if(owed||args.length)throw few();
+       if(!steps&&kind!=="M")throw Error("path d must begin with M");
+       letter=sign;
+       owed=kind!=="Z";
+       if(!owed){out+=sign;steps++}
+       continue;
+     }
+     const kind=letter.toUpperCase();
+     if(!takes[kind])throw Error(letter?"path d has a number after "+letter:"path d must begin with M");
+     // The two flags of an arc need no space after them.
+     if(kind==="A"&&(args.length===3||args.length===4)){
+       if(!/^[01]/.test(sign))throw Error("path d: the two flags of an arc are 0 or 1");
+       if(sign.length>1)signs[i--]=sign.slice(1);
+       sign=sign[0];
+     }
+     const n=Number(sign);
+     if(n!==n)throw Error("path d has "+sign+", which is no number");
+     if(!(Math.abs(n)<=${pathLimits.far}))throw Error("path d has "+sign+", and numbers end at ${pathLimits.far} either way");
+     args.push(Math.round(n*1000)/1000);
+     if(args.length<takes[kind])continue;
+     out+=letter+args.join(" ");
+     args=[];steps++;owed=false;
+     // More pairs after the first of a move are lines.
+     if(kind==="M")letter=letter==="M"?"L":"l";
+   }
+   if(owed||args.length)throw few();
+   if(steps>${pathLimits.steps})throw Error("path d has more than ${pathLimits.steps} steps");
+   if(out.length>${pathLimits.length})throw Error("path d is longer than ${pathLimits.length} characters");
+   return out;
+ };
+ // The places, turns and sizes of a transform, as SVG writes them.
+ const moves=text=>{
+   const ops=[];
+   for(const [,name,inside] of read(text).matchAll(/([a-zA-Z]+)\\s*\\(([^)]*)\\)/g)){
+     const n=inside.split(/[\\s,]+/).filter(Boolean).map(Number);
+     if(!n.length||!n.every(Number.isFinite))throw Error("g transform has "+name+"("+inside+"), which needs numbers");
+     if(name==="translate"&&n.length<3)ops.push(["t",n[0],n[1]||0]);
+     else if(name==="rotate"&&n.length!==2&&n.length<4)ops.push(["r",n[0],n[1]||0,n[2]||0]);
+     else if(name==="scale"&&(n.length===1||n.length===2&&n[0]===n[1]))ops.push(["s",n[0]]);
+     else throw Error(name==="scale"?"g transform scale takes one number, the same across and down":"g transform takes translate(x, y), rotate(degrees) and scale(n), not "+name+"("+inside+")");
+   }
+   return ops;
+ };
+ const lines=["line","polyline","path","arc"];
+ // How a shape looks, also under the names SVG has for it. A value that says
+ // nothing here is left out, and never costs the answer.
+ const look=(rest,tag)=>{
+   const least=Math.min(1,...["opacity","fillOpacity","strokeOpacity"].map(key=>amount(take(rest,key))).filter(v=>v===v));
+   if(least<1)rest.opacity=Math.max(0,least);
+   if(tag==="g"||tag==="text")return;
+   let dash=take(rest,"dash");
+   const usual=take(rest,"strokeDasharray");
+   if(dash===undefined)dash=usual;
+   if(Array.isArray(dash))dash=dash[0];
+   // Its first number is the length of a dash. Other words ask for the usual one.
+   if(typeof dash==="string"){const n=/\\d*\\.?\\d+/.exec(read(dash));dash=n?Number(n[0]):!off(dash)}
+   if(dash===true)dash=6;
+   if(typeof dash==="number"&&dash>0)rest.dash=Math.min(4096,dash);
+   if(!lines.includes(tag))return;
+   const way=take(rest,"arrow"),end=!off(take(rest,"markerEnd")),start=!off(take(rest,"markerStart"));
+   const arrow=way===undefined?(start&&end?"both":start?"start":end&&"end"):off(way)?false:way==="start"||way==="both"?way:"end";
+   if(arrow)rest.arrow=arrow;
+   const cap=take(rest,"cap"),written=take(rest,"strokeLinecap");
+   if((cap===undefined?written:cap)==="round")rest.cap="round";
+ };
  // Turn the props a model writes into the fixed shape the host validates.
  const shape={
+   // A view box alone says the size. Its first two numbers are not used.
+   svg(rest){
+     const box=take(rest,"viewBox");
+     if(typeof box!=="string")return;
+     const [,,wide,high]=read(box).split(/[\\s,]+/).filter(Boolean).map(Number);
+     if(rest.width===undefined&&wide>0)rest.width=wide;
+     if(rest.height===undefined&&high>0)rest.height=high;
+   },
+   // A group is a place, then a turn about a point, then a size. A transform
+   // in that order is the same thing. Any other comes to one without the point.
+   g(rest){
+     for(const key of ["x","y","rotate","scale","cx","cy"])if(rest[key]!==undefined&&!Number.isFinite(rest[key]))throw Error("g "+key+" must be a number");
+     const {x=0,y=0,rotate=0,scale=1,cx=0,cy=0}=rest;
+     let ops=[["t",x,y],["r",rotate,cx,cy],["s",scale]];
+     const transform=take(rest,"transform");
+     if(typeof transform==="string")ops=ops.concat(moves(transform));
+     ops=ops.filter(([kind,a,b])=>kind==="t"?a||b:kind==="r"?a:a!==1);
+     let at=[0,0],turn=0,size=1,about=[0,0];
+     if(/^t?r?s?$/.test(ops.map(op=>op[0]).join(""))&&ops.every(([kind,a])=>kind!=="s"||a>0)){
+       for(const [kind,a,b,c] of ops){
+         if(kind==="t")at=[a,b];
+         else if(kind==="r"){turn=a;about=[b,c]}
+         else size=a;
+       }
+     }else{
+       let a=1,b=0;
+       const shift=(x,y)=>{at=[at[0]+a*x-b*y,at[1]+b*x+a*y]};
+       for(const [kind,n,px,py] of ops){
+         if(kind==="t")shift(n,px);
+         else if(kind==="s"){a*=n;b*=n}
+         else{
+           const cos=Math.cos(n*Math.PI/180),sin=Math.sin(n*Math.PI/180);
+           shift(px,py);
+           [a,b]=[a*cos-b*sin,b*cos+a*sin];
+           shift(-px,-py);
+         }
+       }
+       turn=Math.atan2(b,a)*180/Math.PI;
+       size=Math.hypot(a,b);
+     }
+     if(!(size>0&&size<=100))throw Error("g scale must be above 0 and at most 100");
+     turn-=360*Math.ceil(turn/360-0.5);
+     if(!turn)about=[0,0];
+     for(const [key,v] of [["x",at[0]],["y",at[1]],["rotate",turn],["cx",about[0]],["cy",about[1]],["scale",size]]){
+       const n=Math.round(v*1000)/1000;
+       if(n===(key==="scale"?1:0))delete rest[key];else rest[key]=n;
+     }
+   },
+   path(rest){
+     rest.d=pathOf(rest.d);
+     // As SVG says that a shape has no fill, or no line around it.
+     for(const key of ["fill","stroke"])if(rest[key]==="none"||rest[key]==="transparent")delete rest[key];
+   },
+   // An open curve on a circle. It may go back, and one turn at most.
+   arc(rest){
+     for(const key of ["cx","cy","r","from","to"])if(!Number.isFinite(rest[key]))throw Error("arc needs a number for "+key);
+     const {from,to}=rest;
+     rest.from=from-360*Math.floor(from/360);
+     rest.to=rest.from+Math.max(-360,Math.min(360,to-from));
+   },
+   // Words in a drawing begin, end or have their middle at their place, and
+   // turn about it. Elsewhere the page sets them.
+   text(rest,children,onChange,drawing){
+     const anchor=take(rest,"anchor"),written=take(rest,"textAnchor");
+     const weight=take(rest,"weight"),heavy=take(rest,"fontWeight");
+     const font=amount(take(rest,"fontSize"));
+     if(!drawing){for(const key of ["rotate","opacity","fillOpacity","strokeOpacity"])delete rest[key];return}
+     const at=anchor===undefined?written:anchor;
+     if(at==="start"||at==="end")rest.anchor=at;
+     const thick=weight===undefined?heavy:weight;
+     if(thick==="bold"||thick==="bolder"||amount(thick)>=600)rest.weight="bold";
+     if(rest.size===undefined&&font<=11)rest.size="small";
+     if(rest.size===undefined&&font>=16)rest.size="large";
+     if(rest.rotate===undefined)return;
+     if(!Number.isFinite(rest.rotate))throw Error("text rotate must be a number of degrees");
+     rest.rotate-=360*Math.ceil(rest.rotate/360-0.5);
+     if(!rest.rotate)delete rest.rotate;
+   },
    input(rest){
      // As in HTML, a field without a type holds text.
      if(rest.type===undefined&&typeof rest.value==="string")rest.type="text";
@@ -668,9 +876,9 @@ export const jsxRuntime = `${totalRuntime}
  s.view=root=>{
    const items=[],actions=[],pointers=[],keys=[],enters=[];
    let visits=0;
-   function visit(node,depth,level){
+   function visit(node,depth,level,parent){
      if(++visits>512||level>32||depth>8)throw Error("View too large");
-     if(Array.isArray(node)){for(const child of node)visit(child,depth,level+1);return}
+     if(Array.isArray(node)){for(const child of node)visit(child,depth,level+1,parent);return}
      if(node===false||node===true||node==null)return;
      // {message && <text/>} is the empty message when there is none, and
      // {list.length && <table/>} is 0. Neither is something to draw.
@@ -682,7 +890,11 @@ export const jsxRuntime = `${totalRuntime}
      for(const key of ["fill","stroke","tone"])if(rest[key]!==undefined)rest[key]=color(rest[key]);
      let change=onChange;
      if((tag==="input"||tag==="select"||onChange!==undefined)&&typeof onChange!=="function")throw Error("Expected input callback");
-     if(shape[tag])change=shape[tag](rest,children,onChange)??onChange;
+     const drawing=parent==="svg"||parent==="g";
+     if(shape[tag])change=shape[tag](rest,children,onChange,drawing)??onChange;
+     if(drawing)look(rest,tag);
+     // The pointer is in the coordinates of the drawing, and a group has its own.
+     if(parent==="g"&&(onDrag!==undefined||onPointer!==undefined))throw Error(tag+" with "+(onDrag!==undefined?"onDrag":"onPointer")+" cannot be inside a g: draw it outside the group");
      const item={tag,depth,...rest};
      items.push(item);
      if(onPointer!==undefined){
@@ -718,7 +930,7 @@ export const jsxRuntime = `${totalRuntime}
        const words=children.filter(x=>typeof x!=="boolean"&&x!=null);
        if(!words.every(x=>typeof x==="string"||typeof x==="number"))throw Error("Expected text");
        item.text=words.join("");
-     }else if(tag!=="select")for(const child of children)visit(child,depth+1,level+1);
+     }else if(tag!=="select")for(const child of children)visit(child,depth+1,level+1,tag);
      if(tag==="box"){
        const at=items.indexOf(item);
        const inside=items.slice(at+1);

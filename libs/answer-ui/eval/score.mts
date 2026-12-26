@@ -15,6 +15,8 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Answer } from './generate.mts';
 import { middle, reached, summarize } from './timing';
+import { boxIn, groupsOf, wordsBox } from '../src/view/group';
+import { arcPoints, pathPoints } from '../src/view/path';
 import { drawingOf, keyPlaces, reach, travel } from '../src/view/travel';
 import {
   compareWords,
@@ -181,6 +183,10 @@ const parts = [
   'button',
   'svg',
   'sector',
+  'g',
+  'path',
+  'arc',
+  'arrow',
   'drag',
   'pointer',
   'keyboard',
@@ -201,6 +207,7 @@ function used(frame: Frame, clocks: number) {
         p.pointer && 'pointer',
         p.keyboard && 'keyboard',
         p.drag && 'drag',
+        p.arrow && 'arrow',
         p.tag === 'chart' && p.change && 'chart values',
         p.total && 'chart total',
       ])
@@ -220,19 +227,21 @@ const texts = (frame: Frame) =>
     ])
   );
 
-/** About how much room a text takes in a drawing. Its place is its middle. */
-function textBox(p: Item) {
-  const half = String(p.text).length * 3.1;
-  return [p.x - half, p.y - 9, p.x + half, p.y + 2];
-}
-function shapeBox(p: Item): number[] {
-  if (p.tag === 'text') return textBox(p);
+/** The box of a shape, or about the room of a text, in the group they are in. */
+function shapeBox(p: Item): [number, number, number, number] {
+  if (p.tag === 'text') return wordsBox({ ...p, text: String(p.text) }, 6.2, 9, 2);
   if (p.tag === 'rect') return [p.x, p.y, p.x + p.width, p.y + p.height];
-  if (p.r !== undefined) return [p.cx - p.r, p.cy - p.r, p.cx + p.r, p.cy + p.r];
-  const at: [number, number][] = p.points ?? [
-    [p.x1, p.y1],
-    [p.x2, p.y2],
-  ];
+  if (p.r !== undefined && p.tag !== 'arc')
+    return [p.cx - p.r, p.cy - p.r, p.cx + p.r, p.cy + p.r];
+  const at: [number, number][] =
+    p.tag === 'path'
+      ? pathPoints(p.d)
+      : p.tag === 'arc'
+      ? arcPoints(p)
+      : p.points ?? [
+          [p.x1, p.y1],
+          [p.x2, p.y2],
+        ];
   const [xs, ys] = [at.map(([x]) => x), at.map(([, y]) => y)];
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
@@ -241,22 +250,29 @@ function lookOver(frame: Frame, found: Set<string>) {
   for (const { items = [] } of frame.nodes)
     items.forEach((svg: Item, at: number) => {
       if (svg.tag !== 'svg') return;
-      // Twelve units of text get less than nine pixels on a phone.
+      // A group has no box of its own. It says where the boxes inside it are.
+      const groups = groupsOf(items);
       const parts: Item[] = [];
-      for (let i = at + 1; items[i]?.depth > svg.depth; i++) parts.push(items[i]);
+      const boxes = new Map<Item, number[]>();
+      for (let i = at + 1; items[i]?.depth > svg.depth; i++) {
+        if (items[i].tag === 'g') continue;
+        parts.push(items[i]);
+        boxes.set(items[i], boxIn(groups[i], shapeBox(items[i])));
+      }
       const words = parts.filter((p) => p.tag === 'text' && p.text?.trim());
+      // Twelve units of text get less than nine pixels on a phone.
       if (words.length && svg.width > 453) found.add('small text');
       for (const p of parts) {
-        const [left, top, right, bottom] = shapeBox(p);
+        const [left, top, right, bottom] = boxes.get(p) as number[];
         if (right < 0 || bottom < 0 || left > svg.width || top > svg.height)
           found.add(`outside: ${p.text ?? p.label ?? p.tag}`);
         else if (p.tag === 'text' && (left < -4 || right > svg.width + 4 || top < -2 || bottom > svg.height + 2))
           found.add(`cut off: ${p.text}`);
       }
       words.forEach((p, i) => {
-        const a = textBox(p);
+        const a = boxes.get(p) as number[];
         for (const q of words.slice(i + 1)) {
-          const b = textBox(q);
+          const b = boxes.get(q) as number[];
           if (
             Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 3 &&
             Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 3
