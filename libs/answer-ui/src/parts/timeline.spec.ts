@@ -1,0 +1,361 @@
+import { expect, test, vi } from 'vitest';
+import * as z from 'zod';
+import type { TimelineItem } from '../view/timeline';
+import { acceptsTimelineMark, checkTimeline, timelineAttributes, timelineFields, timelineGuest } from './timeline';
+
+// The guest's own helpers, as `jsxRuntime` has them.
+const word = (v: unknown) => {
+  if (typeof v !== 'string' && typeof v !== 'number' && typeof v !== 'boolean') throw Error('Expected text');
+  return String(v);
+};
+const list = (v: unknown, what: string) => {
+  if (!Array.isArray(v)) throw Error('Expected a list of ' + what);
+  return v;
+};
+const color = (v: unknown) => {
+  if (typeof v !== 'string' || !/^#[0-9a-f]+$/i.test(v)) return v;
+  const hex = v.toLowerCase();
+  return hex.length === 4 ? '#' + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3] : hex;
+};
+const read = (v: unknown) => v;
+type Handlers = Record<string, (...args: unknown[]) => unknown>;
+const guest = new Function('word', 'list', 'color', 'read', 'return ' + timelineGuest)(word, list, color, read) as (
+  rest: Record<string, unknown>,
+  children: unknown[],
+  handlers: Handlers
+) => ((at: number) => unknown) | undefined;
+
+const item = z.strictObject(timelineFields);
+/** What the guest makes of the props a model wrote. It has to pass the host as well. */
+function shaped(props: Record<string, unknown>, handlers: Handlers = {}) {
+  const rest = structuredClone(props);
+  const handler = guest(rest, [], handlers);
+  const parsed = item.parse(rest) as TimelineItem;
+  expect(checkTimeline(parsed)).toBeUndefined();
+  return Object.assign(rest, { handler }) as Record<string, unknown> & { handler?: (at: number) => unknown };
+}
+const refused = (props: Record<string, unknown>) => () => guest(structuredClone(props), [], {});
+const spans = (written: unknown, more = {}) => shaped({ label: 'a', spans: written, ...more }).spans;
+
+test('spans, named ticks and a mark, as the contract writes them', () => {
+  const made = shaped({
+    label: 'KSEA forecast',
+    unit: 'UTC',
+    spans: [
+      ['VFR', 18, 22, 'good'],
+      ['MVFR', 22, 26, 'info'],
+      ['IFR in rain', 26, 32, 'bad', 'Ceiling 600 ft'],
+    ],
+    ticks: [[18, '18Z'], [24, '00Z'], [30, '06Z'], [32]],
+    mark: 23,
+  });
+  expect(made).toEqual({
+    label: 'KSEA forecast',
+    unit: 'UTC',
+    spans: [
+      ['VFR', 18, 22, 'good'],
+      ['MVFR', 22, 26, 'info'],
+      ['IFR in rain', 26, 32, 'bad', 'Ceiling 600 ft'],
+    ],
+    ticks: [[18, '18Z'], [24, '00Z'], [30, '06Z'], [32]],
+    // The ends of the axis are those of what is on it.
+    min: 18,
+    max: 32,
+    mark: 23,
+    handler: undefined,
+  });
+});
+
+test('the least a timeline needs is a label and one span', () => {
+  expect(shaped({ label: 'Window', spans: [['Open', 2, 5]] })).toEqual({
+    label: 'Window',
+    spans: [['Open', 2, 5, 'signal']],
+    min: 2,
+    max: 5,
+    handler: undefined,
+  });
+  // A moment alone has no length to make an axis of, so it gets one.
+  expect(shaped({ label: 'Launch', spans: [['Go', 7]] })).toMatchObject({ spans: [['Go', 7, 7, 'signal']], min: 6, max: 8 });
+});
+
+test('a span is a name and where it lies, in the shapes people write it', () => {
+  // A moment: no end, the same end, or a paint where the end would be.
+  expect(spans([['Report', 5], ['Freeze', 6, 6], ['Cut', 8, 'red'], ['Done', 9, 'green', 'On time']])).toEqual([
+    ['Report', 5, 5, 'signal'],
+    ['Freeze', 6, 6, 'signal'],
+    ['Cut', 8, 8, 'bad'],
+    ['Done', 9, 9, 'good', 'On time'],
+  ]);
+  // The name after the numbers.
+  expect(spans([[1, 4, 'Build'], [4, 'Ship'], [5, 9, 'Soak', 'amber']])).toEqual([
+    ['Build', 1, 4, 'signal'],
+    ['Ship', 4, 4, 'signal'],
+    ['Soak', 5, 9, 'warn'],
+  ]);
+  // Records, with the names people give their fields.
+  expect(
+    spans([
+      { $name: 'A', $from: 1, $to: 3, $paint: 'info', $detail: 'first' },
+      { $label: 'B', $start: '3', $end: '4.5', $color: '#0af', $note: 'second' },
+      { $title: 'C', $at: 6 },
+    ])
+  ).toEqual([
+    ['A', 1, 3, 'info', 'first'],
+    ['B', 3, 4.5, '#00aaff', 'second'],
+    ['C', 6, 6, 'signal'],
+  ]);
+  // Ends the wrong way round are the same span.
+  expect(spans([['Back', 9, 4]])).toEqual([['Back', 4, 9, 'signal']]);
+  // Words where the paint goes say more about the span. One word that is no paint is dropped.
+  expect(spans([['Leg 1', 1, 2, 'KSEA to KBOI'], ['Leg 2', 2, 3, 'sparkly']])).toEqual([
+    ['Leg 1', 1, 2, 'signal', 'KSEA to KBOI'],
+    ['Leg 2', 2, 3, 'signal'],
+  ]);
+  expect((spans([['n'.repeat(200), 1, 2, 'ink', 'd'.repeat(200)]]) as string[][])[0].map((v) => String(v).length)).toEqual([
+    120, 1, 1, 3, 120,
+  ]);
+});
+
+test('every prop goes by the other names people use for it', () => {
+  expect(
+    shaped({ title: 'Plan', units: 'week', events: [['Dev', 1, 6]], axis: [[1, 'Start']], start: 0, end: 10, now: 7 })
+  ).toEqual({
+    label: 'Plan',
+    unit: 'week',
+    spans: [['Dev', 1, 6, 'signal']],
+    ticks: [[1, 'Start']],
+    min: 0,
+    max: 10,
+    mark: 7,
+    handler: undefined,
+  });
+  for (const name of ['items', 'bars', 'rows', 'data', 'segments', 'tasks'])
+    expect(shaped({ name: 'a', [name]: [['b', 1, 2]] }).spans).toEqual([['b', 1, 2, 'signal']]);
+  for (const name of ['at', 'cursor', 'current', 'value']) expect(shaped({ label: 'a', spans: [['b', 1, 3]], [name]: 2 }).mark).toBe(2);
+  expect(shaped({ label: 'a', spans: [['b', 1, 3]], from: 0, to: 4, labels: [2] })).toMatchObject({ min: 0, max: 4, ticks: [[2]] });
+  const seen = new Set(timelineAttributes);
+  for (const name of ['label', 'unit', 'format', 'spans', 'ticks', 'min', 'max', 'mark', 'step', 'onMark', 'title', 'events', 'now', 'onChange'])
+    expect(seen.has(name)).toBe(true);
+  // None is left on the item for the host to refuse.
+  const rest: Record<string, unknown> = Object.fromEntries(timelineAttributes.map((name) => [name, undefined]));
+  Object.assign(rest, { label: 'a', spans: [['b', 1, 2]] });
+  guest(rest, [], {});
+  expect(Object.keys(rest).filter((name) => rest[name] !== undefined).sort()).toEqual(['label', 'max', 'min', 'spans']);
+  expect(Object.keys(rest).filter((name) => !(name in timelineFields) && name !== 'onMark' && name !== 'onChange')).toEqual([]);
+});
+
+test('min and max make the axis longer, and never cut a span off', () => {
+  const ends = (more: object) => {
+    const { min, max } = shaped({ label: 'a', spans: [['b', 10, 20]], ...more });
+    return [min, max];
+  };
+  expect(ends({ min: 0, max: 30 })).toEqual([0, 30]);
+  expect(ends({ min: 15, max: 18 })).toEqual([10, 20]);
+  expect(ends({ ticks: [[5], [40, 'Late']] })).toEqual([5, 40]);
+  expect(ends({ mark: 25 })).toEqual([10, 25]);
+  expect(ends({ min: '2', max: '22.5' })).toEqual([2, 22.5]);
+});
+
+test('ticks are a place and a name, a place alone, or a record', () => {
+  const ticks = (written: unknown) => shaped({ label: 'a', spans: [['b', 0, 10]], ticks: written }).ticks;
+  expect(ticks([[0, 'start'], ['frame', 10], 4, '6', { $at: 8, $label: 'late' }, [2, 5]])).toEqual([
+    [0, 'start'],
+    [10, 'frame'],
+    [4],
+    [6],
+    [8, 'late'],
+    [2, '5'],
+  ]);
+  expect((ticks([[1, 't'.repeat(90)]]) as [number, string][])[0][1]).toHaveLength(40);
+});
+
+test('times of day are minutes since midnight, and run on into the next day', () => {
+  const made = shaped({
+    label: 'Night',
+    unit: 'UTC',
+    spans: [['A', '22:00', '02:00'], ['B', '02:00', '08:00', 'Low cloud'], ['C', '6:15Z']],
+    ticks: ['22:00', '00:00', '06:00'],
+    max: '09:00',
+    mark: '03:00',
+  });
+  expect(made).toMatchObject({
+    format: 'clock',
+    spans: [
+      ['A', 1320, 1560, 'signal'],
+      ['B', 1560, 1920, 'signal', 'Low cloud'],
+      ['C', 1815, 1815, 'signal'],
+    ],
+    ticks: [[1320], [1440], [1800]],
+    min: 1320,
+    max: 1980,
+    mark: 1620,
+  });
+  // A day that does not pass midnight stays on its day.
+  expect(spans([['Report', '06:15'], ['Leg', '07:00', '08:35'], ['Limit', '06:15', '20:15']])).toEqual([
+    ['Report', 375, 375, 'signal'],
+    ['Leg', 420, 515, 'signal'],
+    ['Limit', 375, 1215, 'signal'],
+  ]);
+  // Numbers on a clock are minutes already. An end before its start is the next day.
+  expect(shaped({ label: 'a', format: 'clock', spans: [['Upgrade', 1320, 90]] })).toMatchObject({
+    format: 'clock',
+    spans: [['Upgrade', 1320, 1530, 'signal']],
+  });
+  for (const format of ['clock', 'time', 'hh:mm', '24h', ' Clock '])
+    expect(shaped({ label: 'a', format, spans: [['b', 1, 2]] }).format).toBe('clock');
+  for (const kind of ['type', 'kind', 'scale']) expect(shaped({ label: 'a', [kind]: 'time', spans: [['b', 1, 2]] }).format).toBe('clock');
+  expect(shaped({ label: 'a', format: 'gantt', spans: [['b', 1, 2]] }).format).toBeUndefined();
+});
+
+test('time that has passed is written with colons too, in the unit of the axis', () => {
+  // Seconds, where the unit says nothing else: 1:30 is ninety of them.
+  expect(shaped({ label: 'Lap', format: 'duration', spans: [['Warm up', 0, '1:30'], ['Run', '1:30', '1:02:05']] })).toMatchObject({
+    format: 'duration',
+    spans: [['Warm up', 0, 90, 'signal'], ['Run', 90, 3725, 'signal']],
+  });
+  // Minutes and hours: 1:30 is an hour and a half.
+  expect(shaped({ label: 'Leg', format: 'elapsed', unit: 'min', spans: [['Cruise', '0:20', '1:30']] }).spans).toEqual([
+    ['Cruise', 20, 90, 'signal'],
+  ]);
+  expect(shaped({ label: 'Leg', format: 'timer', unit: 'h', spans: [['Cruise', '0:30', '1:30']] }).spans).toEqual([
+    ['Cruise', 0.5, 1.5, 'signal'],
+  ]);
+  // No time passes backwards: the ends were swapped.
+  expect(shaped({ label: 'a', format: 'duration', spans: [['b', '2:00', '1:00']] }).spans).toEqual([['b', 60, 120, 'signal']]);
+  for (const format of ['duration', 'elapsed', 'mm:ss', 'timer', 'stopwatch'])
+    expect(shaped({ label: 'a', format, spans: [['b', 1, 2]] }).format).toBe('duration');
+});
+
+test('onMark makes the mark one a person can move, in steps that read well', () => {
+  const onMark = vi.fn(() => 'done');
+  const made = shaped({ label: 'a', spans: [['b', 18, 32]], mark: 23 }, { onMark });
+  expect(made).toMatchObject({ mark: 23, scrub: true, step: 0.1 });
+  expect(made.handler?.(24.5)).toBe('done');
+  expect(onMark).toHaveBeenCalledWith(24.5);
+  // No mark given: it starts where the axis does.
+  expect(shaped({ label: 'a', spans: [['b', 18, 32]] }, { onMark })).toMatchObject({ mark: 18, scrub: true });
+  // People also call it onChange.
+  const onChange = vi.fn();
+  shaped({ label: 'a', spans: [['b', 0, 10]] }, { onChange }).handler?.(3);
+  expect(onChange).toHaveBeenCalledWith(3);
+  // A hundredth of the axis, rounded down to 1, 2 or 5 of a power of ten.
+  const step = (from: number, to: number, more = {}) => shaped({ label: 'a', spans: [['b', from, to]], ...more }, { onMark }).step;
+  expect([step(0, 100), step(0, 610), step(0, 79), step(0, 10), step(0, 0.3), step(-50, 50)]).toEqual([1, 5, 0.5, 0.1, 0.002, 1]);
+  // A clock moves by minutes, a duration by seconds, each in a size a clock shows.
+  expect([step(360, 1215, { format: 'clock' }), step(0, 60, { format: 'clock' }), step(0, 2880, { format: 'clock' })]).toEqual([5, 1, 15]);
+  expect([step(0, 420, { format: 'duration' }), step(0, 90, { format: 'duration', unit: 'min' })]).toEqual([2, 0.5]);
+  // The answer's own step, as a number or as text.
+  expect([step(0, 100, { step: 25 }), step(0, 100, { step: '0.5' }), step(0, 100, { step: -3 }), step(0, 100, { step: 'big' })]).toEqual([25, 0.5, 1, 1]);
+  // Never so fine that a slider has more places than it can hold.
+  expect(step(0, 1000, { step: 0.000001 })).toBe(0.01);
+  // Without a handler nothing can be moved, whatever the step.
+  expect(shaped({ label: 'a', spans: [['b', 0, 10]], mark: 3, step: 2 })).not.toHaveProperty('scrub');
+  expect(shaped({ label: 'a', spans: [['b', 0, 10]], mark: 3, step: 2 })).not.toHaveProperty('step');
+});
+
+test('what cannot be drawn is refused in words that name the tag and the prop', () => {
+  expect(refused({ spans: [['a', 1, 2]] })).toThrow('timeline: label is missing');
+  expect(refused({ label: ' ', spans: [['a', 1, 2]] })).toThrow('timeline: label is missing');
+  expect(refused({ label: 'a' })).toThrow('Expected a list of spans');
+  expect(refused({ label: 'a', spans: 'VFR' })).toThrow('Expected a list of spans');
+  expect(refused({ label: 'a', spans: [] })).toThrow('timeline: spans are empty');
+  expect(refused({ label: 'a', spans: [[null, 1, 2]] })).toThrow('timeline: spans are [name, from, to]');
+  expect(refused({ label: 'a', spans: [['b']] })).toThrow('timeline: the start of a span must be a number, or a time such as "14:30"');
+  expect(refused({ label: 'a', spans: [['b', 'soon']] })).toThrow('timeline: the start of a span must be a number');
+  expect(refused({ label: 'a', spans: [['b', NaN, 2]] })).toThrow('timeline: the start of a span must be a number');
+  expect(refused({ label: 'a', spans: [['b', 1, Infinity]] })).toThrow('timeline: the end of a span must be a number');
+  expect(refused({ label: 'a', spans: [['b', 1, 2]], ticks: 4 })).toThrow('Expected a list of ticks');
+  expect(refused({ label: 'a', spans: [['b', 1, 2]], ticks: [['noon']] })).toThrow('timeline: the place of a tick must be a number');
+  expect(refused({ label: 'a', spans: [['b', 1, 2]], mark: 'here' })).toThrow('timeline: mark must be a number');
+  expect(refused({ label: 'a', spans: [['b', 1, 2]], min: 'x' })).toThrow('timeline: min must be a number');
+  expect(refused({ label: 'a', spans: [['b', 1, 2]], max: [] })).toThrow('timeline: max must be a number');
+  // A date in milliseconds is past what a mark can carry.
+  expect(refused({ label: 'a', spans: [['b', 1767225600000, 1767312000000]] })).toThrow('timeline: the start of a span is too far from zero');
+  // 25:99 is no time.
+  expect(refused({ label: 'a', spans: [['b', '25:99']] })).toThrow('timeline: the start of a span must be a number');
+});
+
+test('it stops at twenty-four spans and twelve ticks', () => {
+  const many = (count: number) => Array.from({ length: count }, (_, i) => ['s' + i, i, i + 1]);
+  expect(spans(many(24))).toHaveLength(24);
+  expect(refused({ label: 'a', spans: many(25) })).toThrow('timeline: at most 24 spans');
+  const ticks = (count: number) => Array.from({ length: count }, (_, i) => i);
+  expect(shaped({ label: 'a', spans: many(2), ticks: ticks(12) }).ticks).toHaveLength(12);
+  expect(refused({ label: 'a', spans: many(2), ticks: ticks(13) })).toThrow('timeline: at most 12 ticks');
+});
+
+const plain: TimelineItem = { label: 'Plan', min: 0, max: 10, spans: [['Dev', 1, 6, 'signal']] };
+const ok = (over: object) => item.safeParse({ ...plain, ...over }).success;
+
+test('the host takes only the fields of a timeline, each of its own kind', () => {
+  expect(ok({})).toBe(true);
+  expect(
+    ok({ unit: 'week', format: 'clock', ticks: [[1], [2, 'two']], mark: 3, scrub: true, step: 0.5, spans: [['Dev', 1, 6, '#aabbcc', 'Build']] })
+  ).toBe(true);
+  for (const over of [
+    { label: '' },
+    { label: 'x'.repeat(121) },
+    { unit: '' },
+    { format: 'gantt' },
+    { min: '0' },
+    { max: 1e9 },
+    { max: Infinity },
+    { spans: [] },
+    { spans: [['Dev', 1, 6]] },
+    { spans: [['', 1, 6, 'signal']] },
+    { spans: [['Dev', '1', 6, 'signal']] },
+    { spans: [['Dev', 1, 6, 'red']] },
+    { spans: [['Dev', 1, 6, '#ABCDEF']] },
+    { spans: [['Dev', 1, 6, 'url(#a)']] },
+    { spans: [['Dev', 1, 6, 'signal', '']] },
+    { spans: [['Dev', 1, 6, 'signal', 'd'.repeat(121)]] },
+    { spans: Array.from({ length: 25 }, () => ['Dev', 1, 6, 'signal']) },
+    { ticks: [] },
+    { ticks: [[1, '']] },
+    { ticks: [[1, 't'.repeat(41)]] },
+    { ticks: [1] },
+    { ticks: Array.from({ length: 13 }, (_, i) => [i]) },
+    { mark: '3' },
+    { mark: NaN },
+    { scrub: false },
+    { step: 0 },
+    { step: -1 },
+    { onMark: 1 },
+    { style: 'color: red' },
+  ])
+    expect(ok(over), JSON.stringify(over)).toBe(false);
+  for (const missing of ['label', 'min', 'max', 'spans'] as const) {
+    const rest: Record<string, unknown> = { ...plain };
+    delete rest[missing];
+    expect(item.safeParse(rest).success).toBe(false);
+  }
+});
+
+test('fields that are each right can still make no timeline', () => {
+  const check = (over: object) => checkTimeline({ ...plain, ...over } as TimelineItem);
+  expect(check({})).toBeUndefined();
+  expect(check({ ticks: [[0], [10]], mark: 10, spans: [['Dev', 0, 10, 'ink'], ['Go', 4, 4, 'bad']] })).toBeUndefined();
+  expect(check({ max: 0 })).toBe('timeline: max must be above min');
+  expect(check({ spans: [['Dev', 6, 1, 'signal']] })).toBe('timeline: spans must run forward, from min to max');
+  expect(check({ spans: [['Dev', -1, 6, 'signal']] })).toBe('timeline: spans must run forward, from min to max');
+  expect(check({ spans: [['Dev', 1, 11, 'signal']] })).toBe('timeline: spans must run forward, from min to max');
+  expect(check({ ticks: [[11]] })).toBe('timeline: ticks must lie from min to max');
+  expect(check({ mark: -1 })).toBe('timeline: mark must lie from min to max');
+  expect(check({ scrub: true })).toBe('timeline: a mark to move needs mark and step');
+  expect(check({ scrub: true, mark: 3 })).toBe('timeline: a mark to move needs mark and step');
+  expect(check({ scrub: true, mark: 3, step: 1 })).toBeUndefined();
+  expect(check({ step: 0.00001 })).toBe('timeline: step is too small for the axis');
+});
+
+test('a mark a person sends is taken only on a step of an axis they may move', () => {
+  const moving: TimelineItem = { ...plain, mark: 3, scrub: true, step: 0.5 };
+  for (const at of [0, 0.5, 3, 9.5, 10]) expect(acceptsTimelineMark(moving, at)).toBe(true);
+  for (const at of [-0.5, 10.5, 0.25, 3.3, NaN, Infinity]) expect(acceptsTimelineMark(moving, at)).toBe(false);
+  // The end of the axis, where the steps do not come out even.
+  expect(acceptsTimelineMark({ ...moving, step: 3 }, 10)).toBe(true);
+  expect(acceptsTimelineMark({ ...moving, step: 3 }, 8)).toBe(false);
+  // What travels in thousandths comes back a little off.
+  expect(acceptsTimelineMark({ ...moving, step: 0.002 }, 0.0020000001)).toBe(true);
+  expect(acceptsTimelineMark({ ...plain, mark: 3 }, 3)).toBe(false);
+  expect(acceptsTimelineMark({ ...plain, mark: 3, scrub: true }, 3)).toBe(false);
+});
