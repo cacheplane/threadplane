@@ -1,0 +1,124 @@
+import * as z from 'zod';
+import type { SequenceItem } from '../view/sequence.js';
+import { guestHabits } from './habits.js';
+
+// <sequence label actors messages mark onMark />
+// Who says what to whom, in order: a handshake, a login, a radio exchange,
+// a request on its way through the services.
+
+/** What a model may write on a sequence, with the names it reaches for. */
+export const sequenceAttributes: readonly string[] = [
+  'label',
+  'title',
+  'caption',
+  'actors',
+  'participants',
+  'lifelines',
+  'lanes',
+  'messages',
+  'steps',
+  'events',
+  'calls',
+  'mark',
+  'current',
+  'active',
+  'step',
+  'onMark',
+];
+
+const lane = z.number().int().min(0).max(5);
+/** The fields a sequence adds to an item. Its `label`, `mark` and `scrub` are the ones a chart has. */
+export const sequenceFields = {
+  actors: z.array(z.string().min(1).max(40)).min(1).max(6).optional(),
+  messages: z
+    .array(
+      z.tuple([lane, lane, z.string().max(240), z.enum(['', 'reply', 'note'])])
+    )
+    .max(32)
+    .optional(),
+};
+
+/** What is wrong with a sequence that has the right fields, in words for the model. */
+export function checkSequence(p: Partial<SequenceItem>): string | undefined {
+  const { actors, messages, mark, scrub } = p;
+  if (!actors?.length) return 'sequence actors: expected 1 to 6 names';
+  if (!messages) return 'sequence messages: expected a list';
+  const missing = messages.findIndex(
+    ([from, to]) => from >= actors.length || to >= actors.length
+  );
+  if (missing >= 0)
+    return `sequence messages[${missing}]: there are ${actors.length} actors, so the last position is ${actors.length - 1}`;
+  if (mark !== undefined && mark >= messages.length)
+    return `sequence mark: there are ${messages.length} messages, so the last position is ${messages.length - 1}`;
+  if (scrub && mark === undefined)
+    return 'sequence mark: a sequence that is stepped through has a mark';
+  return undefined;
+}
+
+// Kinds by the words people use for them. Anything else is a call.
+const kinds = {
+  reply: 'reply return response dashed back answer ack',
+  note: 'note comment aside remark',
+};
+
+/**
+ * Turns the props of a sequence into the item. A message names its actors by
+ * position or by name. Without `actors`, they are the names the messages use,
+ * in the order they first speak. A message from an actor that is not there is
+ * refused, and names the message. With `onMark` the mark is always a message,
+ * and the handler gets the position of the next one.
+ */
+export const sequenceGuest = `(rest,children,handlers)=>{${guestHabits}
+  title();
+  const raw=take("messages","steps","events","calls")??[];
+  if(!Array.isArray(raw))throw Error('sequence messages: expected a list of [from, to, text], like messages={[["Client","Server","Hello"]]}');
+  if(raw.length>32)throw Error("sequence messages: "+raw.length+" messages are too many to read. Draw 32 or fewer");
+  const parts=raw.map(message=>{
+    if(record(message))return [field(message,"from","source"),field(message,"to","target"),field(message,"text","label","message"),field(message,"kind","type")];
+    return Array.isArray(message)?message:[];
+  });
+  let actors=take("actors","participants","lifelines","lanes");
+  if(actors==null){
+    // Nobody was named, so they are whoever speaks.
+    actors=[];
+    for(const part of parts)for(const who of part.slice(0,2))if(typeof who==="string"&&who.trim()&&!actors.includes(who.trim()))actors.push(who.trim());
+  }
+  if(!Array.isArray(actors)||!actors.length)throw Error('sequence actors: expected a list of 1 to 6 names, like actors={["Client","Server"]}');
+  if(actors.length>6)throw Error("sequence actors: "+actors.length+" actors are too many to read side by side. Draw 6 or fewer");
+  rest.actors=actors.map((actor,i)=>{
+    if(record(actor))actor=field(actor,"name","label","text","id");
+    const name=plain(actor)?String(actor).trim().slice(0,40):"";
+    if(!name)throw Error("sequence actors["+i+"]: expected a name");
+    return name;
+  });
+  const count=rest.actors.length;
+  const kinds=${JSON.stringify(kinds)};
+  rest.messages=parts.map((part,i)=>{
+    const say=typeof part[3]==="string"?read(part[3]).toLowerCase().replace(/[^a-z]/g,""):"";
+    let kind="";
+    for(const name in kinds)if(say&&kinds[name].split(" ").includes(say))kind=name;
+    // A note over one actor needs no second one.
+    const ends=kind==="note"&&part[1]==null?[part[0],part[0]]:[part[0],part[1]];
+    const [from,to]=ends.map(v=>{
+      const at=placeOf(rest.actors,v);
+      if(at<0)throw Error("sequence messages["+i+"]: "+(typeof v==="string"||typeof v==="number"?JSON.stringify(v):"an end")+" is not an actor. Write [from, to, text] and name an actor by its position, 0 to "+(count-1)+", or by its exact name");
+      return at;
+    });
+    if(part[2]!=null&&!plain(part[2]))throw Error("sequence messages["+i+']: expected text for what is said, like [from, to, "Hello"]');
+    return [from,to,part[2]==null?"":String(part[2]).trim().slice(0,240),kind];
+  });
+  const steps=rest.messages.length;
+  const mark=take("mark","current","active","step");
+  const at=mark==null?NaN:Math.round(Number(read(mark)));
+  const move=handlers&&handlers.onMark;
+  if(move===undefined){
+    // A place outside the sequence is none.
+    if(at>=0&&at<steps)rest.mark=at;
+    return;
+  }
+  if(typeof move!=="function")throw Error("sequence onMark: expected a function, like onMark={(i)=>setStep(i)}");
+  if(!steps)return;
+  rest.mark=Math.min(steps-1,Math.max(0,at||0));
+  rest.scrub=true;
+  return step=>move(step);
+}`;
