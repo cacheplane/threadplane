@@ -2,6 +2,10 @@
 // page, React (`--tp-chat-*`) or Angular (`--tplane-chat-*`), and then to
 // Threadplane's own colors. Nothing a model writes reaches a style sheet.
 //
+// Four more say what a thing means: `good`, `warn`, `bad` and `info`. A chat
+// has no such colors to follow, so these are the host's or Threadplane's own.
+// The words on one are black or white, whichever reads there.
+//
 // Those last colors follow the color scheme of the page: light where it names
 // none, and in the dark those of a dark Threadplane chat. The amber accent is
 // the same in both. This sheet reaches the page as it is and no build tool
@@ -19,6 +23,8 @@
 // colors of the chat. In a browser without relative colors, buttons follow the
 // chat and drawings are amber.
 
+import { tones } from './color.js';
+
 const token = (name: string, react: string, angular: string, color: string) =>
   `var(--tp-answer-ui-${name}, var(--tp-chat-${react}, var(--tplane-chat-${angular}, ${color})))`;
 
@@ -33,7 +39,13 @@ const schemed = (color: (light: string, dark: string) => string) => `
   --tp-answer-ui-paper-used: ${token('paper', 'surface', 'surface', color('#fff', '#1c1c1c'))};
   --tp-answer-ui-words-used: ${onAccent(color('#15253e', '#0a0a0a'))};
   --tp-answer-ui-muted-used: ${token('muted', 'muted', 'text-muted', color('#606e82', '#a0a0a0'))};
-  --tp-answer-ui-tint-used: ${token('tint', 'surface-alt', 'surface-alt', color('#e6ebf2', '#2c2c2c'))};`;
+  --tp-answer-ui-tint-used: ${token('tint', 'surface-alt', 'surface-alt', color('#e6ebf2', '#2c2c2c'))};${Object.entries(tones)
+    .map(
+      ([name, [light, dark]]) => `
+  --tp-answer-ui-${name}-used: var(--tp-answer-ui-${name}, ${color(light, dark)});
+  --tp-answer-ui-on-${name}-used: ${color('#fff', '#0a0a0a')};`
+    )
+    .join('')}`;
 
 /** 1 where a number is above zero, and 0 elsewhere. */
 export const above = (n: string) => `clamp(0, (${n}) * 100000, 1)`;
@@ -132,9 +144,16 @@ const worked = {
   'on-signal': `var(--tp-answer-ui-on-signal, ${readable(own('words'), own('signal'))})`,
   mark: `var(--tp-answer-ui-signal, ${apart(swap(own('signal'), ['l', 'c', 'h'], [`(1 - ${colored})`, [0.6728, 0.151, 65]]), own('paper'))})`,
   'on-mark': `var(--tp-answer-ui-on-signal, ${readable(own('words'), own('mark'))})`,
+  // A host may give a tone any color. The words on it follow.
+  ...Object.fromEntries(
+    Object.keys(tones).flatMap((name) => [
+      [name, `var(--tp-answer-ui-${name}-used)`],
+      [`on-${name}`, readable(own('words'), own(name))],
+    ])
+  ),
 };
 const each = (names: readonly string[], rule: (name: string) => string) => names.map(rule).join('\n');
-const accents = ['signal', 'on-signal', 'mark', 'on-mark'];
+const accents = ['signal', 'on-signal', 'mark', 'on-mark', ...Object.keys(tones).map((name) => `on-${name}`)];
 
 /** The colors that every other rule of the renderer uses. */
 export const tokenStyles = `.tp-answer-ui, .tp-answer-ui-view {${schemed((light) => light)}

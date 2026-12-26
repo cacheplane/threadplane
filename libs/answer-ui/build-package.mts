@@ -94,6 +94,12 @@ const adapters = [
   'view/text-field',
   'view/number-field',
   'view/chart',
+  // A part of the page with a file of its own, and its styles.
+  'view/part',
+  ...['note', 'badge', 'facts', 'details', 'choice'].flatMap((tag) => [
+    'view/' + tag,
+    'view/' + tag + '-styles',
+  ]),
   'view/dom',
   'view/chart-styles',
   'view/card-styles',

@@ -1,5 +1,11 @@
+import { badgeStyles } from './badge-styles.js';
 import { cardStyles, cardWordStyles } from './card-styles.js';
 import { chartStyles } from './chart-styles.js';
+import { choiceStyles } from './choice-styles.js';
+import { tones } from './color.js';
+import { detailsStyles } from './details-styles.js';
+import { factsStyles } from './facts-styles.js';
+import { noteStyles } from './note-styles.js';
 import { offStyles } from './off-styles.js';
 import { rangeStyles } from './range-styles.js';
 import { tableStyles } from './table-styles.js';
@@ -13,6 +19,17 @@ import { tokenStyles } from './token-styles.js';
 // They sit in the margin and move nothing. Angular chat shows its own caret
 // there. The words of the placeholder do not fade with it, and themes that
 // take its color away show its outline.
+
+// The tags with a file of their own. To add one, import its styles and name
+// them here. They come after the rules for buttons, so they can undo those.
+const partStyles = [
+  noteStyles,
+  badgeStyles,
+  factsStyles,
+  detailsStyles,
+  choiceStyles,
+].join('');
+const toneNames = Object.keys(tones);
 
 /** A button that says nothing about being chosen, and is no tile. */
 const plain = `button:not([aria-pressed], [data-primitive='box'])`;
@@ -134,17 +151,21 @@ ${offStyles}.tp-answer-ui-view [data-size='large'] { font-size: clamp(1.25em, 3v
 /* Raised and ringed, so that it looks like something to pick up. */
 .tp-answer-ui-view [data-drag]:not([data-stroke]) { stroke: var(--tp-answer-ui-paper-used); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .tp-answer-ui-view [data-drag] { filter: drop-shadow(0 1.5px 1.5px rgb(0 0 0 / 0.45)); }
-${['ink', 'paper', 'signal', 'muted', 'tint']
+${['ink', 'paper', 'signal', 'muted', 'tint', ...toneNames]
   .map((name) => {
     const color = `var(--tp-answer-ui-${name === 'signal' ? 'mark' : name}-used)`;
-    // As words the accent is darker on a light page, and lighter on a dark one.
-    const words = name === 'signal' ? `color-mix(in srgb, ${color} 60%, var(--tp-answer-ui-ink-used))` : color;
+    // As words the accent is darker on a light page, and lighter on a dark one. So is a color that means something.
+    const words = name === 'signal' || toneNames.includes(name) ? `color-mix(in srgb, ${color} 60%, var(--tp-answer-ui-ink-used))` : color;
     return `.tp-answer-ui-view [data-fill='${name}'] { fill: ${color}; }
 .tp-answer-ui-view [data-stroke='${name}'] { stroke: ${color}; }
 .tp-answer-ui-view [data-tone='${name}'] { color: ${words}; }`;
   })
   .join('\n')}
-${cardWordStyles}.tp-answer-ui__status { margin: 0 0 8px; color: var(--tp-answer-ui-muted-used); }
+/* What is painted in a color that means something, and the words on that. */
+${toneNames
+  .map((name) => `.tp-answer-ui-view [data-paint='${name}'] { --paint: var(--tp-answer-ui-${name}-used); --on-paint: var(--tp-answer-ui-on-${name}-used); }`)
+  .join('\n')}
+${cardWordStyles}${partStyles}.tp-answer-ui__status { margin: 0 0 8px; color: var(--tp-answer-ui-muted-used); }
 .tp-answer-ui__skeleton {
   position: relative; z-index: 0; display: grid; place-content: center; min-height: 96px; font-size: max(13px, 0.8125em); text-align: center;
   border-radius: 12px; outline: 1px solid transparent;
@@ -158,6 +179,7 @@ ${cardWordStyles}.tp-answer-ui__status { margin: 0 0 8px; color: var(--tp-answer
   .tp-answer-ui, .tp-answer-ui-view {
     --tp-answer-ui-ink-used: CanvasText; --tp-answer-ui-paper-used: Canvas; --tp-answer-ui-signal-used: Highlight; --tp-answer-ui-on-signal-used: HighlightText;
     --tp-answer-ui-mark-used: Highlight; --tp-answer-ui-on-mark-used: HighlightText; --tp-answer-ui-muted-used: GrayText; --tp-answer-ui-tint-used: color-mix(in srgb, CanvasText 25%, Canvas);
+    ${toneNames.map((name) => `--tp-answer-ui-${name}-used: CanvasText; --tp-answer-ui-on-${name}-used: Canvas;`).join(' ')}
   }
   .tp-answer-ui-view { --tp-answer-ui-line-used: var(--tp-answer-ui-tint-used); }
   .tp-answer-ui-view :is(svg, figure) { --tp-answer-ui-tint-used: color-mix(in srgb, CanvasText 25%, Canvas); }

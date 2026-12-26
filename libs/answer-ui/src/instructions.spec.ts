@@ -114,7 +114,7 @@ test('the instructions state the state seeds and text tones the compiler and gue
     ['"' + 'x'.repeat(1025) + '"', 'ink'],
     ['[[1]]', 'ink'],
     ['Array.from({length:257},(_,i)=>i)', 'ink'],
-    ['1', 'red'],
+    ['1', 'purple'],
   ]) {
     const refused = (await createRuntime()).open();
     try {

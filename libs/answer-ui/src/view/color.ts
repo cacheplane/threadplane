@@ -1,5 +1,16 @@
 import type { Paint, ViewItem } from '../api.js';
 
+/**
+ * The colors that say what a thing means, on a light page and on a dark one.
+ * Each is at least 4.5:1 from the paper of its page, so it also does as words.
+ */
+export const tones = {
+  good: ['#15803d', '#4ade80'],
+  warn: ['#b45309', '#fbbf24'],
+  bad: ['#b42318', '#ff8a80'],
+  info: ['#1d4ed8', '#93c5fd'],
+} as const;
+
 // Threadplane's colors, as plain attributes. The package style sheet
 // repaints `data-fill`, `data-stroke` and `data-tone` from the theme tokens.
 const palette = {
@@ -8,6 +19,10 @@ const palette = {
   muted: '#606e82',
   tint: '#e6ebf2',
   paper: '#fff',
+  good: tones.good[0],
+  warn: tones.warn[0],
+  bad: tones.bad[0],
+  info: tones.info[0],
 } as const;
 
 const isToken = (paint: string): paint is keyof typeof palette =>

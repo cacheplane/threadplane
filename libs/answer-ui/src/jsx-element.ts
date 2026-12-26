@@ -1,5 +1,5 @@
 import type { JSXElement, JSXFragment, Node } from '@babel/types';
-import { attributes } from './primitives';
+import { attributes, renames } from './primitives';
 const decoration = new Set([
   'align',
   'className',
@@ -96,20 +96,28 @@ export function jsxElement(
   const props: string[] = [];
   let label: string | undefined;
   const seen = new Set<string>();
-  const shown = opening.attributes.some(
-    (attr) =>
-      attr.type === 'JSXAttribute' &&
-      (attr.name.name === 'pressed' || attr.name.name === 'disabled')
-  );
+  const written = (...names: string[]) =>
+    opening.attributes.some(
+      (attr) =>
+        attr.type === 'JSXAttribute' &&
+        names.some((name) => name === attr.name.name)
+    );
+  const shown = written('pressed', 'disabled');
   for (const attr of opening.attributes) {
     if (
       attr.type !== 'JSXAttribute' ||
       attr.name.type !== 'JSXIdentifier'
     )
       throw Error('Expected explicit JSX prop');
-    const name = attr.name.name;
+    let name = attr.name.name;
     // Lists are matched by position here, so a key has nothing to do.
     if (name === 'key') continue;
+    const real = helper ? undefined : renames[tag]?.[name];
+    if (real) {
+      // The prop itself counts, or the first other name for it.
+      if (written(real) || seen.has(real)) continue;
+      name = real;
+    }
     // Looks belong to the host. Leaving one out changes no meaning, so it is
     // not worth the whole answer. Its value is never read.
     if (!helper && (decoration.has(name) || (tag === 'input' && habits.has(name))))
@@ -171,6 +179,8 @@ export function jsxElement(
     throw Error(
       'Interactive ' + tag + ' needs a label at line ' + opening.loc?.start.line
     );
+  if (!helper && tag === 'details' && !seen.has('label'))
+    throw Error('details needs a label at line ' + opening.loc?.start.line);
   const content = '[' + children.join(',') + ']';
   if (helper) {
     props.push(field('children') + ':' + content);

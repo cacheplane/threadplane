@@ -64,7 +64,7 @@ export function describeFrame(
               item.label,
               item.type === 'checkbox' ? !!item.checked : item.value ?? 0
             );
-          else if (item.tag === 'select')
+          else if (item.tag === 'select' || item.tag === 'choice')
             control(item.label, item.options?.[item.value ?? 0] ?? 'none');
           else if (item.tag === 'chart' && item.change)
             control(item.label, item.series?.[0][1].join(', ') ?? '');
@@ -84,6 +84,10 @@ export function describeFrame(
           else if (item.tag === 'metric') show(`${item.label}: ${item.text}`);
           else if (item.tag === 'table')
             for (const row of item.rows ?? []) show(row.join(' · '));
+          else if (item.tag === 'facts')
+            for (const row of item.rows ?? []) show(row.join(': '));
+          else if (item.tag === 'note' && item.label)
+            show(`${item.label}: ${item.text}`);
           else if (item.tag === 'button') {
             // Only a button that stays pressed holds a setting.
             if (item.pressed !== undefined)

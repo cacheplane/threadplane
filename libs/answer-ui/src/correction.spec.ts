@@ -433,6 +433,10 @@ ${before}  return (
     expect(checkMessage(block(select)).warnings).toMatchObject([
       { message: expect.stringMatching(/^The select "Day" does nothing/) },
     ]);
+    // A choice among a few is a select in other clothes.
+    expect(checkMessage(block(select.replace('<select', '<choice'))).warnings).toMatchObject([
+      { message: expect.stringMatching(/^The choice "Day" does nothing.* show it as text without a control/) },
+    ]);
   });
 
   // One child of the stack, below a slider that sets n.

@@ -270,6 +270,7 @@ function meanings(all: Node[]) {
 const handlers: Record<string, string[]> = {
   input: ['onChange'],
   select: ['onChange'],
+  choice: ['onChange'],
   button: ['onPress'],
   box: ['onPress'],
   // With both it has only the first.
@@ -317,7 +318,7 @@ function idleness(
   if (always(name, doesNothing))
     return still
       ? `does nothing, because its ${name} is empty. Read what it shows from useState and set that in the handler, or ${
-          /^(input|select|button)$/.test(tag)
+          /^(input|select|choice|button)$/.test(tag)
             ? 'show it as text without a control'
             : `leave out ${name} and any words about using it`
         }`
@@ -487,7 +488,7 @@ const named = (tags: readonly string[]) =>
  */
 function outline(source: string) {
   const tags = source.split(/<(?=[a-z])/i);
-  const form = (tag: string) => /^(input|select|button)\b/.test(tag);
+  const form = (tag: string) => /^(input|select|choice|button)\b/.test(tag);
   const drag = (tag: string) => /\sonDrag=/.test(tag);
   // Only a shape takes onDrag. On another tag it is something to drag, but
   // the shape it belongs on can be a control already.

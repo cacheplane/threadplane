@@ -166,17 +166,21 @@ A `view` node holds `items`, a flat list in reading order. `depth` gives the nes
 | `input`, `type` `range` or `number` | `label`, `min`, `max`, `step`, `value`, for a range sometimes `display`, the value in words, and for a number sometimes `enter` | `viewChange(i, value)`, and `viewEnter(i)` on Enter if `enter` is set |
 | `input`, `type` `checkbox` | `label`, `checked` | `viewChange(i, checked)` |
 | `input`, `type` `text` | `label`, its words in `text`, `maxLength`, `enter` | `viewText(i, text)`, and `viewEnter(i)` on Enter if `enter` is set |
-| `select` | `label`, `options`, and in `value` the place of the choice in `options`, or -1 for none | `viewChange(i, place)` |
+| `select`, `choice` | `label`, `options`, and in `value` the place of the choice in `options`, or -1 for none | `viewChange(i, place)` |
 | `button` | `text`, `label`, `pressed` | `i + 1` |
 | `metric` | `label`, and the formatted result in `text` | |
 | `text` | `text`, `size`, `tone` | |
+| `note` | `text`, a `tone` of `info`, `good`, `warn` or `bad`, and sometimes a `label` | |
+| `badge` | Up to 40 characters of `text`, and a `tone` as for a note | |
+| `facts` | `label`, and up to 32 `rows` of a name and a value | |
 | `stack`, `row`, `grid` | Their children, and for a grid `columns` | |
+| `details` | `label`, its children, and `open` if it starts open | |
 | `box` | Its children, `fill` and `label`. With `press` also `pressed` | `i + 1` if `press` is set |
 | `table` | `label`, `head`, `rows` | |
 | `chart` | `kind`, `label`, `unit`, `labels`, `series` as `[name, values]` pairs, `mark`, `total` | `viewChart(i, position, value)` if `change` is set, `viewChart(i, 0, place)` if `scrub` is set |
 | `svg` and its shapes | Their numbers, `fill` and `stroke` as [paint tokens](#model-authored-jsx) | See [Direct manipulation](#direct-manipulation) |
 
-Any control can be `disabled`. A shape or a box with `press` is a button. Draw such a box as one `<button>` around its children, which are never controls, charts or tables. Name it by its `label` and the text inside it. Import the `view…` functions and `ViewItem` from `/react` or `/angular`. They bring nothing else into the first download there.
+Any control can be `disabled`. A `choice` is a select with few options: draw it as radio buttons side by side, and as a select where they are more than five or do not fit on one line. Draw `details` as a disclosure, closed unless `open` is set, and leave it as the reader left it afterwards: `open` changes only when the answer opens or closes it. A `note` is a callout and no alert, so announce nothing when one arrives. A shape or a box with `press` is a button. Draw such a box as one `<button>` around its children, which are never controls, charts or tables. Name it by its `label` and the text inside it. Import the `view…` functions and `ViewItem` from `/react` or `/angular`. They bring nothing else into the first download there.
 
 ### Implement a host renderer
 
@@ -262,6 +266,11 @@ JSX calculations support ES2020 `Math` constants and methods except `Math.random
 | `button` | Nonempty caption and a zero-argument `onPress` callback. Optional `label`, boolean `disabled` and boolean `pressed` for toggle buttons. |
 | `input` | A self-closing element with a stable `label`, `onChange`, optional boolean `disabled` and `type="range"`, `type="number"`, `type="checkbox"` or `type="text"`. |
 | `select` | A `label`, `options` as a list of strings, the chosen `value` and an `onChange` that receives the new one. A number among text options is a position. A value that is not an option shows as no choice. |
+| `choice` | The same as a `select`, for two to five short options. They are buttons side by side, and a select where they do not fit. |
+| `note` | A callout. Text children as for `text`, an optional `label` in bold and a `tone`: `info`, `good`, `warn` or `bad`. Without a tone, or with any other, it is `info`. A note without words is not drawn. |
+| `badge` | A pill: text children of up to 40 characters and a `tone` as for `note`. Put it in a `row` beside what it is about. |
+| `facts` | Names and their values: `rows` as up to 32 `[name, value]` pairs of text or numbers, with an optional `label`. |
+| `details` | A disclosure with a `label`. Its children are those of a `stack`. It is closed at first unless it has `open`, and the page keeps what the reader does with it. |
 | `metric` | A `label` and a `value`. The first one in an answer is the headline. |
 | `table` | `columns` and `rows` of text or numbers, with an optional `label`. Up to 8 columns and 64 rows. |
 | `chart` | `kind` `"line"` or `"bar"`, a `label`, an optional `unit`, `labels`, and `values` or up to four named `series`. `mark` points out one label: the nearest to the place it gives, or none when that is outside the chart. With `onChange` the reader can move the values of the first series, and with `onMark` the mark, see [direct manipulation](#direct-manipulation). |
@@ -271,7 +280,11 @@ JSX calculations support ES2020 `Math` constants and methods except `Math.random
 | `sector` | A piece of a disc: center `cx` and `cy`, radius `r`, and the angles `from` and `to` in degrees, clockwise from the top. `inner` leaves a hole of that radius, for a ring or a dial. Takes `fill`, `stroke` and `strokeWidth`, and `label` with `onPress`. |
 | `line` | `x1`, `y1`, `x2`, `y2`, optional `stroke` and `strokeWidth`. |
 
-Map the paint tokens `ink`, `muted`, `signal`, `tint` and `paper` to your own colors. A `view` holds at most 128 items with depth 0 to 8. Give each tag a fixed element of yours, set words as text, and never forward an attribute or install HTML.
+Map the paint tokens `ink`, `muted`, `signal`, `tint`, `paper`, `good`, `warn`, `bad` and `info` to your own colors. The last four say what a thing means: fine, take care, wrong, and for your information. A model's other names for them reach you as one of the four: `success`, `ok`, `positive` and `green` as `good`, `warning`, `caution`, `amber`, `yellow` and `orange` as `warn`, `danger`, `error`, `negative`, `red` and `critical` as `bad`, and `note`, `blue` and `neutral` as `info`. Any other color word is refused.
+
+The compiler also takes the names a model gives some props out of habit: `type`, `kind`, `variant` and `level` for the `tone` of a note or a badge, `title` for the `label` of a note, `summary` and `title` for the `label` of details, and `items`, `data` and `pairs` for the `rows` of facts. A row of facts can be a record: `{label, value}`, `{name, value}`, `{key, value}` or `{term, definition}`. Where the prop itself is written too, it counts.
+
+A `view` holds at most 128 items with depth 0 to 8. Give each tag a fixed element of yours, set words as text, and never forward an attribute or install HTML.
 
 Ranges and number fields take `min`, `max` and `value` between −1,000,000,000 and 1,000,000,000 and an optional `step` (default 1), as fine as 0.001. A range can carry a `display`, the text to show and read out in place of the number. A value outside its limits widens them. Checkboxes take a boolean `checked`. A handler receives the new number or boolean directly.
 

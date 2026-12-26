@@ -206,10 +206,11 @@ export function settle(
       if (node.type !== 'view' || !Array.isArray(node.items)) continue;
       const at = raw.indices[n];
       for (const [i, p] of node.items.entries()) {
-        if (p.disabled || (p.tag !== 'select' && p.tag !== 'input')) continue;
+        const picks = p.tag === 'select' || p.tag === 'choice';
+        if (p.disabled || (!picks && p.tag !== 'input')) continue;
         const key = at + nameOf(p);
         if (key === source || offered.has(key)) continue;
-        if (p.tag === 'select') {
+        if (picks) {
           // Only a choice the answer still holds but no longer offers. One it
           // cleared on purpose stays clear.
           const old = previous.nodes[at];

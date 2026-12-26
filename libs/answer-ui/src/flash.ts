@@ -247,9 +247,14 @@ function within(items: ViewItem[], at: number) {
 const wordsOf = ({ tag, text = '', label = '', display, options, value = 0 }: ViewItem) =>
   tag === 'input' || tag === 'select'
     ? [label, display ?? options?.[value] ?? text]
-    : tag === 'metric'
+    : tag === 'choice'
+    ? // All of them, side by side.
+      [label, options?.join(' ') ?? '']
+    : tag === 'metric' || tag === 'note'
     ? [label, text]
-    : [text || (tag === 'button' ? label : '')];
+    : [text || (tag === 'button' || tag === 'details' ? label : '')];
+/** What has an edge or a color of its own around its words. */
+const boxed = ['box', 'input', 'select', 'choice', 'note', 'badge', 'details'];
 /** How wide an item is with its words on one line, or on as many as they allow. */
 function asks(items: ViewItem[], i: number, whole: boolean): number {
   const p = items[i];
@@ -267,12 +272,14 @@ function asks(items: ViewItem[], i: number, whole: boolean): number {
   if (tag === 'grid') return whole ? columns * (most + gap) : most;
   if (tag === 'svg') return whole ? 300 : 0;
   if (tag === 'button') return most + 44;
-  return ['box', 'input', 'select'].includes(tag) ? most + 32 : most;
+  return boxed.includes(tag) ? most + 32 : most;
 }
 /** What takes a line of its own, and what shares the rest of one. */
-const isWide = ({ tag }: ViewItem) => ['svg', 'chart', 'table'].includes(tag);
+const isWide = ({ tag }: ViewItem) =>
+  ['svg', 'chart', 'table', 'details'].includes(tag);
 const grows = ({ tag, type }: ViewItem) =>
-  tag === 'box' || tag === 'select' || (tag === 'input' && type !== 'checkbox');
+  ['box', 'select', 'choice', 'note', 'facts'].includes(tag) ||
+  (tag === 'input' && type !== 'checkbox');
 /**
  * How wide each part of a row gets, on this page or on any narrower one. A row
  * that has no room breaks, and the last card alone then has a line for itself.
@@ -316,8 +323,11 @@ function behind(p: ViewItem, quiet: boolean) {
   if (p.disabled) return p.pressed ? 'muted' : 'paper';
   if (p.tag === 'button')
     return p.pressed || (p.pressed === undefined && !quiet) ? 'signal' : 'tint';
-  if (['box', 'input', 'select'].includes(p.tag))
+  if (['box', 'input', 'select', 'choice'].includes(p.tag))
     return p.pressed ? 'signal' : 'tint';
+  // A callout has a breath of its tone, and a pill all of it.
+  if (p.tag === 'note') return p.tone + ' note';
+  if (p.tag === 'badge') return p.tone;
   return undefined;
 }
 
@@ -346,13 +356,30 @@ function lay(
       });
     case 'metric':
       return write(areas, label, x, y + 40, w) + write(areas, text, x, y, w, { tall: 40 });
+    case 'note':
+    case 'badge':
     case 'button':
     case 'input':
-    case 'select': {
+    case 'select':
+    case 'choice': {
       const [first, second = ''] = words;
       const h = Math.max(24, write(areas, first, x + 16, y + 10, inner));
       const more = write(areas, second, x + 16, y + 10 + h, inner);
-      return (area.h = 20 + h + (tag === 'button' ? 0 : Math.max(24, more)));
+      return (area.h =
+        20 + h + (tag === 'button' || tag === 'badge' ? 0 : Math.max(24, more)));
+    }
+    case 'facts': {
+      const top = write(areas, label, x, y, w);
+      const each = w / 2;
+      let down = top;
+      for (const row of p.rows ?? [])
+        down +=
+          16 +
+          Math.max(
+            24,
+            ...row.map((cell, c) => write(areas, cell, x + c * each, y + down, each))
+          );
+      return down;
     }
     case 'chart':
       return plot(areas, p, x, y, w);
@@ -374,10 +401,12 @@ function lay(
       return draw(areas, items.slice(i, end < 0 ? undefined : end), x, y, w);
     }
   }
-  const pad = tag === 'box' ? 16 : 0;
-  const room = tag === 'box' ? inner : w;
+  const pad = tag === 'box' || tag === 'details' ? 16 : 0;
+  const room = pad ? inner : w;
   const inside = within(items, i);
   let down = pad;
+  // Open, which is the most of it there is to see.
+  if (tag === 'details') down += write(areas, label, x + pad, y + down, room) + gap;
   if (tag !== 'row' && tag !== 'grid') {
     for (const j of inside)
       down += lay(areas, items, j, x + pad, y + down, room) + gap;

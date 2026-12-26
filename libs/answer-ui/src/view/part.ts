@@ -1,0 +1,59 @@
+import type { InputValue, ViewItem } from '../api.js';
+
+/**
+ * A tag with a file of its own: `<tag>.ts` draws it and `<tag>-styles.ts` is
+ * its look. `items.ts` and `styles.ts` each name it once.
+ */
+export interface Part {
+  /** A new element for the tag, with all that it always holds. */
+  make(): HTMLElement;
+  /** Show an item in an element that `make` made, for the first time or again. */
+  draw(el: HTMLElement, p: ViewItem, to: Drawing): void;
+  /** Where its children go, if not in the element itself. */
+  inside?(el: HTMLElement): Element;
+  /** What takes the focus in it, if anything does. */
+  focus?(el: HTMLElement): HTMLElement | null;
+}
+export interface Drawing {
+  /** The place of the item in its view. */
+  readonly i: number;
+  /** See `renderItems`. */
+  readonly press: (action: InputValue) => unknown;
+  /** The block shows its last values and sends nothing. */
+  readonly disabled: boolean;
+  /** The item the element showed before. */
+  readonly was?: ViewItem;
+}
+
+/**
+ * A button in use that is switched off stays where the person is, and does
+ * nothing. A browser would send the focus back to the top of the page.
+ */
+export function disable(button: HTMLButtonElement, off: boolean) {
+  const used = off && button.ownerDocument.activeElement === button;
+  button.disabled = off && !used;
+  button.onblur = used ? () => disable(button, true) : null;
+  if (used) button.setAttribute('aria-disabled', 'true');
+  else button.removeAttribute('aria-disabled');
+}
+
+/** Replace a select's options only when they changed, so an open list stays open. */
+export function fillSelect(
+  select: HTMLSelectElement,
+  names: readonly string[]
+) {
+  // Array.from, so a host without DOM iterables still compiles this.
+  const shown = Array.from(select.options, (option) => option.text);
+  if (
+    shown.length === names.length &&
+    shown.every((text, i) => text === names[i])
+  )
+    return;
+  select.replaceChildren(
+    ...names.map((text) => {
+      const option = document.createElement('option');
+      option.textContent = text;
+      return option;
+    })
+  );
+}

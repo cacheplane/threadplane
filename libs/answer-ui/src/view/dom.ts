@@ -8,11 +8,12 @@ import type {
 } from '../api.js';
 import { drawChart } from './chart.js';
 import { viewPosition } from './codes.js';
-import { besideItem, clearItems, fillSelect, renderItems } from './items.js';
+import { besideItem, clearItems, renderItems } from './items.js';
 import { fillRange, showValue } from './range-fill.js';
 import { mergeLabels, type AnswerUiLabels } from './labels.js';
 import { answerHold } from './motion.js';
 import { createNotice } from './notice.js';
+import { fillSelect } from './part.js';
 import { newResults } from './results.js';
 import { cell, sheet } from './sheet.js';
 import {

@@ -114,7 +114,7 @@ function edits(frame: Frame, next: () => number): Edit[] {
       }
       if (p.enter) add({ item: i, enter: true });
       if (p.type === 'checkbox') add(codes.viewChange(i, !p.checked));
-      if (p.tag === 'select')
+      if (p.tag === 'select' || p.tag === 'choice')
         add(codes.viewChange(i, Math.floor(next() * p.options.length)));
       if ((p.type === 'range' || p.type === 'number') && p.max > p.min) {
         const step = p.step ?? 1;
@@ -178,6 +178,7 @@ const parts = [
   'enter',
   'checkbox',
   'select',
+  'choice',
   'button',
   'svg',
   'sector',
@@ -189,6 +190,10 @@ const parts = [
   'chart total',
   'table',
   'metric',
+  'note',
+  'badge',
+  'facts',
+  'details',
   'clock',
 ];
 function used(frame: Frame, clocks: number) {
@@ -216,7 +221,7 @@ const texts = (frame: Frame) =>
       p.type === 'text' ? undefined : p.text,
       p.display,
       p.label,
-      ...(p.tag === 'table' ? p.rows.flat() : []),
+      ...(p.tag === 'table' || p.tag === 'facts' ? p.rows.flat() : []),
     ])
   );
 
@@ -534,7 +539,7 @@ function* settingsNamed(programs: any[], first: Frame, figure: Figure) {
           if (v !== p.value && v >= p.min && v <= p.max)
             add(codes.viewChange(i, v));
       } else if (p.type === 'checkbox') add(codes.viewChange(i, !p.checked));
-      else if (p.tag === 'select')
+      else if (p.tag === 'select' || p.tag === 'choice')
         p.options.forEach((option: string, o: number) => {
           if (
             o !== p.value &&
@@ -579,7 +584,7 @@ const controls = (source: string) =>
   new Set(
     (frameAfter(compile(source))?.nodes ?? []).flatMap((n) =>
       (n.items ?? []).flatMap((p: Item) =>
-        p.tag === 'input' || p.tag === 'select' || p.press || p.drag
+        p.tag === 'input' || p.tag === 'select' || p.tag === 'choice' || p.press || p.drag
           ? [p.label ?? p.text]
           : []
       )

@@ -277,7 +277,13 @@ export function shownFigures(frame: {
           );
         continue;
       }
-      const control = p.tag === 'input' || p.tag === 'select';
+      if (p.tag === 'facts') {
+        say(p.label);
+        for (const [name, value] of p.rows) say(value, name);
+        continue;
+      }
+      const control =
+        p.tag === 'input' || p.tag === 'select' || p.tag === 'choice';
       if (typeof p.value === 'number' && p.tag === 'input')
         exact(p.value, '', p.label ?? '', true);
       if (p.options) say(p.options[p.value], p.label, true);

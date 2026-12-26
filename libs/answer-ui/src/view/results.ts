@@ -21,8 +21,10 @@ function lines({ nodes }: Frame): string[] {
         if (p.depth <= inside) inside = Infinity;
         if (inside < Infinity) continue;
         if (p.tag === 'svg' || (p.tag === 'box' && p.press)) inside = p.depth;
-        else if (p.tag === 'metric') say(p.label, p.text);
-        else if (p.tag === 'text') say(p.text);
+        else if (p.tag === 'metric' || p.tag === 'note') say(p.label, p.text);
+        else if (p.tag === 'text' || p.tag === 'badge') say(p.text);
+        else if (p.tag === 'facts')
+          for (const [name, value] of p.rows ?? []) say(name, value);
       }
     }
   }

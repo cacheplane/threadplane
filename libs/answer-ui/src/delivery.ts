@@ -246,7 +246,7 @@ export function createFrameDelivery(
     if (!acceptsInput(after, moved)) return undefined;
     const [from, item] = [before.items[at], after.items[to]];
     if (
-      from.tag === 'select' &&
+      (from.tag === 'select' || from.tag === 'choice') &&
       code < 0 &&
       from.options?.[viewValue(code)] !== item.options?.[viewValue(moved)]
     )

@@ -120,13 +120,28 @@ export const attributes: Record<string, readonly string[]> = {
     'label',
   ],
   line: ['x1', 'y1', 'x2', 'y2', 'stroke', 'strokeWidth'],
+  note: ['tone', 'label'],
+  badge: ['tone'],
+  facts: ['label', 'rows'],
+  details: ['label', 'open'],
+  choice: ['label', 'options', 'value', 'disabled', 'onChange'],
+};
+// Other names a model gives a prop out of habit. The compiler writes the prop
+// itself, so the guest and the host know one name for each.
+const toned = { type: 'tone', kind: 'tone', variant: 'tone', level: 'tone' };
+export const renames: Record<string, Record<string, string>> = {
+  note: { ...toned, title: 'label' },
+  badge: toned,
+  facts: { items: 'rows', data: 'rows', pairs: 'rows' },
+  details: { summary: 'label', title: 'label' },
 };
 const travels = z
   .tuple([z.number(), z.number()])
   .refine(([low, high]) => low <= high);
 // A theme color by name, or the real color of a thing.
+const tones = ['good', 'warn', 'bad', 'info'] as const;
 const paint = z.union([
-  z.enum(['ink', 'muted', 'signal', 'tint', 'paper']),
+  z.enum(['ink', 'muted', 'signal', 'tint', 'paper', ...tones]),
   z.templateLiteral(['#', z.string().regex(/^[0-9a-f]{6}$/)]),
 ]);
 const coord = z.number().min(-4096).max(4096);
@@ -159,6 +174,11 @@ const item = z.strictObject({
     'ellipse',
     'sector',
     'line',
+    'note',
+    'badge',
+    'facts',
+    'details',
+    'choice',
   ]),
   depth: z.int().min(0).max(8),
   text: z.string().max(longest).optional(),
@@ -207,6 +227,7 @@ const item = z.strictObject({
   rows: z.array(z.array(cell).max(8)).max(64).optional(),
   checked: z.boolean().optional(),
   disabled: z.boolean().optional(),
+  open: z.literal(true).optional(),
   size: z.enum(['small', 'large']).optional(),
   tone: paint.optional(),
   fill: paint.optional(),
@@ -276,7 +297,7 @@ export function acceptsViewInput(items: Item[], code: InputValue) {
     p.tag === 'chart' ? chartValue(code) : [0, viewValue(code)];
   if (at >= (p.labels?.length ?? 1)) return false;
   if (p.type === 'checkbox') return value === 0 || value === 1;
-  if (p.tag === 'select')
+  if (p.tag === 'select' || p.tag === 'choice')
     return Number.isInteger(value) && value >= 0 && value < (p.options?.length ?? 0);
   // A person moves in steps. A value the model computed need not be on one.
   const steps = (value - stepBase(p.min)) / (p.step ?? 1);
@@ -308,7 +329,41 @@ const eventProps: Record<string, string> = {
 };
 /** What a card that is one button cannot hold. */
 const held = (p: Item) =>
-  p.press || p.change || p.pointer || p.keyboard || p.drag || p.tag === 'chart' || p.tag === 'table';
+  p.press ||
+  p.change ||
+  p.pointer ||
+  p.keyboard ||
+  p.drag ||
+  ['chart', 'table', 'details'].includes(p.tag);
+/** The tags that hold others, and those whose children are their words. */
+const holders = ['stack', 'row', 'box', 'grid', 'svg', 'details'];
+const worded = ['text', 'button', 'metric', 'note', 'badge'];
+const toneOf = (p: Item) => tones.some((tone) => tone === p.tone);
+/** One of the choices of a select, or minus one for none. */
+function chosen(p: Item) {
+  const { options, value } = p;
+  return (
+    !!p.label &&
+    !!p.change &&
+    !!options &&
+    value !== undefined &&
+    Number.isInteger(value) &&
+    value >= -1 &&
+    value < options.length
+  );
+}
+/**
+ * What a tag must hold, beyond the form of each field. A tag with a file of
+ * its own in `view/` has its entry here.
+ */
+const sound: Record<string, (p: Item) => boolean> = {
+  note: (p) => toneOf(p) && !!p.text?.trim(),
+  badge: (p) => toneOf(p) && !!p.text?.trim() && p.text.length <= 40,
+  facts: ({ rows }) =>
+    !!rows && rows.length <= 32 && rows.every((row) => row.length === 2),
+  details: (p) => !!p.label,
+  choice: chosen,
+};
 export const view = z.strictObject({
   type: z.literal('view'),
   items: z
@@ -322,8 +377,7 @@ export const view = z.strictObject({
         if (depth > parents.length || (i > 0 && depth === 0)) return false;
         parents.length = depth;
         const parent = parents.at(-1);
-        if (parent && !['stack', 'row', 'box', 'grid', 'svg'].includes(parent))
-          return false;
+        if (parent && !holders.includes(parent)) return false;
         if (
           parent === 'svg'
             ? !shapes.includes(tag) && tag !== 'text'
@@ -335,6 +389,7 @@ export const view = z.strictObject({
           if (['tag', 'depth', 'text', 'heard'].includes(key)) continue;
           if (!attributes[tag].includes(eventProps[key] ?? key)) return false;
         }
+        if (sound[tag] && !sound[tag](p)) return false;
         if (tag === 'grid' && !p.columns) return false;
         if (tag === 'input') {
           if (!p.type || !p.change || !p.label) return false;
@@ -363,14 +418,7 @@ export const view = z.strictObject({
         if (tag === 'polyline' && (!p.points || !p.stroke)) return false;
         if (tag === 'polygon' && (!p.points || p.points.length < 3 || !p.fill))
           return false;
-        if (tag === 'select') {
-          const { options, value } = p;
-          if (!p.label || !p.change || !options || value === undefined)
-            return false;
-          // Minus one is no choice.
-          if (!Number.isInteger(value) || value < -1 || value >= options.length)
-            return false;
-        }
+        if (tag === 'select' && !chosen(p)) return false;
         if (tag === 'metric' && !p.label) return false;
         if (tag === 'box') {
           if (!p.press && (p.pressed !== undefined || p.disabled !== undefined))
@@ -402,7 +450,7 @@ export const view = z.strictObject({
             return false;
         }
         if (
-          (['text', 'button', 'metric'].includes(tag) || p.type === 'text') !==
+          (worded.includes(tag) || p.type === 'text') !==
             (p.text !== undefined) ||
           (p.heard !== undefined && p.type !== 'text')
         )
@@ -584,11 +632,18 @@ export const jsxRuntime = `${totalRuntime}
  };
  const list=(v,what)=>{if(!Array.isArray(v))throw Error("Expected a list of "+what);return v};
  // Colors as people write them, in the one form the host takes.
+ const meant=new Map([["success","good"],["ok","good"],["positive","good"],["green","good"],["warning","warn"],["caution","warn"],["amber","warn"],["yellow","warn"],["orange","warn"],["danger","bad"],["error","bad"],["negative","bad"],["red","bad"],["critical","bad"],["note","info"],["blue","info"],["neutral","info"]]);
  const color=v=>{
-   if(typeof v!=="string"||!/^#[0-9a-f]+$/i.test(read(v)))return v;
+   if(typeof v!=="string")return v;
+   // What a color says has four names here, and many elsewhere.
+   if(!/^#[0-9a-f]+$/i.test(read(v)))return meant.get(v.toLowerCase())??v;
    const hex=v.toLowerCase();
    return hex.length===4||hex.length===5?"#"+hex[1]+hex[1]+hex[2]+hex[2]+hex[3]+hex[3]:hex.length===9?hex.slice(0,7):hex;
  };
+ // A callout and a pill say one of four things. Anything else is the first.
+ const toned=rest=>{rest.tone=["good","warn","bad"].includes(rest.tone)?rest.tone:"info"};
+ // Tags whose children are their words, and tags that give a value.
+ const worded=["text","button","note","badge"],valued=["input","select","choice"];
  // Turn the props a model writes into the fixed shape the host validates.
  const shape={
    input(rest){
@@ -664,7 +719,25 @@ export const jsxRuntime = `${totalRuntime}
      delete rest.columns;
      rest.rows=list(rest.rows,"rows").map(row=>list(row,"cells").map(word));
    },
+   note:toned,
+   badge:toned,
+   facts(rest){
+     const rows=list(rest.rows,"facts rows");
+     if(rows.length>32)throw Error("facts takes up to 32 rows");
+     // A row is a name and a value: a pair, or a record of the two.
+     rest.rows=rows.map(row=>{
+       const pair=Array.isArray(row)?row:row&&typeof row==="object"?[row.$label??row.$name??row.$key??row.$term,row.$value??row.$definition]:[];
+       if(pair.length!==2||pair.some(v=>v==null))throw Error("Each row of facts is a name and a value");
+       return pair.map(word);
+     });
+   },
+   details(rest){
+     if(typeof rest.label!=="string"||!read(rest.label).trim())throw Error("details needs a label");
+     // How it starts. The page keeps what the reader does with it.
+     if(rest.open)rest.open=true;else delete rest.open;
+   },
  };
+ shape.choice=shape.select;
  s.view=root=>{
    const items=[],actions=[],pointers=[],keys=[],enters=[];
    let visits=0;
@@ -681,7 +754,7 @@ export const jsxRuntime = `${totalRuntime}
      const {onPress,onChange,onPointer,onKey,onDrag,onEnter,onMark,...rest}=props;
      for(const key of ["fill","stroke","tone"])if(rest[key]!==undefined)rest[key]=color(rest[key]);
      let change=onChange;
-     if((tag==="input"||tag==="select"||onChange!==undefined)&&typeof onChange!=="function")throw Error("Expected input callback");
+     if((valued.includes(tag)||onChange!==undefined)&&typeof onChange!=="function")throw Error("Expected input callback");
      if(shape[tag])change=shape[tag](rest,children,onChange)??onChange;
      const item={tag,depth,...rest};
      items.push(item);
@@ -709,21 +782,29 @@ export const jsxRuntime = `${totalRuntime}
        item.mark=Math.min(item.labels.length-1,Math.max(0,Math.round(read(props.mark??0))||0));
        item.scrub=true;actions[items.length]=onMark;
      }
-     if(change&&(tag==="input"||tag==="select"||tag==="chart")){actions[items.length]=change;item.change=true}
+     if(change&&(valued.includes(tag)||tag==="chart")){actions[items.length]=change;item.change=true}
      if(onPress!==undefined){
        if(typeof onPress!=="function")throw Error("Expected press callback");
        actions[items.length]=onPress;item.press=true;
      }
-     if(tag==="text"||tag==="button"){
+     if(worded.includes(tag)){
        const words=children.filter(x=>typeof x!=="boolean"&&x!=null);
        if(!words.every(x=>typeof x==="string"||typeof x==="number"))throw Error("Expected text");
        item.text=words.join("");
-     }else if(tag!=="select")for(const child of children)visit(child,depth+1,level+1);
+       if(tag==="badge"&&item.text.length>40)throw Error("A badge takes up to 40 characters");
+       if((tag==="note"||tag==="badge")&&!item.text.trim()){
+         // Its label is all a callout says. With no words at all there is
+         // nothing to draw, as for a condition that is false.
+         if(tag==="note"&&item.label){item.text=item.label;delete item.label}
+         else if(depth)items.pop();
+         else items[0]={tag:"stack",depth};
+       }
+     }else if(tag!=="select"&&tag!=="choice")for(const child of children)visit(child,depth+1,level+1);
      if(tag==="box"){
        const at=items.indexOf(item);
        const inside=items.slice(at+1);
        // A card with controls of its own is not a button around them.
-       if(item.press&&inside.some(p=>p.press||p.change||p.pointer||p.keyboard||p.drag||p.tag==="chart"||p.tag==="table")){
+       if(item.press&&inside.some(p=>p.press||p.change||p.pointer||p.keyboard||p.drag||p.tag==="chart"||p.tag==="table"||p.tag==="details")){
          delete item.press;actions[at+1]=undefined;
        }
        if(!item.press){delete item.pressed;delete item.disabled}

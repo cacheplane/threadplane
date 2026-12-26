@@ -8,8 +8,22 @@ export type Chart = {
   unit: string;
   points: [string, number][];
 };
-/** A color of the page's theme by name, or a color of its own as `#rrggbb`. */
-export type Paint = 'signal' | 'ink' | 'muted' | 'tint' | 'paper' | `#${string}`;
+/**
+ * A color of the page's theme by name, or a color of its own as `#rrggbb`.
+ * The last four say what a thing means: fine, take care, wrong, and for
+ * your information.
+ */
+export type Paint =
+  | 'signal'
+  | 'ink'
+  | 'muted'
+  | 'tint'
+  | 'paper'
+  | 'good'
+  | 'warn'
+  | 'bad'
+  | 'info'
+  | `#${string}`;
 export type PointerPhase = 'down' | 'move' | 'up' | 'cancel';
 export type ViewItem = {
   tag:
@@ -31,7 +45,12 @@ export type ViewItem = {
     | 'circle'
     | 'ellipse'
     | 'sector'
-    | 'line';
+    | 'line'
+    | 'note'
+    | 'badge'
+    | 'facts'
+    | 'details'
+    | 'choice';
   depth: number;
   /** What it says. For a text field, what it holds. */
   text?: string;
@@ -61,7 +80,7 @@ export type ViewItem = {
   min?: number;
   max?: number;
   step?: number;
-  /** A number control's value, or the position of a select's choice. */
+  /** A number control's value, or the position of the option a select or a choice has. */
   value?: number;
   /** What a control or a draggable shape says for its value, such as "$6.40". */
   display?: string;
@@ -79,10 +98,14 @@ export type ViewItem = {
   total?: number;
   /** A table's column names. Each row has one cell for each. */
   head?: string[];
+  /** The rows of a table, or those of facts: a name and a value each. */
   rows?: string[][];
   checked?: boolean;
   disabled?: boolean;
+  /** Details start open. After that the page keeps what the reader does. */
+  open?: true;
   size?: 'small' | 'large';
+  /** The color of words. A note or a badge has `good`, `warn`, `bad` or `info`. */
   tone?: Paint;
   fill?: Paint;
   stroke?: Paint;

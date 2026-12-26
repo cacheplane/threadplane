@@ -335,6 +335,20 @@ const routes: Record<string, (on: boolean) => ViewItem[]> = {
       ],
     },
   ],
+  'a callout that says something else': (on) => [
+    { tag: 'note', depth: 1, tone: on ? 'bad' : 'good', text: long },
+  ],
+  'squares in details, which may be open': (on) => [
+    { tag: 'details', depth: 1, label: 'More' },
+    words((on ? '⬛' : '⬜').repeat(160), 2),
+  ],
+  'the values of facts': (on) => [
+    {
+      tag: 'facts',
+      depth: 1,
+      rows: Array.from({ length: 8 }, () => ['Level', (on ? '█' : '░').repeat(60)]),
+    },
+  ],
 };
 test.each(Object.keys(routes))('%s does not flash', (name) => {
   const route = routes[name];
@@ -747,6 +761,20 @@ const quiet: Record<string, [ms: number, draw: (n: number) => ViewItem[]]> = {
   'two colors that are nearly one': [
     50,
     (n) => [card({ fill: odd(n) ? '#606060' : '#686868' }), words('Now')],
+  ],
+  'a pill that says something else': [
+    50,
+    (n) => [
+      { tag: 'row', depth: 1 },
+      words('Now'),
+      { tag: 'badge', depth: 2, tone: odd(n) ? 'bad' : 'good', text: odd(n) ? 'IFR' : 'VFR' },
+    ],
+  ],
+  'a choice that goes round': [
+    50,
+    (n) => [
+      { tag: 'choice', depth: 1, label: 'Step', options: ['One', 'Two', 'Three'], value: n % 3, change: true },
+    ],
   ],
 };
 test.each(Object.keys(quiet))('%s keeps its pace', (name) => {

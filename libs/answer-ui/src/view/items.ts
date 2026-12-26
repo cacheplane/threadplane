@@ -1,12 +1,18 @@
 import type { InputValue, ViewItem } from '../api.js';
+import { badge } from './badge.js';
 import { drawChart } from './chart.js';
+import { choice } from './choice.js';
 import { viewChange, viewChart, viewMark } from './codes.js';
 import { cardName, cssColor, paintCard, paintName, wordsOn } from './color.js';
+import { details } from './details.js';
 import { bindDirectInput, heldShape } from './direct-input.js';
+import { facts } from './facts.js';
 import { matchItems } from './match.js';
 import { makeup, motionIn, placeShape } from './motion.js';
 import { focusBlock } from './focus.js';
 import { fitNames, markNames } from './names.js';
+import { note } from './note.js';
+import { disable, fillSelect, type Part } from './part.js';
 import { fillRange, showValue } from './range-fill.js';
 import { createRangeSlot, type MountRange, type RangeSlot } from './range.js';
 import { cell, sheet } from './sheet.js';
@@ -17,6 +23,16 @@ import { drawingOf, placeText, portion, travel } from './travel.js';
 // Host-owned rendering. No generated HTML, attribute bags, style strings,
 // script or URLs are installed. Keep element identity when geometry changes.
 const svg = 'http://www.w3.org/2000/svg';
+// The tags with a file of their own. To add one, import it and name it here.
+const parts: Partial<Record<ViewItem['tag'], Part>> = {
+  note,
+  badge,
+  facts,
+  details,
+  choice,
+};
+const partOf = (el: Element) =>
+  parts[el.getAttribute('data-primitive') as ViewItem['tag']];
 
 export interface ItemOptions {
   /** Fill each range input with a framework component. */
@@ -38,6 +54,8 @@ const named = (a: ViewItem, b: ViewItem) =>
   a.tag === b.tag && a.type === b.type && a.label === b.label;
 function focusable(el: Element): HTMLElement | SVGElement | null {
   if (el instanceof HTMLLabelElement) return el.querySelector('input,select');
+  const part = partOf(el);
+  if (part) return part.focus?.(el as HTMLElement) ?? null;
   if (el instanceof HTMLButtonElement || el instanceof SVGElement)
     return el.hasAttribute('tabindex') || el instanceof HTMLButtonElement
       ? el
@@ -73,18 +91,6 @@ const dragNames = [
   'aria-roledescription',
 ];
 
-/**
- * A button in use that is switched off stays where the person is, and does
- * nothing. A browser would send the focus back to the top of the page.
- */
-function disable(button: HTMLButtonElement, off: boolean) {
-  const used = off && button.ownerDocument.activeElement === button;
-  button.disabled = off && !used;
-  button.onblur = used ? () => disable(button, true) : null;
-  if (used) button.setAttribute('aria-disabled', 'true');
-  else button.removeAttribute('aria-disabled');
-}
-
 /** Some browsers send a last change when an edited field leaves the page. */
 function silence(el: Element) {
   for (const control of [
@@ -99,26 +105,6 @@ function silence(el: Element) {
 function attributeOf(el: Element, key: string, value?: string) {
   if (value === undefined) el.removeAttribute(key);
   else el.setAttribute(key, value);
-}
-/** Replace a select's options only when they changed, so an open list stays open. */
-export function fillSelect(
-  select: HTMLSelectElement,
-  names: readonly string[]
-) {
-  // Array.from, so a host without DOM iterables still compiles this.
-  const shown = Array.from(select.options, (option) => option.text);
-  if (
-    shown.length === names.length &&
-    shown.every((text, i) => text === names[i])
-  )
-    return;
-  select.replaceChildren(
-    ...names.map((text) => {
-      const option = document.createElement('option');
-      option.textContent = text;
-      return option;
-    })
-  );
 }
 const numeric = /^[-+]?\D{0,3}\d[\d,.\s]*\D{0,3}$/;
 function fillTable(table: HTMLTableElement, p: ViewItem) {
@@ -224,6 +210,7 @@ export function renderItems(
     const parent = parents[p.depth];
     const drawing = parent.namespaceURI === svg || p.tag === 'svg';
     const custom = !!mountRange && p.tag === 'input' && p.type === 'range';
+    const part = parts[p.tag];
     const spot = ahead.has(parent) ? ahead.get(parent) : parent.firstChild;
     let el = last?.elements[kept[i]];
     if (el) {
@@ -231,7 +218,9 @@ export function renderItems(
       const range = last?.ranges.get(kept[i]);
       if (range) ranges.set(i, range);
     } else {
-      el = drawing
+      el = part
+        ? part.make()
+        : drawing
         ? document.createElementNS(svg, p.tag === 'sector' ? 'path' : p.tag)
         : document.createElement(
             p.tag === 'button' || (p.tag === 'box' && p.press)
@@ -249,7 +238,7 @@ export function renderItems(
       ahead.set(parent, spot ?? null);
     }
     elements.push(el);
-    parents[p.depth + 1] = el;
+    parents[p.depth + 1] = part?.inside?.(el as HTMLElement) ?? el;
     if (p.tag === 'svg')
       glide = {
         // With other parts, the same tag may be another thing.
@@ -276,6 +265,15 @@ export function renderItems(
         ? el.removeAttribute(key)
         : el.setAttribute(key, String(value));
     attr('data-primitive', p.tag);
+    if (part) {
+      part.draw(el as HTMLElement, p, {
+        i,
+        press,
+        disabled,
+        was: last?.items[kept[i]],
+      });
+      continue;
+    }
     if (custom && mountRange) {
       let range = ranges.get(i);
       if (!range) {
