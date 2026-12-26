@@ -40,13 +40,12 @@ export const registry = {
     const points = view.props.points as readonly Point[];
     const sizes = heights(points);
     const selected = Number(view.props.value);
+    const { label, amount } = points[selected];
     return (
       <div className="chart" role="group" aria-label={String(view.props.label)}>
         <div className="line">
           <strong>{String(view.props.label)}</strong>
-          <span>
-            {points[selected].label} · €{points[selected].amount}
-          </span>
+          <span>{`${label} · €${amount}`}</span>
         </div>
         <div className="bars">
           {points.map((point, index) => (
@@ -146,7 +145,7 @@ export const registry = {
       <label className="field">
         <span className="line">
           {String(props.label)}
-          <span>€{Number(props.value)}</span>
+          <span>{`€${Number(props.value)}`}</span>
         </span>
         <input
           type="range"
@@ -174,7 +173,7 @@ export const registry = {
       <label className="field">
         <span className="line">
           {String(props.label)}
-          <span>{Number(props.value)}%</span>
+          <span>{`${Number(props.value)}%`}</span>
         </span>
         <progress value={Number(props.value)} max="100" />
       </label>
@@ -184,4 +183,7 @@ export const registry = {
   Text: ({ props }) => <p>{String(props.text)}</p>,
   Stack: ({ children }) => <div className="stack">{children}</div>,
   Divider: () => <hr />,
-} satisfies Record<Exclude<Name, 'PendingFallback'>, ReactRenderRegistry[string]>;
+} satisfies Record<
+  Exclude<Name, 'PendingFallback'>,
+  ReactRenderRegistry[string]
+>;

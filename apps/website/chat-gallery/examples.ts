@@ -479,6 +479,7 @@ export const error: AgentError = {
   message: 'The connection dropped.',
   retryable: true,
 };
+const walk = 'Walk down to the river, then take a break at Praça do Comércio.';
 export const messages: Message[] = [
   {
     id: 'q',
@@ -489,10 +490,13 @@ export const messages: Message[] = [
   {
     id: 'a',
     role: 'assistant',
-    content:
-      'Start in **Alfama**. Walk down to the river, then take a break at Praça do Comércio.',
+    content: `Start in **Alfama**. ${walk}`,
     delivery: completeDelivery('a', 'success'),
   },
+];
+export const transcript: Message[] = [
+  messages[0],
+  { ...messages[1], content: `Start in Alfama. ${walk}` },
 ];
 export const sourced = { ...messages[1], citations };
 export const child = {

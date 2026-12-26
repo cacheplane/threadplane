@@ -129,6 +129,7 @@ export const snippets = {
   actions={['Accept', 'Edit', 'Respond', 'Ignore'].map(label => ({
     id: label.toLowerCase(),
     label,
+    variant: label === 'Ignore' ? 'text' : 'outline',
     onSelect: () => review(label.toLowerCase()),
   }))}
 >

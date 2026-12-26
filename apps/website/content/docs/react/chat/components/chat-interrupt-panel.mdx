@@ -36,6 +36,8 @@ export function FlightChat({ session, report }: {
 }
 ~~~
 
+The first action is primary. Secondary actions use an outline by default in an inline card. Set `variant: 'text'` for a lower-emphasis action such as Ignore. In a dialog with multiple actions, the last action you supply appears first as a text button unless you set `variant: 'outline'`.
+
 In a real booking flow, validate the request type and flight details before offering either button.
 Keep informational pauses separate, especially those marked `resumable: false`.
 `Chat` ignores the callback on sessions without `resume`.

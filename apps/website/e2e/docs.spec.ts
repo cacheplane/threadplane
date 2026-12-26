@@ -636,7 +636,11 @@ test('A2UI gallery keeps paired text and connected controls aligned', async ({ p
     await page.evaluate(() => document.fonts.ready);
     for (const width of [320, 551]) {
       await page.setViewportSize({ width, height: 800 });
-      for (const id of ['Card', 'Text']) {
+      // Native inputs can silently lose their scoped styles in WebKit.
+      const fields = catalog === 'Foundation'
+        ? ['Datepicker', 'Timepicker']
+        : ['DateTimeInput'];
+      for (const id of ['Card', 'Text', 'TextField', 'Slider', ...fields]) {
         const views = page.locator('#' + id + ' .native');
         await expect(views).toHaveCount(2);
         const [a, b] = await views.evaluateAll((els) =>
@@ -707,6 +711,49 @@ test('Chat gallery aligns the tool label, phase and activity marker', async ({ p
     expect(geometry[0].height).toEqual(geometry[1].height);
     if (width === 1280) expect(geometry[0].center).toBeCloseTo(geometry[1].center, 1);
   }
+});
+
+test('Chat gallery aligns wrapped timeline actions and the source count', async ({ page }) => {
+  await page.goto(galleries.chat.path);
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const [selector, count] of [
+      ['#TimelineSlider :is(.timeline-slider__btn, .tp-timeline__action)', 4],
+      ['#Citations :is(.chat-citations__count, .tp-citations__count)', 1],
+    ] as const) {
+      const controls = page.locator(selector);
+      await expect(controls).toHaveCount(count * 2);
+      const boxes = await controls.evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const origin = node.closest('.native')?.getBoundingClientRect();
+          if (!origin) throw new Error('Missing gallery preview');
+          const rect = node.getBoundingClientRect();
+          return [rect.x - origin.x, rect.y - origin.y, rect.width, rect.height];
+        })
+      );
+      for (let index = 0; index < count; index++) {
+        boxes[index].forEach((value, axis) => {
+          expect(Math.abs(value - boxes[index + count][axis])).toBeLessThan(0.5);
+        });
+      }
+    }
+  }
+});
+
+test('Chat gallery keeps the React popup above its launcher at small root sizes', async ({ page }) => {
+  await page.setViewportSize({ width: 960, height: 640 });
+  await page.goto(galleries.chat.path + '#ChatPopup');
+  await page.addStyleTag({ content: 'html { font-size: 10px }' });
+  const row = page.locator('#ChatPopup .react');
+  await row.getByRole('button', { name: 'Open popup' }).click();
+  const panel = row.getByRole('dialog');
+  await expect(panel).toBeVisible();
+  const bottom = await panel.evaluate((node) => node.getBoundingClientRect().bottom);
+  const top = await row.locator('.tp-chat-popup__launcher').evaluate(
+    (node) => node.getBoundingClientRect().top
+  );
+  expect(top - bottom).toBeGreaterThanOrEqual(8);
 });
 
 test('Chat gallery keeps links and citation initials legible in both themes', async ({

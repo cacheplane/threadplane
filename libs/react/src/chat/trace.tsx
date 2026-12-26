@@ -78,8 +78,8 @@ export function Trace({
         </span>
         {meta == null || meta === false || meta === '' ? null : (
           <>
-            <span aria-hidden="true">·</span>{' '}
-            <span className="tp-trace__meta">{meta}</span>
+            {' '}
+            <span className="tp-activity-meta tp-trace__meta">{meta}</span>
           </>
         )}
       </button>

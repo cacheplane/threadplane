@@ -1,20 +1,38 @@
 import { build } from 'esbuild';
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import postcss from 'postcss';
 import linker from '@angular/compiler-cli/linker/babel';
 import { transformAsync } from '@babel/core';
 
 const dir = import.meta.dirname;
 const read = (file) => readFileSync(file, 'utf8');
 const root = resolve(dir, '../../..');
+
+// WebKit drops @scope styles on native controls, video and details. Guard
+// the first compound of each top-level selector with zero specificity,
+// leaving nested rules and keyframes intact.
+export function copyReactStyles(from, to, guard) {
+  const css = postcss.parse(read(from), { from });
+  css.walkRules((rule) => {
+    for (let parent = rule.parent; parent; parent = parent.parent) {
+      if (parent.type === 'rule' || parent.name === 'keyframes') return;
+    }
+    rule.selectors = rule.selectors.map(
+      (selector) => `:where(${guard})` + selector
+    );
+  });
+  writeFileSync(to, css.toString());
+}
+
 // Both packages use the same surface classes. Keep the published React
 // stylesheet in its own column so it cannot mask an Angular styling defect.
 export function copyCatalogStyles(outdir, foundation = false) {
   const file = foundation ? 'foundation/styles.css' : 'styles.css';
-  const css = read(root + '/dist/libs/react/src/a2ui/' + file);
-  writeFileSync(
+  copyReactStyles(
+    root + '/dist/libs/react/src/a2ui/' + file,
     resolve(outdir, foundation ? 'foundation.css' : 'catalog.css'),
-    '@scope (.cell:has(> .react)) {\n' + css + '\n}'
+    '.native.react, .native.react *'
   );
 }
 

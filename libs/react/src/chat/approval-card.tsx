@@ -8,6 +8,8 @@ export interface ApprovalCardAction {
   /** Name the action, such as "Save note", and the alternative, such as "Don't save". */
   readonly label: string;
   readonly onSelect: () => void;
+  /** Secondary actions can opt into a text button. The first action stays primary. */
+  readonly variant?: 'outline' | 'text';
   readonly disabled?: boolean;
 }
 
@@ -157,6 +159,10 @@ export function ApprovalCard({
             type="button"
             className={[
               'tp-approval-card__action',
+              action !== actions[0] &&
+                (action.variant === 'text' ||
+                  (modal && action === buttons[0] && !action.variant)) &&
+                'tp-approval-card__action--text',
               action === actions[0] &&
                 (destructive
                   ? 'tp-approval-card__action--danger'

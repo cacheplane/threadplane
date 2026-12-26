@@ -4,6 +4,10 @@
   color: var(--tp-chat-text, var(--tplane-chat-text, var(--ds-text-primary, CanvasText)));
 }
 .tp-debug .tp-debug__panel {
+  --tp-debug-radius: var(--tplane-chat-radius-menu, 12px);
+  --tp-debug-border: var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
+  --tp-debug-deep: var(--tp-chat-bg, var(--tplane-chat-bg, Canvas));
+  --tp-debug-muted: var(--tp-chat-muted, var(--tplane-chat-text-muted, GrayText));
   container-type: inline-size;
   position: fixed;
   z-index: var(--tplane-chat-z-debug-panel, 991);
@@ -13,28 +17,34 @@
   padding: 0;
   box-sizing: border-box;
   background: var(--tp-chat-surface, var(--tplane-chat-surface, var(--ds-surface, Canvas)));
-  border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
+  border: 1px solid var(--tp-debug-border);
   box-shadow: var(--tplane-chat-elevation-float, 0 4px 24px #0002);
   overflow: hidden;
   overflow-wrap: anywhere;
   font-size: var(--tplane-chat-font-size-sm, 0.875rem);
-  line-height: 1.45;
+  line-height: 1.5;
   max-width: 50vw;
   max-height: var(--tp-chat-viewport-height, 100dvh);
 }
 .tp-debug [data-dock='right'] {
+  border-right: 0;
+  border-radius: var(--tp-debug-radius) 0 0 var(--tp-debug-radius);
   right: 0;
   top: var(--tp-chat-viewport-top, 0px);
   height: var(--tp-chat-viewport-height, 100dvh);
   width: 26.25rem;
 }
 .tp-debug [data-dock='left'] {
+  border-left: 0;
+  border-radius: 0 var(--tp-debug-radius) var(--tp-debug-radius) 0;
   left: 0;
   top: var(--tp-chat-viewport-top, 0px);
   height: var(--tp-chat-viewport-height, 100dvh);
   width: 26.25rem;
 }
 .tp-debug [data-dock='bottom'] {
+  border-bottom: 0;
+  border-radius: var(--tp-debug-radius) var(--tp-debug-radius) 0 0;
   left: 0;
   right: 0;
   bottom: calc(100dvh - var(--tp-chat-viewport-height, 100dvh) - var(--tp-chat-viewport-top, 0px));
@@ -43,10 +53,11 @@
   max-width: none;
 }
 .tp-debug__scroll {
+  --tp-debug-inset: 1rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  padding: 1rem;
+  padding: var(--tp-debug-inset);
   flex: 1;
   min-width: 0;
   scrollbar-gutter: stable;
@@ -92,11 +103,11 @@
 .tp-debug__scroll > * { flex-shrink: 0; }
 .tp-debug header {
   position: sticky;
-  top: -1rem;
-  margin: -1rem -1rem 0;
-  padding: 0.75rem 1rem;
+  top: calc(-1 * var(--tp-debug-inset));
+  margin: calc(-1 * var(--tp-debug-inset)) calc(-1 * var(--tp-debug-inset)) -0.75rem;
+  padding: 10px 12px;
   background: var(--tp-chat-surface, var(--tplane-chat-surface, var(--ds-surface, Canvas)));
-  border-bottom: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
+  border-bottom: 1px solid var(--tp-debug-border);
   flex-wrap: wrap;
   display: flex;
   align-items: center;
@@ -108,8 +119,12 @@
   min-width: 32px;
   min-height: 32px;
   padding: 0;
-  border-color: transparent;
+  border: 0;
+  color: var(--tp-debug-muted);
+  background: transparent;
 }
+.tp-debug header button:hover { color: inherit; }
+.tp-debug header button svg { width: 16px; height: 16px; }
 .tp-debug header button span,
 .tp-debug__context {
   position: absolute;
@@ -118,8 +133,15 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-.tp-debug h2 { font-size: 1rem; }
+.tp-debug h2 { font-size: 0.8125rem; font-weight: 600; letter-spacing: -0.01em; }
 .tp-debug h3 { font-size: 0.875rem; }
+.tp-debug [role='tabpanel'] > h3 {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--tp-debug-muted);
+}
 .tp-debug h2,
 .tp-debug h3,
 .tp-debug p {
@@ -143,43 +165,46 @@
   outline: 2px solid var(--tplane-chat-focus-ring, var(--tp-chat-accent, var(--tplane-chat-primary, var(--ds-accent, CanvasText))));
   outline-offset: 2px;
 }
-.tp-debug [aria-pressed='true'] {
-  background: var(--tp-chat-accent, var(--tplane-chat-primary, var(--ds-accent, CanvasText)));
-  color: var(--tp-chat-on-accent, var(--tplane-chat-on-primary, var(--ds-surface, Canvas)));
+.tp-debug header [aria-pressed='true'] {
+  background: var(--tp-debug-border);
+  color: inherit;
 }
 .tp-debug [role='tablist'],
 .tp-debug [role='group'] {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
 }
 .tp-debug [role='group'] {
   margin-inline-start: auto;
-  gap: 2px;
-  background: var(--tp-chat-bg, var(--tplane-chat-surface-alt, Canvas));
-  padding: 3px;
-  border-radius: var(--tplane-chat-radius-menu, 12px);
+  background: var(--tp-debug-deep);
+  padding: 2px;
+  border: 1px solid var(--tp-debug-border);
+  border-radius: var(--tplane-chat-radius-card, 8px);
 }
-.tp-debug [role='group'] button {
+.tp-debug header :where([role='group']) button {
   flex: auto;
-  font-size: 0.8125rem;
-  border-color: transparent;
-  padding: 0.25rem;
+  min-width: 30px;
+  min-height: 28px;
+  border-radius: var(--tplane-chat-radius-sm, 4px);
 }
-.tp-debug [role='group'] button[aria-pressed='false'] { background: transparent; }
 .tp-debug button:enabled:hover { border-color: currentColor; }
 .tp-debug [role='tablist'] {
-  border-bottom: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, GrayText));
+  gap: 4px;
+  margin-inline: calc(-1 * var(--tp-debug-inset));
+  padding-inline: 12px;
+  border-bottom: 1px solid var(--tp-debug-border);
 }
 .tp-debug button[role='tab'] {
   white-space: nowrap;
-  padding: 0.5rem;
+  padding: 10px 8px;
   border: 0;
   border-radius: 0;
   border-bottom: 2px solid transparent;
   margin-block-end: -1px;
+  font-size: 0.8125rem;
   font-weight: 500;
-  color: var(--tp-chat-muted, var(--tplane-chat-text-muted, GrayText));
+  color: var(--tp-debug-muted);
+  background: transparent;
 }
 .tp-debug button[role='tab'][aria-selected='true'] {
   color: inherit;
@@ -198,7 +223,8 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 0.375rem;
-  border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, GrayText));
+  background: var(--tp-debug-deep);
+  border: 1px solid var(--tp-debug-border);
   border-radius: var(--tplane-chat-radius-card, 8px);
   padding: 0.5rem 0.75rem;
   margin: 0;
@@ -229,7 +255,7 @@
   max-height: 24rem;
   overflow: auto;
   padding: 0.75rem;
-  background: var(--tp-chat-bg, var(--tplane-chat-surface-alt, Canvas));
+  background: var(--tp-debug-deep);
   font-size: 0.8rem;
 }
 .tp-debug li {
@@ -270,12 +296,7 @@
 }
 @media (max-width: 480px) {
   .tp-debug .tp-debug__scroll {
-    padding: 0.75rem;
-  }
-  .tp-debug header {
-    top: -0.75rem;
-    margin: -0.75rem -0.75rem 0;
-    align-items: flex-start;
+    --tp-debug-inset: 0.75rem;
   }
   .tp-debug button {
     min-height: 2.75rem;
@@ -289,7 +310,7 @@
   .tp-debug header button { min-width: 44px; min-height: 44px; }
 }
 /* The resizable side docks can be much narrower than the window. */
-@container (max-width: 320px) {
+@container (max-width: 300px) {
   .tp-debug header {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -301,7 +322,6 @@
   .tp-debug header [role='group'] {
     margin: 0;
     grid-column: 1 / -1;
-    padding: 2px;
   }
   .tp-debug header [role='group'] button { flex: 1; }
   .tp-debug button[role='tab'] { padding-inline: 0.375rem; }

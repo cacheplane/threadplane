@@ -453,8 +453,8 @@ export function ToolActivityGroup({
             </span>
             {summary.cue && (
               <>
-                <span aria-hidden="true">·</span>
-                <span className="tp-tool-activity__cue">{summary.cue}</span>
+                {' '}
+                <span className="tp-activity-meta tp-tool-activity__cue">{summary.cue}</span>
               </>
             )}
           </summary>

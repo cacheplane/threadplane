@@ -90,7 +90,10 @@ export function SourceCard({
             target="_blank"
             rel="noopener noreferrer"
           >
-            <span aria-hidden="true">↗</span> Open source
+            <svg viewBox="0 0 24 24" aria-hidden="true" width="12" height="12">
+              <path d="M7 17L17 7M17 7H8M17 7v9" fill="none" stroke="currentColor" strokeWidth="2" />
+            </svg>
+            Open source
           </a>
         )}
       </div>
