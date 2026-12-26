@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, test, vi } from 'vitest';
-import { fitTo, inLine, lanesFor, several, widthOf } from './label-room';
+import { drawTogether, fitTo, fitTogether, inLine, lanesFor, several, widthOf } from './label-room';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -143,4 +143,80 @@ test('one drawn before it is on the page is laid out again once it is, also at t
   expect(place.mock.calls).toEqual([[320], [320]]);
   changed();
   expect(place).toHaveBeenCalledTimes(2);
+});
+
+test('many are laid out in turns at the end of what is drawn, and once the page changes by one observer', () => {
+  const told: (() => void)[] = [];
+  const unobserve = vi.fn();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(changed: () => void) {
+        told.push(changed);
+      }
+      observe = vi.fn();
+      unobserve = unobserve;
+    }
+  );
+  let width = 440;
+  const log: string[] = [];
+  const add = (name: string) => {
+    const el = document.body.appendChild(document.createElement('div'));
+    Object.defineProperty(el, 'clientWidth', { get: () => width });
+    fitTogether(el, function* (room) {
+      log.push(name + ' writes for ' + room);
+      yield;
+      log.push(name + ' reads');
+      // One that has nothing more to do leaves the others to it.
+      if (name === 'b') return;
+      yield;
+      log.push(name + ' writes');
+    });
+    return el;
+  };
+  document.body.replaceChildren();
+  let [a, b]: HTMLElement[] = [];
+  const block = document.createElement('div');
+  drawTogether(block, () => {
+    a = add('a');
+    // A part of what is drawn is laid out with all of it.
+    drawTogether(document.createElement('div'), () => (b = add('b')));
+    expect(log).toEqual([]);
+  });
+  const turns = (room: number) => [`a writes for ${room}`, `b writes for ${room}`, 'a reads', 'b reads', 'a writes'];
+  expect(log.splice(0)).toEqual(turns(440));
+  // One that comes later is watched with the others of its block.
+  drawTogether(block, () => add('c'));
+  expect(log.splice(0)).toEqual(['c writes for 440', 'c reads', 'c writes']);
+  expect(told).toHaveLength(1);
+  told[0]();
+  expect(log).toEqual([]);
+  width = 320;
+  document.body.lastElementChild?.remove();
+  told[0]();
+  expect(log.splice(0)).toEqual(turns(320));
+  expect(unobserve).toHaveBeenCalledTimes(1);
+  // Hidden, it has no width to lay out for. One that left the page is watched no more.
+  width = 0;
+  told[0]();
+  a.remove();
+  b.remove();
+  told[0]();
+  expect(log).toEqual([]);
+  expect(unobserve).toHaveBeenCalledTimes(3);
+  // By itself it is laid out at once.
+  add('d');
+  expect(log).toEqual(['d writes for 320', 'd reads', 'd writes']);
+});
+test('what is drawn before something fails is still laid out', () => {
+  const place = vi.fn(function* () {
+    yield;
+  });
+  expect(() =>
+    drawTogether(document.body, () => {
+      fitTogether(document.createElement('div'), place);
+      throw new Error('no');
+    })
+  ).toThrow('no');
+  expect(place).toHaveBeenCalledTimes(1);
 });

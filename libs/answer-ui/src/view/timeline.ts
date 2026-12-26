@@ -1,6 +1,6 @@
 import type { Paint as Named } from '../api.js';
 import { wordsOn } from './color.js';
-import { fitTo, lanesFor, several, widthOf } from './label-room.js';
+import { fitTogether, lanesFor, several, widthOf } from './label-room.js';
 import { moneyIn } from './money.js';
 import { dateLabel, dateText, dateTicks, dateTitle, type DateAxis } from './timeline-dates.js';
 
@@ -458,7 +458,7 @@ export function drawTimeline(
     };
   }
 
-  fitTo(find(el, 'list'), (room) => {
+  fitTogether(find(el, 'list'), function* (room) {
     // Round dates are as many as have room for their names, so none is left out and each year is said.
     const ticks = timelineTicks(p, Math.max(2, Math.min(7, Math.floor((room + 8) / 64))));
     const lines = several(find(el, 'grid'), ticks.length, () => element('span'));
@@ -468,39 +468,57 @@ export function drawTimeline(
       names[i].style.setProperty('--at', String(percent(at)));
       names[i].textContent = text;
       if (place) names[i].append(element('small', '', place));
+      names[i].style.removeProperty('--w');
     });
-    const counted: number[] = [];
-    rows.forEach((members, r) => {
-      const [above, line, key] = Array.from(drawn[r].children) as HTMLElement[];
-      const labels = members.map((_, k) => line.children[k * 2 + 1] as HTMLElement);
-      const placed = members.map((i, k) => {
-        const [b, small] = Array.from(labels[k].children) as HTMLElement[];
-        // Measured as it will be shown: on its own line, at its own size.
-        labels[k].setAttribute('data-side', 'none');
-        labels[k].removeAttribute('data-part');
+    here.style.removeProperty('--w');
+    const labelsOf = rows.map((members, r) => members.map((_, k) => drawn[r].children[1].children[k * 2 + 1] as HTMLElement));
+    // Measured as it will be shown: on its own line, at its own size.
+    for (const label of labelsOf.flat()) {
+      label.setAttribute('data-side', 'none');
+      label.removeAttribute('data-part');
+    }
+    yield;
+    const widths = names.map((name) => Math.min(room, widthOf(name, 12)));
+    const wide = widthOf(here, 12);
+    const measured = rows.map((members, r) =>
+      members.map((i, k) => {
+        const [b, small] = Array.from(labelsOf[r][k].children) as HTMLElement[];
         return {
           from: (percent(spans[i][1]) / 100) * room,
           to: (percent(spans[i][2]) / 100) * room,
           name: widthOf(b, 13) + 1,
           detail: spans[i][4] ? widthOf(small, 11) + 1 : 0,
         };
-      });
-      const { above: titled, keyed, sides } = arrange(placed, room, {
+      })
+    );
+    yield;
+    const arranged = rows.map((members, r) => {
+      const above = drawn[r].children[0] as HTMLElement;
+      const all = arrange(measured[r], room, {
         mark: mark === undefined ? undefined : (percent(mark) / 100) * room,
         begins: spans.flatMap(([, from, to], i) => (from < to && !members.includes(i) ? [(percent(from) / 100) * room] : [])),
       });
-      above.toggleAttribute('data-off', !titled);
+      above.toggleAttribute('data-off', !all.above);
       // A span alone that has no room beside it says all of it above.
       above.children[1].textContent = (members.length === 1 && spans[members[0]][4]) || '';
       above.style.setProperty('--at', String(percent(spans[members[0]][1])));
-      // On one line where the row holds both. Else what is said about it goes
-      // under the name, and each takes the lines it needs.
       above.removeAttribute('data-stack');
       above.style.maxWidth = 'none';
-      const [first, more] = (Array.from(above.children) as HTMLElement[]).map((part, k) =>
-        part.textContent ? widthOf(part, 12 - k) + 1 : 0
-      );
+      return all;
+    });
+    yield;
+    const titles = rows.map((_, r) =>
+      (Array.from(drawn[r].children[0].children) as HTMLElement[]).map((part, k) => (part.textContent ? widthOf(part, 12 - k) + 1 : 0))
+    );
+    yield;
+    const counted: number[] = [];
+    rows.forEach((members, r) => {
+      const [above, , key] = Array.from(drawn[r].children) as HTMLElement[];
+      const { above: titled, keyed, sides } = arranged[r];
+      const [first, more] = titles[r];
       above.style.maxWidth = '';
+      // On one line where the row holds both. Else what is said about it goes
+      // under the name, and each takes the lines it needs.
       const stacked = more > 0 && first + more + 14 > room;
       above.toggleAttribute('data-stack', stacked);
       above.style.setProperty('--w', String(titled ? Math.min(room, (stacked ? Math.max(first, more) : first + (more && more + 6)) + 8) : 0));
@@ -519,7 +537,7 @@ export function drawTimeline(
       });
       sides.forEach(({ side, name, detail }, k) => {
         const [, from, to, paint] = spans[members[k]];
-        const label = labels[k];
+        const label = labelsOf[r][k];
         const gap = from === to ? 12 : 6;
         label.setAttribute('data-side', side);
         label.setAttribute('data-part', name && detail ? 'both' : name ? 'name' : 'detail');
@@ -535,10 +553,6 @@ export function drawTimeline(
     });
     // It stays in the words, which give every place as a number.
     unit.toggleAttribute('data-off', !counts(p, counted));
-    const widths = names.map((name) => {
-      name.style.removeProperty('--w');
-      return Math.min(room, widthOf(name, 12));
-    });
     const lefts = ticks.map(([at], i) => Math.max(0, Math.min(room - widths[i], (percent(at) / 100) * room - widths[i] / 2)));
     let every = 1;
     const clear = (k: number) => {
@@ -571,7 +585,6 @@ export function drawTimeline(
       lines[i].style.setProperty('--drop', String(top && top + 4));
     });
     find(el, 'axis').style.setProperty('--tall', String(tops[tops.length - 1]));
-    here.style.removeProperty('--w');
-    here.style.setProperty('--w', String(Math.min(room, widthOf(here, 12) + 8)));
+    here.style.setProperty('--w', String(Math.min(room, wide + 8)));
   });
 }
