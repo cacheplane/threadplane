@@ -2703,6 +2703,8 @@ it('requires both Answer UI browser lanes with every suite exactly once and isol
   assert.ok(upload.includes('name: answer-ui-browser-evidence-${{ matrix.lane }}'));
   assert.match(upload, /path: output\/playwright\/answer-ui\/$/m);
   const project = JSON.parse(await readFile('libs/answer-ui/project.json', 'utf8'));
+  assert.deepEqual(project.targets['e2e-browsers'].dependsOn, ['build-wasm']);
+  assert.deepEqual(project.targets.e2e.dependsOn, ['playground']);
   for (const [target, command] of [['e2e-view', 'tsx e2e/view.ts'], ['e2e-browsers', 'tsx eval/browsers.mts'], ['e2e', 'tsx e2e/run.ts']])
     assert.equal(project.targets[target]?.options.command, command);
   assert.ok(project.tags.includes('scope:answer-ui'), 'a change to the engine or a library it uses must schedule this job');
