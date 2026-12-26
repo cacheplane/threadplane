@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { expect, test, vi } from 'vitest';
 import { vectorsSteps } from '../parts/vectors';
-import { bearingTo } from './bearing';
+import { bearingTo, nearestOn } from './bearing';
 import { describeVectors, drawVectors, vectorsReach, type VectorsAct, type VectorsItem } from './vectors';
 import { vectorsStyles } from './vectors-styles';
 
@@ -173,7 +173,9 @@ test('the head of the first arrow is a slider in two directions', () => {
   expect(handle(el).hasAttribute('data-move')).toBe(true);
   // The ring is around the head, with room for a finger around it.
   const [reach, ring] = all<SVGCircleElement>(el, '.vectors-handle circle');
-  expect([reach.getAttribute('r'), ring.getAttribute('r')]).toEqual(['20', '11']);
+  expect([reach.getAttribute('r'), ring.getAttribute('r')]).toEqual(['24', '17']);
+  // It is behind the arrows, so the head and what starts at it are seen, and a press on them is a press on it.
+  expect(handle(el).compareDocumentPosition(one(el, '.vectors-arrow')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   const [{ head }] = strokes(el);
   expect(Math.hypot(Number(ring.getAttribute('cx')) - head[0], Number(ring.getAttribute('cy')) - head[1])).toBeLessThan(6);
   expect(vectorsReach).toBe(vectorsSteps);
@@ -379,6 +381,47 @@ test('six arrows in a column of 320 each keep a name of their own inside it', ()
     for (const b of boxes.slice(i + 1)) expect(a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1], `${a} over ${b}`).toBe(false);
   for (const [left, , right] of boxes) expect(left >= 0 && right <= 320, `${left} to ${right}`).toBe(true);
   for (const { tail, head } of strokes(el)) for (const x of [tail[0], head[0]]) expect(x >= 0 && x <= 320).toBe(true);
+});
+
+test('each name is nearest to its own arrow, or a line ties it to that one', () => {
+  const boat = (heading: number): VectorsItem => ({
+    label: 'Boat across a stream',
+    unit: 'm/min',
+    arrows: [['Boat 50 m/min', heading, 50, 'signal', 'to'], ['Stream 12 m/min', 90, 12, 'muted', 'to']],
+    sum: 'Over the bed 52 m/min',
+  });
+  const fan: VectorsItem = {
+    label: 'Three lines on one ring',
+    unit: 'N',
+    arrows: [['Left line 40 N', 12, 40, 'signal', 'to'], ['Middle line 39 N', 22, 39, 'info', 'to'], ['Right line 38 N', 33, 38, 'good', 'to']],
+  };
+  for (const [what, item] of Object.entries({ straight: boat(0), turned: boat(346), back: boat(180), east: boat(75), fan })) {
+    const el = mount(item);
+    const top = Number((one(el, 'svg').getAttribute('viewBox') as string).split(' ')[1]);
+    // The names and the arrows are in one order.
+    const drawnAt = strokes(el);
+    const arrows = drawnAt.length;
+    const named = texts(el, '.vectors-name');
+    const tied = all(el, '.vectors-leaders path').length;
+    let strays = 0;
+    all(el, '.vectors-name').forEach((name, i) => {
+      const [left, up, width] = [name.style.left, name.style.top, name.style.width].map(parseFloat);
+      const box = [left, up + top, left + width, up + top + 15] as [number, number, number, number];
+      const far = drawnAt.map(({ tail, head }) =>
+        Math.min(
+          ...Array.from({ length: 41 }, (_, n) => {
+            const [x, y] = [0, 1].map((at) => tail[at] + ((head[at] - tail[at]) * n) / 40);
+            const [bx, by] = nearestOn(box, x, y);
+            return Math.hypot(bx - x, by - y);
+          })
+        )
+      );
+      if (far[i] > Math.min(...far) + 1) strays++;
+    });
+    expect(named).toHaveLength(arrows);
+    expect(strays, what).toBeLessThanOrEqual(tied);
+    if (what !== 'fan') expect([strays, tied], what).toEqual([0, 0]);
+  }
 });
 
 test('what the answer wrote is text and a validated color, never markup', () => {

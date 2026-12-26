@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, test } from 'vitest';
-import { bearingTo, boxAt, covers, crosses, near, nearestOn, reaches, sizeOf, spread, three, tied, toward, turnBetween, turnTo, wrap } from './bearing';
+import { awayFrom, bearingTo, boxAt, covers, crosses, near, nearestOn, reaches, sizeOf, spread, three, tied, toward, turnBetween, turnTo, wrap } from './bearing';
 
 test('bearings wrap, and the short way round is at most half a turn', () => {
   expect([0, 360, 365, -10, 720.5].map(wrap)).toEqual([0, 0, 5, 350, 0.5]);
@@ -91,4 +91,12 @@ test('words are measured, and made as wide as they may be', () => {
   expect(narrow).toBe(30);
   expect(high).toBeGreaterThan(15);
   el.remove();
+});
+
+test('how far a place is from a stroke, past its ends as well', () => {
+  expect(awayFrom(5, 3, [0, 0, 10, 0])).toBe(3);
+  expect(awayFrom(13, 4, [0, 0, 10, 0])).toBe(5);
+  expect(awayFrom(-3, -4, [0, 0, 10, 0])).toBe(5);
+  // One of no length is a place.
+  expect(awayFrom(3, 4, [0, 0, 0, 0])).toBe(5);
 });

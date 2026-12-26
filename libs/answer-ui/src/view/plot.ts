@@ -512,6 +512,8 @@ interface State {
   width: number;
   /** The plot on the page: its size, and the box the axes enclose. */
   frame: { width: number; left: number; top: number; across: number; down: number };
+  /** The side of its point that the name of each dot is on. It keeps to it for as long as it is as good as any. */
+  readonly sides: Map<string, number>;
   /** The steps the reader last asked for. An answer may round them away. */
   sent: { mark?: number; x?: number; y?: number };
   /**
@@ -928,6 +930,9 @@ function paint(el: HTMLElement, s: State) {
   const stretches = lines.flatMap(([, points]) =>
     points.slice(1).map((to, i) => [X(points[i][0]), Y(points[i][1]), X(to[0]), Y(to[1])])
   );
+  const flagText = mark === undefined ? '' : sayMark(p, x);
+  const flagWide = measure(flagText, 'xy-flag') + 14;
+  const flagAt = (at: number) => Math.min(width - flagWide - 1, Math.max(1, at - flagWide / 2));
   const box = (name: Name): Box => {
     const wide = measure(name.text, 'xy-name');
     const from = name.anchor === 'start' ? name.x : name.anchor === 'end' ? name.x - wide : name.x - wide / 2;
@@ -1022,23 +1027,58 @@ function paint(el: HTMLElement, s: State) {
     });
   }
 
-  // Points, each with its name beside it where there is room.
+  // Points, each with its name beside it where there is room. A name keeps off
+  // the pole of the mark, which is nearly always at one of them, and off its
+  // flag and its knob.
+  const pole = mark === undefined ? undefined : [X(mark), top - 8, X(mark), top + down];
+  const flags: Box[] = [];
+  if (pole) {
+    const [at, , , floor] = pole;
+    const from = flagAt(at);
+    flags.push([from, 2, from + flagWide, 24]);
+    if (p.scrub) flags.push([at - 9, floor - 9, at + 9, floor + 9]);
+  }
+  /** How good a place is. A name that is already there needs a little less room, so that it does not go to and fro. */
+  const worth = (name: Name, held: boolean): number => {
+    const b = box(name);
+    const slack = held ? 1.5 : 0;
+    const words: Box = [b[0] + slack, b[1] + slack, b[2] - slack, b[3] - slack];
+    const inPlot = b[0] >= left && b[2] <= width - 1 && b[1] >= 0 && b[3] <= top + down;
+    if (!inPlot || hits(words, boxes) || hits(words, flags)) return 0;
+    if (stretches.some((stretch) => crosses(words, stretch))) return pole && crosses(words, pole) ? 1 : 2;
+    if (pole && crosses(words, pole)) return 3;
+    return edges.some((edge) => crosses(words, edge)) ? 4 : 5;
+  };
+  const known = new Set<string>();
   fit(parts.dots, dotted.length, () => shape('circle')).forEach((el, i) => {
     const [name, dx, dy, tone] = dotted[i];
     place(el, { cx: X(dx), cy: Y(dy), r: 4.5 });
     color(el, tone);
     if (!name) return;
     const base = { text: name, kind: 'dot', paint: tone } as const;
-    const places: Name[] = [
-      { ...base, x: X(dx) + 8, y: Y(dy) + 4, anchor: 'start' },
-      { ...base, x: X(dx) - 8, y: Y(dy) + 4, anchor: 'end' },
-      { ...base, x: X(dx), y: Y(dy) - 9, anchor: 'middle' },
-      { ...base, x: X(dx), y: Y(dy) + 18, anchor: 'middle' },
-      { ...base, x: X(dx) + 7, y: Y(dy) - 7, anchor: 'start' },
-      { ...base, x: X(dx) - 7, y: Y(dy) - 7, anchor: 'end' },
+    const beside = (x: number, y: number): Name => ({
+      ...base,
+      x: X(dx) + x,
+      y: Y(dy) + y,
+      anchor: x > 0 ? 'start' : x < 0 ? 'end' : 'middle',
+    });
+    // At its side, above and below it, by its corners, then a little further up or down.
+    const places = [
+      beside(8, 4), beside(-8, 4), beside(0, -9), beside(0, 18),
+      beside(7, -7), beside(-7, -7), beside(7, 16), beside(-7, 16),
+      beside(0, -15), beside(0, 24), beside(7, -15), beside(-7, -15), beside(7, 24), beside(-7, 24),
     ];
-    put(best(places));
+    let key = name;
+    while (known.has(key)) key += ' ';
+    known.add(key);
+    const held = s.sides.get(key);
+    const worths = places.map((place, k) => worth(place, k === held));
+    const most = Math.max(...worths);
+    const side = held !== undefined && worths[held] === most ? held : worths.indexOf(most);
+    s.sides.set(key, side);
+    put(places[side]);
   });
+  for (const key of s.sides.keys()) if (!known.has(key)) s.sides.delete(key);
 
   // The name of a region inside it. One with no room goes into the key.
   // The row of values at the mark names the lines as well.
@@ -1074,12 +1114,10 @@ function paint(el: HTMLElement, s: State) {
   if (mark !== undefined) {
     const at = X(mark);
     place(parts.pole, { x1: at, x2: at, y1: top - 8, y2: top + down });
-    const text = sayMark(p, x);
-    const wide = measure(text, 'xy-flag') + 14;
-    const from = Math.min(width - wide - 1, Math.max(1, at - wide / 2));
-    parts.flagText.textContent = text;
-    place(parts.flagBox, { x: from, y: 2, width: wide, height: 22, rx: 6 });
-    place(parts.flagText, { x: from + wide / 2, y: 17 });
+    const from = flagAt(at);
+    parts.flagText.textContent = flagText;
+    place(parts.flagBox, { x: from, y: 2, width: flagWide, height: 22, rx: 6 });
+    place(parts.flagText, { x: from + flagWide / 2, y: 17 });
     parts.flagText.setAttribute('text-anchor', 'middle');
     const on = values
       .map(({ value }, i) => [value, i] as const)
@@ -1209,6 +1247,7 @@ export function drawPlot(
       off: false,
       width: parts.pic.clientWidth,
       frame: { width: 360, left: 0, top: 0, across: 1, down: 1 },
+      sides: new Map(),
       sent: {},
       parts,
       measure: measurer(parts.probe),

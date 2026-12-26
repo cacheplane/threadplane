@@ -61,6 +61,13 @@ export const nearestOn = ([left, top, right, bottom]: Box, x: number, y: number)
   Math.max(top, Math.min(bottom, y)),
 ];
 
+/** How far a place is from the nearest place on a stroke. */
+export function awayFrom(x: number, y: number, [x1, y1, x2, y2]: Stroke) {
+  const [dx, dy] = [x2 - x1, y2 - y1];
+  const part = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(x - x1 - part * dx, y - y1 - part * dy);
+}
+
 /** A number stays on one line with the unit after it. */
 export const tied = (text: string) => text.replace(/(\d) (?=[^\s\d])/g, '$1\u00a0');
 

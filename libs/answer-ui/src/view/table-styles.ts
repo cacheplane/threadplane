@@ -7,7 +7,7 @@ export const tableStyles = `/* A host often has a style for every table in its t
 .tp-answer-ui-view th, .tp-answer-ui-view td {
   padding: 10px 2px; border: 0; border-bottom: 1px solid var(--tp-answer-ui-line-used); vertical-align: middle; overflow-wrap: break-word;
 }
-.tp-answer-ui-view [data-long] { min-width: 12em; overflow-wrap: anywhere; }
+.tp-answer-ui-view :is(th, td)[data-long] { min-width: 12em; overflow-wrap: anywhere; }
 .tp-answer-ui-view .sheet { overflow: auto hidden; }
 .tp-answer-ui-view details .sheet { contain: inline-size; }
 /* More to see at the end. */
