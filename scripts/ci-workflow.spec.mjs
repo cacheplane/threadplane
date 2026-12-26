@@ -2691,7 +2691,9 @@ it('runs the Angular list wrapper regression in Firefox', async () => {
   const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'examples-chat-e2e');
   const install = readNamedStep(job, 'Install Firefox for the Angular layout regressions');
   const regression = readNamedStep(job, 'Verify Angular list wrappers in Firefox');
-  for (const step of [install, regression]) assert.match(step, /if: matrix\.lane == 'firefox'/);
+  assert.match(install, /if: matrix\.lane == 'history'/);
+  assert.match(install, /id: history_firefox/);
+  assert.ok(regression.includes("if: ${{ !cancelled() && matrix.lane == 'history' && steps.history_firefox.outcome == 'success' }}"));
   assert.match(install, browserInstallPattern('firefox'));
   assert.match(regression, /npx nx e2e examples-chat-angular --skip-nx-cache --skipInstall -- --browser=firefox --grep="ordinary list paragraphs"/);
   assert.ok(job.indexOf(install) < job.indexOf(regression));
@@ -2772,30 +2774,34 @@ it('installs only the browser and backend used by each chat lane', async () => {
     const setup = job.steps.filter(step => step.uses === './.github/actions/install-playwright-browser' ||
       step.name === 'Install uv' || step.name === 'Cache examples-chat python venv' || step.run === 'uv sync');
     const enabled = setup.filter(step => !step.if || Function('matrix', `return (${step.if});`)({ lane }));
-    const browser = ['webkit', 'firefox'].includes(lane) ? lane : 'chromium';
+    const browsers = lane === 'history' ? ['chromium', 'firefox', 'webkit'] : ['chromium'];
     assert.deepEqual(enabled.map(step => step.with?.browser ?? step.name ?? step.run),
-      ['webkit', 'chromium'].includes(lane) ? [browser] :
-        ['Install uv', 'Cache examples-chat python venv', 'uv sync', browser], lane);
+      ['Install uv', 'Cache examples-chat python venv', 'uv sync', ...browsers], lane);
   }
 });
 
-it('runs measured history in all three browsers', async () => {
+it('builds measured history once and runs all three projects alongside the complete chat matrix', async () => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
   const job = readJobBlock(workflow, 'examples-chat-e2e');
+  const { strategy } = parseYaml(workflow).jobs['examples-chat-e2e'];
+  assert.equal(strategy['fail-fast'], false);
+  assert.deepEqual(strategy.matrix.lane, ['1/4', '2/4', '3/4', '4/4', 'react', 'history']);
   const install = readNamedStep(job, 'Install WebKit for measured history');
-  const regression = readNamedStep(job, 'Verify Angular measured history in one browser');
-  assert.match(install, /if: matrix\.lane == 'webkit'/);
+  const regression = readNamedStep(job, 'Verify Angular measured history in all browsers');
+  for (const step of [install, regression]) assert.match(step, /if: matrix\.lane == 'history'/);
   assert.match(install, browserInstallPattern('webkit'));
-  for (const step of [install, readNamedStep(job, 'Install Firefox for the Angular layout regressions')]) assert.ok(job.indexOf(step) < job.indexOf(regression));
+  for (const step of [install, readNamedStep(job, 'Install Firefox for the Angular layout regressions'), readNamedStep(job, 'Install Chromium')]) {
+    assert.ok(job.indexOf(step) < job.indexOf(regression));
+  }
+  assert.equal(job.match(/examples-chat-angular:build-measured-history/g)?.length, 1);
+  assert.match(regression, /npx tsc -p examples\/chat\/angular\/measured-history\/tsconfig.spec.json/);
   assert.match(regression, /npx nx run examples-chat-angular:build-measured-history/);
-  assert.match(regression, /npx playwright test --config examples\/chat\/angular\/measured-history\/playwright.config.ts --project=\$\{\{ matrix\.lane \}\}\s*$/);
-  // Each lane runs one configured browser, so every configured browser needs a lane.
+  assert.match(regression, /npx playwright test --config examples\/chat\/angular\/measured-history\/playwright.config.ts\s*$/);
+  assert.doesNotMatch(regression, /continue-on-error|--project|--grep|--max-failures/);
   const config = await readFile('examples/chat/angular/measured-history/playwright.config.ts', 'utf8');
   const browsers = [...config.matchAll(/name: '(\w+)'/g)].map(match => match[1]);
   assert.deepEqual(browsers, ['chromium', 'firefox', 'webkit']);
-  assert.deepEqual(JSON.parse(regression.match(/if: contains\(fromJson\('(.+?)'\), matrix\.lane\)/)[1]), browsers);
-  const { lane } = parseYaml(workflow).jobs['examples-chat-e2e'].strategy.matrix;
-  for (const browser of browsers) assert.equal(lane.filter(name => name === browser).length, 1, browser);
+  assert.match(config, /workers: 1,/);
 });
 
 it('bounds every Playwright dependency install and configures Ubuntu downloads first', async () => {
