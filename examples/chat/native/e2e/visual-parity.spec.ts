@@ -349,7 +349,9 @@ for (const width of [375, 1280])
           fontSize: '16px',
           lineHeight: '25.6px',
           padding: '0px',
-          margin: '0px 0px 12px',
+          // Angular puts the gap below a paragraph, React above what follows it.
+          // The offsets of the blocks below are the same.
+          margin: framework === 'angular' ? '0px 0px 12px' : '0px',
           borderWidth: '0px',
           width: width === 1280 ? 704 : 311,
         });

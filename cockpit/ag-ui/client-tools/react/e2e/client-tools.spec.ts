@@ -82,7 +82,7 @@ test('"Scroll to latest" stays put and takes no height while a control in the tr
     let count = 0;
     new MutationObserver(records => {
       for (const record of records) for (const node of [...record.addedNodes, ...record.removedNodes])
-        if (node instanceof Element && node.matches('.tp-scroll-bubble')) count++;
+        if (node instanceof Element && (node.matches('.tp-scroll-bubble') || node.querySelector('.tp-scroll-bubble'))) count++;
     }).observe(document.body, {childList:true, subtree:true});
     setTimeout(() => done(count), 1000);
   }));
