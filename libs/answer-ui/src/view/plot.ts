@@ -453,6 +453,8 @@ function valueAt(points: readonly Point[], x: number, p: PlotItem) {
     const [x1, y1] = points[i];
     if (x1 === x) return y1;
     const next = points[i + 1];
+    // At a point it is what the point says, also after one so far off that a sum with it would round this one away.
+    if (next?.[0] === x) return next[1];
     if (!next || (x1 - x) * (next[0] - x) > 0) continue;
     const [x2, y2] = next;
     const part = p.logX ? Math.log(x / x1) / Math.log(x2 / x1) : (x - x1) / (x2 - x1);
@@ -460,20 +462,19 @@ function valueAt(points: readonly Point[], x: number, p: PlotItem) {
   }
   return undefined;
 }
-/** The corners of a region, as parts of the plot from its left and its top. */
+/** The points of a line, as parts of the plot from its left and its top. */
+const placed = (points: readonly Point[], p: PlotItem) =>
+  points.map(([x, y]): [number, number] => [along(x, p.xMin, p.xMax, p.logX), 1 - along(y, p.yMin, p.yMax, p.logY)]);
+/** The corners of a region, in the same way. */
 function outline(points: readonly Point[], p: PlotItem): [number, number][] {
-  const place = ([x, y]: Point): [number, number] => [
-    along(x, p.xMin, p.xMax, p.logX),
-    1 - along(y, p.yMin, p.yMax, p.logY),
-  ];
   const steady = (way: number) =>
     points.every((at, i) => !i || (at[0] - points[i - 1][0]) * way > 0);
-  const corners = points.map(place);
+  const corners = placed(points, p);
   if (steady(1) || steady(-1))
     corners.push([corners[corners.length - 1][0], 1], [corners[0][0], 1]);
   return corners;
 }
-function inside([x, y]: readonly number[], corners: readonly number[][]) {
+function inside([x, y]: readonly number[], corners: readonly (readonly number[])[]) {
   let within = false;
   for (let i = 0, j = corners.length - 1; i < corners.length; j = i++) {
     const [x1, y1] = corners[i];
@@ -685,52 +686,35 @@ function through(
   return from <= to ? [from, to] : undefined;
 }
 /**
- * The piece of a stretch between two sides of a box: 0 for left and right, 1
- * for top and bottom. An end that is cut off is on the side to the last digit,
- * however far off it was.
+ * A line in parts of the plot, as one that a browser can draw and that names
+ * can keep off. A browser counts in seven digits and the page in sixteen, so
+ * what is near the end of a line from a million times further off would come
+ * out at another place. What is far outside goes along a border far outside
+ * instead. All the rest stays where it is, and what a region covers stays
+ * covered.
  */
-function between(stretch: readonly number[], way: 0 | 1, low: number, high: number): number[] {
-  const out = [...stretch];
-  const [a, b] = [stretch[way], stretch[way + 2]];
-  const [c, d] = [stretch[1 - way], stretch[3 - way]];
-  for (const at of [0, 2]) {
-    const side = Math.min(high, Math.max(low, stretch[at + way]));
-    if (side === stretch[at + way]) continue;
-    out[at + way] = side;
-    out[at + 1 - way] = c + (d - c) * ((side - a) / (b - a));
-  }
-  return out;
-}
-/** The piece of a stretch of a line that is in a box, or nothing. */
-function pieceIn(box: Box, stretch: readonly number[]) {
-  if (!through(box, stretch)) return undefined;
-  return between(between(stretch, 0, box[0], box[2]), 1, box[1], box[3]);
-}
-/**
- * A line that a browser can draw. It counts in seven digits, so a line that
- * goes a million times further than the plot is high would come back at another
- * place. What is far outside goes along a border far outside instead. All the
- * rest stays where it is, and what a region covers stays covered.
- */
-function drawable(points: readonly (readonly [number, number])[], across: number, down: number): (readonly [number, number])[] {
-  const limits = [across, down].map((size) => [-9 * size, 10 * size]);
-  const inside = (point: readonly number[]) => limits.every(([low, high], k) => point[k] >= low && point[k] <= high);
-  if (points.every(inside)) return [...points];
-  const keep = ([x, y]: readonly number[]) =>
-    [x, y].map((n, k) => Math.min(limits[k][1], Math.max(limits[k][0], n))) as [number, number];
+function drawable(points: readonly (readonly [number, number])[]): (readonly [number, number])[] {
+  const ends = [-9, 10];
+  const keep = (point: readonly number[]) =>
+    point.map((n) => Math.min(ends[1], Math.max(ends[0], n))) as [number, number];
+  if (points.every((point) => point.every((n) => n >= ends[0] && n <= ends[1]))) return [...points];
   return points.flatMap((to, i) => {
     const from = points[i - 1];
     if (!from) return [keep(to)];
     // A corner wherever it crosses the border, or goes on from one side of it to the next.
-    const turns = limits.flatMap((ends, k) =>
+    const turns = [0, 1].flatMap((k) =>
       ends.flatMap((end) => {
-        const part = (end - from[k]) / (to[k] - from[k]);
-        if (!(part > 0 && part < 1)) return [];
-        const other = from[1 - k] + (to[1 - k] - from[1 - k]) * part;
-        return [{ part, at: keep(k ? [other, end] : [end, other]) }];
+        if (from[k] < end === to[k] < end) return [];
+        // Counted from the nearer of the two. From one far off there would be no digits left for it.
+        const late = Math.abs(to[k] - end) < Math.abs(from[k] - end);
+        const [near, far] = late ? [to, from] : [from, to];
+        const part = (end - near[k]) / (far[k] - near[k]);
+        const other = near[1 - k] + (far[1 - k] - near[1 - k]) * part;
+        return [{ late, part, at: keep(k ? [other, end] : [end, other]) }];
       })
     );
-    return [...turns.sort((a, b) => a.part - b.part).map(({ at }) => at), keep(to)];
+    turns.sort((a, b) => Number(a.late) - Number(b.late) || (a.late ? b.part - a.part : a.part - b.part));
+    return [...turns.map(({ at }) => at), keep(to)];
   });
 }
 /** A box that is so much smaller on every side. */
@@ -738,12 +722,8 @@ const less = ([left, top, right, bottom]: Box, by: number): Box => [left + by, t
 const crosses = (box: Box, stretch: readonly number[]) => !!through(box, stretch);
 /** From how far off a name has a line to its point. */
 const leadFrom = 14;
-/** Where a line is last seen on its way: its last point, or where it leaves the axes. In parts of the plot from its left and its top. */
-function lastSeen(points: readonly Point[], p: PlotItem): [number, number] {
-  const at = points.map(([x, y]) => [
-    along(x, p.xMin, p.xMax, p.logX),
-    1 - along(y, p.yMin, p.yMax, p.logY),
-  ]);
+/** Where a line that can be drawn is last seen on its way: its last point, or where it leaves the axes. */
+function lastSeen(at: readonly (readonly [number, number])[]): [number, number] {
   const edge = 1e-9;
   for (let i = at.length - 1; i >= 0; i--) {
     const [a, b] = [at[Math.max(0, i - 1)], at[i]];
@@ -1031,8 +1011,8 @@ function bind(s: State) {
  * as it can, so it goes to the other side once and not with every step.
  */
 function roomIn(
-  corners: readonly number[][],
-  others: readonly (readonly number[][])[],
+  corners: readonly (readonly number[])[],
+  others: readonly (readonly (readonly number[])[])[],
   size: readonly [number, number],
   boxes: readonly Box[],
   stretches: readonly (readonly number[])[],
@@ -1175,7 +1155,8 @@ function paint(el: HTMLElement, s: State) {
   const direct = widest <= width * 0.3 && named.length * 15 <= height * 0.6;
   // Lines that only a key names also differ in dash, whatever their colors.
   const dash = (i: number) => (direct || !named.length || !i ? undefined : String(i));
-  const seen = lines.map(([, points]) => lastSeen(points, p));
+  const drawn = lines.map(([, points]) => drawable(placed(points, p)));
+  const seen = drawn.map(lastSeen);
   // Beside the plot there is as much room as the names need that begin near
   // its end, and none for those that begin well inside it.
   const beside = named.map(([name, i]) => {
@@ -1247,17 +1228,15 @@ function paint(el: HTMLElement, s: State) {
   });
 
   // Regions and lines are cut off at the axes. Their numbers start there.
-  const fx = (value: number) => along(value, p.xMin, p.xMax, p.logX) * across;
-  const fy = (value: number) => (1 - along(value, p.yMin, p.yMax, p.logY)) * down;
-  const outlines = areas.map(([, points]) => outline(points, p));
+  const inField = (points: readonly (readonly [number, number])[]) =>
+    points.map(([ax, ay]) => px(ax * across) + ',' + px(ay * down)).join(' ');
+  // A region ends where it began.
+  const outlines = areas.map(([, points]) => {
+    const corners = outline(points, p);
+    return drawable([...corners, corners[0]]).slice(0, -1);
+  });
   fit(parts.areas, areas.length, () => shape('polygon')).forEach((el, i) => {
-    el.setAttribute(
-      'points',
-      drawable([...outlines[i], outlines[i][0]].map(([ax, ay]) => [ax * across, ay * down] as const), across, down)
-        .slice(0, -1)
-        .map(([ax, ay]) => px(ax) + ',' + px(ay))
-        .join(' ')
-    );
+    el.setAttribute('points', inField(outlines[i]));
     color(el, areas[i][2]);
   });
   fit(
@@ -1267,14 +1246,8 @@ function paint(el: HTMLElement, s: State) {
     (el, i) => (el.localName === 'polyline') === lines[i][1].length > 1
   ).forEach((el, i) => {
     const [, points, tone] = lines[i];
-    if (points.length > 1)
-      el.setAttribute(
-        'points',
-        drawable(points.map(([lx, ly]) => [fx(lx), fy(ly)] as const), across, down)
-          .map(([lx, ly]) => px(lx) + ',' + px(ly))
-          .join(' ')
-      );
-    else place(el, { cx: fx(points[0][0]), cy: fy(points[0][1]), r: 3.5 });
+    if (points.length > 1) el.setAttribute('points', inField(drawn[i]));
+    else place(el, { cx: drawn[i][0][0] * across, cy: drawn[i][0][1] * down, r: 3.5 });
     color(el, tone, i);
     attribute(el, 'data-dash', dash(i));
   });
@@ -1283,8 +1256,11 @@ function paint(el: HTMLElement, s: State) {
   const boxes: Box[] = [];
   const texts: Name[] = [];
   const floor = top + down;
-  const curves = lines.flatMap(([, points]) =>
-    points.slice(1).map((to, i) => [X(points[i][0]), Y(points[i][1]), X(to[0]), Y(to[1])])
+  const curves = drawn.flatMap((points) =>
+    points.slice(1).map(([bx, by], i) => {
+      const [ax, ay] = points[i];
+      return [left + ax * across, top + ay * down, left + bx * across, top + by * down];
+    })
   );
   const ruled = rules.filter(([, side, value]) => shown(value, side === 'x' ? x : y));
   const spans = ruled.map(([, side, value]) =>
@@ -1516,22 +1492,20 @@ function paint(el: HTMLElement, s: State) {
       const far: Name[] = [];
       // Every so many pixels back along the line, on either side of it, where it is on the plot.
       let walked = 0;
-      const points = lines[i][1];
+      const points = drawn[i];
       for (let n = points.length - 1; n > 0 && far.length < 64; n--) {
-        const stretch = [X(points[n][0]), Y(points[n][1]), X(points[n - 1][0]), Y(points[n - 1][1])];
-        // Only what is on the plot has places, however long the rest of the line is.
-        const piece = pieceIn([left, top, ex, floor], stretch);
-        const [ax, ay, bx, by] = piece ?? stretch;
-        const long = piece ? Math.hypot(bx - ax, by - ay) : 0;
-        const before = walked + Math.hypot(ax - stretch[0], ay - stretch[1]);
-        for (let at = 24 - (before % 24); at <= long && far.length < 64; at += 24) {
+        const [ax, ay, bx, by] = [points[n], points[n - 1]].flatMap(([lx, ly]) => [left + lx * across, top + ly * down]);
+        const long = Math.hypot(bx - ax, by - ay);
+        const [from, to] = through([left, top, ex, floor], [ax, ay, bx, by]) ?? [1, 0];
+        const next = 24 - (walked % 24);
+        for (let at = next + 24 * Math.max(0, Math.ceil((from * long - next) / 24)); at <= to * long && far.length < 64; at += 24) {
           const [px, py] = [ax + ((bx - ax) * at) / long, ay + ((by - ay) * at) / long];
           far.push(
             beside(px, py, 8, 4), beside(px, py, -8, 4), beside(px, py, 6, 14), beside(px, py, -6, 14),
             beside(px, py, 6, -6), beside(px, py, -6, -6), beside(px, py, 0, -9), beside(px, py, 0, 18)
           );
         }
-        walked += Math.hypot(stretch[2] - stretch[0], stretch[3] - stretch[1]);
+        walked += long;
       }
       return { near, far };
     });

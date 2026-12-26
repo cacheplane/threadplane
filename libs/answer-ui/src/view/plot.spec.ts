@@ -1363,6 +1363,45 @@ describe('where names go', () => {
     expect(must(page.q('.xy-lines polyline').getAttribute('points')).split(' ')).toHaveLength(301);
   });
 
+  test('what comes after a point far out of the plot is where it says, to the last digit', () => {
+    // The tangent of 90 degrees is 1.6e16, and an amount of a few has no digits left in a sum with it.
+    for (const far of [Math.tan(Math.PI / 2), 1e20, -1e60, 1e100]) {
+      const page = draw({
+        label: 'Slopes',
+        lines: [
+          ['tan x', [[0, 0], [90, far], [135, -1]]],
+          ['flat', [[0, 1], [135, 1]]],
+        ],
+        xMin: 0,
+        xMax: 135,
+        yMin: -5,
+        yMax: 5,
+        mark: 135,
+        gap: [1, 0, ''],
+      });
+      const { left, top, across, down } = page.frame();
+      const points = must(page.q('.xy-lines polyline').getAttribute('points')).split(' ').map((at) => at.split(',').map(Number));
+      // It comes back straight down at the last point, and not from the place of the point before it.
+      const [before, last] = points.slice(-2);
+      expect(before[0], String(far)).toBeCloseTo(across, 0);
+      expect(before[1]).toBeCloseTo(far > 0 ? -9 * down : 10 * down, 0);
+      expect(last[1]).toBeCloseTo(0.6 * down, 0);
+      // So are its point at the mark, its name and what the bracket says.
+      expect(Number(must(page.q('.xy-at circle').getAttribute('cy')))).toBeCloseTo(top + 0.6 * down, 0);
+      expect(Math.abs(names(page).of('tan x')[1] - (top + 0.6 * down + 4))).toBeLessThan(25);
+      expect(names(page).of('tan x')[0]).toBeGreaterThan(left + across);
+      expect(page.q('.xy-names text[data-kind="gap"]').textContent).toBe('-2');
+    }
+  });
+
+  test('a line from far out on both sides keeps its slope on the plot', () => {
+    const page = draw({ label: 'Slope', lines: [['', [[-1e90, -2e90], [0.5, 0.5]]]], xMin: 0, xMax: 1, yMin: 0, yMax: 1 });
+    const { across, down } = page.frame();
+    const points = must(page.q('.xy-lines polyline').getAttribute('points')).split(' ').map((at) => at.split(',').map(Number));
+    const [[ax, ay], [bx, by]] = points.slice(-2);
+    expect((by - ay) / down / ((bx - ax) / across)).toBeCloseTo(-2, 1);
+  });
+
   test('six lines that end close together have their names in the order of the ends', () => {
     const { boxes, wrong } = names(
       draw({
