@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, test, vi } from 'vitest';
-import { fitTo, lanesFor, several, widthOf } from './label-room';
+import { fitTo, inLine, lanesFor, several, widthOf } from './label-room';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -37,6 +37,21 @@ test('names that would cover each other take lanes, and stop at the ends', () =>
   expect(lanes([[10, 50], [11, 50], [12, 50]], 300, 2)).toEqual([0, 1, -1]);
   expect(lanes([[150, 900], [150, 20]])).toEqual([0, 1]);
   expect(lanes([])).toEqual([]);
+});
+
+test('names stand on one line where each can touch its own place, and else there is no line', () => {
+  const line = (names: [at: number, width: number][], room = 300) => inLine(names.map(([at, width]) => ({ at, width })), room);
+  // Centered, and stopped at the ends.
+  expect(line([[150, 40], [0, 40], [300, 40]])).toEqual([130, 0, 260]);
+  // Two that would cover each other move apart, eight pixels at least.
+  expect(line([[140, 60], [170, 60]])).toEqual([96, 164]);
+  // Whatever order they were given in.
+  expect(line([[170, 60], [140, 60]])?.slice().reverse()).toEqual(line([[140, 60], [170, 60]]));
+  // Too close, too many or too long.
+  expect(line([[290, 60], [300, 90]])).toBeUndefined();
+  expect(line([[140, 60], [150, 60], [160, 60]])).toBeUndefined();
+  expect(line([[150, 301]])).toBeUndefined();
+  expect(line([])).toEqual([]);
 });
 
 test('a list of children grows and shrinks, and those that stay are the ones they were', () => {

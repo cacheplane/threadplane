@@ -84,27 +84,55 @@ test('marks are ticks with their name and number under the scale', () => {
   });
   expect(all(el, '.meter-tick').map((tick) => tick.style.getPropertyValue('--at'))).toEqual(['60', '100', '40', '80']);
   expect(all(el, '.meter-tick').map((tick) => tick.getAttribute('data-paint'))).toEqual([null, 'bad', null, 'own']);
-  // The number follows the name. Not at an end of the scale, which says it, nor where the name does.
-  expect(all(el, '.meter-mark').map((mark) => texts(mark, '*'))).toEqual([
+  // The number follows the name, at an end of the scale too, and not where the name says it.
+  expect(all(el, '.meter-mark').map((mark) => texts(mark, 'span, b'))).toEqual([
     ['Max demonstrated', '15'],
-    ['Limit', ''],
+    ['Limit', '25'],
     ['', '10'],
     ['Gust 20 kt', ''],
   ]);
 });
 
-test('names that would cover each other go on lines of their own, and past four stay ticks', () => {
-  const marks = Array.from({ length: 6 }, (_, i) => [2000 + i * 10, 'A long name for a mark number ' + i] as const);
-  const el = mount({ label: 'Landing', kind: 'bar', min: 0, max: 4000, value: 100, marks });
+test('names move apart on one line, and are a list under the scale where they cannot', () => {
+  const landing = { label: 'Landing', kind: 'bar', min: 0, max: 4000, value: 100 } as const;
+  const el = mount({ ...landing, marks: [[500, 'A'], [3500, 'B']] });
   const names = all(el, '.meter-mark');
-  expect(names.map((name) => name.style.getPropertyValue('--lane'))).toEqual(['0', '1', '2', '3', '0', '0']);
-  expect(names.map((name) => name.hasAttribute('data-off'))).toEqual([false, false, false, false, true, true]);
-  expect(all(el, '.meter-tick').map((tick) => tick.hasAttribute('data-off'))).toEqual([false, false, false, false, true, true]);
-  expect(one(el, '.meter-marks').style.getPropertyValue('--lanes')).toBe('4');
-  // Far apart, they share the first line.
-  drawMeter(el, { label: 'Landing', kind: 'bar', min: 0, max: 4000, value: 100, marks: [[500, 'A'], [3500, 'B']] });
-  expect(all(el, '.meter-mark').map((name) => name.style.getPropertyValue('--lane'))).toEqual(['0', '0']);
-  expect(one(el, '.meter-marks').style.getPropertyValue('--lanes')).toBe('1');
+  const listed = () => one(el, '.meter-marks').hasAttribute('data-list');
+  expect(listed()).toBe(false);
+  expect(names.map((name) => Number.parseFloat(name.style.left) >= 0)).toEqual([true, true]);
+  // All of the names, in order, each after a piece of its tick and with its number.
+  const marks = Array.from({ length: 6 }, (_, i) => [2000 + i * 10, 'A long name for a mark number ' + i, i ? undefined : 'bad'] as const);
+  drawMeter(el, { ...landing, marks: marks as unknown as MeterItem['marks'] });
+  expect(listed()).toBe(true);
+  expect(all(el, '.meter-mark').map((name) => texts(name, 'span, b'))).toEqual(marks.map(([at, text]) => [text, (at / 1000).toFixed(3).replace('.', ',')]));
+  expect(all(el, '.meter-mark i').map((tick) => tick.getAttribute('data-paint'))).toEqual(['bad', null, null, null, null, null]);
+  expect(all(el, '.meter-mark').every((name) => !name.style.left)).toBe(true);
+  expect(all(el, '.meter-tick')).toHaveLength(6);
+  // One at the end of the scale beside another keeps its number as well.
+  drawMeter(el, { ...landing, max: 8, marks: [[7, 'Seats in the van'], [8, 'Most the permit allows']] });
+  expect(listed()).toBe(true);
+  expect(texts(el, '.meter-mark b')).toEqual(['7', '8']);
+  // A single name longer than the scale has room as well.
+  drawMeter(el, { ...landing, marks: [[500, 'n'.repeat(90)]] });
+  expect(listed()).toBe(true);
+  drawMeter(el, { ...landing, marks: [[500, 'A'], [3500, 'B']] });
+  expect(listed()).toBe(false);
+  expect(all(el, '.meter-mark')[0]).toBe(names[0]);
+});
+
+test('a mark says its number unless its name does', () => {
+  const said = (text: string) => texts(mount({ ...crosswind, marks: [[15, text]] }), '.meter-mark b')[0];
+  expect([said('Limit'), said('Limit 15 kt'), said('Limit (15)'), said('Limit 15.'), said('Runway 150')]).toEqual(['15', '', '', '', '15']);
+});
+
+test('names of a dial that would be cut or cover each other are a list under it', () => {
+  const el = mount({ ...oil, marks: [[60, 'Normal'], [61, 'Lowest that the makers of the engine allow in a climb'], [115, 'Red line', 'bad']] });
+  expect(one(el, '.meter-marks').parentElement).toBe(el);
+  expect(one(el, '.meter-marks').hasAttribute('data-list')).toBe(true);
+  expect(texts(el, '.meter-mark b')).toEqual(['60', '61', '115']);
+  drawMeter(el, oil);
+  expect(one(el, '.meter-marks').parentElement).toBe(one(el, '.meter-dial'));
+  expect(one(el, '.meter-marks').hasAttribute('data-list')).toBe(false);
 });
 
 test('a value past the scale stays at its end and says which way it went', () => {
@@ -177,8 +205,8 @@ test('a dial is the same meter on an arc', () => {
   // The needle is turned, never drawn again: 68 of 115 is a little right of the top.
   expect(one(el, '.meter-needle').style.transform).toMatch(/^rotate\(21\.9\d*deg\)$/);
   expect(all(el, 'line.meter-tick').map((line) => line.getAttribute('data-paint'))).toEqual(['bad', null]);
-  expect(all(el, '.meter-mark').map((mark) => [texts(mark, '*'), mark.getAttribute('data-side')])).toEqual([
-    [['Red line', ''], 'right'],
+  expect(all(el, '.meter-mark').map((mark) => [texts(mark, 'span, b'), mark.getAttribute('data-side')])).toEqual([
+    [['Red line', '115'], 'right'],
     [['Normal', '60'], 'top'],
   ]);
   expect(face.getAttribute('viewBox')).toMatch(/^-110 -\d+ 220 \d+$/);
