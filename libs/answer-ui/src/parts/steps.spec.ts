@@ -183,12 +183,21 @@ test('the limits are the most that is drawn', () => {
   expect(shape({ items: most }).item.items).toHaveLength(stepsMost);
   expect(shape({ items: ['x'.repeat(stepsLongest), ['a', 'y'.repeat(stepsLongest)]] }).item.items).toHaveLength(2);
   expect(() => shape({ items: [...most, 'One more'] })).toThrow('steps: items holds at most 24 steps, not 25');
-  expect(() => shape({ items: ['Fine', 'x'.repeat(stepsLongest + 1)] })).toThrow(
-    'steps: step 2 is longer than 240 characters'
-  );
-  expect(() => shape({ items: [['Fine', 'x'.repeat(stepsLongest + 1)]] })).toThrow(
-    'steps: step 1 is longer than 240 characters'
-  );
+});
+test('a detail is as long as a paragraph, and words past the most end in an ellipsis', () => {
+  const paragraph = Array.from({ length: 100 }, (_, i) => 'word' + (i % 10)).join(' ');
+  expect(paragraph).toHaveLength(599);
+  const { item: made } = shape({ items: [['Say it', paragraph], paragraph] });
+  expect(made.items).toEqual([['Say it', paragraph], [paragraph, '']]);
+  expect(checkSteps(item.parse(made))).toBeUndefined();
+  // Nothing is refused for its length. The reader gets the list, and sees where it was cut.
+  const long = 'x'.repeat(stepsLongest + 40);
+  const { item: cut } = shape({ items: [[long, long], ['Fine', '\u{1f6eb}'.repeat(stepsLongest)]], label: 'n'.repeat(130) });
+  expect(cut.items?.[0]).toEqual(['x'.repeat(stepsLongest - 1) + '\u2026', 'x'.repeat(stepsLongest - 1) + '\u2026']);
+  // Never half of a character.
+  expect(cut.items?.[1][1]).toBe('\u{1f6eb}'.repeat(stepsLongest / 2 - 1) + '\u2026');
+  expect(cut.label).toBe('n'.repeat(119) + '\u2026');
+  expect(item.safeParse(cut).success).toBe(true);
 });
 test.each([
   [{ items: [] }, 'steps: items needs at least one step'],

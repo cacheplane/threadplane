@@ -180,7 +180,9 @@ const limit = `an input holds amounts up to ${bound.toLocaleString(
 )} either way, so use a larger unit, such as millions`;
 const amount = z.number().min(-bound, limit).max(bound, limit);
 const name = z.string().trim().min(1).max(120);
-const cell = z.string().max(240);
+// A cell wraps, and so does the line under a metric. The guest cuts what is longer.
+const cell = z.string().max(600);
+const line = z.string().trim().min(1).max(240);
 
 const plain = z.strictObject({
   tag: z.enum([
@@ -264,7 +266,7 @@ const plain = z.strictObject({
     .min(1)
     .max(64)
     .optional(),
-  detail: name.optional(),
+  detail: line.optional(),
   checked: z.boolean().optional(),
   disabled: z.boolean().optional(),
   open: z.literal(true).optional(),
@@ -453,7 +455,7 @@ function chosen(p: Item) {
  */
 const sound: Record<string, (p: Item) => boolean> = {
   note: (p) => toneOf(p) && !!p.text?.trim(),
-  badge: (p) => toneOf(p) && !!p.text?.trim() && p.text.length <= 40,
+  badge: (p) => toneOf(p) && !!p.text?.trim() && p.text.length <= 80,
   facts: ({ rows }) =>
     !!rows && rows.length <= 32 && rows.every((row) => row.length === 2),
   details: (p) => !!p.label,
@@ -757,6 +759,9 @@ export const jsxRuntime = `${totalRuntime}
    return String(v);
  };
  const list=(v,what)=>{if(!Array.isArray(v))throw Error("Expected a list of "+what);return v};
+ // Words past what a field holds end in an ellipsis, and never in half a
+ // character. Too many of them never cost the reader the answer.
+ const cut=(v,most)=>typeof v==="string"&&v.length>most?v.slice(0,most-1).replace(/[\\ud800-\\udbff]$/,"")+"\\u2026":v;
  // Colors as people write them, in the one form the host takes.
  const meant=new Map([["success","good"],["ok","good"],["positive","good"],["green","good"],["warning","warn"],["caution","warn"],["amber","warn"],["yellow","warn"],["orange","warn"],["danger","bad"],["error","bad"],["negative","bad"],["red","bad"],["critical","bad"],["note","info"],["blue","info"],["neutral","info"]]);
  const color=v=>{
@@ -994,7 +999,7 @@ export const jsxRuntime = `${totalRuntime}
        options=flat.map(n=>{if(n.tag!=="option")throw Error("Expected option");return n.children.map(word).join("")});
        values=flat.map((n,i)=>n.props.value??options[i]);
      }else values=list(options,"options");
-     rest.options=options.map(word);
+     rest.options=options.map(v=>cut(word(v),120));
      // The value is one of the choices. A number among choices that are words
      // is a position, on every render, so its handler gets positions. Among
      // choices that are written numbers it is one of those numbers.
@@ -1013,13 +1018,12 @@ export const jsxRuntime = `${totalRuntime}
      // It says one of four things, or nothing.
      if(!four.includes(rest.tone))delete rest.tone;
      const detail=rest.detail==null||rest.detail===false?"":word(rest.detail).replace(/\\s+/g," ").trim();
-     if(detail.length>120)throw Error("The detail of a metric takes up to 120 characters");
-     if(detail)rest.detail=detail;else delete rest.detail;
+     if(detail)rest.detail=cut(detail,240);else delete rest.detail;
    },
    chart(rest,children,onChange){
      const {values}=rest;
      delete rest.values;
-     rest.labels=list(rest.labels,"labels").map(word);
+     rest.labels=list(rest.labels,"labels").map(v=>cut(word(v),120));
      rest.series=rest.series===undefined?[["",list(values,"values")]]:list(rest.series,"series");
      // The nearest label. A place outside the chart is none.
      const mark=rest.mark==null?-1:Number(read(rest.mark));
@@ -1042,18 +1046,18 @@ export const jsxRuntime = `${totalRuntime}
      rest.to=start+Math.min(360,to-from);
    },
    table(rest){
-     rest.head=list(rest.columns,"columns").map(word);
+     rest.head=list(rest.columns,"columns").map(v=>cut(word(v),600));
      delete rest.columns;
      // A cell is a value, or a value and what it means: [value, tone] or a
      // record of the two. A tone that is none of the four is left out.
      const tones=[];
      rest.rows=list(rest.rows,"rows").map((row,r)=>list(row,"cells").map((cell,c)=>{
-       if(cell===null||typeof cell!=="object")return word(cell);
+       if(cell===null||typeof cell!=="object")return cut(word(cell),600);
        const pair=Array.isArray(cell)?cell:[cell.$value??cell.$text??cell.$label,cell.$tone??cell.$color??cell.$status];
        if(pair.length<1||pair.length>2)throw Error("A table cell is a value, or a value and a tone");
        const tone=color(pair[1]);
        if(four.includes(tone))tones.push([r,c,tone]);
-       return word(pair[0]);
+       return cut(word(pair[0]),600);
      }));
      if(tones.length>64)throw Error("A table takes up to 64 toned cells");
      if(tones.length)rest.tones=tones;
@@ -1078,7 +1082,7 @@ export const jsxRuntime = `${totalRuntime}
      rest.rows=rows.map(row=>{
        const pair=Array.isArray(row)?row:row&&typeof row==="object"?[row.$label??row.$name??row.$key??row.$term,row.$value??row.$definition]:[];
        if(pair.length!==2||pair.some(v=>v==null))throw Error("Each row of facts is a name and a value");
-       return pair.map(word);
+       return pair.map(v=>cut(word(v),600));
      });
    },
    details(rest){
@@ -1115,6 +1119,7 @@ export const jsxRuntime = `${totalRuntime}
        return;
      }
      for(const key of ["fill","stroke","tone"])if(rest[key]!==undefined)rest[key]=color(rest[key]);
+     if(rest.label!==undefined)rest.label=cut(rest.label,120);
      let change=onChange;
      if((valued.includes(tag)||onChange!==undefined)&&typeof onChange!=="function")throw Error("Expected input callback");
      const drawing=parent==="svg"||parent==="g";
@@ -1161,8 +1166,7 @@ export const jsxRuntime = `${totalRuntime}
      if(worded.includes(tag)){
        const words=children.filter(x=>typeof x!=="boolean"&&x!=null);
        if(!words.every(x=>typeof x==="string"||typeof x==="number"))throw Error("Expected text");
-       item.text=words.join("");
-       if(tag==="badge"&&item.text.length>40)throw Error("A badge takes up to 40 characters");
+       item.text=cut(words.join(""),tag==="badge"?80:${longest});
        if((tag==="note"||tag==="badge")&&!item.text.trim()){
          // Its label is all a callout says. With no words at all there is
          // nothing to draw, as for a condition that is false.

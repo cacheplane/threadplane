@@ -161,8 +161,8 @@ describe('tokens', () => {
   });
   test('what cannot be shown is refused in words', () => {
     expect(refusal('<tokens label="a" />')).toBe('tokens needs parts, a list of [text, meaning]');
-    expect(refusal(`<tokens parts={[["${'x'.repeat(61)}","long"]]} />`)).toBe(
-      'tokens part 1 holds up to 60 characters and this has 61: shorten or split it'
+    expect(refusal(`<tokens parts={[["${'x'.repeat(601)}","long"]]} />`)).toBe(
+      'tokens part 1 holds up to 600 characters and this has 601: shorten or split it'
     );
     expect(refusal('<tokens parts={Array.from({length: 41}, (_, i) => ["p" + i, "part"])} />')).toBe(
       'tokens holds up to 40 parts and this has 41: join some or show fewer'
@@ -593,7 +593,8 @@ describe('steps', () => {
     expect(refusal('<steps label="a" />')).toBe('steps: items needs at least one step, like items={["First", ["Second", "more about it"]]}');
     expect(refusal('<steps items="Pitch, then pick a field" />')).toBe('steps: items must be a list of steps');
     expect(refusal('<steps items={Array.from({length: 25}, (_, i) => "s" + i)} />')).toBe('steps: items holds at most 24 steps, not 25');
-    expect(refusal(`<steps items={["${'x'.repeat(241)}"]} />`)).toBe('steps: step 1 is longer than 240 characters');
+    // Too many words are cut where they are drawn, and never cost the list.
+    expect(open(`<steps items={[["a", "${'x'.repeat(601)}"]]} />`).first[0]).toMatchObject({ items: [['a', 'x'.repeat(599) + '\u2026']] });
     expect(refusal('<steps items={["a"]} checked="yes" onChange={(i) => setN(i)} />')).toBe(
       'steps: checked must be a list of true and false, one for each step'
     );

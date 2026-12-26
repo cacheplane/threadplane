@@ -274,7 +274,7 @@ test('parts are text: nothing in them becomes markup, an attribute or a style', 
     expect(chips(el)[0].textContent).toBe(evil);
     for (const node of all(el, '*'))
       for (const { name, value } of [...node.attributes]) {
-        expect(name).toMatch(/^(class|dir|type|role|tabindex|hidden|aria-(label|hidden|live|atomic|pressed|current)|data-(mark|plain))$/);
+        expect(name).toMatch(/^(class|dir|type|role|tabindex|hidden|aria-(label|hidden|live|atomic|pressed|current)|data-(mark|plain|long))$/);
         if (name !== 'aria-label') expect(value).not.toContain('onerror');
       }
   }
@@ -297,6 +297,26 @@ test('a part without text holds its place unseen, and one without a meaning is n
   expect(all(odd, 'button').map((button) => button.tabIndex)).toEqual([0, -1, -1]);
 });
 
+test('long filler is one quiet part, and a long part has a line of the list to itself', () => {
+  const filler = ' ' + 'request-'.repeat(60) + ' ';
+  const parts: TokensItem['parts'] = [['GET', 'The method'], [filler, ''], ['/a/rather/long/path', 'The path'], [filler, '']];
+  const el = mounted({ parts, mark: 2 });
+  // Nothing is cut: the style sheet wraps it.
+  expect(chips(el).map((chip) => [chip.textContent, chip.hasAttribute('data-plain'), chip.hasAttribute('data-mark')])).toEqual([
+    ['GET', false, false],
+    [filler, true, false],
+    ['/a/rather/long/path', false, true],
+    [filler, true, false],
+  ]);
+  expect(all(el, 'dl > div').map((entry) => [must(entry.querySelector('dt')).textContent, entry.hasAttribute('data-long')])).toEqual([
+    ['GET', false],
+    ['/a/rather/long/path', true],
+  ]);
+  // The same elements say so when the parts change.
+  drawTokens(el, { parts: [['/a/rather/long/path', 'The path'], ['GET', 'The method']] });
+  expect(all(el, 'dl > div').map((entry) => entry.hasAttribute('data-long'))).toEqual([true, false]);
+});
+
 test('says in words the string, each meaning, and the part that is marked', () => {
   expect(describeTokens(metar)).toBe(
     [
@@ -313,7 +333,7 @@ test('says in words the string, each meaning, and the part that is marked', () =
 });
 
 test('the most parts of the longest texts are drawn both ways', () => {
-  const parts = Array.from({ length: 40 }, (_, i): TokensItem['parts'][number] => ['\u{1f6eb}'.repeat(30), '\u05e9'.repeat(240), i % 2 ? 'bad' : '#000000']);
+  const parts = Array.from({ length: 40 }, (_, i): TokensItem['parts'][number] => ['\u{1f6eb}'.repeat(30), '\u05e9'.repeat(480), i % 2 ? 'bad' : '#000000']);
   const el = mounted({ label: 'x'.repeat(120), parts, mark: 39 });
   expect([chips(el).length, all(el, 'dd').length]).toEqual([40, 40]);
   expect(() => drawTokens(el, { parts, mark: 39, scrub: true }, { mark: () => undefined })).not.toThrow();
@@ -330,8 +350,11 @@ test('styles keep to the view, to the colors of the theme, and to the reader', (
     expect(name).toMatch(/^--tp-answer-ui-(ink|paper|signal|mark|muted|tint|line|good|warn|bad|info)-used$/);
   for (const [, rest] of tokensStyles.matchAll(/var\(--tp-answer-ui-(?:good|warn|bad|info)-used(.)/g)) expect(rest).toBe(',');
   // A part breaks inside only when it is wider than the page, and the row breaks between parts.
-  expect(tokensStyles).toMatch(/\.tokens-row \{[^}]*flex-wrap: wrap/);
-  expect(tokensStyles).toMatch(/\.token \{[^}]*max-width: 100%[^}]*overflow-wrap: anywhere/);
+  expect(tokensStyles).not.toMatch(/\.tokens-row \{[^}]*display: (?:inline-)?(?:flex|grid)/);
+  expect(tokensStyles).toMatch(/\.token \{[^}]*display: inline-block[^}]*max-width: 100%[^}]*overflow-wrap: anywhere/);
+  // The filler between them runs on as text does and wraps where a line ends. A hidden one stays hidden.
+  expect(tokensStyles).toMatch(/\.token\[data-plain\]:not\(\[data-paint\], \[hidden\]\) \{[^}]*display: inline;/);
+  expect(tokensStyles).toMatch(/\.tokens-list > \[data-long\] > \* \{ grid-column: 1 \/ -1; \}/);
   // A color is never all there is: a marked part has a border, a painted one a line.
   expect(tokensStyles).toMatch(/\.token\[data-mark\] \{[^}]*border-color/);
   expect(tokensStyles).toMatch(/\.token\[data-paint\] \{[^}]*box-shadow/);

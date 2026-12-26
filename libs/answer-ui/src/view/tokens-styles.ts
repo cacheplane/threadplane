@@ -17,18 +17,19 @@ const paints = [
 export const tokensStyles = `.tp-answer-ui-view .tokens { display: flex; flex-direction: column; gap: 10px; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; box-sizing: border-box; text-align: start; }
 .tp-answer-ui-view .tokens [hidden] { display: none; }
 .tp-answer-ui-view .tokens-name { font-weight: 600; }
-/* The parts break between each other. Only one that is wider than the page breaks inside. */
-.tp-answer-ui-view .tokens-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; }
+/* The string runs on as a line of text does. A part with a meaning breaks inside only where it is wider than the page. */
+.tp-answer-ui-view .tokens-row { margin: -3px -2px; }
 .tp-answer-ui-view .token {
-  --chip: var(--tp-answer-ui-tint-used); box-sizing: border-box; display: inline-block; min-width: 0; max-width: 100%; margin: 0; padding: 5px 8px;
+  --chip: var(--tp-answer-ui-tint-used); box-sizing: border-box; display: inline-block; vertical-align: baseline; min-width: 0; max-width: 100%; margin: 3px 2px; padding: 5px 8px;
   border: 1px solid transparent; border-radius: 7px; font: 500 max(14px, 0.9375em)/1.35 ${mono}; text-align: start; white-space: pre-wrap; overflow-wrap: anywhere;
   color: var(--tp-answer-ui-ink-used); background: var(--chip);
 }
 ${paints.map(([name, color]) => `.tp-answer-ui-view .token[data-paint='${name}'] { --paint: ${color}; }`).join('\n')}
 /* A light wash and a line below, so that the color is not all there is to see. */
 .tp-answer-ui-view .token[data-paint] { --chip: color-mix(in srgb, var(--paint) 16%, var(--tp-answer-ui-paper-used)); box-shadow: inset 0 -2px 0 var(--paint); }
-/* A separator or a literal is the string itself, with no box around it. */
-.tp-answer-ui-view .token[data-plain]:not([data-paint]) { padding-inline: 1px; background: none; color: var(--tp-answer-ui-muted-used); }
+/* A separator or a literal is the string itself, with no box around it. However long, it wraps where a line ends, closer set than the lines that hold a box. */
+.tp-answer-ui-view .token[data-plain]:not([data-paint]) { margin: 0; padding: 0 2px; background: none; color: var(--tp-answer-ui-muted-used); }
+.tp-answer-ui-view .token[data-plain]:not([data-paint], [hidden]) { display: inline; line-height: 1.8; }
 .tp-answer-ui-view .token[data-mark] { border-color: var(--tp-answer-ui-ink-used); box-shadow: inset 0 0 0 1px var(--tp-answer-ui-ink-used); font-weight: 700; }
 .tp-answer-ui-view .tokens-row button.token {
   min-width: 0; min-height: 34px; cursor: pointer; border-color: color-mix(in srgb, var(--tp-answer-ui-ink-used) 24%, transparent);
@@ -50,6 +51,10 @@ ${paints.map(([name, color]) => `.tp-answer-ui-view .token[data-paint='${name}']
 .tp-answer-ui-view .tokens-list { display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); margin: 0; padding: 0; }
 .tp-answer-ui-view .tokens-list > div { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; gap: 12px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--tp-answer-ui-line-used); }
 .tp-answer-ui-view .tokens-list dt { min-width: 0; margin: 0; font-weight: inherit; }
+.tp-answer-ui-view .tokens-list .token { margin: 0; }
+/* A part too long for a narrow column has the line, and its meaning the next. */
+.tp-answer-ui-view .tokens-list > [data-long] { row-gap: 4px; }
+.tp-answer-ui-view .tokens-list > [data-long] > * { grid-column: 1 / -1; }
 .tp-answer-ui-view .tokens-list dd { min-width: 0; margin: 0; }
 .tp-answer-ui-view .tokens-list > [data-mark] dd { font-weight: 650; }
 .tp-answer-ui-view .tokens-list > [data-mark] .token { border-color: var(--tp-answer-ui-ink-used); box-shadow: inset 0 0 0 1px var(--tp-answer-ui-ink-used); font-weight: 700; }

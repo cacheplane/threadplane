@@ -10,6 +10,7 @@ import {
   tokensAttributes,
   tokensFields,
   tokensGuest,
+  tokenString,
   tokenText,
 } from './tokens';
 
@@ -150,16 +151,24 @@ test('refuses in words what cannot be drawn, and cuts nothing off', () => {
   expect(run({ parts: many })).toThrow('tokens holds up to 40 parts and this has 41: join some or show fewer');
   expect(made({ parts: many.slice(1) }).parts).toHaveLength(tokenParts);
   expect(run({ parts: [['a', 'A'], ['x'.repeat(tokenText + 1), '']] })).toThrow(
-    'tokens part 2 holds up to 60 characters and this has 61: shorten or split it'
+    'tokens part 2 holds up to 600 characters and this has 601: shorten or split it'
   );
   expect(run({ parts: [['a', 'x'.repeat(tokenMeaning + 1)]] })).toThrow(
-    'tokens meaning 1 holds up to 240 characters and this has 241: shorten or split it'
+    'tokens meaning 1 holds up to 480 characters and this has 481: shorten or split it'
   );
   expect(made({ parts: [['x'.repeat(tokenText), 'y'.repeat(tokenMeaning)]] }).parts).toHaveLength(1);
+  // The filler of a line of a log is long. The whole string still has an end.
+  const filler = [' ' + 'x'.repeat(398) + ' ', ''];
+  expect(made({ parts: [['a', 'A'], filler, ['b', 'B'], filler] }).parts).toHaveLength(4);
+  expect(made({ parts: Array(tokenString / 400).fill(filler) }).parts).toHaveLength(6);
+  expect(run({ parts: [...Array(tokenString / 400).fill(filler), ['b', 'B']] })).toThrow(
+    'tokens holds a string of up to 2400 characters and this has 2401: show the stretch that matters'
+  );
   expect(run({ parts: [[['a'], 'A']] })).toThrow('tokens part 1 must be text');
   expect(run({ parts: [['a', {}]] })).toThrow('tokens meaning 1 must be text');
   expect(run({ parts, label: [] })).toThrow('tokens label must be text');
-  expect(run({ parts, label: 'x'.repeat(121) })).toThrow('tokens label holds up to 120 characters');
+  // A name is not the string: too long, it ends in an ellipsis.
+  expect(made({ parts, label: 'x'.repeat(121) }).label).toBe('x'.repeat(119) + '\u2026');
   expect(run({ parts }, { onMark: 3 })).toThrow('tokens onMark must be a function');
 });
 
@@ -191,7 +200,11 @@ test('what it makes passes the validator, which refuses the rest', () => {
   expect(refused(rest)).toBeUndefined();
   expect(refused({ parts: [] })).toBeUndefined();
   expect(refused({ parts, mark: 1 })).toBeUndefined();
-  expect(refused({ parts: Array(tokenParts).fill(['x'.repeat(tokenText), 'y'.repeat(tokenMeaning), 'info']) })).toBeUndefined();
+  expect(refused({ parts: Array(tokenParts).fill(['x'.repeat(tokenString / tokenParts), 'y'.repeat(tokenMeaning), 'info']) })).toBeUndefined();
+  expect(refused({ parts: Array(tokenString / tokenText).fill(['x'.repeat(tokenText), '']) })).toBeUndefined();
+  expect(refused({ parts: [...Array(tokenString / tokenText).fill(['x'.repeat(tokenText), '']), ['a', 'A']] })).toBe(
+    'tokens parts hold up to 2400 characters in all'
+  );
   for (const wrong of [
     {},
     { parts: Array(tokenParts + 1).fill(['a', '']) },

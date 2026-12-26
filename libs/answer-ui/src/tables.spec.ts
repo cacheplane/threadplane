@@ -337,23 +337,21 @@ describe('a metric that says what it means', () => {
       expect(open(`<metric label="A" value={1} detail=${none} />`).items[0], none).not.toHaveProperty('detail');
     expect(refusal('<metric label="A" value={1} detail={[1]} />')).toBe('Expected text');
   });
-  test('a detail holds up to 120 characters, and says so past that', () => {
-    expect(open(`<metric label="A" value={1} detail="${'x'.repeat(120)}" />`).items[0].detail).toHaveLength(120);
-    expect(refusal(`<metric label="A" value={1} detail="${'x'.repeat(121)}" />`)).toBe(
-      'The detail of a metric takes up to 120 characters'
-    );
-    expect(refusal(`<metric label="A" value={1} delta="${'x'.repeat(121)}" />`)).toMatch(/detail of a metric/);
+  test('a detail holds up to 240 characters, and ends in an ellipsis past that', () => {
+    expect(open(`<metric label="A" value={1} detail="${'x'.repeat(240)}" />`).items[0].detail).toHaveLength(240);
+    expect(open(`<metric label="A" value={1} detail="${'x'.repeat(241)}" />`).items[0].detail).toBe('x'.repeat(239) + '\u2026');
+    expect(open(`<metric label="A" value={1} delta="${'x'.repeat(300)}" />`).items[0].detail).toHaveLength(240);
   });
   test('still takes no prop it does not know', () => {
     expect(refusal('<metric label="A" value={1} onPress={() => setN(1)} />')).toMatch(/^Invalid metric prop onPress at line \d+$/);
     expect(refusal('<metric label="A" value={1} size="large" />')).toMatch(/^Invalid metric prop size/);
   });
-  test('the host takes one of the four tones and a detail of 1 to 120 characters, on a metric alone', () => {
+  test('the host takes one of the four tones and a detail of 1 to 240 characters, on a metric alone', () => {
     const metric = { tag: 'metric', depth: 0, label: 'A', text: '1' };
     expect(sound(metric)).toBe(true);
     for (const tone of ['good', 'warn', 'bad', 'info']) expect(sound({ ...metric, tone, detail: 'x' }), tone).toBe(true);
-    expect(sound({ ...metric, detail: 'x'.repeat(120) })).toBe(true);
-    for (const wrong of [{ tone: 'signal' }, { tone: 'muted' }, { tone: '#ff0000' }, { tone: 'red' }, { detail: '' }, { detail: ' ' }, { detail: 'x'.repeat(121) }, { detail: 3 }])
+    expect(sound({ ...metric, detail: 'x'.repeat(240) })).toBe(true);
+    for (const wrong of [{ tone: 'signal' }, { tone: 'muted' }, { tone: '#ff0000' }, { tone: 'red' }, { detail: '' }, { detail: ' ' }, { detail: 'x'.repeat(241) }, { detail: 3 }])
       expect(sound({ ...metric, ...wrong }), JSON.stringify(wrong)).toBe(false);
     expect(sound({ tag: 'text', depth: 0, text: 'a', detail: 'x' })).toBe(false);
     expect(sound({ tag: 'note', depth: 0, tone: 'info', text: 'a', detail: 'x' })).toBe(false);

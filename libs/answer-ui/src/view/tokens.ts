@@ -16,6 +16,8 @@ export interface TokensItem {
   readonly scrub?: true;
 }
 
+/** Past this many characters a part has a line of the list to itself: a narrow page has no column for it. */
+const longTerm = 14;
 const themed = /^(?:ink|muted|signal|tint|paper|good|warn|bad|info)$/;
 const own = /^#[0-9a-f]{6}$/;
 
@@ -164,6 +166,7 @@ export function drawTokens(
     }
     const [term, said] = Array.from(entry.children);
     entry.toggleAttribute('data-mark', i === mark);
+    entry.toggleAttribute('data-long', text.length > longTerm);
     if (i === mark) term.setAttribute('aria-current', 'true');
     else term.removeAttribute('aria-current');
     write(term.children[0], text);

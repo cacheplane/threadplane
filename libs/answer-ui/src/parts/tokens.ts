@@ -4,10 +4,15 @@ import type { TokensItem } from '../view/tokens.js';
 // The language side of `tokens`: what a model may write, what its props
 // become, and what a frame may hold. Nothing here touches a page.
 
-/** The most parts, and the most characters of a part and of its meaning. */
+/**
+ * The most parts, and the most characters of a part, of all the parts together
+ * and of a meaning. The filler between the parts that matter is often long, as
+ * in a line of a log, so a part has room for it. The strip wraps.
+ */
 export const tokenParts = 40;
-export const tokenText = 60;
-export const tokenMeaning = 240;
+export const tokenText = 600;
+export const tokenString = 2400;
+export const tokenMeaning = 480;
 // Line breaks, control characters and halves of a character, as in a text field.
 const unfit = String.raw`[\p{Cc}\p{Cs}\u2028\u2029]`;
 const paints = ['ink', 'muted', 'signal', 'tint', 'paper', 'good', 'warn', 'bad', 'info'] as const;
@@ -60,8 +65,10 @@ export const tokensFields = {
   scrub: z.literal(true).optional(),
 };
 
-/** What the shape cannot say: the mark is one of the parts. */
+/** What the shape cannot say: the length of the whole string, and that the mark is one of the parts. */
 export function checkTokens(p: TokensItem): string | undefined {
+  if (p.parts.reduce((n, [text]) => n + text.length, 0) > tokenString)
+    return 'tokens parts hold up to ' + tokenString + ' characters in all';
   if (p.mark !== undefined && p.mark >= p.parts.length)
     return 'tokens mark must be the place of a part, from 0';
   if (p.scrub && p.mark === undefined) return 'tokens with onMark needs a mark';
@@ -93,8 +100,9 @@ export const tokensGuest = String.raw`(rest,children,handlers)=>{
   };
   // Parts are a prop. Words between the tags have no meanings to show.
   children.length=0;
-  const label=text(take("label","title","name","caption"),"label",120).trim();
-  if(label)rest.label=label;
+  // A name too long ends in an ellipsis. The string is what matters.
+  const label=text(take("label","title","name","caption"),"label",Infinity).trim();
+  if(label)rest.label=label.length>120?label.slice(0,119).replace(/[\ud800-\udbff]$/,"")+"\u2026":label;
   const given=take("parts","items","segments","pieces","tokens");
   if(!Array.isArray(given))throw Error("tokens needs parts, a list of [text, meaning]");
   if(given.length>${tokenParts})throw Error("tokens holds up to ${tokenParts} parts and this has "+given.length+": join some or show fewer");
@@ -125,6 +133,8 @@ export const tokensGuest = String.raw`(rest,children,handlers)=>{
     tint=paint(tint);
     return tint?[said,means,tint]:[said,means];
   });
+  const whole=parts.reduce((n,[said])=>n+said.length,0);
+  if(whole>${tokenString})throw Error("tokens holds a string of up to ${tokenString} characters and this has "+whole+": show the stretch that matters");
   rest.parts=parts;
   let mark=take("mark","current","active","selected");
   const move=handlers.onMark??handlers.onChange;
