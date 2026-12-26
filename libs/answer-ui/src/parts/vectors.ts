@@ -140,9 +140,10 @@ export const vectorsGuest = `(rest,children,handlers)=>{${guestHabits}
   const suffix=!unit?"":/^[%\\u00b0\\u2032\\u2033'"]/.test(unit)?unit:" "+unit;
   const group=t=>{const [whole,part]=t.split(".");return whole.replace(/\\B(?=(\\d{3})+$)/g,",")+(part?"."+part:"")};
   // A length as it is written: whole from 100, one decimal from 1, two digits that count below that. A half goes away from zero.
-  const amount=v=>{
+  // Out of whole numbers it is whole from 10.
+  const amount=(v,whole)=>{
     const a=Math.abs(v);
-    const t=a>=99.95?String(Math.round(a)):a>=0.995?String(Math.round(a*10+1e-9)/10):a>0?String(Number(a.toPrecision(2))):"0";
+    const t=a>=(whole?9.95:99.95)?String(Math.round(a)):a>=0.995?String(Math.round(a*10+1e-9)/10):a>0?String(Number(a.toPrecision(2))):"0";
     return (v<0&&Number(t)?"\\u2212":"")+group(t);
   };
   const rad=Math.PI/180;
@@ -155,6 +156,12 @@ export const vectorsGuest = `(rest,children,handlers)=>{${guestHabits}
     return at===0?"up":at===90?"to the right":at===180?"down":at===270?"to the left":at<180?at+"\\u00b0 right of up":(360-at)+"\\u00b0 left of up";
   };
 
+  // The sum of a chain and the axis of a split are bearings, so there an arrow says its own as well.
+  const named=take("sum","result","resultant","total","net");
+  const chain=on(take("chain","chained","tailToHead","headToTail"))||on(named);
+  const line=take("resolve","along","axis","onto");
+  const bearings=north&&(chain||line!=null&&line!==false);
+  let whole=true;
   const every=on(take("xy"));
   const arrowOf=e=>{
     let a,b,more={},xy=every;
@@ -197,9 +204,16 @@ export const vectorsGuest = `(rest,children,handlers)=>{${guestHabits}
       if(length<0){length=-length;bearing=(bearing+180)%360}
     }
     if(length>1e12)fail("arrows","a length of "+said(b)+" is too long to draw. Count in a larger unit");
-    // A name without a number gets the length after it.
+    whole=whole&&Number.isInteger(num(b))&&(!xy||Number.isInteger(num(a)));
+    // A name without a number gets the length after it, and before that the bearing it was written with.
     let words=text(more.label,80);
-    if(!/\\d/.test(words))words=(words?words+" ":"")+amount(length)+suffix;
+    if(!/\\d/.test(words)){
+      const from=more.sense==="from";
+      if(from)words=words.replace(/\\s+from$/i,"");
+      // "Wind from the west" says from by itself.
+      const said=bearings&&!xy&&length?(!from||/\\bfrom\\b/i.test(words)?"":words?"from ":"From ")+three(bearing)+", ":"";
+      words=(words?words+" ":"")+said+amount(length)+suffix;
+    }
     // An arrow in the color of the page could not be seen.
     const p=more.paint==="paper"||more.paint==="tint"?"muted":more.paint;
     return [words,bearing,length,p??"ink",more.sense??"to"];
@@ -218,20 +232,17 @@ export const vectorsGuest = `(rest,children,handlers)=>{${guestHabits}
   const tidy=v=>Math.abs(v)<=longest*1e-9?0:v;
 
   // The sum: from the first tail to the last head, with its bearing and its length.
-  const named=take("sum","result","resultant","total","net");
-  const chain=on(take("chain","chained","tailToHead","headToTail"))||on(named);
   let sum,toward;
   if(chain){
     let x=0,y=0;
     for(const a of arrows){x+=a[2]*Math.sin(way(a)*rad);y+=a[2]*Math.cos(way(a)*rad)}
     const far=tidy(Math.hypot(x,y));
     if(far)toward=bearingOf(x,y);
-    const size=amount(far)+suffix;
+    const size=amount(far,whole)+suffix;
     sum=(text(named===true?"":named,80)||"Sum")+" "+(!far?size:north?three(toward)+", "+size:size+", "+where(toward));
   }
 
   // The first arrow in two parts: along a bearing and across it.
-  const line=take("resolve","along","axis","onto");
   const pair=take("names","parts","components");
   let axis,parts;
   if(line!=null&&line!==false){

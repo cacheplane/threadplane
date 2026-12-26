@@ -50,7 +50,7 @@ ${m}-head { fill: var(--paint, ${ink}); }
 ${m}-tracks [data-style='dash'] .map-track { stroke-dasharray: 7 4; }
 ${m}-tracks [data-style='ghost'] { opacity: 0.42; }
 ${m}-tracks [data-style='ghost'] .map-track { stroke-dasharray: 2 3; }
-${m}-leaders line { stroke: ${muted}; stroke-width: 1; }
+${m}-leaders line { stroke: var(--paint, ${muted}); stroke-width: 1; }
 ${m}-place, ${m}-mover { transform-box: view-box; transform-origin: 0 0; }
 ${m}-line { fill: ${ground}; stroke: ${ink}; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
 ${m}-solid { fill: ${ink}; stroke: ${ground}; stroke-width: 1.25; stroke-linejoin: round; paint-order: stroke; }

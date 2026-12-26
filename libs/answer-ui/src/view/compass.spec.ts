@@ -341,6 +341,187 @@ test('the name of the needle that turns stays under the rose', () => {
   expect(name.getAttribute('data-side')).toBe('right');
 });
 
+/** The corners of a box around a place, turned by so many degrees about the center of the rose. */
+const cornersOf = (x: number, y: number, w: number, h: number, turn: number) => {
+  const [c, s] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
+  return [[-w, -h], [w, -h], [w, h], [-w, h]].map(([dx, dy]) => [(x + dx) * c - (y + dy) * s, (x + dx) * s + (y + dy) * c]);
+};
+/** Two shapes with straight edges and no dents are apart where an edge of either has the other all beyond it. */
+const apart = (a: number[][], b: number[][]) =>
+  [a, b].some((shape) =>
+    shape.some(([x1, y1], i) => {
+      const [x2, y2] = shape[(i + 1) % shape.length];
+      const along = (list: number[][]) => list.map(([x, y]) => (x - x1) * (y2 - y1) - (y - y1) * (x2 - x1));
+      const [pa, pb] = [along(a), along(b)];
+      return Math.max(...pa) <= Math.min(...pb) + 1e-6 || Math.max(...pb) <= Math.min(...pa) + 1e-6;
+    })
+  );
+/** What is drawn of the runways of a rose, on the card: each strip, and each number with its text. */
+function runways(el: Element, strips: NonNullable<CompassItem['strips']>) {
+  const small = Number(face(el).style.getPropertyValue('--small'));
+  return strips.map(([heading], i) => {
+    const [rect] = Array.from(all(el, '.compass-strips .compass-strip')[i].children);
+    const [x, y, w, h] = ['x', 'y', 'width', 'height'].map((name) => Number(rect.getAttribute(name)));
+    const numbers = Array.from(all(el, '.compass-ends .compass-strip')[i].children).map((number) => {
+      const [[nx, ny]] = cornersOf(Number(number.getAttribute('x')), Number(number.getAttribute('y')), 0, 0, heading);
+      const text = number.textContent ?? '';
+      // Upright, about seven pixels for a figure and as many high as wide.
+      return { text, box: cornersOf(nx, ny, (text.length * 7) / 2 / small, 5 / small, 0) };
+    });
+    return { strip: cornersOf(x + w / 2, y + h / 2, w / 2, h / 2, heading), long: h, numbers };
+  });
+}
+const field = (...strips: NonNullable<CompassItem['strips']>) => strips;
+const fields = {
+  one: field([300, '30', '12']),
+  two: field([330, '33', '15'], [240, '24', '06']),
+  three: field([330, '33', '15'], [40, '4', '22'], [90, '9', '27']),
+  parallel: field([270, '27R', '09L'], [270, '27L', '09R']),
+  north: field([360 % 360, '36L', '18R'], [0, '36C', '18C'], [0, '36R', '18L']),
+};
+
+test('the arrow of a wind keeps off every runway and its numbers, from wherever it blows', () => {
+  for (const width of [320, 408]) {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
+    for (const [name, strips] of Object.entries(fields))
+      for (let from = 0; from < 360; from += 5) {
+        const el = mount({ label: 'A', up: 0, strips, winds: [[from, `${from}° at 14 kt`]], mark: 0 });
+        // The tail of the arrow is at the rim, and its head is where its tip is drawn.
+        const tip = Number(/^M0 (-[\d.]+)l/.exec(one(el, '.compass-wind .compass-tip').getAttribute('d') ?? '')?.[1]);
+        const arrow = cornersOf(0, (tip - 86) / 2, 5, (86 + tip) / 2, from);
+        for (const { strip, numbers } of runways(el, strips)) {
+          expect(apart(arrow, strip), `${name} ${width} ${from}`).toBe(true);
+          for (const { text, box } of numbers) expect(apart(arrow, box), `${name} ${width} ${from} ${text}`).toBe(true);
+        }
+      }
+  }
+  vi.restoreAllMocks();
+  // Without a runway it is as long as it was, and without a wind so is the runway.
+  expect(one(mount({ label: 'A', up: 0, winds: [[240, '240°']] }), '.compass-wind .compass-tip').getAttribute('d')).toMatch(/^M0 -42l/);
+  expect(one(mount({ label: 'A', up: 0, strips: fields.one }), '.compass-strips rect').getAttribute('height')).toBe('104');
+});
+
+test('runways on one heading lie side by side, the left one on the left', () => {
+  for (const name of ['parallel', 'north'] as const) {
+    const el = mount({ label: 'A', up: 0, strips: fields[name], winds: [[20, '020° at 9 kt']] });
+    const drawnAt = runways(el, fields[name]);
+    drawnAt.forEach((a, i) => {
+      expect(a.long).toBeGreaterThan(24);
+      for (const b of drawnAt.slice(i + 1)) {
+        expect(apart(a.strip, b.strip), name).toBe(true);
+        for (const { box, text } of a.numbers) for (const other of b.numbers) expect(apart(box, other.box), `${text} ${other.text}`).toBe(true);
+      }
+    });
+  }
+  const x = (el: Element) => all(el, '.compass-strips rect').map((rect) => Math.sign(Number(rect.getAttribute('x')) + 7));
+  expect(x(mount({ label: 'A', up: 0, strips: fields.north }))).toEqual([-1, 0, 1]);
+  // In whatever order, and also where one is written by its other end: 09R is the runway 27L.
+  expect(x(mount({ label: 'A', up: 0, strips: fields.parallel }))).toEqual([1, -1]);
+  expect(x(mount({ label: 'A', up: 0, strips: [[270, '27R', '09L'], [90, '09R', '27L']] }))).toEqual([1, 1]);
+});
+
+test('no runway is lost, whichever way it lies and however small the rose', () => {
+  const two = (n: number) => String(n || 36).padStart(2, '0');
+  for (const width of [288, 320, 408]) {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
+    for (const sides of ['LR', 'LCR'])
+      for (let heading = 0; heading < 180; heading += 10) {
+        const strips = Array.from(sides, (side) => [heading, two(heading / 10) + side, two(heading / 10 + 18) + { L: 'R', C: 'C', R: 'L' }[side]] as const);
+        const parts = strips.flatMap(([, name, other]) => [[name, 13.8, 4.8], [other, -13.8, -4.8]] as [string, number, number][]);
+        const el = mount({ label: 'A', up: 0, strips, winds: [[290, '290° at 14 kt']], unit: 'kt', parts, mark: 0 });
+        const small = Number(face(el).style.getPropertyValue('--small'));
+        for (const { long } of runways(el, strips)) expect(long * small, `${sides} ${width} ${heading}`).toBeGreaterThan(17.9);
+      }
+  }
+  vi.restoreAllMocks();
+});
+
+const choice: CompassItem = {
+  label: 'Which runway',
+  up: 0,
+  winds: [[300, '300° at 15 kt']],
+  strips: fields.two,
+  parts: [['33', 13, -7.5], ['15', -13, 7.5], ['24', 7.5, 13], ['06', -7.5, -13]],
+  unit: 'kt',
+};
+
+test('each end of a runway says its headwind and crosswind, and whether that is within a limit', () => {
+  const el = mount(choice);
+  const said = () => all(el, ".compass-name[data-kind='end']").map((name) => Array.from(name.children).map((line) => (line.textContent ?? '').replace(/\u00a0/g, ' ').trim()));
+  expect(said()).toEqual([
+    ['33', 'Head 13 kt', 'Cross 7.5 kt'],
+    ['15', 'Tail 13 kt', 'Cross 7.5 kt'],
+    ['24', 'Head 7.5 kt', 'Cross 13 kt'],
+    ['06', 'Tail 7.5 kt', 'Cross 13 kt'],
+  ]);
+  expect(one(el, '.compass-foot').hidden).toBe(true);
+  // Each has its number, so none needs a line to its runway.
+  expect(all(el, '.compass-leaders path')).toHaveLength(0);
+  expect(one(el, '.compass-words').textContent).toBe(
+    'Wind from 300° at 15 kt. Runway 33/15 on 330°. Runway 24/06 on 240°. ' +
+      'Runway 33: headwind 13 kt, crosswind 7.5 kt from the left. Runway 15: tailwind 13 kt, crosswind 7.5 kt from the right. ' +
+      'Runway 24: headwind 7.5 kt, crosswind 13 kt from the right. Runway 06: tailwind 7.5 kt, crosswind 13 kt from the left.'
+  );
+  // An end with the wind behind it is never said to be within the limit.
+  drawCompass(el, { ...choice, limit: 12, mark: 0 });
+  expect(said().map(([end]) => end)).toEqual(['33 \u2713', '15', '24 \u2715', '06 \u2715']);
+  expect(all(el, ".compass-name[data-kind='end']").map((name) => name.lastElementChild?.getAttribute('data-paint'))).toEqual(['good', null, 'bad', 'bad']);
+  expect(texts(el, '.compass-foot')).toEqual(['Crosswind limit 12 kt: \u2713 within, \u2715 over']);
+  expect(one(el, '.compass-foot').hidden).toBe(false);
+  expect(one(el, '.compass-words').textContent).toContain('Runway 33: headwind 13 kt, crosswind 7.5 kt from the left, within the limit of 12 kt.');
+  expect(one(el, '.compass-words').textContent).toContain('Runway 15: tailwind 13 kt, crosswind 7.5 kt from the right. Runway 24');
+  expect(one(el, '.compass-words').textContent).toContain('crosswind 13 kt from the left, over the limit of 12 kt.');
+  expect(one(el, '.compass-words').textContent).toContain('Runway 24/06 on 240°. Runway 33 is marked. Runway 33: headwind');
+  // At the limit is within it.
+  drawCompass(el, { ...choice, limit: 13 });
+  expect(said().map(([end]) => end)).toEqual(['33 \u2713', '15', '24 \u2713', '06']);
+  drawCompass(el, { label: 'A', up: 0 });
+  expect(one(el, '.compass-foot').hidden).toBe(true);
+});
+
+test('one end can be pointed out, on the rose and beside it', () => {
+  const el = mount({ ...choice, mark: 2 });
+  const marked = () => [texts(el, '.compass-ends text[data-mark]'), texts(el, '.compass-name b[data-mark]'), all(el, '.compass-strips .compass-strip').map((strip) => strip.hasAttribute('data-mark'))];
+  expect(marked()).toEqual([['24'], ['24'], [false, true]]);
+  drawCompass(el, { ...choice, mark: 1 });
+  expect(marked()).toEqual([['15'], ['15'], [true, false]]);
+  drawCompass(el, choice);
+  expect(marked()).toEqual([[], [], [false, false]]);
+});
+
+test('runways side by side say their wind once, from the left', () => {
+  const el = mount({ label: 'A', up: 0, strips: fields.parallel, winds: [[290, '290° at 10 kt']], unit: 'kt', parts: [['27R', 9.4, 3.4], ['09L', -9.4, -3.4], ['27L', 9.4, 3.4], ['09R', -9.4, -3.4]] });
+  expect(texts(el, '.compass-name > span:first-child')).toEqual(['27L 27R ', '09L 09R ']);
+});
+
+test('the parts of three runways cover no other name in a column of 320 or 408', () => {
+  for (const width of [320, 408]) {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
+    // Letters are about half as wide as they are high, and each line is 15.
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return Math.max(...(this.children.length ? Array.from(this.children) : [this]).map((line) => (line.textContent ?? '').length)) * 6;
+    });
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return 15 * Math.max(1, this.children.length);
+    });
+    for (let from = 0; from < 360; from += 15) {
+      const parts = fields.three.flatMap(([, name, other]) => [[name, 13.8, 13.8], [other, -13.8, -13.8]] as [string, number, number][]);
+      const el = mount({ label: 'A', up: 0, strips: fields.three, winds: [[from, '350° at 14 kt']], unit: 'kt', parts, limit: 8 });
+      const boxes = all(el, '.compass-name').map((name) => {
+        const [, sign, far] = /calc\(50% ([+-]) (-?[\d.]+)px\)/.exec(name.style.left) ?? [];
+        const [left, top] = [Number(far) * (sign === '-' ? -1 : 1), parseFloat(name.style.top)];
+        return [left, top, left + parseFloat(name.style.width), top + 15 * Math.max(1, name.children.length)];
+      });
+      expect(boxes).toHaveLength(7);
+      for (const [i, a] of boxes.entries()) {
+        expect(a[0] >= -width / 2 - 0.1 && a[2] <= width / 2 + 0.1, `${from}: ${a}`).toBe(true);
+        for (const b of boxes.slice(i + 1)) expect(a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1], `${from}: ${a} over ${b}`).toBe(false);
+      }
+    }
+    vi.restoreAllMocks();
+  }
+});
+
 test('six needles close together each keep a name of their own', () => {
   const el = mount({
     label: 'Six bearings',

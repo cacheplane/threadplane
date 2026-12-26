@@ -424,6 +424,45 @@ test('each name is nearest to its own arrow, or a line ties it to that one', () 
   }
 });
 
+test('dashes start where they are clear of the arrow that leaves with them, and end whole', () => {
+  /** Where the drawn part of a shaft starts, from its tail, and where the paper edge of an arrow does. */
+  const from = (el: Element, i: number, part: string) => {
+    const d = one(all(el, '.vectors-arrow')[i], part).getAttribute('d') ?? '';
+    const [x, y] = numbers(d.slice(d.lastIndexOf('M')));
+    const { tail } = strokes(el)[i];
+    return Math.hypot(x - tail[0], y - tail[1]);
+  };
+  const fly = (heading: number, wind: number): VectorsItem => {
+    const [hx, hy, wx, wy] = [110 * Math.sin((heading * Math.PI) / 180), 110 * Math.cos((heading * Math.PI) / 180), -30 * Math.sin((wind * Math.PI) / 180), -30 * Math.cos((wind * Math.PI) / 180)];
+    return {
+      label: 'Triangle',
+      unit: 'kt',
+      arrows: [['Heading 1', heading, 110, 'signal', 'to'], ['Wind 1', wind, 30, 'info', 'from']],
+      sum: 'Track 1',
+      angle: Math.round(Math.abs(((bearingTo(hx + wx, -(hy + wy)) - heading + 540) % 360) - 180)),
+    };
+  };
+  for (const [heading, wind] of [[41.2, 20], [75, 330], [0, 90], [200, 190]]) {
+    const el = mount(fly(heading, wind));
+    const [sum, first] = strokes(el);
+    const turn = (Math.abs(((sum.way - first.way + 540) % 360) - 180) * Math.PI) / 180;
+    const start = from(el, 0, '.vectors-shaft');
+    // Half of the dashes and half of the paper edge of the other arrow, or as far as it can be.
+    expect(start * Math.sin(turn) > 4.5 || start > 0.6 * sum.long, `${heading}`).toBe(true);
+    // The edge of the solid arrow cuts nothing off before that either.
+    expect(from(el, 1, '.vectors-halo')).toBeGreaterThan(start - 1);
+    // A solid line starts at its tail all the same.
+    expect(from(el, 1, '.vectors-shaft')).toBe(0);
+    // A dash is 7 long and a gap 5, and the last dash is a whole one.
+    expect((Number(one(all(el, '.vectors-arrow')[0], '.vectors-shaft').getAttribute('pathLength')) + 5) % 12).toBe(0);
+    expect(one(all(el, '.vectors-arrow')[1], '.vectors-shaft').hasAttribute('pathLength')).toBe(false);
+    // The arc of a small angle is long enough to be seen, and lies along both arrows.
+    const [ax, ay, r, , , , , bx, by] = numbers(one(el, '.vectors-angle').getAttribute('d'));
+    expect(Math.hypot(bx - ax, by - ay) > 12 || r > 0.6 * Math.min(sum.long, first.long), `${heading}`).toBe(true);
+    expect(r).toBeLessThan(Math.min(sum.long, first.long) - 11);
+  }
+});
+
 test('what the answer wrote is text and a validated color, never markup', () => {
   const el = mount({
     label: '<img src=x onerror=alert(1)>',
@@ -460,4 +499,40 @@ test('its styles keep to the view, the theme and what a person asked of the page
   expect(vectorsStyles).not.toMatch(/transition|animation/);
   expect(vectorsStyles).toContain('tabular-nums');
   expect(vectorsStyles).not.toMatch(/url\(|@import|expression\(/);
+});
+
+test('a part that lies on the sum hides nothing of the sum', () => {
+  // The nose 11.5 degrees into the wind, for a track of due north: the part to the north is the sum itself.
+  const el = mount({
+    label: 'Holding a track',
+    unit: 'kt',
+    arrows: [['Heading 1', 348.463, 100, 'signal', 'to'], ['Wind 1', 270, 20, 'muted', 'from']],
+    sum: 'Track 1',
+    resolve: 0,
+    parts: ['North 98 kt', 'West 20 kt'],
+  });
+  const at = strokes(el).findIndex(({ kind }) => kind === 'sum');
+  const d = one(all(el, '.vectors-arrow')[at], '.vectors-shaft').getAttribute('d') ?? '';
+  const [, y] = numbers(d.slice(d.lastIndexOf('M')));
+  // Its edge of paper covers the part, so the two sorts of dashes do not mix.
+  const [, from, , to] = numbers(one(all(el, '.vectors-arrow')[at], '.vectors-halo').getAttribute('d'));
+  expect([from, to]).toEqual([y, numbers(d.slice(d.lastIndexOf('L')))[1]]);
+  // It starts where it is clear of the heading, a fifth of its length away.
+  expect(strokes(el)[at].tail[1] - y).toBeLessThan(0.25 * strokes(el)[at].long);
+});
+
+test('a bearing the name says is not said again, also one of 360', () => {
+  const said = (text: string, bearing: number) => describeVectors({ label: 'A', arrows: [[text, bearing, 15, 'ink', 'from']] });
+  expect(said('Wind from 360°, 15 kt', 0)).toBe('A. Wind from 360°, 15 kt.');
+  expect(said('Wind from 000°, 15 kt', 0)).toBe('A. Wind from 000°, 15 kt.');
+  expect(said('Wind 15 kt', 0)).toBe('A. Wind 15 kt, from 360°.');
+});
+
+test('arrows that lie on each other leave the heads of each other whole', () => {
+  const el = mount({ label: 'Up and down', arrows: [['Up 100', 0, 100, 'ink', 'to'], ['Down 40', 180, 40, 'ink', 'to']], sum: 'Sum 60' });
+  const [, up, down] = strokes(el);
+  // The edge of paper of the second starts clear of the head of the first, which is where it begins.
+  const [, from] = numbers(one(all(el, '.vectors-arrow')[2], '.vectors-halo').getAttribute('d'));
+  expect(from - up.head[1]).toBeGreaterThan(11);
+  expect(down.head[1]).toBeGreaterThan(from);
 });

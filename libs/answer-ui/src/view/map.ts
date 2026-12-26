@@ -695,6 +695,15 @@ function paint(el: HTMLElement, s: State) {
     x: x + dx * (gap + reach(dx, dy, w, h)),
     y: y + dy * (gap + reach(dx, dy, w, h)),
   });
+  /** Words farther off a point, with a line that starts `r` from it and ends at the edge of the words, wherever that is. */
+  const away = (x: number, y: number, dx: number, dy: number, r: number, w: number, h: number): Try[] =>
+    [20, 34, 50, 68, 88].map((gap, k) => {
+      const at = beside(x, y, dx, dy, gap, w, h);
+      const [ex, ey] = [Math.max(at.x - w, Math.min(at.x + w, x)), Math.max(at.y - h, Math.min(at.y + h, y))];
+      const long = Math.hypot(ex - x, ey - y);
+      const [ux, uy] = [(ex - x) / long, (ey - y) / long];
+      return { ...at, cost: 3 + k * 2, lead: [x + ux * r, y + uy * r, ex - ux * 2, ey - uy * 2] };
+    });
 
   // A runway of a known length is a strip that long. One too short to see, or
   // of no known length, is the sign of an airport with its runway across it.
@@ -808,16 +817,10 @@ function paint(el: HTMLElement, s: State) {
     if (!onRunway.has(i)) taken.push({ x: cx, y: cy, w: r, h: r, a: 0 });
     const label = size(name, 'map-name');
     // Farther off, with a line to it, where it is crowded.
-    const off = [20, 34, 50, 68, 88].flatMap((far, ring) =>
-      Array.from({ length: 16 }, (_, k) => {
-        const [dx, dy] = aim(k * 22.5 + 90);
-        return {
-          ...beside(cx, cy, dx, dy, far, label.w, label.h),
-          cost: 3 + ring * 2,
-          lead: [cx + dx * (r + 1), cy + dy * (r + 1), cx + dx * (far - 2), cy + dy * (far - 2)],
-        };
-      })
-    );
+    const off = Array.from({ length: 16 }, (_, k) => {
+      const [dx, dy] = aim(k * 22.5 + 90);
+      return away(cx, cy, dx, dy, r + 1, label.w, label.h);
+    }).flat();
     labels.push({ ...label, tries: [...around(cx, cy, r, label.w, label.h), ...off], key: [name, 'place'], sign: [cx, cy, r] });
   });
   attribute(parts.mover, 'display', move !== undefined && shown(X(places[move][1]), Y(places[move][2])) ? undefined : 'none');
@@ -914,21 +917,25 @@ function paint(el: HTMLElement, s: State) {
     [0.5, 0.25, 0.75, 0.1, 0.9].forEach((part, k) => {
       const [dx, dy] = aim(from + (to - from) * part);
       const [mx, my] = [X(x) + r * scale * dx, Y(y) + r * scale * dy];
-      for (const side of [1, -1]) tries.push({ ...beside(mx, my, dx * side, dy * side, 5, label.w, label.h), cost: k + (side < 0 ? 0.5 : 0) });
+      for (const side of [1, -1]) {
+        tries.push({ ...beside(mx, my, dx * side, dy * side, 5, label.w, label.h), cost: k + (side < 0 ? 0.5 : 0) });
+        tries.push(...away(mx, my, dx * side, dy * side, 0, label.w, label.h));
+      }
     });
     labels.push({ ...label, paint: tone, tries, key: [text, 'arc'] });
   });
   // A ring says what it is against its own line: outside it, or else inside.
+  // Where every such place is on a line, as between two rings, it goes farther off.
   rings.forEach(([x, y, r, text, tone]) => {
     if (!text) return;
     const label = size(text, 'map-note');
     const tries = [45, 315, 135, 225, 0, 180, 20, 340, 160, 200, 70, 290, 110, 250, 90, 270].flatMap((bearing, k) => {
       const [dx, dy] = aim(bearing);
       const [mx, my] = [X(x) + r * scale * dx, Y(y) + r * scale * dy];
-      return [1, -1].map((side) => ({
-        ...beside(mx, my, dx * side, dy * side, 4, label.w, label.h),
-        cost: k * 0.1 + (side < 0 ? 0.05 : 0),
-      }));
+      return [1, -1].flatMap((side): Try[] => [
+        { ...beside(mx, my, dx * side, dy * side, 4, label.w, label.h), cost: k * 0.1 + (side < 0 ? 0.05 : 0) },
+        ...away(mx, my, dx * side, dy * side, 0, label.w, label.h).map((at) => ({ ...at, cost: (at.cost ?? 0) + k * 0.1 })),
+      ]);
     });
     labels.push({ ...label, paint: tone, tries, key: [text, 'ring'] });
   });
@@ -949,6 +956,7 @@ function paint(el: HTMLElement, s: State) {
   // Each takes the best place that is in the frame and on no other words.
   const boxOf = (label: Label, at: Try): Box => ({ x: at.x, y: at.y, w: label.w + 2, h: label.h + 0.5, a: at.a ?? 0 });
   const inFrame = (box: Box) => corners(box).every(([x, y]) => x >= 3 && x <= width - 3 && y >= 3 && y <= height - 3);
+  const own = ({ sign }: Label, { x, y }: Box) => !!sign && x === sign[0] && y === sign[1];
   const settle = (label: Label) => {
     let best: Try | undefined;
     let least = Infinity;
@@ -959,10 +967,15 @@ function paint(el: HTMLElement, s: State) {
       // A line through words is ten times worse than a place farther off.
       for (let k = 0; k < stretches.length && cost < least; k++)
         if (crosses(box, stretches[k])) cost += 10;
+      // Its own line goes through no other words and no other sign.
+      const { lead } = at;
+      if (lead) for (const other of taken) if (!own(label, other) && crosses(other, lead)) cost += 10;
       if (cost < least) [best, least] = [at, cost];
       if (least < 1) break;
     }
     if (best) taken.push(boxOf(label, best));
+    // Later words keep off its line as off any other.
+    if (best?.lead) stretches.push(best.lead);
     return best;
   };
   const placed = labels.map(settle);
@@ -979,7 +992,7 @@ function paint(el: HTMLElement, s: State) {
   });
 
   const words = several(parts.names, labels.length + marks.length, () => shape('text'));
-  const leads: (readonly number[])[] = [];
+  const leads: (readonly [line: readonly number[], tone?: MapPaint])[] = [];
   [...labels.map((label, i) => ({ label, at: placed[i] })), ...marks].forEach(({ label, at }, i) => {
     const el = words[i];
     attribute(el, 'display', at ? undefined : 'none');
@@ -989,11 +1002,12 @@ function paint(el: HTMLElement, s: State) {
     if (!at) return;
     place(el, { x: at.x, y: at.y + 4 });
     attribute(el, 'transform', at.a ? `rotate(${px(at.a / RAD)} ${px(at.x)} ${px(at.y)})` : undefined);
-    if (at.lead) leads.push(at.lead);
+    if (at.lead) leads.push([at.lead, label.paint]);
   });
   several(parts.leaders, leads.length, () => shape('line')).forEach((el, i) => {
-    const [x1, y1, x2, y2] = leads[i];
+    const [[x1, y1, x2, y2], tone] = leads[i];
     place(el, { x1, y1, x2, y2 });
+    color(el, tone);
   });
 
   // The scale: a round length that is a third of the width at most.

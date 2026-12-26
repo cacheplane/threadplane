@@ -245,6 +245,71 @@ describe('what is drawn', () => {
   });
 });
 
+/** The words in the picture with half their size, as a page that lays nothing out measures them. */
+const wordBoxes = (el: Element) =>
+  Array.from(el.querySelectorAll('.map-names text'))
+    .filter((text) => text.getAttribute('display') !== 'none')
+    .map((text) => ({
+      text: text.textContent ?? '',
+      x: Number(text.getAttribute('x')),
+      y: Number(text.getAttribute('y')) - 4,
+      w: ((text.textContent ?? '').length * (text.getAttribute('class') === 'map-name' ? 6.9 : 6)) / 2,
+      h: 7,
+    }));
+
+describe('words that are apart from their thing', () => {
+  const crowd: MapItem = {
+    label: 'Crowd',
+    places: [['Alpha field', 0, 0, 'airport'], ['Bravo field', 0.6, 0, 'airport'], ['Charlie field', 0, -0.6, 'airport'], ['Delta field', -0.6, 0, 'airport'], ['Echo field', 0, 0.6, 'airport'], ['Far', 6, 6, 'vor']],
+  };
+  /** As a glide with a wind: a small ring inside a larger one, both downwind of the aircraft. */
+  const glide: MapItem = {
+    label: 'Glide',
+    span: 20,
+    center: [0, 0],
+    places: [['Engine quits', 0, 0, 'aircraft', 0]],
+    rings: [[0.95, 0, 2.25, 'Reach', 'signal'], [0.32, 0, 0.75, '1,000 ft to spare', 'good']],
+  };
+  const nested: MapItem = {
+    label: 'Rings',
+    span: 20,
+    center: [0, 0],
+    places: [['Field', 0, 0, 'airport']],
+    rings: [[0, 0, 2, 'Two miles out'], [0, 0, 4, 'Four miles out', 'signal'], [0, 0, 3, 'Three miles out', 'good']],
+  };
+
+  test('the line of a name ends at that name', () => {
+    for (const p of [crowd, glide, nested]) {
+      const { el, all } = draw(p);
+      const boxes = wordBoxes(el);
+      const lines = all('.map-leaders line');
+      expect(lines.length, p.label).toBeGreaterThan(0);
+      for (const line of lines) {
+        const [x, y] = ['x2', 'y2'].map((name) => Number(line.getAttribute(name)));
+        const far = boxes.map((box) => Math.hypot(Math.max(0, Math.abs(x - box.x) - box.w), Math.max(0, Math.abs(y - box.y) - box.h)));
+        expect(Math.min(...far), p.label).toBeLessThan(5);
+      }
+    }
+  });
+
+  test('the name of a ring lies across no ring where there is room, and its line has its color', () => {
+    for (const p of [glide, nested]) {
+      const { el, all, q } = draw(p);
+      expect(q<HTMLElement>('.map-key').hidden).toBe(true);
+      const circles = all('.map-rings circle').map((ring) => ['cx', 'cy', 'r'].map((name) => Number(ring.getAttribute(name))));
+      for (const { text, x, y, w, h } of wordBoxes(el).filter(({ text }) => p.rings?.some((ring) => ring[3] === text)))
+        for (const [cx, cy, r] of circles) {
+          const near = Math.hypot(Math.max(0, Math.abs(x - cx) - w), Math.max(0, Math.abs(y - cy) - h));
+          const far = Math.hypot(Math.abs(x - cx) + w, Math.abs(y - cy) + h);
+          expect(near < r - 1 && far > r + 1, text).toBe(false);
+        }
+      expect(all('.map-leaders line').map((line) => line.getAttribute('data-paint'))).toContain('good');
+    }
+    // One ring, or two with room between them, need no line.
+    expect(draw({ label: 'Range', rings: [[0, 0, 5, '5 NM'], [0, 0, 10, '10 NM']] }).all('.map-leaders line')).toHaveLength(0);
+  });
+});
+
 describe('from frame to frame', () => {
   test('the elements stay the ones they are, and move to where the answer says', () => {
     const { el, q, all, again } = draw(hold);

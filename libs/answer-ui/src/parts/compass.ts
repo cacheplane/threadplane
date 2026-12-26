@@ -19,6 +19,9 @@ export const compassAttributes: readonly string[] = [
   'sectors', 'sector', 'wedges', 'zones', 'arcs', 'ranges',
   'winds', 'wind',
   'strips', 'strip', 'runways', 'runway',
+  'parts', 'components', 'split', 'resolve',
+  'limit', 'crosswindLimit', 'maxCrosswind', 'max',
+  'mark', 'marked', 'best', 'highlight',
   'up', 'top', 'headingUp', 'trackUp', 'north',
   'step',
   'unit', 'units',
@@ -27,6 +30,7 @@ export const compassAttributes: readonly string[] = [
 ];
 
 const bearing = z.number().min(0).lt(360);
+const speed = z.number().min(-1e6).max(1e6);
 
 /** The fields of a compass item. Spread them into a strict object beside `tag` and `depth`. */
 export const compassFields = {
@@ -49,6 +53,14 @@ export const compassFields = {
     .min(1)
     .max(compassMost.strips)
     .optional(),
+  parts: z
+    .array(z.tuple([z.string().regex(/^\d{1,2}[LCR]?$/), speed, speed]))
+    .min(2)
+    .max(2 * compassMost.strips)
+    .optional(),
+  unit: z.string().trim().min(1).max(16).optional(),
+  limit: z.number().min(0).max(1e6).optional(),
+  mark: z.int().min(0).max(2 * compassMost.strips - 1).optional(),
   change: z.literal(true).optional(),
   step: z.number().min(0.1).max(180).optional(),
   disabled: z.literal(true).optional(),
@@ -56,10 +68,15 @@ export const compassFields = {
 
 /** What stops a compass from being drawn, or nothing. Its fields have passed `compassFields`. */
 export function checkCompass(p: CompassItem): string | undefined {
-  const { needles = [], sectors = [] } = p;
+  const { needles = [], sectors = [], strips = [] } = p;
   if (p.gap && needles.length < 2) return 'compass gap: the angle is between the first two needles';
   if (sectors.some(([from, to]) => !(to > from && to <= from + 360)))
     return 'compass sectors: a sector runs clockwise from its start, one turn at most';
+  const ends = strips.flatMap(([, name, other]) => [name, other]);
+  if (p.parts && (!p.winds || p.parts.length !== ends.length || p.parts.some(([end], i) => end !== ends[i])))
+    return 'compass parts: a wind has its two parts at each end of every runway, in their order';
+  if (!p.parts && (p.unit !== undefined || p.limit !== undefined)) return 'compass limit: only the parts of a wind have a unit and a limit';
+  if (p.mark !== undefined && p.mark >= ends.length) return 'compass mark: it is the place of one end of a runway';
   if (p.change && (!needles.length || p.step === undefined)) return 'compass onChange: a needle to turn needs its bearing and its step';
   if (!p.change && p.step !== undefined) return 'compass step: only a needle to turn has steps';
   return undefined;
@@ -189,8 +206,10 @@ export const compassGuest = `(rest,children,handlers)=>{${guestHabits}
 
   const given=take("unit","units");
   const unit=given==null?"kt":text(given,16);
+  // Where the first wind blows from and how fast, for its parts along each runway and across it.
+  let blows;
   // [240, 18] is one wind. ["24018KT", "30015KT"] is two.
-  const winds=rows(take("winds","wind"),v=>turned(v[0])).map(e=>{
+  const winds=rows(take("winds","wind"),v=>turned(v[0])).map((e,i)=>{
     let from,speed,label;
     if(record(e)){from=field(e,"from","bearing","direction","dir","at");speed=field(e,"speed","knots","kt");label=field(e,"label","name","text")}
     else if(typeof e==="string"&&!turned(e)){
@@ -208,9 +227,11 @@ export const compassGuest = `(rest,children,handlers)=>{${guestHabits}
     if(from==null)fail("winds","a wind is [from, speed], such as [240, 18]");
     const bearing=deg(from,"winds");
     let words=three(bearing);
+    if(!i)blows=[bearing];
     if(speed!=null){
       const fast=numeric(speed)?parseFloat(speed):NaN;
       if(!(fast>=0&&fast<=1e6))fail("winds","a speed of "+said(speed)+" cannot be drawn. Write [from, speed] with a speed of 0 or more");
+      if(!i)blows[1]=fast;
       words+=" at "+Math.round(fast*10)/10+(unit&&" "+unit);
     }
     // A name without a number gets the bearing and the speed after it.
@@ -253,6 +274,42 @@ export const compassGuest = `(rest,children,handlers)=>{${guestHabits}
   });
   if(strips.length>${compassMost.strips})fail("strips","at most ${compassMost.strips} runways fit on one rose, not "+strips.length);
 
+  // The ends of the runways, each with the way one lands there: 27 and then 09 for the first.
+  const ends=strips.flatMap(([at,name,other])=>[[name,at],[other,at+180]]);
+  // To a tenth, a half away from zero.
+  const tenth=v=>Math.sign(v)*Math.round(Math.abs(v)*10+1e-9)/10||0;
+  // The part of the first wind against someone who lands there, below zero from behind, and the part from the right, below zero from the left.
+  const split=([name,at])=>{const off=(blows[0]-at)*Math.PI/180;return [name,tenth(blows[1]*Math.cos(off)),tenth(blows[1]*Math.sin(off))]};
+  let limit=take("limit","crosswindLimit","maxCrosswind","max");
+  if(!on(limit)&&limit!==0)limit=undefined;
+  else{
+    const [,far,its]=numeric(limit)?[0,limit]:/^\\s*([\\d.]+)\\s*([a-z/]+)\\s*$/i.exec(plain(limit)?read(limit):"")??[];
+    const most=parseFloat(far);
+    if(!(most>=0&&most<=1e6))fail("limit",said(limit)+" is not a speed. Write the most crosswind as a number, such as 12");
+    // 12 kt is no limit for a wind in m/s: an end over it would be signed as within.
+    const plainly=u=>u.toLowerCase().replace(/^(kts|knots?)$/,"kt").replace(/^mps$/,"m/s").replace(/^(kmh|kph)$/,"km/h");
+    if(its&&unit&&plainly(its)!==plainly(unit))fail("limit",said(limit)+" is not in "+unit+", the unit of the wind. Write the most crosswind as a number in "+unit);
+    limit=most;
+  }
+  const wanted=on(take("parts","components","split","resolve"))||limit!==undefined;
+  if(wanted&&winds.length&&strips.length&&blows[1]===undefined)fail("parts","a wind without a speed has no parts. Write [from, speed], such as [240, 18]");
+  const parts=wanted&&strips.length&&blows?ends.map(split):undefined;
+  // One end to point out, by its number or as the one that lands most into the wind.
+  const pick=take("mark","marked","best","highlight");
+  let mark=-1;
+  if(on(pick)&&ends.length){
+    if(pick===true||/^\\s*(best|true)\\s*$/i.test(read(pick))){
+      // A wind that says no speed still says from where.
+      if(blows&&blows[1]!==0)ends.forEach((end,i)=>{const into=e=>Math.cos((blows[0]-e[1])*Math.PI/180);if(mark<0||into(end)>into(ends[mark])+1e-9)mark=i});
+    }else{
+      const m=/^\\s*(?:runway|rwy|rw)?\\s*(\\d{1,3})\\s*([LCR])?\\s*$/i.exec(plain(pick)?String(read(pick)):"");
+      const n=m?Number(m[1])>36?tens(Number(m[1])):Number(m[1]):0;
+      const side=(m?.[2]??"").toUpperCase();
+      mark=ends.findIndex(([name])=>parseInt(name,10)===n&&(!side||name.endsWith(side)));
+      if(mark<0)fail("mark","there is no runway "+said(pick)+" on this rose. Write one of "+ends.map(([name])=>name).join(", "));
+    }
+  }
+
   // What is at the top: a bearing, or the needle of that name. North can also be put somewhere.
   let up=take("up","top","headingUp","trackUp");
   const north=take("north");
@@ -277,6 +334,8 @@ export const compassGuest = `(rest,children,handlers)=>{${guestHabits}
   if(sectors.length)rest.sectors=sectors;
   if(winds.length)rest.winds=winds;
   if(strips.length)rest.strips=strips;
+  if(parts){rest.parts=parts;if(unit)rest.unit=unit;if(limit!==undefined)rest.limit=limit}
+  if(mark>=0)rest.mark=mark;
   if(off)rest.disabled=true;
   if(!turn)return;
   rest.change=true;

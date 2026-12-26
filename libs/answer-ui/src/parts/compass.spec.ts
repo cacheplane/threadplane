@@ -223,6 +223,70 @@ test('a runway has the numbers of both its ends', () => {
   expect(refused({ strips: [[10], [50], [90], [130]] })).toBe('compass strips: at most 3 runways fit on one rose, not 4');
 });
 
+type Part = [end: string, head: number, cross: number];
+const parts = (from: number, speed: number, written: unknown, more: Props = {}) =>
+  made({ winds: [[from, speed]], strips: written, parts: true, ...more }).parts as Part[];
+
+test('the first wind in two parts at each end of every runway', () => {
+  expect(parts(300, 15, [[330, '33'], [240, '24']])).toEqual([['33', 13, -7.5], ['15', -13, 7.5], ['24', 7.5, 13], ['06', -7.5, -13]]);
+  // Through north, both ways.
+  expect(parts(350, 20, [[10, '01']])).toEqual([['01', 18.8, -6.8], ['19', -18.8, 6.8]]);
+  expect(parts(10, 20, [[350, '35']])).toEqual([['35', 18.8, 6.8], ['17', -18.8, -6.8]]);
+  expect(parts(360, 20, [[0, '36']])).toEqual([['36', 20, 0], ['18', -20, 0]]);
+  // From any bearing over any heading, they are the wind times the cosine and the sine of the angle between them.
+  for (let from = 0; from < 360; from += 7)
+    for (let heading = 0; heading < 360; heading += 13)
+      parts(from, 27, [[heading]]).forEach(([, head, cross], end) => {
+        const off = ((from - heading - end * 180) * Math.PI) / 180;
+        expect(Math.abs(head - 27 * Math.cos(off)), `${from} over ${heading}`).toBeLessThanOrEqual(0.0501);
+        expect(Math.abs(cross - 27 * Math.sin(off)), `${from} over ${heading}`).toBeLessThanOrEqual(0.0501);
+        expect(Object.is(head, -0) || Object.is(cross, -0)).toBe(false);
+      });
+  // Along the true heading of the runway, not its number. Only the first wind counts, and it may be calm.
+  expect(parts(264, 10, [[264, '26']])[0]).toEqual(['26', 10, 0]);
+  expect(made({ winds: [[300, 15], [30, 40]], strips: ['33'], parts: true }).parts).toEqual([['33', 13, -7.5], ['15', -13, 7.5]]);
+  expect(parts(300, 0, ['33'])).toEqual([['33', 0, 0], ['15', 0, 0]]);
+  expect(made({ wind: '30015KT', runway: '33', parts: true })).toMatchObject({ parts: [['33', 13, -7.5], ['15', -13, 7.5]], unit: 'kt' });
+  expect(made({ winds: [[300, 15]], strips: ['33'], parts: true, unit: '' }).unit).toBeUndefined();
+  for (const name of ['components', 'split', 'resolve']) expect(made({ winds: [[300, 15]], strips: ['33'], [name]: true }).parts).toHaveLength(2);
+  // Not unless they are asked for, and not without a wind or a runway.
+  expect(made({ winds: [[300, 15]], strips: ['33'] })).toEqual({ label: 'Compass', up: 0, winds: [[300, '300° at 15 kt']], strips: [[330, '33', '15']] });
+  expect(made({ winds: [[300, 15]], parts: true }).parts).toBeUndefined();
+  expect(made({ strips: ['33'], parts: true, limit: 12 })).toEqual({ label: 'Compass', up: 0, strips: [[330, '33', '15']] });
+  expect(refused({ winds: [[300]], strips: ['33'], parts: true })).toBe('compass parts: a wind without a speed has no parts. Write [from, speed], such as [240, 18]');
+});
+
+test('a limit for the crosswind asks for the parts as well', () => {
+  const wind = { winds: [[300, 15]], strips: ['33'] };
+  expect(made({ ...wind, limit: 12 })).toMatchObject({ limit: 12, unit: 'kt', parts: [['33', 13, -7.5], ['15', -13, 7.5]] });
+  expect(made({ ...wind, limit: '12 kt' }).limit).toBe(12);
+  expect(made({ ...wind, crosswindLimit: '7.5' }).limit).toBe(7.5);
+  expect(made({ ...wind, limit: 0 }).limit).toBe(0);
+  // In the unit of the wind, by any of its names. 12 kt is another speed than 12 m/s.
+  for (const [unit, limit] of [['knots', '12 kt'], ['kt', '12 Knots'], ['m/s', '12 mps'], ['', '12 kt']]) expect(made({ ...wind, unit, limit }).limit).toBe(12);
+  expect(refused({ ...wind, unit: 'm/s', limit: '12 kt' })).toBe('compass limit: "12 kt" is not in m/s, the unit of the wind. Write the most crosswind as a number in m/s');
+  for (const none of [false, null, '']) expect(made({ ...wind, limit: none }).parts).toBeUndefined();
+  for (const wrong of ['demo', -4, Infinity]) expect(refused({ ...wind, limit: wrong })).toMatch(/^compass limit: ".*" is not a speed\. Write the most crosswind as a number, such as 12$/);
+});
+
+test('one end of a runway to point out', () => {
+  const two = { strips: [[330, '33L'], [60, '6']] };
+  const mark = (written: unknown, more: Props = {}) => made({ ...two, mark: written, ...more }).mark;
+  expect(['33L', '33', 33, '15R', 'RWY 15', '06', 6, 24, 240].map((written) => mark(written))).toEqual([0, 0, 0, 1, 1, 2, 2, 3, 3]);
+  for (const none of [false, null, undefined, '']) expect(mark(none)).toBeUndefined();
+  // Alone, it is the end that lands most into the wind.
+  expect(mark(true, { winds: [[300, 15]] })).toBe(0);
+  expect(mark(true, { winds: [[200, 15]] })).toBe(3);
+  expect(mark('best', { winds: [[90, 15]] })).toBe(2);
+  expect(mark(true, { winds: [[90, 0]] })).toBeUndefined();
+  // It needs no speed for that.
+  expect(mark(true, { winds: [[90]] })).toBe(2);
+  expect(mark(true)).toBeUndefined();
+  expect(refused({ ...two, mark: '28' })).toBe('compass mark: there is no runway "28" on this rose. Write one of 33L, 15R, 6, 24');
+  expect(refused({ ...two, mark: '33R' })).toBe('compass mark: there is no runway "33R" on this rose. Write one of 33L, 15R, 6, 24');
+  expect(made({ mark: '33' })).toEqual({ label: 'Compass', up: 0 });
+});
+
 test('what is at the top', () => {
   const two = [[310, 'Heading 310°'], [355, 'Station 355°']];
   expect(made({ needles: two }).up).toBe(0);
@@ -297,6 +361,14 @@ test('the host accepts what the guest makes, and nothing else', () => {
     { strips: [[270, '27']] },
     { strips: [[270, '27<', '09']] },
     { strips: Array(4).fill([270, '27', '09']) },
+    { parts: [['33', 13, -7.5]] },
+    { parts: [['33<', 13, -7.5], ['15', -13, 7.5]] },
+    { parts: [['33', '13', -7.5], ['15', -13, 7.5]] },
+    { unit: '' },
+    { limit: -1 },
+    { mark: 6 },
+    { mark: 0.5 },
+    { mark: '33' },
     { gap: false },
     { change: false },
     { step: 0 },
@@ -318,6 +390,15 @@ test('the host accepts what the guest makes, and nothing else', () => {
   expect(checked({ needles: two, change: true })).toBe('compass onChange: a needle to turn needs its bearing and its step');
   expect(checked({ needles: two, step: 5 })).toBe('compass step: only a needle to turn has steps');
   expect(checked({ needles: two, change: true, step: 5 })).toBeUndefined();
+  const wind = { winds: [[300, '300° at 15 kt']], strips: [[330, '33', '15']] };
+  const split = [['33', 13, -7.5], ['15', -13, 7.5]];
+  expect(checked({ ...wind, parts: split, unit: 'kt', limit: 12, mark: 1 })).toBeUndefined();
+  const reason = 'compass parts: a wind has its two parts at each end of every runway, in their order';
+  expect(checked({ ...wind, parts: [...split].reverse() })).toBe(reason);
+  expect(checked({ ...wind, parts: [...split, ...split] })).toBe(reason);
+  expect(checked({ strips: wind.strips, parts: split })).toBe(reason);
+  expect(checked({ ...wind, limit: 12 })).toBe('compass limit: only the parts of a wind have a unit and a limit');
+  expect(checked({ ...wind, mark: 2 })).toBe('compass mark: it is the place of one end of a runway');
 });
 
 test('the host takes a turn only on a step of a needle that turns', () => {
