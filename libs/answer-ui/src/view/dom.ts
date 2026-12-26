@@ -16,6 +16,7 @@ import { createNotice } from './notice.js';
 import { fillSelect } from './part.js';
 import { newResults } from './results.js';
 import { cell, sheet } from './sheet.js';
+import { titleTables } from './table.js';
 import {
   createRangeSlot,
   type MountRange,
@@ -340,7 +341,10 @@ export function createNodeView(
       if (root) apply(node, root, frame);
     },
     drawn(frame) {
-      if (root) answerHold(root, frame);
+      if (!root) return;
+      answerHold(root, frame);
+      // The words before a table may be another part's, which changed alone.
+      titleTables(root);
     },
     beside: (item) =>
       root && type === 'view'

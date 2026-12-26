@@ -486,3 +486,27 @@ describe('a time of day', () => {
       expect(sound({ ...item, ...wrong }), JSON.stringify(wrong)).toBe(false);
   });
 });
+
+describe('columns that stand out', () => {
+  const grid = (props: string) =>
+    `<table columns={["TC", "MH", "2"]} rows={[["049", "051", "9"]]} ${props} />`;
+  const strong = (props: string) => open(grid(props)).items[0].strong;
+  test('are given by name or by place, one or several', () => {
+    expect(strong('strong={1}')).toEqual([1]);
+    expect(strong('strong="MH"')).toEqual([1]);
+    expect(strong('strong={["2", "TC", 0]}')).toEqual([0, 2]);
+    expect(strong('strong="1"')).toEqual([1]);
+    expect(strong('bold="MH"')).toEqual([1]);
+    expect(strong('emphasis={n}')).toEqual([1]);
+  });
+  test('and one that is not there is none', () => {
+    for (const none of ['', 'strong', 'strong={3}', 'strong={-1}', 'strong="Var"', 'strong=""', 'strong={null}', 'strong={[]}'])
+      expect(strong(none), none).toBeUndefined();
+  });
+  test('the host takes places in the table, in their order', () => {
+    const [item] = open(grid('')).items;
+    const sound = (strong: unknown) => view.safeParse({ type: 'view', items: [{ ...item, strong }] }).success;
+    for (const good of [[0], [0, 2]]) expect(sound(good)).toBe(true);
+    for (const bad of [[], [3], [1, 0], [1, 1], ['1'], 1]) expect(sound(bad), JSON.stringify(bad)).toBe(false);
+  });
+});

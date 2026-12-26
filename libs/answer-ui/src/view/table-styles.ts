@@ -8,7 +8,10 @@ export const tableStyles = `/* A host often has a style for every table in its t
   padding: 10px 2px; border: 0; border-bottom: 1px solid var(--tp-answer-ui-line-used); vertical-align: middle; overflow-wrap: break-word;
 }
 .tp-answer-ui-view :is(th, td)[data-long] { min-width: 12em; overflow-wrap: anywhere; }
+.tp-answer-ui-view .table-title { display: block; margin-bottom: 4px; font-weight: 600; overflow-wrap: break-word; }
+.tp-answer-ui-view .table-title[hidden] { display: none; }
 .tp-answer-ui-view .sheet { overflow: auto hidden; }
+.tp-answer-ui-view [data-primitive='table'] { min-width: 0; }
 .tp-answer-ui-view details .sheet { contain: inline-size; }
 /* More to see at the end. */
 .tp-answer-ui-view .sheet[data-more]:not(:focus-visible) { --end: left; mask-image: linear-gradient(to var(--end), #0000, #000 32px); }
@@ -20,6 +23,10 @@ export const tableStyles = `/* A host often has a style for every table in its t
 .tp-answer-ui-view [data-primitive='table'] :is(th, td) { padding: 8px 10px 8px 2px; }
 .tp-answer-ui-view [data-primitive='table'] :is(th, td):not([data-number]) { text-align: left; font-weight: 450; }
 .tp-answer-ui-view [data-number] { text-align: right; }
+/* A column that stands out is heavy and has the color of the text in its heading. The numbers beside it step back, or it would look like one of them. */
+.tp-answer-ui-view [data-primitive='table'] :is(th, td)[data-strong] { font-weight: 700; }
+.tp-answer-ui-view [data-primitive='table'] thead [data-strong] { color: var(--tp-answer-ui-ink-used); }
+.tp-answer-ui-view [data-primitive='table'] tr:has([data-strong]) > [data-number]:not([data-strong]) { font-weight: 450; }
 `;
 
 const off = `:is(:disabled, [aria-disabled='true'])`;

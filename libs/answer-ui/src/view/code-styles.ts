@@ -1,4 +1,4 @@
-const mono = `ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace`;
+export const mono = `ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace`;
 /** A color of the page, strong enough to read as code on the back of a listing. */
 const ink = (name: string, color: string, share = 65) =>
   `color-mix(in srgb, var(--tp-answer-ui-${name}-used, ${color}) ${share}%, var(--listing-ink))`;

@@ -7,6 +7,8 @@ import { boxIn, groupsOf, grown, wordsBox, type Group } from './group.js';
 const least = 11;
 const most = 15;
 const watched = new WeakSet<Element>();
+/** What else depends on the size of the names in a drawing. */
+export const onNames = new WeakMap<Element, () => void>();
 
 /** Keep the names in a drawing near one size on the screen. */
 export function fitNames(svg: SVGSVGElement) {
@@ -26,6 +28,7 @@ export function fitNames(svg: SVGSVGElement) {
     was = scale;
     const size = Math.min(most, Math.max(least, 12 * scale)) / scale;
     svg.style.setProperty('--name', size.toFixed(2) + 'px');
+    onNames.get(svg)?.();
   });
   watch.observe(svg);
 }

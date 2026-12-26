@@ -2,6 +2,7 @@ import { badgeStyles } from './badge-styles.js';
 import { cardStyles, cardWordStyles } from './card-styles.js';
 import { chartStyles } from './chart-styles.js';
 import { choiceStyles } from './choice-styles.js';
+import { mono } from './code-styles.js';
 import { tones } from './color.js';
 import { detailsStyles } from './details-styles.js';
 import { factsStyles } from './facts-styles.js';
@@ -12,7 +13,7 @@ import { tagStyles } from './parts.js';
 import { rangeStyles } from './range-styles.js';
 import { tableMarkStyles, tableStyles } from './table-styles.js';
 import { timeStyles } from './time-styles.js';
-import { tokenStyles } from './token-styles.js';
+import { readable, relative, tokenStyles } from './token-styles.js';
 
 // The look of the default renderer. Its colors are in token-styles.ts.
 //
@@ -57,7 +58,7 @@ ${tokenStyles}.tp-answer-ui { display: block; position: relative; margin-block: 
 .tp-answer-ui-view :is(svg, figure) { --tp-answer-ui-tint-used: var(--tp-answer-ui-tint, var(--tp-answer-ui-line-used)); }
 .tp-answer-ui-view > [data-node] > * { width: 100%; min-width: 0; margin: 0; box-sizing: border-box; }
 /* Its widest word or table asks for no width: the host may lay the block out in a row or a grid of its own, and would grow with it. Buttons and words with no box around them stay side by side. */
-.tp-answer-ui-view :is([data-node], .primitive-view) > .sheet, .tp-answer-ui-view > [data-node] > .primitive-view:has(> div:only-child) { display: grid; grid-template-columns: minmax(0, 1fr); }
+.tp-answer-ui-view :is([data-node], .primitive-view) > :is(.sheet, [data-primitive='table']), .tp-answer-ui-view > [data-node] > .primitive-view:has(> div:only-child) { display: grid; grid-template-columns: minmax(0, 1fr); }
 .tp-answer-ui-view label, .tp-answer-ui-view [data-range] {
   display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px;
   padding: 14px 16px 10px; border-radius: 12px; font-weight: 600;
@@ -140,13 +141,22 @@ ${tableStyles}.tp-answer-ui-view [data-primitive='grid'] { display: grid; gap: 8
 ${cardStyles}.tp-answer-ui-view button[aria-pressed='false'] { color: var(--tp-answer-ui-ink-used); background: var(--tp-answer-ui-tint-used); box-shadow: inset 0 0 0 1px var(--tp-answer-ui-line-used); }
 ${offStyles}.tp-answer-ui-view [data-size='large'] { font-size: clamp(1.25em, 3vw, 1.7em); font-weight: 650; letter-spacing: -0.025em; }
 .tp-answer-ui-view [data-size='small'] { font-size: max(12px, 0.8125em); }
-.tp-answer-ui-view .primitive-view svg[data-primitive] { display: block; width: 100%; height: auto; max-height: 330px; }
+.tp-answer-ui-view .primitive-view svg[data-primitive] { display: block; width: 100%; height: auto; aspect-ratio: 1 / var(--tall, 1); max-height: max(330px, 480px * var(--tall, 0)); }
 .tp-answer-ui-view .primitive-view svg[data-primitive] text { --size: 1; font: 500 calc(var(--name, 12px) * var(--size) / var(--grown, 1))/1 system-ui, sans-serif; }
 .tp-answer-ui-view .primitive-view svg[data-primitive] text[data-size='small'] { --size: 0.875; }
 .tp-answer-ui-view .primitive-view svg[data-primitive] text[data-size='large'] { --size: 1.35; }
 .tp-answer-ui-view .primitive-view svg[data-primitive] text[data-weight] { font-weight: 700; }
+.tp-answer-ui-view .primitive-view svg[data-primitive] text[data-code] { font-family: ${mono}; }
+.tp-answer-ui-view span[data-primitive='text'][data-weight] { font-weight: 700; }
+.tp-answer-ui-view span[data-primitive='text'][data-code] { font-family: ${mono}; font-size: max(12px, 0.875em); white-space: pre-wrap; }
 /* Names stay readable over a line or a dark shape. */
-.tp-answer-ui-view svg text:is([data-fill='ink'], [data-fill='own']) { stroke: var(--halo, var(--tp-answer-ui-paper-used)); stroke-width: calc(3px / var(--grown, 1)); stroke-linejoin: round; paint-order: stroke; }
+.tp-answer-ui-view svg text:is([data-fill='ink'], [data-fill='own'], [data-on]) { stroke: var(--halo, var(--tp-answer-ui-paper-used)); stroke-width: calc(3px / var(--grown, 1)); stroke-linejoin: round; paint-order: stroke; }
+/* What they lie on is known: a color that reads there, and an outline of that same ground only where something crosses them. */
+.tp-answer-ui-view svg text[data-on] { fill: var(--words); stroke: var(--halo, none); }
+/* The color the answer asked for, where it can be read. */
+@supports ${relative} {
+  .tp-answer-ui-view svg text[data-asked] { fill: ${readable('var(--asked)', 'var(--behind)')}; }
+}
 .tp-answer-ui-view [data-pointer] { touch-action: none; user-select: none; cursor: grab; }
 .tp-answer-ui-view svg[data-pointer] { cursor: crosshair; }
 .tp-answer-ui-view [data-pointer]:active { cursor: grabbing; }
