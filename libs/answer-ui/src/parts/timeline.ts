@@ -57,7 +57,7 @@ const name = z.string().trim().min(1).max(120);
 export const timelineFields = {
   label: name,
   unit: z.string().trim().min(1).max(64).optional(),
-  format: z.enum(['clock', 'duration']).optional(),
+  format: z.enum(['clock', 'duration', 'date']).optional(),
   min: place,
   max: place,
   spans: z
@@ -138,14 +138,54 @@ export const timelineGuest = `(rest,children,handlers)=>{
   if(unit!=null&&word(unit).trim())rest.unit=word(unit).trim().slice(0,64);
   const k=typeof kind==="string"?read(kind).trim().toLowerCase():"";
   let format=["clock","time","hh:mm","24h","day"].includes(k)?"clock":["duration","elapsed","mm:ss","timer","stopwatch"].includes(k)?"duration":undefined;
+  // Days from 1970-01-01 to a day of the calendar, and back. The guest has no
+  // clock and no zones: a date is the day it names, wherever it is read.
+  const days=(y,m,d)=>{
+    if(m<3)y-=1;
+    const era=Math.floor(y/400),yoe=y-era*400,doy=Math.floor((153*(m>2?m-3:m+9)+2)/5)+d-1;
+    return era*146097+yoe*365+Math.floor(yoe/4)-Math.floor(yoe/100)+doy-719468;
+  };
+  const civil=n=>{
+    n+=719468;
+    const era=Math.floor(n/146097),doe=n-era*146097,yoe=Math.floor((doe-Math.floor(doe/1460)+Math.floor(doe/36524)-Math.floor(doe/146096))/365);
+    const doy=doe-(365*yoe+Math.floor(yoe/4)-Math.floor(yoe/100)),mp=Math.floor((5*doy+2)/153),m=mp<10?mp+3:mp-9;
+    return [yoe+era*400+(m<3?1:0),m,doy-Math.floor((153*mp+2)/5)+1];
+  };
+  const months=["january","february","march","april","may","june","july","august","september","october","november","december"];
+  // How many places are dates, how many are not, and whether a date has a time of day.
+  let dates=0,plain=0,timed=false;
+  // A date as people write one: 2022-09-17, with a time after it, a month as
+  // 2022-09, or the month by its name. A day past the end of its month is the last of it.
+  const calendar=v=>{
+    if(typeof v!=="string")return;
+    const text=read(v).trim();
+    let y,m,d=1,minutes=0;
+    const iso=/^(\\d{4})[-\\/](\\d{1,2})(?:[-\\/](\\d{1,2}))?(?:[T ]\\s*(\\d{1,2}):([0-5]\\d)(?::[0-5]\\d(?:\\.\\d+)?)?)?\\s*(?:Z|[+-]\\d\\d:?\\d\\d)?$/i.exec(text);
+    const named=iso?null:/^(?:(\\d{1,2})(?:st|nd|rd|th)?\\s+)?([a-z]{3,9})\\.?(?:\\s+(\\d{1,2})(?:st|nd|rd|th)?)?,?\\s+(\\d{4})$/i.exec(text);
+    if(iso){
+      [y,m]=[Number(iso[1]),Number(iso[2])];
+      if(iso[3]!==undefined)d=Number(iso[3]);
+      if(iso[4]!==undefined)minutes=Number(iso[4])*60+Number(iso[5]);
+    }else if(named&&!(named[1]&&named[3])){
+      m=months.findIndex(name=>name.startsWith(named[2].toLowerCase()))+1;
+      y=Number(named[4]);
+      d=Number(named[1]??named[3]??1);
+    }else return;
+    if(!(y>=1&&m>=1&&m<=12&&d>=1&&d<=31&&minutes<1440))return;
+    const first=days(y,m,1);
+    return Math.min(first+d-1,days(m<12?y:y+1,m<12?m+1:1,1)-1)+minutes/1440;
+  };
   // What one position is in seconds, for a time written with colons.
   const u=rest.unit===undefined?"":read(rest.unit).toLowerCase();
   const each=()=>format!=="duration"?60:/^(h|hr|hrs|hours?)$/.test(u)?3600:/^(m|min|mins|minutes?)$/.test(u)?60:1;
   let written=false;
   // A position is a number. People also write a time: 14:30 is minutes since
   // midnight on a clock, and a minute and a half is 1:30.
-  const numeric=v=>typeof v==="number"||typeof v==="string"&&(/^\\s*\\d{1,3}:[0-5]\\d(:[0-5]\\d)?\\s*[zZ]?\\s*$/.test(read(v))||read(v).trim()!==""&&Number.isFinite(Number(v)));
+  const numeric=v=>typeof v==="number"||typeof v==="string"&&(/^\\s*\\d{1,3}:[0-5]\\d(:[0-5]\\d)?\\s*[zZ]?\\s*$/.test(read(v))||calendar(v)!==undefined||read(v).trim()!==""&&Number.isFinite(Number(v)));
   const at=(v,what)=>{
+    const day=calendar(v);
+    if(day!==undefined){dates++;if(day%1)timed=true;return day}
+    plain++;
     if(typeof v==="string"){
       const m=/^\\s*(\\d{1,3}):([0-5]\\d)(?::([0-5]\\d))?\\s*[zZ]?\\s*$/.exec(read(v));
       if(m){
@@ -158,7 +198,7 @@ export const timelineGuest = `(rest,children,handlers)=>{
       }
       if(read(v).trim()!=="")v=Number(v);
     }
-    if(typeof v!=="number"||!Number.isFinite(v))throw Error("timeline: "+what+" must be a number, or a time such as \\"14:30\\"");
+    if(typeof v!=="number"||!Number.isFinite(v))throw Error("timeline: "+what+" must be a number, a time such as \\"14:30\\" or a date such as \\"2022-09-17\\"");
     if(Math.abs(v)>${most})throw Error("timeline: "+what+" is too far from zero. Count from a start, in a larger unit");
     return v;
   };
@@ -233,6 +273,9 @@ export const timelineGuest = `(rest,children,handlers)=>{
   let here=mark==null?undefined:point(mark,"mark");
   if(here===undefined&&typeof move==="function")here=min;
   if(here!==undefined)ends.push(here);
+  // One axis counts one thing: days of the calendar, or numbers.
+  if(dates&&plain)throw Error("timeline: some places are dates and some are not. Write every place as a date such as \\"2022-09-17\\", or every place as a number");
+  if(dates)format="date";
   min=Math.min(min,...ends);max=Math.max(max,...ends);
   if(max===min){min-=1;max+=1}
   rest.min=min;rest.max=max;
@@ -241,7 +284,12 @@ export const timelineGuest = `(rest,children,handlers)=>{
   if(typeof move!=="function"||here===undefined)return;
   // A hundredth of the axis, rounded down to a number that reads well.
   let size=step==null?0:Number(read(step));
-  if(!(size>0)){
+  if(format==="date"){
+    // A date moves by whole days, or by the answer's own count of days. One
+    // with a time of day moves by a part of a day that a clock shows.
+    if(!(size>0))size=timed?([1440,720,360,180,60,30,15,10,5,2].find(s=>s/1440<=(max-min)/100)??1)/1440:1;
+    if(size<1)timed=true;
+  }else if(!(size>0)){
     const rough=(max-min)/100;
     if(format){
       const unit=each();
@@ -251,11 +299,18 @@ export const timelineGuest = `(rest,children,handlers)=>{
       size=([5,2,1].find(n=>n*power<=rough)??1)*power;
     }
   }
-  const pace=Math.max(size,(max-min)/1e5);
+  const pace=format==="date"&&!timed?Math.max(Math.round(size),Math.ceil((max-min)/1e5)):Math.max(size,(max-min)/1e5);
   rest.step=pace;
   rest.scrub=true;
   // The mark travels as the number of its step from the start, so a place is
   // exact whatever the axis counts. The last step is the end of the axis.
   const count=Math.max(0,Math.ceil((max-min)/pace-1e-9));
-  return n=>{n=Math.round(n);return move(!(n>0)?min:n>=count?max:Number((min+n*pace).toPrecision(12)))};
+  // The answer gets a date as it would write one, which also compares in order as text.
+  const two=n=>String(n).padStart(2,"0");
+  const told=v=>{
+    if(format!=="date")return v;
+    const all=Math.round(v*1440),day=Math.floor(all/1440),time=all-day*1440,[y,m,d]=civil(day);
+    return String(y).padStart(4,"0")+"-"+two(m)+"-"+two(d)+(timed?"T"+two(Math.floor(time/60))+":"+two(time%60):"");
+  };
+  return n=>{n=Math.round(n);return move(told(!(n>0)?min:n>=count?max:Number((min+n*pace).toPrecision(12))))};
 }`;

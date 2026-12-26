@@ -9,6 +9,7 @@ export const edgeText = 12;
 /** Words are never drawn below 11 px, so a picture shrinks this far and no further. */
 export const least = 11 / edgeText;
 const lineHeight = 16;
+export const edgeLine = 14;
 
 type Point = readonly [number, number];
 /** One node: its center, its size and its lines of words. */
@@ -26,21 +27,23 @@ export interface Wire {
   d: string;
   /** The corners of its arrowhead. */
   head?: string;
-  /** What the line says, the middle of that and its width. */
-  label?: { text: string; x: number; y: number; w: number };
+  /** What the line says, in the lines it is drawn in, the middle of that and its size. */
+  label?: { text: string; lines: string[]; x: number; y: number; w: number; h: number };
 }
 export interface Picture {
   width: number;
   height: number;
   nodes: Placed[];
   wires: Wire[];
+  /** 0 where the words of every line have a place of their own, and more the more they are cut or cover. */
+  crowded: number;
 }
 type Part = [string, ...number[]];
 /** A line before the picture has its place: commands, where it ends and which way, and its words. */
 interface Draft {
   parts: Part[];
   tip?: [Point, Point];
-  label?: [at: Point, text: string, others?: Point[]];
+  label?: [at: Point, text: string];
 }
 
 // No page measures the words. This is about what a letter of the system font takes.
@@ -88,12 +91,43 @@ export function wrap(text: string, most = 16, rows = 3) {
   }
   return { lines, cut };
 }
-/** What a line says, short enough to sit on it. */
-const short = (text: string) => {
-  const letters = Array.from(text);
-  return letters.length > 24 ? letters.slice(0, 23).join('').trimEnd() + '…' : text;
-};
-const labelWidth = (text: string) => (text ? Math.ceil(wide(short(text), edgeText)) + 10 : 0);
+/** The words of a line in one shape: its lines, their size and what choosing it costs. */
+interface Shape {
+  lines: string[];
+  w: number;
+  h: number;
+  cost: number;
+}
+const shape = (lines: string[], cost = 0): Shape => ({
+  lines,
+  w: Math.ceil(Math.max(...lines.map((line) => wide(line, edgeText)))) + 10,
+  h: lines.length * edgeLine + 4,
+  cost,
+});
+/**
+ * What a line says in the shapes it can take, the best one first: on as few
+ * lines as read well, then narrower on more lines, and cut only at the end.
+ */
+function shapes(text: string): Shape[] {
+  const longest = Math.max(0, ...text.split(/\s+/).map((word) => Array.from(word).length));
+  const found: string[][] = [];
+  for (let rows = 1; rows <= 4; rows++) {
+    // Lines of about the same length: the narrowest that still make this many.
+    for (let most = Math.min(24, Math.max(8, longest)); most <= 24; most++) {
+      const { lines, cut } = wrap(text, most, rows);
+      if (cut) continue;
+      if (lines.length === rows) found.push(lines);
+      break;
+    }
+  }
+  if (!found.length) found.push(wrap(text, 24, 4).lines);
+  return [
+    ...found.map((lines, i) => shape(lines, i * 12)),
+    ...(Array.from(text).length > 14 ? [shape(wrap(text, 14, 1).lines, 300)] : []),
+  ];
+}
+const sizeOf = (text: string) => (text ? shapes(text)[0] : { w: 0, h: 0 });
+const labelWidth = (text: string) => sizeOf(text).w;
 
 function sized(text: string, tight = false, most = 16): Placed {
   // A node without words is a dot.
@@ -146,8 +180,7 @@ function link(a: Placed, b: Placed, bow: number, text: string, arrow: boolean): 
   return {
     parts: [['M', ...start], bow ? ['Q', part(0), part(1), ...end] : ['L', ...end]],
     tip: arrow ? [end, way] : undefined,
-    // The middle, or the nearest place along the line that is free.
-    label: text ? [on((t0 + t1) / 2), text, [0.36, 0.64, 0.25, 0.75].map((t) => on(t0 + (t1 - t0) * t))] : undefined,
+    label: text ? [on((t0 + t1) / 2), text] : undefined,
   };
 }
 
@@ -161,7 +194,7 @@ function loop(box: Placed, [ux, uy]: Point, text: string, arrow: boolean): Draft
   return {
     parts: [['M', ...at(-7, 0)], ['C', ...at(-18, 24), ...at(18, 24), ...end]],
     tip: arrow ? [end, unit(sub(end, at(18, 24)))] : undefined,
-    label: text ? [at(0, ux ? 24 + labelWidth(text) / 2 : 30), text] : undefined,
+    label: text ? [at(0, ux ? 24 + labelWidth(text) / 2 : 21 + sizeOf(text).h / 2), text] : undefined,
   };
 }
 
@@ -192,16 +225,40 @@ function rising(values: number[]) {
   return runs.flatMap(({ sum, count }) => Array.from({ length: count }, () => sum / count));
 }
 
+/** How a tree or a flow is drawn: which way it runs, and how much room it leaves. */
+interface Room {
+  /** From the top to the bottom, and otherwise from left to right. */
+  down: boolean;
+  tight: boolean;
+  /** More between the levels, so that words side by side can stand at two heights. */
+  deep?: boolean;
+  /** Nodes as far apart as the words of their lines need: on one line, or in the next narrower shape. */
+  spread?: 'whole' | 'folded';
+}
+/** What is between two levels of a picture that runs down, for words of this height. */
+const under = (h: number, { deep }: Room) => h + 28 + (deep ? 2 * h + 12 : 0);
+
+/** How wide the words of a line are in a picture that is spread out for them. */
+function spreads(text: string, { spread }: Room) {
+  if (!text) return 0;
+  const [whole, folded] = shapes(text);
+  // Lines come closer to each other on the way to their nodes, where the words are.
+  return spread === 'folded' && folded && folded.cost < 100 ? folded.w * 1.4 : whole.w;
+}
+
+/** The side of its parent a child is on, where the line to it is named for that. */
+const sideOf = (text: string) => (/^\s*(l|left)\s*$/i.test(text) ? -1 : /^\s*(r|right)\s*$/i.test(text) ? 1 : 0);
+/** A tree with children that belong on one side of their parent, such as a binary tree. */
+const sided = (p: GraphItem) => p.layout === 'tree' && p.edges.some(([from, to, text]) => from !== to && sideOf(text));
+
 /**
  * A tidy tree: every node is centered over its children and no two subtrees
- * touch. `down` puts the root at the top, and otherwise at the left.
+ * touch. `down` puts the root at the top, and otherwise at the left. A child
+ * whose line is named left or right goes on that side of its parent, and a
+ * sibling that is missing there keeps its place empty.
  */
-function tree(
-  p: GraphItem,
-  boxes: Placed[],
-  down: boolean,
-  tight: boolean
-): Draft[] {
+function tree(p: GraphItem, boxes: Placed[], room: Room): Draft[] {
+  const { down, tight, spread } = room;
   const n = boxes.length;
   const arrows = p.directed !== false;
   const outs: [to: number, edge: number][][] = boxes.map(() => []);
@@ -231,7 +288,27 @@ function tree(
           queue.push(to);
         }
   }
-  const across = (i: number) => (down ? boxes[i].w : boxes[i].h);
+  // What a line to a child says. The name of a side is said by where the child is.
+  const said = p.edges.map(([, , text], j) => (limbs.has(j) && sideOf(text) ? '' : text));
+  const side: number[] = [];
+  const wordy: number[] = [];
+  for (const [j, [, child]] of limbs) {
+    side[child] = sideOf(p.edges[j][2]);
+    if (down && spread) wordy[child] = spreads(said[j], room);
+  }
+  // Empty places for children that are not there. Their numbers follow that of the roots' holder.
+  const empty: number[] = [];
+  for (const v of all) {
+    const own = kids[v];
+    if (!own.some((kid) => side[kid])) continue;
+    own.sort((a, b) => side[a] - side[b]);
+    if (side[own[0]] !== side[own[own.length - 1]]) continue;
+    const gone = n + 1 + empty.push(Math.min(56, down ? boxes[own[0]].w : boxes[own[0]].h)) - 1;
+    kids[gone] = [];
+    if (side[own[0]] > 0) own.unshift(gone);
+    else own.push(gone);
+  }
+  const across = (i: number) => (i > n ? empty[i - n - 1] : Math.max(wordy[i] ?? 0, down ? boxes[i].w : boxes[i].h));
   const deep = (i: number) => (down ? boxes[i].h : boxes[i].w);
   // How far each child is from the middle of its parent.
   const shift: number[] = [];
@@ -262,16 +339,16 @@ function tree(
   outline(n);
   // Each level is as deep as its deepest node, and what its lines say fits below it.
   const levels: number[] = [];
-  const room: number[] = [];
+  const gaps: number[] = [];
   all.forEach((i) => (levels[depth[i]] = Math.max(levels[depth[i]] ?? 0, deep(i))));
   for (const [j, [parent]] of limbs) {
-    const said = labelWidth(p.edges[j][2]);
-    if (said) room[depth[parent]] = Math.max(room[depth[parent]] ?? 0, down ? 46 : said * 1.4 + 22);
+    const { w, h } = sizeOf(said[j]);
+    if (w) gaps[depth[parent]] = Math.max(gaps[depth[parent]] ?? 0, down ? under(h, room) : w * 1.4 + 22);
   }
   const starts: number[] = [];
   levels.reduce((at, size, d) => {
     starts[d] = at;
-    return at + size + Math.max(down ? (tight ? 24 : 30) : tight ? 22 : 34, room[d] ?? 0);
+    return at + size + Math.max(down ? (tight ? 24 : 30) : tight ? 22 : 34, gaps[d] ?? 0);
   }, 0);
   const put = (v: number, at: number) => {
     if (v < n) {
@@ -295,7 +372,7 @@ function tree(
     return {
       parts: [['M', ...start], ['L', ...end]],
       tip: arrows ? [end, unit(sub(end, start))] : undefined,
-      label: text ? [between(start, end, 0.62), text] : undefined,
+      label: said[j] ? [between(start, end, 0.62), said[j]] : undefined,
     };
   });
 }
@@ -307,10 +384,10 @@ function tree(
 function flow(
   p: GraphItem,
   boxes: Placed[],
-  down: boolean,
-  tight: boolean,
+  roomy: Room,
   most: number
 ): Draft[] {
+  const { down, tight, spread } = roomy;
   const n = boxes.length;
   const arrows = p.directed !== false;
   const outs: number[][] = boxes.map(() => []);
@@ -405,11 +482,19 @@ function flow(
   }
   layers = best;
   const size = (v: number) => (v >= n ? 0 : down ? boxes[v].w : boxes[v].h);
+  // The words of a line stand by the one of its ends that has fewer lines there.
+  const needs: number[] = [];
+  if (down && spread)
+    for (const [j, [from, to]] of ways.entries()) {
+      const by = ways.filter((way) => way[0] === from).length > 1 || ways.filter((way) => way[1] === to).length < 2 ? to : from;
+      needs[by] = Math.max(needs[by] ?? 0, spreads(p.edges[j][2], roomy));
+    }
+  const extent = (v: number) => Math.max(size(v), needs[v] ?? 0);
   // Side by side in a flow that runs across, two nodes whose lines say
   // something leave those words a line of their own each.
   const wordy = new Set(p.edges.flatMap(([from, to, text]) => (text ? [from, to] : [])));
   const apart = (a: number, b: number) =>
-    (size(a) + size(b)) / 2 +
+    (extent(a) + extent(b)) / 2 +
     (a < n && b < n
       ? (down ? 14 : wordy.has(a) && wordy.has(b) ? 26 : 10) * (tight ? 0.6 : 1)
       : a < n || b < n
@@ -458,10 +543,10 @@ function flow(
   const middle = (chain: number[]) => Math.floor((chain.length - 2) / 2);
   const room: number[] = layers.map(() => (down ? (tight ? 24 : 30) : tight ? 22 : 34));
   chains.forEach((chain, j) => {
-    const said = labelWidth(p.edges[j][2]);
-    if (!said || !chain.length) return;
+    const said = sizeOf(p.edges[j][2]);
+    if (!said.w || !chain.length) return;
     const gap = ranks[chain[middle(chain)]];
-    room[gap] = Math.max(room[gap], down ? 46 : said * 1.4 + 22);
+    room[gap] = Math.max(room[gap], down ? under(said.h, roomy) : said.w * 1.4 + 22);
   });
   const starts: number[] = [];
   thick.reduce((at, size, l) => {
@@ -516,13 +601,11 @@ function flow(
     // each says its words on a side of its own, clear of the line.
     const twin = chain.length > 2 ? -1 : ways.findIndex(([u, v], k) => k !== j && chains[k].length === 2 && u === ways[j][0] && v === ways[j][1]);
     const side = twin < 0 || !text || !p.edges[twin][2] ? 0 : j < twin ? -1 : 1;
-    const beside = side * (down ? labelWidth(text) / 2 + 6 : 13);
+    const beside = side * (down ? labelWidth(text) / 2 + 6 : sizeOf(text).h / 2 + 4);
     const said = (at: number): Point => {
       const [x, y] = [on(0, c1x, c2x, at), on(1, c1y, c2y, at)];
       return down ? [x + beside, y] : [x, y + beside];
     };
-    // Its place, or the nearest one along the line that is free.
-    const others = [0.5, 0.34, 0.66, 0.22, 0.78].filter((at) => at !== t).map(said);
     if (ways[j][0] !== from) stops = stops.reverse().map(([come, go]): [Point, Point] => [go, come]);
     const parts: Part[] = [['M', ...stops[0][1]]];
     stops.slice(1).forEach(([come, go], i) => {
@@ -534,13 +617,13 @@ function flow(
     return {
       parts,
       tip: arrows ? [end, down ? [0, Math.sign(end[1] - before[1])] : [Math.sign(end[0] - before[0]), 0]] : undefined,
-      label: text ? [said(side ? 0.5 : t), text, others] : undefined,
+      label: text ? [said(side ? 0.5 : t), text] : undefined,
     };
   });
 }
 
 /** The nodes round an oval, as wide as the column and as tall as they need. */
-function ring(p: GraphItem, boxes: Placed[], space: number): Draft[] {
+function ring(p: GraphItem, boxes: Placed[], space: number, grow = 1): Draft[] {
   const n = boxes.length;
   const arrows = p.directed !== false;
   const said = Math.max(0, ...p.edges.map(([, , text]) => labelWidth(text)));
@@ -554,7 +637,7 @@ function ring(p: GraphItem, boxes: Placed[], space: number): Draft[] {
   const round = n === 2 ? (widest + 44 + said) / 2 : Math.max(60, (widest + 22 + (said && said + 18)) / (2 * half));
   let rx = Math.min(most, round);
   // What a narrow column takes from the width, the oval gets in height.
-  let ry = Math.max(44, (tallest + 20 + (said ? 40 : 0)) / (2 * half), (n === 2 ? rx : Math.min(round, rx * 1.5)) * (said ? 0.85 : 0.7));
+  let ry = grow * Math.max(44, (tallest + 20 + (said ? 40 : 0)) / (2 * half), (n === 2 ? rx : Math.min(round, rx * 1.5)) * (said ? 0.85 : 0.7));
   // The nodes are the same way apart along the oval, so a tall one does not
   // crowd them at its top and bottom.
   const put = () => {
@@ -622,8 +705,8 @@ function chain(p: GraphItem, boxes: Placed[], space: number, upright: boolean): 
   const thick = (box: Placed) => (upright ? box.w : box.h);
   const place = (along: number, side: number): Point => (upright ? [side, along] : [along, side]);
   const gap = (i: number) => {
-    const said = Math.max(0, ...joins[i].map((j) => labelWidth(p.edges[j][2])));
-    if (upright) return joins[i].length ? (said ? 42 : 26) : 4;
+    const said = Math.max(0, ...joins[i].map((j) => (upright ? sizeOf(p.edges[j][2]).h : labelWidth(p.edges[j][2]))));
+    if (upright) return joins[i].length ? (said ? said + 24 : 26) : 4;
     return joins[i].length ? Math.max(30, said + 24) : 14;
   };
   // Which row each node is in, and how far along it.
@@ -729,6 +812,125 @@ function* trace(parts: Part[]): Generator<Point> {
   }
 }
 
+/** What a line says, and where that went. */
+interface Word extends Shape {
+  at: Point;
+  beside?: boolean;
+}
+/** More lines with words than anyone reads one by one: a place is looked for only once. */
+const crowd = 24;
+type Block = readonly [x: number, y: number, w: number, h: number];
+const over = ([ax, ay, aw, ah]: Block, [bx, by, bw, bh]: Block, gap = 0) =>
+  Math.abs(ax - bx) < (aw + bw) / 2 + gap && Math.abs(ay - by) < (ah + bh) / 2 + gap;
+
+/** How far the nearest point of a line is from a block. In it, that is 0. */
+const away = ([x, y, w, h]: Block, track: Point[]) =>
+  track.reduce((least, [px, py]) => Math.min(least, Math.max(0, Math.abs(px - x) - w / 2, Math.abs(py - y) - h / 2)), Infinity);
+
+/**
+ * A place for what each line says: on its line where it was meant to be, or
+ * elsewhere along the line, or beside it, or on more lines, whichever is off
+ * the boxes, the words and the arrowheads of the picture and hides least of
+ * its other lines. The words are cut only where there is no such place.
+ */
+function settleWords(nodes: Placed[], drafts: Draft[]): { placed: (Word | undefined)[]; crowded: number } {
+  const placed: (Word | undefined)[] = drafts.map(() => undefined);
+  const said = drafts.flatMap(({ label }, j) => (label ? [j] : []));
+  if (!said.length) return { placed, crowded: 0 };
+  const boxes = nodes.map(({ x, y, w, h }): Block => [x, y, w, h]);
+  // The arrowheads as blocks, and every line as points a few units apart.
+  const tips = drafts.map(({ tip }): Block | undefined => tip && [tip[0][0] - tip[1][0] * 5, tip[0][1] - tip[1][1] * 5, 11, 11]);
+  const tracks = drafts.map(({ parts }) => {
+    const track: Point[] = [];
+    for (const point of trace(parts)) {
+      const last = track[track.length - 1] ?? point;
+      const steps = Math.max(1, Math.ceil(Math.hypot(...sub(point, last)) / 5));
+      for (let i = 1; i <= steps; i++) track.push(between(last, point, i / steps));
+    }
+    return track;
+  });
+  // Words on the line of another would be read as what that one says. In a crowd of lines every place hides some.
+  const busy = said.length > crowd;
+  const watched = busy ? [] : tracks;
+  const options = said.map((j) => {
+    const [meant, text] = drafts[j].label as [Point, string];
+    const track = tracks[j];
+    const length = track.length * 5;
+    const stops: [Point, Point, number][] = [[meant, meant, 0]];
+    for (let k = 1; k < 14; k++) {
+      const i = Math.round((k / 14) * (track.length - 1));
+      const [before, here, after] = [track[Math.max(0, i - 2)], track[i], track[Math.min(track.length - 1, i + 2)]];
+      stops.push([here, sub(after, before), 2 + (10 * Math.hypot(...sub(here, meant))) / length]);
+    }
+    return shapes(text)
+      .flatMap((form) =>
+        stops.flatMap(([[x, y], [dx, dy], far]): Word[] => {
+          const on: Word = { ...form, at: [x, y], cost: form.cost + far };
+          if (!dx && !dy) return [on];
+          // Beside a line that goes up or down, or over and under one that goes across, clear of it.
+          const upright = Math.abs(dy) >= Math.abs(dx) * 0.6;
+          const off = upright
+            ? form.w / 2 + Math.min(form.h, (form.h / 2) * Math.abs(dx / dy)) + 4
+            : form.h / 2 + Math.min(14, (form.w / 2) * Math.abs(dy / dx)) + 4;
+          return [
+            on,
+            ...[-1, 1].map((way): Word => ({ ...on, beside: true, at: upright ? [x + way * off, y] : [x, y + way * off], cost: on.cost + 8 })),
+          ];
+        })
+      )
+      .sort((a, b) => a.cost - b.cost);
+  });
+  const hard = 1000;
+  const block = ({ at, w, h }: Word): Block => [...at, w, h];
+  const price = (j: number, word: Word, least: number) => {
+    const own = block(word);
+    let cost = word.cost;
+    for (const box of boxes) if (cost < least && over(own, box, 2)) cost += hard;
+    for (const [k, other] of placed.entries())
+      if (cost < least && k !== j && other && over(own, block(other), 1)) cost += hard;
+    for (const tip of tips) if (cost < least && tip && over(own, tip)) cost += 100;
+    // Beside its line, and not over a bend of it.
+    if (cost < least && word.beside && tracks[j].some(([x, y]) => over(own, [x, y, 0, 0]))) cost += 10;
+    // Beside its own line, no other may be nearer.
+    const near = word.beside && cost < least ? away(own, tracks[j]) : 0;
+    watched.forEach((track, k) => {
+      if (k !== j && cost < least && away(own, track) <= near) cost += 100;
+    });
+    return cost;
+  };
+  // Each takes the best place that is left, and then again, now that all have one.
+  const settled = (order: number[]) => {
+    placed.fill(undefined);
+    const costs: number[] = [];
+    for (let turn = 0; turn < (busy ? 2 : 4); turn++) {
+      let moved = false;
+      for (const i of order) {
+        const j = said[i];
+        const before = placed[j];
+        let best: Word | undefined;
+        let least = Infinity;
+        for (const word of options[i]) {
+          // They are in order, so none after this one can be better.
+          if (word.cost >= least) break;
+          const cost = price(j, word, least);
+          if (cost < least) [best, least] = [word, cost];
+        }
+        placed[j] = best;
+        costs[i] = least;
+        moved ||= best !== before;
+      }
+      if (!moved) break;
+    }
+    return { placed: [...placed], costs, crowded: costs.reduce((sum, cost) => sum + Math.floor(cost / 100), 0) };
+  };
+  const order = said.map((_, i) => i);
+  const once = settled(order);
+  if (!once.crowded || busy) return once;
+  // Those that found no room choose first.
+  const again = settled([...order].sort((a, b) => once.costs[b] - once.costs[a]));
+  return again.crowded < once.crowded ? again : once;
+}
+
 /** Move all of it to the top left, and write the paths. */
 function settle(nodes: Placed[], drafts: Draft[]): Picture {
   const xs: number[] = [];
@@ -738,21 +940,12 @@ function settle(nodes: Placed[], drafts: Draft[]): Picture {
     ys.push(y - h / 2, y + h / 2);
   };
   for (const { x, y, w, h } of nodes) cover(x, y, w + 3, h + 3);
-  // What a line says moves along it, off the boxes and the words of other lines.
-  const taken = nodes.map(({ x, y, w, h }) => [x, y, w + 6, h + 6]);
-  for (const { label } of drafts) {
-    if (!label) continue;
-    const [w, h] = [labelWidth(label[1]), 18];
-    const free = ([x, y]: Point) =>
-      !taken.some(([ox, oy, ow, oh]) => Math.abs(x - ox) < (w + ow) / 2 && Math.abs(y - oy) < (h + oh) / 2);
-    label[0] = [label[0], ...(label[2] ?? [])].find(free) ?? label[0];
-    taken.push([...label[0], w + 2, h + 2]);
-  }
-  for (const { parts, tip, label } of drafts) {
+  const { placed, crowded } = settleWords(nodes, drafts);
+  for (const { parts, tip } of drafts) {
     for (const [x, y] of trace(parts)) cover(x, y, 3, 3);
     if (tip) cover(...tip[0], 9, 9);
-    if (label) cover(...label[0], labelWidth(label[1]), 18);
   }
+  for (const word of placed) if (word) cover(...word.at, word.w, word.h);
   const dx = 2 - Math.min(...xs);
   const dy = 2 - Math.min(...ys);
   const n = (value: number) => String(Math.round(value * 10) / 10);
@@ -765,7 +958,9 @@ function settle(nodes: Placed[], drafts: Draft[]): Picture {
     width: Math.ceil(Math.max(...xs) + dx + 2),
     height: Math.ceil(Math.max(...ys) + dy + 2),
     nodes,
-    wires: drafts.map(({ parts, tip, label }) => {
+    crowded,
+    wires: drafts.map(({ parts, tip, label }, j) => {
+      const word = placed[j];
       // The line stops inside its arrowhead, which ends in a point.
       const last = parts[parts.length - 1];
       if (tip)
@@ -787,11 +982,13 @@ function settle(nodes: Placed[], drafts: Draft[]): Picture {
       return {
         d,
         head: head?.map(xy).join(' '),
-        label: label && {
-          text: short(label[1]),
-          x: Math.round((label[0][0] + dx) * 10) / 10,
-          y: Math.round((label[0][1] + dy) * 10) / 10,
-          w: labelWidth(label[1]),
+        label: label && word && {
+          text: label[1],
+          lines: word.lines,
+          x: Math.round((word.at[0] + dx) * 10) / 10,
+          y: Math.round((word.at[1] + dy) * 10) / 10,
+          w: word.w,
+          h: word.h,
         },
       };
     }),
@@ -805,20 +1002,44 @@ export function layoutGraph(p: GraphItem, space: number): Picture {
     const nodes = p.nodes.map(([text]) => sized(text, tight, p.layout === 'stack' ? 30 : 16));
     return settle(nodes, lines(nodes));
   };
-  if (p.layout === 'ring') return draw((nodes) => ring(p, nodes, space));
+  // The first picture whose words all have room, or else the one that is closest to that.
+  const first = (pictures: (() => Picture)[], most = Infinity) => {
+    let best: Picture | undefined;
+    const faults = ({ width, crowded }: Picture) => Math.max(0, width - most) * 100 + crowded;
+    for (const make of pictures) {
+      const picture = make();
+      if (!faults(picture)) return picture;
+      if (!best || faults(picture) < faults(best)) best = picture;
+    }
+    return best as Picture;
+  };
+  if (p.layout === 'ring') return first([1, 1.25, 1.5].map((grow) => () => draw((nodes) => ring(p, nodes, space, grow))));
   if (p.layout === 'line' || p.layout === 'stack')
     return draw((nodes) => chain(p, nodes, space, p.layout === 'stack'));
   // A tree hangs down and a flow runs across. Where that is too wide for the
-  // column it closes up first, and turns only when that is not enough.
-  let best: Picture | undefined;
-  for (const down of p.layout === 'tree' ? [true, false] : [false, true])
-    for (const tight of [false, true]) {
-      const picture = draw(
-        (nodes) => (p.layout === 'tree' ? tree(p, nodes, down, tight) : flow(p, nodes, down, tight, space / least - 10)),
-        tight
-      );
-      if (picture.width <= space / least) return picture;
-      if (!best || picture.width < best.width) best = picture;
-    }
-  return best as Picture;
+  // column it closes up first, and turns only when that is not enough. A tree
+  // whose children are on the left and on the right never turns.
+  const count = p.edges.filter(([, , text]) => text).length;
+  const words = count > 0 && count <= crowd;
+  const rooms = (p.layout === 'tree' ? (sided(p) ? [true] : [true, false]) : [false, true]).flatMap((down): Room[] => {
+    const wide: Room[] = [{ down, tight: false }, { down, tight: true }];
+    if (!words || !down) return wide;
+    const deep: Room = { down, tight: false, deep: true };
+    return [
+      wide[0],
+      deep,
+      { down, tight: false, spread: 'whole' },
+      { ...deep, spread: 'whole' },
+      { ...deep, spread: 'folded' },
+      wide[1],
+      { ...deep, tight: true },
+      { ...deep, tight: true, spread: 'folded' },
+    ];
+  });
+  return first(
+    rooms.map((room) => () =>
+      draw((nodes) => (p.layout === 'tree' ? tree(p, nodes, room) : flow(p, nodes, room, space / least - 10)), room.tight)
+    ),
+    space / least
+  );
 }

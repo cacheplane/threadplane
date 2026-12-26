@@ -1,5 +1,5 @@
 import type { Paint as Named } from '../api.js';
-import { fitTo, lanesFor, several, widthOf } from './label-room.js';
+import { fitTo, inLine, several, widthOf } from './label-room.js';
 
 /** A theme color, one of the four that carry a meaning, or a color of its own. */
 type Paint = Named | 'good' | 'warn' | 'bad' | 'info';
@@ -80,14 +80,21 @@ function reading(p: MeterItem) {
 }
 
 /**
- * The name at a tick and its number. A name that says the number keeps to
- * that, and at an end of the scale the end says it.
+ * The name at a tick and its number, after a piece of the tick itself, which
+ * shows where the names are a list. A name that says the number keeps to that.
  */
-function nameMark(el: HTMLElement, [at, text]: readonly [number, string, Paint?], p: MeterItem, max: number) {
-  if (!el.firstChild) el.append(element('span'), element('b'));
+function nameMark(el: HTMLElement, [at, text, paint]: readonly [number, string, Paint?]) {
+  if (!el.firstChild) el.append(element('i'), element('span'), element('b'));
   const number = written(at);
-  el.children[0].textContent = text;
-  el.children[1].textContent = text && (text.includes(number) || at === p.min || at === max) ? '' : number;
+  const [tick, name, figure] = Array.from(el.children) as HTMLElement[];
+  paintOn(tick, paint, 'backgroundColor');
+  name.textContent = text;
+  figure.textContent = text.split(/[^\d.,−-]+/).some((word) => word.replace(/[.,-]+$/, '') === number) ? '' : number;
+}
+/** All names of the marks one after another under the scale, each with its tick: for those that have no room at their places. */
+function listMarks(holder: HTMLElement, names: HTMLElement[], on: boolean) {
+  holder.toggleAttribute('data-list', on);
+  if (on) for (const name of names) name.removeAttribute('style');
 }
 /** Colors of the charts for parts the answer gave none. The accent is left out: it is amber, as a warning is. */
 function paintPart(el: HTMLElement, paint: Paint | undefined, i: number) {
@@ -182,29 +189,19 @@ function bar(el: HTMLElement, p: MeterItem) {
   marks.forEach((mark, i) => {
     for (const part of [ticks[i], names[i]]) part.style.setProperty('--at', String(percent(mark[0])));
     paintOn(ticks[i], mark[2], 'backgroundColor');
-    nameMark(names[i], mark, p, max);
+    nameMark(names[i], mark);
   });
   const shown = find(el, 'value');
-  fitTo(find(el, 'marks'), (room) => {
-    // Each stands over or under its place, and stops at the ends of the scale.
+  // The width of the scale. That of the names changes where they are a list.
+  fitTo(find(el, 'track'), (room) => {
+    // The value stands over its place, and a name under it. Both stop at the ends of the scale.
     shown.style.setProperty('--w', String(widthOf(shown, 20)));
-    const widths = names.map((name) => {
-      name.style.removeProperty('--w');
-      return Math.min(room, widthOf(name, 12) + 2);
-    });
-    const lanes = lanesFor(
-      marks.map(([at], i) => ({ at: (percent(at) / 100) * room, width: widths[i] })),
-      room
-    );
-    lanes.forEach((lane, i) => {
-      names[i].style.setProperty('--w', String(widths[i]));
-      // No room in any lane: the tick stays, and the words have it.
-      for (const part of [ticks[i], names[i]]) {
-        part.style.setProperty('--lane', String(Math.max(0, lane)));
-        part.toggleAttribute('data-off', lane < 0);
-      }
-    });
-    find(el, 'marks').style.setProperty('--lanes', String(Math.max(-1, ...lanes) + 1));
+    const holder = find(el, 'marks');
+    listMarks(holder, names, false);
+    const widths = names.map((name) => widthOf(name, 12) + 2);
+    const lefts = inLine(marks.map(([at], i) => ({ at: (percent(at) / 100) * room, width: widths[i] })), room);
+    if (lefts) lefts.forEach((left, i) => (names[i].style.left = left + 'px'));
+    else listMarks(holder, names, true);
   });
   return beyond;
 }
@@ -281,10 +278,14 @@ function dial(el: HTMLElement, p: MeterItem) {
     for (const [key, n] of [['x1', x1], ['y1', y1], ['x2', x2], ['y2', y2]] as const)
       lines[i].setAttribute(key, String(n));
     paintOn(lines[i], mark[2], 'stroke');
-    nameMark(names[i], mark, p, max);
+    nameMark(names[i], mark);
   });
   find<SVGGElement>(el, 'needle').style.transform = `rotate(${angle(value)}deg)`;
   fitTo(box, (room) => {
+    const holder = find(el, 'marks');
+    if (holder.parentElement !== box) box.append(holder);
+    listMarks(holder, names, false);
+    let fits = true;
     // What is taken, around the center: left, top, right, bottom.
     const taken = ends.map((end, i) => {
       const [x, y] = point(i ? sweep / 2 : -sweep / 2, radius);
@@ -310,12 +311,20 @@ function dial(el: HTMLElement, p: MeterItem) {
       const covers = ([l, t, r, b]: number[]) => taken.some((at) => l < at[2] && r > at[0] && t < at[3] && b > at[1]);
       // A name in the way of another goes up, a little at a time.
       for (let tries = 0; tries < 16 && covers(place()); tries++) y -= 4;
+      // Two lines hold a little less than twice the room.
+      if (covers(place()) || natural > (side === 'top' ? most : most * 1.7)) fits = false;
       taken.push(place());
       highest = Math.min(highest, place()[1]);
       name.setAttribute('data-side', side);
       name.style.left = `calc(50% + ${x}px)`;
       name.style.maxWidth = most + 'px';
       name.style.setProperty('--y', String(y));
+    }
+    // Where one of them would be cut, or cover another, all of them go on lines under the dial.
+    if (!fits) {
+      highest = -radius - 8;
+      listMarks(holder, names, true);
+      el.append(holder);
     }
     // Names above the arc need room there.
     const cy = Math.ceil(6 - highest);

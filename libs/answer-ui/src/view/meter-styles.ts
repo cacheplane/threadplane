@@ -28,8 +28,8 @@ ${m}-head { display: flex; justify-content: space-between; align-items: baseline
 ${m}-head > :first-child { min-width: 0; overflow-wrap: break-word; }
 ${m}-scale { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }
 ${m}-end { grid-row: 2; ${small}; color: ${used('muted')}; white-space: nowrap; }
-/* The value stands over the pointer, and a name under its tick. Both stop at the ends of the scale. The page says how wide they are. */
-${m}-scale > .meter-value, ${m}-scale .meter-mark { left: clamp(0px, calc(var(--at) * 1% - var(--w, 0) * 0.5px), calc(100% - var(--w, 0) * 1px)); }
+/* The value stands over the pointer and stops at the ends of the scale. The page says how wide it is. */
+${m}-scale > .meter-value { left: clamp(0px, calc(var(--at) * 1% - var(--w, 0) * 0.5px), calc(100% - var(--w, 0) * 1px)); }
 ${m}-scale > .meter-value { grid-column: 2; position: relative; justify-self: start; margin-bottom: 10px; line-height: 1.15; white-space: nowrap; }
 ${m}-value b { font-size: 1.45em; font-weight: 700; letter-spacing: -0.02em; }
 ${m}-value span { font-size: max(13px, 0.8125em); font-weight: 500; color: ${used('muted')}; }
@@ -60,22 +60,26 @@ ${m}[data-beyond='high'] .meter-pointer::before { left: -11px; border-right: 0; 
 ${m}[data-beyond='low'] .meter-pointer::before { left: 0; border-left: 0; border-right: 11px solid ${used('ink')}; }
 ${m}-ticks { position: absolute; inset: 0; }
 ${m}-ticks > .meter-tick {
-  position: absolute; left: calc(var(--at) * 1%); top: -3px; width: 1.5px; margin-left: -0.75px; height: calc(22px + var(--lane, 0) * 18px);
+  position: absolute; left: calc(var(--at) * 1%); top: -3px; width: 1.5px; margin-left: -0.75px; height: 22px;
   background: ${used('ink')}; box-shadow: 0 0 0 1px ${used('paper')};
 }
 /* A line the answer gave a color is one to notice, such as a red line. */
 ${m}-ticks > .meter-tick[data-paint] { width: 3px; margin-left: -1.5px; }
-${m}-ticks > .meter-tick[data-off] { height: 18px; }
-${m}-scale > .meter-marks { grid-column: 2; grid-row: 3; position: relative; height: calc(var(--lanes, 0) * 18px); margin-top: 9px; }
+${m}-scale:has(> .meter-marks[data-list]) .meter-tick { height: 18px; }
+${m}-scale > .meter-marks { grid-column: 2; grid-row: 3; position: relative; height: 18px; margin-top: 9px; }
+${m}-scale > .meter-marks:empty { height: 0; }
 ${m}-scale .meter-mark {
-  position: absolute; top: calc(var(--lane, 0) * 18px); display: flex; gap: 4px; max-width: 100%; box-sizing: border-box; padding-inline: 3px;
+  position: absolute; top: 0; display: flex; gap: 4px; box-sizing: border-box; padding-inline: 3px;
   ${small}; line-height: 18px; white-space: nowrap; background: ${used('paper')};
 }
-/* A long name gives way. Its number stays. */
-${m}-scale .meter-mark span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+${m}-mark i { display: none; background-color: ${used('ink')}; }
 ${m}-mark b { flex: none; font-weight: 400; color: ${used('muted')}; }
-${m}-mark :empty { display: none; }
-${m}-mark[data-off] { visibility: hidden; }
+${m}-mark :empty:not(i) { display: none; }
+/* Names without room at their places: in order, each after a piece of its tick, on as many lines as they take. */
+${m} > .meter-marks[data-list], ${m}-scale > .meter-marks[data-list] { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 16px; height: auto; margin-top: 7px; }
+${m} [data-list] .meter-mark { position: static; display: block; max-width: 100%; padding: 0; ${small}; line-height: 1.5; background: none; white-space: normal; overflow-wrap: anywhere; }
+${m} [data-list] .meter-mark i { display: inline-block; width: 3px; height: 0.95em; margin-inline-end: 6px; vertical-align: -0.12em; }
+${m} [data-list] .meter-mark b { margin-inline-start: 4px; }
 /* A dial. The drawing has one size. Its names are words of the page. */
 ${m}-dial { position: relative; height: 162px; }
 ${m}-face { position: absolute; left: 50%; top: 0; width: 220px; height: 100%; margin-left: -110px; overflow: visible; }
@@ -128,7 +132,7 @@ ${m}-entry i { display: inline-block; width: 10px; height: 10px; margin-inline-e
 ${m}-entry b { margin-inline-start: 5px; }
 @media (forced-colors: active) {
   ${m} { --meter-good: var(--tp-answer-ui-good-used, Highlight); --meter-warn: var(--tp-answer-ui-warn-used, GrayText); --meter-bad: var(--tp-answer-ui-bad-used, CanvasText); --meter-info: var(--tp-answer-ui-info-used, LinkText); }
-  ${m} :is(.meter-zones, .meter-zones > *, .meter-over, .meter-cap, .meter-pointer, .meter-tick, .meter-entry i) { forced-color-adjust: none; }
+  ${m} :is(.meter-zones, .meter-zones > *, .meter-over, .meter-cap, .meter-pointer, .meter-tick, .meter-entry i, .meter-mark i) { forced-color-adjust: none; }
   ${m}-zones { outline: 1px solid CanvasText; }
   ${m} [data-zone] b, ${m}-sum[data-over] b { color: CanvasText; }
 }

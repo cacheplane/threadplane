@@ -259,6 +259,80 @@ test('onMark makes the mark one a person can move, in steps that read well', () 
   expect(shaped({ label: 'a', spans: [['b', 0, 10]], mark: 3, step: 2 })).not.toHaveProperty('step');
 });
 
+/** The count of days from 1970-01-01 to a day, as the page's own calendar has it. */
+const day = (iso: string) => Date.parse(iso + 'T00:00Z') / 864e5;
+
+test('a place can be a date, which travels as days from the start of 1970', () => {
+  const made = shaped({
+    label: 'Lease',
+    spans: [['Term', '2019-11-05', '2022-11-04'], ['Notice', '2022-08-04', '2022-11-04', 'warn'], ['Survey', '2021-02-28']],
+    ticks: [['2020-02-29', 'Leap day'], '2022-08-04'],
+    min: '2019-10-01',
+    max: '2022-12-31',
+    mark: '2021-06-15',
+  });
+  expect(made).toMatchObject({
+    format: 'date',
+    spans: [
+      ['Term', day('2019-11-05'), day('2022-11-04'), 'signal'],
+      ['Notice', day('2022-08-04'), day('2022-11-04'), 'warn'],
+      ['Survey', day('2021-02-28'), day('2021-02-28'), 'signal'],
+    ],
+    ticks: [[day('2020-02-29'), 'Leap day'], [day('2022-08-04')]],
+    min: day('2019-10-01'),
+    max: day('2022-12-31'),
+    mark: day('2021-06-15'),
+  });
+  // The sums hold before 1970, in a leap year, in a century that is none and in one that is.
+  const place = (written: string) => (spans([['a', written]]) as [string, number][])[0][1];
+  for (const iso of ['1969-12-31', '1970-01-01', '1900-03-01', '2000-02-29', '2100-03-01', '1600-12-31', '2024-12-31'])
+    expect(place(iso), iso).toBe(day(iso));
+  // A time of day is a part of a day, and its zone is left out: a date is the day it names.
+  expect(place('1970-01-03T06:00')).toBe(2.25);
+  for (const written of ['1970-01-03T18:00:00Z', '1970-01-03 18:00', '1970-01-03T18:00+02:00', '1970-01-03T18:00:59.5']) expect(place(written)).toBe(2.75);
+});
+
+test('dates are read in the ways people write them', () => {
+  const place = (written: string) => (spans([['a', written]]) as [string, number][])[0][1];
+  for (const written of ['2023-07-09', '2023/7/9', 'Jul 9, 2023', 'July 9 2023', '9 July 2023', '9th Jul. 2023', ' 2023-07-09 '])
+    expect(place(written), written).toBe(day('2023-07-09'));
+  // A month is its first day. A day past the end of its month is the last one of it.
+  for (const written of ['2023-07', 'July 2023']) expect(place(written), written).toBe(day('2023-07-01'));
+  expect([place('2023-02-31'), place('2024-02-30'), place('2023-12-31')]).toEqual([day('2023-02-28'), day('2024-02-29'), day('2023-12-31')]);
+  for (const written of ['2023-13-01', '2023-00-10', '2023-07-00', '2023-07-32', '2023-07-09T24:00', 'Jux 9, 2023', '9 July 9 2023', 'July'])
+    expect(refused({ label: 'a', spans: [['b', written]] }), written).toThrow('timeline: the start of a span must be a number');
+});
+
+test('one axis holds dates or numbers, and never both', () => {
+  const both = 'timeline: some places are dates and some are not. Write every place as a date such as "2022-09-17", or every place as a number';
+  expect(refused({ label: 'a', spans: [['b', '2023-07-09', 40]] })).toThrow(both);
+  expect(refused({ label: 'a', spans: [['b', '2023-07-09', '2023-08-01']], ticks: [[3, 'c']] })).toThrow(both);
+  expect(refused({ label: 'a', spans: [['b', '2023-07-09', '2023-08-01']], mark: '14:30' })).toThrow(both);
+  expect(refused({ label: 'a', spans: [['b', 1, 5]], max: '2023-08-01' })).toThrow(both);
+});
+
+test('a mark on dates moves by whole days, and the answer gets a date as it would write one', () => {
+  const onMark = vi.fn();
+  const made = shaped({ label: 'a', spans: [['b', '2023-12-20', '2024-03-05']], mark: '2024-01-10' }, { onMark });
+  expect(made).toMatchObject({ mark: day('2024-01-10'), scrub: true, step: 1 });
+  made.handler?.(12);
+  expect(onMark).toHaveBeenLastCalledWith('2024-01-01');
+  made.handler?.(71);
+  expect(onMark).toHaveBeenLastCalledWith('2024-02-29');
+  made.handler?.(9999);
+  expect(onMark).toHaveBeenLastCalledWith('2024-03-05');
+  // By the days the answer gives, and never by a part of one.
+  const step = (more: object) => shaped({ label: 'a', spans: [['b', '2023-12-20', '2024-03-05']], ...more }, { onMark }).step;
+  expect([step({ step: 7 }), step({ step: '14' }), step({ step: -1 })]).toEqual([7, 14, 1]);
+  // An axis with times of day moves by a part of a day that a clock shows, and says the time.
+  const timed = shaped({ label: 'a', spans: [['b', '2024-01-01T22:00', '2024-01-02T04:00']] }, { onMark });
+  expect(timed.step).toBe(2 / 1440);
+  timed.handler?.(0);
+  expect(onMark).toHaveBeenLastCalledWith('2024-01-01T22:00');
+  timed.handler?.(68);
+  expect(onMark).toHaveBeenLastCalledWith('2024-01-02T00:16');
+});
+
 test('what cannot be drawn is refused in words that name the tag and the prop', () => {
   // Without a name it says what it is.
   expect(shaped({ spans: [['a', 1, 2]] }).label).toBe('Timeline');
@@ -267,7 +341,7 @@ test('what cannot be drawn is refused in words that name the tag and the prop', 
   expect(refused({ label: 'a', spans: 'VFR' })).toThrow('Expected a list of spans');
   expect(refused({ label: 'a', spans: [] })).toThrow('timeline: spans are empty');
   expect(refused({ label: 'a', spans: [[null, 1, 2]] })).toThrow('timeline: spans are [name, from, to]');
-  expect(refused({ label: 'a', spans: [['b']] })).toThrow('timeline: the start of a span must be a number, or a time such as "14:30"');
+  expect(refused({ label: 'a', spans: [['b']] })).toThrow('timeline: the start of a span must be a number, a time such as "14:30" or a date such as "2022-09-17"');
   expect(refused({ label: 'a', spans: [['b', 'soon']] })).toThrow('timeline: the start of a span must be a number');
   expect(refused({ label: 'a', spans: [['b', NaN, 2]] })).toThrow('timeline: the start of a span must be a number');
   expect(refused({ label: 'a', spans: [['b', 1, Infinity]] })).toThrow('timeline: the end of a span must be a number');
@@ -296,6 +370,7 @@ const ok = (over: object) => item.safeParse({ ...plain, ...over }).success;
 
 test('the host takes only the fields of a timeline, each of its own kind', () => {
   expect(ok({})).toBe(true);
+  expect(ok({ format: 'date' })).toBe(true);
   expect(
     ok({ unit: 'week', format: 'clock', ticks: [[1], [2, 'two']], mark: 3, scrub: true, step: 0.5, spans: [['Dev', 1, 6, '#aabbcc', 'Build']] })
   ).toBe(true);

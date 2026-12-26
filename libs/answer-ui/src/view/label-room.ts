@@ -73,6 +73,33 @@ export function lanesFor(
   return lanes;
 }
 
+/**
+ * Where names stand side by side on one line under a scale: each touches its
+ * own place, `at` pixels of `room`, and is centered there where the others
+ * let it. Without room for all of them there is no such line.
+ */
+export function inLine(names: readonly { readonly at: number; readonly width: number }[], room: number, gap = 8): number[] | undefined {
+  const order = names.map((_, i) => i).sort((a, b) => names[a].at - names[b].at);
+  const last = (i: number) => room - names[i].width;
+  // As far to the right as each may go, from the last one back.
+  const most: number[] = [];
+  let edge = Infinity;
+  for (const i of [...order].reverse()) {
+    most[i] = Math.min(last(i), Math.max(0, names[i].at - 6), edge - names[i].width);
+    edge = most[i] - gap;
+  }
+  const lefts: number[] = [];
+  let taken = 0;
+  for (const i of order) {
+    const { at, width } = names[i];
+    const least = Math.max(taken, Math.min(last(i), at + 6 - width));
+    if (least > most[i] + 1e-6) return undefined;
+    lefts[i] = Math.min(most[i], Math.max(least, at - width / 2));
+    taken = lefts[i] + width + gap;
+  }
+  return lefts;
+}
+
 /** As many children as there are things to draw. Those that stay are the elements they were. */
 export function several<E extends Element>(parent: Element, count: number, make: () => E) {
   while (parent.children.length > count) parent.lastElementChild?.remove();

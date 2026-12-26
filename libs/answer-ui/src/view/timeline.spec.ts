@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { expect, test, vi } from 'vitest';
 import { arrange, describeTimeline, drawTimeline, timelineTicks, type TimelineItem } from './timeline';
+import { daysOf } from './timeline-dates';
 import { timelineStyles } from './timeline-styles';
 
 function mount(p: TimelineItem, act?: Parameters<typeof drawTimeline>[2], options?: Parameters<typeof drawTimeline>[3]) {
@@ -125,17 +126,19 @@ test('where names go is worked out from how wide they are', () => {
   // A moment has no width, and keeps its name further off.
   expect(side([span(100, 100, 50)], 300)).toEqual([false, 'after name']);
   expect(side([span(290, 290, 50)], 300)).toEqual([false, 'before name']);
-  // With what it says: both where both fit, else both above, else the name alone.
+  // With what it says: both in one place, else both above.
   expect(side([span(0, 100, 50, 80)], 300)).toEqual([false, 'in name detail']);
   expect(side([span(0, 100, 50, 120)], 300)).toEqual([false, 'after name detail']);
   expect(side([span(100, 200, 60, 150)], 300)).toEqual([true, 'none']);
-  expect(side([span(100, 200, 60, 150)], 210)).toEqual([false, 'in name']);
+  expect(side([span(100, 200, 60, 150)], 210)).toEqual([true, 'none']);
   // Sharing a row: the name on each, or once above with what each says.
   expect(side([span(0, 100, 20), span(150, 250, 20)], 300)).toEqual([false, 'in name', 'in name']);
   expect(side([span(0, 100, 40, 30), span(150, 250, 40)], 300)).toEqual([true, 'in detail', 'none']);
   expect(side([span(0, 10, 40), span(20, 30, 40)], 300)).toEqual([true, 'none', 'none']);
-  // What stands after one span leaves no room before the next.
-  expect(side([span(0, 50, 0, 60), span(130, 140, 0, 60)], 200)).toEqual([true, 'after detail', 'none']);
+  // What stands after one span leaves no room before the next. Then a key says it for all of them.
+  expect(side([span(0, 50, 0, 60), span(130, 140, 0, 60)], 200)).toEqual([true, 'none', 'none']);
+  expect(arrange([span(0, 50, 0, 60), span(130, 140, 0, 60)], 200).keyed).toBe(true);
+  expect(arrange([span(130, 140, 0, 60), span(0, 50, 0, 60)], 300).keyed).toBe(false);
   expect(side([span(130, 140, 0, 60), span(0, 50, 0, 60)], 300)).toEqual([true, 'after detail', 'after detail']);
 });
 
@@ -222,15 +225,119 @@ test('the axis has the ticks the answer named, or four to seven round ones', () 
   );
 });
 
-test('names of ticks that would cover each other are thinned out', () => {
+test('a tick the answer named always has its name, on a line below where another is in its way', () => {
+  const names = (el: Element) => all(el, '.timeline-axis span');
+  const tops = (el: Element) => names(el).map((name) => Number(name.style.getPropertyValue('--top')));
   const ticks = Array.from({ length: 12 }, (_, i) => [i, 'Checkpoint ' + i] as const);
   const el = mount({ label: 'a', min: 0, max: 11, spans: [['b', 0, 11, 'ink']], ticks });
-  const shown = all(el, '.timeline-axis span').flatMap((name, i) => (name.hasAttribute('data-off') ? [] : [i]));
-  expect(shown).toEqual([0, 5, 10]);
-  // Every line stays.
-  expect(all(el, '.timeline-grid span')).toHaveLength(12);
+  expect(names(el).some((name) => name.hasAttribute('data-off'))).toBe(false);
+  expect(new Set(tops(el)).size).toBeGreaterThan(1);
+  // The names of one line are clear of each other.
+  const boxes = names(el).map((name, i) => {
+    const wide = Number(name.style.getPropertyValue('--w'));
+    const left = Math.max(0, Math.min(320 - wide, (i / 11) * 320 - wide / 2));
+    return { top: tops(el)[i], left, right: left + wide };
+  });
+  boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => expect(a.top !== b.top || a.right <= b.left || b.right <= a.left).toBe(true)));
+  // The axis is as tall as its lines, and the line of a tick goes down to its name.
+  expect(Number(one(el, '.timeline-axis').style.getPropertyValue('--tall'))).toBe(Math.max(...tops(el)) + 18);
+  const lines = all(el, '.timeline-grid span');
+  expect(lines).toHaveLength(12);
+  expect(lines.map((line) => Number(line.style.getPropertyValue('--drop')) > 0)).toEqual(tops(el).map((top) => top > 0));
+  // Two at the very end of the axis both say their names.
+  drawTimeline(el, { label: 'a', min: 0, max: 100, spans: [['b', 0, 100, 'ink']], ticks: [[0, 'Start'], [97, 'Doors close'], [100, 'Departure']] });
+  expect(tops(el)).toEqual([0, 0, 18]);
   drawTimeline(el, { label: 'a', min: 0, max: 11, spans: [['b', 0, 11, 'ink']], ticks: [[0, 'a'], [5, 'b'], [11, 'c']] });
   expect(all(el, '.timeline-axis span').map((name) => name.hasAttribute('data-off'))).toEqual([false, false, false]);
+});
+
+test('round ticks the host chose are thinned out where they would cover each other', () => {
+  const el = mount({ label: 'a', min: 0, max: 6e6, spans: [['b', 0, 6e6, 'ink']] });
+  const off = all(el, '.timeline-axis span').map((name) => name.hasAttribute('data-off'));
+  expect(off).toEqual([false, true, false, true, false, true, false]);
+  expect(all(el, '.timeline-axis span').every((name) => name.style.getPropertyValue('--top') === '0')).toBe(true);
+});
+
+test('spans of one name that say more than there is room for say it in a key under the row', () => {
+  const el = mount({
+    label: 'Shift',
+    min: 0,
+    max: 100,
+    spans: [
+      ['Crew', 0, 20, 'info', 'Handover and briefing'],
+      ['Crew', 20, 40, 'good', 'Inspection'],
+      ['Crew', 40, 100, 'ink'],
+      ['Office', 0, 100, 'muted', 'All day'],
+    ],
+  });
+  const [crew, office] = all(el, '.timeline-key');
+  expect(texts(crew, 'b')).toEqual(['0–20', '20–40']);
+  expect(texts(crew, 'span > span')).toEqual(['Handover and briefing', 'Inspection']);
+  expect(all(crew, 'i').map((swatch) => swatch.getAttribute('data-paint'))).toEqual(['info', 'good']);
+  expect(all(office, '*')).toEqual([]);
+  // It goes when there is nothing left to say in it.
+  drawTimeline(el, { label: 'Shift', min: 0, max: 100, spans: [['Crew', 0, 100, 'info', 'On site']] });
+  expect(all(el, '.timeline-key > *')).toEqual([]);
+});
+
+test('a name above its row has what is said about it beside it, or below where one line is too short', () => {
+  const title = (detail: string) => {
+    const el = mount({ label: 'a', min: 0, max: 10, spans: [['Preparation', 4.5, 5.5, 'signal', detail]] });
+    const above = one(el, '.timeline-title');
+    return [above.hasAttribute('data-off'), above.hasAttribute('data-stack'), Number(above.style.getPropertyValue('--w'))] as const;
+  };
+  expect(title('With all of the tools laid out')).toEqual([false, false, expect.any(Number)]);
+  expect(title('With all of the tools laid out and every one of them counted')).toEqual([false, true, 320]);
+});
+
+test('what the mark is at wraps, and is never cut', () => {
+  const rule = /\.timeline-here \{[^}]*\}/.exec(timelineStyles)?.[0] ?? '';
+  expect(rule).toContain('overflow-wrap: anywhere');
+  expect(rule).not.toMatch(/ellipsis|nowrap|overflow: hidden/);
+});
+
+test('a clock has one notation: a tick named with a.m. or p.m. is written as the rest are', () => {
+  const day: TimelineItem = { label: 'Shop', format: 'clock', min: 480, max: 1290, spans: [['Open', 540, 1230, 'good']], mark: 1230 };
+  const ticks = (...named: [number, string][]) => timelineTicks({ ...day, ticks: named }).map(([, ...said]) => said);
+  expect(ticks([540, '9 am'], [720, '12:00 PM'], [1230, '8:30 p.m.'])).toEqual([['09:00'], ['12:00'], ['20:30']]);
+  // A name in words has its time under it. One that is another time stays as it is.
+  expect(ticks([540, 'Doors'], [1230, '9 p.m.'])).toEqual([['Doors', '09:00'], ['9 p.m.']]);
+  const el = mount({ ...day, ticks: [[1230, 'Last orders']] });
+  expect(texts(el, '.timeline-axis span')).toEqual(['Last orders20:30']);
+  expect(texts(el, '.timeline-here > *')).toEqual(['20:30 · Last orders', 'Open']);
+});
+
+test('years are written as years', () => {
+  const eras: TimelineItem = { label: 'Eras', min: 1961, max: 2011, spans: [['First', 1961, 1972, 'ink']], mark: 1969 };
+  expect(timelineTicks(eras).map(([, text]) => text)).toEqual(['1970', '1980', '1990', '2000', '2010']);
+  expect(describeTimeline(eras)).toBe('Eras: First from 1961 to 1972. Marked at 1969: First.');
+  // Milliseconds of that size are numbers like any other.
+  expect(describeTimeline({ ...eras, unit: 'ms' })).toContain('First from 1,961 to 1,972');
+});
+
+test('dates are said as dates, in full in the readout and short on the axis', () => {
+  const lease: TimelineItem = {
+    label: 'Lease',
+    format: 'date',
+    min: daysOf(2022, 5, 1),
+    max: daysOf(2024, 4, 30),
+    spans: [['Term', daysOf(2022, 5, 1), daysOf(2024, 4, 30), 'info'], ['Signed', daysOf(2022, 5, 1), daysOf(2022, 5, 1), 'ink']],
+    ticks: [[daysOf(2024, 1, 31), 'Notice due']],
+    mark: daysOf(2024, 1, 31),
+  };
+  expect(describeTimeline(lease)).toBe('Lease: Term from May 1, 2022 to Apr 30, 2024; Signed at May 1, 2022. Marked at Jan 31, 2024 · Notice due: Term.');
+  const el = mount(lease);
+  expect(texts(el, '.timeline-head > *')).toEqual(['Lease', '2022–2024']);
+  expect(texts(el, '.timeline-axis span')).toEqual(['Notice dueJan 31, 2024']);
+  expect(texts(el, '.timeline-here > *')).toEqual(['Jan 31, 2024 · Notice due', 'Term']);
+  // The years stand above, so where there is one the axis leaves it out.
+  const short = { ...lease, max: daysOf(2022, 5, 20), spans: [['Move', daysOf(2022, 5, 2), daysOf(2022, 5, 20), 'info']] as const, ticks: undefined, mark: undefined };
+  drawTimeline(el, short);
+  expect(texts(el, '.timeline-head > *')).toEqual(['Lease', '2022']);
+  expect(texts(el, '.timeline-axis span')).toEqual(['May 1', 'May 8', 'May 15']);
+  // A slider reads out the whole date.
+  drawTimeline(el, { ...short, mark: daysOf(2022, 5, 9), scrub: true, step: 1 }, { onMark: vi.fn() });
+  expect(one(el, 'input').getAttribute('aria-valuetext')).toBe('May 9, 2022, Move');
 });
 
 test('a clock writes minutes since midnight as a time of day, and says the day it runs into', () => {
