@@ -132,6 +132,9 @@ const adapters = [
   'view/highlight',
   'view/graph-layout',
   'view/label-room',
+  // How amounts with many zeros are written, and the dates of a timeline.
+  'view/vast',
+  'view/timeline-dates',
   'view/formula-math',
   // What a compass and arrows share: bearings, and room for their names.
   'view/bearing',
