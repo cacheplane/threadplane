@@ -51,6 +51,8 @@ const functions = [
   'parseFloat',
   'parseInt',
 ];
+// The guest's own functions for days of the calendar.
+const dates = ['addDays', 'daysBetween'];
 const methods = new Map([
   ['Array', ['isArray']],
   [
@@ -296,6 +298,12 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
     !helpers.has(n.name)
       ? n.name
       : '';
+  /** Whether this is a name of the language, which the program did not take. */
+  const isOwn = (n: Node, name: string, env: Env) =>
+    n.type === 'Identifier' &&
+    n.name === name &&
+    !env.has(name) &&
+    !helpers.has(name);
   // Capture free lexical bindings while emitting a pure initializer. Names
   // introduced by callbacks have fresh compiler IDs, even when shadowed.
   type Capture = { outer: Env; inputs: string[]; safe: boolean };
@@ -305,23 +313,25 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
   const callbacks = new WeakSet<Node>();
   // Cache scalar results. A newly allocated list/object used as an effect
   // dependency must keep normal JS identity even when its contents match.
-  function shareable(n: Node, depth = 0): boolean {
+  function shareable(n: Node, env: Env, depth = 0): boolean {
     if (depth > 40) return false;
     switch (n.type) {
       case 'ConditionalExpression':
         return (
-          shareable(n.consequent, depth + 1) &&
-          shareable(n.alternate, depth + 1)
+          shareable(n.consequent, env, depth + 1) &&
+          shareable(n.alternate, env, depth + 1)
         );
       case 'LogicalExpression':
-        return shareable(n.left, depth + 1) && shareable(n.right, depth + 1);
+        return (
+          shareable(n.left, env, depth + 1) &&
+          shareable(n.right, env, depth + 1)
+        );
       case 'CallExpression': {
         const c = n.callee;
-        if (c.type === 'Identifier') return c.name === 'String';
+        if (c.type === 'Identifier') return isOwn(c, 'String', env);
         if (c.type !== 'MemberExpression' || c.property.type !== 'Identifier')
           return false;
-        if (c.object.type === 'Identifier' && c.object.name === 'Math')
-          return true;
+        if (isOwn(c.object, 'Math', env)) return true;
         if (c.property.name === 'reduce') {
           // The accumulator may itself be a new array, including the
           // initial value when the collection is empty.
@@ -332,7 +342,7 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
               fn.body.type
             ) &&
             !!seed &&
-            shareable(seed, depth + 1)
+            shareable(seed, env, depth + 1)
           );
         }
         return ['join', 'padStart', 'toFixed', 'toLocaleString'].includes(
@@ -364,7 +374,7 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
       !renderScopes.has(env) ||
       capture ||
       init.type === 'Identifier' ||
-      !shareable(init)
+      !shareable(init, env)
     )
       return;
     const plan: Capture = { outer: env, inputs: [], safe: true };
@@ -388,14 +398,36 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
     );
   }
   function bind(env: Env, n: Node | null | undefined) {
-    if (
-      n?.type !== 'Identifier' ||
-      ['clock', 'Math', 'useState', 'useEffect', 'String'].includes(n.name)
-    )
-      throw Error('Expected local identifier');
+    if (n?.type !== 'Identifier') throw Error('Expected a name');
+    // A program may use any other name of the language for something of its own.
+    if (['useState', 'useEffect'].includes(n.name))
+      throw Error(n.name + ' is a word of the language: choose another name');
     const id = 'v' + sequence++;
     env.set(n.name, id);
     return id;
+  }
+  /**
+   * What a const or a function takes: a name, or a list or a record taken
+   * apart, as deep as it is written. Every name in it goes through `bind`.
+   */
+  function pattern(n: Node | null | undefined, env: Env, depth = 0): string {
+    if (!expanded || depth > 8) return bind(env, n);
+    const child = (x: Node) => pattern(x, env, depth + 1);
+    switch (n?.type) {
+      case 'ArrayPattern':
+        return '[' + n.elements.map((x) => (x ? child(x) : '')).join(',') + ']';
+      case 'ObjectPattern':
+        return fieldsOf(n, child);
+      case 'AssignmentPattern':
+        // The names before it can be read here, as in JavaScript.
+        return child(n.left) + '=' + expr(n.right, env, depth);
+      case 'RestElement':
+        // A copy that no step is counted for, unless a const makes it.
+        throw Error(
+          'Take the rest of a list in a const of its own, or with .slice'
+        );
+    }
+    return bind(env, n);
   }
   function expr(n: Node | null | undefined, env: Env, depth = 0): string {
     if (!n || depth > 40) throw Error('Invalid hook expression');
@@ -441,6 +473,7 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
         const name = builtIn(n, env);
         if (['undefined', 'Infinity', 'NaN'].includes(name)) return name;
         if (functions.includes(name)) return '(x=>' + name + '(read(x)))';
+        if (dates.includes(name)) return '((x,n)=>s.' + name + '(x,n))';
         // Earlier file-level helpers live in the init factory. Appended
         // children instead resolve their stable s.componentN bindings.
         const v = env.get(n.name) ?? helpers.get(n.name);
@@ -464,24 +497,10 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
           '({' +
           n.properties
             .map((p) => {
-              if (
-                p.type !== 'ObjectProperty' ||
-                p.computed ||
-                (p.key.type !== 'Identifier' &&
-                  !(
-                    expanded &&
-                    (p.key.type === 'StringLiteral' ||
-                      p.key.type === 'NumericLiteral')
-                  ))
-              )
+              const key = keyOf(p);
+              if (!key || p.type !== 'ObjectProperty')
                 throw Error('Expected named fields');
-              return (
-                (p.key.type === 'Identifier'
-                  ? field(p.key.name)
-                  : jsLiteral(field(String(p.key.value)))) +
-                ':' +
-                child(p.value)
-              );
+              return key + ':' + child(p.value);
             })
             .join(',') +
           '})'
@@ -534,6 +553,7 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
         const { body } = n;
         if (hookArrows.has(n)) renderScopes.add(scope);
         const params = n.params.map((p) => {
+          if (expanded) return pattern(p, scope);
           // Allow flat tuples in JSX list callbacks. Every name still goes
           // through bind. Defaults, nested patterns and rest stay unsupported.
           if (jsx && p.type === 'ArrayPattern' && p.elements.length <= 16) {
@@ -541,8 +561,6 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
               '[' + p.elements.map((item) => bind(scope, item)).join(',') + ']'
             );
           }
-          // Records made in the same file. Field names are the compiler's.
-          if (expanded && p.type === 'ObjectPattern') return fieldsOf(p, scope);
           return bind(scope, p);
         });
         return (
@@ -561,8 +579,7 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
         if (
           expanded &&
           !n.computed &&
-          n.object.type === 'Identifier' &&
-          n.object.name === 'Math' &&
+          isOwn(n.object, 'Math', env) &&
           n.property.type === 'Identifier' &&
           mathConstants.includes(n.property.name)
         )
@@ -595,11 +612,8 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
         if (
           expanded &&
           n.property.type === 'Identifier' &&
-          !(
-            n.object.type === 'Identifier' &&
-            ['Math', 'clock'].includes(n.object.name) &&
-            !env.has(n.object.name)
-          )
+          !isOwn(n.object, 'Math', env) &&
+          !isOwn(n.object, 'clock', env)
         )
           return '(' + child(n.object) + ').' + field(n.property.name);
         break;
@@ -615,7 +629,9 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
             )
             .join(',');
         if (c.type === 'Identifier') {
-          if (c.name === 'String') return 'String(' + args() + ')';
+          if (isOwn(c, 'String', env)) return 'String(' + args() + ')';
+          if (dates.includes(builtIn(c, env)))
+            return 's.' + c.name + '(' + args() + ')';
           if (functions.includes(builtIn(c, env)))
             return c.name + '(' + numbers() + ')';
           if (capture) capture.safe = false;
@@ -660,7 +676,7 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
           // allow .fill on an existing array (including a state value).
           const base = c.object;
           const length = (size: Node | undefined) =>
-            '((n)=>{if(!Number.isInteger(n)||n<0||n>512)throw Error("Invalid sequence length");return n})(' +
+            '((n)=>{if(!Number.isInteger(n)||n<0||n>512)throw Error("Invalid sequence length: a new list has 0 to 512 entries, and this asks for "+read(n));return n})(' +
             child(size) +
             ')';
           if (
@@ -726,8 +742,7 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
           else callbacks.add(callback);
         }
         if (
-          c.object.type === 'Identifier' &&
-          c.object.name === 'Math' &&
+          isOwn(c.object, 'Math', env) &&
           ((expanded && mathMethods.includes(m)) ||
             [
               'round',
@@ -741,12 +756,16 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
             ].includes(m))
         )
           return mathCall(m) + '(' + numbers() + ')';
+        const [ms, callback] = n.arguments;
         if (
-          c.object.type === 'Identifier' &&
-          c.object.name === 'clock' &&
-          m === 'every'
+          m === 'every' &&
+          // A time of day or a count of ticks may have the name as well. The
+          // method of a list takes no number, so with one it is the clock.
+          (isOwn(c.object, 'clock', env) ||
+            (c.object.type === 'Identifier' &&
+              c.object.name === 'clock' &&
+              ms?.type === 'NumericLiteral'))
         ) {
-          const [ms, callback] = n.arguments;
           if (
             n.arguments.length !== 2 ||
             ms.type !== 'NumericLiteral' ||
@@ -804,19 +823,26 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
       'Unsupported hook expression ' + n.type + ' at line ' + n.loc?.start.line
     );
   }
+  /** The compiler's name for a field, or nothing for one that has no plain name. */
+  function keyOf(p: Node) {
+    if (p.type !== 'ObjectProperty' || p.computed) return undefined;
+    const { key } = p;
+    if (key.type === 'Identifier') return field(key.name);
+    return expanded &&
+      (key.type === 'StringLiteral' || key.type === 'NumericLiteral')
+      ? jsLiteral(field(String(key.value)))
+      : undefined;
+  }
   /** `{name, price: cost}` as compiler-owned fields and fresh local names. */
-  function fieldsOf(p: ObjectPattern, scope: Env) {
+  function fieldsOf(p: ObjectPattern, name: (x: Node) => string) {
     return (
       '{' +
       p.properties
         .map((prop) => {
-          if (
-            prop.type !== 'ObjectProperty' ||
-            prop.computed ||
-            prop.key.type !== 'Identifier'
-          )
-            throw Error('Expected named component props');
-          return field(prop.key.name) + ':' + bind(scope, prop.value);
+          const key = keyOf(prop);
+          if (!key || prop.type !== 'ObjectProperty')
+            throw Error('Name each field to take from a record');
+          return key + ':' + name(prop.value);
         })
         .join(',') +
       '}'
@@ -915,8 +941,8 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
           renderScopes.add(scope);
         const params = n.params.map((p) => {
           if (jsx && p.type === 'ObjectPattern')
-            return fieldsOf(p, scope);
-          return bind(scope, p);
+            return fieldsOf(p, (x) => pattern(x, scope));
+          return pattern(p, scope);
         });
         return (
           'function ' +
@@ -982,34 +1008,48 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
         )
           hookArrows.add(init);
         const kind = held(init, env);
+        // A function can call itself by its name.
+        const self =
+          id.type === 'Identifier' && init.type === 'ArrowFunctionExpression'
+            ? bind(env, id)
+            : undefined;
         const value =
           (id.type === 'Identifier' ? local(init, env, d + 1) : undefined) ??
           read(init);
-        if (id.type === 'Identifier')
-        {
-          const name = bind(env, id);
+        if (id.type === 'Identifier') {
+          const name = self ?? bind(env, id);
           holds.set(name, kind);
           if (isFresh(init)) fresh.add(name);
           return 'const ' + name + '=' + value + ';';
         }
         if (id.type === 'ObjectPattern')
           return (
-            'const {' +
-            id.properties
-              .map((p) => {
-                if (
-                  p.type !== 'ObjectProperty' ||
-                  p.computed ||
-                  p.key.type !== 'Identifier'
-                )
-                  throw Error('Invalid hook binding');
-                return field(p.key.name) + ':' + bind(env, p.value);
-              })
-              .join(',') +
-            '}=' +
-            value +
-            ';'
+            'const ' + fieldsOf(id, (x) => pattern(x, env)) + '=' + value + ';'
           );
+        if (expanded && id.type === 'ArrayPattern') {
+          const rest = id.elements.at(-1);
+          const names = [
+            ...id.elements
+              .slice(0, rest?.type === 'RestElement' ? -1 : undefined)
+              .map((x) => (x ? pattern(x, env, 1) : '')),
+            // `s.entries` counts the steps of this copy.
+            ...(rest?.type === 'RestElement'
+              ? ['...' + bind(env, rest.argument)]
+              : []),
+          ];
+          const said = id.elements.map((x) =>
+            x?.type === 'Identifier' ? x.name : x ? '…' : ''
+          );
+          return (
+            'const [' +
+            names.join(',') +
+            ']=s.entries(' +
+            value +
+            ',' +
+            jsLiteral('const [' + said.join(', ') + ']') +
+            ');'
+          );
+        }
         break;
       }
       case 'ExpressionStatement': {

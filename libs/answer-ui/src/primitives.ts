@@ -30,6 +30,7 @@ import {
   partItems,
 } from './parts';
 export {
+import { dateRuntime } from './parts/dates';
   chartValue,
   viewChart,
   viewValue,
@@ -701,6 +702,11 @@ export const jsxRuntime = `${totalRuntime}
    const parts=!all?at<0?[from]:[from.slice(0,at),from.slice(at+old.length)]:old?from.split(old):["",...from.split(""),""];
    if(from.length+(parts.length-1)*(by.length-old.length)>16384)throw Error("Text too long");
    return parts.join(by);
+ // A list that a const takes apart. A text is one of its characters.
+ s.entries=(from,names)=>{
+   if(Array.isArray(from)||typeof from==="string")return spread(from);
+   throw Error(names+" needs a list, and got "+(from&&typeof from==="object"?"a record":typeof from==="function"?"a function":String(from)));
+ };
  };
  // A record may have a field of its own called length.
  s.size=from=>{
@@ -717,6 +723,8 @@ export const jsxRuntime = `${totalRuntime}
  const thousandths=new Set(["BHD","JOD","KWD","LYD","OMR","TND"]);
  // Half of the last digit rounds away from zero, whatever its binary form.
  const round=(size,digits)=>(size*10**digits<1e15?size*(1+Number.EPSILON):size).toFixed(digits);
+ // Whole days, for a language that has no dates.
+ ${dateRuntime}
  // A count of digits may be a text, and is used several times.
  const digit=v=>v==null?v:Number(read(v));
  const format=(value,{style="decimal",currency,minimumFractionDigits:least,maximumFractionDigits:most,maximumSignificantDigits:figures,minimumIntegerDigits:lead=1,notation="standard",signDisplay="auto",useGrouping=true})=>{
