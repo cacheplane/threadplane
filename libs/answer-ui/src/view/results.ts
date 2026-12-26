@@ -1,0 +1,43 @@
+import type { Frame, ViewItem } from '../api.js';
+
+/** More than this is not a result any more, and takes long to hear. */
+const longest = 200;
+
+/** What a frame says in words, outside its controls, drawings and tables. */
+function lines({ nodes }: Frame): string[] {
+  const all: string[] = [];
+  const say = (...words: (string | undefined)[]) => {
+    const line = words.filter((word) => word?.trim()).join(': ');
+    if (line) all.push(line);
+  };
+  for (const node of nodes) {
+    if (node.type === 'metric') say(node.label, node.value);
+    else if (node.type === 'text') say(node.value);
+    else if (node.type === 'view') {
+      // The words on a card one can press are its name, and those in a drawing
+      // go with a shape that has one.
+      let inside = Infinity;
+      for (const p of node.items as ViewItem[]) {
+        if (p.depth <= inside) inside = Infinity;
+        if (inside < Infinity) continue;
+        if (p.tag === 'svg' || (p.tag === 'box' && p.press)) inside = p.depth;
+        else if (p.tag === 'metric') say(p.label, p.text);
+        else if (p.tag === 'text') say(p.text);
+      }
+    }
+  }
+  return all;
+}
+
+/** The results that are not the same as before, in their order. */
+export function newResults(before: Frame, after: Frame): string {
+  const old = new Set(lines(before));
+  let text = '';
+  for (const line of lines(after)) {
+    if (old.has(line)) continue;
+    const next = text ? text + '. ' + line : line;
+    if (next.length > longest) return text || line.slice(0, longest);
+    text = next;
+  }
+  return text;
+}

@@ -1,0 +1,58 @@
+import type { Paint, ViewItem } from '../api.js';
+
+// Threadplane's colors, as plain attributes. The package style sheet
+// repaints `data-fill`, `data-stroke` and `data-tone` from the theme tokens.
+const palette = {
+  ink: '#15253e',
+  signal: '#d47f00',
+  muted: '#606e82',
+  tint: '#e6ebf2',
+  paper: '#fff',
+} as const;
+
+const isToken = (paint: string): paint is keyof typeof palette =>
+  Object.hasOwn(palette, paint);
+/** What an attribute or a style takes. */
+export const cssColor = (paint: Paint) =>
+  isToken(paint) ? palette[paint] : paint;
+/** The name of a theme color, or `own` for a color the answer chose. */
+export const paintName = (paint: Paint) => (isToken(paint) ? paint : 'own');
+
+/** The amounts of red, green and blue light in a `#rrggbb`. */
+export const linear = (color: string) =>
+  [1, 3, 5].map((at) => {
+    const part = parseInt(color.slice(at, at + 2), 16) / 255;
+    return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+  });
+/** Dark or white words, whichever is easier to read on a color. */
+export function wordsOn(color: string) {
+  const [r, g, b] = linear(color);
+  const light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  // Where both have the same contrast, for black and white words.
+  return light > 0.179 ? '#000' : '#fff';
+}
+
+/** A card, plain or one button, in a theme color or a color of its own. */
+export function paintCard(el: HTMLElement, p: ViewItem) {
+  const { fill } = p;
+  const own = fill !== undefined && !isToken(fill);
+  if (fill === undefined) el.removeAttribute('data-card');
+  else el.setAttribute('data-card', paintName(fill));
+  el.style.backgroundColor = own ? fill : '';
+  el.style.color = own ? wordsOn(fill) : '';
+}
+
+/** What a card that is a button is called: its label, and what it says. */
+export function cardName(items: readonly ViewItem[], at: number) {
+  const { label, depth } = items[at];
+  if (!label) return undefined;
+  const words: string[] = [];
+  for (let i = at + 1; items[i]?.depth > depth; i++) {
+    const { text, label: name, tag } = items[i];
+    const part = tag === 'metric' ? `${name} ${text}` : text ?? name;
+    if (part?.trim()) words.push(part);
+  }
+  const said = words.join(', ');
+  if (!said || label.includes(said)) return label;
+  return said.includes(label) ? said : label + ', ' + said;
+}

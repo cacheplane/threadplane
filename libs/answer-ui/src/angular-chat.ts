@@ -1,0 +1,231 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  Input,
+  signal,
+  type Type,
+  ViewChild,
+} from '@angular/core';
+import type { AnswerUiBindingOptions } from './binding.js';
+import type { AnswerUiPart } from './part-feed.js';
+// The one module of the renderer this file names. `@defer` turns it into a
+// dynamic import, and nothing else here may load a module the renderer also
+// loads: see `preload.ts`.
+import { AnswerUiBlockComponent } from './view/angular.js';
+import type { AnswerUiComponents } from './view/angular.js';
+import type { AnswerUiLabels } from './view/labels.js';
+import {
+  chatLabels,
+  chatOptions,
+  createPreload,
+  RELOAD,
+  reloadHost,
+  reportRenderer,
+  UNLOADED,
+} from './preload.js';
+import type { AnswerUiSettings } from './settings.js';
+
+export type { AnswerUiBindingOptions, WorkerPolicy } from './binding.js';
+export type { AnswerUiPart } from './part-feed.js';
+export type { AnswerUiComponents, AnswerUiRange } from './view/angular.js';
+export type { RangeControl } from './view/range.js';
+export type { AnswerUiLabels } from './view/labels.js';
+export {
+  createAnswerUiSettings,
+  type AnswerUiBlockSettings,
+  type AnswerUiControl,
+  type AnswerUiSettings,
+  type AnswerUiTurn,
+} from './settings.js';
+
+interface Registration {
+  readonly components?: AnswerUiComponents;
+  readonly labels?: Partial<AnswerUiLabels>;
+  readonly notices?: boolean;
+  readonly options?: AnswerUiBindingOptions;
+  readonly settings?: AnswerUiSettings;
+  readonly preload?: () => void;
+}
+// What the placeholder says before the renderer, which owns the defaults, has
+// arrived. The same string as in `defaultLabels`.
+const LOADING = 'Loading interactive block';
+
+// Chat creates this host once per block key and sets the four inputs. The
+// renderer, the feed and everything behind them load with the first block.
+@Component({
+  selector: 'tp-deferred-answer-ui-block',
+  standalone: true,
+  // Not a style attribute: a strict Content Security Policy blocks those.
+  styles: ':host { display: contents; }',
+  imports: [AnswerUiBlockComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @defer (on immediate) {
+      <tp-answer-ui-block
+        [part]="partIn()"
+        [rowId]="rowIn()"
+        [components]="registration().components"
+        [labels]="text()"
+        [notices]="registration().notices"
+        [options]="registration().options"
+        [settings]="registration().settings"
+      />
+    } @loading {
+      <!-- The style sheet comes with the renderer, so this keeps its own room.
+           It is no status: the renderer's placeholder announces the wait. -->
+      <div class="tp-answer-ui" aria-busy="true" [style.min-height.px]="96">
+        <div class="tp-answer-ui__skeleton">{{ text().loading ?? loading }}</div>
+      </div>
+    } @error {
+      <!-- The browser does not ask for the renderer twice, so every block of
+           this page ends here. The style sheet did not come either. -->
+      <div class="tp-answer-ui" #lost>
+        <p class="tp-answer-ui__status" role="status">{{ text().unloaded ?? unloaded }}</p>
+        <button type="button" class="tp-answer-ui__retry" [style.min-height.px]="44" (click)="reload()">{{ text().reload ?? again }}</button>
+      </div>
+    }
+  `,
+})
+class DeferredAnswerUiBlockComponent {
+  protected readonly partIn = signal<AnswerUiPart | null>(null);
+  protected readonly registration = signal<Registration>({});
+  private readonly labelsIn = signal<Partial<AnswerUiLabels> | undefined>(
+    undefined
+  );
+  protected readonly loading = LOADING;
+  protected readonly unloaded = UNLOADED;
+  protected readonly again = RELOAD;
+  // Angular says nothing about a failed import that has an `@error` block.
+  @ViewChild('lost') protected set lost(shown: unknown) {
+    if (shown) reportRenderer();
+  }
+  protected reload() {
+    reloadHost(this.registration().options);
+  }
+  @Input({ required: true }) set part(value: AnswerUiPart) {
+    this.partIn.set(value);
+    this.prepare();
+  }
+  // A block key is unique only within its message.
+  protected readonly rowIn = signal<string | undefined>(undefined);
+  /** The assistant message that contains the block. Its id tells blocks of two messages apart. */
+  @Input() set message(value: unknown) {
+    const id = (value as { readonly id?: unknown } | null | undefined)?.id;
+    this.rowIn.set(typeof id === 'string' ? id : undefined);
+  }
+  @Input() set options(value: unknown) {
+    this.registration.set(
+      value && typeof value === 'object' ? (value as Registration) : {}
+    );
+    this.prepare();
+  }
+  // A block that did not finish has nothing to compile or run.
+  private prepare() {
+    const part = this.partIn();
+    if (part && part.phase !== 'incomplete') this.registration().preload?.();
+  }
+  @Input() set labels(value: Partial<AnswerUiLabels> | undefined) {
+    this.labelsIn.set(value);
+  }
+  // The chat's strings, then the registration's own. The renderer fills in
+  // the rest.
+  protected readonly text = computed(() => {
+    const labels: { -readonly [K in keyof AnswerUiLabels]?: string } = {};
+    for (const source of [this.labelsIn(), this.registration().labels])
+      for (const [key, value] of Object.entries(source ?? {}))
+        if (typeof value === 'string')
+          labels[key as keyof AnswerUiLabels] = value;
+    return labels as Partial<AnswerUiLabels>;
+  });
+}
+
+export interface AnswerUiOptions<M> {
+  /**
+   * The authorization. Return true only for a message the application trusts
+   * by provenance, never because of what its text says. Its answer decides
+   * alone: an accepted block runs at once, and any other stays code. It is
+   * read in a reactive context: read a signal inside it when trust can change
+   * without a new message.
+   *
+   * Leave it out for the chat's own rule: a block runs by itself in a reply
+   * this page saw arrive, and waits for a click in any other message.
+   */
+  readonly accepts?: (message: M) => boolean;
+  /** Replace selected controls of the default renderer. */
+  readonly components?: AnswerUiComponents;
+  /** Replaces the chat's strings for these blocks. */
+  readonly labels?: Partial<AnswerUiLabels>;
+  /**
+   * False says nothing beside a control whose change the answer undid, for
+   * an application that tells people itself.
+   */
+  readonly notices?: boolean;
+  /**
+   * Worker policy and runtime loader for every block. `workers` chooses how
+   * blocks hold their workers. Left out, chat blocks are `'managed'`: a
+   * block keeps a dedicated worker while it is on screen, and off screen its
+   * state is saved in memory and restored on return. `'always'` keeps every
+   * worker for as long as its block is mounted, and `'pooled'` shares two
+   * workers among all blocks. See `WorkerPolicy`.
+   *
+   * @example
+   * ```ts
+   * readonly answers = answerUi({ options: { workers: 'always' } });
+   * ```
+   */
+  readonly options?: AnswerUiBindingOptions;
+  /**
+   * Remembers where people leave the controls of these blocks, for the next
+   * message. Left out, nothing is remembered. See `createAnswerUiSettings`.
+   */
+  readonly settings?: AnswerUiSettings;
+}
+/** The value of `[answerUi]` on `<chat>`, `<chat-popup>` and `<chat-sidebar>`. */
+export interface AnswerUiRenderer<M> {
+  readonly component: Type<unknown>;
+  /** Present only when the registration was given `accepts`. */
+  readonly accepts?: (message: M) => boolean;
+  readonly options?: unknown;
+  /** What chat itself shows in place of a block. Present only when the registration was given `labels`. */
+  readonly labels?: Partial<
+    Pick<
+      AnswerUiLabels,
+      'incomplete' | 'unavailable' | 'retry' | 'waiting' | 'run'
+    >
+  >;
+}
+
+/**
+ * Register Answer UI with stock Angular chat:
+ * `<chat [answerUi]="answers" />`. Calling this loads nothing. The
+ * renderer, the compiler, the runtime and the guest engine start loading
+ * together when chat hands over the first authorized block, which is when
+ * its fence opens. A transcript without such a block loads none of them.
+ */
+export function answerUi<M extends { readonly id: string }>(
+  options: AnswerUiOptions<M> & { readonly accepts: (message: M) => boolean }
+): AnswerUiRenderer<M> & { readonly accepts: (message: M) => boolean };
+export function answerUi<M extends { readonly id: string }>(
+  options?: AnswerUiOptions<M>
+): AnswerUiRenderer<M>;
+export function answerUi<M extends { readonly id: string }>(
+  options: AnswerUiOptions<M> = {}
+): AnswerUiRenderer<M> {
+  const { accepts, components, labels, notices, settings } = options;
+  const binding = chatOptions(options.options);
+  const registration: Registration = {
+    components,
+    labels,
+    notices,
+    options: binding,
+    settings,
+    preload: createPreload(binding),
+  };
+  return {
+    component: DeferredAnswerUiBlockComponent,
+    ...(accepts ? { accepts } : {}),
+    options: registration,
+    ...chatLabels(labels),
+  };
+}
