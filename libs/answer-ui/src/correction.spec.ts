@@ -74,7 +74,9 @@ describe('checkMessage', () => {
     expect(syntax.line).toBe(5);
     expect(syntax.message).not.toMatch(/\(\d+:\d+\)/);
     // The end of the program is its last line, not the fence after it.
-    expect(only(good.slice(0, -2))[0].line).toBe(8);
+    expect(only(good.slice(0, good.lastIndexOf('</stack>')) + '\n  )\n}')[0].line).toBe(9);
+    // Without the closers of its return and its function it is whole.
+    for (const end of ['\n}', '\n  )\n}']) expect(only(good.slice(0, -end.length))).toEqual([]);
   });
 
   test('explains a block that is cut short or over a limit', () => {
