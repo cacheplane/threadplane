@@ -105,6 +105,9 @@ function paintPart(el: HTMLElement, paint: Paint | undefined, i: number) {
     else el.removeAttribute(name);
 }
 
+/** What a part looks like. Two parts of one look cannot be told apart by it. */
+const lookOf = (paint: Paint | undefined, i: number) => paint ?? 'series ' + i;
+
 /** All that a meter shows, in plain words. */
 export function describeMeter(p: MeterItem): string {
   const { shown, beyond, unit, max } = reading(p);
@@ -341,6 +344,22 @@ function dial(el: HTMLElement, p: MeterItem) {
   return beyond;
 }
 
+/** How far apart the numbers of parts are at least: 16 pixels wide, and a little between them. */
+const pitch = 18;
+/**
+ * The left ends of numbers over the middles of their parts. Those too close
+ * move apart to both sides, so they are in the order of the parts, about them.
+ */
+function apart(middles: readonly number[], room: number) {
+  const right: number[] = [];
+  const left: number[] = [];
+  middles.forEach((at, k) => (right[k] = Math.max(at - 8, (right[k - 1] ?? -Infinity) + pitch)));
+  for (let k = middles.length - 1; k >= 0; k--) left[k] = Math.min(middles[k] - 8, (left[k + 1] ?? Infinity) - pitch);
+  // Each step keeps them apart, and there is room for the ten that a meter has at most.
+  return middles.map((_, k) =>
+    Math.max(k * pitch, Math.min(room - 16 - (middles.length - 1 - k) * pitch, (right[k] + left[k]) / 2))
+  );
+}
 function stack(el: HTMLElement, p: MeterItem) {
   const { parts = [] } = p;
   const { percent, max, over, shown, number } = reading(p);
@@ -354,7 +373,10 @@ function stack(el: HTMLElement, p: MeterItem) {
     head.append(total);
     const body = element('div', 'meter-scale');
     body.dir = 'ltr';
-    body.append(track, element('div', 'meter-names'), element('div', 'meter-key'));
+    const tags = element('div', 'meter-tags');
+    // Numbers that lead the eye. The name of the meter says all of it.
+    tags.setAttribute('aria-hidden', 'true');
+    body.append(tags, track, element('div', 'meter-names'), element('div', 'meter-key'));
     el.append(body);
   }
   const total = find(el, 'sum');
@@ -403,11 +425,24 @@ function stack(el: HTMLElement, p: MeterItem) {
     // A part too narrow for its name is named below, beside its color.
     const entries = several(key, narrow.length, () => {
       const entry = element('span', 'meter-entry');
-      entry.append(element('i'), element('span'), element('b'));
+      const tag = element('em', 'meter-tag');
+      tag.setAttribute('aria-hidden', 'true');
+      entry.append(tag, element('i'), element('span'), element('b'));
       return entry;
     });
+    // Where another part has its color, the color does not say which part an
+    // entry is about. Then each has a number, which stands over its part too.
+    const looks = parts.map(([, , paint], i) => lookOf(paint, i));
+    const alike = narrow.some((i) => looks.indexOf(looks[i]) !== looks.lastIndexOf(looks[i]));
+    const tags = several(find(el, 'tags'), alike ? narrow.length : 0, () => element('em', 'meter-tag'));
+    const lefts = apart(narrow.map((i) => ((places[i].left + places[i].width / 2) / 100) * room), room);
+    tags.forEach((tag, k) => {
+      tag.textContent = String(k + 1);
+      tag.style.left = lefts[k] + 'px';
+    });
     narrow.forEach((i, k) => {
-      const [swatch, name, amount] = Array.from(entries[k].children) as HTMLElement[];
+      const [tag, swatch, name, amount] = Array.from(entries[k].children) as HTMLElement[];
+      tag.textContent = alike ? String(k + 1) : '';
       paintPart(swatch, parts[i][2], i);
       name.textContent = parts[i][0];
       amount.textContent = written(parts[i][1]);
