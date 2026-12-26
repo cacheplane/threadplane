@@ -1,3 +1,6 @@
+/** A run of letters that would push the other columns of a table away. */
+export const isLong = (text: string) => /\S{25}/.test(text);
+
 /**
  * A cell of a table. Its words stay whole, except in one with a run of
  * letters that would push the other columns away.
@@ -5,7 +8,7 @@
 export function cell(tag: 'th' | 'td', text: string): HTMLTableCellElement {
   const el = document.createElement(tag);
   el.textContent = text;
-  el.toggleAttribute('data-long', /\S{25}/.test(text));
+  el.toggleAttribute('data-long', isLong(text));
   return el;
 }
 

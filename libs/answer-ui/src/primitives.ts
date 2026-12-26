@@ -15,7 +15,7 @@ import {
   viewPosition,
   viewValue,
 } from './view/codes';
-import { isFit, longest, roomIn, unfit } from './view/text';
+import { day, isFit, longest, roomIn, unfit } from './view/text';
 import { totalRuntime } from './total';
 import { drawingOf } from './view/travel';
 import type { InputValue } from './api';
@@ -55,7 +55,7 @@ export const attributes: Record<string, readonly string[]> = {
   ],
   select: ['label', 'options', 'value', 'disabled', 'onChange'],
   option: ['value'],
-  metric: ['label', 'value'],
+  metric: ['label', 'value', 'tone', 'detail'],
   chart: [
     'kind',
     'label',
@@ -71,7 +71,7 @@ export const attributes: Record<string, readonly string[]> = {
     'onChange',
     'onMark',
   ],
-  table: ['label', 'columns', 'rows'],
+  table: ['label', 'columns', 'rows', 'mark', 'onMark'],
   text: ['tone', 'size', 'x', 'y', 'fill'],
   button: ['onPress', 'disabled', 'label', 'pressed'],
   polyline: ['points', 'stroke', 'strokeWidth'],
@@ -134,6 +134,15 @@ export const renames: Record<string, Record<string, string>> = {
   badge: toned,
   facts: { items: 'rows', data: 'rows', pairs: 'rows' },
   details: { summary: 'label', title: 'label' },
+  metric: {
+    ...{ status: 'tone', state: 'tone', color: 'tone' },
+    ...{ caption: 'detail', note: 'detail', hint: 'detail', sub: 'detail' },
+    ...{ subtitle: 'detail', description: 'detail', delta: 'detail' },
+  },
+  table: {
+    ...{ highlight: 'mark', highlights: 'mark', selected: 'mark' },
+    ...{ active: 'mark', onSelect: 'onMark' },
+  },
 };
 const travels = z
   .tuple([z.number(), z.number()])
@@ -200,7 +209,7 @@ const item = z.strictObject({
     .min(2)
     .max(128)
     .optional(),
-  type: z.enum(['range', 'number', 'checkbox', 'text']).optional(),
+  type: z.enum(['range', 'number', 'checkbox', 'text', 'time']).optional(),
   // First, because the limits widen to a value past them. It is the mistake.
   value: amount.optional(),
   min: amount.optional(),
@@ -225,6 +234,14 @@ const item = z.strictObject({
   total: z.number().gt(0).max(chartBound).optional(),
   head: z.array(cell).min(1).max(8).optional(),
   rows: z.array(z.array(cell).max(8)).max(64).optional(),
+  // The rows of a table to point out, and the cells that say what they mean.
+  marks: z.array(z.int().min(0).max(63)).min(1).max(64).optional(),
+  tones: z
+    .array(z.tuple([z.int().min(0).max(63), z.int().min(0).max(7), z.enum(tones)]))
+    .min(1)
+    .max(64)
+    .optional(),
+  detail: name.optional(),
   checked: z.boolean().optional(),
   disabled: z.boolean().optional(),
   open: z.literal(true).optional(),
@@ -290,13 +307,15 @@ export function acceptsViewInput(items: Item[], code: InputValue) {
   }
   if (p.scrub) {
     const [at, mark] = chartValue(code);
-    return !at && Number.isInteger(mark) && mark >= 0 && mark < (p.labels?.length ?? 0);
+    const places = (p.tag === 'table' ? p.rows : p.labels)?.length ?? 0;
+    return !at && Number.isInteger(mark) && mark >= 0 && mark < places;
   }
   if (!p.change || p.type === 'text') return false;
   const [at, value] =
     p.tag === 'chart' ? chartValue(code) : [0, viewValue(code)];
   if (at >= (p.labels?.length ?? 1)) return false;
   if (p.type === 'checkbox') return value === 0 || value === 1;
+  if (p.type === 'time') return Number.isInteger(value) && inRange(p, value);
   if (p.tag === 'select' || p.tag === 'choice')
     return Number.isInteger(value) && value >= 0 && value < (p.options?.length ?? 0);
   // A person moves in steps. A value the model computed need not be on one.
@@ -326,6 +345,8 @@ const eventProps: Record<string, string> = {
   drag: 'onDrag',
   head: 'columns',
   scrub: 'onMark',
+  marks: 'mark',
+  tones: 'rows',
 };
 /** What a card that is one button cannot hold. */
 const held = (p: Item) =>
@@ -339,6 +360,22 @@ const held = (p: Item) =>
 const holders = ['stack', 'row', 'box', 'grid', 'svg', 'details'];
 const worded = ['text', 'button', 'metric', 'note', 'badge'];
 const toneOf = (p: Item) => tones.some((tone) => tone === p.tone);
+/** A time of day: whole minutes after midnight, between limits that are too. */
+const timed = ({ value = -1, min = -1, max = day, step = 1, ...p }: Item) =>
+  [value, min, max, step].every(Number.isInteger) &&
+  0 <= min &&
+  min <= value &&
+  value <= max &&
+  max < day &&
+  [p.checked, p.display].every((v) => v === undefined);
+/** Places in a table, each inside it and after the one before: rows, or cells row by row. */
+const ordered = (places: readonly number[][], most: readonly number[]) =>
+  places.every(
+    ([a, b = 0], k) =>
+      a < most[0] &&
+      b < (most[1] ?? 1) &&
+      (!k || a > places[k - 1][0] || (a === places[k - 1][0] && b > (places[k - 1][1] ?? 0)))
+  );
 /** One of the choices of a select, or minus one for none. */
 function chosen(p: Item) {
   const { options, value } = p;
@@ -363,6 +400,7 @@ const sound: Record<string, (p: Item) => boolean> = {
     !!rows && rows.length <= 32 && rows.every((row) => row.length === 2),
   details: (p) => !!p.label,
   choice: chosen,
+  metric: (p) => p.tone === undefined || toneOf(p),
 };
 export const view = z.strictObject({
   type: z.literal('view'),
@@ -414,6 +452,7 @@ export const view = z.strictObject({
               [p.value, p.min, p.max, p.step].some((v) => v !== undefined))
           )
             return false;
+          if (p.type === 'time' && !timed(p)) return false;
         }
         if (tag === 'polyline' && (!p.points || !p.stroke)) return false;
         if (tag === 'polygon' && (!p.points || p.points.length < 3 || !p.fill))
@@ -444,9 +483,15 @@ export const view = z.strictObject({
           )
             return false;
         }
+        if ((p.marks || p.tones) && tag !== 'table') return false;
         if (tag === 'table') {
-          const { head, rows } = p;
+          const { head, rows, marks = [], tones: toned = [] } = p;
           if (!head || !rows || rows.some((row) => row.length !== head.length))
+            return false;
+          // Its rows are in `marks`. One `mark` is a chart's.
+          if (p.mark !== undefined) return false;
+          if (!ordered(marks.map((at) => [at]), [rows.length])) return false;
+          if (!ordered(toned.map(([row, column]) => [row, column]), [rows.length, head.length]))
             return false;
         }
         if (
@@ -517,7 +562,10 @@ export function fitRange(p: {
     const list = Array.isArray(p.series) ? p.series[0]?.[1] : undefined;
     if (!p.change || !Array.isArray(list)) return;
     values = list;
-  } else if (p.tag !== 'input' || (p.type !== 'range' && p.type !== 'number'))
+  } else if (
+    p.tag !== 'input' ||
+    (p.type !== 'range' && p.type !== 'number' && p.type !== 'time')
+  )
     return;
   const { min } = p;
   let { max } = p;
@@ -642,6 +690,18 @@ export const jsxRuntime = `${totalRuntime}
  };
  // A callout and a pill say one of four things. Anything else is the first.
  const toned=rest=>{rest.tone=["good","warn","bad"].includes(rest.tone)?rest.tone:"info"};
+ const four=["good","warn","bad","info"];
+ // A time of day as whole minutes after midnight: a number, "14:30" or "2:30 pm".
+ const minutes=v=>{
+   let n=v;
+   if(typeof v==="string"){
+     const text=read(v).trim();
+     const m=/^(\\d{1,2})(?::(\\d\\d))?(?::\\d\\d)?\\s*([ap])\\.?m?\\.?$/i.exec(text)||/^(\\d{1,2}):(\\d\\d)(?::\\d\\d)?()$/.exec(text);
+     n=m?((m[3]?Number(m[1])%12:Number(m[1]))+(/p/i.test(m[3])?12:0))*60+Number(m[2]||0):text?Number(text):NaN;
+   }
+   if(typeof n!=="number"||!Number.isFinite(n))throw Error('Expected a time: minutes after midnight, or "HH:MM"');
+   return Math.round(n);
+ };
  // Tags whose children are their words, and tags that give a value.
  const worded=["text","button","note","badge"],valued=["input","select","choice"];
  // Turn the props a model writes into the fixed shape the host validates.
@@ -659,6 +719,22 @@ export const jsxRuntime = `${totalRuntime}
      }
      delete rest.maxLength;
      if(rest.type==="checkbox")return;
+     if(rest.type==="time"){
+       for(const key of ["checked","display"])delete rest[key];
+       if(rest.value==null||rest.value==="")throw Error('A time input needs a value: minutes after midnight, or "HH:MM"');
+       // A time of day goes round: 25:00 is one in the morning.
+       const at=minutes(rest.value);
+       rest.value=at-${day}*Math.floor(at/${day});
+       const edge=(v,none)=>v==null||v===""?none:Math.min(${day - 1},Math.max(0,minutes(v)));
+       let low=edge(rest.min,0),high=edge(rest.max,${day - 1});
+       // Limits that cross each other, or midnight, are none. The host widens
+       // them to a value outside, as it does for a range.
+       if(low>high){low=0;high=${day - 1}}
+       rest.min=low;rest.max=high;
+       const step=Math.round(digit(rest.step));
+       if(step>1)rest.step=Math.min(${day / 2},step);else delete rest.step;
+       return;
+     }
      const typed=rest.type==="number";
      rest.min??=typed?${-bound}:0;
      rest.max??=typed?${bound}:100;
@@ -688,7 +764,14 @@ export const jsxRuntime = `${totalRuntime}
      if(at<0&&value!==null&&value!==undefined&&value!=="")rest.lost=true;
      return i=>onChange(values[i]);
    },
-   metric(rest){rest.text=word(rest.value);delete rest.value},
+   metric(rest){
+     rest.text=word(rest.value);delete rest.value;
+     // It says one of four things, or nothing.
+     if(!four.includes(rest.tone))delete rest.tone;
+     const detail=rest.detail==null||rest.detail===false?"":word(rest.detail).replace(/\\s+/g," ").trim();
+     if(detail.length>120)throw Error("The detail of a metric takes up to 120 characters");
+     if(detail)rest.detail=detail;else delete rest.detail;
+   },
    chart(rest,children,onChange){
      const {values}=rest;
      delete rest.values;
@@ -717,7 +800,30 @@ export const jsxRuntime = `${totalRuntime}
    table(rest){
      rest.head=list(rest.columns,"columns").map(word);
      delete rest.columns;
-     rest.rows=list(rest.rows,"rows").map(row=>list(row,"cells").map(word));
+     // A cell is a value, or a value and what it means: [value, tone] or a
+     // record of the two. A tone that is none of the four is left out.
+     const tones=[];
+     rest.rows=list(rest.rows,"rows").map((row,r)=>list(row,"cells").map((cell,c)=>{
+       if(cell===null||typeof cell!=="object")return word(cell);
+       const pair=Array.isArray(cell)?cell:[cell.$value??cell.$text??cell.$label,cell.$tone??cell.$color??cell.$status];
+       if(pair.length<1||pair.length>2)throw Error("A table cell is a value, or a value and a tone");
+       const tone=color(pair[1]);
+       if(four.includes(tone))tones.push([r,c,tone]);
+       return word(pair[0]);
+     }));
+     if(tones.length>64)throw Error("A table takes up to 64 toned cells");
+     if(tones.length)rest.tones=tones;
+     // The rows to point out: a place or a list of them, or the first cell of
+     // a row. A place outside the table is none.
+     const rows=rest.rows,marks=new Set();
+     for(const v of Array.isArray(rest.mark)?rest.mark:[rest.mark]){
+       if(typeof v!=="number"&&typeof v!=="string")continue;
+       const at=typeof v==="string"&&!read(v).trim()?-1:Number(v);
+       if(at>=0&&at<rows.length)marks.add(Math.min(rows.length-1,Math.round(at)));
+       else if(at!==at){const named=rows.findIndex(row=>row[0]===v);if(named>=0)marks.add(named)}
+     }
+     delete rest.mark;
+     if(marks.size)rest.marks=[...marks].sort((a,b)=>a-b);
    },
    note:toned,
    badge:toned,
@@ -776,8 +882,13 @@ export const jsxRuntime = `${totalRuntime}
        if(typeof onEnter!=="function")throw Error("Expected Enter callback");
        enters[items.length-1]=onEnter;item.enter=true;
      }
+     // A press on a row of a table moves its mark, or does what the answer says.
+     if(onMark!==undefined&&tag==="table"){
+       if(typeof onMark!=="function")throw Error("Expected mark callback");
+       item.scrub=true;actions[items.length]=onMark;
+     }
      // One of the two moves a chart. Changing its values says more.
-     if(onMark!==undefined&&onChange===undefined){
+     else if(onMark!==undefined&&onChange===undefined){
        if(typeof onMark!=="function")throw Error("Expected mark callback");
        item.mark=Math.min(item.labels.length-1,Math.max(0,Math.round(read(props.mark??0))||0));
        item.scrub=true;actions[items.length]=onMark;

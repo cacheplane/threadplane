@@ -93,7 +93,14 @@ const adapters = [
   'view/text',
   'view/text-field',
   'view/number-field',
+  'view/time-field',
+  'view/time-styles',
   'view/chart',
+  // The sign of a tone, a table with rows to point out, and a metric.
+  'view/sign',
+  'view/table',
+  'view/metric',
+  'view/metric-styles',
   // A part of the page with a file of its own, and its styles.
   'view/part',
   ...['note', 'badge', 'facts', 'details', 'choice'].flatMap((tag) => [

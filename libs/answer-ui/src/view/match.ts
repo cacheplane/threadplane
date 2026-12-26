@@ -11,7 +11,9 @@ const interactive = (p: ViewItem) =>
   !!p.pointer ||
   !!p.keyboard ||
   !!p.drag ||
-  (p.tag === 'chart' && (!!p.change || !!p.scrub));
+  (p.tag === 'chart' && (!!p.change || !!p.scrub)) ||
+  // A table with rows to press.
+  (p.tag === 'table' && !!p.scrub);
 const holder = (p: ViewItem) =>
   ['stack', 'row', 'box', 'grid', 'svg', 'details'].includes(p.tag);
 /**

@@ -166,9 +166,10 @@ A `view` node holds `items`, a flat list in reading order. `depth` gives the nes
 | `input`, `type` `range` or `number` | `label`, `min`, `max`, `step`, `value`, for a range sometimes `display`, the value in words, and for a number sometimes `enter` | `viewChange(i, value)`, and `viewEnter(i)` on Enter if `enter` is set |
 | `input`, `type` `checkbox` | `label`, `checked` | `viewChange(i, checked)` |
 | `input`, `type` `text` | `label`, its words in `text`, `maxLength`, `enter` | `viewText(i, text)`, and `viewEnter(i)` on Enter if `enter` is set |
+| `input`, `type` `time` | `label`, and a time of day in `value`, `min` and `max` as whole minutes after midnight, 0 to 1439. Sometimes `step`, in minutes | `viewChange(i, minutes)` |
 | `select`, `choice` | `label`, `options`, and in `value` the place of the choice in `options`, or -1 for none | `viewChange(i, place)` |
 | `button` | `text`, `label`, `pressed` | `i + 1` |
-| `metric` | `label`, and the formatted result in `text` | |
+| `metric` | `label`, and the formatted result in `text`. Sometimes a `tone` of `good`, `warn`, `bad` or `info` for the result, and a `detail` of up to 120 characters | |
 | `text` | `text`, `size`, `tone` | |
 | `note` | `text`, a `tone` of `info`, `good`, `warn` or `bad`, and sometimes a `label` | |
 | `badge` | Up to 40 characters of `text`, and a `tone` as for a note | |
@@ -176,11 +177,11 @@ A `view` node holds `items`, a flat list in reading order. `depth` gives the nes
 | `stack`, `row`, `grid` | Their children, and for a grid `columns` | |
 | `details` | `label`, its children, and `open` if it starts open | |
 | `box` | Its children, `fill` and `label`. With `press` also `pressed` | `i + 1` if `press` is set |
-| `table` | `label`, `head`, `rows` | |
+| `table` | `label`, `head`, `rows`. Sometimes `marks`, the places of the rows to point out, and `tones`, the cells that say what they mean, as `[row, column, tone]` | `viewChart(i, 0, row)` if `scrub` is set |
 | `chart` | `kind`, `label`, `unit`, `labels`, `series` as `[name, values]` pairs, `mark`, `total` | `viewChart(i, position, value)` if `change` is set, `viewChart(i, 0, place)` if `scrub` is set |
 | `svg` and its shapes | Their numbers, `fill` and `stroke` as [paint tokens](#model-authored-jsx) | See [Direct manipulation](#direct-manipulation) |
 
-Any control can be `disabled`. A `choice` is a select with few options: draw it as radio buttons side by side, and as a select where they are more than five or do not fit on one line. Draw `details` as a disclosure, closed unless `open` is set, and leave it as the reader left it afterwards: `open` changes only when the answer opens or closes it. A `note` is a callout and no alert, so announce nothing when one arrives. A shape or a box with `press` is a button. Draw such a box as one `<button>` around its children, which are never controls, charts or tables. Name it by its `label` and the text inside it. Import the `view…` functions and `ViewItem` from `/react` or `/angular`. They bring nothing else into the first download there.
+Any control can be `disabled`. A `choice` is a select with few options: draw it as radio buttons side by side, and as a select where they are more than five or do not fit on one line. Draw `details` as a disclosure, closed unless `open` is set, and leave it as the reader left it afterwards: `open` changes only when the answer opens or closes it. A `note` is a callout and no alert, so announce nothing when one arrives. The `marks` of a table are in rising order and its `tones` row by row, at most 64 of each, and every place is inside the table. Show a marked row with more than a color and say it to assistive technology, as with `aria-current`. With `scrub` every row takes a press, which sends the place of the row whether it is marked or not: put a button in the first cell and say there whether the row is marked. Give a cell or a metric with a `tone` a sign as well as the color, with the name of the tone for those who cannot see it. Show a `time` in a native time field as `HH:MM`, send nothing while the field is empty, and send only whole minutes from `min` to `max`. A shape or a box with `press` is a button. Draw such a box as one `<button>` around its children, which are never controls, charts or tables. Name it by its `label` and the text inside it. Import the `view…` functions and `ViewItem` from `/react` or `/angular`. They bring nothing else into the first download there.
 
 ### Implement a host renderer
 
@@ -264,15 +265,15 @@ JSX calculations support ES2020 `Math` constants and methods except `Math.random
 | `text` | String or numeric children. Optional `tone` and `size` (small or large). Inside SVG supply `x` and `y`. |
 | `grid` | Integer `columns` from 1 to 8. Place children in row order. |
 | `button` | Nonempty caption and a zero-argument `onPress` callback. Optional `label`, boolean `disabled` and boolean `pressed` for toggle buttons. |
-| `input` | A self-closing element with a stable `label`, `onChange`, optional boolean `disabled` and `type="range"`, `type="number"`, `type="checkbox"` or `type="text"`. |
+| `input` | A self-closing element with a stable `label`, `onChange`, optional boolean `disabled` and `type="range"`, `type="number"`, `type="checkbox"`, `type="text"` or `type="time"`. |
 | `select` | A `label`, `options` as a list of strings, the chosen `value` and an `onChange` that receives the new one. A number among text options is a position. A value that is not an option shows as no choice. |
 | `choice` | The same as a `select`, for two to five short options. They are buttons side by side, and a select where they do not fit. |
 | `note` | A callout. Text children as for `text`, an optional `label` in bold and a `tone`: `info`, `good`, `warn` or `bad`. Without a tone, or with any other, it is `info`. A note without words is not drawn. |
 | `badge` | A pill: text children of up to 40 characters and a `tone` as for `note`. Put it in a `row` beside what it is about. |
 | `facts` | Names and their values: `rows` as up to 32 `[name, value]` pairs of text or numbers, with an optional `label`. |
 | `details` | A disclosure with a `label`. Its children are those of a `stack`. It is closed at first unless it has `open`, and the page keeps what the reader does with it. |
-| `metric` | A `label` and a `value`. The first one in an answer is the headline. |
-| `table` | `columns` and `rows` of text or numbers, with an optional `label`. Up to 8 columns and 64 rows. |
+| `metric` | A `label` and a `value`. The first one in an answer is the headline. An optional `tone`, `good`, `warn`, `bad` or `info`, colors the value and puts the sign of the tone before it. Any other tone is none. An optional `detail` is one short line under the value: text or a number, up to 120 characters. |
+| `table` | `columns` and `rows` of text or numbers, with an optional `label`. Up to 8 columns and 64 rows. `mark` points out rows: a place from 0, a list of places, or the text of the first cell of a row. A place outside the table is none. With `onMark` the reader presses a row and the handler receives its place. A cell written as `[value, tone]` or `{value, tone}` has the color and the sign of that tone, in up to 64 cells of a table. Any other tone is none. |
 | `chart` | `kind` `"line"` or `"bar"`, a `label`, an optional `unit`, `labels`, and `values` or up to four named `series`. `mark` points out one label: the nearest to the place it gives, or none when that is outside the chart. With `onChange` the reader can move the values of the first series, and with `onMark` the mark, see [direct manipulation](#direct-manipulation). |
 | `svg` | Positive numeric `width` and `height`, accessible `label`. Accepts shapes, lines and positioned text. |
 | `polyline`, `polygon` | Supply `points` as an array of up to 128 numeric [x, y] pairs. A polyline needs at least two points and `stroke`. A polygon needs three and `fill`. Both accept `strokeWidth`. |
@@ -282,7 +283,7 @@ JSX calculations support ES2020 `Math` constants and methods except `Math.random
 
 Map the paint tokens `ink`, `muted`, `signal`, `tint`, `paper`, `good`, `warn`, `bad` and `info` to your own colors. The last four say what a thing means: fine, take care, wrong, and for your information. A model's other names for them reach you as one of the four: `success`, `ok`, `positive` and `green` as `good`, `warning`, `caution`, `amber`, `yellow` and `orange` as `warn`, `danger`, `error`, `negative`, `red` and `critical` as `bad`, and `note`, `blue` and `neutral` as `info`. Any other color word is refused.
 
-The compiler also takes the names a model gives some props out of habit: `type`, `kind`, `variant` and `level` for the `tone` of a note or a badge, `title` for the `label` of a note, `summary` and `title` for the `label` of details, and `items`, `data` and `pairs` for the `rows` of facts. A row of facts can be a record: `{label, value}`, `{name, value}`, `{key, value}` or `{term, definition}`. Where the prop itself is written too, it counts.
+The compiler also takes the names a model gives some props out of habit: `type`, `kind`, `variant` and `level` for the `tone` of a note or a badge, `title` for the `label` of a note, `summary` and `title` for the `label` of details, and `items`, `data` and `pairs` for the `rows` of facts. For a metric it takes `status`, `state` and `color` for the `tone`, and `caption`, `note`, `hint`, `sub`, `subtitle`, `description` and `delta` for the `detail`. For a table it takes `highlight`, `highlights`, `selected` and `active` for `mark`, and `onSelect` for `onMark`. A row of facts can be a record: `{label, value}`, `{name, value}`, `{key, value}` or `{term, definition}`. Where the prop itself is written too, it counts.
 
 A `view` holds at most 128 items with depth 0 to 8. Give each tag a fixed element of yours, set words as text, and never forward an attribute or install HTML.
 
@@ -292,6 +293,12 @@ Ranges and number fields take `min`, `max` and `value` between −1,000,000,000 
 <input type="range" label="Level" min={0} max={100} value={level} onChange={setLevel} />
 <input type="checkbox" label="Target" checked={target} onChange={setTarget} />
 <input type="text" label="New task" value={task} onChange={setTask} onEnter={add} />
+```
+
+A time field holds a time of day. `value` is a whole number of minutes after midnight, from 0 to 1439, so 14:30 is 870, and `onChange` receives the new one. `value`, `min` and `max` can also be written as text: `"14:30"` or `"2:30 pm"`. A value past the end of the day goes round, so 1500 is 01:00. `min` and `max` are optional, and limits that cross each other are none. A value outside its limits widens them. `step` is in minutes, 1 unless it says more. The supplied renderers draw the browser's own time field, which shows the time the way the reader writes times. A field the reader emptied keeps the last time.
+
+```jsx
+<input type="time" label="Departure" value={minutes} min="06:00" max="22:00" step={15} onChange={setMinutes} />
 ```
 
 A text field holds one line of words. `value` is a string, `onChange` receives all of the new text, and `maxLength` is optional, up to the 1,024 characters a state slot holds. `onEnter`, also on a number field, runs when the person presses Enter and receives what the field holds. Offer a button that does the same. After Enter the supplied renderers select what a number field holds, so the next digit begins a new number. Line breaks and control characters become spaces, and `placeholder` and similar attributes are ignored. Say in the label what to type.

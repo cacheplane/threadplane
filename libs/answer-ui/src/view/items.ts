@@ -8,6 +8,7 @@ import { details } from './details.js';
 import { bindDirectInput, heldShape } from './direct-input.js';
 import { facts } from './facts.js';
 import { matchItems } from './match.js';
+import { drawMetric } from './metric.js';
 import { makeup, motionIn, placeShape } from './motion.js';
 import { focusBlock } from './focus.js';
 import { fitNames, markNames } from './names.js';
@@ -15,7 +16,9 @@ import { note } from './note.js';
 import { disable, fillSelect, type Part } from './part.js';
 import { fillRange, showValue } from './range-fill.js';
 import { createRangeSlot, type MountRange, type RangeSlot } from './range.js';
-import { cell, sheet } from './sheet.js';
+import { sheet } from './sheet.js';
+import { fillTable } from './table.js';
+import { drawTime } from './time-field.js';
 import { drawNumber, resumeNumber } from './number-field.js';
 import { drafts, drawText, resumeText, retireText } from './text-field.js';
 import { drawingOf, placeText, portion, travel } from './travel.js';
@@ -54,6 +57,12 @@ const named = (a: ViewItem, b: ViewItem) =>
   a.tag === b.tag && a.type === b.type && a.label === b.label;
 function focusable(el: Element): HTMLElement | SVGElement | null {
   if (el instanceof HTMLLabelElement) return el.querySelector('input,select');
+  // A table with rows to press: the row that is marked, or the first.
+  if (el.classList.contains('sheet'))
+    return (
+      el.querySelector<HTMLElement>('tbody button[aria-pressed="true"]') ??
+      el.querySelector<HTMLElement>('tbody button')
+    );
   const part = partOf(el);
   if (part) return part.focus?.(el as HTMLElement) ?? null;
   if (el instanceof HTMLButtonElement || el instanceof SVGElement)
@@ -105,32 +114,6 @@ function silence(el: Element) {
 function attributeOf(el: Element, key: string, value?: string) {
   if (value === undefined) el.removeAttribute(key);
   else el.setAttribute(key, value);
-}
-const numeric = /^[-+]?\D{0,3}\d[\d,.\s]*\D{0,3}$/;
-function fillTable(table: HTMLTableElement, p: ViewItem) {
-  const { head = [], rows = [] } = p;
-  attributeOf(table, 'aria-label', p.label);
-  // A column reads as numbers when every cell in it does.
-  const right = head.map(
-    (_, c) =>
-      c > 0 && rows.length > 0 && rows.every((row) => numeric.test(row[c]))
-  );
-  const cells = (row: readonly string[], heading: boolean) => {
-    const tr = document.createElement('tr');
-    row.forEach((text, c) => {
-      const el = cell(heading || c === 0 ? 'th' : 'td', text);
-      if (el.tagName === 'TH')
-        el.setAttribute('scope', heading ? 'col' : 'row');
-      if (right[c]) el.setAttribute('data-number', '');
-      tr.append(el);
-    });
-    return tr;
-  };
-  const top = document.createElement('thead');
-  top.append(cells(head, true));
-  const body = document.createElement('tbody');
-  body.append(...rows.map((row) => cells(row, false)));
-  table.replaceChildren(top, body);
 }
 
 /**
@@ -364,6 +347,9 @@ export function renderItems(
       } else if (p.type === 'number') {
         el.className = 'choice';
         drawNumber(input, p, i, press);
+      } else if (p.type === 'time') {
+        el.className = 'choice';
+        drawTime(input, p, i, press);
       } else {
         el.className = 'choice';
         input.checked = !!p.checked;
@@ -372,13 +358,7 @@ export function renderItems(
       continue;
     }
     if (p.tag === 'metric') {
-      if (!el.firstChild) {
-        el.className = 'metric';
-        el.append(document.createElement('span'), document.createElement('b'));
-      }
-      const [caption, value] = Array.from(el.children);
-      caption.textContent = p.label ?? '';
-      value.textContent = p.text ?? '';
+      drawMetric(el as HTMLElement, p);
       continue;
     }
     if (p.tag === 'chart') {
@@ -405,7 +385,7 @@ export function renderItems(
       continue;
     }
     if (p.tag === 'table') {
-      fillTable(el.firstChild as HTMLTableElement, p);
+      fillTable(el.firstChild as HTMLTableElement, p, { i, press, disabled });
       continue;
     }
     if (p.tag === 'grid' && el instanceof HTMLElement)

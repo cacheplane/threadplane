@@ -1,0 +1,21 @@
+import type { ViewItem } from '../api.js';
+import { sayToned } from './sign.js';
+
+/**
+ * A result: its name, its value, and maybe one short line about it. A value
+ * that says something has the color and the sign of its tone.
+ */
+export function drawMetric(el: HTMLElement, p: ViewItem) {
+  if (!el.firstChild) {
+    el.className = 'metric';
+    el.append(document.createElement('span'), document.createElement('b'));
+  }
+  const [caption, value, small] = Array.from(el.children);
+  caption.textContent = p.label ?? '';
+  sayToned(value, p.text ?? '', p.tone);
+  if (!p.detail) return small?.remove();
+  const detail = small ?? el.appendChild(document.createElement('small'));
+  // Quiet words, as a muted text is: on a colored card they take its color.
+  detail.setAttribute('data-tone', 'muted');
+  detail.textContent = p.detail;
+}

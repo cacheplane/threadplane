@@ -76,7 +76,8 @@ export type ViewItem = {
   change?: true;
   columns?: number;
   points?: [number, number][];
-  type?: 'range' | 'number' | 'checkbox' | 'text';
+  /** A `time` holds a time of day in `value`, `min` and `max`: whole minutes after midnight, 0 to 1439. Its `step` is in minutes. */
+  type?: 'range' | 'number' | 'checkbox' | 'text' | 'time';
   min?: number;
   max?: number;
   step?: number;
@@ -92,7 +93,12 @@ export type ViewItem = {
   series?: [string, number[]][];
   /** The position of the category to point out. */
   mark?: number;
-  /** The person can slide along the chart to move the mark. */
+  /** The positions of the rows of a table to point out, in their order. */
+  marks?: number[];
+  /**
+   * The person can slide along the chart to move the mark, or press a row of
+   * the table. Either sends `viewChart(i, 0, position)`.
+   */
   scrub?: true;
   /** What the values of the first series add up to, whichever the person moves. */
   total?: number;
@@ -100,12 +106,19 @@ export type ViewItem = {
   head?: string[];
   /** The rows of a table, or those of facts: a name and a value each. */
   rows?: string[][];
+  /**
+   * The cells of a table that say what they mean: the row, the column and
+   * `good`, `warn`, `bad` or `info`, row by row.
+   */
+  tones?: [row: number, column: number, tone: 'good' | 'warn' | 'bad' | 'info'][];
+  /** One short line under the value of a metric. */
+  detail?: string;
   checked?: boolean;
   disabled?: boolean;
   /** Details start open. After that the page keeps what the reader does. */
   open?: true;
   size?: 'small' | 'large';
-  /** The color of words. A note or a badge has `good`, `warn`, `bad` or `info`. */
+  /** The color of words. A note, a badge or a metric has `good`, `warn`, `bad` or `info`. */
   tone?: Paint;
   fill?: Paint;
   stroke?: Paint;

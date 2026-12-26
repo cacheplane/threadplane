@@ -1,4 +1,5 @@
 import type { Frame, ViewItem } from '../api.js';
+import { toneName } from './sign.js';
 
 /** More than this is not a result any more, and takes long to hear. */
 const longest = 200;
@@ -21,7 +22,10 @@ function lines({ nodes }: Frame): string[] {
         if (p.depth <= inside) inside = Infinity;
         if (inside < Infinity) continue;
         if (p.tag === 'svg' || (p.tag === 'box' && p.press)) inside = p.depth;
-        else if (p.tag === 'metric' || p.tag === 'note') say(p.label, p.text);
+        else if (p.tag === 'metric')
+          // What the color of its value says, in a word, and the line under it.
+          say(p.label, p.tone ? `${p.text} (${toneName(p.tone)})` : p.text, p.detail);
+        else if (p.tag === 'note') say(p.label, p.text);
         else if (p.tag === 'text' || p.tag === 'badge') say(p.text);
         else if (p.tag === 'facts')
           for (const [name, value] of p.rows ?? []) say(name, value);

@@ -4,7 +4,7 @@ const svg = 'http://www.w3.org/2000/svg';
 // The sign of each tone on a square of 16, and what it is called. A hole in
 // it is the stroke inside. Each has an outline of its own, so the color is not
 // all that tells them apart.
-const signs: Record<string, readonly [path: string, name: string]> = {
+export const signs: Record<string, readonly [path: string, name: string]> = {
   info: [
     'M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1ZM8 3.75a1 1 0 1 1 0 2a1 1 0 0 1 0-2ZM7.25 7h1.5v4.75h-1.5Z',
     '',

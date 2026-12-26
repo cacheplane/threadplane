@@ -141,6 +141,8 @@ export function createFrameDelivery(
   function shows(p: ViewItem, value: InputValue) {
     if (typeof value !== 'number') return !!value.text && p.text === value.text;
     if (value > 0) return false;
+    // A row of a table that was pressed is among its marks.
+    if (p.tag === 'table') return !!p.marks?.includes(chartValue(value)[1]);
     if (p.tag !== 'chart') return p.value === viewValue(value);
     const [at, amount] = chartValue(value);
     if (p.scrub) return p.mark === amount;

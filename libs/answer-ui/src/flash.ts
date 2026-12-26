@@ -1,6 +1,7 @@
 import type { AnswerUiNode, Frame, ViewItem } from './api';
 import { linear } from './view/color';
 import { makeup } from './view/motion';
+import { timeText } from './view/text';
 
 // Large areas that flash more than three times in a second can cause a
 // seizure (WCAG 2.3.1), and a clock needs nobody to press anything. So the
@@ -244,8 +245,10 @@ function within(items: ViewItem[], at: number) {
     if (items[i].depth === items[at].depth + 1) found.push(i);
   return found;
 }
-const wordsOf = ({ tag, text = '', label = '', display, options, value = 0 }: ViewItem) =>
-  tag === 'input' || tag === 'select'
+const wordsOf = ({ tag, type, text = '', label = '', display, options, value = 0 }: ViewItem) =>
+  type === 'time'
+    ? [label, timeText(value)]
+    : tag === 'input' || tag === 'select'
     ? [label, display ?? options?.[value] ?? text]
     : tag === 'choice'
     ? // All of them, side by side.
@@ -354,8 +357,13 @@ function lay(
         tall: p.size === 'large' ? 40 : 24,
         color: p.tone,
       });
-    case 'metric':
-      return write(areas, label, x, y + 40, w) + write(areas, text, x, y, w, { tall: 40 });
+    case 'metric': {
+      // The value in the color of its tone, and the line under it.
+      const high =
+        write(areas, label, x, y + 40, w) +
+        write(areas, text, x, y, w, { tall: 40, color: p.tone });
+      return high + write(areas, p.detail ?? '', x, y + high, w, { color: 'muted' });
+    }
     case 'note':
     case 'badge':
     case 'button':
@@ -384,16 +392,25 @@ function lay(
     case 'chart':
       return plot(areas, p, x, y, w);
     case 'table': {
-      const { head = [], rows = [] } = p;
+      const { head = [], rows = [], marks = [], tones = [] } = p;
       const each = Math.max(narrow, w / (head.length || 2));
       let down = 0;
-      for (const row of [head, ...rows])
-        down +=
+      [head, ...rows].forEach((row, at) => {
+        // A row that is pointed out has a color behind it, under its words.
+        const back = { x, y: y + down, w, h: 0, at: () => 'mark row' };
+        if (marks.includes(at - 1)) areas.push(back);
+        back.h =
           16 +
           Math.max(
             24,
-            ...row.map((cell, c) => write(areas, cell, x + c * each, y + down, each))
+            ...row.map((cell, c) =>
+              write(areas, cell, x + c * each, y + down, each, {
+                color: tones.find(([r, k]) => r === at - 1 && k === c)?.[2],
+              })
+            )
           );
+        down += back.h;
+      });
       return down;
     }
     case 'svg': {

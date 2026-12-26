@@ -9,6 +9,19 @@ export const longest = 1024;
 export const unfit = /[\p{Cc}\p{Cs}\u2028\u2029]+/gu;
 export const isFit = (text: string) => text.search(unfit) < 0;
 
+/** The minutes of a day. A time of day is a whole number of them after midnight. */
+export const day = 1440;
+/** A time of day as a clock and a time field write it: 14:30. */
+export function timeText(minutes = 0) {
+  const two = (n: number) => String(Math.floor(n)).padStart(2, '0');
+  return two(minutes / 60) + ':' + two(minutes % 60);
+}
+/** The minutes after midnight that a time field holds, or NaN while it holds none. */
+export function timeOf(text: string) {
+  const parts = /^(\d\d):(\d\d)/.exec(text);
+  return parts ? Number(parts[1]) * 60 + Number(parts[2]) : NaN;
+}
+
 /** How much a field takes. A longer text of the answer's own can stay. */
 export const roomIn = ({ maxLength = longest, text = '' }: ViewItem) =>
   Math.max(maxLength, text.length);

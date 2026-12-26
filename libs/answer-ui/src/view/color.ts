@@ -1,4 +1,5 @@
 import type { Paint, ViewItem } from '../api.js';
+import { toneName } from './sign.js';
 
 /**
  * The colors that say what a thing means, on a light page and on a dark one.
@@ -63,8 +64,10 @@ export function cardName(items: readonly ViewItem[], at: number) {
   if (!label) return undefined;
   const words: string[] = [];
   for (let i = at + 1; items[i]?.depth > depth; i++) {
-    const { text, label: name, tag } = items[i];
-    const part = tag === 'metric' ? `${name} ${text}` : text ?? name;
+    const { text, label: name, tag, tone, detail } = items[i];
+    // A metric says all of itself: its tone in a word, and the line under it.
+    const said = [`${name} ${text}`, tone && toneName(tone), detail];
+    const part = tag === 'metric' ? said.filter(Boolean).join(', ') : text ?? name;
     if (part?.trim()) words.push(part);
   }
   const said = words.join(', ');

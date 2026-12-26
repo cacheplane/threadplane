@@ -5,10 +5,12 @@ import { choiceStyles } from './choice-styles.js';
 import { tones } from './color.js';
 import { detailsStyles } from './details-styles.js';
 import { factsStyles } from './facts-styles.js';
+import { metricStyles } from './metric-styles.js';
 import { noteStyles } from './note-styles.js';
 import { offStyles } from './off-styles.js';
 import { rangeStyles } from './range-styles.js';
-import { tableStyles } from './table-styles.js';
+import { tableMarkStyles, tableStyles } from './table-styles.js';
+import { timeStyles } from './time-styles.js';
 import { tokenStyles } from './token-styles.js';
 
 // The look of the default renderer. Its colors are in token-styles.ts.
@@ -23,6 +25,9 @@ import { tokenStyles } from './token-styles.js';
 // The tags with a file of their own. To add one, import its styles and name
 // them here. They come after the rules for buttons, so they can undo those.
 const partStyles = [
+  metricStyles,
+  tableMarkStyles,
+  timeStyles,
   noteStyles,
   badgeStyles,
   factsStyles,

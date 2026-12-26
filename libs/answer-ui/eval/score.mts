@@ -124,6 +124,23 @@ function edits(frame: Frame, next: () => number): Edit[] {
           roll < 0.2 ? 0 : roll < 0.4 ? last : Math.floor(next() * (last + 1));
         add(codes.viewChange(i, Number((p.min + at * step).toFixed(6))));
       }
+      // A time of day: either end of what it allows, or any minute between.
+      if (p.type === 'time') {
+        const roll = next();
+        add(
+          codes.viewChange(
+            i,
+            roll < 0.2
+              ? p.min
+              : roll < 0.4
+              ? p.max
+              : p.min + Math.floor(next() * (p.max - p.min + 1))
+          )
+        );
+      }
+      // A press on any row of a table.
+      if (p.tag === 'table' && p.scrub && p.rows.length)
+        add(codes.viewChart(i, 0, Math.floor(next() * p.rows.length)));
       if (p.tag === 'chart' && p.change) {
         const at = Math.floor(next() * p.labels.length);
         const last = Math.floor((p.max - p.min) / p.step + 1e-9);
@@ -174,6 +191,7 @@ function edits(frame: Frame, next: () => number): Edit[] {
 const parts = [
   'range',
   'number',
+  'time',
   'text',
   'enter',
   'checkbox',
@@ -189,7 +207,12 @@ const parts = [
   'chart values',
   'chart total',
   'table',
+  'table marks',
+  'table tones',
+  'table rows to press',
   'metric',
+  'metric tone',
+  'metric detail',
   'note',
   'badge',
   'facts',
@@ -208,6 +231,11 @@ function used(frame: Frame, clocks: number) {
         p.drag && 'drag',
         p.tag === 'chart' && p.change && 'chart values',
         p.total && 'chart total',
+        p.marks && 'table marks',
+        p.tones && 'table tones',
+        p.tag === 'table' && p.scrub && 'table rows to press',
+        p.tag === 'metric' && p.tone && 'metric tone',
+        p.detail && 'metric detail',
       ])
         if (parts.includes(part)) has.add(part);
   if (clocks) has.add('clock');
@@ -221,6 +249,7 @@ const texts = (frame: Frame) =>
       p.type === 'text' ? undefined : p.text,
       p.display,
       p.label,
+      p.detail,
       ...(p.tag === 'table' || p.tag === 'facts' ? p.rows.flat() : []),
     ])
   );
@@ -584,7 +613,7 @@ const controls = (source: string) =>
   new Set(
     (frameAfter(compile(source))?.nodes ?? []).flatMap((n) =>
       (n.items ?? []).flatMap((p: Item) =>
-        p.tag === 'input' || p.tag === 'select' || p.tag === 'choice' || p.press || p.drag
+        p.tag === 'input' || p.tag === 'select' || p.tag === 'choice' || p.press || p.drag || (p.tag === 'table' && p.scrub)
           ? [p.label ?? p.text]
           : []
       )

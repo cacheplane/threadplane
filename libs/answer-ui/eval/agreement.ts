@@ -3,6 +3,8 @@
  * the figures the words present as results and looks for each one in the
  * example's first frame. Nothing here knows a question or its answer.
  */
+import { timeText } from '../src/view/text';
+
 /** The part of a frame this reads: view items, or one early control. */
 /* eslint-disable @typescript-eslint/no-explicit-any -- frames of either engine */
 type Item = any;
@@ -284,6 +286,9 @@ export function shownFigures(frame: {
       }
       const control =
         p.tag === 'input' || p.tag === 'select' || p.tag === 'choice';
+      // A time of day is on screen as a clock has it, and as its minutes.
+      if (p.type === 'time') say(timeText(p.value), p.label, true);
+      if (p.tag === 'metric') say(p.detail, p.label);
       if (typeof p.value === 'number' && p.tag === 'input')
         exact(p.value, '', p.label ?? '', true);
       if (p.options) say(p.options[p.value], p.label, true);
