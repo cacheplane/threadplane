@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { connect } from './client';
-import { compileAnswerUi } from './compiler-api';
+import { checkMessage, compileAnswerUi, createCompiler } from './compiler-api';
 import { createFrameDelivery } from './delivery';
 import { createGuests, type Request } from './guests';
 import { viewChange, viewKey } from './primitives';
@@ -756,4 +756,51 @@ test('two slips with one possible reading are mended', () => {
     ':::jsx\nfunction Answer(){\nreturn (\n<stack>\n<text>Hi</text>\n</stack>\n}\n:::'
   );
   expect(program).toBeDefined();
+});
+describe('a file that stops before its last closers', () => {
+  const head = ':::jsx\nfunction Answer(){\nconst [n,setN]=useState(4)\n';
+  const body = '<stack>\n<text>{n + 1}</text>\n<stack><text>Deep</text></stack>\n</stack>';
+  test.each([
+    ['the parenthesis and the brace', 'return (\n' + body + '\n'],
+    ['both, right after the tag', 'return (\n' + body],
+    ['the brace after a parenthesis', 'return (\n' + body + '\n)\n'],
+    ['the brace after a semicolon', 'return (\n' + body + '\n);\n'],
+    ['the brace of a return without parentheses', 'return ' + body + '\n'],
+  ])('is read as if %s were there', (_, rest) => {
+    const guest = engine.open();
+    const programs = compileAnswerUi(head + rest + '\n:::');
+    const whole = compileAnswerUi(head + 'return (\n' + body + '\n)\n}\n:::');
+    expect(programs).toEqual(whole);
+    const frame = programs.map((p) => guest.install(p)).at(-1) as Frame;
+    expect(item(frame, 0)).toMatchObject({ text: '5' });
+    guest.dispose();
+  });
+  test('the same file arriving line by line', () => {
+    const programs: unknown[] = [];
+    const compiler = createCompiler((p) => programs.push(p));
+    for (const line of (head + 'return (\n' + body + '\n:::').split('\n'))
+      compiler.push(line + '\n');
+    compiler.finish();
+    expect(programs).toHaveLength(2);
+  });
+  test('a broken file still reports its own mistake at its own line', () => {
+    const block = (source: string) => '```answer-ui-v1\n' + source + '\n```';
+    const start = 'function Answer() {\n  const [n, setN] = useState(4)\n';
+    // A slip in the middle, and the closers missing too.
+    expect(
+      checkMessage(block(start + '  const twice = n *\n  return (\n    ' + body)).diagnostics
+    ).toEqual([{ index: 0, line: 4, message: 'Unexpected token' }]);
+    // An element left open is not a missing closer.
+    expect(
+      checkMessage(block(start + '  return (\n    <stack>\n<text>{n}</text>')).diagnostics
+    ).toMatchObject([{ index: 0, line: 5 }]);
+    // A helper that stopped early is not the answer.
+    expect(
+      checkMessage(block('function Card() {\n  return (\n    ' + body)).diagnostics
+    ).toMatchObject([{ index: 0, line: 6, message: 'Unexpected token, expected ","' }]);
+    // The closers are no license for anything else.
+    expect(
+      checkMessage(block(start + '  return (\n    <stack>\n<text>{m}</text>\n</stack>')).diagnostics
+    ).toEqual([{ index: 0, line: 5, message: 'Unbound name m' }]);
+  });
 });

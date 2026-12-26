@@ -107,13 +107,26 @@ function parseAnswer(source: string) {
     return parseBody(source);
   } catch (error) {
     // The parenthesis that `return (` opened.
-    const closed = source.replace(/(<\/stack>\s*)\}\s*$/, '$1)}');
-    if (closed === source) throw error;
-    try {
-      return parseBody(closed);
-    } catch {
-      throw error;
+    const mended = [source.replace(/(<\/stack>\s*)\}\s*$/, '$1)}')];
+    // A file that stops after its outer element lacks that parenthesis and
+    // the brace of the function, or the brace alone. They go at the end, so
+    // every line keeps its number.
+    if (/<\/stack>[\s);]*$/.test(source))
+      mended.push(source + ')}', source + '}');
+    for (const closed of mended) {
+      if (closed === source) continue;
+      let body: Statement[];
+      try {
+        body = parseBody(closed);
+      } catch {
+        continue;
+      }
+      // Closing a helper that stopped early would only hide where it stopped.
+      const root = body.at(-1);
+      if (root?.type === 'FunctionDeclaration' && root.id?.name === 'Answer')
+        return body;
     }
+    throw error;
   }
 }
 
