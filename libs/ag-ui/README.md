@@ -85,11 +85,11 @@ export const appConfig: ApplicationConfig = {
 
 The factory returns a Promise, so this package loads on demand, out of the initial bundle. Spreading `context` is all the wiring there is. It carries the selected thread (`threadId`, or `null` for a new conversation) and the agent's `onThreadId`. An AG-UI thread is named on the client: for a new conversation the session generates the id and reports it, so `agent.threadId()` is filled automatically as soon as the session exists, and `agent.switchThread(id)` or `agent.switchThread(null)` creates the next session the same way. No application code calls `context.onThreadId`.
 
-In React, create the session and pass it to `useAgent(session)` from `@threadplane/react`.
+In React, create the session and pass it to `useAgent(session)` from `@threadplane/react`, or pass a factory to its `AgentProvider`, as the [README of `@threadplane/react`](https://github.com/cacheplane/threadplane/blob/main/libs/react/README.md) shows.
 
 ## Exports
 
-The package root is the whole public surface. Everything is exported from `@threadplane/ag-ui`; the session behaviour behind each name is described in the [session reference](./src/runtime/README.md).
+The package root is the whole public surface. Everything is exported from `@threadplane/ag-ui`; the session behaviour behind each name is described in the [session reference](https://github.com/cacheplane/threadplane/blob/main/libs/ag-ui/src/runtime/README.md).
 
 **The session**
 
@@ -137,7 +137,7 @@ The Angular adapter this package used to contain is gone: `toAgent`, `provideAge
 
 ## Documentation
 
-- [Session reference](./src/runtime/README.md)
+- [Session reference](https://github.com/cacheplane/threadplane/blob/main/libs/ag-ui/src/runtime/README.md)
 - [Threadplane documentation](https://threadplane.ai/docs)
 
 ## Installation collection
@@ -177,7 +177,7 @@ content are excluded from install reports. See [Privacy](https://threadplane.ai/
 
 ## License
 
-MIT. See [LICENSE](../../LICENSE).
+MIT. See [LICENSE.md](./LICENSE.md).
 
 ## Development browser collection
 

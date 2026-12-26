@@ -30,7 +30,7 @@ vi.mock('./generate-runtime-parent-origins', async (importOriginal) => ({
     childAllowedParentOrigins: [],
     cspFrameAncestors: [],
     deploymentHeaders: { 'X-Policy': 'page' },
-    recordingWorkerHeaders: { 'X-Policy': 'worker' },
+    recordingHeaders: { 'X-Policy': 'recording' },
   }),
 }));
 
@@ -46,8 +46,17 @@ describe('assembled Vercel function runtimes', () => {
     expect(react).toBeGreaterThan(-1);
     expect(react).toBeLessThan(angular);
     const headers = config.routes.flatMap((route: {headers?: Record<string, string>}) => route.headers?.['X-Policy'] ?? []);
-    expect(headers).toEqual(['worker', 'page']);
+    expect(headers).toEqual(['recording', 'page']);
     expect(config.routes.some((route: {src?: string; status?: number}) => route.src?.includes('/react') && route.status === 404)).toBe(true);
+    // The live website asks for the former name until its own deploy.
+    const files = config.routes.findIndex((route: {handle?: string}) => route.handle === 'filesystem');
+    const moved = (path: string) => config.routes.slice(0, files)
+      .filter((route: {src?: string; status?: number}) => route.status === 308 && new RegExp(route.src ?? '$^').test(path))
+      .map((route: {src: string; headers: {Location: string}}) => path.replace(new RegExp(route.src), route.headers.Location));
+    expect(moved('/render/intelligent-ui')).toEqual(['/render/answer-ui']);
+    expect(moved('/render/intelligent-ui/react/')).toEqual(['/render/answer-ui/react/']);
+    expect(moved('/render/intelligent-ui-guide')).toEqual([]);
+    expect(moved('/render/answer-ui/')).toEqual([]);
     expect([...writes.keys()].some(path => path.endsWith('/deploy/examples/langgraph/streaming/react/index.html'))).toBe(false);
   });
   it('refuses to stage a page that loads another example', async () => {

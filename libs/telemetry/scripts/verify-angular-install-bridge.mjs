@@ -16,6 +16,7 @@ import { join, resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { build } from 'esbuild';
 import { JSDOM } from 'jsdom';
+import { publishedDependencies } from './published-dependencies.mjs';
 
 const execute = promisify(execFile);
 const workspace = resolve('.');
@@ -43,13 +44,18 @@ export async function verifyAngularInstallBridge(parseCollectionBatch) {
     );
     const tarballs = [];
     // The install hook ships in `packages`; the rest are what an Angular app
-    // installs beside them: the binding, the contract and their foundations.
+    // installs beside them: the binding, the contract, their foundations and
+    // what the binding lists as its own dependencies.
+    const angular = JSON.parse(
+      await readFile(resolve('dist/libs/angular/package.json'), 'utf8')
+    );
     for (const name of [
       ...packages,
       'telemetry',
       'a2ui',
       'core',
       'content',
+      ...publishedDependencies(angular),
     ]) {
       const packed = JSON.parse(
         (

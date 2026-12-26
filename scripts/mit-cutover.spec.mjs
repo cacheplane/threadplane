@@ -76,6 +76,13 @@ describe('MIT package cutover', () => {
           ),
         );
       }
+      // A project that assembles its package in a script copies it there.
+      if (await exists(`libs/${project}/build-package.mts`)) {
+        packagesLicense ||=
+          /'LICENSE\.md'[^\]]*\]\)\s+await copyFile\(page, resolve\(out, page\)\)/.test(
+            await read(`libs/${project}/build-package.mts`),
+          );
+      }
       expect(packagesLicense, `${project} build assets`).toBe(true);
     }
   });

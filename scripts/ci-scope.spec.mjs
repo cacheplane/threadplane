@@ -347,7 +347,7 @@ describe('decisions compatibility gate', () => {
   for (const file of [
     'fixtures/decisions/systemone/decisions/placeholder.json',
     'fixtures/generative-ui/turns.json',
-    'libs/intelligent-ui/src/runtime.ts',
+    'libs/answer-ui/src/runtime.ts',
     'packages/threadplane-middleware/uv.lock',
   ])
     it(`requires library for ${file}`, () => {
@@ -1355,7 +1355,7 @@ describe('classifyFromAffected — examples/ag-ui', () => {
 });
 
 describe('SCOPE_KEYS export', () => {
-  it('contains the 14 documented scope keys', () => {
+  it('contains the 15 documented scope keys', () => {
     assert.deepEqual(SCOPE_KEYS, [
       'library',
       'angular_compatibility',
@@ -1371,7 +1371,44 @@ describe('SCOPE_KEYS export', () => {
       'scripts_tests',
       'growth_lifecycle',
       'growth_research',
+      'answer_ui',
     ]);
+  });
+});
+
+describe('generative UI engine browsers', () => {
+  const readProject = async (path) =>
+    JSON.parse(await readFile(path, 'utf8'));
+
+  it('an affected engine selects its browser suites', async () => {
+    const project = await readProject('libs/answer-ui/project.json');
+    // This proves only that the engine's tag selects the job, whichever file
+    // changed. That a change in libs/content affects the engine is up to Nx:
+    // npx nx show projects --affected --files=libs/content/src/index.ts
+    for (const file of [
+      'libs/answer-ui/src/view/dom.ts',
+      'libs/content/src/index.ts',
+    ])
+      assert.equal(
+        classifyFromAffected([file], [project]).answer_ui,
+        true,
+        file
+      );
+  });
+
+  it('nothing else does', async () => {
+    const website = await readProject('apps/website/project.json');
+    assert.equal(
+      classifyFromAffected(['apps/website/src/app/layout.tsx'], [website])
+        .answer_ui,
+      false
+    );
+    // Recorded answers feed the unit suites of the library job only.
+    assert.equal(
+      classifyFromAffected(['fixtures/generative-ui/turns.json'], [])
+        .answer_ui,
+      false
+    );
   });
 });
 

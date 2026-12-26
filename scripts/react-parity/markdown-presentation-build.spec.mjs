@@ -560,18 +560,19 @@ const reactRoot = () =>
     }),
     'node_modules/b/node_modules/a': pkg('1.2.0'),
   });
+const reactManifests = {
+  langgraph: {
+    dependencies: {
+      '@threadplane/core': '0.0.1',
+      '@langchain/langgraph-sdk': '^1.0.0',
+    },
+  },
+};
 const reactFixture = (t, changes = {}) =>
   consumerFixture(t, {
     projects: ['content', 'core', 'react', 'langgraph'],
     root: reactRoot(),
-    manifests: {
-      langgraph: {
-        dependencies: {
-          '@threadplane/core': '0.0.1',
-          '@langchain/langgraph-sdk': '^1.0.0',
-        },
-      },
-    },
+    manifests: reactManifests,
     ...changes,
   });
 const deriveReact = (input) =>
@@ -1322,7 +1323,9 @@ for (const profile of ['markdown', 'react-langgraph']) {
       manifests: {
         content: { dependencies: content.dependencies },
         react: {
-          dependencies: react.dependencies,
+          dependencies: {
+            '@json-render/core': react.dependencies['@json-render/core'],
+          },
           peerDependencies: { react: '^19.2.4' },
         },
         angular: { peerDependencies: { '@angular/core': '^21.0.0' } },
@@ -1808,6 +1811,37 @@ for (const name of [
     );
   });
 }
+
+test('a selected consumer installs what React publishes as its own dependency', (t) => {
+  const projects = ['content', 'core', 'react', 'langgraph'];
+  const manifests = {
+    langgraph: reactManifests.langgraph,
+    react: {
+      dependencies: {
+        '@threadplane/content': '0.0.1',
+        '@threadplane/answer-ui': '0.0.1',
+      },
+    },
+    'answer-ui': { dependencies: {} },
+  };
+  const input = reactFixture(t, {
+    projects: [...projects, 'answer-ui'],
+    manifests,
+  });
+  const derived = deriveReact(input);
+  assert.ok(derived.manifest.dependencies['@threadplane/answer-ui']);
+  assertPresentationInstallation(input.consumer, derived, input.tarballs);
+  // Without its tarball npm would ask the registry for an unpublished version.
+  assert.throws(
+    () => deriveReact(reactFixture(t, { projects, manifests })),
+    /candidate tarballs required/
+  );
+  // A tarball no selected package asks for is still refused.
+  assert.throws(
+    () => deriveReact(reactFixture(t, { projects: [...projects, 'answer-ui'] })),
+    /candidate tarballs required/
+  );
+});
 
 test('selected React requires exact local tarballs and compatible required local ranges', (t) => {
   const input = reactFixture(t);

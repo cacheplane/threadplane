@@ -3,21 +3,23 @@
 // framework-neutral: core and their own SDK, nothing else. `angular` is the one
 // Angular package: the binding at its root, the chat UI at `/chat` and the
 // render engine at `/render`. Its chat UI hands the development collector to
-// the agent layer, so it may use `telemetry`.
+// the agent layer, so it may use `telemetry`. Both chats load `answer-ui` on
+// demand, and it names neither of them.
 export const finalPackageDependencies = {
   core: [],
   langgraph: ['core'],
   'ag-ui': ['core'],
   a2ui: [],
   content: ['core', 'a2ui'],
-  angular: ['core', 'content', 'a2ui', 'telemetry'],
-  react: ['core', 'content', 'a2ui'],
+  angular: ['core', 'content', 'a2ui', 'telemetry', 'answer-ui'],
+  react: ['core', 'content', 'a2ui', 'answer-ui'],
   telemetry: ['core'],
+  'answer-ui': ['core'],
 };
 // The shared foundations every binding is built from.
 export const foundationProjects = ['core', 'content', 'angular', 'react'];
 // Published to npm at one version.
-export const publishableProjects = ['core', 'content', 'angular', 'langgraph', 'ag-ui', 'a2ui', 'telemetry', 'react'];
+export const publishableProjects = ['core', 'content', 'angular', 'langgraph', 'ag-ui', 'a2ui', 'telemetry', 'react', 'answer-ui'];
 // Foundations kept out of the release. None today.
 export const privateProjects = [];
 export const backendProjects = ['langgraph', 'ag-ui'];
@@ -28,6 +30,10 @@ export const angularProjects = ['angular'];
 // this list when it became the `/render` entry point of `angular`.
 export const angularTransitionProjects = [];
 export const scanProjects = [...new Set([...foundationProjects, ...backendProjects, ...angularTransitionProjects, 'a2ui', 'telemetry'])];
+// Packages an installed consumer can take from `dist`. `answer-ui` has bindings
+// for both frameworks, so the one-framework source rules above do not fit it:
+// its own `check-package` target checks its entries.
+export const packedProjects = [...scanProjects, 'answer-ui'];
 // The only external packages a backend package may import. RxJS is the AG-UI
 // client's own stream type; the in-process fake agent returns one.
 export const neutralRuntimeSdkEntries = { langgraph: ['@langchain/langgraph-sdk'], 'ag-ui': ['@ag-ui/client', 'rxjs'] };
@@ -43,6 +49,14 @@ const retiredProjects = ['langgraph-core', 'ag-ui-core', 'react-render'];
 
 export function packageOf(specifier) {
   return specifier.startsWith('@') ? specifier.split('/').slice(0, 2).join('/') : specifier.split('/')[0];
+}
+
+// The Threadplane projects npm installs together with a package. A consumer of
+// its tarball needs their tarballs too, or npm asks the registry for them.
+export function publishedDependencies(manifest) {
+  return Object.keys(manifest.dependencies ?? {})
+    .filter((name) => name.startsWith('@threadplane/'))
+    .map((name) => name.slice('@threadplane/'.length));
 }
 
 export function sourceEntry(project, angularTransitions = angularTransitionProjects) {
@@ -83,9 +97,12 @@ export function manifestViolations(project, manifest, { angularTransitions = [],
     for (const dependency of Object.keys(manifest[field] ?? {})) {
       const optionalBrowserPeer = project === 'telemetry' && telemetryBrowserTransition &&
         field === 'peerDependencies' && dependency === '@angular/core' && manifest.peerDependenciesMeta?.[dependency]?.optional === true;
+      // One package serves both frameworks, so an application needs only its own.
+      const optionalFrameworkPeer = project === 'answer-ui' && field === 'peerDependencies' &&
+        ['@angular/core', 'react', 'react-dom'].includes(dependency) && manifest.peerDependenciesMeta?.[dependency]?.optional === true;
       // Core's install graph must stay empty even when source never imports a
       // declared dependency. This also covers optional and peer installation.
-      if (project === 'core' || (!optionalBrowserPeer && forbiddenDependency(project, dependency, { angularTransitions }))) errors.push(`${project}: forbidden ${field} entry ${dependency}`);
+      if (project === 'core' || (!optionalBrowserPeer && !optionalFrameworkPeer && forbiddenDependency(project, dependency, { angularTransitions }))) errors.push(`${project}: forbidden ${field} entry ${dependency}`);
     }
   }
   return errors;
