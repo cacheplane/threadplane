@@ -1,5 +1,6 @@
 'use client';
 import type { AgentSnapshot } from '@threadplane/core';
+import { classNames } from './internal/class-names.js';
 
 /** Whether the running session is waiting for its first assistant text or content block. */
 export function isTyping(
@@ -32,7 +33,7 @@ export function TypingIndicator({
   if (!active) return null;
   return (
     <div
-      className={['tp-typing-indicator', className].filter(Boolean).join(' ')}
+      className={classNames('tp-typing-indicator', className)}
       role={announce ? 'status' : undefined}
       aria-live={announce ? 'polite' : undefined}
       aria-atomic={announce ? true : undefined}

@@ -1698,7 +1698,7 @@ describe('MessageList', () => {
         reasoning: `Hidden ${role}`,
       })
     );
-    const assistant = msg('a', 'Answer', { reasoning: '**Why**' });
+    const assistant = msg('a', '', { reasoning: '**Why**' });
     const view = render(
       <MessageList rows={content.project(snap([...other, assistant]))} />
     );

@@ -59,7 +59,7 @@ describe('reasoning runs', () => {
     expect(run?.steps).toBe(3);
     expect(run?.durationMs).toBe(3500);
     expect(run?.snapshot.document).toEqual({
-      generation: 'a:reasoning-run',
+      generation: 'a:reasoning',
       phase: 'complete',
       content: 'Plan\n\nCheck\n\nConclude',
     });
@@ -104,6 +104,9 @@ describe('reasoning runs', () => {
     const content = createMessageContent();
     const first = message('a', { reasoning: 'Plan' });
     const one = content.project(snapshot([first]));
+    expect(one[0].reasoningRun?.snapshot.document.generation).toBe(
+      'a:reasoning'
+    );
     const streaming = message('b', {
       reasoning: 'Che',
       delivery: streamingDelivery('b'),
@@ -111,7 +114,7 @@ describe('reasoning runs', () => {
     const two = content.project(snapshot([first, tool('t'), streaming]));
     expect(two[0].reasoningRun?.steps).toBe(2);
     expect(two[0].reasoningRun?.snapshot.document).toEqual({
-      generation: 'a:reasoning-run',
+      generation: 'a:reasoning',
       phase: 'streaming',
       content: 'Plan\n\nChe',
     });
@@ -120,10 +123,74 @@ describe('reasoning runs', () => {
     const done = message('b', { reasoning: 'Check' });
     const three = content.project(snapshot([first, tool('t'), done]));
     expect(three[0].reasoningRun?.snapshot.document).toEqual({
-      generation: 'a:reasoning-run',
+      generation: 'a:reasoning',
       phase: 'complete',
       content: 'Plan\n\nCheck',
     });
+    content.dispose();
+  });
+
+  it('completes when the step writes text or calls a tool, not when its answer ends', () => {
+    const content = createMessageContent();
+    const phases = (extra: Partial<Message>) => {
+      const [row] = content.project(
+        snapshot([
+          message('a', {
+            reasoning: 'Plan',
+            delivery: streamingDelivery('a'),
+            ...extra,
+          }),
+        ])
+      );
+      return [row.reasoning, row.reasoningRun?.snapshot, row.markdown].map(
+        (part) => part?.document.phase
+      );
+    };
+    expect(phases({})).toEqual(['streaming', 'streaming', 'streaming']);
+    expect(phases({ content: '\n' })[0]).toBe('streaming');
+    expect(phases({ content: 'The' })).toEqual([
+      'complete',
+      'complete',
+      'streaming',
+    ]);
+    expect(phases({ toolCallIds: ['c'] })[1]).toBe('complete');
+    // Reasoning that arrives after text still shows.
+    const [row] = content.project(
+      snapshot([
+        message('a', {
+          reasoning: 'Plan more',
+          content: 'The answer',
+          delivery: streamingDelivery('a'),
+        }),
+      ])
+    );
+    expect(row.reasoning?.document).toEqual({
+      generation: 'a:reasoning',
+      phase: 'complete',
+      content: 'Plan more',
+    });
+    content.dispose();
+  });
+
+  it('starts another run for what is thought after text', () => {
+    const content = createMessageContent();
+    const first = message('a', {
+      reasoning: 'Plan',
+      reasoningDurationMs: 1000,
+      content: 'Let me check.',
+    });
+    const [before] = content.project(snapshot([first, tool('t')]));
+    const rows = content.project(
+      snapshot([
+        first,
+        tool('t'),
+        message('b', { reasoning: 'Che', delivery: streamingDelivery('b') }),
+      ])
+    );
+    // The panel above the text, and anything in use there, stays as it is.
+    expect(rows[0]).toBe(before);
+    expect(rows[2].reasoningRun?.steps).toBe(1);
+    expect(rows[2].reasoningRun?.snapshot.document.phase).toBe('streaming');
     content.dispose();
   });
 

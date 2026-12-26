@@ -250,6 +250,54 @@ describe('foldReplay', () => {
     });
   });
 
+  it('keeps how an earlier reply ended, as the live view showed it', async () => {
+    const { observation } = await foldReplay('t', [
+      started('r1', [user('u1', 'One')]),
+      ...text('a1', 'First'),
+      ev({ type: 'RUN_ERROR', message: 'Saving failed' }),
+      // Cut off: the stored run has no terminal event.
+      started('r2', [user('u2', 'Two')]),
+      ...text('a2', 'Second'),
+      started('r3', [user('u3', 'Three')]),
+      ...text('a3', 'Third'),
+      finished('r3'),
+    ]);
+    expect(
+      projectMessages(observation)
+        .filter((message) => message.role === 'assistant')
+        .map(({ id, delivery }) => [id, 'outcome' in delivery && delivery.outcome])
+    ).toEqual([
+      ['a1', 'error'],
+      ['a2', 'interrupted'],
+      ['a3', 'success'],
+    ]);
+  });
+
+  it('keeps a finished reply apart from a continuation that failed', async () => {
+    const { observation } = await foldReplay('t', [
+      started('r1', [user('u1', 'One')]),
+      ...text('a1', 'First'),
+      finished('r1'),
+      started('r2', [user('u1', 'One')]),
+      ev({ type: 'RUN_ERROR', message: 'Busy' }),
+      started('r3', [user('u1', 'One')]),
+      ...text('a2', 'Second'),
+      finished('r3'),
+      started('r4', [user('u4', 'Two')]),
+      finished('r4'),
+    ]);
+    expect(
+      projectMessages(observation)
+        .filter((message) => message.role === 'assistant')
+        .map(({ id, delivery }) => [id, 'outcome' in delivery && delivery.outcome])
+    ).toEqual([
+      ['a1', 'success'],
+      ['a2', 'success'],
+    ]);
+    // Nothing continues after a reply once the user wrote again.
+    expect(observation.replyOutcomes).toBeUndefined();
+  });
+
   it('ignores what a run sends after its terminal event, as a live run does', async () => {
     const { observation, events } = await foldReplay('t', [
       started('r1'),

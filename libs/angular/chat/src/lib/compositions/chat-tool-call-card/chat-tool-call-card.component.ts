@@ -4,6 +4,7 @@ import { ChatTraceComponent, type TraceState } from '../../primitives/chat-trace
 import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
 import type { ToolCallStatus } from '../../agent';
 import { injectChatRuntime } from '../../styles/chat-runtime';
+import { literal } from '../../utils/literal';
 
 /** Tool invocation details consumed by the default tool call card. */
 export interface ToolCallInfo {
@@ -114,7 +115,6 @@ export class ChatToolCallCardComponent {
   });
 
   formatJson(value: unknown): string {
-    if (typeof value === 'string') return value;
-    try { return JSON.stringify(value, null, 2); } catch { return String(value); }
+    return literal(value);
   }
 }

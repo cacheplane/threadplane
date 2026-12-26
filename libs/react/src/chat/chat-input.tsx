@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useIsomorphicLayoutEffect } from './internal/isomorphic-layout-effect.js';
+import { classNames } from './internal/class-names.js';
 
 /** Configures a controlled or local message draft, submission and stop callbacks, and composer labels. */
 export interface ChatInputProps {
@@ -217,7 +218,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
     };
     return (
       <form
-        className={['tp-chat-input', className].filter(Boolean).join(' ')}
+        className={classNames('tp-chat-input', className)}
         onSubmit={(event) => {
           event.preventDefault();
           send();

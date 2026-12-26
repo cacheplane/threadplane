@@ -304,9 +304,10 @@ A2UI surfaces support two-way data binding, button actions, template expansion o
 
 The component tracks message count and run status to auto-scroll. Every scroll is an instant `scrollTop` assignment — a smooth animation per streamed token would queue overlapping animations and read as jerky.
 
-- **New message**: jumps to the bottom and re-pins the view.
+- **Your new turn**: sending a message, retrying it or regenerating an answer jumps to the bottom and re-pins the view, also after you scrolled up.
 - **Streaming updates**: jump to the bottom only while the view is pinned, meaning the scroller sits within 150px of the bottom.
 - **User scrolled up**: unpins the view, so streaming no longer moves the scroller. A scroll-to-bottom bubble appears in the footer to re-pin it.
+- **Control in use**: pressing or focusing a control in a message, or selecting text there, unpins the view when more text arrives, so a slider or field stays where it is. The bubble, a scroll to the bottom or your next message re-pins it. Going to the composer before more text arrives keeps the view pinned. A run that starts by itself does not take a slider or field away from the person using it; the button that started a run lets go.
 - **Run activity and interrupt regions**: the regions rendered by `chatRunActivityTemplate` and `chatInterruptTemplate` are followed too. When one appears or changes size while the view is pinned, the scroller jumps to the bottom.
 
 ## Message Pattern
@@ -345,7 +346,7 @@ Interrupts are not part of this list. `<chat>` renders no interrupt UI of its ow
 
 When a model emits reasoning content (gpt-5 / o-series with `reasoning` blocks, Anthropic with `thinking` blocks, or any AG-UI agent emitting `REASONING_MESSAGE_*` events), the session populates `Message.reasoning` and, when it measured the reasoning, `Message.reasoningDurationMs`. The `<chat>` composition automatically renders [`<chat-reasoning>`](/docs/angular/chat/components/chat-reasoning) above the assistant response. No configuration required.
 
-While reasoning is streaming, the pill shows "Thinking…" with a pulse dot and the body auto-expands so the user sees content arrive in real time. Once response text begins, the pill collapses to "Thought for Ns" (e.g. "Thought for 4s").
+While reasoning is streaming, the pill shows "Thinking…" with a pulse dot and the body auto-expands so the user sees content arrive in real time. Once response text or a tool call begins, the pill collapses to "Thought for Ns" (e.g. "Thought for 4s"). A later reasoning step that follows a tool call joins the same pill, which shows "Thinking…" again without expanding. Reasoning that follows response text in the same turn gets a pill of its own below that text.
 
 ## Tool-call templates
 

@@ -7,6 +7,7 @@ import {
 } from '@threadplane/content/messages';
 
 import { CitationSourceMarker } from './internal/citation-source-marker.js';
+import { classNames } from './internal/class-names.js';
 
 /** Borrowed source metadata and an optional card class. */
 export interface CitationCardProps {
@@ -33,13 +34,11 @@ export function SourceCard({
     citation.url === undefined ? undefined : markdownUrl(citation.url, 'link');
   return (
     <div
-      className={[
+      className={classNames(
         'tp-citation-card',
         preview && 'tp-citation-preview',
-        className,
-      ]
-        .filter(Boolean)
-        .join(' ')}
+        className
+      )}
     >
       {!preview && (
         <span className="tp-citations__index tp-citation-card__index">

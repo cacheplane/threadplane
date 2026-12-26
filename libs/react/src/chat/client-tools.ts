@@ -103,19 +103,27 @@ interface Waiting {
   callId?: string;
 }
 
-/** Stable text for comparing a handler's arguments with a snapshot call's arguments. */
+/**
+ * Stable text for comparing a handler's arguments with a snapshot call's
+ * arguments. Arguments nested too deep to write have none; their calls pair
+ * in order.
+ */
 function argumentsKey(value: unknown): string {
-  return (
-    JSON.stringify(value, (_key, item: unknown) =>
-      item && typeof item === 'object' && !Array.isArray(item)
-        ? Object.fromEntries(
-            Object.entries(item).sort(([a], [b]) =>
-              a < b ? -1 : a > b ? 1 : 0
+  try {
+    return (
+      JSON.stringify(value, (_key, item: unknown) =>
+        item && typeof item === 'object' && !Array.isArray(item)
+          ? Object.fromEntries(
+              Object.entries(item).sort(([a], [b]) =>
+                a < b ? -1 : a > b ? 1 : 0
+              )
             )
-          )
-        : item
-    ) ?? ''
-  );
+          : item
+      ) ?? ''
+    );
+  } catch {
+    return '';
+  }
 }
 
 const cancelled = () =>

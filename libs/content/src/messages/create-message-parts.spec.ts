@@ -50,7 +50,26 @@ const shape = (parts: readonly MessagePart[]) =>
 const prose = (part: MessagePart | undefined) =>
   part?.type === 'markdown' ? part.markdown.root?.children.length : undefined;
 
+// This project has no Node types.
+declare const process: {
+  cpuUsage(from?: object): { user: number; system: number };
+};
+
 describe('createMessageParts', () => {
+  it('reads a long line before a block once while the block arrives', () => {
+    const h = harness();
+    const before = '```\n' + ' '.repeat(45_000) + '\n```\n\n';
+    const lines = Array.from({ length: 200 }, (_, at) => `line ${at}`);
+    h.update(before);
+    const from = process.cpuUsage();
+    let parts: readonly MessagePart[] = [];
+    for (let at = 1; at <= lines.length; at++)
+      parts = h.update(before + fence(lines.slice(0, at).join('\n'), false));
+    const { user, system } = process.cpuUsage(from);
+    expect(interactive(parts)).toHaveLength(1);
+    expect((user + system) / 1000).toBeLessThan(1_000);
+  });
+
   it('returns one Markdown part holding the snapshot when there is no block', () => {
     const h = harness();
     const parts = h.update('Hello **there**');

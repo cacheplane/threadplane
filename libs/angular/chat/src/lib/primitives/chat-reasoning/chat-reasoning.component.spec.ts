@@ -13,7 +13,9 @@ import { completeDelivery, streamingDelivery, type MessageDelivery } from '../..
     <chat-reasoning
       [content]="content()"
       [delivery]="delivery()"
+      [answered]="answered()"
       [durationMs]="durationMs()"
+      [steps]="steps()"
       [defaultExpanded]="defaultExpanded()"
     />
   `,
@@ -21,7 +23,9 @@ import { completeDelivery, streamingDelivery, type MessageDelivery } from '../..
 class HostComponent {
   content = signal<string>('I considered the problem.');
   delivery = signal<MessageDelivery>(completeDelivery('reasoning-1', 'success'));
+  answered = signal(false);
   durationMs = signal<number | undefined>(undefined);
+  steps = signal(1);
   defaultExpanded = signal<boolean>(false);
 }
 
@@ -138,6 +142,74 @@ describe('ChatReasoningComponent', () => {
     fixture.componentInstance.delivery.set(completeDelivery('reasoning-1', 'success'));
     fixture.detectChanges();
     expect(getEl(fixture).getAttribute('data-expanded')).toBe('false');
+  });
+
+  it('closes when the answer starts, and takes reasoning that still arrives while open', () => {
+    const fixture = makeFixture();
+    const host = fixture.componentInstance;
+    host.delivery.set(streamingDelivery('reasoning-1'));
+    fixture.detectChanges();
+    expect(getEl(fixture).getAttribute('data-expanded')).toBe('true');
+    host.answered.set(true);
+    host.durationMs.set(4000);
+    fixture.detectChanges();
+    expect(getEl(fixture).getAttribute('data-expanded')).toBe('false');
+    expect(getEl(fixture).getAttribute('data-streaming')).toBe('false');
+    expect(getLabelText(fixture)).toBe('Thought for 4s');
+    // A reader who opens it now keeps it open, through more text and the end.
+    getHeader(fixture).click();
+    host.content.set('I considered the problem. And again.');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('And again.');
+    host.delivery.set(completeDelivery('reasoning-1', 'success'));
+    fixture.detectChanges();
+    expect(getEl(fixture).getAttribute('data-expanded')).toBe('true');
+    expect(getLabelText(fixture)).toBe('Thought for 4s');
+  });
+
+  it('stays open through a later step for a reader who opened it', () => {
+    const fixture = makeFixture();
+    getHeader(fixture).click();
+    fixture.detectChanges();
+    fixture.componentInstance.delivery.set(streamingDelivery('reasoning-2'));
+    fixture.detectChanges();
+    fixture.componentInstance.delivery.set(completeDelivery('reasoning-2', 'success'));
+    fixture.detectChanges();
+    expect(getEl(fixture).getAttribute('data-expanded')).toBe('true');
+  });
+
+  it.each([
+    [3, 5000, 'Thought for 5s · 3 steps'],
+    [3, undefined, '3 steps'],
+    [1, 5000, 'Thought for 5s'],
+  ])('labels %s steps and %s ms as %s', (steps, durationMs, label) => {
+    const fixture = makeFixture();
+    fixture.componentInstance.steps.set(steps);
+    fixture.componentInstance.durationMs.set(durationMs);
+    fixture.detectChanges();
+    expect(getLabelText(fixture)).toBe(label);
+  });
+
+  it('does not open by itself for a later step, whose controls are below it', () => {
+    const fixture = makeFixture();
+    const host = fixture.componentInstance;
+    host.delivery.set(streamingDelivery('reasoning-1'));
+    fixture.detectChanges();
+    expect(getEl(fixture).getAttribute('data-expanded')).toBe('true');
+    // The first step calls its tool, and the next one thinks and answers.
+    const next = streamingDelivery('reasoning-2');
+    for (const [answered, delivery, steps] of [
+      [true, streamingDelivery('reasoning-1'), 1],
+      [false, next, 2],
+      [true, next, 2],
+    ] as const) {
+      host.answered.set(answered);
+      host.delivery.set(delivery);
+      host.steps.set(steps);
+      fixture.detectChanges();
+      expect(getEl(fixture).getAttribute('data-expanded')).toBe('false');
+      expect(getEl(fixture).getAttribute('data-streaming')).toBe(String(!answered));
+    }
   });
 
   it('auto-resets to expanded when streaming re-engages on a follow-up turn', () => {

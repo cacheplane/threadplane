@@ -55,6 +55,11 @@ interface Fence {
   variant?: string; language?: string | null; meta?: string | null; text?: string; status?: string;
 }
 
+/** The text after the last line ending, which may be a CR alone. */
+function lastLine(content: string): string {
+  return content.slice(Math.max(content.lastIndexOf('\n'), content.lastIndexOf('\r')) + 1);
+}
+
 /**
  * Whether streaming content ends in an opening fence that may still become a
  * block: its last line is three fence marks followed by nothing yet, or by a
@@ -62,7 +67,7 @@ interface Fence {
  * applies for React chat.
  */
 function opensInteractiveFence(content: string, language: string): boolean {
-  const line = content.slice(content.lastIndexOf('\n') + 1);
+  const line = lastLine(content);
   const marks = line.slice(0, 3);
   // The parser allows spaces and tabs between the marks and the language.
   return (marks === '```' || marks === '~~~') && language.startsWith(line.slice(3).replace(/^[ \t]+/, ''));
@@ -79,7 +84,7 @@ function arrivingFence(node: MarkdownNode, content: string, language: string): b
   if (fence.variant !== 'fenced' || fence.status !== 'streaming' || fence.text || fence.meta) return false;
   return fence.language
     ? language.startsWith(fence.language)
-    : /^(?:```|~~~)[ \t]*$/.test(content.slice(content.lastIndexOf('\n') + 1));
+    : /^(?:```|~~~)[ \t]*$/.test(lastLine(content));
 }
 
 /**

@@ -63,11 +63,13 @@ interface RendererInputs {
 @Component({
   selector: 'chat-intelligent-ui-part',
   standalone: true,
-  host: { style: 'display: contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   // The Markdown body it sits in is not encapsulated either.
   encapsulation: ViewEncapsulation.None,
+  // The host is styled here and not by a style attribute, which a strict
+  // Content Security Policy blocks.
   styles: `
+    chat-intelligent-ui-part { display: contents; }
     .chat-intelligent-ui__fallback {
       display: flex;
       flex-wrap: wrap;

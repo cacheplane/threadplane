@@ -7,6 +7,7 @@ import {
   type ToolActivityInfo,
   type ToolSourcePlacement,
 } from './tool-activity.js';
+import { classNames } from './internal/class-names.js';
 
 /** Explicit presentation state supplied by an application or adapter, never inferred from literal payloads. */
 export type SubagentStatus =
@@ -81,7 +82,7 @@ export function SubagentCard({
   const count = subagent.messages.length;
   return (
     <section
-      className={['tp-subagent-card', className].filter(Boolean).join(' ')}
+      className={classNames('tp-subagent-card', className)}
       data-status={subagent.status}
       data-subagent-id={subagent.id}
     >

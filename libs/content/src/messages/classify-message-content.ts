@@ -1,3 +1,5 @@
+import { createJsonDepthGuard } from '../json/depth.js';
+
 /**
  * What the text of one message is, decided from its first non-whitespace
  * characters and whether delivery has finished.
@@ -78,8 +80,9 @@ export function renderableSpec(value: unknown): boolean {
  * - When complete and the text parses as JSON, it is `json-render` and
  *   settled if {@link renderableSpec} accepts the value, and Markdown
  *   otherwise.
- * - When complete and the text does not parse (a truncated spec, or a spec
- *   followed by prose), it stays a candidate: `json-render`, not settled. A
+ * - When complete and the text does not parse (a truncated spec, a spec
+ *   followed by prose, or JSON nested past the 128 levels a parser here
+ *   reads), it stays a candidate: `json-render`, not settled. A
  *   framework resolves it by applying {@link renderableSpec} to the tree its
  *   own partial parser materialized, and treats a complete candidate that is
  *   not renderable as Markdown with actions.
@@ -100,6 +103,7 @@ export function classifyMessageContent(
     const after = JSON_TEXT.exec(content)?.[0];
     if (after !== undefined && after !== '"' && after !== '}') return MARKDOWN;
     if (!complete) return CANDIDATE;
+    if (createJsonDepthGuard()(content) < content.length) return CANDIDATE;
     let value: unknown;
     try {
       value = JSON.parse(content);

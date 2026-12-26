@@ -20,7 +20,8 @@ import {
   usePendingClientToolCalls,
   type ChatClientTools,
 } from './client-tools.js';
-import { ChatError } from './error.js';
+import { ChatError, offersRetry } from './error.js';
+import { focusLost } from './internal/focus-lost.js';
 import { useMessageContent } from './internal/use-message-content.js';
 import {
   ChatLifecycleContext,
@@ -45,6 +46,7 @@ import {
 } from './internal/transcript-host.js';
 import { Select, type SelectOption } from './select.js';
 import { ThreadSelection, type ThreadListItem } from './thread-list.js';
+import { classNames } from './internal/class-names.js';
 
 /** Supplies an app-owned agent session, optional transcript projector, and message/composer presentation options. */
 export interface ChatProps
@@ -323,6 +325,7 @@ export function Chat({
       'Chat needs a session prop, or an <AgentProvider> above it.'
     );
   const snapshot = useAgent(session);
+  const running = snapshot.status === 'running';
   const lifecycleChanged = useRef(onLifecycleChange);
   lifecycleChanged.current = onLifecycleChange;
   const [lifecycle] = useState(() =>
@@ -347,7 +350,7 @@ export function Chat({
     undefined
   );
   useEffect(() => () => clearTimeout(versionStatusTimer.current), []);
-  const announceVersionStatus = useCallback(
+  const announceVersion = useCallback(
     (owner: AgentSession, text: string) => {
       setVersionStatus(null);
       clearTimeout(versionStatusTimer.current);
@@ -358,19 +361,14 @@ export function Chat({
     },
     []
   );
-  const announceVersion = useCallback(
-    (owner: AgentSession, entry: { index: number; count: number }) =>
-      announceVersionStatus(
-        owner,
-        `Showing version ${entry.index + 1} of ${entry.count}`
-      ),
-    [announceVersionStatus]
-  );
   // A provider's session can gain its optional commands after the chat mounts,
   // when its backend loads on demand: these flags make the memos below follow.
   const canRegenerate = session.regenerate !== undefined;
   const canEdit = session.edit !== undefined;
   const canSelectVersion = session.selectVersion !== undefined;
+  // The list's way to its latest content. A turn the person starts here shows
+  // even if the session never reports it running.
+  const scrollToLatest = useRef<() => void>(ignore);
   // A session that can regenerate or edit gets the built-in action, unless the
   // app handles it itself. Built-in actions stay off until `messageActions` is set.
   const actions = useMemo(() => {
@@ -383,6 +381,10 @@ export function Chat({
       ...own,
       ...(regenerate && {
         onRegenerate: (messageId: string) => {
+          scrollToLatest.current();
+          // The button goes away with the answer. A pointer press leaves focus
+          // alone: a touch keyboard would cover the new one.
+          if (keyboardFocus()) composer.current?.focus();
           session.regenerate?.(messageId).catch(ignore);
         },
       }),
@@ -390,23 +392,19 @@ export function Chat({
         onEdit: (messageId: string, text: string) => {
           const current = session.getSnapshot();
           if (current.status === 'running' || current.inputBlocked) return;
-          const userId = (index: number) =>
-            session
-              .getSnapshot()
-              .messages.filter((message) => message.role === 'user')[index]?.id;
-          const position = current.messages
-            .filter((message) => message.role === 'user')
-            .findIndex((message) => message.id === messageId);
+          const position = promptsOf(current).findIndex(
+            (message) => message.id === messageId
+          );
           // A refused edit rejects to the list, which opens the editor again.
           return session.edit?.(messageId, text).then(() => {
             // An edited turn kept as a version starts with a new user message,
             // so a new switcher mounts and announces nothing: the chat does.
-            const editedId = userId(position);
+            const editedId = promptsOf(session.getSnapshot())[position]?.id;
             const entry =
               editedId !== undefined && editedId !== messageId
                 ? session.getSnapshot().versions?.[editedId]
                 : undefined;
-            if (entry) announceVersion(session, entry);
+            if (entry) announceVersion(session, versionText(entry));
           });
         },
       }),
@@ -426,13 +424,13 @@ export function Chat({
                 count !== undefined &&
                 !session.getSnapshot().versions?.[messageId]
               )
-                announceVersion(session, { index, count });
+                announceVersion(session, versionText({ index, count }));
               // A refused selection is not an unhandled failure. The version on
               // screen stays, and the status region says so.
-            }, () => announceVersionStatus(session, 'That version cannot be shown.'));
+            }, () => announceVersion(session, 'That version cannot be shown.'));
           }
         : undefined,
-    [canSelectVersion, session, announceVersion, announceVersionStatus]
+    [canSelectVersion, session, announceVersion]
   );
   // Each change of the selected branch after the first read, per session.
   const branchChanged = useRef(onBranchChange);
@@ -442,12 +440,12 @@ export function Chat({
   useEffect(() => {
     const seen = seenBranch.current;
     seenBranch.current = { session, branch };
-    if (seen.session === session) {
-      if (seen.branch !== branch) branchChanged.current?.(branch);
-    } else if (seen.branch !== undefined && seen.branch !== branch) {
-      // Another session: the branch shown before is gone.
+    // With another session, a branch shown before is gone.
+    if (
+      seen.branch !== branch &&
+      (seen.session === session || seen.branch !== undefined)
+    )
       branchChanged.current?.(branch);
-    }
   }, [session, branch]);
   // Stable so the current transcript row keeps its memo while work runs.
   const tracksStop = useRef(runStatus);
@@ -460,9 +458,7 @@ export function Chat({
   const stop = useCallback(() => {
     if (tracksStop.current) {
       // The prompt identifies the turn: message ids can change when history reloads after a stop.
-      const users = session
-        .getSnapshot()
-        .messages.filter((message) => message.role === 'user');
+      const users = promptsOf(session.getSnapshot());
       const prompt = users[users.length - 1];
       setStopped(
         prompt
@@ -493,16 +489,18 @@ export function Chat({
   const asked = waiting > 0;
   const awaited = pending || asked;
   const hadApproval = useRef(awaited);
-  const focusOwed = useRef(false);
+  // 'if lost' after Retry or Check status: the button may stay with its error.
+  const focusOwed = useRef<boolean | 'if lost'>(false);
+  const error = snapshot.error;
   useEffect(() => {
     if (hadApproval.current && !awaited) focusOwed.current = true;
     if (awaited) focusOwed.current = false;
     hadApproval.current = awaited;
     if (focusOwed.current && !disabled) {
+      if (focusOwed.current === true || focusLost()) composer.current?.focus();
       focusOwed.current = false;
-      composer.current?.focus();
     }
-  }, [awaited, disabled]);
+  }, [awaited, disabled, error]);
   // One of several asks ended and took its focused control with it: continue in
   // the next one still waiting, unless focus already sits somewhere else.
   const root = useRef<HTMLDivElement>(null);
@@ -510,9 +508,7 @@ export function Chat({
   useEffect(() => {
     const fewer = waiting > 0 && waiting < hadWaiting.current;
     hadWaiting.current = waiting;
-    if (!fewer) return;
-    const active = document.activeElement;
-    if (active && active !== document.body && active.isConnected) return;
+    if (!fewer || !focusLost()) return;
     root.current
       ?.querySelector<HTMLElement>(
         '[data-tool-prompt] :is(button, input, select, textarea, a[href], [tabindex]):not(:disabled, [tabindex="-1"])'
@@ -533,7 +529,6 @@ export function Chat({
   );
   // A failed call already shows these words, and the notice would add no action or detail of its own.
   // A custom renderMessage owns that display, so the notice stays whenever one is in use.
-  const error = snapshot.error;
   const sessionRetry = session.retry;
   const retry =
     onRetry ??
@@ -541,29 +536,32 @@ export function Chat({
       (() => {
         sessionRetry.call(session).catch(ignore);
       }));
+  // Acts on the error shown, as long as it is the session's.
+  const recover = (action: (() => void) | undefined) =>
+    action &&
+    (() => {
+      if (session.getSnapshot().error !== error) return;
+      focusOwed.current = keyboardFocus() && 'if lost';
+      action();
+    });
   const repeated =
     !!error &&
     !renderMessage &&
     !error.detail &&
     error.recovery !== 'check' &&
-    !(
-      retry &&
-      error.retryable &&
-      (error.recovery === 'retry' || error.recovery === undefined)
-    ) &&
+    !(retry && offersRetry(error)) &&
     repeatsToolFailure(error.message, rows, toolOutcome);
   const greeting =
     welcome !== undefined &&
     welcome !== false &&
     rows.length === 0 &&
-    snapshot.status !== 'running' &&
+    !running &&
     !error &&
     !pending
       ? welcome === true
         ? {}
         : welcome
       : null;
-  const running = snapshot.status === 'running';
   // A run the composer did not start still means a message was sent.
   useEffect(() => {
     if (running) lifecycle.set({ firstMessageSent: true });
@@ -619,16 +617,14 @@ export function Chat({
   }, [messages]);
   const runActivity =
     renderRunActivity &&
-    snapshot.status === 'running' &&
+    running &&
     !runMessages.some((message) => message.role === 'assistant')
       ? renderRunActivity({ messages: runMessages })
       : null;
   const chat = (
     <div
       ref={root}
-      className={['tp-chat', greeting && 'tp-chat--welcome', className]
-        .filter(Boolean)
-        .join(' ')}
+      className={classNames('tp-chat', greeting && 'tp-chat--welcome', className)}
     >
       {greeting || header == null || header === false ? null : (
         <div className="tp-chat__header">{header}</div>
@@ -660,8 +656,8 @@ export function Chat({
           placeUnanchoredSubagents={subagents === undefined}
           onToolRetry={onToolRetry}
           plan={snapshot.plan}
-          onStop={snapshot.status === 'running' ? stop : undefined}
-          running={snapshot.status === 'running'}
+          onStop={running ? stop : undefined}
+          running={running}
           approvalRecords={approvalRecords}
           messageActions={actions}
           versions={snapshot.versions}
@@ -673,17 +669,18 @@ export function Chat({
           a2uiActionLabels={a2uiActionLabels}
           renderMessageActivity={renderMessageActivity}
           typingIndicator={runActivity === null ? typingIndicator : false}
-          renderScrollControl={(controls) =>
-            controls.pinned ? null : (
+          renderScrollControl={(controls) => {
+            scrollToLatest.current = controls.scrollToLatest;
+            return controls.pinned ? null : (
               <ScrollBubble
-                mode={snapshot.status === 'running' ? 'streaming' : 'idle'}
+                mode={running ? 'streaming' : 'idle'}
                 onClick={() => {
                   controls.scrollToLatest();
                   controls.focus();
                 }}
               />
-            )
-          }
+            );
+          }}
         >
           {runActivity === null ? null : (
             <div
@@ -719,23 +716,15 @@ export function Chat({
         </MessageList>
       </TranscriptHostContext.Provider>
       <ChatError
-        error={repeated ? undefined : snapshot.error}
+        error={repeated ? undefined : error}
         className="tp-chat__error"
-        onRetry={
-          retry &&
-          (() => {
-            if (session.getSnapshot().error === snapshot.error) retry();
-          })
-        }
-        onCheckStatus={
+        onRetry={recover(retry)}
+        onCheckStatus={recover(
           session.checkStatus &&
-          (() => {
-            const checkStatus = session.checkStatus;
-            if (checkStatus && session.getSnapshot().error === snapshot.error) {
-              checkStatus.call(session).catch(ignore);
-            }
-          })
-        }
+            (() => {
+              session.checkStatus?.().catch(ignore);
+            })
+        )}
       />
       {session.selectVersion ? (
         <div className="tp-chat-sr-only" role="status">
@@ -768,13 +757,14 @@ export function Chat({
           )
         }
         footer={inputFooter}
-        busy={snapshot.status === 'running'}
+        busy={running}
         onSubmit={(text) => {
           lifecycle.set({
             firstMessageSent: true,
             messageCount: lifecycle.getSnapshot().messageCount + 1,
             inputSubmittedAt: Date.now(),
           });
+          scrollToLatest.current();
           session.submit(text.trim()).catch(ignore);
         }}
         onStop={stop}
@@ -797,30 +787,39 @@ export function Chat({
       )}
     </div>
   );
-  // The prop's presence, not its length, decides the wrapper, so a list that loads later never remounts the chat.
-  if (threads === undefined) {
-    return (
-      <ChatLifecycleContext.Provider value={lifecycle}>
-        {chat}
-      </ChatLifecycleContext.Provider>
-    );
-  }
   return (
     <ChatLifecycleContext.Provider value={lifecycle}>
-      <div className="tp-chat-shell">
-        {threads.length > 0 ? (
-          <aside className="tp-chat tp-chat-shell__sidebar">
-            <ThreadSelection
-              threads={threads}
-              activeThreadId={activeThreadId}
-              onSelect={onThreadSelect}
-            />
-          </aside>
-        ) : null}
-        {chat}
-      </div>
+      {/* The prop's presence, not its length, decides the wrapper, so a list that loads later never remounts the chat. */}
+      {threads === undefined ? (
+        chat
+      ) : (
+        <div className="tp-chat-shell">
+          {threads.length > 0 ? (
+            <aside className="tp-chat tp-chat-shell__sidebar">
+              <ThreadSelection
+                threads={threads}
+                activeThreadId={activeThreadId}
+                onSelect={onThreadSelect}
+              />
+            </aside>
+          ) : null}
+          {chat}
+        </div>
+      )}
     </ChatLifecycleContext.Provider>
   );
+}
+
+const versionText = (entry: { index: number; count: number }) =>
+  `Showing version ${entry.index + 1} of ${entry.count}`;
+
+/** True when the keyboard put focus where it is. */
+const keyboardFocus = () =>
+  !!document.activeElement?.matches(':focus-visible');
+
+/** The person's own messages, in order. */
+function promptsOf(snapshot: AgentSnapshot) {
+  return snapshot.messages.filter((message) => message.role === 'user');
 }
 
 interface StoppedTurn {
@@ -849,7 +848,7 @@ function endedStopped(
   ) {
     return false;
   }
-  const users = messages.filter((message) => message.role === 'user');
+  const users = promptsOf(snapshot);
   const prompt = users[users.length - 1];
   return (
     users.length === stopped.userCount &&

@@ -50,6 +50,7 @@ import {
   STATUS_PANEL_TEXT_STYLES,
 } from '../chat-status-panel/chat-status-panel.component';
 import { ACTIVITY_SUMMARY_STYLES } from '../chat-tool-activity/activity-summary-styles';
+import { literal } from '../../utils/literal';
 
 interface Group {
   key: string;
@@ -104,13 +105,6 @@ function loosePlacement(agent: Agent): Signal<LoosePlacement> {
   }
   return placement;
 }
-const literal = (value: unknown): string => {
-  try {
-    return typeof value === 'string' ? value : JSON.stringify(value, null, 2) ?? '';
-  } catch {
-    return String(value);
-  }
-};
 /** Two calls repeat each other when they share a tool name and arguments. */
 const repeatKey = (call: ToolCall): string => call.name + '\0' + canonicalArguments(literal(call.args));
 /** "Retrying toSorted read" from a declared label such as "Retry toSorted read". */
@@ -338,7 +332,7 @@ export class ChatToolCallsComponent {
     return map;
   });
 
-  private readonly resultRegistry = computed(() => {
+  readonly #resultRegistry = computed(() => {
     const map = new Map<string, ChatToolResultTemplateDirective>();
     for (const t of this.toolResultTemplates()) map.set(t.name(), t);
     for (const t of this.resultTemplates()) map.set(t.name(), t);
@@ -354,22 +348,22 @@ export class ChatToolCallsComponent {
    * belong to: the first assistant message of the latest turn, so their cards
    * keep their place as the turn goes on. Empty for every other message.
    */
-  private readonly looseSubagents = computed((): readonly AgentSubagent[] => {
+  readonly #looseSubagents = computed((): readonly AgentSubagent[] => {
     const message = this.message();
     if (!message || message.role !== 'assistant') return NO_SUBAGENTS;
     const placement = loosePlacement(this.agent())();
     return placement.homeId === message.id ? placement.loose : NO_SUBAGENTS;
   });
 
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  readonly #host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
-  private previousGroups: Group[] = [];
-  private nextGroupKey = 0;
+  #previousGroups: Group[] = [];
+  #nextGroupKey = 0;
 
   readonly groups = computed((): Group[] => {
     const scopedCalls = this.toolCalls();
-    const loose = this.looseSubagents();
-    if (scopedCalls.length === 0 && loose.length === 0) { this.previousGroups = []; return []; }
+    const loose = this.#looseSubagents();
+    if (scopedCalls.length === 0 && loose.length === 0) { this.#previousGroups = []; return []; }
     const excludeSet = new Set(this.excludeToolNames());
     const calls = scopedCalls.filter((tc) => !excludeSet.has(tc.name));
     // Anchor a child agent by `AgentSubagent.toolCallId`, the tool call that
@@ -418,19 +412,19 @@ export class ChatToolCallsComponent {
     for (const group of out) {
       const ids = new Set(group.calls.map(call => call.id));
       let best: Group | undefined, score = 0;
-      for (const previous of this.previousGroups) {
+      for (const previous of this.#previousGroups) {
         const overlap = previous.calls.filter(call => ids.has(call.id)).length;
         if (!used.has(previous.key) && overlap > score) { best = previous; score = overlap; }
       }
-      group.key = best?.key ?? `activity-group-${this.nextGroupKey++}`;
+      group.key = best?.key ?? `activity-group-${this.#nextGroupKey++}`;
       used.add(group.key);
     }
     const reordered = out.some(group => {
-      const previous = this.previousGroups.find(old => old.key === group.key);
+      const previous = this.#previousGroups.find(old => old.key === group.key);
       return previous && previous.calls.map(call => call.id).join('\0') !== group.calls.map(call => call.id).join('\0');
     });
     if (reordered) {
-      const host = this.host.nativeElement, document = host.ownerDocument;
+      const host = this.#host.nativeElement, document = host.ownerDocument;
       const focused = document?.activeElement as HTMLElement | null;
       if (focused && host.contains(focused)) afterNextRender(() => {
         // DOM moves can drop focus. Restore only this same connected control,
@@ -439,15 +433,15 @@ export class ChatToolCallsComponent {
       }, { injector: this.injector });
     }
     out.push(...looseGroups);
-    this.previousGroups = out;
+    this.#previousGroups = out;
     return out;
   });
 
-  private readonly _expandedGroups = signal(new Set<string>());
-  readonly expandedGroups = this._expandedGroups.asReadonly();
+  readonly #_expandedGroups = signal(new Set<string>());
+  readonly expandedGroups = this.#_expandedGroups.asReadonly();
 
   toggleGroup(index: string): void {
-    this._expandedGroups.update((prev) => {
+    this.#_expandedGroups.update((prev) => {
       const next = new Set(prev);
       if (next.has(index)) next.delete(index);
       else next.add(index);
@@ -455,14 +449,14 @@ export class ChatToolCallsComponent {
     });
   }
   protected keepGroupOpen(id: string): void {
-    if (!this._expandedGroups().has(id))
-      this._expandedGroups.update((previous) => new Set([...previous, id]));
+    if (!this.#_expandedGroups().has(id))
+      this.#_expandedGroups.update((previous) => new Set([...previous, id]));
   }
 
-  private readonly instanceId = nextChatToolCallsId++;
+  readonly #instanceId = nextChatToolCallsId++;
 
   protected groupBodyId(index: number): string {
-    return `chat-tool-calls-${this.instanceId}-group-${index}`;
+    return `chat-tool-calls-${this.#instanceId}-group-${index}`;
   }
 
   protected working(calls: readonly ToolCall[]): string {
@@ -475,9 +469,9 @@ export class ChatToolCallsComponent {
   }
 
   /** Client-observed start of each group's running stretch, and a clock that ticks only while one runs. */
-  private readonly runStarts = new Map<string, number>();
-  private readonly now = signal(Date.now());
-  private readonly activeGroupKeys = computed(() =>
+  readonly #runStarts = new Map<string, number>();
+  readonly #now = signal(Date.now());
+  readonly #activeGroupKeys = computed(() =>
     this.groups()
       .filter((group) => !group.templateRef && !group.subagent)
       .filter((group) => this.activitiesFor(group.calls).some((item) => item.phase === 'running'))
@@ -491,21 +485,21 @@ export class ChatToolCallsComponent {
     };
     inject(DestroyRef).onDestroy(clear);
     effect(() => {
-      const active = this.activeGroupKeys();
+      const active = this.#activeGroupKeys();
       const now = Date.now();
-      for (const key of [...this.runStarts.keys()])
-        if (!active.includes(key)) this.runStarts.delete(key);
-      for (const key of active) if (!this.runStarts.has(key)) this.runStarts.set(key, now);
-      this.now.set(now);
+      for (const key of [...this.#runStarts.keys()])
+        if (!active.includes(key)) this.#runStarts.delete(key);
+      for (const key of active) if (!this.#runStarts.has(key)) this.#runStarts.set(key, now);
+      this.#now.set(now);
       if (active.length && timer === undefined)
-        timer = setInterval(() => this.now.set(Date.now()), 1000);
+        timer = setInterval(() => this.#now.set(Date.now()), 1000);
       else if (!active.length) clear();
     });
   }
 
   protected elapsedFor(key: string): string {
-    const now = this.now();
-    return formatElapsed(now - (this.runStarts.get(key) ?? now));
+    const now = this.#now();
+    return formatElapsed(now - (this.#runStarts.get(key) ?? now));
   }
 
   protected summaryFor(name: string, calls: readonly ToolCall[]) {
@@ -527,22 +521,22 @@ export class ChatToolCallsComponent {
     };
   }
   /** Each call with the app's outcome applied, before a stale retry is withdrawn. */
-  private readonly resolvedActivities = computed(() => new Map(
+  readonly #resolvedActivities = computed(() => new Map(
     this.groups().filter(group => !group.templateRef && !group.subagent)
-      .flatMap(group => group.calls.map(call => [call.id, this.resolveActivity(call)] as const))
+      .flatMap(group => group.calls.map(call => [call.id, this.#resolveActivity(call)] as const))
   ));
-  private resolvedFor(tc: ToolCall): ToolActivityInfo {
-    return this.resolvedActivities().get(tc.id) ?? this.resolveActivity(tc);
+  #resolvedFor(tc: ToolCall): ToolActivityInfo {
+    return this.#resolvedActivities().get(tc.id) ?? this.#resolveActivity(tc);
   }
   protected activityFor(tc: ToolCall, withOutcome = true): ToolActivityInfo {
-    const resolved = this.resolvedFor(tc);
+    const resolved = this.#resolvedFor(tc);
     // Read agent-wide state only for a call that declares a retry, so ordinary rows stay isolated from later activity.
     const declaresRetry = resolved.outcome?.status === 'failed' && !!resolved.outcome.retry;
-    const activity = declaresRetry && this.staleRetryIds().has(tc.id) ? withoutStaleRetry(resolved, NONE) : resolved;
+    const activity = declaresRetry && this.#staleRetryIds().has(tc.id) ? withoutStaleRetry(resolved, NONE) : resolved;
     return withOutcome ? activity : { ...activity, outcome: undefined };
   }
   /** The call with the app's outcome applied, before a stale retry is withdrawn. */
-  private resolveActivity(tc: ToolCall): ToolActivityInfo {
+  #resolveActivity(tc: ToolCall): ToolActivityInfo {
     const delivery = this.message()?.delivery;
     // Read the agent's loading state only for a call still running after its message completed,
     // such as a browser client tool, so ordinary rows stay isolated from agent-wide state.
@@ -560,12 +554,12 @@ export class ChatToolCallsComponent {
       resultText: tc.status === 'complete' ? literal(tc.result) : undefined,
       errorText: toolCallError(tc),
     };
-    return resolveToolOutcome(activity, this.safeOutcome(activity));
+    return resolveToolOutcome(activity, this.#safeOutcome(activity));
   }
   /** Calls whose declared retry is no longer offered: all while the agent works, else those a later call repeats. */
   /** Pending steps of the plan the agent declared; empty without a plan. */
   protected readonly upcomingSteps = computed(() => this.agent().plan()?.filter((step) => step.status === 'pending') ?? []);
-  private readonly staleRetryIds = computed((): ReadonlySet<string> => {
+  readonly #staleRetryIds = computed((): ReadonlySet<string> => {
     const agent = this.agent();
     const all = agent.toolCalls();
     if (isAgentRunning(agent)) return new Set(all.map((call) => call.id));
@@ -586,7 +580,7 @@ export class ChatToolCallsComponent {
   protected retryingFor(calls: readonly ToolCall[]): string | undefined {
     const declared = calls.flatMap((call) => {
       // The retry is withdrawn while the agent works, which is when it runs: read the declaration itself.
-      const outcome = this.resolvedFor(call).outcome;
+      const outcome = this.#resolvedFor(call).outcome;
       return outcome?.status === 'failed' && outcome.retry ? [{ call, label: outcome.retry.label }] : [];
     });
     if (declared.length === 0) return undefined;
@@ -599,7 +593,7 @@ export class ChatToolCallsComponent {
     return undefined;
   }
   /** A throwing app hook must not break the transcript; the call keeps its core phase. */
-  private safeOutcome(activity: ToolActivityInfo): ToolActivityOutcome | undefined {
+  #safeOutcome(activity: ToolActivityInfo): ToolActivityOutcome | undefined {
     try {
       return this.toolOutcome()?.(activity);
     } catch (error) {
@@ -610,7 +604,7 @@ export class ChatToolCallsComponent {
     }
   }
   protected resultTemplateFor(name: string): TemplateRef<ChatToolResultTemplateContext> | undefined {
-    const registry = this.resultRegistry();
+    const registry = this.#resultRegistry();
     return (registry.get(name) ?? registry.get('*'))?.templateRef;
   }
   protected resultsFor(calls: readonly ToolCall[]): readonly { activity: ToolActivityInfo; template: TemplateRef<ChatToolResultTemplateContext> }[] {

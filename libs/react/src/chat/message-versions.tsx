@@ -1,6 +1,7 @@
 'use client';
 import { ActionIcon } from '../internal/action-icon.js';
 import { useEffect, useRef, useState } from 'react';
+import { classNames } from './internal/class-names.js';
 
 /** The version on screen, how many there are, and where a choice goes. */
 export interface MessageVersionsProps {
@@ -42,7 +43,7 @@ export function MessageVersions({
     <div
       role="group"
       aria-label="Message versions"
-      className={['tp-message-versions', className].filter(Boolean).join(' ')}
+      className={classNames('tp-message-versions', className)}
     >
       <button
         type="button"

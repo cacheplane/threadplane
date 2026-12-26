@@ -16,6 +16,7 @@ import {
   type MarkdownDocumentNode,
   type PartialMarkdownParser,
 } from '@cacheplane/partial-markdown';
+import { createParserText } from '@threadplane/content/markdown';
 import type { ViewRegistry } from '@threadplane/angular/render';
 import type { MessageDelivery } from '../agent';
 import { CitationsResolverService, ɵinjectChatRootStyles as injectChatRootStyles } from '@threadplane/angular/chat/shared';
@@ -103,18 +104,6 @@ function contractViolationReason(
 }
 
 /**
- * Line endings as LF; the parser throws on a CR in a fence's opening line.
- * `prior` is the source already pushed, so an LF completing its CR is dropped.
- * Mirrors the private helper in `libs/content/src/markdown/create-markdown.ts`.
- */
-function parserText(source: string, prior = ''): string {
-  return (prior.endsWith('\r') ? source.replace(/^\n/, '') : source).replace(
-    /\r\n?/g,
-    '\n'
-  );
-}
-
-/**
  * Renders one explicitly-versioned markdown document through the shared view
  * registry. A generation owns one parser session; append-only updates preserve
  * parser and subtree identity, while generation changes replace the session.
@@ -160,7 +149,7 @@ export class ChatStreamingMdComponent {
    * descendants, so without it the component would only ever find its own
    * value and shadow the ancestor.
    */
-  private readonly ancestorRegistry = inject<ViewRegistry | null>(
+  readonly #ancestorRegistry = inject<ViewRegistry | null>(
     MARKDOWN_VIEW_REGISTRY,
     { optional: true, skipSelf: true }
   );
@@ -171,22 +160,24 @@ export class ChatStreamingMdComponent {
    */
   readonly resolvedRegistry = computed(
     () =>
-      this.viewRegistry() ?? this.ancestorRegistry ?? cacheplaneMarkdownViews
+      this.viewRegistry() ?? this.#ancestorRegistry ?? cacheplaneMarkdownViews
   );
 
-  private readonly resolver = inject(CitationsResolverService);
-  private readonly violationPolicy = inject(
+  readonly #resolver = inject(CitationsResolverService);
+  readonly #violationPolicy = inject(
     STREAMING_MARKDOWN_CONTRACT_VIOLATION_POLICY
   );
-  private readonly createParser = inject(STREAMING_MARKDOWN_PARSER_FACTORY);
+  readonly #createParser = inject(STREAMING_MARKDOWN_PARSER_FACTORY);
 
   private parser: PartialMarkdownParser | null = null;
+  /** The source as the parser may read it, for the parser above. */
+  #read = createParserText();
   private prior: StreamingMarkdownDocument | null = null;
-  private materializedRoot: MarkdownDocumentNode | null = null;
+  #materializedRoot: MarkdownDocumentNode | null = null;
 
   readonly root = computed<MarkdownDocumentNode | null>(() => {
-    this.process(this.document());
-    return this.materializedRoot;
+    this.#process(this.document());
+    return this.#materializedRoot;
   });
 
   constructor() {
@@ -194,14 +185,14 @@ export class ChatStreamingMdComponent {
     injectChatRootStyles();
     effect(() => {
       const root = this.root();
-      this.resolver.markdownDefs.set(root?.citations ?? new Map());
+      this.#resolver.markdownDefs.set(root?.citations ?? new Map());
     });
   }
 
-  private process(supplied: StreamingMarkdownDocument): void {
+  #process(supplied: StreamingMarkdownDocument): void {
     const prior = this.prior;
     if (!prior || supplied.generation !== prior.generation) {
-      this.replaceFrom(supplied);
+      this.#replaceFrom(supplied);
       return;
     }
 
@@ -211,31 +202,33 @@ export class ChatStreamingMdComponent {
 
     const violationReason = contractViolationReason(prior, supplied);
     if (violationReason) {
-      if (this.violationPolicy === 'throw') {
+      if (this.#violationPolicy === 'throw') {
         throw contractViolation(prior, supplied, violationReason);
       }
-      this.replaceFrom(supplied);
+      this.#replaceFrom(supplied);
       return;
     }
 
     const parser = this.parser as PartialMarkdownParser;
     const delta = supplied.content.slice(prior.content.length);
-    if (delta.length > 0) parser.push(parserText(delta, prior.content));
+    if (delta.length > 0) parser.push(this.#read(delta));
     if (supplied.phase === 'complete') parser.finish();
-    this.materializedRoot = materialize(
+    this.#materializedRoot = materialize(
       parser.root
     ) as MarkdownDocumentNode | null;
     this.prior = { ...supplied };
   }
 
-  private replaceFrom(supplied: StreamingMarkdownDocument): void {
-    const parser = this.createParser();
-    parser.push(parserText(supplied.content));
+  #replaceFrom(supplied: StreamingMarkdownDocument): void {
+    const parser = this.#createParser();
+    const read = createParserText();
+    parser.push(read(supplied.content));
     if (supplied.phase === 'complete') parser.finish();
     const root = materialize(parser.root) as MarkdownDocumentNode | null;
 
     this.parser = parser;
+    this.#read = read;
     this.prior = { ...supplied };
-    this.materializedRoot = root;
+    this.#materializedRoot = root;
   }
 }

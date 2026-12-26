@@ -62,7 +62,7 @@ See [Select](/docs/react/chat/components/chat-select) for sending the choice to 
 
 ## What does Chat handle for me?
 
-- `Chat` observes the session, prepares [message rows](/docs/react/chat/concepts/message-model) and follows new text while you're at the bottom.
+- `Chat` observes the session, prepares [message rows](/docs/react/chat/concepts/message-model) and follows new text while you're at the bottom. Sending a message, retrying it or regenerating an answer brings the new turn into view. A control you are using in a message stays where it is, and **Scroll to latest** takes you back.
 - The composer trims a nonblank draft before calling `submit`. You can type another question while the response streams or choose **Stop**.
 - `runStatus` announces completion and leaves a stopped response labeled. A [ChatError](/docs/react/chat/components/chat-error) displays classified failures.
 - `messageActions` enables Copy and, on sessions that support them, [Edit and Regenerate](/docs/react/chat/guides/edit-and-versions). Supply an object with `onRate` to collect ratings.

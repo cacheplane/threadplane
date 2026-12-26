@@ -1,4 +1,5 @@
 'use client';
+import { classNames } from './internal/class-names.js';
 
 /** Presentation of a latest-activity action. The parent owns visibility. */
 export type ScrollBubbleMode = 'streaming' | 'idle';
@@ -26,7 +27,7 @@ export function ScrollBubble({
       type="button"
       disabled={disabled}
       title={text}
-      className={['tp-scroll-bubble', className].filter(Boolean).join(' ')}
+      className={classNames('tp-scroll-bubble', className)}
       aria-label={
         label ??
         (mode === 'streaming' ? 'Scroll to latest, response in progress' : text)

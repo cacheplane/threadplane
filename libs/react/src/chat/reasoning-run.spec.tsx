@@ -100,7 +100,7 @@ describe('MessageList reasoning runs', () => {
     content.dispose();
   });
 
-  it('opens while a later step streams and keeps the joined text', () => {
+  it('stays closed while a later step streams and keeps the joined text', () => {
     const content = createMessageContent();
     const view = render(
       <MessageList
@@ -117,13 +117,73 @@ describe('MessageList reasoning runs', () => {
       />
     );
     expect(toggles(view.container)).toEqual(['Thinking…']);
-    expect(view.getByRole('region', { name: 'Reasoning' }).textContent).toBe(
-      'PlanChe'
-    );
+    expect(view.queryByRole('region', { name: 'Reasoning' })).toBeNull();
+    expect(
+      view.container.querySelector('.tp-reasoning__body')?.textContent
+    ).toBe('PlanChe');
     view.rerender(<MessageList rows={content.project(snap(turn()))} />);
     expect(toggles(view.container)).toEqual(['Thought for 4s · 2 steps']);
     content.dispose();
   });
+
+  it('closes when the answer starts, before the run ends', () => {
+    const content = createMessageContent();
+    const list = (last: Partial<Message>) => (
+      <MessageList rows={content.project(snap([turn(last)[3]]))} />
+    );
+    const delivery = streamingDelivery('b');
+    const view = render(list({ content: '', delivery }));
+    expect(view.getByRole('region', { name: 'Reasoning' })).toBeTruthy();
+    view.rerender(list({ content: 'The', delivery }));
+    expect(view.queryByRole('region', { name: 'Reasoning' })).toBeNull();
+    expect(toggles(view.container)).toEqual(['Thought for 3s']);
+    // A reader who opens it now keeps it open to the end.
+    fireEvent.click(view.getByRole('button', { name: 'Thought for 3s' }));
+    view.rerender(list({}));
+    expect(view.getByRole('region', { name: 'Reasoning' })).toBeTruthy();
+    expect(toggles(view.container)).toEqual(['Thought for 3s']);
+    content.dispose();
+  });
+
+  // What the first step's tool shows is below the panel, and may be in use.
+  it.each([false, true])(
+    'moves nothing below it when a second step thinks and answers, opened by the reader: %s',
+    (opened) => {
+      const content = createMessageContent();
+      const called = {
+        reasoning: 'Plan',
+        reasoningDurationMs: 1000,
+        toolCallIds: ['c'],
+      };
+      const thinking = { reasoning: 'Che', delivery: streamingDelivery('b') };
+      const list = (...steps: Message[]) => (
+        <MessageList rows={content.project(snap(steps))} />
+      );
+      const view = render(
+        list(msg('a', { reasoning: 'Pl', delivery: streamingDelivery('a') }))
+      );
+      const open = () =>
+        view.container
+          .querySelector('.tp-reasoning__toggle')
+          ?.getAttribute('aria-expanded');
+      expect(open()).toBe('true');
+      view.rerender(list(msg('a', called)));
+      expect(open()).toBe('false');
+      if (opened)
+        fireEvent.click(view.getByRole('button', { name: 'Thought for 1s' }));
+      const tool = msg('t', { role: 'tool', content: 'result' });
+      for (const second of [
+        thinking,
+        { ...thinking, toolCallIds: ['d'], reasoningDurationMs: 3000 },
+        { ...thinking, content: 'Answer', reasoningDurationMs: 3000 },
+      ]) {
+        view.rerender(list(msg('a', called), tool, msg('b', second)));
+        expect(open()).toBe(String(opened));
+      }
+      expect(toggles(view.container)).toEqual(['Thought for 4s · 2 steps']);
+      content.dispose();
+    }
+  );
 
   it('shows each step on its own message when merging is off', () => {
     const content = createMessageContent();

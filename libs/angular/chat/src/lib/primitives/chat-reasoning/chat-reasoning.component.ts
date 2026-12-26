@@ -15,18 +15,19 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
  * Renders an assistant's reasoning content as a compact pill that
  * expands to reveal the underlying text. Three visual states:
  *
- * - Streaming: pill shows "Thinking…" with a pulsing dot; auto-expanded
- *   so the user sees reasoning stream in real time.
- * - Idle, with durationMs known: pill shows `Thought for {duration}`;
- *   collapsed by default, expand on click.
- * - Idle, no duration: pill shows "Show reasoning"; collapsed by default.
+ * - Thinking (streaming, not yet answered): pill shows "Thinking…" with a pulsing dot; auto-expanded
+ *   so the user sees reasoning stream in real time, on the first step only.
+ * - Idle, with durationMs known: pill shows `Thought for {duration}`, and the
+ *   number of steps when there are several; collapsed by default, expand on click.
+ * - Idle, no duration: pill shows "Show reasoning", or the number of steps;
+ *   collapsed by default.
  *
  * The body re-uses chat-streaming-md so reasoning content gets the same
  * markdown rendering pipeline as the visible response (lists, code,
  * step labels often appear in reasoning output).
  *
  * Internal state: a tristate "expanded" — null means follow auto state-
- * driven logic (force-expand while delivery is streaming, otherwise honor
+ * driven logic (force-expand while thinking, otherwise honor
  * defaultExpanded), boolean is a manual user choice that wins for the
  * lifetime of the instance.
  */
@@ -67,20 +68,28 @@ export class ChatReasoningComponent {
   protected readonly chatRuntime = injectChatRuntime();
   readonly content = input<string>('');
   readonly delivery = input.required<MessageDelivery>();
+  /** The step went on to its answer or a tool call, so the thinking is over while `delivery` still streams. */
+  readonly answered = input<boolean>(false);
   readonly durationMs = input<number | undefined>(undefined);
+  /**
+   * How many reasoning steps the content joins; more than one is named in the
+   * label. From the second step on, the panel does not open by itself: what the
+   * earlier steps showed is below it, and would move.
+   */
+  readonly steps = input<number>(1);
   readonly label = input<string | undefined>(undefined);
   readonly defaultExpanded = input<boolean>(false);
 
   readonly hasContent = computed(() => (this.content() ?? '').length > 0);
-  readonly isStreaming = computed(() => this.delivery().phase === 'streaming');
+  readonly isStreaming = computed(() => !this.answered() && this.delivery().phase === 'streaming');
   readonly document = computed(() =>
     markdownDocument(this.content(), this.delivery(), ':reasoning')
   );
 
-  /** null = follow auto logic (streaming → expanded, else defaultExpanded). */
+  /** null = follow auto logic (first step streaming → expanded, else defaultExpanded). */
   private readonly override = disclosureOverride();
 
-  readonly expanded = computed(() => this.override() ?? (this.isStreaming() || this.defaultExpanded()));
+  readonly expanded = computed(() => this.override() ?? ((this.isStreaming() && this.steps() < 2) || this.defaultExpanded()));
 
   readonly expandedStr = computed(() => String(this.expanded()));
 
@@ -88,20 +97,23 @@ export class ChatReasoningComponent {
     const explicit = this.label();
     if (explicit) return explicit;
     if (this.isStreaming()) return 'Thinking…';
+    const several = this.steps() > 1 ? `${this.steps()} steps` : '';
+    // Only claim a duration when a step reported timing: "Thought for <1s"
+    // would read as "fast" when it really means "unknown".
     const ms = this.durationMs();
-    if (typeof ms === 'number') return `Thought for ${formatDuration(ms)}`;
-    return 'Show reasoning';
+    if (typeof ms !== 'number') return several || 'Show reasoning';
+    return `Thought for ${formatDuration(ms)}${several && ` · ${several}`}`;
   });
 
   constructor() {
-    // Reset the manual override when streaming re-engages from idle (e.g.
-    // follow-up turn that re-uses this instance) so the auto force-expand
-    // logic takes over again. Spec §3.3 bullet 3.
+    // Reset a manual close when streaming re-engages from idle (e.g. a new
+    // response) so the auto force-expand logic takes over again. A reader who
+    // opened it keeps it open. Spec §3.3 bullet 3.
     let prevStreaming = false;
     effect(() => {
       const streaming = this.isStreaming();
       if (!prevStreaming && streaming) {
-        this.override.set(null);
+        this.override.update(open => open || null);
       }
       prevStreaming = streaming;
     });

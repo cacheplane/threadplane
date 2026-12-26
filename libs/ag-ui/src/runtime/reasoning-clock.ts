@@ -4,7 +4,10 @@ import type { Transcript } from './transcript.js';
 
 type Durations = Readonly<Record<string, number>>;
 
-/** Runs of consecutive root reasoning records, as their IDs, in order. */
+/**
+ * Runs of consecutive root reasoning records, as their IDs, in order. A record
+ * without text is not shown, so it neither starts a run nor belongs to one.
+ */
 function reasoningRuns(transcript: Transcript): string[][] {
   const runs: string[][] = [];
   let open: string[] | undefined;
@@ -12,6 +15,7 @@ function reasoningRuns(transcript: Transcript): string[][] {
     if (typeof record.subagentRunId === 'string' || record.role === 'activity')
       continue;
     if (record.role !== 'reasoning') open = undefined;
+    else if (!record.content) continue;
     else if (open) open.push(record.id);
     else runs.push((open = [record.id]));
   }

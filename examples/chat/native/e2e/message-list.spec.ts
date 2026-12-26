@@ -42,27 +42,30 @@ test('installed React transcript follows only while pinned and resets on selecti
     body: rows[id === 'a' ? 0 : 1],
   });
   const history = historyFor(saved);
+  const replies = (index: number, length = 12) => ({
+    event: 'values',
+    data: {
+      messages: [
+        ...saved,
+        ...Array.from({ length: index }, (_, i) => ({
+          id: `reply-${i + 1}`,
+          type: 'ai',
+          content: `Reply ${
+            i + 1
+          }.\n\n${'A streamed response grows the transcript. '.repeat(length)}`,
+        })),
+      ],
+    },
+  });
   const run = (index: number) => ({
     method: 'POST',
     path: '/api/threads/a/runs/stream',
     holdHeaders: true,
     holdBody: true,
     events: [
-      {
-        event: 'values',
-        data: {
-          messages: [
-            ...saved,
-            ...Array.from({ length: index }, (_, i) => ({
-              id: `reply-${i + 1}`,
-              type: 'ai',
-              content: `Reply ${
-                i + 1
-              }.\n\n${'A streamed response grows the transcript. '.repeat(12)}`,
-            })),
-          ],
-        },
-      },
+      replies(index),
+      // The second reply grows again, after a release.
+      ...(index === 2 ? [{ ...replies(index, 60), hold: true }] : []),
     ],
     assertPayload: assertIndexedPayload(index),
   });
@@ -170,11 +173,30 @@ test('installed React transcript follows only while pinned and resets on selecti
       name: 'Show reasoning',
       exact: true,
     });
+    // Growth is followed while pinned, but the reader's own press keeps the
+    // button where it is.
+    const place = () =>
+      disclosure.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    const pressed = await place();
     await disclosure.click();
+    await expect(disclosure).toHaveAttribute('aria-expanded', 'true');
+    await list.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        )
+    );
+    expect(await place()).toBe(pressed);
+    await disclosure.click();
+    await page.getByLabel('Message', { exact: true }).focus();
+    await list.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+      el.dispatchEvent(new Event('scroll'));
+    });
     await bottom(list);
-    await list
-      .getByRole('button', { name: 'Show reasoning', exact: true })
-      .evaluate((el) => (el as HTMLButtonElement).click());
+    await disclosure.evaluate((el) => (el as HTMLButtonElement).click());
+    await bottom(list);
+    await disclosure.evaluate((el) => (el as HTMLButtonElement).click());
     await bottom(list);
     await list.evaluate((el) => {
       el.scrollTop = 100;
@@ -221,7 +243,18 @@ test('installed React transcript follows only while pinned and resets on selecti
       el.scrollTop = 100;
       el.dispatchEvent(new Event('scroll'));
     });
+    // The reader's own turn comes into view. Scrolling up again unpins it.
     await send(2);
+    await bottom(list);
+    await list.evaluate((el) => {
+      el.scrollTop = 100;
+      el.dispatchEvent(new Event('scroll'));
+    });
+    const { height } = await geometry(list);
+    backend.steps[4].events[1].release();
+    await expect
+      .poll(async () => (await geometry(list)).height)
+      .toBeGreaterThan(height);
     expect((await geometry(list)).top).toBe(100);
     backend.steps[4].releaseBody();
     await backend.steps[4].closed;

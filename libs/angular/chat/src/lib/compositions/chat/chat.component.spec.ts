@@ -289,6 +289,23 @@ describe('ChatComponent', () => {
     expect(notice({ ...plain, retryable: true }, 'Read unavailable')?.querySelector('button')).toBeTruthy();
   });
 
+  it('sets the run notice in line with the messages', () => {
+    const fixture = TestBed.createComponent(ChatComponent);
+    fixture.componentRef.setInput('agent', mockAgent({
+      status: 'error',
+      error: { kind: 'server', message: 'Read unavailable', retryable: true },
+      messages: [{ id: 'q', role: 'user', content: 'Question' }],
+    }));
+    document.body.append(fixture.nativeElement);
+    fixture.detectChanges();
+    const column = (selector: string) => {
+      const style = getComputedStyle((fixture.nativeElement as HTMLElement).querySelector(selector) as HTMLElement);
+      return [style.boxSizing, style.width, style.maxWidth, style.paddingLeft, style.paddingRight, style.marginLeft, style.marginRight];
+    };
+    expect(column('chat-error')).toEqual(column('chat-message-list'));
+    fixture.nativeElement.remove();
+  });
+
   it('messageContent concatenates multiple text blocks and skips reasoning blocks', () => {
     const msg = new AIMessage({
       content: [
@@ -556,66 +573,6 @@ describe('ChatComponent — state_update event routing', () => {
   });
 });
 
-describe('ChatComponent — isGenuiTurn', () => {
-  let comp: ChatComponent;
-
-  beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [ChatComponent] });
-    TestBed.runInInjectionContext(() => {
-      comp = new ChatComponent();
-    });
-  });
-
-  const isGenuiTurn = (m: unknown, p: unknown): boolean =>
-    (comp as unknown as { isGenuiTurn: (a: unknown, b: unknown) => boolean }).isGenuiTurn(m, p);
-
-  it('returns true for an assistant message with tool_calls referencing a GenUI tool', () => {
-    const msg = { role: 'assistant', extra: { tool_calls: [{ name: 'generate_a2ui_schema' }] } };
-    expect(isGenuiTurn(msg, undefined)).toBe(true);
-  });
-
-  it('returns true for an assistant message with a function_call content block (live streaming)', () => {
-    const msg = {
-      role: 'assistant',
-      extra: {
-        content: [
-          { type: 'reasoning', summary: [] },
-          { type: 'function_call', name: 'generate_a2ui_schema', arguments: '{"req' },
-        ],
-        tool_calls: [],
-      },
-    };
-    expect(isGenuiTurn(msg, undefined)).toBe(true);
-  });
-
-  it('returns true for an assistant message whose previous message is a GenUI tool result', () => {
-    const prev = { role: 'tool', name: 'generate_a2ui_schema', extra: {} };
-    const msg = { role: 'assistant', content: '', extra: {} };
-    expect(isGenuiTurn(msg, prev)).toBe(true);
-  });
-
-  it('returns true when the previous tool message has the name nested under extra.name', () => {
-    const prev = { role: 'tool', extra: { name: 'generate_json_render_spec' } };
-    const msg = { role: 'assistant', content: '', extra: {} };
-    expect(isGenuiTurn(msg, prev)).toBe(true);
-  });
-
-  it('returns false for a non-GenUI tool call (e.g. search_documents)', () => {
-    const msg = { role: 'assistant', extra: { tool_calls: [{ name: 'search_documents' }] } };
-    expect(isGenuiTurn(msg, undefined)).toBe(false);
-  });
-
-  it('returns false for an assistant message with no tool_calls and no qualifying previous message', () => {
-    const msg = { role: 'assistant', content: 'hi', extra: {} };
-    const prev = { role: 'user', content: 'hello' };
-    expect(isGenuiTurn(msg, prev)).toBe(false);
-  });
-
-  it('returns false when called with null message', () => {
-    expect(isGenuiTurn(null, undefined)).toBe(false);
-  });
-});
-
 describe('ChatComponent — no bubble-level GenUI skeleton', () => {
   // Regression for the progressive-GenUI cleanup: the chat composition
   // template must NOT render <chat-genui-skeleton> from within the
@@ -804,7 +761,8 @@ describe('ChatComponent — reasoning runs (merged pill)', () => {
     content: string;
     durationMs: number | undefined;
     delivery: Message['delivery'];
-    label: string | undefined;
+    answered: boolean;
+    steps: number;
   }
   interface ReasoningApi {
     reasoningRunStart(index: number): boolean;
@@ -857,21 +815,21 @@ describe('ChatComponent — reasoning runs (merged pill)', () => {
   });
 
   describe('reasoningRun', () => {
-    it('single step: no label, content from the one step, duration from the one step', () => {
+    it('single step: content from the one step, duration from the one step', () => {
       const a = api([user('u1'), reasoning('a1', 'just this', 4000)]);
       const run = a.reasoningRun(1);
-      expect(run.label).toBeUndefined();          // single step → no "· N steps" label
+      expect(run.steps).toBe(1);
       expect(run.content).toBe('just this');
       expect(run.durationMs).toBe(4000);
       expect(run.delivery).toEqual(staticDelivery('a1'));
     });
 
-    it('two steps separated by a tool message merge: joined content, summed duration, "N steps" label', () => {
+    it('two steps separated by a tool message merge: joined content, summed duration', () => {
       const a = api([user('u1'), reasoning('a1', 'first', 3000), tool('t1'), reasoning('a2', 'second', 2000)]);
       const run = a.reasoningRun(1);
       expect(run.content).toBe('first\n\nsecond');
       expect(run.durationMs).toBe(5000);                       // 3000 + 2000
-      expect(run.label).toBe('Thought for 5s · 2 steps');
+      expect(run.steps).toBe(2);
     });
 
     it('the run ends when a non-reasoning assistant message follows (boundary excluded)', () => {
@@ -884,16 +842,13 @@ describe('ChatComponent — reasoning runs (merged pill)', () => {
       const run = a.reasoningRun(1);
       expect(run.content).toBe('first\n\nsecond'); // a3 terminates the run
       expect(run.content).not.toContain('the answer');
-      expect(run.label).toBe('Thought for 2s · 2 steps');
+      expect(run.steps).toBe(2);
     });
 
-    it('all durations undefined → durationMs undefined; label drops the duration phrase ("N steps")', () => {
-      // Per review: "Thought for <1s" reads as "fast" when timing is actually
-      // unknown. With no step reporting a duration, label by step count alone.
+    it('all durations undefined → durationMs undefined', () => {
       const a = api([user('u1'), reasoning('a1', 'first'), tool('t1'), reasoning('a2', 'second')]);
       const run = a.reasoningRun(1);
       expect(run.durationMs).toBeUndefined();
-      expect(run.label).toBe('2 steps');
     });
 
     it('mixed defined/undefined durations sum only the numeric ones', () => {
@@ -906,7 +861,7 @@ describe('ChatComponent — reasoning runs (merged pill)', () => {
       const a = api([user('u1'), reasoning('a1', 'thinking', undefined, '', delivery)]);
       const run = a.reasoningRun(1);
       expect(run.delivery).toBe(delivery);
-      expect(run.label).toBeUndefined(); // still a single step
+      expect(run.steps).toBe(1);
     });
 
     it('uses the LAST step delivery for a multi-step run', () => {
@@ -925,7 +880,36 @@ describe('ChatComponent — reasoning runs (merged pill)', () => {
         phase: 'streaming',
         content: 'first\n\nsecond',
       });
-      expect(run.label).toBe('Thought for 2s · 2 steps');
+      expect(run.answered).toBe(false);
+    });
+
+    it('is answered once the last step writes text or calls a tool, while its delivery goes on', () => {
+      const delivery = streamingDelivery('attempt-1');
+      const step = (content: string, toolCallIds?: string[]) => {
+        TestBed.resetTestingModule();
+        return api([user('u1'), reasoning('a1', 'first', 2000), { ...reasoning('a2', 'second', 3000, content, delivery), toolCallIds }]).reasoningRun(1);
+      };
+      expect(step('').answered).toBe(false);
+      expect(step('\n\n').answered).toBe(false);
+      for (const run of [step('The'), step('', ['c1'])]) {
+        expect(run.answered).toBe(true);
+        expect(run.delivery).toBe(delivery);
+        expect(run.durationMs).toBe(5000);
+      }
+    });
+
+    it('ends at a step with text: what is thought after that text shows after it', () => {
+      const a = api([
+        user('u1'),
+        reasoning('a1', 'first', 1000),
+        tool('t1'),
+        reasoning('a2', 'second', 2000, 'Let me check.'),
+        tool('t2'),
+        reasoning('a3', 'third', undefined, '', streamingDelivery('attempt-3')),
+      ], true);
+      expect([1, 3, 5].map((index) => a.reasoningRunStart(index))).toEqual([true, false, true]);
+      expect(a.reasoningRun(1)).toMatchObject({ content: 'first\n\nsecond', answered: true, durationMs: 3000, steps: 2 });
+      expect(a.reasoningRun(5)).toMatchObject({ content: 'third', answered: false, durationMs: undefined });
     });
 
     it('ignores global loading and tail position when selecting delivery', () => {
@@ -937,6 +921,24 @@ describe('ChatComponent — reasoning runs (merged pill)', () => {
       ];
       expect(api(messages, true).reasoningRun(1).delivery).toBe(delivery);
     });
+  });
+
+  it('keeps the merged pill closed while a later step thinks, and then names the steps', () => {
+    const agent = mockAgent({ messages: [], status: 'running' });
+    const fixture = TestBed.createComponent(ChatComponent);
+    fixture.componentRef.setInput('agent', agent);
+    const pill = (...steps: Message[]) => {
+      agent.messages.set([user('u1'), ...steps]);
+      fixture.detectChanges();
+      const pills: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('chat-reasoning'));
+      return pills.map(el => `${el.querySelector('.chat-reasoning__label')?.textContent} ${el.dataset['expanded']}`);
+    };
+    const first = reasoning('a1', 'first', 2000);
+    const second = (...rest: [number?, string?]) => reasoning('a2', 'second', ...rest, streamingDelivery('a2'));
+    expect(pill(reasoning('a1', 'first', undefined, '', streamingDelivery('a1')))).toEqual(['Thinking… true']);
+    expect(pill(first, tool('t1'))).toEqual(['Thought for 2s false']);
+    expect(pill(first, tool('t1'), second(undefined, ''))).toEqual(['Thinking… false']);
+    expect(pill(first, tool('t1'), second(3000, 'The'))).toEqual(['Thought for 5s · 2 steps false']);
   });
 });
 

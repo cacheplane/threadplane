@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { useIsomorphicLayoutEffect } from './internal/isomorphic-layout-effect.js';
+import { classNames } from './internal/class-names.js';
 
 /** One explicitly authored presentation action; IDs must be unique per card. The first action is the primary one. */
 export interface ApprovalCardAction {
@@ -112,14 +113,12 @@ export function ApprovalCard({
   return (
     <Panel
       ref={modal ? dialog : undefined}
-      className={[
+      className={classNames(
         'tp-approval-card',
         'tp-status-panel',
         modal && 'tp-approval-card--dialog',
-        className,
-      ]
-        .filter(Boolean)
-        .join(' ')}
+        className
+      )}
       data-tone={destructive ? 'danger' : 'warning'}
       aria-labelledby={heading}
       onKeyDown={(event) => {
@@ -157,7 +156,7 @@ export function ApprovalCard({
             key={action.id}
             ref={action === actions[0] ? firstAction : undefined}
             type="button"
-            className={[
+            className={classNames(
               'tp-approval-card__action',
               action !== actions[0] &&
                 (action.variant === 'text' ||
@@ -166,10 +165,8 @@ export function ApprovalCard({
               action === actions[0] &&
                 (destructive
                   ? 'tp-approval-card__action--danger'
-                  : 'tp-approval-card__action--primary'),
-            ]
-              .filter(Boolean)
-              .join(' ')}
+                  : 'tp-approval-card__action--primary')
+            )}
             disabled={disabled || action.disabled}
             onClick={() => {
               if (!disabled && !action.disabled) action.onSelect();
@@ -248,7 +245,7 @@ export function ApprovalRecord({
   const verb = verdict === 'approved' ? 'Approved' : 'Declined';
   return (
     <p
-      className={['tp-approval-record', className].filter(Boolean).join(' ')}
+      className={classNames('tp-approval-record', className)}
       data-verdict={verdict}
     >
       {label?.trim() ? `${verb}: ${label.trim()}` : verb}

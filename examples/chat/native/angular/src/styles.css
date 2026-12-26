@@ -137,9 +137,11 @@ native-composer {
   margin: 0 0 12px;
 }
 .message threadplane-markdown p {
-  margin: 0;
   font-size: 1rem;
   line-height: inherit;
+}
+.message threadplane-markdown p:last-child {
+  margin-bottom: 0;
 }
 .message threadplane-markdown > :first-child {
   margin-top: 0;
@@ -176,8 +178,8 @@ native-composer {
 .message threadplane-markdown li::marker {
   color: var(--ds-text-muted);
 }
-.message threadplane-markdown li > p {
-  margin: 0;
+.message threadplane-markdown li > p:not(:last-child) {
+  margin-bottom: 4px;
 }
 .message threadplane-markdown li > :is(ul, ol) {
   margin-block: 4px 0;

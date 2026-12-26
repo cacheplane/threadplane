@@ -526,12 +526,15 @@ export async function runViewProof(browser, retained) {
         page.getByRole('heading', { name: 'Updated while absent' })
       ).toBeVisible();
       if (retained.framework === 'react') {
+        // The answer has started, so the thinking is over while the run goes on.
+        const toggle = page
+          .getByRole('button', { name: 'Show reasoning' })
+          .last();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await toggle.click();
         await expect(
           page.getByRole('region', { name: 'Reasoning' }).last()
         ).toHaveText('Reasoning updated while absent');
-        await expect(
-          page.getByRole('button', { name: 'Thinking…' })
-        ).toHaveAttribute('aria-expanded', 'true');
       }
       await expect(
         page.getByRole('region', { name: 'Trip summary', exact: true })

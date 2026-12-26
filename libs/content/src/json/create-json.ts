@@ -1,17 +1,19 @@
-import { create, push, finish } from '@cacheplane/json-stream';
+import {
+  create,
+  push,
+  finish,
+  type StreamError,
+  type StreamState,
+} from '@cacheplane/json-stream';
+import { createOwner } from '../document/create-owner.js';
+import { createJsonDepthGuard } from './depth.js';
 import { createProjection } from './projection.js';
-import { classify } from './transition.js';
 import type { Json, JsonDocument, JsonOptions, JsonSnapshot } from './types.js';
 
-function capture(input: JsonDocument): JsonDocument {
-  return Object.freeze({
-    generation: input.generation,
-    phase: input.phase,
-    content: input.content,
-  });
-}
-
-/** Create an application-owned incremental JSON document. */
+/**
+ * Create an application-owned incremental JSON document. A document may nest
+ * 128 levels; a bracket that opens another is a syntax error at that bracket.
+ */
 export function createJson(
   initial: JsonDocument,
   options: JsonOptions = {}
@@ -35,90 +37,41 @@ export function createJsonOwner(
     createProjection: typeof createProjection;
   }
 ): Json {
-  const policy = options.violationPolicy ?? 'throw';
+  type Derived = {
+    state: StreamState;
+    readonly guard: (text: string) => number;
+    readonly project: ReturnType<typeof createProjection>;
+  };
   function prepare(document: JsonDocument) {
-    let state = work.push(work.create(), document.content);
-    if (document.phase === 'complete') state = work.finish(state);
-    return { state, project: work.createProjection() };
+    const next: Derived = {
+      state: work.create(),
+      guard: createJsonDepthGuard(),
+      project: work.createProjection(),
+    };
+    feed(next, document.content, document.phase === 'complete');
+    return next;
   }
-  const document = capture(initial);
-  let derived: ReturnType<typeof prepare> | null = prepare(document);
-  let snapshot: JsonSnapshot = Object.freeze({
-    document,
-    ...derived.project(derived.state),
-  });
-  let disposed = false,
-    notifying = false,
-    dirty = false;
-  const registrations = new Set<{ notify: () => void }>();
-  const assertActive = () => {
-    if (disposed) throw new Error('JSON owner is disposed');
-  };
-  function publish() {
-    dirty = true;
-    if (notifying) return;
-    notifying = true;
-    try {
-      while (dirty && !disposed) {
-        dirty = false;
-        for (const registration of [...registrations]) {
-          if (disposed) break;
-          if (!registrations.has(registration)) continue;
-          try {
-            registration.notify();
-          } catch {
-            /* An observer cannot reject an accepted update. */
-          }
-        }
-      }
-    } finally {
-      notifying = false;
+  /** Reads new text, as far as the nesting of the whole document allows. */
+  function feed(owner: Derived, added: string, last: boolean) {
+    const safe = owner.guard(added);
+    if (added) owner.state = work.push(owner.state, added.slice(0, safe));
+    // An earlier error, a syntax error included, stays the reported one.
+    if (safe < added.length && !owner.state.error) {
+      // No JSON holds this character here, so the parser places a syntax error
+      // where the bracket that opens one level too many was.
+      const ended = work.push(owner.state, '\0');
+      const message = 'JSON nesting limit exceeded';
+      const error = { ...(ended.error as StreamError), message };
+      owner.state = { ...ended, error };
     }
+    if (last) owner.state = work.finish(owner.state);
   }
-  return {
-    getSnapshot: () => snapshot,
-    subscribe(notify) {
-      if (disposed) return () => undefined;
-      const registration = { notify };
-      registrations.add(registration);
-      return () => {
-        registrations.delete(registration);
-      };
-    },
-    update(input) {
-      assertActive();
-      const document = capture(input);
-      // Input getters can commit commands or dispose this owner.
-      assertActive();
-      const action = classify(snapshot.document, document);
-      if (action.kind === 'noop') return;
-      if (action.kind === 'violation' && policy === 'throw')
-        throw new Error(`JSON document contract violation: ${action.reason}`);
-      try {
-        if (action.kind === 'replace' || action.kind === 'violation')
-          derived = prepare(document);
-        else if (action.kind === 'append') {
-          derived ??= prepare(snapshot.document);
-          if (action.suffix.length)
-            derived.state = work.push(derived.state, action.suffix);
-          if (action.finish) derived.state = work.finish(derived.state);
-        }
-        if (!derived) throw new Error('Missing JSON derived state');
-        snapshot = Object.freeze({
-          document,
-          ...derived.project(derived.state),
-        });
-      } catch (error) {
-        derived = null;
-        throw error;
-      }
-      publish();
-    },
-    dispose() {
-      disposed = true;
-      dirty = false;
-      registrations.clear();
-      derived = null;
-    },
-  };
+  return createOwner('JSON', initial, options.violationPolicy, {
+    prepare,
+    append: feed,
+    read: (document, { state, project }): JsonSnapshot => ({
+      document,
+      ...project(state),
+    }),
+  });
 }

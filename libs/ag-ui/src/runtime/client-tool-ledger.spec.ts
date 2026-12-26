@@ -383,6 +383,17 @@ describe('request-local client tool ledger', () => {
       toolCallId: 'c',
     });
   });
+  it('answers arguments nested too deeply with an error, and no handler sees them', () => {
+    const { ledger, finish } = fixture();
+    const raw = '{"city":'.repeat(200) + '1' + '}'.repeat(200);
+    expect(finish([call('c', raw)])).toEqual(['c']);
+    expect(ledger.snapshot().calls[0]).toMatchObject({
+      rawArguments: raw,
+      error: 'Arguments nested too deeply',
+      status: 'pending',
+    });
+    expect(ledger.snapshot().calls[0]).not.toHaveProperty('args');
+  });
   it('owns copied results and mutable handler args independently including dangerous keys', () => {
     const { ledger, finish } = fixture();
     finish([

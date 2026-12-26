@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { CompleteOutcome } from '@threadplane/core';
 import { memoryStore } from './testing/memory-store';
 import {
   contentOf,
@@ -216,6 +217,65 @@ describe('createThreadStore', () => {
       expect(memory.record('app', 't')?.messages).toHaveLength(3);
     });
 
+    it('keeps the saved reply outcomes unless the backend reports its own', async () => {
+      const replyOutcomes = { a1: 'aborted' } as const;
+      const done = { status: 'completed', ...thread } as const;
+      const { config, store } = await setup(done);
+      await store.load();
+      await store.save({ ...thread, replyOutcomes });
+      expect((await store.reconcile())?.replyOutcomes).toEqual(replyOutcomes);
+      config.reconcile.mockResolvedValue({
+        ...done,
+        replyOutcomes: { a1: 'success' },
+      });
+      expect((await store.reconcile())?.replyOutcomes).toEqual({
+        a1: 'success',
+      });
+    });
+
+    it('takes the last reply of a completed answer as finished, and one only acknowledged as it was', async () => {
+      const replyOutcomes = { a1: 'aborted', a2: 'interrupted' } as const;
+      const messages = [
+        ...thread.messages,
+        { id: 'u2', role: 'user' as const, content: 'Again' },
+        { id: 'a2', role: 'assistant' as const, content: 'Booked' },
+      ];
+      const answered = { ...pause, attempt };
+      const { config, store } = await setup({ status: 'completed', messages });
+      const asked = { messages, replyOutcomes, pause: answered };
+      await store.load();
+      await store.save(asked);
+      expect((await store.reconcile())?.replyOutcomes).toEqual({
+        a1: 'aborted',
+      });
+      await store.save(asked);
+      config.reconcile.mockResolvedValue({
+        status: 'acknowledged',
+        messages,
+        pause: answered,
+      });
+      expect((await store.reconcile())?.replyOutcomes).toEqual(replyOutcomes);
+      // The backend took this one further, by its text or by a tool call.
+      const call = {
+        id: 'c1',
+        type: 'function' as const,
+        function: { name: 'book', arguments: '{}' },
+      };
+      for (const more of [{ content: 'Booked it' }, { toolCalls: [call] }]) {
+        await store.save({ messages, replyOutcomes });
+        config.reconcile.mockResolvedValue({
+          status: 'completed',
+          messages: [
+            ...messages.slice(0, -1),
+            { ...messages[3], ...more },
+          ] as never,
+        });
+        expect((await store.reconcile())?.replyOutcomes).toEqual({
+          a1: 'aborted',
+        });
+      }
+    });
+
     it('accepts a pause that still waits, an acknowledged answer and a new pause', async () => {
       const waiting = await setup({ status: 'pending', ...thread, pause });
       expect((await waiting.store.reconcile())?.pause).toEqual(pause);
@@ -308,6 +368,29 @@ describe('thread content', () => {
     expect(observation.run).toEqual({ id: 'r2', outcome: 'interrupted' });
     expect(observation.decision).toMatchObject({ attempt });
   });
+
+  it('keeps how replies ended, the last run included, once one did not finish', () => {
+    const idle = observationOf(ownContent(thread));
+    const ended = (outcome: CompleteOutcome) => ({
+      ...idle,
+      run: { id: 'r1', outcome },
+    });
+    expect(contentOf(ended('success'))).toEqual(thread);
+    const content = contentOf(ended('aborted'));
+    expect(content).toEqual({ ...thread, replyOutcomes: { a1: 'aborted' } });
+    const restored = observationOf(ownContent(structuredClone(content)));
+    expect(restored.replyOutcomes).toEqual({ a1: 'aborted' });
+    expect(contentOf(restored)).toEqual(content);
+  });
+
+  it.each([[['aborted']], ['aborted'], [{ a1: 'stopped' }], [{ a1: null }]])(
+    'rejects reply outcomes it cannot read: %j',
+    (replyOutcomes) => {
+      expect(() => ownContent({ ...thread, replyOutcomes })).toThrow(
+        'Invalid saved reply outcomes'
+      );
+    }
+  );
 
   it('keeps no state for a thread that has none, and no unanswerable pause', () => {
     const observation = observationOf(ownContent({ messages: [] }));

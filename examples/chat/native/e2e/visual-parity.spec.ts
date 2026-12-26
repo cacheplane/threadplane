@@ -349,7 +349,9 @@ for (const width of [375, 1280])
           fontSize: '16px',
           lineHeight: '25.6px',
           padding: '0px',
-          margin: '0px',
+          // Angular puts the gap below a paragraph, React above what follows it.
+          // The offsets of the blocks below are the same.
+          margin: framework === 'angular' ? '0px 0px 12px' : '0px',
           borderWidth: '0px',
           width: width === 1280 ? 704 : 311,
         });
@@ -390,7 +392,7 @@ for (const width of [375, 1280])
           const wrappedParagraphHeight =
             metrics.paragraph.height - paragraphLineHeight;
           const canonicalOffsets = [
-            0, 42, 67.59, 104.59, 171.78, 238.97, 358.14, 415.14,
+            0, 42, 79.59, 116.59, 183.78, 250.97, 370.14, 427.14,
           ];
           for (const [index, oneLineOffset] of canonicalOffsets.entries()) {
             const expected =

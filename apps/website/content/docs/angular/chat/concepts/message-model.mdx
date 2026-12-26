@@ -202,7 +202,7 @@ message.reasoningDurationMs;
 
 The LangGraph session populates `reasoning` from provider-specific reasoning or thinking blocks, and the AG-UI session populates it from reasoning events. The surfaced value is always a plain string. Provider-specific encrypted blocks, summaries, and step metadata are absorbed by the session rather than leaking into portable UI code. `reasoningDurationMs` is set only when the session measured the reasoning; absent means unknown, so show no time for it.
 
-`<chat>` renders reasoning with `<chat-reasoning>` above the answer, merging a run of consecutive reasoning steps into a single pill and summing their durations. If you build from primitives, as the demo does, reasoning renders nowhere until you place it.
+`<chat>` renders reasoning with `<chat-reasoning>` above the answer, merging a run of consecutive reasoning steps into a single pill and summing their durations. Response text ends a run, so later reasoning gets its own pill below that text. If you build from primitives, as the demo does, reasoning renders nowhere until you place it.
 
 ## Tool calls
 

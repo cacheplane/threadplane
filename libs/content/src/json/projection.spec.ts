@@ -42,6 +42,34 @@ describe('owned JSON projection', () => {
     expect(second.root.value).toBe(first.root.value);
     expect(project(after).root).toBe(second.root);
   });
+  it('does not read a finished subtree again', () => {
+    const project = createProjection();
+    const read: number[] = [];
+    const watched = (state: ReturnType<typeof push>) => ({
+      ...state,
+      nodes: new Proxy(state.nodes, {
+        get(nodes, key) {
+          if (typeof key === 'string' && /^\d+$/.test(key)) read.push(Number(key));
+          return Reflect.get(nodes, key);
+        },
+      }),
+    });
+    const before = push(create(), '{"done":{"a":[1,2,{"b":3}]},"open":{"c":4,');
+    const first = project(watched(before));
+    // root, done and its five descendants, open, c
+    expect(new Set(read).size).toBe(before.nodes.length);
+    read.length = 0;
+    const second = project(watched(push(before, '"d":5')));
+    if (first.root?.kind !== 'object' || second.root?.kind !== 'object')
+      throw new Error('object expected');
+    expect(second.root.children.done).toBe(first.root.children.done);
+    expect(second.root.value).toMatchObject({
+      done: { a: [1, 2, { b: 3 }] },
+      open: { c: 4 },
+    });
+    // The root, its two children, and the two inside the open one.
+    expect(read).toHaveLength(5);
+  });
   it('owns and reuses terminal diagnostics without exposing the vendor error', () => {
     const project = createProjection();
     const state = push(create(), '\ntrue x');

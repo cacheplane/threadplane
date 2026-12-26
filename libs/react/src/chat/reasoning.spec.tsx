@@ -107,6 +107,20 @@ describe('Reasoning', () => {
     source.dispose();
   });
 
+  it('keeps a panel the reader opened open through a later step', () => {
+    const source = owner();
+    const view = render(<Reasoning snapshot={source.getSnapshot()} />);
+    fireEvent.click(view.getByRole('button'));
+    for (const phase of ['streaming', 'complete'] as const) {
+      source.update({ ...source.getSnapshot().document, phase });
+      view.rerender(<Reasoning snapshot={source.getSnapshot()} />);
+      expect(view.getByRole('button').getAttribute('aria-expanded')).toBe(
+        'true'
+      );
+    }
+    source.dispose();
+  });
+
   it.each([
     [0, '<1s'],
     [999, '<1s'],

@@ -2,8 +2,10 @@ import { canonicalInvocation } from './tool-provenance';
 /* eslint @typescript-eslint/no-unused-vars: ["warn", { "argsIgnorePattern": "^_" }] */
 import { describe, expect, it, vi } from 'vitest';
 import { createSession } from './create-session';
+import { hasDeepArguments, ownToolCall, sameToolCall } from './ownership';
 import type { AgentTransport, StreamEvent } from './transport.types';
 import { deferred } from './testing/deferred';
+import type { PlainValue } from '@threadplane/core';
 import type { ToolExecutionStore } from '@threadplane/core/tools';
 import type { ThreadState } from '@langchain/langgraph-sdk';
 
@@ -1167,4 +1169,174 @@ describe('function tool execution guard', () => {
       ).toThrow(TypeError);
     }
   );
+});
+
+describe('arguments nested too deeply', () => {
+  const nested = (levels: number): unknown =>
+    JSON.parse('{"a":'.repeat(levels) + '1' + '}'.repeat(levels));
+  const text = '{"a":'.repeat(20_000) + '1' + '}'.repeat(20_000);
+  const thread = (args: unknown) => [
+    {
+      type: 'ai',
+      id: 'assistant',
+      content: '',
+      tool_calls: [
+        { id: 'deep', name: 'search', args },
+        { id: 'next', name: 'search', args: { b: 1 } },
+      ],
+    },
+    { type: 'tool', id: 'r1', tool_call_id: 'deep', content: 'done' },
+    { type: 'tool', id: 'r2', tool_call_id: 'next', content: 'done' },
+    { type: 'ai', id: 'first', content: 'First.' },
+  ];
+  const settled = [
+    { id: 'deep', status: 'complete', args: expect.any(String), result: 'done' },
+    { id: 'next', status: 'complete', args: { b: 1 }, result: 'done' },
+  ];
+
+  it('cost only their own call, in this turn and the next', async () => {
+    const messages = thread(nested(20_000));
+    const chunk = (args: string): StreamEvent => ({
+      type: 'messages',
+      messages: [
+        {
+          type: 'AIMessageChunk',
+          id: 'assistant',
+          content: '',
+          tool_call_chunks: [{ id: 'deep', name: 'search', index: 0, args }],
+        },
+      ],
+    });
+    const transport = fixture([
+      [
+        chunk(text.slice(0, 60_000)),
+        chunk(text.slice(60_000)),
+        { type: 'values', data: { messages } },
+      ],
+      [
+        {
+          type: 'values',
+          data: {
+            messages: [
+              ...messages,
+              { type: 'ai', id: 'second', content: 'Second.' },
+            ],
+          },
+        },
+      ],
+    ]);
+    const session = createSession({
+      assistantId: 'agent',
+      threadId: 'thread',
+      transport,
+    });
+    const streaming = vi.fn();
+    session.subscribe(() => {
+      for (const call of session.getSnapshot().streamingToolCalls ?? [])
+        streaming(call.id);
+    });
+    expect(await session.submit('one')).toBe('success');
+    expect(streaming).toHaveBeenCalledWith('deep');
+    expect(session.getSnapshot().toolCalls).toMatchObject(settled);
+    expect(await session.submit('two')).toBe('success');
+    const { toolCalls, messages: shown, status } = session.getSnapshot();
+    expect(status).toBe('idle');
+    expect(toolCalls).toMatchObject(settled);
+    expect(shown.map((message) => message.content)).toEqual(
+      expect.arrayContaining(['First.', 'Second.'])
+    );
+    await session.dispose();
+  });
+
+  it('do not keep a saved conversation from loading', async () => {
+    const session = createSession({
+      assistantId: 'agent',
+      threadId: 'thread',
+      transport: {
+        ...fixture(),
+        getHistory: async () =>
+          [
+            {
+              values: { messages: thread(nested(20_000)) },
+              checkpoint: { thread_id: 'thread', checkpoint_id: 'c' },
+              next: [],
+              tasks: [],
+              metadata: {},
+              created_at: null,
+              parent_checkpoint: null,
+            },
+          ] as unknown as ThreadState[],
+      },
+    });
+    await session.load?.();
+    expect(session.getSnapshot().toolCalls).toMatchObject(settled);
+    expect(session.getSnapshot().messages.at(-1)?.content).toBe('First.');
+    await session.dispose();
+  });
+
+  it('are answered with an error instead of being given to a client tool', async () => {
+    const handler = vi.fn(async () => 'ran');
+    const transport = fixture([
+      [toolEvent('deep', 'weather', nested(200))],
+      [finalEvent],
+    ]);
+    const session = createSession({
+      assistantId: 'agent',
+      threadId: 'thread',
+      transport,
+      tools: { weather: { description: 'Weather', parameters: {}, handler } },
+    });
+    expect(await session.submit('one')).toBe('success');
+    expect(handler).not.toHaveBeenCalled();
+    expect(session.getSnapshot().toolCalls).toMatchObject([
+      { id: 'deep', status: 'error', error: expect.stringContaining('deeply') },
+    ]);
+    expect(session.getSnapshot().messages.at(-1)?.content).toBe('Done');
+    await session.dispose();
+  });
+
+  it('are not confused with an argument that is the same text', async () => {
+    const handler = vi.fn(async () => 'ran');
+    const transport = fixture([
+      [toolEvent('text', 'weather', 'Arguments nested too deeply')],
+      [finalEvent],
+    ]);
+    const session = createSession({
+      assistantId: 'agent',
+      threadId: 'thread',
+      transport,
+      tools: { weather: { description: 'Weather', parameters: {}, handler } },
+    });
+    expect(await session.submit('one')).toBe('success');
+    expect(handler).toHaveBeenCalledExactlyOnceWith(
+      'Arguments nested too deeply',
+      expect.anything()
+    );
+    expect(session.getSnapshot().toolCalls).toMatchObject([
+      { id: 'text', status: 'complete', result: 'ran' },
+    ]);
+    await session.dispose();
+  });
+
+  it('stay known while a call is copied, and tell it from one with the same text', () => {
+    const deep = ownToolCall({
+      id: 'a',
+      name: 'weather',
+      args: nested(200) as PlainValue,
+      status: 'pending',
+    });
+    const text = ownToolCall({
+      id: 'a',
+      name: 'weather',
+      args: 'Arguments nested too deeply',
+      status: 'pending',
+    });
+    expect(text.args).toBe(deep.args);
+    expect(sameToolCall(deep, text)).toBe(false);
+    expect(hasDeepArguments(text)).toBe(false);
+    const running = ownToolCall({ ...deep, status: 'running' });
+    const again = ownToolCall({ ...running, status: 'pending' });
+    expect(hasDeepArguments(again)).toBe(true);
+    expect(sameToolCall(deep, again)).toBe(true);
+  });
 });

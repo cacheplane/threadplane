@@ -32,6 +32,25 @@ test('error handling: failed stream surfaces a legible error message and Retry b
   // The Retry button must be present inside the alert (retryable: true).
   const retryButton = alert.getByRole('button', { name: /retry/i });
   await expect(retryButton).toBeVisible();
+
+  // It lines up with the messages above it, not with the wider composer.
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    const offsets = () =>
+      page.evaluate(() => {
+        const list = document.querySelector('chat-message-list') as HTMLElement;
+        const style = getComputedStyle(list);
+        const column = list.getBoundingClientRect();
+        const box = (
+          document.querySelector('chat-error [role="alert"]') as HTMLElement
+        ).getBoundingClientRect();
+        return [
+          Math.round(box.left - column.left - parseFloat(style.paddingLeft)),
+          Math.round(column.right - parseFloat(style.paddingRight) - box.right),
+        ];
+      });
+    await expect.poll(offsets).toEqual([0, 0]);
+  }
 });
 
 test('error handling: Retry button re-runs the last input and recovers', async ({

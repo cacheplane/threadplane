@@ -338,7 +338,7 @@ describe('website docs bindings', () => {
     const metadata = getDocMetadata('chat', 'components', 'chat-reasoning');
 
     expect(metadata?.description).toBe(
-      "The ChatReasoningComponent pill that expands to reveal an assistant's reasoning text, its five inputs, and the auto-collapse behavior."
+      "The ChatReasoningComponent pill that expands to reveal an assistant's reasoning text, its seven inputs, and the auto-collapse behavior."
     );
   });
 

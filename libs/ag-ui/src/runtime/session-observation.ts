@@ -96,6 +96,14 @@ export interface Observation {
    * this session; restored reasoning has none.
    */
   readonly reasoningDurations?: Readonly<Record<string, number>>;
+  /**
+   * How earlier replies ended, by message ID, where `run`, which holds the
+   * latest run only, would say something else: each reply whose run was
+   * stopped or failed, and, as `success`, the finished reply the latest run
+   * continues after without a new user message. Absent when there are none. A
+   * saved thread keeps it.
+   */
+  readonly replyOutcomes?: Readonly<Record<string, CompleteOutcome>>;
   readonly run?: {
     readonly id: string;
     readonly outcome?: CompleteOutcome;
@@ -166,7 +174,7 @@ export function applyObservation(
   interruptMode: InterruptMode = 'native'
 ): Observation {
   assertAttribution(previous.transcript, event);
-  let { transcript, state, subagents, run } = previous;
+  let { transcript, state, subagents, run, replyOutcomes } = previous;
   switch (event.type) {
     case 'MESSAGES_SNAPSHOT':
       transcript = reconcileTranscript(transcript, event.messages);
@@ -179,6 +187,17 @@ export function applyObservation(
     case 'REASONING_MESSAGE_CONTENT':
     case 'REASONING_MESSAGE_END':
       transcript = applyTextMessage(transcript, event);
+      // The run that writes a reply again is the one that decides its outcome.
+      // A messages snapshot is no such evidence: it is saved history, and can
+      // hold more of a stopped reply than arrived here.
+      if (
+        event.type === 'TEXT_MESSAGE_START' &&
+        replyOutcomes &&
+        Object.hasOwn(replyOutcomes, event.messageId)
+      ) {
+        const { [event.messageId]: _replaced, ...others } = replyOutcomes;
+        replyOutcomes = Object.freeze(others);
+      }
       break;
     case 'TOOL_CALL_START':
     case 'TOOL_CALL_ARGS':
@@ -258,6 +277,7 @@ export function applyObservation(
     transcript === previous.transcript &&
     Object.is(state, previous.state) &&
     subagents === previous.subagents &&
+    replyOutcomes === previous.replyOutcomes &&
     run === previous.run
   )
     return previous;
@@ -266,6 +286,7 @@ export function applyObservation(
     transcript,
     state,
     subagents,
+    ...(replyOutcomes && { replyOutcomes }),
     ...(run && { run }),
   });
 }

@@ -5,6 +5,8 @@ import type {
 } from '@cacheplane/json-stream';
 import type { JsonNode, JsonError, JsonPartialValue } from './types.js';
 
+type Of<K> = Extract<JsonNode, { readonly kind: K }>;
+
 function array<T>(values: T[], prior?: readonly T[]): readonly T[] {
   return prior &&
     prior.length === values.length &&
@@ -36,12 +38,14 @@ export function createProjection() {
   return (state: StreamState) => {
     function project(node: AstNode): JsonNode {
       const cached = nodes.get(node.id);
+      // A finished node never changes again, and neither does anything in it.
+      if (cached?.status === 'complete') return cached;
       const prior = cached?.kind === node.kind ? cached : undefined;
-      const base = { id: node.id, status: node.status };
+      const base = { id: node.id, kind: node.kind, status: node.status };
       let next: JsonNode;
       switch (node.kind) {
         case 'array': {
-          const old = prior?.kind === 'array' ? prior : undefined;
+          const old = prior as Of<'array'> | undefined;
           // Even unchanged canonical parents may have newly completed children.
           const children = array(
             node.children.map((id) => project(state.nodes[id])),
@@ -51,11 +55,11 @@ export function createProjection() {
             children.map((child) => child.value),
             old?.value
           );
-          next = { ...base, kind: 'array', children, value };
+          next = { ...base, children, value } as JsonNode;
           break;
         }
         case 'object': {
-          const old = prior?.kind === 'object' ? prior : undefined;
+          const old = prior as Of<'object'> | undefined;
           const children = record(
             node.children.map(
               (id, index) =>
@@ -69,36 +73,24 @@ export function createProjection() {
             ),
             old?.value
           );
-          next = { ...base, kind: 'object', children, value };
+          next = { ...base, children, value } as JsonNode;
           break;
         }
         case 'string':
-          next = {
-            ...base,
-            kind: 'string',
-            buffer: node.buffer,
-            value: node.value,
-          };
-          break;
         case 'number':
           next = {
             ...base,
-            kind: 'number',
             buffer: node.buffer,
             value: node.value,
-          };
+          } as JsonNode;
           break;
-        case 'boolean':
-          next = { ...base, kind: 'boolean', value: node.value };
-          break;
-        case 'null':
-          next = { ...base, kind: 'null', value: node.value };
-          break;
+        default:
+          next = { ...base, value: node.value } as JsonNode;
       }
       const owned =
         prior &&
-        Object.keys(next).every((key) =>
-          Object.is(Reflect.get(next, key), Reflect.get(prior, key))
+        (Object.keys(next) as (keyof JsonNode)[]).every((key) =>
+          Object.is(next[key], prior[key])
         )
           ? prior
           : Object.freeze(next);
@@ -107,15 +99,7 @@ export function createProjection() {
     }
     let error: JsonError | null = null;
     if (state.error) {
-      error =
-        errors.get(state.error) ??
-        Object.freeze({
-          code: state.error.code,
-          message: state.error.message,
-          index: state.error.index,
-          line: state.error.line,
-          column: state.error.column,
-        });
+      error = errors.get(state.error) ?? Object.freeze({ ...state.error });
       errors.set(state.error, error);
     }
     return {

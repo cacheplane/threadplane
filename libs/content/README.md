@@ -13,6 +13,13 @@ Install it yourself only when your own code imports from it, and keep it on the 
 npm install --save-exact @threadplane/content@0.5.0-rc.5 @threadplane/core@0.5.0-rc.5
 ```
 
+Both chats and `createMarkdown` pass a message through `createParserText()` before the parser. It is
+experimental. It gives line endings as LF and shortens long runs of spaces and number signs on lines the
+parser reads slowly: a line that starts with `#` or three backticks, or that holds only the marks of a rule
+or a table edge, such as dashes. Such a line in a code block is not told apart. Once it has more than 128
+repeated spaces, or number signs that repeat after a space, it loses the further ones, on screen and in Copy
+on the code block.
+
 `/json` exports `createJson`, an application-owned incremental JSON document using
 the exact `@cacheplane/json-stream` 0.1.2 kernel. It follows the Markdown document
 contract: explicit generation, source phase and content; suffix-only updates;
@@ -42,6 +49,11 @@ and unfinished numbers have undefined values; partial strings expose arrived tex
 All nested nodes and values are owned and frozen, with unchanged subtrees and plain
 values sharing identity. Projection traverses the current graph on accepted updates;
 sharing does not imply constant-time processing.
+
+A document may nest 128 levels. The bracket that opens another ends the document
+with an `INVALID_SYNTAX` error, before the parser reads it. `createJsonDepthGuard`
+applies the same limit to text you parse yourself, chunk by chunk, and
+`withinJsonDepth` to a value that is already parsed.
 
 `complete` means complete JSON syntax without an error, independently of delivery
 phase. A complete root can arrive while the source is still streaming; trailing
@@ -160,7 +172,8 @@ path/data boundaries do not establish complete SDK, legacy or RFC parity.
 snapshots into cached transcript rows. Each row owns answer `markdown` and, when
 the backend supplies a nonempty `Message.reasoning`, a separate optional
 `reasoning` Markdown snapshot. Reasoning uses `${delivery.generation}:reasoning`
-and the same delivery phase. Empty and omitted reasoning release its owner;
+and the same delivery phase, but is complete as soon as the step writes text or
+calls a tool. Empty and omitted reasoning release its owner;
 whitespace stays intact. All roles preserve explicit reasoning; views decide
 which roles to display. No answer text or timing is inferred as reasoning.
 
@@ -168,11 +181,11 @@ The first assistant reasoning row of a turn also carries `reasoningRun`: the
 `snapshot` to show for the whole turn, the number of `steps`, and `durationMs`,
 the sum of the steps' `Message.reasoningDurationMs` (absent when no step
 reported one). Later assistant reasoning rows join the same run when only tool
-messages separate them; a user message or an assistant message without
-reasoning ends it. A one-step run borrows the row's own `reasoning` snapshot. A
-longer run owns one document named `${delivery.generation}:reasoning-run` after
-its first step, holding the steps' reasoning separated by blank lines with the
-last step's delivery phase, so later steps extend it. A change to any step
+messages separate them; text in the last step, a user message or an assistant
+message without reasoning ends it. A one-step run borrows the row's own
+`reasoning` snapshot. A longer run owns one document with the generation of its
+first step's `reasoning`, holding the steps' reasoning separated by blank lines
+with the last step's phase, so later steps extend it. A change to any step
 replaces the first row of its run.
 
 Unchanged documents and rows retain identity. Reasoning-only updates preserve

@@ -1,4 +1,5 @@
 'use client';
+import { classNames } from './internal/class-names.js';
 
 /** Placeholder presentation for generated UI that is still being built; it owns no work. */
 export interface GenerativeUiSkeletonProps {
@@ -21,7 +22,7 @@ export function GenerativeUiSkeleton({
 }: GenerativeUiSkeletonProps) {
   return (
     <div
-      className={['tp-genui-skeleton', className].filter(Boolean).join(' ')}
+      className={classNames('tp-genui-skeleton', className)}
       role={announce ? 'status' : undefined}
       aria-live={announce ? 'polite' : undefined}
       aria-atomic={announce ? true : undefined}

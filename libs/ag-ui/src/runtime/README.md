@@ -157,16 +157,34 @@ const rows = content.project({ status: snapshot.status, messages, toolCalls });
   verbatim under `extra['ag-ui'].parts`, as the Angular adapter kept it.
 - The protocol sends reasoning as its own records. Each is attached to the next
   assistant record as that message's `reasoning`; several before one assistant
-  are joined by blank lines. Reasoning with no assistant record after it yet is
+  are joined by blank lines. When a messages snapshot saves them as one record
+  with other white space between them, the reasoning stays as it was shown.
+  Reasoning with no assistant record after it yet is
   shown as an assistant message under the reasoning record's ID, so that row's
   ID changes when the answer record arrives.
 - While the session runs, the message built from the last root record is
   streaming, unless `previous` already shows it complete: a run resumed
   without a new user message starts with a finished answer last, and a
   delivery never returns from complete to streaming. Every other message is
-  complete, with the run's outcome for the
-  last assistant message of the latest turn and success otherwise. Each message
-  uses its own ID as its delivery generation.
+  complete, with the run's outcome for the last assistant message the run wrote
+  in the latest turn and success otherwise. A message uses its own ID as its
+  delivery generation. An answer whose reasoning was still streaming under the
+  reasoning record's ID keeps that generation, so a view can tell that both are
+  the same reply; after a pause it uses its own ID.
+- A reply whose run was stopped, failed or was cut off by the next message
+  keeps that outcome in later turns. When a run starts, the session records it
+  in `snapshot.replyOutcomes` by message ID. A finished reply is recorded there
+  as `success` when the run continues after it without a new user message, such
+  as after a client tool or a pause, so a continuation that fails or is stopped
+  does not change how that reply ended. A regenerate and an edit drop the
+  replies after the prompt with their records, and a retry goes back to the
+  records its request had. A text message start for the same ID clears the
+  record. A messages snapshot does not: it is saved history, may hold more of a
+  stopped reply than arrived here, and does not say how its run ended.
+  Replayed events restore the record, and `persistence` saves it with the
+  thread, the last run's outcome included, as an optional `replyOutcomes`. In a
+  thread saved without the field every reply reads as a success; so does a
+  reply that a messages snapshot saves under another ID.
 - AG-UI has no citation event, so a backend sends sources as application
   state. An assistant message carries the sources listed for it under
   `state.citations[messageId]` as core citations. An entry may be a URL string
@@ -226,9 +244,10 @@ const session = createSession({ threadId, url });
 - `getSnapshot` returns the core snapshot,
   `{ status, messages, toolCalls, error?, plan?, decisions?, usage?, state?, stateIssues?, interrupts?, subagents }`,
   together with the protocol evidence behind it: `transcript`,
-  `earlierSubagents`, `decision`, `reasoningDurations` and `run`. `messages` and
-  `toolCalls` are what the two selectors above return, and keep their
-  references until they change. One publication always reads as one snapshot.
+  `earlierSubagents`, `decision`, `reasoningDurations`, `replyOutcomes`
+  and `run`. `messages` and `toolCalls` are what the two selectors above
+  return, and keep their references until they change. One publication always
+  reads as one snapshot.
 - `interrupts` lists what a paused run waits on, from the pause until an answer
   is sent. Each entry is the protocol's interrupt, so it has the core `id`,
   `reason`, `message` and `toolCallId` and any other field the backend sent. It
@@ -611,9 +630,14 @@ await session.ready;
 - `persistence` is `{ namespace, store, reconcile? }`. The store has
   `load(key)` and `compareAndSwap(key, expectedRevision, next)`. A record is
   plain JSON: `{ version: 1, namespace, threadId, revision, messages, state?,
-subagents?, pause? }`, where `pause` holds the pending interrupts, the
-  command profile when one applies, and the `attempt` when an answer was sent.
-  A pause this session cannot answer is not saved.
+subagents?, pause?, replyOutcomes? }`, where `pause` holds the pending
+  interrupts, the command profile when one applies, and the `attempt` when an
+  answer was sent. A pause this session cannot answer is not saved.
+  `replyOutcomes` is there once a reply was stopped, failed or was cut off. A
+  reconciler may leave it out. What was saved then stays for each reply that
+  comes back as it was. A reply whose text or tool calls changed counts as
+  finished, and so does the last reply of an answer reported `completed`, unless
+  the reconciler lists how it ended.
 - The thread is saved after every command settles, before an answer is sent,
   and when the answering run reports `RUN_STARTED`. The save before sending is
   awaited: an answer that could not be saved is not sent, and its claim is

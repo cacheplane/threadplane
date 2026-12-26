@@ -1,6 +1,7 @@
 // libs/angular/a2ui/src/partial-args-bridge.ts
 import { createPartialJsonParser, materialize } from '@cacheplane/partial-json';
 import { decodeA2ui } from '@threadplane/a2ui';
+import { createJsonDepthGuard } from '@threadplane/content/json';
 import type { A2uiSurfaceStore } from './surface-store';
 import { normalizeEnvelopeArgs } from './envelope-normalizer';
 
@@ -18,6 +19,8 @@ export interface PartialArgsBridge {
 
 interface BridgeState {
   parser: ReturnType<typeof createPartialJsonParser>;
+  /** Counts the nesting of `args`, tool wrapper included, as they arrive. */
+  guard: ReturnType<typeof createJsonDepthGuard>;
   args: string;
   /** Number of envelopes already dispatched to the store. */
   dispatchedCount: number;
@@ -211,6 +214,7 @@ export function createPartialArgsBridge(
     if (!s) {
       s = {
         parser: createPartialJsonParser(),
+        guard: createJsonDepthGuard(),
         args: '',
         dispatchedCount: 0,
         poisoned: false,
@@ -224,19 +228,22 @@ export function createPartialArgsBridge(
     const state = stateOf(toolCallId);
     if (state.poisoned) return;
     if (argsSoFar === state.args) return;
-    // Pre-check: poison if the args string isn't a valid JSON prefix.
-    if (!isValidJsonPrefix(argsSoFar)) {
+    // Cumulative stream updates normally append. Replaying every previous
+    // character on each update makes a fast-forward seek quadratic.
+    if (!argsSoFar.startsWith(state.args)) {
+      state.parser = createPartialJsonParser();
+      state.guard = createJsonDepthGuard();
+      state.args = '';
+    }
+    const added = argsSoFar.slice(state.args.length);
+    // Pre-check: poison if the args nest too deep to read, or the string
+    // isn't a valid JSON prefix.
+    if (state.guard(added) < added.length || !isValidJsonPrefix(argsSoFar)) {
       state.poisoned = true;
       return;
     }
     try {
-      // Cumulative stream updates normally append. Replaying every previous
-      // character on each update makes a fast-forward seek quadratic.
-      if (!argsSoFar.startsWith(state.args)) {
-        state.parser = createPartialJsonParser();
-        state.args = '';
-      }
-      state.parser.push(argsSoFar.slice(state.args.length));
+      state.parser.push(added);
       state.args = argsSoFar;
     } catch {
       state.poisoned = true;

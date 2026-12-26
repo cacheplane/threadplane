@@ -84,8 +84,9 @@ const flowContainers = new Set(['Column', 'Row', 'List', 'Card', 'Button']);
   standalone: true,
   imports: [NgComponentOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Not a style attribute: a strict Content Security Policy blocks those.
+  styles: ':host { display: contents; }',
   host: {
-    style: 'display:contents',
     '[attr.data-a2ui-id]': 'nativeNode()?.id',
     '[attr.aria-live]': 'nativeNode()?.accessibility?.live',
     '[attr.aria-hidden]': 'nativeNode()?.accessibility?.hidden || null',

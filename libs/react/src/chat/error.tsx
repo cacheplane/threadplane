@@ -1,5 +1,6 @@
 'use client';
 import type { AgentError } from '@threadplane/core';
+import { classNames } from './internal/class-names.js';
 
 /** Displays an already classified error and explicit application-owned recovery intents. */
 export interface ChatErrorProps {
@@ -15,6 +16,10 @@ export interface ChatErrorProps {
   readonly className?: string;
 }
 
+/** @internal True for an error a new attempt can recover from. */
+export const offersRetry = ({ retryable, recovery }: AgentError): boolean =>
+  retryable && (recovery === 'retry' || recovery === undefined);
+
 /** Passive, literal error notice with at most one supported recovery action. */
 export function ChatError({
   error,
@@ -24,16 +29,14 @@ export function ChatError({
   className,
 }: ChatErrorProps) {
   if (error == null) return null;
-  const retry =
-    error.retryable &&
-    (error.recovery === 'retry' || error.recovery === undefined);
   const action =
-    error.recovery === 'check' ? onCheckStatus : retry ? onRetry : undefined;
+    error.recovery === 'check'
+      ? onCheckStatus
+      : offersRetry(error)
+      ? onRetry
+      : undefined;
   return (
-    <div
-      role="alert"
-      className={['tp-chat-error', className].filter(Boolean).join(' ')}
-    >
+    <div role="alert" className={classNames('tp-chat-error', className)}>
       <p className="tp-chat-error__message">
         <svg
           width="16"

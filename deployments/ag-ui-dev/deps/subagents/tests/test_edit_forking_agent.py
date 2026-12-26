@@ -6,14 +6,16 @@ import asyncio
 from typing import Any
 
 import pytest
-from ag_ui.core import AssistantMessage, RunAgentInput, UserMessage
+from ag_ui.core import AssistantMessage, EventType, ReasoningMessage, RunAgentInput, UserMessage
 from ag_ui_langgraph import LangGraphAgent
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, MessagesState, StateGraph
+from langgraph.types import interrupt
 
 from src.streaming.edit_forking_agent import (
     EditForkingAgent,
+    drop_made_up_reasoning,
     find_history_the_fork_lacks,
     find_regenerate,
     find_truncated_edit,
@@ -35,7 +37,9 @@ def _graph():
     return g.compile(checkpointer=MemorySaver())
 
 
-async def _run(agent: LangGraphAgent, run_id: str, messages: list[Any]) -> None:
+async def _run(
+    agent: LangGraphAgent, run_id: str, messages: list[Any], **forwarded: Any
+) -> None:
     run_input = RunAgentInput(
         thread_id=THREAD,
         run_id=run_id,
@@ -43,7 +47,7 @@ async def _run(agent: LangGraphAgent, run_id: str, messages: list[Any]) -> None:
         tools=[],
         context=[],
         state={},
-        forwarded_props={},
+        forwarded_props=forwarded,
     )
     # The endpoint clones the agent for every request.
     async for _ in agent.clone().run(run_input):
@@ -283,6 +287,184 @@ async def test_a_fork_does_not_repeat_what_its_checkpoint_holds():
         " | third, edited",
     )
     assert len(after) == 6
+
+
+def _unheard_graph():
+    """`_graph`, except that a prompt starting with "long" gets its answer only
+    when the returned event is set, so a test can stop the run before that."""
+    finish = asyncio.Event()
+
+    async def reply(state: MessagesState) -> dict[str, Any]:
+        seen = " | ".join(m.text for m in state["messages"])
+        if state["messages"][-1].text.startswith("long"):
+            await finish.wait()
+            return {"messages": [AIMessage(id="a-stopped", content="the whole answer")]}
+        return {"messages": [AIMessage(content=f"saw: {seen}")]}
+
+    g = StateGraph(MessagesState)
+    g.add_node("reply", reply)
+    g.set_entry_point("reply")
+    g.add_edge("reply", END)
+    return g.compile(checkpointer=MemorySaver()), finish
+
+
+async def _stop_too_late(agent: LangGraphAgent, finish: asyncio.Event) -> list[Any]:
+    """Stop reading the first run, as the endpoint does when the client has
+    gone. The model call goes on to its end, and its answer waits in the thread
+    as a task result that no checkpoint has. Returns what the client holds: the
+    part of the answer that reached it."""
+    run = agent.clone().run(RunAgentInput(
+        thread_id=THREAD, run_id="r1", messages=[_user("u1", "long question")],
+        tools=[], context=[], state={}, forwarded_props={},
+    ))
+    async for event in run:
+        if event.type == EventType.STEP_STARTED:
+            break
+    await run.aclose()
+    finish.set()
+    config = {"configurable": {"thread_id": THREAD}}
+    for _ in range(500):
+        state = await agent.graph.aget_state(config)
+        if any(task.result for task in state.tasks):
+            break
+        await asyncio.sleep(0.01)
+    assert [bool(task.result) for task in state.tasks] == [True]
+    assert [m.id for m in state.values["messages"]] == ["u1", "a-stopped"]
+    return [
+        _user("u1", "long question"),
+        AssistantMessage(id="a-stopped", role="assistant", content="the who"),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_a_stopped_answer_the_server_finished_stays_as_the_client_holds_it():
+    graph, finish = _unheard_graph()
+    agent = EditForkingAgent(name="chat", graph=graph)
+    client = await _stop_too_late(agent, finish)
+
+    await _run(agent, "r2", [*client, _user("u2", "second")])
+
+    assert await _thread(agent) == [
+        ("human", "long question"),
+        ("ai", "the who"),
+        ("human", "second"),
+        ("ai", "saw: long question | the who | second"),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_the_stock_bridge_loses_the_stopped_answer():
+    """Why the subclass reads the thread as stored. If this starts failing, the
+    bridge keeps the answer itself and `_as_stored` can go."""
+    graph, finish = _unheard_graph()
+    agent = LangGraphAgent(name="chat", graph=graph)
+    client = await _stop_too_late(agent, finish)
+
+    await _run(agent, "r2", [*client, _user("u2", "second")])
+
+    assert [content for _, content in await _thread(agent)][:2] == ["long question", "second"]
+
+
+@pytest.mark.asyncio
+async def test_regenerating_a_stopped_answer_replaces_it():
+    graph, finish = _unheard_graph()
+    agent = EditForkingAgent(name="chat", graph=graph)
+    client = await _stop_too_late(agent, finish)
+
+    await _run(agent, "r2", client[:1])
+
+    assert await _thread(agent) == [("human", "long question"), ("ai", "the whole answer")]
+
+
+@pytest.mark.asyncio
+async def test_editing_the_prompt_of_a_stopped_answer_replaces_the_turn():
+    graph, finish = _unheard_graph()
+    agent = EditForkingAgent(name="chat", graph=graph)
+    await _stop_too_late(agent, finish)
+
+    await _run(agent, "r2", [_user("u-edit", "short question")])
+
+    assert await _thread(agent) == [
+        ("human", "short question"),
+        ("ai", "saw: short question"),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_a_resume_keeps_the_result_of_the_step_that_waits_with_it():
+    """Two nodes run side by side and one pauses. The other one's result is
+    used when the pause is answered, so it is not read as a stopped answer."""
+    def note(_: MessagesState) -> dict[str, Any]:
+        return {"messages": [AIMessage(id="a-note", content="noted")]}
+
+    def ask(_: MessagesState) -> dict[str, Any]:
+        return {"messages": [AIMessage(id="a-ask", content=f"got {interrupt('ok?')}")]}
+
+    g = StateGraph(MessagesState)
+    g.add_node("note", note)
+    g.add_node("ask", ask)
+    g.set_conditional_entry_point(lambda _: ["note", "ask"], ["note", "ask"])
+    agent = EditForkingAgent(name="chat", graph=g.compile(checkpointer=MemorySaver()))
+    await _run(agent, "r1", [_user("u1", "first")])
+
+    await _run(agent, "r2", await _wire(agent), command={"resume": "yes"})
+
+    assert sorted(await _thread(agent)) == [
+        ("ai", "got yes"),
+        ("ai", "noted"),
+        ("human", "first"),
+    ]
+
+
+MADE_UP = "5706019a-3a3e-4a57-9d55-0c3a2b1f7e10"
+
+
+def _reasoning(record_id: str, text: str) -> ReasoningMessage:
+    return ReasoningMessage(id=record_id, role="reasoning", content=text)
+
+
+@pytest.mark.asyncio
+async def test_reasoning_under_an_id_the_bridge_made_up_does_not_reach_the_model():
+    """OpenAI refuses a reasoning item whose id it did not send, and the thread
+    would send it again with every later message."""
+    agent = EditForkingAgent(name="chat", graph=_graph())
+
+    await _run(agent, "r1", [
+        _user("u1", "first"),
+        _reasoning("rs_1", "part one"),
+        _reasoning(MADE_UP, "part two"),
+        AssistantMessage(id="a-stopped", role="assistant", content="partial"),
+        _user("u2", "second"),
+    ])
+
+    state = await agent.graph.aget_state({"configurable": {"thread_id": THREAD}})
+    stopped = state.values["messages"][1]
+    assert [block.get("id") for block in stopped.content if block["type"] == "reasoning"] == ["rs_1"]
+    assert stopped.text == "partial"
+
+
+@pytest.mark.asyncio
+async def test_a_fork_leaves_out_made_up_reasoning_too():
+    graph, started = _stoppable_graph()
+    agent = EditForkingAgent(name="chat", graph=graph)
+    sent = await _stopped_turn_then_a_follow_up(agent, started)
+
+    await _run(agent, "r3", [sent[0], _reasoning(MADE_UP, "why"), *sent[1:]])
+
+    state = await agent.graph.aget_state({"configurable": {"thread_id": THREAD}})
+    assert state.values["messages"][1].content == "partial answer"
+
+
+def test_only_made_up_reasoning_is_dropped():
+    answer = AssistantMessage(id=MADE_UP, role="assistant", content="kept")
+    kept = [_reasoning("rs_68a1", "a"), _reasoning("thought-7", "b"), answer]
+    assert drop_made_up_reasoning([
+        kept[0],
+        _reasoning(MADE_UP, "c"),
+        kept[1],
+        _reasoning("lc_run--1-reasoning-0", "d"),
+        answer,
+    ]) == kept
 
 
 def test_the_example_agent_forks_edits():

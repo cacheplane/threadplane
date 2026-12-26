@@ -105,10 +105,16 @@ test('held response Stop fences the run and explicit reset remains local', async
   );
   await request.post('/__release');
   await expect(page.getByLabel('Message', { exact: true })).toBeDisabled();
-  const before = await (await request.get('/__requests')).json();
+  // Stop asks for the run's status and then cancels it, in the background.
+  // Those two may arrive at any time, so they say nothing about the reset.
+  const wire = async () =>
+    ((await (await request.get('/__requests')).json()) as Wire[]).filter(
+      (r) => !/\/runs\/(?!stream$)[^/]+(\/cancel)?$/.test(r.path)
+    );
+  const before = await wire();
   await page.getByRole('button', { name: 'New conversation' }).click();
   await expect(page.getByRole('status')).toHaveText('Ready.');
-  expect(await (await request.get('/__requests')).json()).toEqual(before);
+  expect(await wire()).toEqual(before);
 });
 test('renders streamed graph output inside an unfinished code fence before release', async ({
   page,

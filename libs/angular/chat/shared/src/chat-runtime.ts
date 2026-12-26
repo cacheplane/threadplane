@@ -1,4 +1,4 @@
-import { DOCUMENT, inject, InjectionToken } from '@angular/core';
+import { CSP_NONCE, DOCUMENT, inject, InjectionToken } from '@angular/core';
 import { ensureChatRootStyles } from './chat-tokens';
 
 /**
@@ -16,7 +16,9 @@ export const ɵCHAT_ROOT_STYLES = new InjectionToken<true>('ɵCHAT_ROOT_STYLES',
   providedIn: 'root',
   factory: () => {
     // An injector with no platform has no DOCUMENT; the browser's is used then.
-    ensureChatRootStyles(inject(DOCUMENT, { optional: true }) ?? undefined);
+    // It has no CSP_NONCE either, which Angular reads from the DOCUMENT.
+    const document = inject(DOCUMENT, { optional: true });
+    ensureChatRootStyles(document ?? undefined, document && inject(CSP_NONCE));
     return true;
   },
 });

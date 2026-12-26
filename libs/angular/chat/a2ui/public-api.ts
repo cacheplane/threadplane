@@ -14,7 +14,8 @@ export type { A2uiRendererOptions } from '@threadplane/angular/a2ui';
 @Component({
   selector: 'chat-deferred-a2ui',
   standalone: true,
-  host: { style: 'display: contents' },
+  // Not a style attribute: a strict Content Security Policy blocks those.
+  styles: ':host { display: contents; }',
   imports: [A2uiMessageSurfacesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

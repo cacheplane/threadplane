@@ -131,3 +131,88 @@ describe('JSON owner parser lifecycle', () => {
     }
   );
 });
+
+describe('JSON nesting limit', () => {
+  const deep = (levels: number) =>
+    `{"title":"Ops",\n"x":${'['.repeat(levels)}${']'.repeat(levels)},"y":1}`;
+  /** Levels of the projected tree, walked without recursion. */
+  const levels = (owner: ReturnType<typeof createJsonOwner>) => {
+    let depth = 0;
+    for (
+      let node = owner.getSnapshot().root;
+      node && (node.kind === 'array' || node.kind === 'object');
+      node = Object.values(node.children).at(-1) ?? null
+    )
+      depth++;
+    return depth;
+  };
+
+  it('reads 128 levels', () => {
+    const owner = createJsonOwner(doc(deep(127), 'complete'), {}, instrument().work);
+    expect(owner.getSnapshot().error).toBeNull();
+    expect(owner.getSnapshot().complete).toBe(true);
+    expect(owner.getSnapshot().root?.value).toEqual(JSON.parse(deep(127)));
+  });
+
+  it.each([128, 3000, 100000])(
+    'ends %i levels as a syntax error at the bracket over the limit',
+    (count) => {
+      const probe = instrument();
+      const text = deep(count);
+      const owner = createJsonOwner(doc(text, 'complete'), {}, probe.work);
+      const { error, complete, root } = owner.getSnapshot();
+      const index = text.indexOf('[') + 127;
+      expect(error).toEqual({
+        code: 'INVALID_SYNTAX',
+        message: 'JSON nesting limit exceeded',
+        index,
+        line: 2,
+        column: index - text.indexOf('\n'),
+      });
+      expect(Object.isFrozen(error)).toBe(true);
+      expect(complete).toBe(false);
+      expect(root).toMatchObject({ kind: 'object', status: 'incomplete' });
+      expect(root?.value).toMatchObject({ title: 'Ops' });
+      expect(levels(owner)).toBe(128);
+      // The parser never sees what lies past the limit: only a character that
+      // is invalid there, which places the error.
+      expect(probe.suffixes).toEqual([text.slice(0, index), '\0']);
+    }
+  );
+
+  it('gives the same tree and error streamed one character at a time', () => {
+    const text = deep(3000);
+    const whole = createJsonOwner(doc(text), {}, instrument().work).getSnapshot();
+    const owner = createJsonOwner(doc(''), {}, instrument().work);
+    for (let end = 1; end <= 400; end++) owner.update(doc(text.slice(0, end)));
+    const stopped = owner.getSnapshot();
+    owner.update(doc(text, 'complete'));
+    expect(owner.getSnapshot().error).toBe(stopped.error);
+    expect(owner.getSnapshot().error).toEqual(whole.error);
+    expect(owner.getSnapshot().root).toEqual(whole.root);
+    expect(owner.getSnapshot().document.content).toBe(text);
+  });
+
+  it('reports an earlier syntax error instead', () => {
+    const owner = createJsonOwner(
+      doc(`{} ${deep(3000)}`, 'complete'),
+      {},
+      instrument().work
+    );
+    expect(owner.getSnapshot().error?.code).toBe('TRAILING_CONTENT');
+  });
+
+  it('starts counting again for a new generation and after a rebuild', () => {
+    const owner = createJsonOwner(
+      doc(deep(3000)),
+      { violationPolicy: 'rebuild' },
+      instrument().work
+    );
+    owner.update(doc('{"b":[2]}', 'complete', 'b'));
+    expect(owner.getSnapshot().root?.value).toEqual({ b: [2] });
+    expect(owner.getSnapshot().complete).toBe(true);
+    owner.update(doc('{"c":', 'streaming', 'b'));
+    owner.update(doc('{"c":[3]}', 'complete', 'b'));
+    expect(owner.getSnapshot().root?.value).toEqual({ c: [3] });
+  });
+});

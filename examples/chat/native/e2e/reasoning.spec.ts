@@ -54,27 +54,29 @@ test('installed React reasoning borrows snapshots and preserves response disclos
       },
     ],
   });
+  // The last response thinks first. Its answer waits for a release.
+  const responses = (index: number, answered: boolean) => ({
+    event: 'values',
+    hold: answered,
+    data: {
+      messages: [
+        ...saved,
+        ...Array.from({ length: index }, (_, position) => ({
+          id: `response-${position + 1}`,
+          type: 'ai',
+          content:
+            answered || position + 1 < index ? `Answer ${position + 1}` : '',
+          reasoning: `**Reason ${position + 1}**`,
+        })),
+      ],
+    },
+  });
   const run = (index: number) => ({
     method: 'POST',
     path: '/api/threads/a/runs/stream',
     holdHeaders: true,
     holdBody: true,
-    events: [
-      {
-        event: 'values',
-        data: {
-          messages: [
-            ...saved,
-            ...Array.from({ length: index }, (_, position) => ({
-              id: `response-${position + 1}`,
-              type: 'ai',
-              content: `Answer ${position + 1}`,
-              reasoning: `**Reason ${position + 1}**`,
-            })),
-          ],
-        },
-      },
-    ],
+    events: [responses(index, false), responses(index, true)],
     assertPayload: assertIndexedPayload(index),
   });
   const backend = await startProofServer([
@@ -158,45 +160,47 @@ test('installed React reasoning borrows snapshots and preserves response disclos
       await backend.steps[index + 2].received;
       backend.steps[index + 2].releaseHeaders();
       await expect(
-        list.getByText(`Answer ${index}`, { exact: true })
-      ).toBeVisible();
-      await expect(
         list.getByRole('button', { name: 'Thinking…' })
       ).toHaveAttribute('aria-expanded', 'true');
       await expect(
         list.getByRole('region', { name: 'Reasoning' }).last()
       ).toContainText(`Reason ${index}`);
     };
+    const latest = list
+      .getByRole('article', { name: 'assistant message' })
+      .last()
+      .getByRole('button', { name: 'Show reasoning', exact: true });
+    const answer = async (index: number) => {
+      backend.steps[index + 2].events[1].release();
+      await expect(
+        list.getByText(`Answer ${index}`, { exact: true })
+      ).toBeVisible();
+    };
+    // The answer closes it while the run goes on, and the end changes nothing.
     await send(1);
-    await list.getByRole('button', { name: 'Thinking…' }).click();
+    await answer(1);
+    await expect(latest).toHaveAttribute('aria-expanded', 'false');
     backend.steps[3].releaseBody();
     await backend.steps[3].closed;
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
-    await expect(
-      list
-        .getByRole('article', { name: 'assistant message' })
-        .last()
-        .getByRole('button', { name: /^(Show|Hide) reasoning$/ })
-    ).toHaveAttribute('aria-expanded', 'false');
+    await expect(latest).toHaveAttribute('aria-expanded', 'false');
     expect(await savedNode.evaluate((el) => el.isConnected)).toBe(true);
     await send(2);
     await expect(
       list
         .getByRole('article', { name: 'assistant message' })
         .nth(2)
-        .getByRole('button', { name: /^(Show|Hide) reasoning$/ })
+        .getByRole('button', { name: 'Show reasoning', exact: true })
     ).toHaveAttribute('aria-expanded', 'false');
+    // A reader who chose to keep it open keeps it open through the answer.
     await list.getByRole('button', { name: 'Thinking…' }).click();
     await list.getByRole('button', { name: 'Thinking…' }).click();
+    await answer(2);
+    await expect(latest).toHaveAttribute('aria-expanded', 'true');
     backend.steps[4].releaseBody();
     await backend.steps[4].closed;
     await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
-    await expect(
-      list
-        .getByRole('article', { name: 'assistant message' })
-        .last()
-        .getByRole('button', { name: /^(Show|Hide) reasoning$/ })
-    ).toHaveAttribute('aria-expanded', 'true');
+    await expect(latest).toHaveAttribute('aria-expanded', 'true');
     // A fresh selection owns fresh history and a fresh disclosure, without a run.
     await page.evaluate(() => {
       const url = new URL(location.href);

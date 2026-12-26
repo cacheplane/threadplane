@@ -482,17 +482,20 @@ const STYLE_ELEMENT_ID = 'tplane-chat-root-tokens';
  * created, so importing this package never touches the page. Pass the
  * application's document (Angular's `DOCUMENT`) to have the tokens rendered on
  * the server too; with no argument it uses the browser's document, and does
- * nothing where there is none.
+ * nothing where there is none. Pass Angular's `CSP_NONCE` too, or a strict
+ * Content Security Policy blocks the element.
  */
 export function ensureChatRootStyles(
   target: Document | undefined = typeof document === 'undefined'
     ? undefined
-    : document
+    : document,
+  nonce?: string | null
 ): void {
   if (!target?.head) return;
   if (target.getElementById(STYLE_ELEMENT_ID)) return;
   const style = target.createElement('style');
   style.id = STYLE_ELEMENT_ID;
+  if (nonce) style.setAttribute('nonce', nonce);
   style.textContent = ROOT_TOKEN_STYLES;
   target.head.appendChild(style);
 }

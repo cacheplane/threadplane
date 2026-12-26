@@ -1,5 +1,5 @@
 ---
-description: The ChatReasoningComponent pill that expands to reveal an assistant's reasoning text, its five inputs, and the auto-collapse behavior.
+description: The ChatReasoningComponent pill that expands to reveal an assistant's reasoning text, its seven inputs, and the auto-collapse behavior.
 ---
 
 # ChatReasoningComponent
@@ -24,9 +24,9 @@ import {
 
 | State | Pill label | Behavior |
 |---|---|---|
-| `[delivery]` phase is `streaming` | "Thinking…" with pulsing dot | Auto-expanded; body streams in |
-| `[delivery]` phase is `complete`, `[durationMs]` set | "Thought for Ns" | Collapsed by default; click to expand |
-| `[delivery]` phase is `complete`, no `[durationMs]` | "Show reasoning" | Collapsed by default; click to expand |
+| `[delivery]` phase is `streaming` | "Thinking…" with pulsing dot | Auto-expanded on the first step; body streams in |
+| `[answered]` is `true`, or `[delivery]` phase is `complete`, with `[durationMs]` set | "Thought for Ns" | Collapsed by default; click to expand |
+| `[answered]` is `true`, or `[delivery]` phase is `complete`, with no `[durationMs]` | "Show reasoning" | Collapsed by default; click to expand |
 
 ## Inputs
 
@@ -34,7 +34,9 @@ import {
 |---|---|---|---|
 | `[content]` | `string` | `''` | The reasoning text to render |
 | `[delivery]` | `MessageDelivery` | Required | Authoritative generation, phase, and terminal outcome from the session |
+| `[answered]` | `boolean` | `false` | The thinking is over although the delivery still streams: the response text or a tool call has begun |
 | `[durationMs]` | `number \| undefined` | `undefined` | Wall-clock duration of the reasoning phase |
+| `[steps]` | `number` | `1` | How many reasoning steps the content joins. More than one is named in the label, for example "Thought for 5s · 3 steps" |
 | `[label]` | `string \| undefined` | `undefined` | Override the auto-derived label |
 | `[defaultExpanded]` | `boolean` | `false` | Open the panel by default when idle |
 
@@ -71,7 +73,8 @@ formatDuration(72_000) // "1m 12s"
 ## Behavior
 
 - The component hides itself entirely (`display: none`) when `[content]` is empty.
-- A `streaming` delivery force-expands the panel so streaming content is visible.
+- A `streaming` delivery force-expands the panel so streaming content is visible, until `[answered]` is `true`. `<chat>` sets it when the response text or a tool call begins, so the panel closes before there is a control below it to move.
+- When `[steps]` is more than one, the panel does not expand by itself. What the earlier steps showed, such as a tool view, is below it and stays in place. The pill still shows "Thinking…", and a click opens the panel.
 - A user click on the pill toggles the panel; the user choice persists across delivery phase transitions for the lifetime of the instance.
-- When the delivery enters `streaming` after a completed phase, the panel resets to expanded.
+- When the delivery enters `streaming` after a completed phase, a panel that the user closed resets to expanded. One that the user opened stays open.
 - The body re-uses `<chat-streaming-md>` so reasoning content gets the same markdown rendering pipeline as the response (lists, code blocks, headings render).

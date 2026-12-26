@@ -5,7 +5,12 @@ import type {
   ToolExecutionResult,
   ToolExecutionStore,
 } from '@threadplane/core/tools';
-import { ownToolCall, ownValue } from './ownership.js';
+import {
+  deepArguments,
+  hasDeepArguments,
+  ownToolCall,
+  ownValue,
+} from './ownership.js';
 import {
   canonicalInvocation,
   captureAcquisition,
@@ -167,6 +172,8 @@ export async function executeTool(
       ok: false,
       error: 'Client tool continuation limit reached.',
     });
+  if (hasDeepArguments(call))
+    return settle({ ok: false, error: deepArguments });
   // The authored contract is the argument type authority. The protocol boundary
   // owns plain data; this mutable copy is intentionally independent of snapshots.
   const execution = Promise.resolve().then(
