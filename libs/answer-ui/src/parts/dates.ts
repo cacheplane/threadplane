@@ -60,7 +60,8 @@ export const dateRuntime = `{${guestDates}
     const from=day("addDays",date);
     const by=typeof count==="string"&&read(count).trim()?Number(count):count;
     if(typeof by!=="number"||!Number.isFinite(by))throw Error("addDays needs a number of days, and got "+got(count));
-    const to=from+by;
+    // To the minute first, or the last of a day could round to the year 10000.
+    const to=Math.round((from+by)*1440)/1440;
     if(!(to>=days(1,1,1)&&to<days(10000,1,1)))throw Error("addDays goes past the years 1 to 9999");
     return dated(to,date.includes(":"));
   };

@@ -406,13 +406,42 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
     env.set(n.name, id);
     return id;
   }
+  /** A pattern as a message names it: `[name, , {…}]`. */
+  function written(n: Node) {
+    if (n.type === 'ArrayPattern')
+      return (
+        '[' +
+        n.elements
+          .map((x) => (x?.type === 'Identifier' ? x.name : x ? '…' : ''))
+          .join(', ') +
+        ']'
+      );
+    if (n.type !== 'ObjectPattern') return '';
+    const fields = n.properties.map((p) =>
+      p.type !== 'ObjectProperty'
+        ? '…'
+        : p.key.type === 'Identifier'
+        ? p.key.name
+        : p.key.type === 'StringLiteral'
+        ? p.key.value
+        : '…'
+    );
+    return '{' + fields.join(', ') + '}';
+  }
+  /** The value that a pattern takes apart, or a message that names the pattern. */
+  const apart = (n: Node, value: string, before = '') =>
+    (n.type === 'ArrayPattern' ? 's.entries(' : 's.fields(') +
+    value +
+    ',' +
+    jsLiteral(before + written(n)) +
+    ')';
   /**
    * What a const or a function takes: a name, or a list or a record taken
    * apart, as deep as it is written. Every name in it goes through `bind`.
    */
   function pattern(n: Node | null | undefined, env: Env, depth = 0): string {
     if (!expanded || depth > 8) return bind(env, n);
-    const child = (x: Node) => pattern(x, env, depth + 1);
+    const child = (x: Node) => taken(x, env, depth + 1);
     switch (n?.type) {
       case 'ArrayPattern':
         return '[' + n.elements.map((x) => (x ? child(x) : '')).join(',') + ']';
@@ -420,7 +449,7 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
         return fieldsOf(n, child);
       case 'AssignmentPattern':
         // The names before it can be read here, as in JavaScript.
-        return child(n.left) + '=' + expr(n.right, env, depth);
+        return pattern(n.left, env, depth + 1) + '=' + expr(n.right, env, depth);
       case 'RestElement':
         // A copy that no step is counted for, unless a const makes it.
         throw Error(
@@ -428,6 +457,13 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
         );
     }
     return bind(env, n);
+  }
+  /** A pattern inside another, or of a function. Without a value it says so. */
+  function taken(n: Node, env: Env, depth = 0) {
+    const code = pattern(n, env, depth);
+    return n.type === 'ArrayPattern' || n.type === 'ObjectPattern'
+      ? code + '=' + apart(n, 'undefined')
+      : code;
   }
   function expr(n: Node | null | undefined, env: Env, depth = 0): string {
     if (!n || depth > 40) throw Error('Invalid hook expression');
@@ -553,7 +589,7 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
         const { body } = n;
         if (hookArrows.has(n)) renderScopes.add(scope);
         const params = n.params.map((p) => {
-          if (expanded) return pattern(p, scope);
+          if (expanded) return taken(p, scope);
           // Allow flat tuples in JSX list callbacks. Every name still goes
           // through bind. Defaults, nested patterns and rest stay unsupported.
           if (jsx && p.type === 'ArrayPattern' && p.elements.length <= 16) {
@@ -671,7 +707,7 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
             ')'
           );
         }
-        if (expanded && !env.has('Array')) {
+        if (expanded && !env.has('Array') && !helpers.has('Array')) {
           // Only fresh, bounded sequences. Never expose Array itself or
           // allow .fill on an existing array (including a state value).
           const base = c.object;
@@ -940,9 +976,9 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
         if (renderScopes.has(env) && n.id && /^use[A-Z]/.test(n.id.name))
           renderScopes.add(scope);
         const params = n.params.map((p) => {
-          if (jsx && p.type === 'ObjectPattern')
-            return fieldsOf(p, (x) => pattern(x, scope));
-          return pattern(p, scope);
+          if (!expanded && jsx && p.type === 'ObjectPattern')
+            return fieldsOf(p, (x) => bind(scope, x));
+          return taken(p, scope);
         });
         return (
           'function ' +
@@ -1024,30 +1060,26 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
         }
         if (id.type === 'ObjectPattern')
           return (
-            'const ' + fieldsOf(id, (x) => pattern(x, env)) + '=' + value + ';'
+            'const ' +
+            fieldsOf(id, (x) => taken(x, env, 1)) +
+            '=' +
+            (expanded ? apart(id, value, 'const ') : value) +
+            ';'
           );
         if (expanded && id.type === 'ArrayPattern') {
-          const rest = id.elements.at(-1);
-          const names = [
-            ...id.elements
-              .slice(0, rest?.type === 'RestElement' ? -1 : undefined)
-              .map((x) => (x ? pattern(x, env, 1) : '')),
-            // `s.entries` counts the steps of this copy.
-            ...(rest?.type === 'RestElement'
-              ? ['...' + bind(env, rest.argument)]
-              : []),
-          ];
-          const said = id.elements.map((x) =>
-            x?.type === 'Identifier' ? x.name : x ? '…' : ''
-          );
+          const last = id.elements.at(-1);
+          const rest = last?.type === 'RestElement' ? last : undefined;
+          const names = id.elements
+            .slice(0, rest ? -1 : undefined)
+            .map((x) => (x ? taken(x, env, 1) : ''));
+          if (rest) {
+            // `s.entries` counts the steps of this copy, a list of its own.
+            const copy = bind(env, rest.argument);
+            fresh.add(copy);
+            names.push('...' + copy);
+          }
           return (
-            'const [' +
-            names.join(',') +
-            ']=s.entries(' +
-            value +
-            ',' +
-            jsLiteral('const [' + said.join(', ') + ']') +
-            ');'
+            'const [' + names.join(',') + ']=' + apart(id, value, 'const ') + ';'
           );
         }
         break;

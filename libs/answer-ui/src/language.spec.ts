@@ -72,6 +72,21 @@ describe('taking a list or a record apart', () => {
     expect(refusal(answer('const [name, size] = [[1, 2]][n]', '<text>{name}</text>'))).toBe('const [name, size] needs a list, and got undefined');
     expect(refusal(answer('const [name] = { name: 1 }', '<text>{name}</text>'))).toBe('const [name] needs a list, and got a record');
   });
+  test('says what is not there in a record, inside another one and in a function', () => {
+    const text = '<text>{a}</text>';
+    expect(refusal(answer('const { a, "b-c": b } = [][n]', text))).toBe('const {a, b-c} needs a record, and got undefined');
+    expect(refusal(answer('const { a } = null', text))).toBe('const {a} needs a record, and got null');
+    expect(refusal(answer('const [[a, { b }]] = []', text))).toBe('[a, …] needs a list, and got undefined');
+    expect(refusal(answer('const { at: { a } } = {}', text))).toBe('{a} needs a record, and got undefined');
+    expect(refusal(answer('const a = [[1, 2], undefined].map(([x, , y]) => x)', text))).toBe('[x, , y] needs a list, and got undefined');
+    expect(refusal(answer('', '<text>{first()}</text>', 'function first({ a }) { return a }'))).toBe('{a} needs a record, and got undefined');
+    // What is written for a missing one still comes first.
+    expect(shows('const { at: { a } = { a: 3 }, b: [c] = [4] } = {}', '(a + c)')).toEqual(['7']);
+    expect(shows('const first = ({ a = 2 } = {}) => a', 'first()')).toEqual(['2']);
+  });
+  test('gives the rest as a list of its own, which may change', () => {
+    expect(shows('const list = [n, 2, 3]\nconst swap = () => {\nconst [first, ...rest] = list\nrest.push(first)\nrest[0] = 9\nreturn rest.join() + "|" + list.join()\n}', 'swap()')).toEqual(['9,3,1|1,2,3']);
+  });
   test('says how to write what it does not take', () => {
     expect(refusal(answer('const last = ([a, ...b]) => b', '<text>a</text>'))).toBe('Take the rest of a list in a const of its own, or with .slice');
     expect(refusal(answer('const { a, ...b } = { a: 1 }', '<text>a</text>'))).toBe('Name each field to take from a record');
@@ -93,6 +108,7 @@ describe('names that the language uses too', () => {
     expect(shows('const Math = { max: 3 }', 'Math.max')).toEqual(['3']);
     expect(shows('const String = (x) => "<" + x + ">"', 'String(n)')).toEqual(['<1>']);
     expect(shows('const Number = 4', 'Number')).toEqual(['4']);
+    expect(shows('', 'Array(3).join() + "|" + Array(n)', 'function Array(x) { return [x, x] }')).toEqual(['3,3|1,1']);
     expect(shows('', '["a", "b"].map((clock) => clock + clock).join()')).toEqual(['aa,bb']);
     expect(shows('', 'clock({ String: 2 })', 'function clock({ String }) { return String * 2 }')).toEqual(['4']);
   });
@@ -164,6 +180,11 @@ describe('an answer without an outer stack', () => {
     expect(items(frame, 0)).toMatchObject([{ tag: 'stack' }, { text: 'A' }, { text: 'B' }]);
     guest.dispose();
   });
+  test('says what can be drawn when it is given a record or a function', () => {
+    const wrong = 'Expected an element, a text or a number';
+    expect(refusal(answer('const row = { tag: "text" }', '{row}'))).toBe(wrong);
+    expect(refusal(answer('const row = () => 1', '{row}'))).toBe(wrong);
+  });
   test('says what to return when it is none', () => {
     const wrong = 'Answer must return an element, such as <stack>…</stack>';
     expect(refusal('function Answer() { return 5 }')).toBe(wrong);
@@ -219,6 +240,7 @@ describe('whole days', () => {
     ['daysBetween([1], "2026-08-23")', 'daysBetween needs a date such as "2026-08-23" or "2026-08-23T09:30", and got a list'],
     ['addDays("2026-08-23")', 'addDays needs a number of days, and got undefined'],
     ['addDays("2026-08-23", "x")', 'addDays needs a number of days, and got "x"'],
+    ['addDays("9999-12-31", 0.9999999)', 'addDays goes past the years 1 to 9999'],
     ['addDays("2026-08-23", 1e7)', 'addDays goes past the years 1 to 9999'],
   ])('%s says what is wrong', (code, reason) => {
     expect(refusal(answer('', `<text>{${code}}</text>`))).toBe(reason);

@@ -707,6 +707,11 @@ export const jsxRuntime = `${totalRuntime}
    if(Array.isArray(from)||typeof from==="string")return spread(from);
    throw Error(names+" needs a list, and got "+(from&&typeof from==="object"?"a record":typeof from==="function"?"a function":String(from)));
  };
+ // A record that is taken apart. A field that it lacks is only undefined.
+ s.fields=(from,names)=>{
+   if(from==null)throw Error(names+" needs a record, and got "+from);
+   return from;
+ };
  // Text for text. The built-in reads dollar signs in the new text as orders.
  s.swap=(from,old,by,all)=>{
    if(typeof from!=="string")throw Error("Expected text");
@@ -1138,7 +1143,7 @@ export const jsxRuntime = `${totalRuntime}
      // {list.length && <table/>} is 0. Neither is something to draw.
      if(node===0||node!==node||typeof node==="string"&&!node.trim())return;
      if(typeof node==="string"||typeof node==="number")node={tag:"text",props:{},children:[node]};
-     if(typeof node!=="object")throw Error("Expected an element, a text or a number");
+     if(typeof node.tag!=="string")throw Error("Expected an element, a text or a number");
      if(items.length>=${itemsMost})throw full();
      const {tag,props,children}=node;
      // What a person does with a control travels with its place, which has room for so many.
