@@ -71,6 +71,26 @@ function loopsOf(p: ViewItem): (readonly Point[])[] {
   }
 }
 
+/**
+ * How long the dashes of a shape are. A browser draws each of them, also those
+ * nobody can see, so a long line of tiny ones holds the picture up for seconds.
+ * No shape has more than two thousand: past that they are longer.
+ */
+export function dashOf(p: ViewItem) {
+  if (!p.dash) return undefined;
+  const open = ['line', 'arc', 'polyline', 'path'].includes(p.tag);
+  let length = 0;
+  for (const loop of loopsOf(p))
+    loop.forEach(([x, y], i) => {
+      if (!i && open) return;
+      const [fromX, fromY] = loop[(i || loop.length) - 1];
+      length += Math.hypot(x - fromX, y - fromY);
+    });
+  // A gap is shorter than its dash, so the line still reads as one.
+  const dash = Math.max(p.dash, length / 2000 / 1.75);
+  return dash + ' ' + dash * 0.75;
+}
+
 function shapeOf(p: ViewItem, at: number, group: Group): Shape {
   const loops = loopsOf(p).map((loop) => loop.map(([x, y]) => inGroup(group, x, y)));
   // As the page draws it: a path with a line around it has a fill only if it says so.
@@ -140,6 +160,9 @@ function groundOf(p: ViewItem, group: Group, wide: number, font: number, below: 
     const [gx, gy] = outOf(group, px, py);
     return [cos * (gx - x) - sin * (gy - y), sin * (gx - x) + cos * (gy - y)];
   };
+  /** The middle of the words, in the drawing. */
+  const [mx, my] = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
+  const inside = inGroup(group, x + cos * mx + sin * my, y - sin * mx + cos * my);
   const size = grown(group);
   const middle = inGroup(group, x, y);
   const far = (Math.max(Math.abs(box[0]), Math.abs(box[2])) + font) * size;
@@ -147,20 +170,25 @@ function groundOf(p: ViewItem, group: Group, wide: number, font: number, below: 
   for (const [shape, alpha] of below) {
     const [l, t, r, b] = shape.box;
     if (l > middle[0] + far || r < middle[0] - far || t > middle[1] + far || b < middle[1] - far) continue;
-    const loops = shape.loops.map((loop) => loop.map(seen));
+    const near = far + shape.half;
     const half = shape.half / size;
     const about: Box = [box[0] - half, box[1] - half, box[2] + half, box[3] + half];
-    const crossed = loops.some((loop) =>
-      loop.some((from, i) => {
-        if (i < loop.length - 1) return touches(from, loop[i + 1], about);
-        return !!shape.fill && touches(from, loop[0], about);
+    const crossed = shape.loops.some((loop) =>
+      loop.some((to, i) => {
+        // Only what is filled goes back to where it began.
+        if (!i && !shape.fill) return false;
+        const from = loop[(i || loop.length) - 1];
+        // A path can have thousands of corners, and a drawing hundreds of words. Nearly all are far from each other.
+        for (const k of [0, 1] as const)
+          if (Math.min(from[k], to[k]) > middle[k] + near || Math.max(from[k], to[k]) < middle[k] - near) return false;
+        return touches(seen(from), seen(to), about);
       })
     );
     if (crossed) {
       // A line as thick as they are high is as good as a shape.
       if (shape.fill || half * 2 > font * 0.6) ground.edge = true;
       else ground.line = true;
-    } else if (shape.fill && rounds(loops, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2)) {
+    } else if (shape.fill && rounds(shape.loops, ...inside)) {
       // A faint fill leaves the color behind it, and what reads there reads on
       // both. One in the color of the text itself comes close to that sooner.
       if (alpha >= 0.85) return { ...ground, on: shape.fill };

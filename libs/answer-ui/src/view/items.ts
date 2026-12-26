@@ -8,7 +8,7 @@ import { cardName, cssColor, paintCard, paintName, sampleTone } from './color.js
 import { details } from './details.js';
 import { bindDirectInput, heldShape } from './direct-input.js';
 import { facts } from './facts.js';
-import { layWords } from './ground.js';
+import { dashOf, layWords } from './ground.js';
 import { tallness } from './group.js';
 import { matchItems } from './match.js';
 import { drawMetric } from './metric.js';
@@ -455,8 +455,7 @@ export function renderItems(
         const stroke =
           p.stroke ?? (p.tag === 'line' || p.tag === 'arc' ? 'ink' : undefined);
         attr('opacity', p.opacity);
-        // A gap is shorter than its dash, so the line still reads as one.
-        attr('stroke-dasharray', p.dash && p.dash + ' ' + p.dash * 0.75);
+        attr('stroke-dasharray', dashOf(p));
         attr('stroke-linecap', p.cap);
         attr('fill', fill ? cssColor(fill) : 'none');
         attr('data-fill', fill && paintName(fill));

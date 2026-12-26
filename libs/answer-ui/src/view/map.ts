@@ -189,6 +189,12 @@ interface View {
   cx: number;
   cy: number;
 }
+/**
+ * The longest line that has dashes, in pixels: hundreds of times across the
+ * page. A browser draws every dash, also those nobody can see, and on a map
+ * zoomed in that far they would hold the picture up for seconds.
+ */
+const farthest = 90_000;
 /** Room around what is drawn, for a sign and one line of words. */
 const edge = 28;
 function viewOf(p: MapItem, width: number, lines: Lines): View {
@@ -233,25 +239,64 @@ function overlap(a: Box, b: Box) {
     return Math.max(...pa) > Math.min(...pb) && Math.max(...pb) > Math.min(...pa);
   });
 }
-/** Whether a line from one point to another passes through a box. */
-function crosses(box: Box, [x1, y1, x2, y2]: readonly number[]) {
-  const [c, s] = [Math.cos(-box.a), Math.sin(-box.a)];
-  // The line as the box sees it, cut to the box.
-  const seen = (x: number, y: number) => [(x - box.x) * c - (y - box.y) * s, (x - box.x) * s + (y - box.y) * c];
-  const [from, to] = [seen(x1, y1), seen(x2, y2)];
-  let [first, last] = [0, 1];
-  for (const k of [0, 1]) {
-    const [start, by, half] = [from[k], to[k] - from[k], k ? box.h : box.w];
-    if (!by) {
-      if (Math.abs(start) >= half) return false;
-      continue;
-    }
-    const [one, other] = [(-half - start) / by, (half - start) / by];
-    first = Math.max(first, Math.min(one, other));
-    last = Math.min(last, Math.max(one, other));
-    if (first >= last) return false;
+/** Tells of any line, from one point to another, whether it passes through a box. */
+function strikes({ x, y, w, h, a }: Box) {
+  const [c, s] = [Math.cos(-a), Math.sin(-a)];
+  return ([x1, y1, x2, y2]: readonly number[]) => {
+    // The line as the box sees it, cut to the box.
+    const [startX, startY] = [(x1 - x) * c - (y1 - y) * s, (x1 - x) * s + (y1 - y) * c];
+    const [byX, byY] = [(x2 - x) * c - (y2 - y) * s - startX, (x2 - x) * s + (y2 - y) * c - startY];
+    if ((!byX && Math.abs(startX) >= w) || (!byY && Math.abs(startY) >= h)) return false;
+    const [one, other] = byX ? [(-w - startX) / byX, (w - startX) / byX] : [0, 1];
+    const [low, high] = byY ? [(-h - startY) / byY, (h - startY) / byY] : [0, 1];
+    return Math.max(0, Math.min(one, other), Math.min(low, high)) < Math.min(1, Math.max(one, other), Math.max(low, high));
+  };
+}
+const crosses = (box: Box, line: readonly number[]) => strikes(box)(line);
+/**
+ * The lines on the page by the squares they are in, so that words ask only
+ * about those near them. A few tracks of many turns are thousands of short
+ * lines, and there are hundreds of places to try for the words beside them.
+ */
+function linesBySquare(width: number, height: number) {
+  const side = 24;
+  const lines: (readonly number[])[] = [];
+  const squares: number[][] = [];
+  /** The question each line was looked at for last: it can be in several squares. */
+  const asked: number[] = [];
+  let question = 0;
+  const at = (place: number, size: number) => Math.min(Math.ceil(size / side), Math.max(0, Math.floor(place / side)));
+  const columns = Math.ceil(width / side) + 1;
+  /** Go through the squares under a part of the page, until `see` has seen enough. What is off the page is at its edge. */
+  function under(left: number, top: number, right: number, bottom: number, see: (square: number) => boolean) {
+    for (let row = at(top, height); row <= at(bottom, height); row++)
+      for (let column = at(left, width); column <= at(right, width); column++) if (see(row * columns + column)) return;
   }
-  return true;
+  return {
+    add(line: readonly number[]) {
+      const [x1, y1, x2, y2] = line;
+      const k = lines.push(line) - 1;
+      under(Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2), (square) => {
+        (squares[square] ??= []).push(k);
+        return false;
+      });
+    },
+    /** Go through the lines that pass through a box, each once and in any order, until `see` has seen enough. */
+    through(box: Box, see: (k: number) => boolean) {
+      const { x, y, w, h, a } = box;
+      const [c, s] = [Math.abs(Math.cos(a)), Math.abs(Math.sin(a))];
+      const [wide, high] = [w * c + h * s, w * s + h * c];
+      const struck = strikes(box);
+      question++;
+      under(x - wide, y - high, x + wide, y + high, (square) =>
+        (squares[square] ?? []).some((k) => {
+          if (asked[k] === question) return false;
+          asked[k] = question;
+          return struck(lines[k]) && see(k);
+        })
+      );
+    },
+  };
 }
 /** How far the edge of words is from their middle, in a direction. */
 const reach = (dx: number, dy: number, w: number, h: number) => Math.abs(dx) * w + Math.abs(dy) * h;
@@ -618,7 +663,7 @@ function paint(el: HTMLElement, s: State) {
   parts.field.setAttribute('viewBox', `0 0 ${width} ${height}`);
 
   // Every line of the map on the page, with whose it is: names keep off them.
-  const stretches: (readonly number[])[] = [];
+  const stretches = linesBySquare(width, height);
   const owners: number[] = [];
   let lineCount = 0;
   const lay = (list: number[][][]) =>
@@ -627,7 +672,7 @@ function paint(el: HTMLElement, s: State) {
       for (let i = 1; i < points.length; i++) {
         const [x1, y1, x2, y2] = [X(points[i - 1][0]), Y(points[i - 1][1]), X(points[i][0]), Y(points[i][1])];
         if (!shown(x1, y1, 4) && !shown(x2, y2, 4)) continue;
-        stretches.push([x1, y1, x2, y2]);
+        stretches.add([x1, y1, x2, y2]);
         owners.push(id);
       }
     });
@@ -659,6 +704,7 @@ function paint(el: HTMLElement, s: State) {
   several(parts.rings, rings.length, () => shape('circle')).forEach((el, i) => {
     const [x, y, r, , tone] = rings[i];
     place(el, { cx: X(x), cy: Y(y), r: r * scale });
+    attribute(el, 'data-far', 2 * Math.PI * r * scale > farthest ? '' : undefined);
     color(el, tone);
   });
   several(parts.arcs, arcs.length, () => shape('path')).forEach((el, i) => {
@@ -759,12 +805,14 @@ function paint(el: HTMLElement, s: State) {
     const back = there >= 0 && !onRunway.has(there) && room > 40 ? signs[places[there][3]][2] + 1 : 0;
     const [ex, ey] = [X(last[0]) - dx * back, Y(last[1]) - dy * back];
     let d = `M${px(X(path[0][0]))} ${px(Y(path[0][1]))}`;
+    let total = 0;
     path.slice(1).forEach((to, k) => {
       const turn = turnOf(path[k], to);
       let [x, y] = [X(to[0]), Y(to[1])];
       const [fx, fy] = [X(path[k][0]), Y(path[k][1])];
       const r = turn ? turn.r * scale : 0;
       const long = turn ? Math.abs(turn.sweep) * RAD * r : Math.hypot(x - fx, y - fy);
+      total += long;
       // The line ends under the head of its arrow, so the tip is sharp.
       const cut = k === path.length - 2 && long > 9 ? 5 : 0;
       if (turn) {
@@ -777,6 +825,7 @@ function paint(el: HTMLElement, s: State) {
     });
     const [line, head] = Array.from(drawnTracks[i].children);
     line.setAttribute('d', d);
+    attribute(line, 'data-far', total > farthest ? '' : undefined);
     head.setAttribute(
       'd',
       `M${px(ex)} ${px(ey)}L${px(ex - dx * 9.5 - dy * 4.2)} ${px(ey - dy * 9.5 + dx * 4.2)}L${px(ex - dx * 9.5 + dy * 4.2)} ${px(ey - dy * 9.5 - dx * 4.2)}Z`
@@ -833,8 +882,14 @@ function paint(el: HTMLElement, s: State) {
     h: 20,
     a: 0,
   }));
-  const crowd = (box: Box) =>
-    taken.filter((other) => overlap(box, other)).length * 4 + stretches.filter((line) => crosses(box, line)).length;
+  const crowd = (box: Box) => {
+    let count = taken.filter((other) => overlap(box, other)).length * 4;
+    stretches.through(box, () => {
+      count++;
+      return false;
+    });
+    return count;
+  };
   const northBox = cornersOf.reduce((best, box) => (crowd(box) < crowd(best) ? box : best));
   parts.north.setAttribute('transform', `translate(${px(northBox.x)} ${px(northBox.y - 18)})`);
   taken.push(northBox);
@@ -865,14 +920,12 @@ function paint(el: HTMLElement, s: State) {
       // A leg that another track runs along says nothing about this one. And of
       // legs as long as each other only the last is the one the words mean, as
       // the inbound leg of a hold: there they stay, also with a line through them.
-      const shared = [0.3, 0.7].every((part) =>
-        stretches.some(
-          (line, k) =>
-            owners[k] < tracks.length &&
-            owners[k] !== i &&
-            crosses({ x: x1 + (x2 - x1) * part, y: y1 + (y2 - y1) * part, w: 1.5, h: 1.5, a: 0 }, line)
-        )
-      );
+      const shared = [0.3, 0.7].every((part) => {
+        let other = false;
+        const spot = { x: x1 + (x2 - x1) * part, y: y1 + (y2 - y1) * part, w: 1.5, h: 1.5, a: 0 };
+        stretches.through(spot, (k) => (other = owners[k] < tracks.length && owners[k] !== i));
+        return other;
+      });
       const more = (shared ? 3 : 0) + (k !== legs[0].k && long >= legs[0].long * 0.99 ? 12 : 0);
       // Words read from left to right, whichever way the track goes.
       const a = Math.atan2(uy, ux) + (ux < -1e-9 || (Math.abs(ux) <= 1e-9 && uy > 0) ? Math.PI : 0);
@@ -965,8 +1018,7 @@ function paint(el: HTMLElement, s: State) {
       if (!inFrame(box) || taken.some((other) => overlap(box, other))) continue;
       let cost = at.cost ?? 0;
       // A line through words is ten times worse than a place farther off.
-      for (let k = 0; k < stretches.length && cost < least; k++)
-        if (crosses(box, stretches[k])) cost += 10;
+      if (cost < least) stretches.through(box, () => (cost += 10) >= least);
       // Its own line goes through no other words and no other sign.
       const { lead } = at;
       if (lead) for (const other of taken) if (!own(label, other) && crosses(other, lead)) cost += 10;
@@ -975,7 +1027,7 @@ function paint(el: HTMLElement, s: State) {
     }
     if (best) taken.push(boxOf(label, best));
     // Later words keep off its line as off any other.
-    if (best?.lead) stretches.push(best.lead);
+    if (best?.lead) stretches.add(best.lead);
     return best;
   };
   const placed = labels.map(settle);
