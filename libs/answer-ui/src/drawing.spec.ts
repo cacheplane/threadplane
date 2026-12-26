@@ -489,11 +489,23 @@ test('they turn about their place, and are bold, small or large', () => {
   for (const change of [{ anchor: 'left' }, { weight: 'heavy' }, { rotate: 400 }, { opacity: 2 }, { arrow: 'end' }, { dash: 4 }, { cap: 'round' }, { scale: 2 }])
     expect(() => valid({ ...all, ...change })).toThrow();
 });
-test('words outside a drawing are set by the page, whatever they ask for', () => {
+test('they can be code, which keeps its spaces', () => {
+  const words = (props: string) => draw(`<text x={5} y={9} ${props}>{"ls  *.c"}</text>`)[0];
+  for (const code of ['code', 'code={true}', 'mono', 'fontFamily="ui-monospace, monospace"', 'fontFamily="Menlo"', 'code fontFamily="serif"'])
+    expect(words(code), code).toEqual({ tag: 'text', depth: 1, text: 'ls  *.c', x: 5, y: 9, code: true });
+  for (const usual of ['', 'code={false}', 'fontFamily="serif"', 'fontFamily={5}', 'code={false} fontFamily="monospace"'])
+    expect(words(usual), usual).not.toHaveProperty('code');
+  expect(() => valid(words('code'))).not.toThrow();
+  expect(() => valid({ ...words('code'), code: false })).toThrow();
+  // The face of any other tag is the host's, and costs no answer.
+  expect(view('<metric label="A" value="1" fontFamily="monospace" />')).toEqual([{ tag: 'metric', depth: 0, label: 'A', text: '1' }]);
+});
+test('words outside a drawing are bold or code, and else set by the page, whatever they ask for', () => {
   expect(
     view('<text anchor="end" textAnchor="end" rotate={n / 0} weight="bold" fontWeight={700} fontSize={20} opacity={0.5} fillOpacity={0.2} dominantBaseline="middle">a</text>')
-  ).toEqual([{ tag: 'text', depth: 0, text: 'a' }]);
-  for (const change of [{ anchor: 'end' }, { rotate: 90 }, { weight: 'bold' }, { opacity: 0.5 }])
+  ).toEqual([{ tag: 'text', depth: 0, text: 'a', weight: 'bold' }]);
+  expect(view('<text code>{"a  b"}</text>')).toEqual([{ tag: 'text', depth: 0, text: 'a  b', code: true }]);
+  for (const change of [{ anchor: 'end' }, { rotate: 90 }, { opacity: 0.5 }])
     expect(() =>
       validateFrame({ revision: 1, nodes: [{ type: 'view', items: [{ tag: 'text', depth: 0, text: 'a', ...change }] }] })
     ).toThrow();

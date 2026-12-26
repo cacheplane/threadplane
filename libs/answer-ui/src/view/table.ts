@@ -1,7 +1,7 @@
 import type { ViewItem } from '../api.js';
 import { viewMark } from './codes.js';
 import { disable, rowMarks, rowsOf, type Drawing } from './part.js';
-import { cell, isLong } from './sheet.js';
+import { cell, isLong, sheet } from './sheet.js';
 import { sayToned } from './sign.js';
 
 const numeric = /^[-+]?\D{0,3}\d[\d,.\s]*\D{0,3}$/;
@@ -9,6 +9,37 @@ const numeric = /^[-+]?\D{0,3}\d[\d,.\s]*\D{0,3}$/;
 const built = new WeakMap<HTMLTableElement, string>();
 const attributeOf = (el: Element, key: string, value?: string) =>
   value === undefined ? el.removeAttribute(key) : el.setAttribute(key, value);
+
+/** A table under its title. The table scrolls in a box of its own, and the title stays. */
+export function makeTable() {
+  const el = document.createElement('div');
+  const title = document.createElement('span');
+  title.className = 'table-title';
+  // The table has it as its name.
+  title.setAttribute('aria-hidden', 'true');
+  el.append(title, sheet(document.createElement('table')));
+  return el;
+}
+
+const said = (text = '') => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+/** Show the label of each table above it, unless words before it in the block say the same. */
+export function titleTables(items: readonly ViewItem[], elements: readonly Element[]) {
+  for (const [i, { tag, label }] of items.entries()) {
+    if (tag !== 'table') continue;
+    const title = elements[i].firstElementChild as HTMLElement;
+    title.textContent = label ?? '';
+    // Each part of an answer is a view of its own, so this asks the page: a
+    // text, or the line that opens details.
+    const block = title.closest('.tp-answer-ui-view') ?? elements[0];
+    title.hidden =
+      !label ||
+      Array.from(block.querySelectorAll("[data-primitive='text'], summary")).some(
+        (el) =>
+          said(el.textContent ?? '') === said(label) &&
+          !!(el.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING)
+      );
+  }
+}
 
 /**
  * Show a table item in a table of the page. Rows that are pointed out say so
@@ -19,11 +50,12 @@ const attributeOf = (el: Element, key: string, value?: string) =>
  * a press that began before a frame still ends on its row.
  */
 export function fillTable(
-  table: HTMLTableElement,
+  el: Element,
   p: ViewItem,
   { i, press, disabled }: Pick<Drawing, 'i' | 'press' | 'disabled'>
 ) {
-  const { head = [], tones = [] } = p;
+  const table = el.querySelector('table') as HTMLTableElement;
+  const { head = [], tones = [], strong = [] } = p;
   const rows = rowsOf(p);
   const marks = rowMarks(p);
   const pressable = !!p.scrub;
@@ -65,6 +97,7 @@ export function fillTable(
       const tone = toned.get(r + ',' + c);
       el.toggleAttribute('data-number', right[c]);
       el.toggleAttribute('data-long', isLong(text));
+      el.toggleAttribute('data-strong', strong.includes(c));
       // The color is the cell's. A button in it has the same.
       sayToned(el, text, tone, el.querySelector('button') ?? el);
     });

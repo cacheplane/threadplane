@@ -84,8 +84,8 @@ export const attributes: Record<string, readonly string[]> = {
     'onChange',
     'onMark',
   ],
-  table: ['label', 'columns', 'rows', 'mark', 'onMark'],
-  text: ['tone', 'size', 'x', 'y', 'fill', 'anchor', 'rotate', 'weight', 'opacity'],
+  table: ['label', 'columns', 'rows', 'mark', 'strong', 'onMark'],
+  text: ['tone', 'size', 'x', 'y', 'fill', 'anchor', 'rotate', 'weight', 'code', 'opacity'],
   button: ['onPress', 'disabled', 'label', 'pressed'],
   polyline: ['points', 'stroke', 'strokeWidth', ...ends],
   polygon: ['points', 'fill', 'stroke', 'strokeWidth', ...look],
@@ -156,6 +156,7 @@ export const renames: Record<string, Record<string, string>> = {
   badge: toned,
   facts: { items: 'rows', data: 'rows', pairs: 'rows' },
   details: { summary: 'label', title: 'label' },
+  text: { mono: 'code' },
   metric: {
     ...{ status: 'tone', state: 'tone', color: 'tone' },
     ...{ caption: 'detail', note: 'detail', hint: 'detail', sub: 'detail' },
@@ -164,6 +165,7 @@ export const renames: Record<string, Record<string, string>> = {
   table: {
     ...{ highlight: 'mark', highlights: 'mark', selected: 'mark' },
     ...{ active: 'mark', onSelect: 'onMark' },
+    ...{ bold: 'strong', emphasis: 'strong' },
   },
 };
 const travels = z
@@ -268,6 +270,8 @@ const plain = z.strictObject({
     .min(1)
     .max(64)
     .optional(),
+  // The columns of a table that stand out.
+  strong: z.array(z.int().min(0).max(7)).min(1).max(8).optional(),
   detail: line.optional(),
   checked: z.boolean().optional(),
   disabled: z.boolean().optional(),
@@ -299,6 +303,7 @@ const plain = z.strictObject({
   cap: z.literal('round').optional(),
   anchor: z.enum(['start', 'middle', 'end']).optional(),
   weight: z.literal('bold').optional(),
+  code: z.literal(true).optional(),
   from: z.number().min(0).max(360).optional(),
   // An arc may go back from where it starts.
   to: z.number().min(-360).max(720).optional(),
@@ -559,12 +564,13 @@ export const view = z.strictObject({
         }
         if ((p.marks || p.tones) && tag !== 'table') return false;
         if (tag === 'table') {
-          const { head, rows, marks = [], tones: toned = [] } = p;
+          const { head, rows, marks = [], tones: toned = [], strong = [] } = p;
           if (!head || !rows || rows.some((row) => row.length !== head.length))
             return false;
           // Its rows are in `marks`. One `mark` is a chart's.
           if (p.mark !== undefined) return false;
           if (!ordered(marks.map((at) => [at]), [rows.length])) return false;
+          if (!ordered(strong.map((at) => [at]), [head.length])) return false;
           if (!ordered(toned.map(([row, column]) => [row, column]), [rows.length, head.length]))
             return false;
         }
@@ -579,7 +585,7 @@ export const view = z.strictObject({
           tag === 'text' &&
           (drawing
             ? p.x === undefined || p.y === undefined
-            : [p.anchor, p.rotate, p.weight, p.opacity].some(
+            : [p.anchor, p.rotate, p.opacity].some(
                 (v) => v !== undefined
               ))
         )
@@ -953,11 +959,14 @@ export const jsxRuntime = `${totalRuntime}
      const anchor=take(rest,"anchor"),written=take(rest,"textAnchor");
      const weight=take(rest,"weight"),heavy=take(rest,"fontWeight");
      const font=amount(take(rest,"fontSize"));
+     const thick=weight===undefined?heavy:weight;
+     if(thick==="bold"||thick==="bolder"||amount(thick)>=600)rest.weight="bold";
+     // The face of code, also for who names such a face as SVG does.
+     const code=take(rest,"code"),face=take(rest,"fontFamily");
+     if(code===undefined?typeof face==="string"&&/mono|courier|menlo|consolas/i.test(read(face)):!off(code))rest.code=true;
      if(!drawing){for(const key of ["rotate","opacity","fillOpacity","strokeOpacity"])delete rest[key];return}
      const at=anchor===undefined?written:anchor;
      if(at==="start"||at==="end")rest.anchor=at;
-     const thick=weight===undefined?heavy:weight;
-     if(thick==="bold"||thick==="bolder"||amount(thick)>=600)rest.weight="bold";
      if(rest.size===undefined&&font<=11)rest.size="small";
      if(rest.size===undefined&&font>=16)rest.size="large";
      if(rest.rotate===undefined)return;
@@ -1085,6 +1094,16 @@ export const jsxRuntime = `${totalRuntime}
      }
      delete rest.mark;
      if(marks.size)rest.marks=[...marks].sort((a,b)=>a-b);
+     // The columns that stand out, in the same way: a name of one, or a place.
+     const strong=new Set();
+     for(const v of Array.isArray(rest.strong)?rest.strong:[rest.strong]){
+       if(typeof v!=="number"&&typeof v!=="string")continue;
+       const named=typeof v==="string"?rest.head.indexOf(v):-1;
+       const at=named>=0?named:typeof v==="string"&&!read(v).trim()?-1:Number(v);
+       if(at>=0&&at<rest.head.length)strong.add(Math.min(rest.head.length-1,Math.round(at)));
+     }
+     delete rest.strong;
+     if(strong.size)rest.strong=[...strong].sort((a,b)=>a-b);
    },
    note:toned,
    badge:toned,

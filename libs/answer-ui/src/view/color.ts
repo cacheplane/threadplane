@@ -34,6 +34,19 @@ export const cssColor = (paint: Paint) =>
 /** The name of a theme color, or `own` for a color the answer chose. */
 export const paintName = (paint: Paint) => (isToken(paint) ? paint : 'own');
 
+/** A color in the style sheet, where a theme color is the one of the page. */
+export const usedColor = (paint: Paint) =>
+  isToken(paint) ? `var(--tp-answer-ui-${paint === 'signal' ? 'mark' : paint}-used)` : paint;
+/** The color of words on a paint, as on a card of it. */
+export const usedOn = (paint: Paint) =>
+  !isToken(paint)
+    ? wordsOn(paint)
+    : paint === 'paper' || paint === 'tint'
+    ? usedColor('ink')
+    : paint === 'ink' || paint === 'muted'
+    ? usedColor('paper')
+    : `var(--tp-answer-ui-on-${paint === 'signal' ? 'mark' : paint}-used)`;
+
 /** The amounts of red, green and blue light in a `#rrggbb`. */
 export const linear = (color: string) =>
   [1, 3, 5].map((at) => {

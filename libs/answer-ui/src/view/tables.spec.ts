@@ -146,6 +146,62 @@ describe('a cell with a tone', () => {
   });
 });
 
+describe('the label of a table', () => {
+  const title = (el: Element) => {
+    const span = el.querySelector<HTMLElement>('.table-title');
+    return span && !span.hidden ? span.textContent : null;
+  };
+  test('is its title, outside of the box that scrolls, and is read out once', () => {
+    const { host, draw, one } = mount();
+    draw(table());
+    expect(title(host)).toBe('Plans');
+    expect(one('.table-title').getAttribute('aria-hidden')).toBe('true');
+    expect(one('table').getAttribute('aria-label')).toBe('Plans');
+    expect(one('.sheet').contains(one('.table-title'))).toBe(false);
+    draw(table({ label: 'Offers' }));
+    expect(title(host)).toBe('Offers');
+    draw(table({ label: undefined }));
+    expect(title(host)).toBeNull();
+    expect(answerUiStyles).toContain('.table-title[hidden] { display: none; }');
+  });
+  test('is not written again under words that say the same', () => {
+    const { host, draw } = mount();
+    const [stack, plans] = table();
+    draw([stack, { tag: 'text', depth: 1, text: 'plans:' }, plans]);
+    expect(title(host)).toBeNull();
+    draw([stack, { tag: 'text', depth: 1, text: 'Our plans' }, plans]);
+    expect(title(host)).toBe('Plans');
+    draw([stack, { tag: 'details', depth: 1, label: 'Plans' }, { ...plans, depth: 2 }]);
+    expect(title(host)).toBeNull();
+    // Below it they are no heading.
+    draw([stack, plans, { tag: 'text', depth: 1, text: 'Plans' }]);
+    expect(title(host)).toBe('Plans');
+  });
+  test('nor where those words are in the part before it', () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    createAnswerUiView(host).render(
+      {
+        revision: 1,
+        nodes: [
+          { type: 'view', items: [{ tag: 'text', depth: 0, text: 'Plans' }] },
+          { type: 'view', items: table() },
+        ],
+      } as unknown as Frame,
+      () => undefined
+    );
+    expect(title(host)).toBeNull();
+  });
+});
+
+test('a column that stands out has no sign, and a cell in it keeps its tone', () => {
+  const { draw, all } = mount();
+  draw(table({ strong: [1], tones: [[2, 1, 'bad']] }));
+  expect(all('[data-strong]').map((el) => el.textContent)).toEqual(['Price', '$0', '$20', '$50']);
+  expect(all('[data-strong] .sign')).toHaveLength(1);
+  draw(table());
+  expect(all('[data-strong]')).toHaveLength(0);
+});
+
 describe('a table with rows to press', () => {
   const pressable = (over: Partial<ViewItem> = {}) => table({ scrub: true, marks: [1], ...over });
   const buttons = (host: Element) => [...host.querySelectorAll<HTMLButtonElement>('tbody button')];

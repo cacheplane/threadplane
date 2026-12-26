@@ -1,6 +1,6 @@
 import type { AnswerUiNode, Frame, ViewItem } from './api';
 import { linear } from './view/color';
-import { boxIn, groupsOf, inGroup, outOf } from './view/group';
+import { boxIn, drawnHigh, groupsOf, inGroup, outOf } from './view/group';
 import { makeup } from './view/motion';
 import { markOf, rowMarks, rowsOf, startOf } from './view/part';
 import { timeText } from './view/text';
@@ -26,8 +26,6 @@ const wide = 1024;
 /** Each point stands for a square of this size. */
 const size = 32;
 const enough = large / size ** 2;
-/** The highest a drawing gets. */
-const tallest = 330;
 const gap = 12;
 /** Nothing is narrower than a short word. */
 const narrow = 48;
@@ -139,12 +137,12 @@ function reach(p: ViewItem): [number, number, number, number] {
   const [xs, ys] = [ends.map(([x]) => x), ends.map(([, y]) => y)];
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
-const scaleOf = ({ width = 1, height = 1 }: ViewItem) =>
-  Math.min(wide / width, tallest / height);
+const scaleOf = (p: ViewItem, w = wide) =>
+  Math.min(w / (p.width || 1), drawnHigh(p, w) / (p.height || 1));
 
 function draw(areas: Area[], items: ViewItem[], x: number, y: number, w: number) {
   const { width = 1, height = 1 } = items[0];
-  const scale = Math.min(w / width, tallest / height);
+  const scale = scaleOf(items[0], w);
   const h = height * scale;
   // It is in the middle, and what lies beside it can be seen.
   const start = x + (w - width * scale) / 2;
@@ -156,7 +154,7 @@ function draw(areas: Area[], items: ViewItem[], x: number, y: number, w: number)
     const fill = p.fill ?? p.tone ?? 'ink';
     if (p.tag === 'text') {
       const { text = '' } = p;
-      const long = [...text].length * (solid.test(text) ? 10 : 5);
+      const long = [...text].length * (solid.test(text) ? 10 : p.code ? 7 : 5);
       const [at, line] = inGroup(group, p.x ?? 0, p.y ?? 0);
       const [mid, base] = [start + at * scale, y + line * scale];
       // They begin, end or have their middle there. A turn is not seen here.

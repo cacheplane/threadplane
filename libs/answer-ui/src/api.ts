@@ -169,6 +169,8 @@ export type ViewItem = {
    * `good`, `warn`, `bad` or `info`, row by row.
    */
   tones?: [row: number, column: number, tone: 'good' | 'warn' | 'bad' | 'info'][];
+  /** The positions of the columns of a table that stand out, in their order. */
+  strong?: number[];
   /** One short line under the value of a metric. */
   detail?: string;
   checked?: boolean;
@@ -204,6 +206,8 @@ export type ViewItem = {
   /** The end of the words of a text in a drawing that is at its `x`. Their middle, if none. */
   anchor?: 'start' | 'middle' | 'end';
   weight?: 'bold';
+  /** The words of a text are code: one width for each letter, and every space kept. */
+  code?: true;
   /**
    * The angles of a sector or an arc in degrees, clockwise from the top. An
    * arc with `to` below `from` goes the other way. A `runway` with

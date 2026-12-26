@@ -580,6 +580,23 @@ describe('words in a drawing', () => {
     ])
       expect(answerUiStyles).toContain(rule);
   });
+  test('are code with every space of it when they say so', () => {
+    const { render, one } = mounted(words({ code: true, text: 'a  b' }));
+    const space = () => one('text').getAttributeNS('http://www.w3.org/XML/1998/namespace', 'space');
+    expect(one('text').textContent).toBe('a  b');
+    expect([one('text').hasAttribute('data-code'), space()]).toEqual([true, 'preserve']);
+    render(words());
+    expect([one('text').hasAttribute('data-code'), space()]).toEqual([false, null]);
+    expect(answerUiStyles).toMatch(/text\[data-code\] \{ font-family: ui-monospace/);
+  });
+  test('outside of one are bold or code as well', () => {
+    const { render, one } = mounted([{ tag: 'text', depth: 0, text: 'a', weight: 'bold', code: true }]);
+    const looks = () => ['data-weight', 'data-code'].map((name) => one('span').getAttribute(name));
+    expect(looks()).toEqual(['bold', '']);
+    render([{ tag: 'text', depth: 0, text: 'a' }]);
+    expect(looks()).toEqual([null, null]);
+    expect(answerUiStyles).toContain("span[data-primitive='text'][data-weight] { font-weight: 700; }");
+  });
   test('turn about their own place, and take it with them on the way', () => {
     const { render, attr, one } = mounted(words());
     const text = one('text');
@@ -605,4 +622,15 @@ describe('words in a drawing', () => {
     expect(text.hasAttribute('transform')).toBe(false);
     expect(one('text')).toBe(text);
   });
+});
+
+test('a drawing fills its column up to a height that goes by its own form', () => {
+  const { svg, render } = mounted(drawing());
+  const tall = () => svg.style.getPropertyValue('--tall');
+  expect(tall()).toBe('0.5000');
+  render([{ tag: 'svg', depth: 0, width: 350, height: 400, label: 'Board' }]);
+  expect(tall()).toBe('1.1429');
+  render([{ tag: 'svg', depth: 0, width: 100, height: 900, label: 'Board' }]);
+  expect(tall()).toBe('1.6000');
+  expect(answerUiStyles).toContain('aspect-ratio: 1 / var(--tall, 1); max-height: max(330px, 480px * var(--tall, 0));');
 });

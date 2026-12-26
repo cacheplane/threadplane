@@ -20,6 +20,16 @@ export function outOf([a, b, e, f]: Group, x: number, y: number) {
 /** How many times larger a group draws what is in it. */
 export const grown = ([a, b]: Group) => Math.hypot(a, b);
 
+/**
+ * How high a drawing gets on `room` pixels of width. It fills its column up to
+ * 1.6 times that, and past a column of 480 it grows no more, so that a wide
+ * page is not one drawing. The style sheet says the same with `--tall`.
+ */
+export const tallness = ({ width = 1, height = 1 }: ViewItem) =>
+  Math.min(1.6, height / width);
+export const drawnHigh = (p: ViewItem, room: number) =>
+  Math.min(room * tallness(p), Math.max(330, 480 * tallness(p)));
+
 /** For each item of a view the group it is in, with all the groups around that. */
 export function groupsOf(items: readonly ViewItem[]): Group[] {
   const open: Group[] = [];
@@ -69,7 +79,8 @@ export function boxIn(group: Group, [left, top, right, bottom]: Box): Box {
 export function wordsBox(p: ViewItem, wide: number, up: number, down: number) {
   const { x = 0, y = 0, text = '', anchor, rotate = 0 } = p;
   const size = p.size === 'large' ? 1.35 : p.size === 'small' ? 0.875 : 1;
-  const long = text.length * wide * size * (p.weight ? 1.06 : 1);
+  // Each letter of code takes the same, also a thin one or a space.
+  const long = text.length * size * (p.code ? Math.max(wide, 7.3) : wide * (p.weight ? 1.06 : 1));
   const left = anchor === 'start' ? 0 : anchor === 'end' ? -long : -long / 2;
   const turn = (rotate * Math.PI) / 180;
   return boxIn(

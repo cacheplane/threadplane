@@ -4,10 +4,12 @@ import { dropShape, pastShape } from './arrow.js';
 import { drawChart } from './chart.js';
 import { choice } from './choice.js';
 import { viewChange, viewChart, viewMark } from './codes.js';
-import { cardName, cssColor, paintCard, paintName, sampleTone, wordsOn } from './color.js';
+import { cardName, cssColor, paintCard, paintName, sampleTone } from './color.js';
 import { details } from './details.js';
 import { bindDirectInput, heldShape } from './direct-input.js';
 import { facts } from './facts.js';
+import { layWords } from './ground.js';
+import { tallness } from './group.js';
 import { matchItems } from './match.js';
 import { drawMetric } from './metric.js';
 import { makeup, motionIn, placeShape } from './motion.js';
@@ -18,8 +20,7 @@ import { disable, fillSelect, markOf, type Part } from './part.js';
 import { tagParts } from './parts.js';
 import { fillRange, showValue } from './range-fill.js';
 import { createRangeSlot, type MountRange, type RangeSlot } from './range.js';
-import { sheet } from './sheet.js';
-import { fillTable } from './table.js';
+import { fillTable, makeTable, titleTables } from './table.js';
 import { drawTime } from './time-field.js';
 import { drawNumber, resumeNumber } from './number-field.js';
 import { drafts, drawText, resumeText, retireText } from './text-field.js';
@@ -28,6 +29,7 @@ import { drawingOf, placeText, portion, travel } from './travel.js';
 // Host-owned rendering. No generated HTML, attribute bags, style strings,
 // script or URLs are installed. Keep element identity when geometry changes.
 const svg = 'http://www.w3.org/2000/svg';
+const xml = 'http://www.w3.org/XML/1998/namespace';
 // The tags with a file of their own. To add one, import it and name it here.
 const parts: Partial<Record<ViewItem['tag'], Part>> = {
   note,
@@ -61,7 +63,7 @@ const named = (a: ViewItem, b: ViewItem) =>
 function focusable(el: Element): HTMLElement | SVGElement | null {
   if (el instanceof HTMLLabelElement) return el.querySelector('input,select');
   // A table with rows to press: the row that is marked, or the first.
-  if (el.classList.contains('sheet'))
+  if (el.getAttribute('data-primitive') === 'table')
     return (
       el.querySelector<HTMLElement>('tbody button[aria-pressed="true"]') ??
       el.querySelector<HTMLElement>('tbody button')
@@ -225,7 +227,7 @@ export function renderItems(
               ? 'figure'
               : 'div'
           );
-      if (p.tag === 'table') el = sheet(document.createElement('table'));
+      if (p.tag === 'table') el = makeTable();
       parent.insertBefore(el, spot ?? null);
       ahead.set(parent, spot ?? null);
     }
@@ -398,7 +400,7 @@ export function renderItems(
       continue;
     }
     if (p.tag === 'table') {
-      fillTable(el.firstChild as HTMLTableElement, p, { i, press, disabled });
+      fillTable(el, p, { i, press, disabled });
       continue;
     }
     if (p.tag === 'grid' && el instanceof HTMLElement)
@@ -438,6 +440,7 @@ export function renderItems(
       attr('aria-disabled', p.press && disabled ? 'true' : undefined);
       if (p.tag === 'svg') {
         attr('viewBox', '0 0 ' + p.width + ' ' + p.height);
+        (el as SVGElement).style.setProperty('--tall', tallness(p).toFixed(4));
         fitNames(el as SVGSVGElement);
       } else if (p.tag === 'g') {
         placeShape(el, p, motion, glide);
@@ -464,10 +467,10 @@ export function renderItems(
           attr('text-anchor', p.anchor ?? 'middle');
           attr('data-size', p.size);
           attr('data-weight', p.weight);
-          // The page color would eat pale words on a dark shape.
-          if (fill && paintName(fill) === 'own')
-            shape.style.setProperty('--halo', wordsOn(cssColor(fill)));
-          else shape.style.removeProperty('--halo');
+          attr('data-code', p.code && '');
+          // The browser would draw several spaces as one.
+          if (p.code) el.setAttributeNS(xml, 'xml:space', 'preserve');
+          else el.removeAttributeNS(xml, 'space');
         }
         shape.onclick = p.press ? () => press(i + 1) : null;
         shape.onkeydown = p.press
@@ -485,12 +488,16 @@ export function renderItems(
       if (p.tag === 'text') {
         const tone = paintName(p.tone ?? 'ink');
         attr('data-tone', tone === 'own' ? 'ink' : tone);
+        attr('data-weight', p.weight);
+        attr('data-code', p.code && '');
         (el as HTMLElement).style.color = sampleTone(items, i) ?? '';
       }
     }
   }
   markNames(items, elements);
   sizeNames(items, elements);
+  layWords(items, elements);
+  titleTables(items, elements);
   if (
     items.some(direct) ||
     last?.items.some(direct)
