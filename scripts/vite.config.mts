@@ -25,6 +25,7 @@ export default defineConfig({
       'commit-staged-via-api.spec.mjs',
       'configure-ci-apt.spec.mjs',
       'install-playwright-browser.spec.mjs',
+      'runner-resources.spec.mjs',
       'cockpit-matrix.spec.mjs',
       'cockpit-frontend-matrix.spec.mjs',
       'cockpit-ports.spec.mjs',
