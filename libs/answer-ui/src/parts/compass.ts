@@ -227,10 +227,11 @@ export const compassGuest = `(rest,children,handlers)=>{${guestHabits}
     if(from==null)fail("winds","a wind is [from, speed], such as [240, 18]");
     const bearing=deg(from,"winds");
     let words=three(bearing);
+    if(!i)blows=[bearing];
     if(speed!=null){
       const fast=numeric(speed)?parseFloat(speed):NaN;
       if(!(fast>=0&&fast<=1e6))fail("winds","a speed of "+said(speed)+" cannot be drawn. Write [from, speed] with a speed of 0 or more");
-      if(!i)blows=[bearing,fast];
+      if(!i)blows[1]=fast;
       words+=" at "+Math.round(fast*10)/10+(unit&&" "+unit);
     }
     // A name without a number gets the bearing and the speed after it.
@@ -282,19 +283,24 @@ export const compassGuest = `(rest,children,handlers)=>{${guestHabits}
   let limit=take("limit","crosswindLimit","maxCrosswind","max");
   if(!on(limit)&&limit!==0)limit=undefined;
   else{
-    const most=numeric(limit)?parseFloat(limit):parseFloat(/^\\s*([\\d.]+)\\s*[a-z/]+\\s*$/i.exec(plain(limit)?read(limit):"")?.[1]);
+    const [,far,its]=numeric(limit)?[0,limit]:/^\\s*([\\d.]+)\\s*([a-z/]+)\\s*$/i.exec(plain(limit)?read(limit):"")??[];
+    const most=parseFloat(far);
     if(!(most>=0&&most<=1e6))fail("limit",said(limit)+" is not a speed. Write the most crosswind as a number, such as 12");
+    // 12 kt is no limit for a wind in m/s: an end over it would be signed as within.
+    const plainly=u=>u.toLowerCase().replace(/^(kts|knots?)$/,"kt").replace(/^mps$/,"m/s").replace(/^(kmh|kph)$/,"km/h");
+    if(its&&unit&&plainly(its)!==plainly(unit))fail("limit",said(limit)+" is not in "+unit+", the unit of the wind. Write the most crosswind as a number in "+unit);
     limit=most;
   }
   const wanted=on(take("parts","components","split","resolve"))||limit!==undefined;
-  if(wanted&&winds.length&&strips.length&&!blows)fail("parts","a wind without a speed has no parts. Write [from, speed], such as [240, 18]");
+  if(wanted&&winds.length&&strips.length&&blows[1]===undefined)fail("parts","a wind without a speed has no parts. Write [from, speed], such as [240, 18]");
   const parts=wanted&&strips.length&&blows?ends.map(split):undefined;
   // One end to point out, by its number or as the one that lands most into the wind.
   const pick=take("mark","marked","best","highlight");
   let mark=-1;
   if(on(pick)&&ends.length){
     if(pick===true||/^\\s*(best|true)\\s*$/i.test(read(pick))){
-      if(blows&&blows[1]>0)ends.forEach((end,i)=>{const into=e=>Math.cos((blows[0]-e[1])*Math.PI/180);if(mark<0||into(end)>into(ends[mark])+1e-9)mark=i});
+      // A wind that says no speed still says from where.
+      if(blows&&blows[1]!==0)ends.forEach((end,i)=>{const into=e=>Math.cos((blows[0]-e[1])*Math.PI/180);if(mark<0||into(end)>into(ends[mark])+1e-9)mark=i});
     }else{
       const m=/^\\s*(?:runway|rwy|rw)?\\s*(\\d{1,3})\\s*([LCR])?\\s*$/i.exec(plain(pick)?String(read(pick)):"");
       const n=m?Number(m[1])>36?tens(Number(m[1])):Number(m[1]):0;

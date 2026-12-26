@@ -427,11 +427,13 @@ function runwaysOf(p: CompassItem, k: number) {
     const off = along(i) * (group.indexOf(i) - (group.length - 1) / 2) * apart;
     // How far a number reaches from its middle, across the page and up.
     const [w, h] = [Math.max(wide(name), wide(other)) / 2 / k + ground, 5.5 / k + ground];
-    const reach = (far: number) => Math.hypot(far * ux + Math.abs(off) * uy + w, far * uy + Math.abs(off) * ux + h);
+    // Beside the center is square to the heading: what is added across the page is taken off up it, or the other way.
+    const reach = (far: number) =>
+      Math.max(...[off, -off].map((off) => Math.hypot(Math.abs(far * ux + off * uy) + w, Math.abs(far * uy - off * ux) + h)));
     let far = 63;
     // In from the rim until all of it is clear of the arrow of a wind from there.
     while (winds.length && far > 20 && reach(far) > tipOf(p) - 2) far--;
-    return { off, far, half: Math.min(52, far - Math.max(11, ux * w + uy * h + 2)) };
+    return { off, far, half: Math.max(4, Math.min(52, far - Math.max(11, ux * w + uy * h + 2))) };
   });
 }
 function arrow(className: string, parts: readonly (readonly [string, string])[]) {
@@ -579,12 +581,16 @@ const least = 0.7;
 const leastParted = 0.66;
 /** With three runways side by side whose numbers are in one row, which takes most of the rose, no smaller than this. */
 const leastAbreast = 0.85;
+/** A runway is at least this much long to each side of its middle, in pixels, or it is lost under one that crosses it. */
+const shortest = 9;
 /** Put every name where it has room, and make the box as high as that takes. */
 function place(s: State, room: number) {
   const full = Math.min(1, room / (2 * out));
   const want = lay(s, room, full);
   const smallest = runwaysOf(s.p, full).some(({ off }) => Math.abs(off) > 24) ? leastAbreast : s.p.parts ? leastParted : least;
-  const k = Math.min(full, Math.max(smallest, (room / 2 - want - 6) / out));
+  let k = Math.min(full, Math.max(smallest, (room / 2 - want - 6) / out));
+  // Numbers keep their size, so what a smaller rose takes, it takes from the runways.
+  while (k < full && runwaysOf(s.p, k).some(({ half }) => half * k < shortest)) k = Math.min(full, k + 0.03);
   if (k < full) lay(s, room, k);
 }
 

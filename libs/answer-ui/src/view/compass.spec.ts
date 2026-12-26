@@ -420,6 +420,22 @@ test('runways on one heading lie side by side, the left one on the left', () => 
   expect(x(mount({ label: 'A', up: 0, strips: [[270, '27R', '09L'], [90, '09R', '27L']] }))).toEqual([1, 1]);
 });
 
+test('no runway is lost, whichever way it lies and however small the rose', () => {
+  const two = (n: number) => String(n || 36).padStart(2, '0');
+  for (const width of [288, 320, 408]) {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
+    for (const sides of ['LR', 'LCR'])
+      for (let heading = 0; heading < 180; heading += 10) {
+        const strips = Array.from(sides, (side) => [heading, two(heading / 10) + side, two(heading / 10 + 18) + { L: 'R', C: 'C', R: 'L' }[side]] as const);
+        const parts = strips.flatMap(([, name, other]) => [[name, 13.8, 4.8], [other, -13.8, -4.8]] as [string, number, number][]);
+        const el = mount({ label: 'A', up: 0, strips, winds: [[290, '290° at 14 kt']], unit: 'kt', parts, mark: 0 });
+        const small = Number(face(el).style.getPropertyValue('--small'));
+        for (const { long } of runways(el, strips)) expect(long * small, `${sides} ${width} ${heading}`).toBeGreaterThan(17.9);
+      }
+  }
+  vi.restoreAllMocks();
+});
+
 const choice: CompassItem = {
   label: 'Which runway',
   up: 0,

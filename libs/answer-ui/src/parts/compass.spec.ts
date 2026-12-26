@@ -262,6 +262,9 @@ test('a limit for the crosswind asks for the parts as well', () => {
   expect(made({ ...wind, limit: '12 kt' }).limit).toBe(12);
   expect(made({ ...wind, crosswindLimit: '7.5' }).limit).toBe(7.5);
   expect(made({ ...wind, limit: 0 }).limit).toBe(0);
+  // In the unit of the wind, by any of its names. 12 kt is another speed than 12 m/s.
+  for (const [unit, limit] of [['knots', '12 kt'], ['kt', '12 Knots'], ['m/s', '12 mps'], ['', '12 kt']]) expect(made({ ...wind, unit, limit }).limit).toBe(12);
+  expect(refused({ ...wind, unit: 'm/s', limit: '12 kt' })).toBe('compass limit: "12 kt" is not in m/s, the unit of the wind. Write the most crosswind as a number in m/s');
   for (const none of [false, null, '']) expect(made({ ...wind, limit: none }).parts).toBeUndefined();
   for (const wrong of ['demo', -4, Infinity]) expect(refused({ ...wind, limit: wrong })).toMatch(/^compass limit: ".*" is not a speed\. Write the most crosswind as a number, such as 12$/);
 });
@@ -276,6 +279,8 @@ test('one end of a runway to point out', () => {
   expect(mark(true, { winds: [[200, 15]] })).toBe(3);
   expect(mark('best', { winds: [[90, 15]] })).toBe(2);
   expect(mark(true, { winds: [[90, 0]] })).toBeUndefined();
+  // It needs no speed for that.
+  expect(mark(true, { winds: [[90]] })).toBe(2);
   expect(mark(true)).toBeUndefined();
   expect(refused({ ...two, mark: '28' })).toBe('compass mark: there is no runway "28" on this rose. Write one of 33L, 15R, 6, 24');
   expect(refused({ ...two, mark: '33R' })).toBe('compass mark: there is no runway "33R" on this rose. Write one of 33L, 15R, 6, 24');
