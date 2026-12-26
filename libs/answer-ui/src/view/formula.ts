@@ -1,3 +1,4 @@
+import { fitTogether, type Turns } from './label-room.js';
 import { breaks, readFormula, relations, sayFormula, sides, stacked, type Mathy } from './formula-math.js';
 
 /** A formula, or the lines of a derivation, as people type them. */
@@ -233,15 +234,17 @@ function set(line: HTMLElement, text: string, run = false, how: Broken = 'open')
  * line is set as one run and broken inside its brackets too, and at last
  * between its words. A formula that is only a little too wide is set a little
  * smaller instead, all its lines alike. Only what is still too wide after
- * that scrolls.
+ * that scrolls. It takes turns with the others of its answer.
  */
-function fit(box: HTMLElement) {
+function* fit(box: HTMLElement): Turns {
   const lines = box.firstElementChild as HTMLElement;
+  yield;
+  const [room, moved] = [lines.clientWidth, box.scrollLeft];
   fitted.set(box, box.clientWidth);
-  const room = lines.clientWidth;
+  yield;
   // Not on a page yet, or one that lays nothing out.
   if (!room) return;
-  box.scrollLeft = 0;
+  if (moved) box.scrollLeft = 0;
   const all = Array.from(lines.children) as HTMLElement[];
   const again = (line: HTMLElement, run: boolean, how?: Broken) => set(line, drawn.get(line) ?? '', run, how);
   // Each starts again as it is set best. The room may have grown.
@@ -250,8 +253,13 @@ function fit(box: HTMLElement) {
   // What is before the sign takes its width from every line. One that takes much of it is no column to line up on.
   for (const line of all) {
     const before = line.querySelector('.formula-left');
-    if (before && before.getBoundingClientRect().width > room * 0.4) again(line, true);
+    if (!before) continue;
+    yield;
+    const large = before.getBoundingClientRect().width > room * 0.4;
+    yield;
+    if (large) again(line, true);
   }
+  yield;
   const end = lines.getBoundingClientRect().right;
   /** The share of its size at which the widest piece of a line ends where the line does. */
   const share = (line: Element) => {
@@ -268,27 +276,41 @@ function fit(box: HTMLElement) {
     if (needs >= 1) continue;
     for (const how of ['deep', 'flat'] as const) {
       if (needs >= smallest) break;
+      yield;
       again(line, true, how);
+      yield;
       needs = share(line);
     }
     // A hair less, so that rounding never leaves it a pixel over.
     if (needs < 1) scale = Math.min(scale, Math.max(smallest, Math.floor(needs * 100 - 1) / 100));
   }
+  yield;
   if (scale < 1) lines.style.setProperty('--formula-scale', String(scale));
+  yield;
+  const over = overOf(box);
+  yield;
+  showOver(box, over);
 }
 
-/**
- * What is still wider than the page after all that scrolls in its box and not
- * the page. The box is a tab stop only while there is something to scroll.
- */
+/** How much wider the formula is than its box, and how much of that is to come. */
+const overOf = (box: HTMLElement) => {
+  const over = box.scrollWidth - box.clientWidth;
+  return [over, over - Math.abs(box.scrollLeft)] as const;
+};
+/** What is still too wide scrolls in its box and not the page. The box is a tab stop only while there is something to scroll. */
+function showOver(box: HTMLElement, [over, more]: ReturnType<typeof overOf>) {
+  box.toggleAttribute('data-more', more > 1);
+  if (over > 1) {
+    if (box.getAttribute('tabindex') !== '0') box.tabIndex = 0;
+  } else if (document.activeElement !== box) box.removeAttribute('tabindex');
+}
+
+/** Look again when a person scrolls it, or when its own size changes, as with a font that comes late. */
 function watch(box: HTMLElement) {
   if (typeof ResizeObserver === 'undefined') return;
   const look = () => {
-    if (fitted.get(box) !== box.clientWidth) fit(box);
-    const over = box.scrollWidth - box.clientWidth;
-    box.toggleAttribute('data-more', over - Math.abs(box.scrollLeft) > 1);
-    if (over > 1) box.tabIndex = 0;
-    else if (document.activeElement !== box) box.removeAttribute('tabindex');
+    // For another width it is fitted first, and looked at then.
+    if (fitted.get(box) === box.clientWidth) showOver(box, overOf(box));
   };
   box.onscroll = look;
   const watcher = new ResizeObserver(look);
@@ -336,5 +358,5 @@ export function drawFormula(el: HTMLElement, p: FormulaItem): void {
     else line.removeAttribute('aria-current');
   });
   // A mark alone moves nothing.
-  if (changed) fit(box);
+  if (changed) fitTogether(box, () => fit(box));
 }

@@ -147,7 +147,6 @@ test('one drawn before it is on the page is laid out again once it is, also at t
 
 test('many are laid out in turns at the end of what is drawn, and once the page changes by one observer', () => {
   const told: (() => void)[] = [];
-  const unobserve = vi.fn();
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -155,14 +154,13 @@ test('many are laid out in turns at the end of what is drawn, and once the page 
         told.push(changed);
       }
       observe = vi.fn();
-      unobserve = unobserve;
     }
   );
   let width = 440;
   const log: string[] = [];
   const add = (name: string) => {
     const el = document.body.appendChild(document.createElement('div'));
-    Object.defineProperty(el, 'clientWidth', { get: () => width });
+    Object.defineProperty(el, 'clientWidth', { get: () => (el.isConnected ? width : 0) });
     fitTogether(el, function* (room) {
       log.push(name + ' writes for ' + room);
       yield;
@@ -192,18 +190,21 @@ test('many are laid out in turns at the end of what is drawn, and once the page 
   told[0]();
   expect(log).toEqual([]);
   width = 320;
-  document.body.lastElementChild?.remove();
+  const c = document.body.lastElementChild as HTMLElement;
+  c.remove();
   told[0]();
   expect(log.splice(0)).toEqual(turns(320));
-  expect(unobserve).toHaveBeenCalledTimes(1);
-  // Hidden, it has no width to lay out for. One that left the page is watched no more.
+  // One that comes back to the page is laid out for the room there.
+  document.body.append(c);
+  told[0]();
+  expect(log.splice(0)).toEqual(['c writes for 320', 'c reads', 'c writes']);
+  // Hidden or away, it has no width to lay out for.
   width = 0;
   told[0]();
   a.remove();
   b.remove();
   told[0]();
   expect(log).toEqual([]);
-  expect(unobserve).toHaveBeenCalledTimes(3);
   // By itself it is laid out at once.
   add('d');
   expect(log).toEqual(['d writes for 320', 'd reads', 'd writes']);

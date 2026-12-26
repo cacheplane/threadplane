@@ -61,6 +61,7 @@ interface Shared {
   width: number;
   watched?: boolean;
 }
+/** What is known of each element. It goes when the element does. */
 const shared = new WeakMap<HTMLElement, Shared>();
 /** What is drawn now, and the elements of it that wait to be laid out. */
 let drawing: { readonly block: Element; readonly waiting: Set<Shared> } | undefined;
@@ -74,36 +75,40 @@ function takeTurns(all: readonly Shared[]) {
   let going = all.map((one) => one.place(one.width || 320));
   while (going.length) going = going.filter((turns) => !turns.next().done);
 }
-/** What to watch in each block, by one observer that tells about all of it at once. */
+/**
+ * What to watch in each block, by one observer that tells about all of it at
+ * once. It holds on to nothing: an element that left the page for good can go,
+ * and one that comes back in another place is laid out for the room there.
+ */
 const watches = new WeakMap<Element, (one: Shared) => void>();
 function watch() {
-  const all = new Set<Shared>();
+  const all = new Set<WeakRef<HTMLElement>>();
   const observer = new ResizeObserver(() => {
     const changed: Shared[] = [];
-    for (const one of all) {
-      const now = one.el.clientWidth;
-      if (!one.el.isConnected) {
-        // It has left the page.
-        observer.unobserve(one.el);
-        all.delete(one);
-        shared.delete(one.el);
-      } else if (now && now !== one.width) {
-        one.width = now;
-        changed.push(one);
+    for (const ref of all) {
+      const el = ref.deref();
+      const one = el && shared.get(el);
+      if (!one) {
+        all.delete(ref);
+        continue;
       }
+      const now = one.el.clientWidth;
+      if (!now || now === one.width) continue;
+      one.width = now;
+      changed.push(one);
     }
     takeTurns(changed);
   });
   return (one: Shared) => {
     one.watched = true;
-    all.add(one);
+    all.add(new WeakRef(one.el));
     observer.observe(one.el);
   };
 }
 function layOut(block: Element, all: readonly Shared[]) {
   for (const one of all) one.width = one.el.clientWidth;
   takeTurns(all);
-  if (typeof ResizeObserver === 'undefined') return;
+  if (typeof ResizeObserver === 'undefined' || typeof WeakRef === 'undefined') return;
   let add = watches.get(block);
   if (!add) watches.set(block, (add = watch()));
   for (const one of all) if (!one.watched) add(one);

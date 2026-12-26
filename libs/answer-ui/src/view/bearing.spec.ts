@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, test } from 'vitest';
-import { awayFrom, bearingTo, boxAt, covers, crosses, near, nearestOn, reaches, sizeOf, spread, three, tied, toward, turnBetween, turnTo, wrap } from './bearing';
+import { awayFrom, bearingTo, boxAt, covers, crosses, near, nearestOn, reaches, sizer, spread, three, tied, toward, turnBetween, turnTo, wrap } from './bearing';
 
 test('bearings wrap, and the short way round is at most half a turn', () => {
   expect([0, 360, 365, -10, 720.5].map(wrap)).toEqual([0, 0, 5, 350, 0.5]);
@@ -82,14 +82,26 @@ test('words are measured, and made as wide as they may be', () => {
   el.textContent = 'Course 185°';
   document.body.append(el);
   // A page that lays nothing out gets about what the letters take.
-  const [width, height] = sizeOf(el, 170);
+  const sizes = sizer([el]);
+  /** All of its turns, as nothing else is drawn. */
+  const sizeOf = (most: number) => {
+    const turns = sizes([[0, most]]);
+    for (;;) {
+      const { done, value } = turns.next();
+      if (done) return value[0];
+    }
+  };
+  const [width, height] = sizeOf(170);
   expect(width).toBeGreaterThan(30);
   expect(width).toBeLessThan(120);
   expect(height).toBe(15);
   expect(el.style.width).toBe(width + 'px');
-  const [narrow, high] = sizeOf(el, 30);
+  const [narrow, high] = sizeOf(30);
   expect(narrow).toBe(30);
   expect(high).toBeGreaterThan(15);
+  // It is known from before, and made that wide again.
+  expect(sizeOf(170)).toEqual([width, height]);
+  expect(el.style.width).toBe(width + 'px');
   el.remove();
 });
 

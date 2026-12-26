@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { describeGraph, drawGraph, type GraphItem } from './graph.js';
 import { layoutGraph } from './graph-layout.js';
 import { graphStyles } from './graph-styles.js';
+import { drawTogether } from './label-room.js';
 
 vi.mock('./graph-layout.js', async (original) => {
   const real = await original<typeof import('./graph-layout.js')>();
@@ -367,4 +368,18 @@ test('is laid out again only for other words, other lines or another width', () 
   expect(laid).toHaveBeenCalledTimes(4);
   wide.mockRestore();
   vi.unstubAllGlobals();
+});
+
+test('its nodes can take the focus before it is laid out with the rest of the answer', () => {
+  const press = vi.fn();
+  drawTogether(document.body, () => {
+    drawGraph(el, { ...tree, press: true as const }, { press });
+    expect(nodes()).toHaveLength(tree.nodes.length);
+    expect(nodes()[1].hasAttribute('transform')).toBe(false);
+    (nodes()[1] as SVGGElement).focus();
+  });
+  expect(document.activeElement).toBe(nodes()[1]);
+  expect(nodes()[1].getAttribute('transform')).toMatch(/^translate/);
+  nodes()[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  expect(press).toHaveBeenCalledWith(1);
 });
