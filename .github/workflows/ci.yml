@@ -1095,6 +1095,34 @@ jobs:
             test-results/
           retention-days: 7
 
+  # Only the site shards need assets immediately. Let their build run
+  # alongside the seven suites that have runtime preparation of their own.
+  website-e2e-assets:
+    name: Website — build local browser assets
+    needs: ci-scope
+    if: needs.ci-scope.outputs.queue_verified != 'true' && (github.event_name == 'push' || needs.ci-scope.outputs.website_e2e == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      artifact: website-e2e-assets-${{ github.sha }}-${{ github.run_attempt }}-${{ steps.bundle.outputs.digest }}
+      attempt: ${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: ./.github/actions/setup-workspace
+      - name: Build shared Website assets
+        id: bundle
+        timeout-minutes: 20
+        run: |
+          npx nx run-many -t generate-api-docs build-a2ui-gallery build-chat-gallery build-render-gallery --projects=website --skip-nx-cache
+          tar -cf "$RUNNER_TEMP/website-assets.tar" -C apps/website content/api public/a2ui-gallery public/chat-gallery public/render-gallery
+          echo "digest=$(sha256sum "$RUNNER_TEMP/website-assets.tar" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: website-e2e-assets-${{ github.sha }}-${{ github.run_attempt }}-${{ steps.bundle.outputs.digest }}
+          path: ${{ runner.temp }}/website-assets.tar
+          if-no-files-found: error
+          retention-days: 1
+
   website-e2e:
     name: "Website — e2e (${{ matrix.suite }}${{ matrix.shard && format(' {0}/{1}', matrix.shard, matrix.shards) || '' }})"
     needs: ci-scope
@@ -1104,9 +1132,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Let one site shard publish while the others prepare their runtimes.
-          # Correctness does not depend on which runner starts first.
-          - { suite: site, shard: 1, shards: 3 }
           - { suite: agents }
           - { suite: ag-ui }
           - { suite: chat }
@@ -1114,26 +1139,9 @@ jobs:
           - { suite: render }
           - { suite: control-plane, shard: 1, shards: 2 }
           - { suite: control-plane, shard: 2, shards: 2 }
-          - { suite: site, shard: 2, shards: 3 }
-          - { suite: site, shard: 3, shards: 3 }
-    steps:
+    steps: &website-browser-steps
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: ./.github/actions/setup-workspace
-      - name: Build shared Website assets
-        if: matrix.suite == 'site' && matrix.shard == 1
-        id: bundle
-        timeout-minutes: 20
-        run: |
-          npx nx run-many -t generate-api-docs build-a2ui-gallery build-chat-gallery build-render-gallery --projects=website --skip-nx-cache
-          tar -cf "$RUNNER_TEMP/website-assets.tar" -C apps/website content/api public/a2ui-gallery public/chat-gallery public/render-gallery
-          echo "digest=$(sha256sum "$RUNNER_TEMP/website-assets.tar" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: matrix.suite == 'site' && matrix.shard == 1
-        with:
-          name: website-e2e-assets-${{ github.sha }}-${{ github.run_attempt }}-${{ steps.bundle.outputs.digest }}
-          path: ${{ runner.temp }}/website-assets.tar
-          if-no-files-found: error
-          retention-days: 1
       - name: Record Website runner capacity
         run: |
           node -e 'const os = require("node:os"); console.log("Website runner capacity " + JSON.stringify({node: process.version, cpuModels: [...new Set(os.cpus().map(cpu => cpu.model))], availableParallelism: os.availableParallelism(), totalMemoryBytes: os.totalmem()}))'
@@ -1160,16 +1168,13 @@ jobs:
           trap 'kill "$sampler" 2>/dev/null; rm -rf "$preparation"' EXIT
           export WEBSITE_RUNTIME_PREPARATION="$preparation"
           npx nx run website:prepare-${{ matrix.suite }} --skip-nx-cache
-      # Pattern mode permits zero matches. Never wait on another runner or
-      # accept a different commit, run or attempt. Download errors still fail.
+      # Runtime suites may still be ahead of the producer. Site shards require its exact output.
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        if: matrix.suite != 'site' || matrix.shard != 1
         with:
-          pattern: website-e2e-assets-${{ github.sha }}-${{ github.run_attempt }}-*
+          pattern: ${{ env.SITE_ARTIFACT || format('website-e2e-assets-{0}-{1}-*', github.sha, github.run_attempt) }}
           path: ${{ runner.temp }}/website-download
           merge-multiple: false
       - name: Verify and restore local browser assets
-        if: matrix.suite != 'site' || matrix.shard != 1
         timeout-minutes: 20
         env:
           SUITE: ${{ matrix.suite }}
@@ -1184,6 +1189,10 @@ jobs:
             targets+=(build-a2ui-gallery build-chat-gallery build-render-gallery)
           fi
           if (( ${#bundles[@]} == 0 )); then
+            if [[ "$SUITE" == site ]]; then
+              echo "Missing required site artifact." >&2
+              exit 1
+            fi
             echo "Shared assets not yet published. Building this suite's static inputs."
             npx nx run-many -t "${targets[@]}" --projects=website --skip-nx-cache
           else
@@ -1192,8 +1201,16 @@ jobs:
               exit 1
             fi
             bundle=${bundles[0]}
+            attempt=$GITHUB_RUN_ATTEMPT
+            if [[ "$SUITE" == site ]]; then
+              if [[ "${bundle##*/}" != "${SITE_ARTIFACT:-}" || ! "${SITE_ATTEMPT:-}" =~ ^[1-9][0-9]*$ ]]; then
+                echo "Invalid website artifact from the required build." >&2
+                exit 1
+              fi
+              attempt=$SITE_ATTEMPT
+            fi
             digest=${bundle##*-}
-            if [[ ! "$digest" =~ ^[a-f0-9]{64}$ || "${bundle##*/}" != "website-e2e-assets-$GITHUB_SHA-$GITHUB_RUN_ATTEMPT-$digest" ]]; then
+            if [[ ! "$digest" =~ ^[a-f0-9]{64}$ || "${bundle##*/}" != "website-e2e-assets-$GITHUB_SHA-$attempt-$digest" ]]; then
               echo "Invalid website artifact for this commit and attempt." >&2
               exit 1
             fi
@@ -1221,6 +1238,24 @@ jobs:
             scripts/website-e2e-resources.sh report "$RUNNER_TEMP/website-preparation.log"
           fi
           scripts/website-e2e-resources.sh report "$RUNNER_TEMP/website-e2e-resources.log"
+
+  website-site-e2e:
+    name: "Website — e2e (${{ matrix.suite }}${{ matrix.shard && format(' {0}/{1}', matrix.shard, matrix.shards) || '' }})"
+    needs: [ci-scope, website-e2e-assets]
+    if: needs.ci-scope.outputs.queue_verified != 'true' && (github.event_name == 'push' || needs.ci-scope.outputs.website_e2e == 'true')
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { suite: site, shard: 1, shards: 3 }
+          - { suite: site, shard: 2, shards: 3 }
+          - { suite: site, shard: 3, shards: 3 }
+    # A failed-jobs rerun may still depend on a successful earlier producer.
+    env:
+      SITE_ARTIFACT: ${{ needs.website-e2e-assets.outputs.artifact }}
+      SITE_ATTEMPT: ${{ needs.website-e2e-assets.outputs.attempt }}
+    steps: *website-browser-steps
 
   website-production-checks:
     name: Website — production copy / stage
@@ -1584,6 +1619,7 @@ jobs:
       - examples-ag-ui-e2e
       - cockpit-e2e
       - website-e2e
+      - website-site-e2e
       - website-production-checks
       - website-preview-build
       - website-preview-examples
@@ -1619,6 +1655,7 @@ jobs:
           RESULT_EXAMPLES_CHAT_E2E: ${{ needs.examples-chat-e2e.result }}
           RESULT_EXAMPLES_AG_UI_E2E: ${{ needs.examples-ag-ui-e2e.result }}
           RESULT_COCKPIT_E2E: ${{ needs.cockpit-e2e.result }}
+          RESULT_WEBSITE_SITE: ${{ needs.website-site-e2e.result }}
           RESULT_WEBSITE_E2E: ${{ needs.website-e2e.result }}
           RESULT_WEBSITE_PRODUCTION: ${{ needs.website-production-checks.result }}
           RESULT_WEBSITE_PREVIEW_BUILD: ${{ needs.website-preview-build.result }}
@@ -1740,6 +1777,7 @@ jobs:
             "$RESULT_EXAMPLES_AG_UI_E2E" \
             "$SCOPE_EXAMPLES_AG_UI"
           require_scoped "cockpit_e2e" "Cockpit — e2e" "$RESULT_COCKPIT_E2E" "$SCOPE_COCKPIT_E2E"
+          require_scoped "website_e2e" "Website — site shards" "$RESULT_WEBSITE_SITE" "$SCOPE_WEBSITE_E2E"
           require_scoped "website_e2e" "Website — e2e" "$RESULT_WEBSITE_E2E" "$SCOPE_WEBSITE_E2E"
           require_scoped "website_e2e" "Website — production copy / stage" "$RESULT_WEBSITE_PRODUCTION" "$SCOPE_WEBSITE_E2E"
           require_preview "website_e2e" "Website preview example builds" "$RESULT_WEBSITE_PREVIEW_BUILD" "$SCOPE_WEBSITE_E2E"
@@ -1776,6 +1814,7 @@ jobs:
       - examples-chat-e2e
       - cockpit-e2e
       - website-e2e
+      - website-site-e2e
       - website-production-checks
       - growth-lifecycle
       - lifecycle
