@@ -182,13 +182,13 @@ test('winds say where they come from and how fast', () => {
   expect(winds([[240, 18]])).toEqual([[240, '240° at 18 kt']]);
   expect(winds([240, 18])).toEqual([[240, '240° at 18 kt']]);
   expect(winds([[240, 18], [300], ['N', 7.26]])).toEqual([[240, '240° at 18 kt'], [300, '300°'], [0, '360° at 7.3 kt']]);
-  // As a report writes it, with the gust left out.
+  // As a report writes it.
   expect(winds('24018KT')).toEqual([[240, '240° at 18 kt']]);
-  expect(winds(['24018G25KT', '300 at 15'])).toEqual([[240, '240° at 18 kt'], [300, '300° at 15 kt']]);
+  expect(winds(['24018G25KT', '300 at 15'])).toEqual([[240, '240° at 18, gusts 25 kt'], [300, '300° at 15 kt']]);
   expect(winds([[240, 18]], { unit: 'mph' })).toEqual([[240, '240° at 18 mph']]);
   expect(winds([[240, 18]], { units: '' })).toEqual([[240, '240° at 18']]);
   // A name without a number gets the numbers. One that says them keeps its words.
-  expect(winds([[240, 18, 'Surface wind'], [300, 15, 'Gusting 25 kt']])).toEqual([[240, 'Surface wind 240° at 18 kt'], [300, 'Gusting 25 kt']]);
+  expect(winds([[240, 18, 'Surface wind'], [300, 15, 'Tower: 300 at 15']])).toEqual([[240, 'Surface wind 240° at 18 kt'], [300, 'Tower: 300 at 15']]);
   expect(winds([record({ from: 240, speed: 18 }), record({ direction: 'W', kt: '9', label: 'Aloft' })])).toEqual([
     [240, '240° at 18 kt'],
     [270, 'Aloft 270° at 9 kt'],
@@ -253,6 +253,9 @@ test('the first wind in two parts at each end of every runway', () => {
   expect(made({ winds: [[300, 15]], strips: ['33'] })).toEqual({ label: 'Compass', up: 0, winds: [[300, '300° at 15 kt']], strips: [[330, '33', '15']] });
   expect(made({ winds: [[300, 15]], parts: true }).parts).toBeUndefined();
   expect(made({ strips: ['33'], parts: true, limit: 12 })).toEqual({ label: 'Compass', up: 0, strips: [[330, '33', '15']] });
+  // One whose speed is not known yet has none either, and the next wind does not take its place.
+  for (const wind of [[300, null], [null, 15], [undefined, undefined], record({ from: 300, speed: null })])
+    expect(made({ winds: [wind, [30, 40]], strips: ['33'], parts: true, limit: 12 })).not.toHaveProperty('parts');
   expect(refused({ winds: [[300]], strips: ['33'], parts: true })).toBe('compass parts: a wind without a speed has no parts. Write [from, speed], such as [240, 18]');
 });
 
@@ -267,6 +270,51 @@ test('a limit for the crosswind asks for the parts as well', () => {
   expect(refused({ ...wind, unit: 'm/s', limit: '12 kt' })).toBe('compass limit: "12 kt" is not in m/s, the unit of the wind. Write the most crosswind as a number in m/s');
   for (const none of [false, null, '']) expect(made({ ...wind, limit: none }).parts).toBeUndefined();
   for (const wrong of ['demo', -4, Infinity]) expect(refused({ ...wind, limit: wrong })).toMatch(/^compass limit: ".*" is not a speed\. Write the most crosswind as a number, such as 12$/);
+});
+
+test('a gust is read wherever people write it, and the ends have its crosswind', () => {
+  const gusty = { winds: [[300, '300° at 15, gusts 25 kt']], limit: 12, parts: [['33', 13, -7.5, -12.5], ['15', -13, 7.5, 12.5]] };
+  for (const written of [
+    '30015G25KT', '30015G25', '300/15G25KT', '300° at 15, gusts 25 kt', '300 at 15 kt gusting to 25 kt', ['30015G25KT'], [[300, 15, 25]], [300, 15, 25], [[300, '15', '25']],
+    [[300, '15G25']], [[300, '15G25KT']], [[300, '15 gusting 25']], [[300, 15, 'G25']], [[300, 15, 'gusts to 25 kt']], [[300, 15, 'Gusting 25 kt']], [[300, 15, 25, '']],
+    [record({ from: 300, speed: 15, gust: 25 })], record({ from: 300, speed: 15, gusts: '25 kt' }), record({ from: 300, speed: '15G25' }), record({ from: 300, speed: 15, gust: 'G25' }),
+  ])
+    expect(made({ winds: written, strips: ['33'], limit: 12 }), JSON.stringify(written)).toMatchObject(gusty);
+  // The name of the wind says the gust that the ends are signed by.
+  expect(winds([[300, 15, 25, 'Surface']])).toEqual([[300, 'Surface 300° at 15, gusts 25 kt']]);
+  expect(winds([[300, 15, 25, 'Tower: 300 at 15']])).toEqual([[300, 'Tower: 300 at 15, gusts 25 kt']]);
+  expect(winds([[300, 15, 25, 'Tower: 300 at 15 G25']])).toEqual([[300, 'Tower: 300 at 15 G25']]);
+  expect(winds([[300, 15, '25 kt gusts']])).toEqual([[300, '25 kt gusts']]);
+  expect(winds([[300, 15, 25]], { unit: '' })).toEqual([[300, '300° at 15, gusts 25']]);
+  expect((winds([[300, 15, 25, 'x'.repeat(60)]], { unit: 'nautical mi/h' }) as [number, string][])[0][1]).toMatch(/^x+ 300° at 15, gusts 25 nautical mi\/h$/);
+  // Along the runway there is no crosswind, and none in a gust.
+  expect(made({ winds: [[330, 15, 25]], strips: ['33'], parts: true }).parts).toEqual([['33', 15, 0], ['15', -15, 0]]);
+  // None is none, and neither is one no stronger than the wind, nor a number that is something else.
+  for (const none of [[300, 15, 0], [300, 15, 15], [300, 15, 10], [300, 15, null], [300, 15, false], [300, 15, 'Taxiway G5'], [300, 15, 'Aloft (G 3000 ft)'], [300, 15, 30, 40]])
+    expect(made({ winds: [none], strips: ['33'], limit: 12 }).parts, JSON.stringify(none)).toEqual([['33', 13, -7.5], ['15', -13, 7.5]]);
+  // One that cannot be read is never dropped without a word: the ends would be signed as if there were none.
+  for (const [gust, said] of [['strong', '"strong"'], [-5, '"-5"'], [true, 'that']])
+    expect(refused({ winds: [record({ from: 300, speed: 15, gust })] })).toBe(`compass winds: a gust of ${said} cannot be drawn. Write [from, speed, gust], such as [240, 18, 25]`);
+  expect(refused({ winds: '30015 gusty' })).toBe('compass winds: "30015 gusty" is not a wind. Write [from, speed], such as [240, 18]');
+});
+
+test('what has no bearing yet is left out, and what is beside it is drawn', () => {
+  const [course, heading] = [[185, 'Course'], [176, 'Heading']];
+  const rose = (more: Props) => made({ needles: [course], ...more });
+  expect(rose({ needles: [course, [null, 'Track'], [undefined, 'Radial'], record({ bearing: null, label: 'Hold' }), heading] }).needles).toHaveLength(2);
+  expect(rose({ winds: [[null, null], [240, 18]] }).winds).toEqual([[240, '240° at 18 kt']]);
+  expect(rose({ sectors: [[null, 90, 'Hold'], [0, null], record({ from: 0, to: null }), [0, 90]] }).sectors).toEqual([[0, 90, '', '']]);
+  // The angle is between the two it was asked for, or there is none.
+  expect(rose({ needles: [[null, 'Track'], course, heading], gap: true })).not.toHaveProperty('gap');
+  expect(rose({ needles: [course, [null, 'Track'], heading], gap: true })).not.toHaveProperty('gap');
+  expect(rose({ needles: [course, heading, [null, 'Track']], gap: true }).gap).toBe(true);
+  expect(made({ course: 185, heading: 176, gap: true }).gap).toBe(true);
+  for (const none of [null, false]) expect(made({ needles: [course] }, { onChange: none })).not.toHaveProperty('change');
+  // The next needle would turn in its place.
+  expect(refused({ needles: [[null, 'Track'], course] }, { onChange: () => 0 })).toMatch(/^compass needles: a needle is \[bearing, label\]/);
+  // One that says nothing of it may be a mistake, and a sector may be a limit.
+  expect(refused({ needles: [['Track']] })).toMatch(/^compass needles: a needle is/);
+  expect(refused({ sectors: [[0, undefined, 'No entry']] })).toMatch(/^compass sectors: a sector is/);
 });
 
 test('one end of a runway to point out', () => {
@@ -364,6 +412,8 @@ test('the host accepts what the guest makes, and nothing else', () => {
     { parts: [['33', 13, -7.5]] },
     { parts: [['33<', 13, -7.5], ['15', -13, 7.5]] },
     { parts: [['33', '13', -7.5], ['15', -13, 7.5]] },
+    { parts: [['33', 13, -7.5, '12.5'], ['15', -13, 7.5]] },
+    { parts: [['33', 13, -7.5, -12.5, 0], ['15', -13, 7.5]] },
     { unit: '' },
     { limit: -1 },
     { mark: 6 },
@@ -393,6 +443,8 @@ test('the host accepts what the guest makes, and nothing else', () => {
   const wind = { winds: [[300, '300° at 15 kt']], strips: [[330, '33', '15']] };
   const split = [['33', 13, -7.5], ['15', -13, 7.5]];
   expect(checked({ ...wind, parts: split, unit: 'kt', limit: 12, mark: 1 })).toBeUndefined();
+  expect(checked({ ...wind, parts: [['33', 13, -7.5, -12.5], ['15', -13, 7.5]], unit: 'kt' })).toBeUndefined();
+  for (const gust of [-7.4, 12.5]) expect(checked({ ...wind, parts: [['33', 13, -7.5, gust], split[1]] })).toBe('compass parts: a gust is no less than the wind it is a gust of, and from the same side');
   const reason = 'compass parts: a wind has its two parts at each end of every runway, in their order';
   expect(checked({ ...wind, parts: [...split].reverse() })).toBe(reason);
   expect(checked({ ...wind, parts: [...split, ...split] })).toBe(reason);
@@ -437,6 +489,7 @@ test('runs in the engine of the guest as it does here', async () => {
     winds: ['24018G25KT', [300, 15.26, 'Aloft']],
     strips: ['RWY 16L', [90, '27']],
     up: 'heading',
+    limit: 12,
   };
   const result = context.evalCode(
     `(()=>{${helpers}const rest=${JSON.stringify(props)};const call=(${compassGuest})(rest,[],{onChange:at=>at+1});return JSON.stringify([rest,call(37),call(0,71)])})()`
@@ -444,7 +497,7 @@ test('runs in the engine of the guest as it does here', async () => {
   const handle = context.unwrapResult(result);
   const { handler, ...fields } = made(props, { onChange: (at: number) => at + 1 });
   expect(JSON.parse(context.dump(handle))).toEqual([fields, handler?.(37), handler?.(0, 71)]);
-  expect(fields).toMatchObject({ up: 176, step: 5, strips: [[160, '16L', '34R'], [270, '27', '09']], winds: [[240, '240° at 18 kt'], [300, 'Aloft 300° at 15.3 kt']] });
+  expect(fields).toMatchObject({ up: 176, step: 5, strips: [[160, '16L', '34R'], [270, '27', '09']], winds: [[240, '240° at 18, gusts 25 kt'], [300, 'Aloft 300° at 15.3 kt']] });
   expect(handler?.(37)).toBe(186);
   handle.dispose();
   for (const [wrong, message] of [

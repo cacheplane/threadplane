@@ -31,6 +31,7 @@ export const compassAttributes: readonly string[] = [
 
 const bearing = z.number().min(0).lt(360);
 const speed = z.number().min(-1e6).max(1e6);
+const end = z.string().regex(/^\d{1,2}[LCR]?$/);
 
 /** The fields of a compass item. Spread them into a strict object beside `tag` and `depth`. */
 export const compassFields = {
@@ -54,7 +55,7 @@ export const compassFields = {
     .max(compassMost.strips)
     .optional(),
   parts: z
-    .array(z.tuple([z.string().regex(/^\d{1,2}[LCR]?$/), speed, speed]))
+    .array(z.union([z.tuple([end, speed, speed]), z.tuple([end, speed, speed, speed])]))
     .min(2)
     .max(2 * compassMost.strips)
     .optional(),
@@ -75,6 +76,9 @@ export function checkCompass(p: CompassItem): string | undefined {
   const ends = strips.flatMap(([, name, other]) => [name, other]);
   if (p.parts && (!p.winds || p.parts.length !== ends.length || p.parts.some(([end], i) => end !== ends[i])))
     return 'compass parts: a wind has its two parts at each end of every runway, in their order';
+  // An end is signed by the gust, so that is never the weaker of the two or from the other side.
+  if (p.parts?.some(([, , cross, gust = cross]) => Math.abs(gust) < Math.abs(cross) || gust * cross < 0))
+    return 'compass parts: a gust is no less than the wind it is a gust of, and from the same side';
   if (!p.parts && (p.unit !== undefined || p.limit !== undefined)) return 'compass limit: only the parts of a wind have a unit and a limit';
   if (p.mark !== undefined && p.mark >= ends.length) return 'compass mark: it is the place of one end of a runway';
   if (p.change && (!needles.length || p.step === undefined)) return 'compass onChange: a needle to turn needs its bearing and its step';
@@ -134,6 +138,8 @@ export const compassGuest = `(rest,children,handlers)=>{${guestHabits}
     const all=v.filter(e=>e!=null&&e!==false&&e!==true);
     return all.some(e=>Array.isArray(e)||record(e))||!alone(all)?all:[all];
   };
+  // Whether an entry has a place in it for something that is not there yet, as in [picked, "Track"].
+  const unset=e=>(Array.isArray(e)?e:record(e)?Object.values(e):[]).some(v=>v==null);
   // What a tuple holds after its numbers: a name, then a color or a style. One word alone is a color if it names one.
   const worded=(words,kinds)=>{
     const out={};
@@ -145,7 +151,7 @@ export const compassGuest = `(rest,children,handlers)=>{${guestHabits}
     return out;
   };
 
-  const needleOf=e=>{
+  const needleOf=(e,i)=>{
     let at,more={};
     if(record(e)){
       at=field(e,"bearing","at","heading","course","value","degrees","deg","angle");
@@ -158,6 +164,8 @@ export const compassGuest = `(rest,children,handlers)=>{${guestHabits}
       at=all[found];
       more=worded(all.filter((v,i)=>i!==found&&typeof v==="string"),[["paint",paint],["style",style]]);
     }
+    // One without a bearing yet is left out, unless it is the one to turn: the next would turn in its place.
+    if(at==null&&unset(e)&&(i||!handlers.onChange))return;
     if(at==null)fail("needles","a needle is [bearing, label], such as [185, \\"Course 185\\u00b0\\"]");
     const bearing=deg(at,"needles");
     // A name without a number gets the bearing after it.
@@ -167,7 +175,8 @@ export const compassGuest = `(rest,children,handlers)=>{${guestHabits}
     const p=more.paint==="paper"||more.paint==="tint"?"muted":more.paint;
     return [bearing,words,p??"ink",more.style??"solid"];
   };
-  const needles=rows(take("needles","needle","arrows","pointers","bearings","hands"),v=>!v.every(turned)).map(needleOf);
+  const written=rows(take("needles","needle","arrows","pointers","bearings","hands"),v=>!v.every(turned)).map(needleOf);
+  const needles=written.filter(Boolean);
   // One needle each, for a bearing written as a prop of its own.
   for(const key of ["value","course","heading","track","bearing","radial"]){
     const v=take(key);
@@ -175,7 +184,8 @@ export const compassGuest = `(rest,children,handlers)=>{${guestHabits}
     const name=key==="value"?"":key[0].toUpperCase()+key.slice(1);
     if(!name||!needles.some(n=>n[1].toLowerCase().includes(key)))needles.push(needleOf([v,name]));
   }
-  const turn=handlers.onChange;
+  // {editable && setCourse} is no handler where it is not editable.
+  const turn=handlers.onChange===null||handlers.onChange===false?undefined:handlers.onChange;
   if(turn!==undefined&&typeof turn!=="function")fail("onChange","expected a function, such as onChange={(degrees) => setCourse(degrees)}");
   if(turn&&!needles.length)needles.push(needleOf([0]));
   if(needles.length>${compassMost.needles})fail("needles","at most ${compassMost.needles} needles fit on one rose, not "+needles.length);
@@ -191,6 +201,8 @@ export const compassGuest = `(rest,children,handlers)=>{${guestHabits}
       [from,to]=ends;
       more=worded(all.filter(v=>typeof v==="string"&&!ends.slice(0,2).includes(v)),[["paint",paint]]);
     }
+    // Null is no sector. What is missing without a word may be a limit, so it is asked for.
+    if((from==null||to==null)&&(Array.isArray(e)?e.includes(null):from===null||to===null))return;
     if(from==null||to==null)fail("sectors","a sector is [from, to, label], such as [0, 179, \\"Eastbound\\"]");
     const start=deg(from,"sectors");
     let span=deg(to,"sectors")-start;
@@ -201,44 +213,79 @@ export const compassGuest = `(rest,children,handlers)=>{${guestHabits}
       span=360;
     }
     return [start,start+span,text(more.label,60),more.paint??""];
-  });
+  }).filter(Boolean);
   if(sectors.length>${compassMost.sectors})fail("sectors","at most ${compassMost.sectors} sectors fit on one rose, not "+sectors.length);
 
   const given=take("unit","units");
   const unit=given==null?"kt":text(given,16);
-  // Where the first wind blows from and how fast, for its parts along each runway and across it.
-  let blows;
+  // A gust as people write it: 15G25, G25, gusting 25, gusts to 25 kt, 25 kt gusts.
+  const gustIn=v=>typeof v==="string"
+    ?(/(?:^|[\\s\\d,(/])g(?:ust(?:s|ing)?)?:?(?:\\s+up)?(?:\\s+(?:to|of))?\\s*(\\d{1,3}(?:\\.\\d+)?)(?!\\d)/i.exec(read(v))??/(\\d{1,3}(?:\\.\\d+)?)\\s*(?:kts?|knots)?\\s*gusts?\\b/i.exec(read(v)))?.[1]
+    :undefined;
+  // A speed and its gust in one text, such as "15G25" or "15 kt, gusts 25 kt".
+  const paced=v=>{
+    const m=typeof v==="string"?/^\\s*(\\d{1,3}(?:\\.\\d+)?)\\s*(?:kts?|knots)?\\s*,?\\s*(g.*)$/i.exec(read(v)):null;
+    return m&&gustIn(m[2])?[m[1],gustIn(m[2])]:undefined;
+  };
+  // Where the first wind blows from, how fast, and how fast in its gusts, for its parts along each runway and across it.
+  let blows,windless=false;
   // [240, 18] is one wind. ["24018KT", "30015KT"] is two.
   const winds=rows(take("winds","wind"),v=>turned(v[0])).map((e,i)=>{
-    let from,speed,label;
-    if(record(e)){from=field(e,"from","bearing","direction","dir","at");speed=field(e,"speed","knots","kt");label=field(e,"label","name","text")}
+    let from,speed,gust,label;
+    if(record(e)){from=field(e,"from","bearing","direction","dir","at");speed=field(e,"speed","knots","kt");gust=field(e,"gust","gusts","gusting","gustSpeed");label=field(e,"label","name","text")}
     else if(typeof e==="string"&&!turned(e)){
-      // "240 at 18", or as a report writes it: "24018KT".
-      const m=/^\\s*(\\d{3})\\s*(?:\\u00b0|\\/|@|at|\\s)*\\s*(\\d{1,3})(?:G\\d{2,3})?\\s*(?:kts?|knots)?\\s*$/i.exec(read(e));
-      if(!m)fail("winds",said(e)+" is not a wind. Write [from, speed], such as [240, 18]");
-      [,from,speed]=m;
+      // "240 at 18", or as a report writes it: "24018KT", and with a gust "24018G25KT".
+      const m=/^\\s*(\\d{3})\\s*(?:\\u00b0|\\/|@|at|\\s)*\\s*(\\d{1,3}\\s*(?:kts?|knots)?\\s*(?:,?\\s*g.*)?)$/i.exec(read(e));
+      if(!m||!paced(m[2])&&/g/i.test(m[2]))fail("winds",said(e)+" is not a wind. Write [from, speed], such as [240, 18]");
+      from=m[1];
+      speed=paced(m[2])?m[2]:parseFloat(m[2]);
     }else{
       const all=Array.isArray(e)?e:[e];
       const at=all.findIndex(turned);
       from=all[at];
-      speed=all.find((v,i)=>i>at&&numeric(v));
-      label=all.find((v,i)=>i>at&&typeof v==="string"&&!numeric(v));
+      const after=all.slice(at+1),numbers=after.filter(numeric);
+      speed=numbers.length?numbers[0]:after.find(paced);
+      // The second number is the gust. More of them are something else.
+      if(numbers.length===2)gust=numbers[1];
+      label=after.find(v=>typeof v==="string"&&!numeric(v)&&v!==speed);
     }
+    // The gust is with the speed, by itself, or in the name.
+    const both=paced(speed);
+    if(both){speed=both[0];gust??=both[1]}
+    gust??=gustIn(label);
+    // The parts are those of the first wind that was written, so one that is not known yet has none, and the next does not take its place.
+    if(!i&&speed==null&&unset(e))windless=true;
+    if(from==null&&unset(e))return;
     if(from==null)fail("winds","a wind is [from, speed], such as [240, 18]");
     const bearing=deg(from,"winds");
+    const tenths=v=>Math.round(v*10)/10;
+    let most;
+    if(on(gust)){
+      const m=/^\\s*(\\d+\\.?\\d*)\\s*(?:kts?|knots)?\\s*$/i.exec(plain(gust)?String(read(gust)):"");
+      most=Number(m?m[1]:gustIn(gust)??NaN);
+      // An end of a runway is signed by the gust, so one that cannot be read is not left out.
+      if(!(most>=0&&most<=1e6))fail("winds","a gust of "+said(gust)+" cannot be drawn. Write [from, speed, gust], such as [240, 18, 25]");
+    }
     let words=three(bearing);
     if(!i)blows=[bearing];
     if(speed!=null){
       const fast=numeric(speed)?parseFloat(speed):NaN;
       if(!(fast>=0&&fast<=1e6))fail("winds","a speed of "+said(speed)+" cannot be drawn. Write [from, speed] with a speed of 0 or more");
       if(!i)blows[1]=fast;
-      words+=" at "+Math.round(fast*10)/10+(unit&&" "+unit);
+      words+=" at "+tenths(fast);
+      // One no stronger than the wind is none.
+      if(!(tenths(most)>tenths(fast)))most=undefined;
+      if(!i)blows[2]=most;
     }
-    // A name without a number gets the bearing and the speed after it.
-    const name=text(label,60);
-    if(name)words=/\\d/.test(name)?name:name+" "+words;
+    const gusts=most===undefined?"":", gusts "+tenths(most);
+    if(speed!=null||gusts)words+=gusts+(unit&&" "+unit);
+    // A name without a number gets the bearing and the speed after it, and so does one that is a gust and nothing else.
+    const fit=(name,more)=>name.slice(0,80-more.length)+more;
+    let name=text(label,60);
+    if(gusts&&/^g(?:ust(?:s|ing)?)?:?(?:\\s+up)?(?:\\s+(?:to|of))?\\s*[\\d.]+\\s*(?:kts?|knots)?$/i.test(name))name="";
+    if(name)words=!/\\d/.test(name)?fit(name," "+words):!gusts||name.split(/[^\\d.]+/).some(n=>parseFloat(n)===tenths(most))?name:fit(name,gusts+(unit&&" "+unit));
     return [bearing,words];
-  });
+  }).filter(Boolean);
   if(winds.length>${compassMost.winds})fail("winds","at most ${compassMost.winds} winds fit on one rose, not "+winds.length);
 
   // The number of a runway is its heading in tens of degrees, and 36 for north.
@@ -279,7 +326,12 @@ export const compassGuest = `(rest,children,handlers)=>{${guestHabits}
   // To a tenth, a half away from zero.
   const tenth=v=>Math.sign(v)*Math.round(Math.abs(v)*10+1e-9)/10||0;
   // The part of the first wind against someone who lands there, below zero from behind, and the part from the right, below zero from the left.
-  const split=([name,at])=>{const off=(blows[0]-at)*Math.PI/180;return [name,tenth(blows[1]*Math.cos(off)),tenth(blows[1]*Math.sin(off))]};
+  // After them, where the wind has gusts, the part of a gust from the right.
+  const split=([name,at])=>{
+    const off=(blows[0]-at)*Math.PI/180;
+    const cross=tenth(blows[1]*Math.sin(off)),gust=blows[2]===undefined?cross:tenth(blows[2]*Math.sin(off));
+    return [name,tenth(blows[1]*Math.cos(off)),cross,...(gust===cross?[]:[gust])];
+  };
   let limit=take("limit","crosswindLimit","maxCrosswind","max");
   if(!on(limit)&&limit!==0)limit=undefined;
   else{
@@ -292,8 +344,8 @@ export const compassGuest = `(rest,children,handlers)=>{${guestHabits}
     limit=most;
   }
   const wanted=on(take("parts","components","split","resolve"))||limit!==undefined;
-  if(wanted&&winds.length&&strips.length&&blows[1]===undefined)fail("parts","a wind without a speed has no parts. Write [from, speed], such as [240, 18]");
-  const parts=wanted&&strips.length&&blows?ends.map(split):undefined;
+  if(wanted&&blows&&strips.length&&blows[1]===undefined&&!windless)fail("parts","a wind without a speed has no parts. Write [from, speed], such as [240, 18]");
+  const parts=wanted&&strips.length&&blows&&!windless?ends.map(split):undefined;
   // One end to point out, by its number or as the one that lands most into the wind.
   const pick=take("mark","marked","best","highlight");
   let mark=-1;
@@ -320,7 +372,8 @@ export const compassGuest = `(rest,children,handlers)=>{${guestHabits}
   else if(on(up)||up===0)up=deg(up,"up");
   else up=turned(north)?(360-deg(north,"north"))%360:0;
 
-  const gap=on(take("gap","angle","between","difference"))&&needles.length>1;
+  // Two others are not the two it was meant for.
+  const gap=on(take("gap","angle","between","difference"))&&needles.length>1&&written.slice(0,2).every(Boolean);
   let step=Number(read(take("step")??1));
   step=step>0?Math.round(Math.min(180,Math.max(0.1,step))*1000)/1000:1;
   const off=on(take("disabled"));

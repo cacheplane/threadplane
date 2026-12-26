@@ -479,6 +479,37 @@ test('each end of a runway says its headwind and crosswind, and whether that is 
   expect(one(el, '.compass-foot').hidden).toBe(true);
 });
 
+test('with gusts an end is signed by the gust, and says both crosswinds', () => {
+  const gusty: CompassItem = {
+    ...choice,
+    winds: [[300, '300° at 15, gusts 25 kt']],
+    parts: [['33', 13, -7.5, -12.5], ['15', -13, 7.5, 12.5], ['24', 7.5, 13, 21.7], ['06', -7.5, -13, -21.7]],
+    limit: 12,
+  };
+  const el = mount(gusty);
+  const ends = () => all(el, ".compass-name[data-kind='end']").map((name) => Array.from(name.children).map((line) => (line.textContent ?? '').replace(/\u00a0/g, ' ').trim()));
+  // 7.5 is within the limit of 12, and 12.5 in a gust is not.
+  expect(ends()).toEqual([
+    ['33 \u2715', 'Head 13 kt', 'Cross 7.5,', 'gusts 12.5 kt'],
+    ['15 \u2715', 'Tail 13 kt', 'Cross 7.5,', 'gusts 12.5 kt'],
+    ['24 \u2715', 'Head 7.5 kt', 'Cross 13,', 'gusts 21.7 kt'],
+    ['06 \u2715', 'Tail 7.5 kt', 'Cross 13,', 'gusts 21.7 kt'],
+  ]);
+  // The sign and the amount it goes by have its color.
+  const colors = () => all(el, ".compass-name[data-kind='end']").map((name) => Array.from(name.children).map((line) => line.getAttribute('data-paint')));
+  expect(colors()[0]).toEqual(['bad', null, null, 'bad']);
+  expect(texts(el, '.compass-foot')).toEqual(['Crosswind limit 12 kt in gusts: \u2713 within, \u2715 over']);
+  expect(describeCompass(gusty)).toContain('Runway 33: headwind 13 kt, crosswind 7.5, gusts 12.5 kt from the left, over the limit of 12 kt.');
+  drawCompass(el, { ...gusty, limit: 12.5 });
+  expect(ends().map(([end]) => end)).toEqual(['33 \u2713', '15', '24 \u2715', '06 \u2715']);
+  expect(colors()[0]).toEqual(['good', null, null, 'good']);
+  expect(one(el, '.compass-words').textContent).toContain('Runway 33: headwind 13 kt, crosswind 7.5, gusts 12.5 kt from the left, within the limit of 12.5 kt.');
+  // Without a limit it says both as well.
+  expect(describeCompass({ ...gusty, limit: undefined })).toContain('crosswind 13, gusts 21.7 kt from the right.');
+  drawCompass(el, { ...choice, limit: 12 });
+  expect(texts(el, '.compass-foot')).toEqual(['Crosswind limit 12 kt: \u2713 within, \u2715 over']);
+});
+
 test('one end can be pointed out, on the rose and beside it', () => {
   const el = mount({ ...choice, mark: 2 });
   const marked = () => [texts(el, '.compass-ends text[data-mark]'), texts(el, '.compass-name b[data-mark]'), all(el, '.compass-strips .compass-strip').map((strip) => strip.hasAttribute('data-mark'))];
@@ -504,8 +535,12 @@ test('the parts of three runways cover no other name in a column of 320 or 408',
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
       return 15 * Math.max(1, this.children.length);
     });
-    for (let from = 0; from < 360; from += 15) {
-      const parts = fields.three.flatMap(([, name, other]) => [[name, 13.8, 13.8], [other, -13.8, -13.8]] as [string, number, number][]);
+    for (let at = 0; at < 720; at += 15) {
+      // Once round with gusts, which have a line of their own.
+      const [from, gust] = [at % 360, at < 360 ? [] : [23.8]];
+      const parts = fields.three.flatMap(
+        ([, name, other]) => [[name, 13.8, 13.8, ...gust], [other, -13.8, -13.8, ...gust.map((n) => -n)]] as [string, number, number, number?][]
+      );
       const el = mount({ label: 'A', up: 0, strips: fields.three, winds: [[from, '350° at 14 kt']], unit: 'kt', parts, limit: 8 });
       const boxes = all(el, '.compass-name').map((name) => {
         const [, sign, far] = /calc\(50% ([+-]) (-?[\d.]+)px\)/.exec(name.style.left) ?? [];

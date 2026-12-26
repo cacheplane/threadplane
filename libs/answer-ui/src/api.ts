@@ -238,14 +238,15 @@ export type ViewItem = {
    * arrow comes to along that bearing and across it, in words. `compass`: the
    * first wind at each end of its strips, in their order: how much of it is
    * against one who lands there, below zero from behind, and how much is from
-   * the right, below zero from the left.
+   * the right, below zero from the left, and where the wind has gusts that
+   * part of a gust.
    */
   parts?:
     | [text: string, meaning: string, paint?: Paint][]
     | [name: string, amount: number, paint?: Paint][]
     | [along: string, across: string]
-    | [end: string, head: number, cross: number][];
-  /** `compass`: the most crosswind, in `unit`. Each end is marked as within it or over it. */
+    | [end: string, head: number, cross: number, gust?: number][];
+  /** `compass`: the most crosswind, in `unit`. Each end is marked as within it or over it, in the gusts where there are any. */
   limit?: number;
   /** `code`: as the answer calls it, such as `py` or `bash`. */
   language?: string;

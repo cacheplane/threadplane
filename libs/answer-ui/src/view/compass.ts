@@ -38,12 +38,13 @@ export interface CompassItem {
   /**
    * The first wind at each end of the strips, in their order: how much of it
    * is against one who lands there, below zero from behind, and how much is
-   * from the right, below zero from the left.
+   * from the right, below zero from the left. Where the wind has gusts, that
+   * part of a gust as well.
    */
-  readonly parts?: readonly (readonly [end: string, head: number, cross: number])[];
+  readonly parts?: readonly (readonly [end: string, head: number, cross: number, gust?: number])[];
   /** What those count, such as `kt`. */
   readonly unit?: string;
-  /** The most crosswind. Each end says whether it is within it. */
+  /** The most crosswind. Each end says whether it is within it, in the gusts where there are any. */
   readonly limit?: number;
   /** The end to point out, counted from 0 through the strips, two for each. */
   readonly mark?: number;
@@ -128,26 +129,30 @@ function shadesOf(p: CompassItem) {
 
 const figure = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 const amount = ({ unit }: CompassItem, n: number) => figure.format(Math.abs(n)) + (!unit ? '' : /^[%°]/.test(unit) ? unit : ' ' + unit);
+/** The crosswind at an end as its words, "9, gusts 14 kt", in one piece for each amount. */
+const crossOf = (p: CompassItem, cross: number, gust?: number) =>
+  gust === undefined ? [amount(p, cross)] : [figure.format(Math.abs(cross)) + ',', 'gusts ' + amount(p, gust)];
 /**
- * Whether the crosswind of an end is over the limit, or within it. One with
+ * Whether the crosswind of an end is over the limit, or within it: the gust
+ * counts, as an airplane has to be landed in that too. One with
  * the wind behind it is not said to be within: that would read as a good end
  * to land on.
  */
-const judged = ({ limit }: CompassItem, head: number, cross: number) =>
-  limit === undefined ? undefined : Math.abs(cross) > limit ? 'over' : head >= 0 ? 'within' : undefined;
+const judged = ({ limit }: CompassItem, head: number, cross: number, gust = cross) =>
+  limit === undefined ? undefined : Math.abs(gust) > limit ? 'over' : head >= 0 ? 'within' : undefined;
 /**
  * What is said beside the rose at the ends of the runways: the numbers there,
  * the bearing that is at, and the two parts of the wind. Runways side by side
  * have one wind, and say it once.
  */
 function endsOf(p: CompassItem) {
-  const said: { at: number; ends: number[]; head: number; cross: number }[] = [];
-  p.parts?.forEach(([, head, cross], i) => {
+  const said: { at: number; ends: number[]; head: number; cross: number; gust?: number }[] = [];
+  p.parts?.forEach(([, head, cross, gust], i) => {
     // One lands on a runway from its far end.
     const at = wrap((p.strips?.[i >> 1]?.[0] ?? 0) + (i % 2 ? 0 : 180));
-    const same = said.find((one) => Math.abs(turnBetween(one.at, at)) < 5 && one.head === head && one.cross === cross);
+    const same = said.find((one) => Math.abs(turnBetween(one.at, at)) < 5 && one.head === head && one.cross === cross && one.gust === gust);
     if (same) same.ends.push(i);
-    else said.push({ at, ends: [i], head, cross });
+    else said.push({ at, ends: [i], head, cross, gust });
   });
   // From the left as one lands there: 27L, 27C, 27R.
   const side = (end: number) => ' LCR'.indexOf(p.parts?.[end][0].replace(/\d/g, '') || ' ');
@@ -168,11 +173,12 @@ function wordsOf(p: CompassItem) {
     ...winds.map(([from, text]) => 'Wind from ' + (/^\d{3}°/.test(text) ? text : three(from) + (text && ', ' + text))),
     ...strips.map(([heading, name, other]) => `Runway ${name}/${other} on ${three(heading)}`),
     ...(p.mark === undefined ? [] : [`Runway ${strips[p.mark >> 1]?.[p.mark % 2 ? 2 : 1]} is marked`]),
-    ...(p.parts ?? []).map(([end, head, cross]) => {
-      const from = cross ? ` from the ${cross > 0 ? 'right' : 'left'}` : '';
-      const verdict = judged(p, head, cross);
+    ...(p.parts ?? []).map(([end, head, cross, gust]) => {
+      const side = cross || gust;
+      const from = side ? ` from the ${side > 0 ? 'right' : 'left'}` : '';
+      const verdict = judged(p, head, cross, gust);
       return (
-        `Runway ${end}: ${head < 0 ? 'tailwind' : 'headwind'} ${amount(p, head)}, crosswind ${amount(p, cross)}${from}` +
+        `Runway ${end}: ${head < 0 ? 'tailwind' : 'headwind'} ${amount(p, head)}, crosswind ${crossOf(p, cross, gust).join(' ')}${from}` +
         (verdict ? `, ${verdict} the limit of ${amount(p, p.limit ?? 0)}` : '')
       );
     }),
@@ -548,8 +554,8 @@ function paint(s: State) {
     names[i].textContent = tied(text);
     paintOn(names[i], color);
   });
-  parted.forEach(({ ends, head, cross }, i) => {
-    const verdict = judged(p, head, cross);
+  parted.forEach(({ ends, head, cross, gust }, i) => {
+    const verdict = judged(p, head, cross, gust);
     const top = element('span');
     for (const end of ends) {
       const number = element('b');
@@ -558,20 +564,20 @@ function paint(s: State) {
       top.append(number, ' ');
     }
     if (verdict) top.append(signs[verdict][0]);
-    const lines = [[head < 0 ? 'Tail' : 'Head', head], ['Cross', cross]] as const;
-    names[needles.length + winds.length + i].replaceChildren(
-      top,
-      ...lines.map(([word, n]) => {
-        const line = element('span');
-        line.textContent = tied(`${word} ${amount(p, n)}`);
-        return line;
-      })
-    );
-    // The sign and the crosswind have the color, and the sign says the same without it.
-    if (verdict) for (const part of [top, names[needles.length + winds.length + i].lastChild as HTMLElement]) part.setAttribute('data-paint', signs[verdict][1]);
+    // The gust has a line of its own: beside the rose of a phone there is no room for both amounts in one.
+    const [steady, gusts] = crossOf(p, cross, gust);
+    const lines = [`${head < 0 ? 'Tail' : 'Head'} ${amount(p, head)}`, 'Cross ' + steady, ...(gusts ? [gusts] : [])].map((text) => {
+      const line = element('span');
+      line.textContent = tied(text);
+      return line;
+    });
+    names[needles.length + winds.length + i].replaceChildren(top, ...lines);
+    // The sign and the amount it goes by have the color, and the sign says the same without it.
+    if (verdict) for (const part of [top, lines[lines.length - 1]]) part.setAttribute('data-paint', signs[verdict][1]);
   });
+  const gusty = p.parts?.some(([, , , gust]) => gust !== undefined);
   s.foot.hidden = !p.parts || p.limit === undefined;
-  s.foot.textContent = s.foot.hidden ? '' : tied(`Crosswind limit ${amount(p, p.limit ?? 0)}: ${signs.within[0]} within, ${signs.over[0]} over`);
+  s.foot.textContent = s.foot.hidden ? '' : tied(`Crosswind limit ${amount(p, p.limit ?? 0)}${gusty ? ' in gusts' : ''}: ${signs.within[0]} within, ${signs.over[0]} over`);
   fitTo(s.box, (room) => place(s, room));
 }
 
