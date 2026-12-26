@@ -132,6 +132,7 @@ export const timelineGuest = `(rest,children,handlers)=>{
   const ticks=take("ticks","axis","labels");
   const low=take("min","start","from");
   const high=take("max","end","to");
+  // {started && now} is no mark before it has started.
   const mark=take("mark","now","at","cursor","current","value");
   const step=rest.step;
   delete rest.step;
@@ -177,7 +178,9 @@ ${guestDates}
     latest=Math.max(latest,v+day);
     return v+day;
   };
-  const drawn=list(spans,"spans").map(e=>{
+  // {late && ["Late", 9, 12]} is nothing where it is not late.
+  const there=e=>e!=null&&e!==false&&e!==true;
+  const drawn=(Array.isArray(spans)?spans.filter(there):list(spans,"spans")).map(e=>{
     let [name,from,to,p,detail]=entry(e,["name","label","text","title"],["from","start","at"],["to","end"],["paint","color","tone","fill"],["detail","note","description"]);
     // Numbers first and the name after them: [from, to, name].
     if(Array.isArray(e)&&typeof name==="number"){
@@ -217,15 +220,17 @@ ${guestDates}
   const point=(v,what)=>{written=false;return near(at(v,what))};
   // Ticks are in order, so one before the last is on the day after it.
   let last=-Infinity;
-  const named=ticks===undefined?[]:list(ticks,"ticks").map(e=>{
+  const named=!there(ticks)?[]:list(ticks,"ticks").filter(there).map(e=>{
     let [a,b]=entry(e,["at","value","position"],["text","label","name"]);
+    // A name without a place yet.
+    if(a==null&&(Array.isArray(e)?e:Object.values(e)).some(v=>v==null))return;
     if(!numeric(a)&&numeric(b))[a,b]=[b,a];
     const text=b==null?"":word(b).trim().slice(0,40);
     let place=point(a,"the place of a tick");
     if(format==="clock"&&written)while(place<last)place+=1440;
     last=place;
     return text?[place,text]:[place];
-  });
+  }).filter(Boolean);
   if(named.length>12)throw Error("timeline: at most 12 ticks");
   if(named.length)rest.ticks=named;
   // The axis holds every span, every tick and the mark.
@@ -237,7 +242,7 @@ ${guestDates}
     ends.push(end);
   }
   const move=handlers.onMark??handlers.onChange;
-  let here=mark==null?undefined:point(mark,"mark");
+  let here=!there(mark)?undefined:point(mark,"mark");
   if(here===undefined&&typeof move==="function")here=min;
   if(here!==undefined)ends.push(here);
   // One axis counts one thing: days of the calendar, or numbers.

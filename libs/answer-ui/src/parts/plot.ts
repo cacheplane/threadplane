@@ -218,6 +218,11 @@ export const plotGuest = `(rest,children,handlers)=>{
   };
   const rows=(v,prop)=>{if(!Array.isArray(v))fail(prop,"expected a list");return v};
   const record=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
+  // {show && ["Limit", 65]} is nothing where it is not shown. Whether something was left out, the gap has to know.
+  let absent=false;
+  const there=e=>{if(e!=null&&e!==false&&e!==true)return true;absent=true;return false};
+  // Whether an entry has a place in it for something that is not there yet, as in ["You", null, null].
+  const unset=e=>(Array.isArray(e)?e:record(e)?Object.values(e):[]).some(v=>v==null);
   // The fields of a record carry a dollar sign.
   const field=(v,...names)=>{for(const key of names)if(v["$"+key]!=null)return v["$"+key]};
   // A number, also one in a text, as toFixed leaves it.
@@ -277,8 +282,10 @@ export const plotGuest = `(rest,children,handlers)=>{
       :record(e)&&field(e,"points","data","values")!==undefined?[field(e,"name","label"),field(e,"points","data","values"),field(e,"paint","color","stroke","fill")]:undefined;
     // One series without the list around it, or one list of points without a name.
     const spot=e=>typeof e==="number"||record(e)&&field(e,"x")!==undefined||Array.isArray(e)&&e.length<4&&e.every(v=>typeof v==="number"||typeof v==="string"&&Number(read(v)||"x")===Number(v));
+    const first=all.find(there);
     if(typeof all[0]==="string"&&Array.isArray(all[1]))all=[all];
-    else if(all.length&&!parts(all[0])&&spot(all[0]))all=[["",all]];
+    else if(all.length&&!parts(first)&&spot(first))all=[["",all]];
+    else all=all.filter(there);
     if(all.length>${mostLines})fail(prop,"takes at most ${mostLines}, and this has "+all.length);
     return all.map((e,i)=>{
       const got=parts(e);
@@ -294,7 +301,8 @@ export const plotGuest = `(rest,children,handlers)=>{
   const each=(v,prop,most)=>{
     if(v==null)return [];
     let all=rows(v,prop);
-    if(all.length&&!Array.isArray(all[0])&&!record(all[0]))all=[all];
+    if(all.some(e=>Array.isArray(e)||record(e))||!all.some(there))all=all.filter(there);
+    else all=[all];
     if(all.length>most)fail(prop,"takes at most "+most+", and this has "+all.length);
     return all;
   };
@@ -303,13 +311,15 @@ export const plotGuest = `(rest,children,handlers)=>{
     if(record(e)){text=field(e,"name","label","text");x=field(e,"x");y=field(e,"y");tone=field(e,"paint","color","fill")}
     else if(!Array.isArray(e))fail("dots","each one is [name, x, y], and number "+(i+1)+" is not");
     // The name first, or the place first.
-    else if(typeof e[0]==="number")[x,y,text,tone]=e;
+    else if(typeof e[0]==="number"||e[0]==null&&typeof e[2]==="string"&&!fin(num(e[2])))[x,y,text,tone]=e;
     else [text,x,y,tone]=e;
+    // It has no place yet.
+    if((x==null||y==null)&&unset(e))return;
     text=title(text,"dots");x=num(x);y=num(y);
     if(!fin(x)||!fin(y))fail("dots",quoted(text,i)+" needs two finite numbers, as in [name, x, y]");
     tone=paint(tone);
     return tone?[text,x,y,tone]:[text,x,y];
-  });
+  }).filter(Boolean);
   const sides={x:"x",y:"y",vertical:"x",horizontal:"y"};
   const side=v=>typeof v==="string"&&Object.prototype.hasOwnProperty.call(sides,read(v).trim().toLowerCase())?sides[v.trim().toLowerCase()]:undefined;
   const ruled=v=>each(v,"rules",${mostRules}).map((e,i)=>{
@@ -326,13 +336,16 @@ export const plotGuest = `(rest,children,handlers)=>{
       // Without an axis it is a height: [name, value].
       if(!side(axis)){tone=value;value=axis}
     }
+    // Null is no rule. What is missing without a word may be a limit, so it is asked for.
+    if(value==null&&(record(e)?Object.values(e):e).includes(null)){absent=true;return}
     text=title(text,"rules");value=num(value);
     if(!fin(value))fail("rules",quoted(text,i)+" needs a finite number, as in [name, \\"y\\", value]");
     tone=paint(tone);
     return tone?[text,side(axis)??"y",value,tone]:[text,side(axis)??"y",value];
-  });
-  let {onMark,onDrag}=handlers;
-  for(const [key,f] of [["onMark",onMark],["onDrag",onDrag],["onChange",handlers.onChange]])if(f!==undefined&&typeof f!=="function")fail(key,"expected a function");
+  }).filter(Boolean);
+  // {editable && setMark} is no handler where it is not editable.
+  let [onMark,onDrag,onChange]=[handlers.onMark,handlers.onDrag,handlers.onChange].map(f=>f===null||f===false?undefined:f);
+  for(const [key,f] of [["onMark",onMark],["onDrag",onDrag],["onChange",onChange]])if(f!==undefined&&typeof f!=="function")fail(key,"expected a function");
 
   const on=v=>v===true||v==="true"||v===1;
   const logs=v=>typeof v==="string"&&/^log/i.test(read(v).trim());
@@ -357,14 +370,15 @@ export const plotGuest = `(rest,children,handlers)=>{
   const ticked=(v,prop)=>{
     if(v==null||typeof v==="number")return [];
     let all=rows(v,prop);
-    if(all.length===2&&fin(num(all[0]))&&typeof all[1]==="string"&&!fin(num(all[1])))all=[all];
-    all=all.map((e,i)=>{
+    if(all.length===2&&(all[0]==null||fin(num(all[0])))&&typeof all[1]==="string"&&!fin(num(all[1])))all=[all];
+    all=all.filter(e=>e!=null&&e!==false).map((e,i)=>{
       let [at,text]=Array.isArray(e)?e:record(e)?[field(e,"value","at","x","y"),field(e,"name","label","text")]:[e];
       if(!fin(num(at))&&fin(num(text)))[at,text]=[text,at];
       at=num(at);
+      if(at==null&&unset(e))return;
       if(!fin(at))fail(prop,"each one is a number or [number, text], and number "+(i+1)+" is not");
       return [at,title(text,prop).slice(0,24).trim()];
-    }).sort((a,b)=>a[0]-b[0]).filter(([at],i,list)=>!i||at!==list[i-1][0]);
+    }).filter(Boolean).sort((a,b)=>a[0]-b[0]).filter(([at],i,list)=>!i||at!==list[i-1][0]);
     return all.length>${mostTicks}?all.filter((_,i)=>i%Math.ceil(all.length/${mostTicks})===0):all;
   };
   const xTicks=ticked(take("xTicks"),"xTicks"),yTicks=ticked(take("yTicks"),"yTicks");
@@ -461,10 +475,10 @@ export const plotGuest = `(rest,children,handlers)=>{
   const within=(v,low,high)=>Math.min(high,Math.max(low,v));
 
   // A plot with a handle and one handler for it means the handle.
-  if(handlers.onChange!==undefined){if(handle&&onDrag===undefined)onDrag=handlers.onChange;else if(!handle&&onMark===undefined)onMark=handlers.onChange}
+  if(onChange!==undefined){if(handle&&onDrag===undefined)onDrag=onChange;else if(!handle&&onMark===undefined)onMark=onChange}
   if(!handle)onDrag=undefined;
-  const asked=take("mark"),span=take("gap");
-  let mark=num(asked),slide,grid;
+  const span=take("gap");
+  let mark=num(take("mark")),slide,grid;
   if(onMark){
     // Along the lines, where there is something to read.
     let from=xMin,to=xMax;
@@ -483,24 +497,27 @@ export const plotGuest = `(rest,children,handlers)=>{
     if(onDrag)grid=[...pace(xMin,xMax,stepX??step,logX),...pace(yMin,yMax,stepY??step,logY)];
   }
   // Two lines, or a line and a rule across, by name: the bracket at the mark goes from one to the other.
+  // Until there is a mark, and both of the two, there is none.
   let gap;
-  if(span!=null&&span!==false){
+  if(span!=null&&span!==false&&mark!==undefined)bracket:{
     let e=span;
     if(Array.isArray(e)&&e.length===1&&typeof e[0]!=="string")e=e[0];
     const [from,to,said]=Array.isArray(e)?e:record(e)?[field(e,"from"),field(e,"to"),field(e,"name","label","text")]:[];
+    if((from==null||to==null)&&unset(e))break bracket;
     if(from==null||to==null||Array.isArray(from)||record(from))fail("gap","needs the names of two lines, as in [from, to, name]");
-    if(asked==null&&!slide)fail("gap","is drawn at the mark, so give the plot a mark");
     const levels=[...lines.map(([text])=>text),...rules.map(([text,axis])=>axis==="y"?text:undefined)];
     const same=text=>text.toLowerCase();
     const [a,b]=[from,to].map(v=>{
       const text=title(v,"gap");
       let i=levels.indexOf(text);
       if(i<0)i=levels.findIndex(one=>one!==undefined&&same(one)===same(text));
+      if(i<0&&text&&absent)return;
       if(i<0||!text)fail("gap",(text?'"'+text+'"':"a line without a name")+" is not the name of a line or of a rule across the plot");
       return i;
     });
+    if(a===undefined||b===undefined)break bracket;
     if(a===b)fail("gap","needs two lines, and has one twice");
-    if(mark!==undefined)gap=[a,b,title(said,"gap")];
+    gap=[a,b,title(said,"gap")];
   }
   const off=on(take("disabled"));
   const text=title(take("label","title"),"label");

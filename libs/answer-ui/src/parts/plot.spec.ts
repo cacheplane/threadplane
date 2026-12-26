@@ -211,10 +211,14 @@ describe('what a model writes', () => {
     expect(why(['Stall', 'stall'])).toBe('plot gap: needs two lines, and has one twice');
     expect(why('Margin')).toBe('plot gap: needs the names of two lines, as in [from, to, name]');
     expect(why(['Stall'])).toBe('plot gap: needs the names of two lines, as in [from, to, name]');
-    expect(why(['Stall', 'You'], {})).toBe('plot gap: is drawn at the mark, so give the plot a mark');
     // A mark that is off the axes is not drawn, and neither is its gap.
     expect(item({ ...two, gap: ['Stall', 'You'], mark: 99 })).not.toHaveProperty('gap');
     expect(item({ ...two, gap: null, mark: 30 })).not.toHaveProperty('gap');
+    // Neither is one before there is a mark.
+    const { gap, ...plain } = item({ ...two, gap: ['Stall', 'You'], mark: 30 });
+    expect(gap).toEqual([0, 1, '']);
+    delete plain.mark;
+    for (const none of [{}, { mark: null }, { mark: undefined }, { mark: false }]) expect(item({ ...two, gap: ['Stall', 'You', 'Margin'], ...none })).toEqual(plain);
   });
 
   test.each([
@@ -262,6 +266,33 @@ describe('what a model writes', () => {
       plotAttributes.filter((name) => !read.has(name) && !name.startsWith('on'))
     ).toEqual([]);
     expect(new Set(plotAttributes).size).toBe(plotAttributes.length);
+  });
+});
+
+describe('what is not there yet', () => {
+  const two = { label: 'A', lines: [['Stall', curve], ['You', [[0, 65], [60, 65]]]], rules: [['Va', 'x', 50], ['Limit', 'y', 70]], mark: 30 };
+  test('an entry that is not shown is left out, and so is a gap to it', () => {
+    const whole = item(two);
+    expect(item({ ...two, lines: [false, ...two.lines, null], rules: [null, ...two.rules], areas: [false], dots: [undefined] })).toEqual(whole);
+    expect(item({ ...two, lines: [two.lines[0], false], gap: ['Stall', 'You', 'Margin'] })).not.toHaveProperty('gap');
+    expect(item({ ...two, rules: [two.rules[0], ['Limit', 'y', null]], gap: ['Stall', 'Limit'] })).not.toHaveProperty('gap');
+    for (const gap of [[null, 'You', 'Margin'], ['Stall', undefined], { $from: 'Stall', $to: null }]) expect(item({ ...two, gap })).not.toHaveProperty('gap');
+    // The heights of a line are all of it: one that is missing is not bridged.
+    expect(refused({ label: 'A', lines: [1, null, 3] })).toMatch(/^plot lines: .* has a point that is not two finite numbers, at place 2$/);
+  });
+  test('a point, a rule and a tick without a place are left out', () => {
+    const dots = [['A', 5, 5], ['You', null, null], ['You', 5, undefined], [null, 5, 'You'], { $name: 'You', $x: null, $y: 5 }];
+    expect(item({ ...base, dots }).dots).toEqual([['A', 5, 5]]);
+    expect(item({ ...base, dots: ['You', null, 5] })).toEqual(item(base));
+    expect(item({ ...base, rules: [['You', 'x', null], ['You', null], { $name: 'You', $y: null }, ['Va', 'x', 50]] }).rules).toEqual([['Va', 'x', 50]]);
+    expect(item({ ...base, xTicks: [0, null, false, [null, 'You'], 50] }).xTicks).toEqual([0, 50]);
+    // What is missing without a word may be a mistake, and a rule may be a limit.
+    expect(refused({ ...base, rules: [['Limit', 'y', undefined]] })).toBe('plot rules: "Limit" needs a finite number, as in [name, "y", value]');
+    expect(refused({ ...base, dots: [['You', 5]] })).toBe('plot dots: "You" needs two finite numbers, as in [name, x, y]');
+    expect(refused({ ...base, dots: [['You', NaN, 5]] })).toBe('plot dots: "You" needs two finite numbers, as in [name, x, y]');
+  });
+  test('a handler that is null or false is none', () => {
+    for (const none of [null, false]) expect(item({ ...base, onMark: none, onDrag: none, onChange: none })).toEqual(item(base));
   });
 });
 

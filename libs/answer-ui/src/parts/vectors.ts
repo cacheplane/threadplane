@@ -163,7 +163,9 @@ export const vectorsGuest = `(rest,children,handlers)=>{${guestHabits}
   const bearings=north&&(chain||line!=null&&line!==false);
   let whole=true;
   const every=on(take("xy"));
-  const arrowOf=e=>{
+  // Whether an arrow has a place in it for something that is not there yet, as in ["Drift", null, null].
+  const unset=e=>(Array.isArray(e)?e:record(e)?Object.values(e):[]).some(v=>v==null);
+  const arrowOf=(e,i)=>{
     let a,b,more={},xy=every;
     if(record(e)){
       const dx=field(e,"dx","x"),dy=field(e,"dy","y");
@@ -186,6 +188,8 @@ export const vectorsGuest = `(rest,children,handlers)=>{${guestHabits}
       if(words.some(parted))xy=true;
       more=worded(words.filter(v=>!parted(v)),[["paint",paint],["sense",sense]]);
     }
+    // It is left out, unless a sum would be wrong without it or it is the first, which the rest goes by.
+    if((a==null||b==null)&&unset(e)&&i&&!chain)return;
     if(a==null||b==null)fail("arrows","an arrow is [label, bearing, length], such as [\\"Wind\\", 330, 30]");
     let bearing,length;
     if(xy){
@@ -222,7 +226,8 @@ export const vectorsGuest = `(rest,children,handlers)=>{${guestHabits}
   if(!Array.isArray(written))written=written==null||written===false?[]:[written];
   // {windy && [...]} is nothing where it is not windy.
   written=written.filter(e=>e!=null&&e!==false&&e!==true);
-  const arrows=(written.some(e=>Array.isArray(e)||record(e))?written:written.length?[written]:[]).map(arrowOf);
+  const drawn=(written.some(e=>Array.isArray(e)||record(e))?written:written.length?[written]:[]).map(arrowOf);
+  const arrows=drawn.filter(Boolean);
   if(!arrows.length)fail("arrows","there is nothing to draw. Write arrows={[[label, bearing, length]]}, such as [[\\"Wind\\", 330, 30]]");
   if(arrows.length>${vectorsMost})fail("arrows","at most ${vectorsMost} arrows fit in one picture, not "+arrows.length);
   // Where an arrow points as it is drawn. A wind is written by where it comes from.
@@ -261,14 +266,15 @@ export const vectorsGuest = `(rest,children,handlers)=>{${guestHabits}
     ];
   }
 
-  // The angle between the first arrow and the second, or the sum where there is one.
+  // The angle between the first arrow and the second, or the sum where there is one. A third is not the second.
   let angle;
   if(on(take("angle","between"))&&arrows[0][2]){
-    const second=chain?toward:arrows[1]&&arrows[1][2]?way(arrows[1]):undefined;
+    const second=chain?toward:drawn[1]&&drawn[1][2]?way(drawn[1]):undefined;
     if(second!==undefined)angle=Math.round(Math.abs(((second-way(arrows[0]))%360+540)%360-180));
   }
 
-  const move=handlers.onChange??handlers.onDrag;
+  // {editable && setWind} is no handler where it is not editable.
+  const move=(handlers.onChange||undefined)??(handlers.onDrag||undefined);
   if(move!==undefined&&typeof move!=="function")fail("onChange","expected a function, such as onChange={(bearing, length) => setWind([bearing, length])}");
   let step=Number(read(take("step","turnStep")??1));
   step=step>0?Math.round(Math.min(90,Math.max(0.1,step))*1000)/1000:1;

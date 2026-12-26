@@ -356,6 +356,13 @@ test('what cannot be drawn is refused in words that name the tag and the prop', 
   expect(refused({ label: 'a', spans: [['b', '25:99']] })).toThrow('timeline: the start of a span must be a number');
 });
 
+test('what is not there yet is left out, and the rest is drawn', () => {
+  const plain = shaped({ label: 'a', spans: [['b', 1, 2]] });
+  for (const none of [null, false]) expect(shaped({ label: 'a', spans: [none, ['b', 1, 2]], ticks: none, mark: none })).toEqual(plain);
+  expect(shaped({ label: 'a', spans: [['b', 1, 2]], ticks: [[1, 'Start'], [null, 'Now'], false, { $at: null, $text: 'Now' }] }).ticks).toEqual([[1, 'Start']]);
+  expect(refused({ label: 'a', spans: [null] })).toThrow('timeline: spans are empty');
+});
+
 test('it stops at twenty-four spans and twelve ticks', () => {
   const many = (count: number) => Array.from({ length: count }, (_, i) => ['s' + i, i, i + 1]);
   expect(spans(many(24))).toHaveLength(24);

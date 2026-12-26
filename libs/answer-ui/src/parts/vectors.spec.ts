@@ -116,6 +116,18 @@ test('a length is written as a person would write it', () => {
   expect(made({ arrows: [['A', 0, 5]] }).unit).toBeUndefined();
 });
 
+test('an arrow that has no bearing or length yet is left out where nothing goes by it', () => {
+  const [wind, course] = [['Wind', 330, 30], ['Course', 90, 100]];
+  expect(arrows([wind, ['Drift', null, null], record({ label: 'Drift', bearing: 90, length: null })])).toEqual(arrows([wind]));
+  // The angle is to the second arrow, and a third does not take its place.
+  expect(made({ arrows: [wind, ['Drift', null, 5], course], angle: true })).not.toHaveProperty('angle');
+  expect(made({ arrows: [wind, course, ['Drift', null, 5]], angle: true }).angle).toBe(120);
+  // A sum without it would be wrong, and the first is the one to split and to move.
+  expect(refused({ arrows: [wind, ['Drift', null, null]], sum: true })).toMatch(/^vectors arrows: an arrow is/);
+  expect(refused({ arrows: [['Drift', null, null], wind], resolve: 260 })).toMatch(/^vectors arrows: an arrow is/);
+  for (const none of [null, false]) expect(made({ arrows: [wind] }, { onChange: none })).not.toHaveProperty('drag');
+});
+
 test('what cannot be drawn says what to write instead', () => {
   expect(refused({})).toBe('vectors arrows: there is nothing to draw. Write arrows={[[label, bearing, length]]}, such as [["Wind", 330, 30]]');
   expect(refused({ arrows: [] })).toBe(refused({}));
