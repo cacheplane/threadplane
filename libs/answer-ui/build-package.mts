@@ -232,7 +232,7 @@ const manifest = {
     './engine.wasm': './engine.wasm',
     './quickjs-8m.wasm': './quickjs-8m.wasm',
   },
-  bin: { 'answer-ui': './cli.js' },
+  bin: { 'answer-ui': 'cli.js' },
   files: [
     ...browserFiles,
     'engine.wasm',

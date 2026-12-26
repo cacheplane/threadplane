@@ -47,6 +47,10 @@ try {
   const manifest = JSON.parse(
     await readFile(resolve(out, 'package.json'), 'utf8')
   );
+  // `npm publish` drops a command whose path starts with './', and `npm pack`
+  // keeps it, so installing the tarball does not show that it is gone.
+  for (const [name, path] of Object.entries(manifest.bin))
+    assert.ok(packedPaths.has(path), `npm would drop the command ${name}`);
   assert.deepEqual(
     packedPaths,
     new Set(['package.json', ...manifest.files]),
