@@ -1,15 +1,21 @@
 import * as z from 'zod';
 import type { InputValue, ViewItem } from '../api';
 import { chartValue, stepCount } from '../view/codes';
+import { acceptsCellsPress, cellsAttributes, cellsFields, cellsGuest, checkCells } from './cells';
 import { checkCode, codeAttributes, codeFields, codeGuest } from './code';
+import { acceptsCompassTurn, checkCompass, compassAttributes, compassFields, compassGuest } from './compass';
 import { checkFormula, formulaAttributes, formulaFields, formulaGuest } from './formula';
 import { checkGraph, graphAttributes, graphFields, graphGuest } from './graph';
+import { acceptsMapMove, checkMap, mapAttributes, mapFields, mapGuest } from './map';
 import { checkMeter, meterAttributes, meterFields, meterGuest } from './meter';
+import { acceptsPlayerStep, checkPlayer, playerAttributes, playerFields, playerGuest } from './player';
 import { checkPlot, plotAttributes, plotBase, plotFields, plotGuest } from './plot';
+import { acceptsRunwayMark, checkRunway, runwayAttributes, runwayFields, runwayGuest } from './runway';
 import { checkSequence, sequenceAttributes, sequenceFields, sequenceGuest } from './sequence';
 import { checkSteps, stepsAttributes, stepsFields, stepsGuest } from './steps';
 import { checkTimeline, timelineAttributes, timelineFields, timelineGuest } from './timeline';
 import { checkTokens, tokensAttributes, tokensFields, tokensGuest } from './tokens';
+import { acceptsVectorsMove, checkVectors, vectorsAttributes, vectorsFields, vectorsGuest } from './vectors';
 
 // The tags with a file of their own in this folder, named once for the
 // compiler, the guest and the frame validator. Each is one item that holds
@@ -26,6 +32,12 @@ export const partAttributes: Record<string, readonly string[]> = {
   timeline: timelineAttributes,
   formula: formulaAttributes,
   steps: stepsAttributes,
+  map: mapAttributes,
+  cells: cellsAttributes,
+  compass: compassAttributes,
+  vectors: vectorsAttributes,
+  runway: runwayAttributes,
+  player: playerAttributes,
 };
 export const partTags = Object.keys(partAttributes) as [PartTag, ...PartTag[]];
 export type PartTag =
@@ -37,7 +49,13 @@ export type PartTag =
   | 'meter'
   | 'timeline'
   | 'formula'
-  | 'steps';
+  | 'steps'
+  | 'map'
+  | 'cells'
+  | 'compass'
+  | 'vectors'
+  | 'runway'
+  | 'player';
 
 const depth = z.int().min(0).max(8);
 // What these share with the items that were there before them.
@@ -46,6 +64,8 @@ const place = z.int().min(0).max(127).optional();
 const on = z.literal(true).optional();
 const one = <T extends string, F extends z.ZodRawShape>(tag: T, fields: F) =>
   z.strictObject({ tag: z.literal(tag), depth, ...fields });
+/** The frame validator has checked an item against the fields of its own tag, so here it is read as the item of its file. */
+const as = <T>(p: ViewItem) => p as unknown as T;
 
 /**
  * What a frame may hold for each tag: its own fields and no other. A field
@@ -62,6 +82,12 @@ export const partItems = [
   one('timeline', timelineFields),
   one('formula', { label, mark: place, ...formulaFields }),
   one('steps', { label, mark: place, scrub: on, change: on, ...stepsFields }),
+  one('map', mapFields),
+  one('cells', cellsFields),
+  one('compass', compassFields),
+  one('vectors', vectorsFields),
+  one('runway', runwayFields),
+  one('player', playerFields),
 ] as const;
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- each check has the item of its own tag */
@@ -76,13 +102,22 @@ export const partChecks: Record<string, (p: any) => string | undefined> = {
   timeline: checkTimeline,
   formula: checkFormula,
   steps: checkSteps,
+  map: checkMap,
+  cells: checkCells,
+  compass: checkCompass,
+  vectors: checkVectors,
+  runway: checkRunway,
+  player: checkPlayer,
 };
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 /**
- * Whether a person can have sent this for the item. A mark, a node and a step
- * travel as the value of a chart at place 0. A tick of a list of steps is the
- * step and 0 or 1. The handle of a plot is place 1.
+ * Whether a person can have sent this for the item. A mark, a node, a cell
+ * and a step travel as the value of a chart at place 0: so do the needle of
+ * a compass, the aircraft on a runway and the step of a player, each as the
+ * number of its step. A tick of a list of steps is the step and 0 or 1. The
+ * handle of a plot is place 1, and so are the head of an arrow of `vectors`
+ * and the aircraft of a `map`: two numbers of steps as one.
  */
 export function acceptsPartInput(p: ViewItem, code: InputValue): boolean {
   // Nothing here is pressed as a button is, typed in, or dragged by its shape.
@@ -119,6 +154,18 @@ export function acceptsPartInput(p: ViewItem, code: InputValue): boolean {
         Math.floor(value / plotBase) <= grid[5]
       );
     }
+    case 'cells':
+      return !at && acceptsCellsPress(as(p), value);
+    case 'compass':
+      return !at && acceptsCompassTurn(as(p), value);
+    case 'runway':
+      return !at && acceptsRunwayMark(as(p), value);
+    case 'player':
+      return !at && acceptsPlayerStep(as(p), value);
+    case 'map':
+      return at === 1 && acceptsMapMove(as(p), value);
+    case 'vectors':
+      return at === 1 && acceptsVectorsMove(as(p), value);
     default:
       return false;
   }
@@ -139,5 +186,11 @@ sequence:${sequenceGuest},
 meter:${meterGuest},
 timeline:${timelineGuest},
 formula:${formulaGuest},
-steps:${stepsGuest}
+steps:${stepsGuest},
+map:${mapGuest},
+cells:${cellsGuest},
+compass:${compassGuest},
+vectors:${vectorsGuest},
+runway:${runwayGuest},
+player:${playerGuest}
 }`;

@@ -336,7 +336,7 @@ describe('from frame to frame', () => {
     for (const width of [0, 320, 440]) {
       vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
       const { el, again } = draw(hold);
-      expect(() => again(p, { onMove: () => undefined })).not.toThrow();
+      expect(() => again(p, { move: () => undefined })).not.toThrow();
       expect(el.outerHTML).not.toMatch(/NaN|Infinity|undefined/);
       expect(describeMap(p)).not.toMatch(/NaN|Infinity|undefined/);
       expect(() => drawMap(document.createElement('div'), p)).not.toThrow();
@@ -346,7 +346,7 @@ describe('from frame to frame', () => {
 
 describe('an aircraft that a reader moves', () => {
   test('it is a slider both ways, with its place in words', () => {
-    const { q, all } = draw(live, { onMove: () => undefined });
+    const { q, all } = draw(live, { move: () => undefined });
     const mover = q('.map-mover');
     expect(Object.fromEntries(Array.from(mover.attributes).filter(({ name }) => name !== 'class' && name !== 'style').map(({ name, value }) => [name, value]))).toEqual({
       tabindex: '0',
@@ -370,7 +370,7 @@ describe('an aircraft that a reader moves', () => {
   });
 
   test('a map with nothing to move has no slider', () => {
-    const { q } = draw(hold, { onMove: () => undefined });
+    const { q } = draw(hold, { move: () => undefined });
     const mover = q('.map-mover');
     expect(mover.getAttribute('display')).toBe('none');
     for (const name of ['role', 'tabindex', 'data-move', 'aria-label', 'aria-valuenow']) expect(mover.hasAttribute(name)).toBe(false);
@@ -387,7 +387,7 @@ describe('an aircraft that a reader moves', () => {
     ['PageUp', false, 16, 11],
   ])('%s (shift: %s) asks for bearing %d at range %d', (key, shiftKey, bearing, range) => {
     const onMove = vi.fn();
-    const { q } = draw(live, { onMove });
+    const { q } = draw(live, { move: onMove });
     const event = fire(q('.map-mover'), 'keydown', { key, shiftKey });
     expect(onMove).toHaveBeenCalledExactlyOnceWith(bearing, range);
     expect(event.defaultPrevented).toBe(true);
@@ -395,7 +395,7 @@ describe('an aircraft that a reader moves', () => {
 
   test('other keys are left alone', () => {
     const onMove = vi.fn();
-    const { q } = draw(live, { onMove });
+    const { q } = draw(live, { move: onMove });
     for (const init of [{ key: 'a' }, { key: 'Tab' }, { key: 'ArrowUp', ctrlKey: true }, { key: 'ArrowUp', metaKey: true }, { key: 'ArrowUp', altKey: true }])
       expect(fire(q('.map-mover'), 'keydown', init).defaultPrevented).toBe(false);
     expect(onMove).not.toHaveBeenCalled();
@@ -404,7 +404,7 @@ describe('an aircraft that a reader moves', () => {
   test('steps too small to change the bearing or the range add up', () => {
     const onMove = vi.fn();
     const far: MapItem = { ...live, places: [['ABC', 0, 0, 'vor'], ['You', 0, 10, 'aircraft']], step: 0.05 };
-    const { q } = draw(far, { onMove });
+    const { q } = draw(far, { move: onMove });
     fire(q('.map-mover'), 'keydown', { key: 'ArrowRight' });
     expect(onMove).not.toHaveBeenCalled();
     fire(q('.map-mover'), 'keydown', { key: 'ArrowRight' });
@@ -413,9 +413,9 @@ describe('an aircraft that a reader moves', () => {
 
   test('the keys go on from where the answer put it', () => {
     const onMove = vi.fn();
-    const { q, again } = draw(live, { onMove });
+    const { q, again } = draw(live, { move: onMove });
     fire(q('.map-mover'), 'keydown', { key: 'ArrowUp' });
-    again({ ...live, places: [['ABC', 0, 0, 'vor'], ['You', 3.09, 5.14, 'aircraft', 90]] }, { onMove });
+    again({ ...live, places: [['ABC', 0, 0, 'vor'], ['You', 3.09, 5.14, 'aircraft', 90]] }, { move: onMove });
     expect(q('.map-mover').getAttribute('aria-valuetext')).toBe('031° at 6 NM from ABC');
     fire(q('.map-mover'), 'keydown', { key: 'ArrowUp' });
     expect(onMove.mock.calls).toEqual([[31, 6], [27, 7]]);
@@ -423,7 +423,7 @@ describe('an aircraft that a reader moves', () => {
 
   test('a hand takes it and it follows, and the map holds still meanwhile', () => {
     const onMove = vi.fn();
-    const { q, all, again } = draw(live, { onMove });
+    const { q, all, again } = draw(live, { move: onMove });
     const svg = q('svg');
     const mover = q('.map-mover');
     vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 360, height: 210 } as DOMRect);
@@ -444,7 +444,7 @@ describe('an aircraft that a reader moves', () => {
     fire(mover, 'pointermove', { ...pointer, pointerId: 9, clientX: 20, clientY: 20 });
     expect(onMove).toHaveBeenCalledTimes(1);
     // The answer draws it there. The map does not shift under the hand.
-    again({ ...live, places: [['ABC', 0, 0, 'vor'], ['You', 13.39, 4.09, 'aircraft', 90]] }, { onMove });
+    again({ ...live, places: [['ABC', 0, 0, 'vor'], ['You', 13.39, 4.09, 'aircraft', 90]] }, { move: onMove });
     expect(at(all('.map-places > g')[0])).toEqual(abc);
     expect(svg.hasAttribute('data-held')).toBe(true);
     // It does not leave the picture.
@@ -460,7 +460,7 @@ describe('an aircraft that a reader moves', () => {
   });
 
   test('a finger on it does not scroll the page', () => {
-    const { q, again } = draw(live, { onMove: () => undefined });
+    const { q, again } = draw(live, { move: () => undefined });
     expect(fire(q('.map-mover'), 'touchstart', { touches: [{}] }).defaultPrevented).toBe(true);
     expect(fire(q('.map-mover'), 'touchstart', { touches: [{}, {}] }).defaultPrevented).toBe(false);
     again(live, {}, { disabled: true });
@@ -469,7 +469,7 @@ describe('an aircraft that a reader moves', () => {
 
   test('disabled, it is seen and said, and not moved', () => {
     const onMove = vi.fn();
-    const { q, again } = draw(live, { onMove }, { disabled: true });
+    const { q, again } = draw(live, { move: onMove }, { disabled: true });
     const mover = q('.map-mover');
     expect(mover.getAttribute('role')).toBe('slider');
     expect(mover.getAttribute('aria-disabled')).toBe('true');
@@ -481,14 +481,14 @@ describe('an aircraft that a reader moves', () => {
     fire(mover, 'pointermove', { ...pointer, clientX: 285, clientY: 74 });
     expect(q('svg').hasAttribute('data-held')).toBe(false);
     expect(onMove).not.toHaveBeenCalled();
-    again(live, { onMove });
+    again(live, { move: onMove });
     expect(mover.getAttribute('tabindex')).toBe('0');
     expect(mover.hasAttribute('aria-disabled')).toBe(false);
     fire(mover, 'keydown', { key: 'ArrowUp' });
     expect(onMove).toHaveBeenCalledExactlyOnceWith(31, 6);
     // The latest handler is the one that hears.
     const later = vi.fn();
-    again(live, { onMove: later });
+    again(live, { move: later });
     fire(mover, 'keydown', { key: 'ArrowDown' });
     expect(later).toHaveBeenCalledExactlyOnceWith(45, 4);
     expect(onMove).toHaveBeenCalledTimes(1);
@@ -586,6 +586,26 @@ describe('the same in words', () => {
         'Runway 27/09 at ABC, heading 270, 0.9 NM long. ' +
         'Wind from 310° at 15 kt.'
     );
+  });
+
+  test('a racetrack is said as a hold is cleared: its fix, its inbound course, its turns and its legs', () => {
+    const racetrack = (way: 1 | -1): MapItem => ({
+      label: 'Hold',
+      unit: 'NM',
+      places: [['ABC', 0, 0, 'vor']],
+      tracks: [
+        ['Hold, 270 inbound', [[0, 0], [0, 2.5465 * way, 180 * way], [4, 2.5465 * way], [4, 0, 180 * way], [0, 0]], 'solid'],
+        // A track that only turns round is no hold: it does not come back to where it began.
+        ['', [[0, 0], [0, 2, 180], [4, 2], [4, 0, 180], [1, 0]], 'dash'],
+      ],
+    });
+    expect(describeMap(racetrack(1))).toBe(
+      'Hold. A map from above, north up, distances in NM. ' +
+        'ABC (VOR): at the center. ' +
+        'Hold, 270 inbound: a hold at ABC, inbound course 270, right turns, legs of 4 NM. ' +
+        'Track (dashed): ABC, then a right turn of 180° to 2 NM from ABC on the 360 bearing, then 4.47 NM from ABC on the 063 bearing, then a right turn of 180° to 4 NM from ABC on the 090 bearing, then 1 NM from ABC on the 090 bearing.'
+    );
+    expect(describeMap(racetrack(-1))).toContain('Hold, 270 inbound: a hold at ABC, inbound course 270, left turns, legs of 4 NM.');
   });
 
   test('with no place at the center, positions are from the center, and north is 360', () => {

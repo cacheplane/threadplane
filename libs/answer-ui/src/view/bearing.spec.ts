@@ -19,7 +19,7 @@ test('a bearing is clockwise from the top of the page, and back again', () => {
 });
 
 test('a bearing is said in three digits, and north is 000', () => {
-  expect([0, 5, 88, 185, 359.4, 359.6, 360, -90].map(three)).toEqual(['000°', '005°', '088°', '185°', '359°', '000°', '000°', '270°']);
+  expect([0, 5, 88, 185, 359.4, 359.6, 360, -90].map(three)).toEqual(['360°', '005°', '088°', '185°', '359°', '360°', '360°', '270°']);
 });
 
 test('a number stays with the unit after it', () => {

@@ -45,7 +45,7 @@ export interface VectorsItem {
 }
 export interface VectorsAct {
   /** The person moved the head of the first arrow: its bearing as the answer wrote it, and its length. */
-  onChange?(bearing: number, length: number): void;
+  change?(bearing: number, length: number): void;
 }
 /** The most steps of length a person can drag an arrow to. */
 export const vectorsReach = 9999;
@@ -244,7 +244,7 @@ function ask(s: State, bearing: number, length: number) {
   const asked = turn + ' ' + far;
   if (asked === (s.sent ?? `${s.p.arrows[0][1]} ${s.p.arrows[0][2]}`)) return;
   s.sent = asked;
-  s.act.onChange?.(turn, far);
+  s.act.change?.(turn, far);
 }
 
 function bind(s: State) {
@@ -548,7 +548,7 @@ function place(s: State, room: number) {
 /**
  * Draw arrows into an element the caller made. It is called for every frame
  * with the same element: the arrows and their names stay and take the new
- * values, and the focus stays on the head a person moves. `act.onChange` gets
+ * values, and the focus stays on the head a person moves. `act.change` gets
  * the bearing and the length the person moved the first arrow to.
  */
 export function drawVectors(

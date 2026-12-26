@@ -165,7 +165,7 @@ test('the text equivalent says every arrow, then what they come to', () => {
 });
 
 test('the head of the first arrow is a slider in two directions', () => {
-  const el = mount(wind(300, 15), { onChange: () => undefined });
+  const el = mount(wind(300, 15), { change: () => undefined });
   const told = ['role', 'tabindex', 'aria-roledescription', 'aria-label', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext', 'aria-disabled', 'hidden'].map(
     (name) => handle(el).getAttribute(name)
   );
@@ -187,7 +187,7 @@ function key(el: Element, name: string, more: KeyboardEventInit = {}) {
 
 test('Left and Right turn the arrow a step, Up and Down change its length', () => {
   const onChange = vi.fn();
-  const el = mount(wind(300, 15), { onChange });
+  const el = mount(wind(300, 15), { change: onChange });
   const heard = (name: string) => {
     onChange.mockClear();
     expect(key(el, name).defaultPrevented).toBe(true);
@@ -195,17 +195,17 @@ test('Left and Right turn the arrow a step, Up and Down change its length', () =
   };
   expect(['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].map(heard)).toEqual([[310, 15], [290, 15], [300, 16], [300, 14], [300, 25], [300, 5]]);
   // Round the top, and never shorter than one step or longer than the page can send.
-  drawVectors(el, wind(350, 1, { step: 10, lengthStep: 0.5 }), { onChange });
+  drawVectors(el, wind(350, 1, { step: 10, lengthStep: 0.5 }), { change: onChange });
   expect(heard('ArrowRight')).toEqual([0, 1]);
   expect(heard('ArrowDown')).toEqual([350, 0.5]);
   expect(heard('PageDown')).toEqual([350, 0.5]);
   // One that is not on a step goes to the nearest step from there.
-  drawVectors(el, wind(355, 1), { onChange });
+  drawVectors(el, wind(355, 1), { change: onChange });
   expect(heard('ArrowRight')).toEqual([10, 1]);
-  drawVectors(el, wind(0, 9999), { onChange });
+  drawVectors(el, wind(0, 9999), { change: onChange });
   expect(heard('ArrowLeft')).toEqual([350, 9999]);
   expect(heard('ArrowUp')).toBeUndefined();
-  drawVectors(el, wind(300, 0.3, { step: 2.5, lengthStep: 0.1 }), { onChange });
+  drawVectors(el, wind(300, 0.3, { step: 2.5, lengthStep: 0.1 }), { change: onChange });
   expect(heard('ArrowRight')).toEqual([302.5, 0.3]);
   expect(heard('ArrowUp')).toEqual([300, 0.4]);
   // Other keys are the page's, and so is a key with Control or Command.
@@ -231,7 +231,7 @@ function pointer(el: Element) {
 
 test('the head follows a finger, and the answer hears a bearing and a length on their steps', () => {
   const onChange = vi.fn();
-  const el = mount(wind(300, 15), { onChange });
+  const el = mount(wind(300, 15), { change: onChange });
   const send = pointer(el);
   const [{ tail, head, long }] = strokes(el);
   const each = long / 15;
@@ -260,7 +260,7 @@ test('the head follows a finger, and the answer hears a bearing and a length on 
   expect(onChange).toHaveBeenCalledTimes(times);
   // While it is held the picture keeps its scale: the frame the answer sends back is drawn to it.
   const [bearing, length] = onChange.mock.calls.at(-1) as [number, number];
-  drawVectors(el, wind(bearing, length), { onChange });
+  drawVectors(el, wind(bearing, length), { change: onChange });
   expect(strokes(el)[0].tail).toEqual(tail);
   expect(strokes(el)[0].long / length).toBeCloseTo(each, 3);
   send('pointerup', 0, 0);
@@ -271,7 +271,7 @@ test('the head follows a finger, and the answer hears a bearing and a length on 
 
 test('what is not a press on the head is left alone', () => {
   const onChange = vi.fn();
-  const el = mount(wind(300, 15), { onChange });
+  const el = mount(wind(300, 15), { change: onChange });
   const send = pointer(el);
   const [{ head }] = strokes(el);
   send('pointerdown', head[0], head[1], { isPrimary: false });
@@ -289,7 +289,7 @@ test('what is not a press on the head is left alone', () => {
 test('arrows that are disabled say so and move for nothing', () => {
   for (const [p, options] of [[wind(300, 15), { disabled: true }], [wind(300, 15, { disabled: true }), {}]] as const) {
     const onChange = vi.fn();
-    const el = mount(p, { onChange }, options);
+    const el = mount(p, { change: onChange }, options);
     expect(handle(el).getAttribute('role')).toBe('slider');
     expect(handle(el).getAttribute('aria-disabled')).toBe('true');
     expect(handle(el).hasAttribute('data-move')).toBe(false);
@@ -300,7 +300,7 @@ test('arrows that are disabled say so and move for nothing', () => {
     send('pointermove', head[0] - 40, head[1]);
     expect(onChange).not.toHaveBeenCalled();
     // Able again in the same element.
-    drawVectors(el, wind(300, 15), { onChange });
+    drawVectors(el, wind(300, 15), { change: onChange });
     expect(handle(el).hasAttribute('aria-disabled')).toBe(false);
     key(el, 'ArrowRight');
     expect(onChange).toHaveBeenLastCalledWith(310, 15);
@@ -309,13 +309,13 @@ test('arrows that are disabled say so and move for nothing', () => {
 
 test('the same elements take the next frame, and the focus stays on the head', () => {
   const onChange = vi.fn();
-  const el = mount(wind(300, 15, { resolve: 260, parts: ['Headwind 11.5 kt', 'Crosswind 9.6 kt from the right'] }), { onChange });
+  const el = mount(wind(300, 15, { resolve: 260, parts: ['Headwind 11.5 kt', 'Crosswind 9.6 kt from the right'] }), { change: onChange });
   const parts = () => [one(el, 'svg.vectors-pic'), handle(el), ...all(el, '.vectors-arrow'), ...all(el, '.vectors-name'), one(el, '.vectors-words'), one(el, '.vectors-foot')];
   const kept = parts();
   const before = strokes(el);
   handle(el).focus();
   expect(document.activeElement).toBe(handle(el));
-  drawVectors(el, wind(200, 25, { resolve: 260, parts: ['Headwind 12.5 kt', 'Crosswind 21.7 kt from the left'] }), { onChange });
+  drawVectors(el, wind(200, 25, { resolve: 260, parts: ['Headwind 12.5 kt', 'Crosswind 21.7 kt from the left'] }), { change: onChange });
   parts().forEach((part, i) => expect(part).toBe(kept[i]));
   expect(document.activeElement).toBe(handle(el));
   expect(handle(el).getAttribute('aria-valuenow')).toBe('200');
@@ -326,7 +326,7 @@ test('the same elements take the next frame, and the focus stays on the head', (
   expect(strokes(el)[2].way).not.toBeCloseTo(before[2].way, 0);
   // The newest function is the one that hears.
   const later = vi.fn();
-  drawVectors(el, wind(200, 25), { onChange: later });
+  drawVectors(el, wind(200, 25), { change: later });
   key(el, 'ArrowUp');
   expect(later).toHaveBeenLastCalledWith(200, 26);
   expect(onChange).not.toHaveBeenCalled();

@@ -1,16 +1,26 @@
 import type { ViewItem } from '../api.js';
+import { describeCells, drawCells, type CellsItem } from './cells.js';
+import { cellsStyles } from './cells-styles.js';
 import { describeCode, drawCode, type CodeItem } from './code.js';
 import { codeStyles } from './code-styles.js';
-import { stepOf, viewChart, viewHandle, viewMark } from './codes.js';
+import { stepOf, turnOf, viewChart, viewHandle, viewMark } from './codes.js';
+import { describeCompass, drawCompass, type CompassItem } from './compass.js';
+import { compassStyles } from './compass-styles.js';
 import { describeFormula, drawFormula, type FormulaItem } from './formula.js';
 import { formulaStyles } from './formula-styles.js';
 import { describeGraph, drawGraph, type GraphItem } from './graph.js';
 import { graphStyles } from './graph-styles.js';
+import { describeMap, drawMap, type MapItem } from './map.js';
+import { mapStyles } from './map-styles.js';
 import { describeMeter, drawMeter, type MeterItem } from './meter.js';
 import { meterStyles } from './meter-styles.js';
 import type { Drawing, Part } from './part.js';
+import { describePlayer, drawPlayer, stopPlayer, type PlayerItem } from './player.js';
+import { playerStyles } from './player-styles.js';
 import { describePlot, drawPlot, type PlotItem } from './plot.js';
 import { plotStyles } from './plot-styles.js';
+import { describeRunway, drawRunway, runwayRemaining, type RunwayItem } from './runway.js';
+import { runwayStyles } from './runway-styles.js';
 import { describeSequence, drawSequence, type SequenceItem } from './sequence.js';
 import { sequenceStyles } from './sequence-styles.js';
 import { describeSteps, drawSteps, type StepsItem } from './steps.js';
@@ -19,6 +29,8 @@ import { describeTimeline, drawTimeline, type TimelineItem } from './timeline.js
 import { timelineStyles } from './timeline-styles.js';
 import { describeTokens, drawTokens, type TokensItem } from './tokens.js';
 import { tokensStyles } from './tokens-styles.js';
+import { describeVectors, drawVectors, type VectorsItem } from './vectors.js';
+import { vectorsStyles } from './vectors-styles.js';
 
 // The tags that each draw one thing by themselves. The frame validator has
 // checked an item against the fields of its own tag, so here it is read as
@@ -40,8 +52,11 @@ const focus = (el: HTMLElement) =>
 
 /**
  * What each of them is in the page. Those a person can use send a mark, a
- * node or a step as `viewMark`, a tick as `viewChart`, and the handle of a
- * plot as `viewHandle`.
+ * node, a cell or a step as `viewMark`, a tick as `viewChart`, and the handle
+ * of a plot as `viewHandle`. What moves in steps travels as the number of its
+ * step, which is exact: the mark of a timeline, the needle of a compass and
+ * the aircraft on a runway as `viewMark`, and the head of an arrow and the
+ * aircraft of a map, which move two ways, as `viewHandle`.
  */
 export const tagParts: Partial<Record<ViewItem['tag'], Part>> = {
   code: { make, draw: (el, p) => drawCode(el, as<CodeItem>(p)) },
@@ -122,6 +137,83 @@ export const tagParts: Partial<Record<ViewItem['tag'], Part>> = {
       ),
     focus,
   },
+  map: {
+    make,
+    draw(el, p, to) {
+      const { step = 1 } = p;
+      drawMap(
+        el,
+        as<MapItem>(p),
+        // Its bearing in whole degrees, and its range as the number of its steps.
+        { move: (bearing, range) => tell(to, () => viewHandle(to.i, bearing, Math.round(range / step))) },
+        to
+      );
+    },
+    focus,
+  },
+  cells: {
+    make,
+    draw(el, p, to) {
+      const item = as<CellsItem>(p);
+      // A cell is counted through all rows from 0.
+      const before = (row: number) => item.rows.slice(0, row).reduce((sum, [, cells]) => sum + cells.length, 0);
+      drawCells(el, item, { press: (at, row) => tell(to, () => viewMark(to.i, before(row) + at)) }, to);
+    },
+    focus,
+  },
+  compass: {
+    make,
+    draw(el, p, to) {
+      const { step = 1 } = p;
+      drawCompass(
+        el,
+        as<CompassItem>(p),
+        // Its needle travels as the number of its step from north.
+        { change: (degrees) => tell(to, () => viewMark(to.i, turnOf(step, degrees))) },
+        to
+      );
+    },
+    focus,
+  },
+  vectors: {
+    make,
+    draw(el, p, to) {
+      const item = as<VectorsItem>(p);
+      const { step = 1, lengthStep = 1 } = item;
+      drawVectors(
+        el,
+        item,
+        // The head of its first arrow: the step round, and the step out.
+        { change: (bearing, length) => tell(to, () => viewHandle(to.i, turnOf(step, bearing), Math.round(length / lengthStep))) },
+        to
+      );
+    },
+    focus,
+  },
+  runway: {
+    make,
+    draw(el, p, to) {
+      const item = as<RunwayItem>(p);
+      const { length, stopway = 0, step = 1 } = item;
+      // Steps count from where distances do. The near end is step 0 and the far end the last.
+      const origin = item.from ? item.displaced ?? 0 : 0;
+      drawRunway(
+        el,
+        item,
+        { mark: (at) => tell(to, () => viewMark(to.i, stepOf(0, length + stopway, step, at, origin))) },
+        to
+      );
+    },
+    focus,
+  },
+  player: {
+    make,
+    draw: (el, p, to) =>
+      drawPlayer(el, as<PlayerItem>(p), { change: (step) => tell(to, () => viewMark(to.i, step)) }, to),
+    focus,
+    // Its clock is the page's own, and ends with it.
+    leave: stopPlayer,
+  },
 };
 
 /** Their looks, to go after the rules for buttons. */
@@ -135,6 +227,12 @@ export const tagStyles = [
   timelineStyles,
   formulaStyles,
   stepsStyles,
+  mapStyles,
+  cellsStyles,
+  compassStyles,
+  vectorsStyles,
+  runwayStyles,
+  playerStyles,
 ].join('');
 
 const words: Partial<Record<ViewItem['tag'], (p: never) => string>> = {
@@ -147,6 +245,12 @@ const words: Partial<Record<ViewItem['tag'], (p: never) => string>> = {
   timeline: describeTimeline,
   formula: describeFormula,
   steps: describeSteps,
+  map: describeMap,
+  cells: describeCells,
+  compass: describeCompass,
+  vectors: describeVectors,
+  runway: describeRunway,
+  player: describePlayer,
 };
 /** Whether the tag is one of these. */
 export const isPart = (p: ViewItem) => Object.hasOwn(words, p.tag);
@@ -156,10 +260,41 @@ export function describePart(p: ViewItem): string | undefined {
   return say?.(p as never);
 }
 
+/** Its sentences, where it says itself in sentences on one line: without its label and the last full stop. */
+const sentences = (p: ViewItem) =>
+  (describePart(p) ?? '').slice((p.label ?? '').length + 2).replace(/\.$/, '').split('. ');
+/**
+ * All that one of them shows, piece by piece: its lines where it says itself
+ * in lines, its name and then its sentences where it says itself in
+ * sentences, and for a runway its phrases, the first with its name.
+ */
+export function partLines(p: ViewItem): string[] {
+  if (['map', 'compass', 'vectors'].includes(p.tag)) return [p.label ?? '', ...sentences(p)].filter(Boolean);
+  const said = describePart(p) ?? '';
+  return p.tag === 'runway' ? said.replace(/\.$/, '').split('; ') : said.split('\n');
+}
+/**
+ * What the page worked out in one of them, which is a result as a line of
+ * text is: the sum of arrows and the two parts of one, the angle between
+ * arrows or needles, and what is left of a runway. Nothing for any other.
+ */
+export function partResults(p: ViewItem): string[] {
+  if (p.tag === 'vectors')
+    return sentences(p)
+      .filter((line) => /^(Sum: |Along .* and across it: |[\d.]+° between )/.test(line))
+      .map((line) => line.replace(/^Sum: /, ''));
+  if (p.tag === 'compass') return sentences(p).filter((line) => /^[\d.]+° between /.test(line));
+  if (p.tag !== 'runway') return [];
+  const rest = runwayRemaining(as<RunwayItem>(p));
+  return rest ? [rest.text + (rest.more ? ', ' + rest.more : '')] : [];
+}
+
 /**
  * What a person has set in one of them, by the name of the thing: the part,
- * the step or the place that is marked, the steps that are ticked, and where
- * the handle of a plot is. Nothing for one that is only read.
+ * the step or the place that is marked, the steps that are ticked, where the
+ * handle of a plot is, where the aircraft of a map or a runway is, the needle
+ * of a compass, the first arrow of `vectors`, and the step of a player.
+ * Nothing for one that is only read.
  */
 export function partSettings(p: ViewItem): [name: string, value: string][] {
   const mark = typeof p.mark === 'number' ? p.mark : -1;
@@ -182,6 +317,30 @@ export function partSettings(p: ViewItem): [name: string, value: string][] {
   if (p.tag === 'graph' && p.press) {
     const marked = (p.marked ?? []).map((at) => p.nodes?.[at]?.[0] ?? '');
     return [[p.label ?? 'Graph', marked.join(', ') || 'none']];
+  }
+  if (p.tag === 'cells' && p.press) {
+    const cells = as<CellsItem>(p).rows.flatMap(([, row]) => row);
+    const marked = (Array.isArray(p.mark) ? p.mark : []).map((at) => cells[at]?.[0] || 'empty');
+    return [[p.label ?? 'Cells', marked.join(', ') || 'none']];
+  }
+  if (p.tag === 'map' && p.drag) {
+    const moved = as<MapItem>(p).places?.[p.move ?? -1]?.[0] ?? '';
+    // Where it is, as the map says it: "8.5 NM from ABC on the 225 bearing".
+    const where = sentences(p).find((line) => line.startsWith(moved + ' ('));
+    return [[moved || p.label || 'Map', where?.slice(where.indexOf('): ') + 3) ?? '']];
+  }
+  if (p.tag === 'compass' && p.change) return [[p.label ?? 'Compass', sentences(p)[0]]];
+  if (p.tag === 'vectors' && p.drag) {
+    const [text, , length] = as<VectorsItem>(p).arrows[0];
+    // Its bearing as the arrows say it, and its length unless its name has that already.
+    const amount = /\d\s*[^\d\s°]/.test(text) ? '' : `, ${length}${p.unit ? ' ' + p.unit : ''}`;
+    return [[p.label ?? 'Vectors', sentences(p)[0] + amount]];
+  }
+  if (p.tag === 'runway' && p.scrub) return [[p.label ?? 'Runway', after('Aircraft at ')]];
+  if (p.tag === 'player') {
+    const all = describePart(p) ?? '';
+    // Without its title, which is the name of the control.
+    return [[p.label ?? 'Step', all.startsWith(p.label + '. ') ? all.slice((p.label ?? '').length + 2) : all]];
   }
   if (p.tag !== 'plot') return [];
   const name = p.label ?? 'Plot';

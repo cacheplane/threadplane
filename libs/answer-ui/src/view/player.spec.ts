@@ -334,23 +334,91 @@ test('it stops when the view is switched off, when it leaves the page and when i
   expect(does(taken.el, 'play').hidden).toBe(true);
 });
 
-test('an answer that is slow to draw is sent the same step again, not the one after', () => {
+test('an answer that is slow to draw is asked for one step at a time, and never twice for the same', () => {
   const el = document.createElement('div');
   document.body.replaceChildren(el);
   const change = vi.fn();
   drawPlayer(el, { ...seven, play: 300 }, { change });
   does(el, 'play').click();
   vi.advanceTimersByTime(900);
-  expect(change.mock.calls).toEqual([[3], [3], [3]]);
-  // The pace of the frame that is drawn counts.
+  // Three beats and one step asked for: the clock waits for the answer, so nothing queues up.
+  expect(change.mock.calls).toEqual([[3]]);
+  expect(playerPlaying(el)).toBe(true);
+  // The answer draws it, and the next beat asks for the step after. The pace of the frame that is drawn counts.
   drawPlayer(el, { ...seven, step: 3, play: 1000 }, { change });
   vi.advanceTimersByTime(300);
-  expect(change).toHaveBeenLastCalledWith(4);
+  expect(change.mock.calls).toEqual([[3], [4]]);
+  drawPlayer(el, { ...seven, step: 4, play: 1000 }, { change });
   vi.advanceTimersByTime(999);
-  expect(change).toHaveBeenCalledTimes(4);
+  expect(change).toHaveBeenCalledTimes(2);
   vi.advanceTimersByTime(1);
-  expect(change).toHaveBeenCalledTimes(5);
+  expect(change.mock.calls).toEqual([[3], [4], [5]]);
   stopPlayer(el);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+test('an answer that does not follow ends the play', () => {
+  const el = document.createElement('div');
+  document.body.replaceChildren(el);
+  const change = vi.fn();
+  drawPlayer(el, { ...seven, play: 300 }, { change });
+  does(el, 'play').click();
+  // It asks once, waits three beats more, and gives up on the one after.
+  vi.advanceTimersByTime(1200);
+  expect(playerPlaying(el)).toBe(true);
+  vi.advanceTimersByTime(300);
+  expect(playerPlaying(el)).toBe(false);
+  expect(does(el, 'play').getAttribute('aria-label')).toBe('Play');
+  expect(change.mock.calls).toEqual([[3]]);
+  expect(vi.getTimerCount()).toBe(0);
+  // A frame that says the same again while it waits changes nothing about that.
+  does(el, 'play').click();
+  vi.advanceTimersByTime(300);
+  drawPlayer(el, { ...seven, play: 300 }, { change });
+  vi.advanceTimersByTime(1200);
+  expect(playerPlaying(el)).toBe(false);
+  expect(change.mock.calls).toEqual([[3], [3]]);
+});
+
+test('an answer that goes elsewhere while it plays is followed from there', () => {
+  const el = document.createElement('div');
+  document.body.replaceChildren(el);
+  const change = vi.fn();
+  drawPlayer(el, { ...seven, play: 300 }, { change });
+  does(el, 'play').click();
+  vi.advanceTimersByTime(300);
+  expect(change.mock.calls).toEqual([[3]]);
+  // The answer starts over, as when the reader changes what is walked.
+  drawPlayer(el, { ...seven, step: 0, play: 300 }, { change });
+  vi.advanceTimersByTime(300);
+  expect(change.mock.calls).toEqual([[3], [1]]);
+  // And to the last step: there is nothing after it to play.
+  drawPlayer(el, { ...seven, step: 6, play: 300 }, { change });
+  expect(playerPlaying(el)).toBe(false);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+test('another player in the same element is at rest, and so is one that is switched off itself', () => {
+  const { el, act, state } = mount({ ...seven, play: 500 });
+  does(el, 'play').click();
+  drawPlayer(el, { label: 'Step', step: 0, count: 4, play: 500 }, act);
+  expect(playerPlaying(el)).toBe(false);
+  expect(vi.getTimerCount()).toBe(0);
+  does(el, 'play').click();
+  expect(playerPlaying(el)).toBe(true);
+  drawPlayer(el, { label: 'Step', step: 0, count: 4, play: 500, disabled: true }, act);
+  expect(playerPlaying(el)).toBe(false);
+  expect(does(el, 'play').disabled).toBe(true);
+  vi.advanceTimersByTime(3000);
+  expect(state.steps).toEqual([]);
+});
+
+test('it never starts by itself: a player that is only drawn has no clock', () => {
+  mount({ ...seven, play: 300, loop: true });
+  mount({ ...seven, play: 300 }, { disabled: true });
+  expect(vi.getTimerCount()).toBe(0);
+  vi.advanceTimersByTime(5000);
+  expect(vi.getTimerCount()).toBe(0);
 });
 
 test('a reader who asked for less motion steps by hand: Play is one step a press', () => {

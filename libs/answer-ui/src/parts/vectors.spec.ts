@@ -4,7 +4,7 @@ import { expect, test, vi } from 'vitest';
 import * as z from 'zod';
 import type { VectorsItem } from '../view/vectors';
 import { guest, record } from './try-guest';
-import { checkVectors, vectorsAttributes, vectorsBase, vectorsCode, vectorsFields, vectorsGuest, vectorsMost, vectorsSteps } from './vectors';
+import { acceptsVectorsMove, checkVectors, vectorsAttributes, vectorsBase, vectorsCode, vectorsFields, vectorsGuest, vectorsMost, vectorsSteps } from './vectors';
 
 type Props = Record<string, unknown>;
 const run = guest(vectorsGuest);
@@ -250,6 +250,11 @@ test('the number the page sends for a place of the head', () => {
   expect(vectorsCode({ ...p, drag: undefined }, 310, 18)).toBeUndefined();
   // The largest is less than what a chart code carries.
   expect(vectorsCode({ ...p, step: 0.1 }, 359.9, vectorsSteps)).toBe(99993599);
+  // The host takes what that gives, and nothing else.
+  for (const code of [180031, vectorsBase, 36 + vectorsBase * 18]) expect(acceptsVectorsMove(p, code)).toBe(true);
+  for (const code of [31, 37 + vectorsBase * 18, vectorsBase * (vectorsSteps + 1), -1, 0.5, NaN]) expect(acceptsVectorsMove(p, code)).toBe(false);
+  expect(acceptsVectorsMove({ ...p, disabled: true }, 180031)).toBe(false);
+  expect(acceptsVectorsMove({ ...p, drag: undefined }, 180031)).toBe(false);
   expect(99993599).toBeLessThan(1e8);
   // What the page sends is what the guest hears.
   const heard = vi.fn();

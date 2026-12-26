@@ -19,8 +19,8 @@ export function toward(degrees: number, far: number): [x: number, y: number] {
 }
 /** The bearing of a place from the center. */
 export const bearingTo = (x: number, y: number) => wrap((Math.atan2(x, -y) * 180) / Math.PI);
-/** A bearing as it is said: three digits, and north is 000. */
-export const three = (degrees: number) => String(Math.round(wrap(degrees)) % 360).padStart(3, '0') + '°';
+/** A bearing as pilots say it: three digits, and 360 for north. */
+export const three = (degrees: number) => String(Math.round(wrap(degrees)) % 360 || 360).padStart(3, '0') + '°';
 /** Two decimals are as fine as a drawing gets. */
 export const near = (n: number) => Math.round(n * 100) / 100;
 

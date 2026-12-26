@@ -21,7 +21,7 @@ export function guest(source: string) {
   const shape = new Function(`"use strict";${helpers}return (${source})`)() as Shape;
   return (props: Record<string, unknown>, handlers: Handlers = {}) => {
     const rest = { ...props };
-    const handler = shape(rest, [], handlers) as ((at: number) => unknown) | undefined;
+    const handler = shape(rest, [], handlers) as ((at: number, value?: number) => unknown) | undefined;
     return { rest, handler };
   };
 }

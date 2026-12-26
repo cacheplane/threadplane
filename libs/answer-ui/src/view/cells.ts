@@ -32,6 +32,7 @@ export interface CellsItem {
   readonly hatch?: readonly number[];
   /** Each cell is a button. */
   readonly press?: true;
+  readonly disabled?: true;
 }
 /** What the reader can do with the cells. */
 export interface CellsAct {
@@ -366,7 +367,7 @@ function byName<E extends HTMLElement>(parent: Element, wanted: readonly string[
  * now and whenever that changes.
  */
 export function drawCells(el: HTMLElement, p: CellsItem, act: CellsAct = {}, options: { readonly disabled?: boolean } = {}): void {
-  const off = !!options.disabled;
+  const off = !!options.disabled || !!p.disabled;
   const press = p.press ? act.press : undefined;
   const { pointers = [], spans = [] } = p;
   let grid = el.querySelector<HTMLElement>(':scope > .cells-grid');

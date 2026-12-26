@@ -47,10 +47,14 @@ export const viewMark = (index: number, mark: number) =>
 /**
  * The handle of a plot moves in steps across and up. Both travel as one
  * value at place 1 of the plot: the step across, plus this many times the
- * step up.
+ * step up. The head of an arrow of `vectors` and the aircraft of a `map`
+ * travel the same way: the step round, and then the step out.
  */
 export const handleBase = 10000;
-/** The person moved the handle of a plot to step `nx` across and `ny` up. */
+/**
+ * The person moved the handle of a plot to step `nx` across and `ny` up, or
+ * the head of an arrow or an aircraft to step `nx` round and `ny` out.
+ */
 export function viewHandle(index: number, nx: number, ny: number) {
   if (![nx, ny].every((n) => Number.isInteger(n) && n >= 0 && n < handleBase))
     throw RangeError('Invalid handle step');
@@ -69,25 +73,51 @@ export function chartValue(code: number): [at: number, value: number] {
  * counted from the start of the axis. A place is then exact whatever the axis
  * measures: thousandths of a unit, or tens of thousands of them. The last step
  * is the end of the axis, also where that is not a whole step away.
+ *
+ * Steps may count from an `origin` on the axis that is not its start, as the
+ * distances along a runway count from a displaced threshold. The start of the
+ * axis is then step 0, however near the first whole step after it is.
  */
-export function stepCount(min: number, max: number, step: number) {
-  const count = Math.ceil((max - min) / step - 1e-9);
+export function stepCount(min: number, max: number, step: number, origin = min) {
+  const count = Math.ceil((max - stepStart(min, step, origin)) / step - 1e-9);
   return count > 0 && Number.isFinite(count) ? count : 0;
 }
+/** Where whole steps count from: the origin, taken back by whole steps to the start of the axis or just before it. */
+export function stepStart(min: number, step: number, origin = min) {
+  const back = Math.ceil((origin - min) / step - 1e-9);
+  return back > 0 && Number.isFinite(back) ? Number((origin - back * step).toPrecision(12)) : min;
+}
 /** The step nearest to a place on the axis. */
-export function stepOf(min: number, max: number, step: number, at: number) {
-  const count = stepCount(min, max, step);
+export function stepOf(min: number, max: number, step: number, at: number, origin = min) {
+  const count = stepCount(min, max, step, origin);
   if (at >= max) return count;
-  const n = Math.round((at - min) / step);
+  if (at <= min) return 0;
+  const n = Math.round((at - stepStart(min, step, origin)) / step);
   return n > 0 ? Math.min(count, n) : 0;
 }
 /** The place of a step. The guest has the same sum. */
-export function stepPlace(min: number, max: number, step: number, n: number) {
+export function stepPlace(min: number, max: number, step: number, n: number, origin = min) {
   n = Math.round(n);
   if (!(n > 0)) return min;
-  return n >= stepCount(min, max, step)
+  return n >= stepCount(min, max, step, origin)
     ? max
-    : Number((min + n * step).toPrecision(12));
+    : Number((stepStart(min, step, origin) + n * step).toPrecision(12));
+}
+/**
+ * A turn in steps: how many of them a bearing is from north, where the steps
+ * go once round and stop short of north again. The bearing of step `n` is
+ * `n * step`, which the guest has as the same sum.
+ */
+export function turnSteps(step: number) {
+  const count = Math.ceil(360 / step - 1e-9);
+  return count > 0 && Number.isFinite(count) ? count : 0;
+}
+/** The step of a bearing, from 0 for north up to the last one before north. */
+export function turnOf(step: number, degrees: number) {
+  const count = turnSteps(step);
+  if (!count) return 0;
+  const n = Math.round(((((degrees % 360) + 360) % 360) / step));
+  return n >= count ? 0 : n;
 }
 export function viewPosition(code: InputValue) {
   if (typeof code !== 'number') return code.item;

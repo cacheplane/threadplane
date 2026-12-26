@@ -29,7 +29,7 @@ const course = (at: number, more: Partial<CompassItem> = {}): CompassItem => ({
   label: 'Set the course',
   up: 0,
   needles: [[at, `Course ${String(at).padStart(3, '0')}°`, 'ink', 'solid']],
-  turn: true,
+  change: true,
   step: 5,
   ...more,
 });
@@ -142,14 +142,17 @@ test('with a heading at the top the card turns, and every number stays upright',
 });
 
 test('a needle to turn makes the rose a slider that says the needle', () => {
-  const el = mount(course(185), { onChange: () => undefined });
+  const el = mount(course(185), { change: () => undefined });
   const told = ['role', 'tabindex', 'aria-label', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext', 'aria-disabled', 'aria-hidden'].map((name) =>
     face(el).getAttribute(name)
   );
   expect(told).toEqual(['slider', '0', 'Set the course', '0', '359', '185', 'Course 185°', null, null]);
   expect(face(el).hasAttribute('data-turn')).toBe(true);
   expect(all(el, '.compass-needle[data-turn]')).toHaveLength(1);
-  expect(all(el, '.compass-needle .compass-grip')).toHaveLength(1);
+  // Its grip is over every needle, where one that lies on it does not hide it.
+  expect(all(el, '.compass-hold[data-on] .compass-grip')).toHaveLength(1);
+  expect(one<SVGElement>(el, '.compass-hold').style.transform).toBe('rotate(185deg)');
+  expect(one(el, '.compass-needles').compareDocumentPosition(one(el, '.compass-hold')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   // Only the first needle turns.
   drawCompass(el, { ...course(185), needles: [[185, 'Course 185°', 'ink', 'solid'], [90, 'Wind 090°', 'info', 'solid']] });
   expect(all(el, '.compass-needle').map((needle) => needle.hasAttribute('data-turn'))).toEqual([true, false]);
@@ -163,7 +166,7 @@ function key(el: Element, name: string, more: KeyboardEventInit = {}) {
 
 test('the arrow keys turn the needle a step, the page keys 30 degrees, and Home north', () => {
   const onChange = vi.fn();
-  const el = mount(course(185), { onChange });
+  const el = mount(course(185), { change: onChange });
   const heard = (name: string) => {
     onChange.mockClear();
     expect(key(el, name).defaultPrevented).toBe(true);
@@ -171,15 +174,15 @@ test('the arrow keys turn the needle a step, the page keys 30 degrees, and Home 
   };
   expect(['ArrowRight', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'PageUp', 'PageDown', 'Home'].map(heard)).toEqual([190, 190, 180, 180, 215, 155, 0]);
   // Round the top both ways.
-  drawCompass(el, course(355), { onChange });
+  drawCompass(el, course(355), { change: onChange });
   expect(heard('ArrowRight')).toBe(0);
   expect(heard('PageUp')).toBe(25);
-  drawCompass(el, course(0), { onChange });
+  drawCompass(el, course(0), { change: onChange });
   expect(heard('ArrowLeft')).toBe(355);
   expect(heard('PageDown')).toBe(330);
-  drawCompass(el, course(185, { step: 2.5 }), { onChange });
+  drawCompass(el, course(185, { step: 2.5 }), { change: onChange });
   expect(heard('ArrowRight')).toBe(187.5);
-  drawCompass(el, course(185, { step: undefined }), { onChange });
+  drawCompass(el, course(185, { step: undefined }), { change: onChange });
   expect(heard('ArrowLeft')).toBe(184);
   // Other keys are the page's, and so is a key with Control or Command.
   onChange.mockClear();
@@ -206,7 +209,7 @@ function pointer(el: Element) {
 
 test('a press anywhere on the rose puts the needle there, and it follows the finger', () => {
   const onChange = vi.fn();
-  const el = mount(course(185), { onChange });
+  const el = mount(course(185), { change: onChange });
   const send = pointer(el);
   // Moving over it without pressing does nothing.
   send('pointermove', 60, 0);
@@ -237,7 +240,7 @@ test('a press anywhere on the rose puts the needle there, and it follows the fin
 
 test('what is not a press on the rose is left alone', () => {
   const onChange = vi.fn();
-  const el = mount(course(185), { onChange });
+  const el = mount(course(185), { change: onChange });
   const send = pointer(el);
   // Beside the rose, another finger, another button, and another pointer while one holds.
   expect(send('pointerdown', 130, 0).defaultPrevented).toBe(false);
@@ -258,7 +261,7 @@ test('what is not a press on the rose is left alone', () => {
 
 test('with a heading at the top, a press gives the bearing that is drawn there', () => {
   const onChange = vi.fn();
-  const el = mount(course(185, { up: 90 }), { onChange });
+  const el = mount(course(185, { up: 90 }), { change: onChange });
   const send = pointer(el);
   send('pointerdown', 0, -60);
   expect(onChange).toHaveBeenLastCalledWith(90);
@@ -269,7 +272,7 @@ test('with a heading at the top, a press gives the bearing that is drawn there',
 test('a rose that is disabled says so and turns for nothing', () => {
   for (const [p, options] of [[course(185), { disabled: true }], [course(185, { disabled: true }), {}]] as const) {
     const onChange = vi.fn();
-    const el = mount(p, { onChange }, options);
+    const el = mount(p, { change: onChange }, options);
     expect(face(el).getAttribute('role')).toBe('slider');
     expect(face(el).getAttribute('aria-disabled')).toBe('true');
     expect(face(el).hasAttribute('data-turn')).toBe(false);
@@ -279,7 +282,7 @@ test('a rose that is disabled says so and turns for nothing', () => {
     send('pointermove', 0, 60);
     expect(onChange).not.toHaveBeenCalled();
     // Able again in the same element.
-    drawCompass(el, course(185), { onChange });
+    drawCompass(el, course(185), { change: onChange });
     expect(face(el).hasAttribute('aria-disabled')).toBe(false);
     key(el, 'ArrowRight');
     expect(onChange).toHaveBeenLastCalledWith(190);
@@ -288,11 +291,11 @@ test('a rose that is disabled says so and turns for nothing', () => {
 
 test('the same elements take the next frame: the needle turns, and the focus stays', () => {
   const onChange = vi.fn();
-  const el = mount(course(350), { onChange });
+  const el = mount(course(350), { change: onChange });
   const kept = [face(el), one(el, '.compass-card'), one(el, '.compass-needle'), one(el, '.compass-name'), one(el, '.compass-words'), one(el, '.compass-box')];
   face(el).focus();
   expect(document.activeElement).toBe(face(el));
-  drawCompass(el, course(10), { onChange });
+  drawCompass(el, course(10), { change: onChange });
   const now = [face(el), one(el, '.compass-card'), one(el, '.compass-needle'), one(el, '.compass-name'), one(el, '.compass-words'), one(el, '.compass-box')];
   now.forEach((part, i) => expect(part).toBe(kept[i]));
   expect(document.activeElement).toBe(face(el));
@@ -304,7 +307,7 @@ test('the same elements take the next frame: the needle turns, and the focus sta
   expect(one(el, '.compass-words').textContent).toBe('Course 010°.');
   // The newest function is the one that hears.
   const later = vi.fn();
-  drawCompass(el, course(10), { onChange: later });
+  drawCompass(el, course(10), { change: later });
   key(el, 'ArrowRight');
   expect(later).toHaveBeenLastCalledWith(15);
   expect(onChange).not.toHaveBeenCalled();
@@ -326,15 +329,15 @@ test('the same elements take the next frame: the needle turns, and the focus sta
 });
 
 test('the name of the needle that turns stays under the rose', () => {
-  const el = mount(course(90), { onChange: () => undefined });
+  const el = mount(course(90), { change: () => undefined });
   const name = one(el, '.compass-name');
   const [left, top] = [name.style.left, name.style.top];
   expect(name.getAttribute('data-side')).toBe('mid');
-  drawCompass(el, course(275), { onChange: () => undefined });
+  drawCompass(el, course(275), { change: () => undefined });
   expect([name.style.left, name.style.top]).toEqual([left, top]);
   expect(all(el, '.compass-leaders path')).toHaveLength(0);
   // A needle that does not turn has its name at its bearing.
-  drawCompass(el, { ...course(90), turn: undefined, step: undefined });
+  drawCompass(el, { ...course(90), change: undefined, step: undefined });
   expect(name.getAttribute('data-side')).toBe('right');
 });
 

@@ -2,7 +2,7 @@ import type { AnswerUiNode, Frame, ViewItem } from './api';
 import { linear } from './view/color';
 import { boxIn, groupsOf, inGroup, outOf } from './view/group';
 import { makeup } from './view/motion';
-import { markOf, rowMarks } from './view/part';
+import { markOf, rowMarks, rowsOf, startOf } from './view/part';
 import { timeText } from './view/text';
 import { arcPoints, pathPoints } from './view/path';
 
@@ -104,7 +104,8 @@ function inside(p: ViewItem, x: number, y: number) {
   if (p.tag === 'ellipse')
     return (1 - Math.hypot((x - cx) / rx, (y - cy) / ry)) * Math.min(rx, ry);
   if (p.tag === 'sector') {
-    const { inner = 0, from = 0, to = 0 } = p;
+    const { inner = 0, to = 0 } = p;
+    const from = startOf(p);
     const angle = (Math.atan2(x - cx, cy - y) * 180) / Math.PI;
     const turned = (((angle - from) % 360) + 360) % 360;
     return turned <= to - from ? Math.min(r - far, far - inner) : -Infinity;
@@ -293,11 +294,18 @@ const drawn = [
   'timeline',
   'formula',
   'steps',
+  'map',
+  'cells',
+  'compass',
+  'vectors',
+  'runway',
+  'player',
 ];
 /**
  * One of those, about as the page has it: its name, its words, and a color
  * wherever it has one that an answer can change. A mark, a tick, a zone and
- * the paint of a part are such colors. Fine lines are not.
+ * the paint of a part, of a cell or of a wedge are such colors. Fine lines
+ * are not, and so the arrows, the needles and the tracks are not either.
  */
 function part(areas: Area[], p: ViewItem, x: number, y: number, w: number) {
   let down = write(areas, p.label ?? '', x, y, w);
@@ -397,7 +405,7 @@ function part(areas: Area[], p: ViewItem, x: number, y: number, w: number) {
     }
     case 'timeline': {
       const { min = 0, max = min + 1 } = p;
-      for (const [name, from, to, paint] of p.spans ?? []) {
+      for (const [name, from, to, paint] of (p.spans ?? []) as [string, number, number, string][]) {
         const left = share(from, min, max) * w;
         band(paint, 24, x + left, Math.max(8, (share(to, min, max) - share(from, min, max)) * w));
         write(areas, name, x + left + 4, y + down + 2, w, { tall: 18 });
@@ -423,6 +431,70 @@ function part(areas: Area[], p: ViewItem, x: number, y: number, w: number) {
       down += high;
       break;
     }
+    case 'map':
+    case 'compass': {
+      // A square picture. A wedge is about the box from the middle to where it points.
+      const high = p.tag === 'map' ? 300 : 220;
+      const [cx, cy] = [x + w / 2, y + down + high / 2];
+      const wedges =
+        p.tag === 'map'
+          ? ((p.sectors ?? []) as [number, number, number, number, number, string, string?][]).map(
+              ([, , , from, to, , paint]) => [from, to, paint ?? 'tint'] as const
+            )
+          : ((p.sectors ?? []) as [number, number, string, string][]).map(
+              ([from, to, , paint]) => [from, to, paint || 'tint'] as const
+            );
+      for (const [from, to, paint] of wedges) {
+        const turn = (((from + to) / 2) * Math.PI) / 180;
+        const [dx, dy] = [(Math.sin(turn) * high) / 2, (-Math.cos(turn) * high) / 2];
+        areas.push({
+          x: Math.min(cx, cx + dx),
+          y: Math.min(cy, cy + dy),
+          w: Math.max(size, Math.abs(dx)),
+          h: Math.max(size, Math.abs(dy)),
+          at: () => paint + ' note',
+        });
+      }
+      down += high;
+      break;
+    }
+    case 'vectors':
+      // Lines, and under them what they come to.
+      down += 240;
+      rows([...(p.sum ? [[p.sum] as const] : []), ...((p.resolve === undefined ? [] : p.parts ?? []) as string[]).map((text) => [text] as const)]);
+      break;
+    case 'cells': {
+      const cells = (p.rows as [string, [string, string?, string?][]][]).flatMap(([, row]) => row);
+      const marks = Array.isArray(p.mark) ? p.mark : [];
+      const across = Math.max(1, Math.min(p.columns ?? cells.length, Math.floor(w / 44)));
+      cells.forEach(([text, , paint], i) => {
+        const [left, top] = [x + (i % across) * 44, Math.floor(i / across) * 52];
+        const lit = marks.includes(i) ? 'mark row' : paint ?? (p.dim?.includes(i) ? undefined : 'tint');
+        if (lit) areas.push({ x: left, y: y + down + top, w: 40, h: 40, at: () => lit });
+        write(areas, text, left + 4, y + down + top + 8, 32);
+      });
+      down += Math.ceil(cells.length / across) * 52;
+      break;
+    }
+    case 'runway': {
+      const most = (p.length ?? 1) + (p.stopway ?? 0);
+      // Each distance is a bar of its own over the strip.
+      for (const [from, to, name, paint] of (p.spans ?? []) as [number, number, string, string][]) {
+        const left = share(from, 0, most) * w;
+        band(paint, 16, x + left, Math.max(8, (share(to, 0, most) - share(from, 0, most)) * w));
+        write(areas, name, x + left + 4, y + down, w, { tall: 16 });
+        down += 24;
+      }
+      band('tint', 28);
+      down += 28 + gap;
+      break;
+    }
+    case 'player':
+      // Its buttons and its track, and what the step says.
+      band('tint', 40);
+      down += 40 + gap;
+      rows([[p.captions?.[p.step ?? 0] ?? '']]);
+      break;
   }
   return down;
 }
@@ -550,7 +622,7 @@ function lay(
       const top = write(areas, label, x, y, w);
       const each = w / 2;
       let down = top;
-      for (const row of p.rows ?? [])
+      for (const row of rowsOf(p))
         down +=
           16 +
           Math.max(
@@ -562,7 +634,8 @@ function lay(
     case 'chart':
       return plot(areas, p, x, y, w);
     case 'table': {
-      const { head = [], rows = [], tones = [] } = p;
+      const { head = [], tones = [] } = p;
+      const rows = rowsOf(p);
       const marks = rowMarks(p);
       const each = Math.max(narrow, w / (head.length || 2));
       let down = 0;
@@ -593,6 +666,12 @@ function lay(
     case 'timeline':
     case 'formula':
     case 'steps':
+    case 'map':
+    case 'cells':
+    case 'compass':
+    case 'vectors':
+    case 'runway':
+    case 'player':
       return part(areas, p, x, y, w);
     case 'svg': {
       const end = items.findIndex((q, j) => j > i && q.depth <= p.depth);

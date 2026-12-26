@@ -79,6 +79,13 @@ export function vectorsCode(p: VectorsItem, bearing: number, length: number): nu
   return turn + vectorsBase * far;
 }
 
+/** What the page may send for the head of the first arrow: the number of `vectorsCode`. */
+export function acceptsVectorsMove(p: VectorsItem, value: number): boolean {
+  if (!p.drag || p.disabled || p.step === undefined || p.lengthStep === undefined || !Number.isInteger(value) || value < 0) return false;
+  const [turn, far] = [value % vectorsBase, Math.floor(value / vectorsBase)];
+  return turn * p.step < 360 + 1e-9 && far >= 1 && far <= vectorsSteps;
+}
+
 /**
  * Guest source: `(rest, children, handlers) => handler | undefined`. It turns
  * the props a model wrote into the fields above, and returns what the host
@@ -104,7 +111,7 @@ export const vectorsGuest = `(rest,children,handlers)=>{${guestHabits}
     if(!Number.isFinite(n)||Math.abs(n)>1e6)fail(prop,said(v)+" is not a bearing. Write degrees clockwise from the top, such as 330");
     return Math.round((((n%360)+360)%360)*1000)%360000/1000;
   };
-  const three=n=>String(Math.round(n)%360).padStart(3,"0")+"\\u00b0";
+  const three=n=>String(Math.round(n)%360||360).padStart(3,"0")+"\\u00b0";
   const tones=new Map(Object.entries({success:"good",ok:"good",positive:"good",green:"good",warning:"warn",caution:"warn",amber:"warn",yellow:"warn",orange:"warn",danger:"bad",error:"bad",negative:"bad",red:"bad",critical:"bad",note:"info",blue:"info",neutral:"info",white:"paper",black:"ink",gray:"muted",grey:"muted",accent:"signal",primary:"signal",magenta:"signal"}));
   // A paint by any of its names, or nothing for a word that is none.
   const paint=v=>{

@@ -42,13 +42,17 @@ test('the props of the contract become the fields of the item', () => {
     count: 7,
     captions: search,
     play: 900,
+    change: true,
   });
+  // One that is switched off keeps its step and takes nothing.
+  expect(item({ count: 3, disabled: true })).toMatchObject({ disabled: true, change: true });
+  expect(item({ count: 3, disabled: false })).not.toHaveProperty('disabled');
 });
 
 test('the least a player needs is a count and a handler', () => {
-  expect(item({ count: 3 })).toEqual({ label: 'Step', step: 0, count: 3 });
+  expect(item({ count: 3 })).toEqual({ label: 'Step', step: 0, count: 3, change: true });
   // Captions say how many steps there are.
-  expect(item({ captions: ['a', 'b'] })).toEqual({ label: 'Step', step: 0, count: 2, captions: ['a', 'b'] });
+  expect(item({ captions: ['a', 'b'] })).toEqual({ label: 'Step', step: 0, count: 2, captions: ['a', 'b'], change: true });
 });
 
 test('the handler gets the step the reader went to', () => {
@@ -56,6 +60,12 @@ test('the handler gets the step the reader went to', () => {
   const { handler } = shape({ count: 4, step: 1 }, { onChange });
   handler?.(3);
   expect(onChange).toHaveBeenCalledWith(3);
+  // It comes alone, or after a position as a chart code has it.
+  handler?.(0, 2);
+  expect(onChange).toHaveBeenLastCalledWith(2);
+  // A step that is not there is not passed on.
+  for (const wrong of [4, -1, 1.5, NaN]) handler?.(wrong);
+  expect(onChange).toHaveBeenCalledTimes(2);
   // The names other tags have for it do as well.
   const onMark = vi.fn();
   shape({ count: 4 }, { onMark }).handler?.(2);
@@ -64,7 +74,7 @@ test('the handler gets the step the reader went to', () => {
   const made = shape({ count: 4, onStep });
   made.handler?.(1);
   expect(onStep).toHaveBeenCalledWith(1);
-  expect(made.rest).toEqual({ label: 'Step', step: 0, count: 4 });
+  expect(made.rest).toEqual({ label: 'Step', step: 0, count: 4, change: true });
 });
 
 test('a step is the nearest one there is', () => {
@@ -84,11 +94,11 @@ test('every prop goes by the other names people use for it', () => {
   for (const name of ['autoplay', 'autoPlay', 'interval', 'speed', 'delay', 'every']) expect(item({ [name]: 800, count: 2 }).play).toBe(800);
   for (const name of ['repeat', 'wrap']) expect(item({ [name]: true, count: 2 }).loop).toBe(true);
   // The prop itself counts where both are written.
-  expect(item({ step: 1, value: 3, count: 5, total: 9, label: 'Pass', title: 'Other' })).toEqual({ label: 'Pass', step: 1, count: 5 });
+  expect(item({ step: 1, value: 3, count: 5, total: 9, label: 'Pass', title: 'Other' })).toEqual({ label: 'Pass', step: 1, count: 5, change: true });
   // None is left on the item for the host to refuse.
   const written = playerAttributes.filter((name) => !['onChange', 'onMark'].includes(name));
   const made = item({ ...Object.fromEntries(written.map((name) => [name, undefined])), count: 2 });
-  expect(Object.keys(made).sort()).toEqual(['count', 'label', 'step']);
+  expect(Object.keys(made).sort()).toEqual(['change', 'count', 'label', 'step']);
   for (const name of ['label', 'step', 'count', 'captions', 'play', 'loop', 'onChange']) expect(playerAttributes).toContain(name);
 });
 
@@ -115,9 +125,9 @@ test('captions are one text for each step, cut or filled to the count', () => {
 });
 
 test('steps as a list are what the steps say', () => {
-  expect(item({ steps: ['Compare', 'Swap'], step: 1 })).toEqual({ label: 'Step', step: 1, count: 2, captions: ['Compare', 'Swap'] });
+  expect(item({ steps: ['Compare', 'Swap'], step: 1 })).toEqual({ label: 'Step', step: 1, count: 2, captions: ['Compare', 'Swap'], change: true });
   // Captions beside it win, and the list still counts for nothing.
-  expect(item({ steps: ['x', 'y', 'z'], captions: ['a', 'b'] })).toEqual({ label: 'Step', step: 0, count: 2, captions: ['a', 'b'] });
+  expect(item({ steps: ['x', 'y', 'z'], captions: ['a', 'b'] })).toEqual({ label: 'Step', step: 0, count: 2, captions: ['a', 'b'], change: true });
 });
 
 test('one text is what the current step says', () => {
@@ -156,11 +166,11 @@ test('what cannot be walked is refused, with what to write', () => {
   expect(refused({ count: 3 }, {})).toBe('player onChange: expected a function that keeps the step, like onChange={setStep}');
   expect(refused({ count: 3 }, { onChange: 4 })).toBe('player onChange: expected a function that keeps the step, like onChange={setStep}');
   // The most there may be are drawn.
-  expect(item({ count: playerMost, step: playerMost - 1 })).toEqual({ label: 'Step', step: 199, count: 200 });
+  expect(item({ count: playerMost, step: playerMost - 1 })).toEqual({ label: 'Step', step: 199, count: 200, change: true });
 });
 
 test('the host takes the item and nothing else', () => {
-  const good = { label: 'Step', step: 2, count: 7, captions: search, play: 900, loop: true };
+  const good = { label: 'Step', step: 2, count: 7, captions: search, play: 900, loop: true, change: true };
   expect(whole.safeParse(good).success).toBe(true);
   const bad: unknown[] = [
     { ...good, label: '' },
@@ -179,6 +189,9 @@ test('the host takes the item and nothing else', () => {
     { ...good, loop: false },
     { ...good, extra: 1 },
     { step: 0, count: 2 },
+    // A player nobody can walk is none.
+    { ...good, change: undefined },
+    { ...good, disabled: false },
   ];
   for (const p of bad) expect(whole.safeParse(p).success, JSON.stringify(p).slice(0, 80)).toBe(false);
   // Fields that do not fit together are refused in words.
@@ -188,9 +201,10 @@ test('the host takes the item and nothing else', () => {
 });
 
 test('a reader may go to a whole step that is there, and nowhere else', () => {
-  const p: PlayerItem = { label: 'Step', step: 2, count: 7 };
+  const p: PlayerItem = { label: 'Step', step: 2, count: 7, change: true };
   expect([0, 3, 6].every((step) => acceptsPlayerStep(p, step))).toBe(true);
   expect([-1, 7, 2.5, NaN, Infinity].some((step) => acceptsPlayerStep(p, step))).toBe(false);
+  expect(acceptsPlayerStep({ ...p, disabled: true }, 3)).toBe(false);
 });
 
 test('the guest is one function expression that a 2020 engine reads', () => {
@@ -209,7 +223,7 @@ test('runs in the engine of the guest as it does here', async () => {
   );
   const handle = context.unwrapResult(result);
   expect(JSON.parse(context.dump(handle))).toEqual([item(props), 6]);
-  expect(item(props)).toEqual({ label: 'Frame', step: 3, count: 4, captions: ['a b', 'c', '3', ''], play: 1500, loop: true });
+  expect(item(props)).toEqual({ label: 'Frame', step: 3, count: 4, captions: ['a b', 'c', '3', ''], play: 1500, loop: true, change: true });
   handle.dispose();
   // The helpers are still there.
   const failed = context.evalCode(`(${playerGuest})({count:0},[],{onChange:()=>0})`);

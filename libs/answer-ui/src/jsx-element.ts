@@ -75,6 +75,9 @@ export function doesNothing(n: Node): boolean {
 const spare = (tag: string, name: string, shown: boolean) =>
   name === 'onMark' ||
   name === 'onDrag' ||
+  // The aircraft of a map, and another name for the step of a player.
+  name === 'onMove' ||
+  name === 'onStep' ||
   // A chart, and what draws one thing by itself, is as well only read.
   (name === 'onChange' && (tag === 'chart' || Object.hasOwn(partAttributes, tag))) ||
   (name === 'onPress' && tag !== 'button' && !shown);
@@ -193,6 +196,8 @@ export function jsxElement(
         'onDrag',
         'onEnter',
         'onMark',
+        'onMove',
+        'onStep',
       ].includes(name) &&
       value.type === 'Identifier';
     props.push(

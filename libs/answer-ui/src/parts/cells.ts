@@ -25,7 +25,7 @@ const tones = {
   paper: 'white',
   ink: 'black',
   muted: 'gray grey',
-  signal: 'accent primary',
+  signal: 'accent primary magenta',
 };
 /** Words where the paint of a cell goes that say how to draw it. */
 const looks = {
@@ -50,6 +50,7 @@ export const cellsAttributes: readonly string[] = [
   'mark', 'marks', 'marked', 'highlight', 'highlights', 'active', 'current', 'selected',
   'dim', 'dimmed', 'faded', 'faint', 'visited', 'discarded',
   'hatch', 'hatched', 'padding', 'unused', 'striped',
+  'disabled',
   'onPress', 'onMark', 'onChange',
 ];
 
@@ -88,6 +89,7 @@ export const cellsFields = {
   dim: places,
   hatch: places,
   press: z.literal(true).optional(),
+  disabled: z.literal(true).optional(),
 };
 
 /** What stops cells from being drawn, or nothing. Its fields have passed `cellsFields`. */
@@ -112,7 +114,7 @@ export function checkCells(p: CellsItem): string | undefined {
 
 /** A cell a person may press: one of them, counted through all rows from 0. */
 export function acceptsCellsPress(p: CellsItem, place: number): boolean {
-  return !!p.press && Number.isInteger(place) && place >= 0 && place < p.rows.reduce((sum, [, cells]) => sum + cells.length, 0);
+  return !!p.press && !p.disabled && Number.isInteger(place) && place >= 0 && place < p.rows.reduce((sum, [, cells]) => sum + cells.length, 0);
 }
 
 /**
@@ -304,6 +306,8 @@ export const cellsGuest = String.raw`(rest,children,handlers)=>{${guestHabits}
   if(wide>=1)rest.columns=wide;
   const group=whole(take("group","groups","groupSize","groupBy","chunk"));
   if(group>=2&&group<=64)rest.group=group;
+  const still=take("disabled");
+  if(still===true||still==="true"||still===1)rest.disabled=true;
   const press=handlers.onPress??handlers.onMark??handlers.onChange;
   if(press!==undefined&&typeof press!=="function")fail("onPress must be a function");
   if(!press||!count)return;

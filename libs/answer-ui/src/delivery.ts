@@ -20,7 +20,7 @@ import {
   viewPosition,
   viewValue,
 } from './primitives';
-import { readCode, stepPlace } from './view/codes';
+import { handleBase, readCode, stepPlace, turnOf } from './view/codes';
 
 /** One edit in the queue: a node and what it takes. */
 export type Entry = [index: number, value: InputValue];
@@ -90,8 +90,14 @@ export function createFrameDelivery(
     if (a[1] > 0 || b[1] > 0) return false;
     const item = node.items[viewPosition(a[1])];
     // The same bar of a chart, or the same thing a person slides along a
-    // timeline or across a plot: only where it is now matters.
-    if (['chart', 'plot', 'timeline'].includes(item?.tag ?? ''))
+    // timeline or across a plot: only where it is now matters. So it is with
+    // the aircraft of a map or a runway, the needle of a compass, the head of
+    // an arrow, and the step a player is at, whoever asked for it.
+    if (
+      ['chart', 'plot', 'timeline', 'map', 'compass', 'vectors', 'runway', 'player'].includes(
+        item?.tag ?? ''
+      )
+    )
       return chartValue(a[1])[0] === chartValue(b[1])[0];
     return ['range', 'number'].includes(item?.type ?? '');
   }
@@ -158,8 +164,29 @@ export function createFrameDelivery(
       const [at, on] = chartValue(value);
       return !!p.change && p.done?.[at] === !!on;
     }
-    // A plot rounds what it is given to the steps of its own axes.
-    if (p.tag === 'plot') return false;
+    // A plot rounds what it is given to the steps of its own axes, and a map
+    // has its aircraft where the answer put it.
+    if (p.tag === 'plot' || p.tag === 'map') return false;
+    // The cell that was pressed is marked, and the player is at the step.
+    if (p.tag === 'cells')
+      return Array.isArray(p.mark) && p.mark.includes(chartValue(value)[1]);
+    if (p.tag === 'player') return p.step === chartValue(value)[1];
+    // The needle, the aircraft and the head of the arrow are on the step.
+    if (p.tag === 'compass')
+      return turnOf(p.step ?? 1, p.needles?.[0]?.[0] ?? 0) === chartValue(value)[1];
+    if (p.tag === 'runway') {
+      const most = (p.length ?? 0) + (p.stopway ?? 0);
+      const origin = p.from ? p.displaced ?? 0 : 0;
+      return p.mark === stepPlace(0, most, p.step ?? 1, chartValue(value)[1], origin);
+    }
+    if (p.tag === 'vectors') {
+      const [, bearing = 0, length = 0] = p.arrows?.[0] ?? [];
+      const code = chartValue(value)[1];
+      return (
+        turnOf(p.step ?? 1, bearing) === code % handleBase &&
+        Math.round(length / (p.lengthStep ?? 1)) === Math.floor(code / handleBase)
+      );
+    }
     if (p.tag !== 'chart') return p.value === viewValue(value);
     const [at, amount] = chartValue(value);
     if (p.scrub) return p.mark === amount;
@@ -199,6 +226,17 @@ export function createFrameDelivery(
   // Whatever the text is, it is made to fit once it is sent.
   const accepts = (node: AnswerUiNode | undefined, value: InputValue) =>
     acceptsInput(node, isText(value) ? { ...value, text: '' } : value);
+  /**
+   * Whether the steps of what a person moves are what they were. The aircraft
+   * of a map or a runway, a needle and the head of an arrow travel as the
+   * number of a step, which the answer reads with the steps it has then.
+   */
+  function sameSteps(a: ViewItem, b: ViewItem) {
+    if (!['map', 'compass', 'vectors', 'runway'].includes(a.tag)) return true;
+    const steps = (p: ViewItem) =>
+      [p.step, p.lengthStep, p.length, p.stopway, p.from && p.displaced].join();
+    return steps(a) === steps(b);
+  }
   /** Tell the fields of a frame how much of what was typed it answers. */
   function mark(node: AnswerUiNode): AnswerUiNode {
     if (
@@ -264,6 +302,8 @@ export function createFrameDelivery(
     const moved = code + (code > 0 ? to - at : at - to);
     if (!acceptsInput(after, moved)) return undefined;
     const [from, item] = [before.items[at], after.items[to]];
+    // A place that is counted in steps is another place once the steps are others.
+    if (code < 0 && !sameSteps(from, item)) return undefined;
     if (
       (from.tag === 'select' || from.tag === 'choice') &&
       code < 0 &&

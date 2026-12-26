@@ -16,6 +16,9 @@ export interface PlayerItem {
   readonly play?: number;
   /** After the last step comes the first, and before the first the last. */
   readonly loop?: true;
+  /** The reader walks the steps. */
+  readonly change?: true;
+  readonly disabled?: true;
 }
 /** What the reader can do with the player. */
 export interface PlayerAct {
@@ -66,6 +69,10 @@ interface State {
   off: boolean;
   /** The wait for the next step, while it plays. */
   timer?: ReturnType<typeof setTimeout>;
+  /** The step the clock asked for last and the step it asked from, until the answer shows that step. */
+  asked?: readonly [to: number, from: number];
+  /** How many beats it has waited for that. */
+  waited: number;
   /** The tallest the caption has been, so the page below never jumps. */
   tall: number;
 }
@@ -79,21 +86,41 @@ export function stopPlayer(el: HTMLElement) {
   if (!state || state.timer === undefined) return;
   clearTimeout(state.timer);
   state.timer = undefined;
+  state.asked = undefined;
   showPlay(el, false);
 }
+/** How many beats the clock waits for an answer that has not shown the step it asked for, before it gives up. */
+const patience = 3;
 /** A reader who asked for less motion steps by hand: Play is then one step a press. */
 const still = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** One step on, and the wait for the one after it. */
+/** Ask the answer for a step, and remember it until the answer shows it. */
+function ask(state: State, to: number) {
+  state.asked = [to, state.p.step];
+  state.waited = 0;
+  state.act.change?.(to);
+}
+/**
+ * One step on, and the wait for the one after it. The clock asks for one
+ * step at a time: while the answer has yet to show the step it asked for, it
+ * waits a beat and asks for nothing, so that steps never queue up. An answer
+ * that does not follow for a few beats ends the play.
+ */
 function advance(el: HTMLElement) {
   const state = states.get(el);
   if (!state) return;
-  state.timer = undefined;
-  const next = el.isConnected && !state.off && state.p.play !== undefined ? playerNext(state.p) : undefined;
-  if (next === undefined || !state.act.change) return showPlay(el, false);
-  state.timer = setTimeout(() => advance(el), state.p.play);
-  state.act.change(next);
+  // The beat that brought it here is spent. `stopPlayer` clears it away with the rest.
+  const { play: pace } = state.p;
+  if (!el.isConnected || state.off || pace === undefined || !state.act.change) return stopPlayer(el);
+  const [to, from] = state.asked ?? [];
+  // Still where it was asked from: the answer has not followed yet. Anywhere
+  // else than the step asked for, the answer chose, and it goes on from there.
+  const waiting = to !== undefined && state.p.step !== to && state.p.step === from;
+  const next = waiting ? undefined : playerNext(state.p);
+  if (waiting ? ++state.waited > patience : next === undefined) return stopPlayer(el);
+  state.timer = setTimeout(() => advance(el), pace);
+  if (next !== undefined) ask(state, next);
 }
 function play(el: HTMLElement) {
   const state = states.get(el);
@@ -102,8 +129,9 @@ function play(el: HTMLElement) {
   const next = playerNext(state.p) ?? 0;
   if (still()) return next === state.p.step ? undefined : state.act.change(next);
   state.timer = setTimeout(() => advance(el), state.p.play);
+  state.asked = undefined;
   showPlay(el, true);
-  if (playerNext(state.p) === undefined) state.act.change(0);
+  if (playerNext(state.p) === undefined) ask(state, 0);
 }
 
 const svg = 'http://www.w3.org/2000/svg';
@@ -152,8 +180,9 @@ function showPlay(el: HTMLElement, playing: boolean) {
  * Its buttons stay the same elements, so the focus stays on one in use.
  * `act.change` gets the step the reader went to. Play is the host's own
  * timer: it never starts by itself, and it stops at the last step, when the
- * reader does anything else, when the view is switched off and when the
- * element has left the page.
+ * reader does anything else with the player, when the view or the player is
+ * switched off, when another player takes its element, when the answer does
+ * not follow, and when the element has left the page.
  */
 export function drawPlayer(
   el: HTMLElement,
@@ -161,7 +190,7 @@ export function drawPlayer(
   act: PlayerAct = {},
   options: { readonly disabled?: boolean } = {}
 ): void {
-  const off = !!options.disabled || !act.change;
+  const off = !!options.disabled || !!p.disabled || !act.change;
   el.classList.add('player');
   if (!find(el, 'row')) {
     const head = element('div', 'player-head');
@@ -192,12 +221,13 @@ export function drawPlayer(
     el.replaceChildren(head, row, rail, words);
   }
   const was = states.get(el);
-  const state: State = { p, act, off, timer: was?.timer, tall: was?.tall ?? 0 };
+  const state: State = { p, act, off, timer: was?.timer, asked: was?.asked, waited: was?.waited ?? 0, tall: was?.tall ?? 0 };
   states.set(el, state);
-  // Another player in the same element starts with a caption of its own height.
-  if (was && (was.p.count !== p.count || was.p.label !== p.label)) state.tall = 0;
+  // Another player in the same element starts with a caption of its own height, and at rest.
+  const other = !!was && (was.p.count !== p.count || was.p.label !== p.label);
+  if (other) state.tall = 0;
   // It has nothing left to play, or nobody to play it for.
-  if (state.timer !== undefined && (off || p.play === undefined || playerNext(p) === undefined)) stopPlayer(el);
+  if (state.timer !== undefined && (other || off || p.play === undefined || playerNext(p) === undefined)) stopPlayer(el);
   const noun = nounOf(p);
   const send = (step: number | undefined) => {
     stopPlayer(el);

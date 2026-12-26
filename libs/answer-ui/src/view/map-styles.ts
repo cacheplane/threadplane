@@ -33,6 +33,7 @@ ${m}-field { overflow: hidden; }
 ${Object.entries(paints)
   .map(([name, color]) => `${m} [data-paint='${name}'] { --paint: ${color}; }`)
   .join('\n')}
+${m} [data-paint='own'] { --paint: var(--own); }
 /* A wedge is a wash of its color. Two on top of each other still show. */
 ${m}-sectors path { fill: var(--paint, ${ink}); fill-opacity: 0.1; stroke: var(--paint, ${muted}); stroke-opacity: 0.55; stroke-width: 1; stroke-linejoin: round; }
 ${m}-sectors path[data-paint] { fill-opacity: 0.16; }

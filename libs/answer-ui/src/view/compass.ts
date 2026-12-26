@@ -36,13 +36,13 @@ export interface CompassItem {
   /** A runway through the center, with the name of the end one lands on and of the other end. */
   readonly strips?: readonly (readonly [heading: number, name: string, other: string])[];
   /** The person can turn the first needle, in steps of `step` degrees. */
-  readonly turn?: true;
+  readonly change?: true;
   readonly step?: number;
   readonly disabled?: true;
 }
 export interface CompassAct {
   /** The person turned the first needle to this bearing, from 0 up to 360. */
-  onChange?(degrees: number): void;
+  change?(degrees: number): void;
 }
 
 // The rose is drawn 220 across: its rim, and the numbers around it.
@@ -97,7 +97,7 @@ function wordsOf(p: CompassItem) {
     ...needles.map(([, text]) => text),
     ...(gap ? [`${gap.text} between ${bare(needles[0][1])} and ${bare(needles[1][1])}`] : []),
     ...sectors.map(
-      ([from, to, text]) => (to - from >= 360 ? 'All bearings' : `${three(from)} to ${three(to)}`) + (text && ': ' + text)
+      ([from, to, text]) => (to - from >= 360 ? 'All bearings' : `${from ? three(from) : '000°'} to ${three(to)}`) + (text && ': ' + text)
     ),
     ...winds.map(([from, text]) => 'Wind from ' + (/^\d{3}°/.test(text) ? text : three(from) + (text && ', ' + text))),
     ...strips.map(([heading, name, other]) => `Runway ${name}/${other} on ${three(heading)}`),
@@ -138,6 +138,7 @@ interface State {
   arc: SVGPathElement;
   winds: SVGGElement;
   needles: SVGGElement;
+  hold: SVGGElement;
   lubber: SVGPathElement;
   leaders: SVGGElement;
   names: HTMLElement;
@@ -176,8 +177,14 @@ function build(el: HTMLElement): State {
     drawn('g', 'compass-' + name)
   );
   const arc = drawn('path', 'compass-gap');
+  // The grip of the needle to turn is over every needle: one that lies on it does not hide what a finger takes.
+  const hold = drawn('g', 'compass-hold');
+  const grip = drawn('circle', 'compass-grip');
+  grip.setAttribute('cy', '-64');
+  grip.setAttribute('r', '6');
+  hold.append(grip);
   // The numbers of a runway are over the needles: a course along the runway does not hide them.
-  card.append(sectors, rose, ticks, numbers, strips, arc, winds, needles, ends);
+  card.append(sectors, rose, ticks, numbers, strips, arc, winds, needles, hold, ends);
   const hub = drawn('circle', 'compass-hub');
   hub.setAttribute('r', '3');
   // The mark that the top is a heading, and no longer north.
@@ -217,6 +224,7 @@ function build(el: HTMLElement): State {
     arc,
     winds,
     needles,
+    hold,
     lubber,
     leaders,
     names,
@@ -232,7 +240,7 @@ function ask(s: State, to: number, again = false) {
   const at = wrap(Number((Math.round(to / step) * step).toFixed(3)));
   if (!again && at === (s.sent ?? needles[0]?.[0])) return;
   s.sent = at;
-  s.act.onChange?.(at);
+  s.act.change?.(at);
 }
 
 function bind(s: State, reach: SVGCircleElement) {
@@ -247,7 +255,7 @@ function bind(s: State, reach: SVGCircleElement) {
     // At the center every bearing is as near as any other.
     if (Math.hypot(x, y) >= 6) ask(s, bearingTo(x, y) + s.p.up);
   };
-  const live = () => !!s.p.turn && !s.off;
+  const live = () => !!s.p.change && !s.off;
   face.onpointerdown = (e) => {
     const [x, y] = where(e);
     if (!live() || s.held !== undefined || !e.isPrimary || e.button || Math.hypot(x, y) > out * s.scale + 4) return;
@@ -373,23 +381,22 @@ function paint(s: State) {
 
   const gusts = several(s.winds, winds.length, () => arrow('compass-wind', windParts));
   winds.forEach(([from], i) => turnTo(gusts[i], from));
-  const hands = several(s.needles, needles.length, () => {
-    const g = arrow('compass-needle', needleParts);
-    const grip = drawn('circle', 'compass-grip');
-    grip.setAttribute('cy', '-64');
-    grip.setAttribute('r', '6');
-    g.append(grip);
-    return g;
-  });
+  const hands = several(s.needles, needles.length, () => arrow('compass-needle', needleParts));
   needles.forEach(([bearing, , color, style], i) => {
     turnTo(hands[i], bearing);
     paintOn(hands[i], color);
     hands[i].setAttribute('data-style', style);
-    hands[i].toggleAttribute('data-turn', !i && !!p.turn);
+    hands[i].toggleAttribute('data-turn', !i && !!p.change);
   });
+  const held = !!p.change && needles.length > 0;
+  s.hold.toggleAttribute('data-on', held);
+  if (held) {
+    turnTo(s.hold, needles[0][0]);
+    paintOn(s.hold, needles[0][2]);
+  }
 
   // With a needle to turn, the rose is a slider that says the needle. Else the words say all of it.
-  const slider: Record<string, string | false> = p.turn
+  const slider: Record<string, string | false> = p.change
     ? {
         role: 'slider',
         tabindex: '0',
@@ -441,7 +448,7 @@ function lay(s: State, room: number, k: number) {
   // What a name inside the rose keeps clear of: needles, winds and runways, and the names placed before it.
   // The name of a sector stays where it is while a needle is turned: that needle passes behind it.
   const strokes: [Stroke, number][] = [
-    ...needles.slice(p.turn ? 1 : 0).map(([at]) => [[0, 0, ...spot(at, rim)], 3] as [Stroke, number]),
+    ...needles.slice(p.change ? 1 : 0).map(([at]) => [[0, 0, ...spot(at, rim)], 3] as [Stroke, number]),
     ...winds.map(([from]) => [[...spot(from, 86), ...spot(from, 42)], 5] as [Stroke, number]),
     ...strips.map(([at]) => [[...spot(at, 52), ...spot(at + 180, 52)], 8] as [Stroke, number]),
   ];
@@ -452,7 +459,7 @@ function lay(s: State, room: number, k: number) {
   // The name of the needle that turns stays under the rose, where a finger on the rose does not cover it
   // and where it does not travel while the needle is turned.
   const outside: [name: number, bearing: number][] = [
-    ...needles.map(([at], i) => [i, !i && p.turn ? p.up + 180 : at] as [number, number]),
+    ...needles.map(([at], i) => [i, !i && p.change ? p.up + 180 : at] as [number, number]),
     ...winds.map(([from], i) => [needles.length + i, from] as [number, number]),
   ];
 
@@ -469,7 +476,7 @@ function lay(s: State, room: number, k: number) {
         ([x, y]) => Math.hypot(x, y) <= (rim - 8) * k && (span >= 360 || wrap(bearingTo(x, y) + p.up - from) <= span)
       );
     let best: [Box, number] | undefined;
-    search: for (const far of [0.58, 0.4, 0.76]) {
+    search: for (const far of [0.58, 0.5, 0.4, 0.76]) {
       const chord = span >= 180 ? Infinity : 2 * far * rim * k * Math.sin((span * Math.PI) / 360) - 8;
       const most = Math.min((rim - 12) * k, chord);
       if (most < 24) continue;
@@ -503,7 +510,7 @@ function lay(s: State, room: number, k: number) {
       ([bearing, far]) => boxAt(...spot(bearing, far), width, height)
     );
     // The angle is at the needle that turns, and keeps clear of it and of its grip.
-    if (p.turn) {
+    if (p.change) {
       strokes.push([[0, 0, ...spot(needles[0][0], rim)], 3]);
       taken.push(boxAt(...spot(needles[0][0], 64), 14, 14));
     }
@@ -534,7 +541,7 @@ function lay(s: State, room: number, k: number) {
     placed.push(box);
     boxes[name] = box;
     const [, , nx, ny] = tie(box);
-    if (Math.hypot(nx - ax, ny - ay) > 12 && (name || !p.turn)) leaders.push([tie(box), name]);
+    if (Math.hypot(nx - ax, ny - ay) > 12 && (name || !p.change)) leaders.push([tie(box), name]);
   };
   const lean = ([, at]: [number, number]) => toward(at - p.up, 1);
   const side = (one: [number, number]) => (lean(one)[0] > 0.5 ? 'right' : lean(one)[0] < -0.5 ? 'left' : 'mid');
@@ -597,7 +604,7 @@ function lay(s: State, room: number, k: number) {
  * Draw a compass into an element the caller made. It is called for every
  * frame with the same element: the rose, its needles and its names stay and
  * take the new bearings, so a needle turns to its place and the focus stays
- * on the rose. `act.onChange` gets the bearing the person turned the first
+ * on the rose. `act.change` gets the bearing the person turned the first
  * needle to.
  */
 export function drawCompass(

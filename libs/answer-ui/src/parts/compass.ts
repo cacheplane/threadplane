@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import type { CompassItem } from '../view/compass.js';
+import { turnSteps } from '../view/codes.js';
 import { guestHabits, paint } from './habits.js';
 
 // The language side of `compass`: the props a model may write, how the guest
@@ -48,7 +49,7 @@ export const compassFields = {
     .min(1)
     .max(compassMost.strips)
     .optional(),
-  turn: z.literal(true).optional(),
+  change: z.literal(true).optional(),
   step: z.number().min(0.1).max(180).optional(),
   disabled: z.literal(true).optional(),
 };
@@ -59,23 +60,26 @@ export function checkCompass(p: CompassItem): string | undefined {
   if (p.gap && needles.length < 2) return 'compass gap: the angle is between the first two needles';
   if (sectors.some(([from, to]) => !(to > from && to <= from + 360)))
     return 'compass sectors: a sector runs clockwise from its start, one turn at most';
-  if (p.turn && (!needles.length || p.step === undefined)) return 'compass onChange: a needle to turn needs its bearing and its step';
-  if (!p.turn && p.step !== undefined) return 'compass step: only a needle to turn has steps';
+  if (p.change && (!needles.length || p.step === undefined)) return 'compass onChange: a needle to turn needs its bearing and its step';
+  if (!p.change && p.step !== undefined) return 'compass step: only a needle to turn has steps';
   return undefined;
 }
 
-/** A bearing a person may turn the first needle to: on a step, from 0 up to 360. */
-export function acceptsCompassTurn(p: CompassItem, degrees: number): boolean {
-  if (!p.turn || p.step === undefined || p.disabled || !(degrees >= 0 && degrees < 360)) return false;
-  const steps = degrees / p.step;
-  return Math.abs(steps - Math.round(steps)) * p.step <= 1e-3;
+/**
+ * A step a person may turn the first needle to. The needle travels as the
+ * number of its step from north, and the steps stop short of north again.
+ */
+export function acceptsCompassTurn(p: CompassItem, n: number): boolean {
+  if (!p.change || p.step === undefined || p.disabled) return false;
+  return Number.isInteger(n) && n >= 0 && n < turnSteps(p.step);
 }
 
 /**
  * Guest source: `(rest, children, handlers) => handler | undefined`. It turns
  * the props a model wrote into the fields above, and returns what the host
- * calls with the bearing a person turned the first needle to. It uses the
- * guest's `color` and `read`.
+ * calls with the step a person turned the first needle to, alone or after a
+ * position as a chart code has it. The answer gets the bearing of that step.
+ * It uses the guest's `color` and `read`.
  */
 export const compassGuest = `(rest,children,handlers)=>{${guestHabits}
   const fail=(prop,why)=>{throw Error("compass "+prop+": "+why)};
@@ -94,7 +98,7 @@ export const compassGuest = `(rest,children,handlers)=>{${guestHabits}
     if(!Number.isFinite(n)||Math.abs(n)>1e6)fail(prop,said(v)+" is not a bearing. Write degrees clockwise from north, such as 185");
     return Math.round((((n%360)+360)%360)*1000)%360000/1000;
   };
-  const three=n=>String(Math.round(n)%360).padStart(3,"0")+"\\u00b0";
+  const three=n=>String(Math.round(n)%360||360).padStart(3,"0")+"\\u00b0";
   const tones=new Map(Object.entries({success:"good",ok:"good",positive:"good",green:"good",warning:"warn",caution:"warn",amber:"warn",yellow:"warn",orange:"warn",danger:"bad",error:"bad",negative:"bad",red:"bad",critical:"bad",note:"info",blue:"info",neutral:"info",white:"paper",black:"ink",gray:"muted",grey:"muted",accent:"signal",primary:"signal",magenta:"signal"}));
   // A paint by any of its names, or nothing for a word that is none.
   const paint=v=>{
@@ -275,11 +279,13 @@ export const compassGuest = `(rest,children,handlers)=>{${guestHabits}
   if(strips.length)rest.strips=strips;
   if(off)rest.disabled=true;
   if(!turn)return;
-  rest.turn=true;
+  rest.change=true;
   rest.step=step;
-  // The answer gets a bearing on a step, from 0 up to 360, whatever the page sent.
-  return at=>{
-    at=Number(at);
-    if(Number.isFinite(at))return turn(Number((((Math.round(at/step)*step)%360+360)%360).toFixed(3))%360);
+  // The needle travels as the number of its step from north. The answer gets
+  // the bearing of that step, from 0 up to 360.
+  const count=Math.ceil(360/step-1e-9);
+  return (a,b)=>{
+    const n=Number(b===undefined?a:b);
+    if(Number.isInteger(n)&&n>=0&&n<count)return turn(Number((n*step).toFixed(3)));
   };
 }`;

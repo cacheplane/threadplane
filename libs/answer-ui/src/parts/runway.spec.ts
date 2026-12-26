@@ -188,10 +188,19 @@ test('distances from the threshold are kept from the start of the pavement', () 
     holdShort: 4400,
     mark: 1400,
   });
-  // The answer gets the place back as it wrote it.
-  expect(handler?.(1400)).toBe(1000);
+  // The page sends the number of a step, alone or after a position. The
+  // answer gets the place back as it wrote it: step 28 is 1,400 ft along.
+  expect(handler?.(28)).toBe(1000);
+  expect(handler?.(0, 28)).toBe(1000);
   expect(handler?.(0)).toBe(-400);
-  expect(handler?.(1433.3333)).toBe(1033.333);
+  expect(handler?.(117)).toBe(5450);
+  for (const wrong of [118, -1, NaN]) expect(handler?.(wrong)).toBeUndefined();
+  // Steps count from the threshold. The near end is step 0, however near the first whole step is.
+  const odd = shape({ length: 5850, displaced: 430, from: 'threshold', mark: 0 }, { onMark: keep }).handler;
+  expect([0, 1, 2, 9, 10, 118].map((n) => odd?.(n))).toEqual([-430, -400, -350, 0, 50, 5420]);
+  // A step that is no whole number of thousandths is rounded for the answer.
+  const third = shape({ length: 100, unit: 'm', mark: 0, step: 100 / 3 }, { onMark: keep }).handler;
+  expect([1, 2, 3].map((n) => third?.(n))).toEqual([33.333, 66.667, 100]);
   for (const [habit, word] of [['origin', 'Threshold'], ['measureFrom', 'landing threshold'], ['reference', 'thr'], ['zero', 'threshold']])
     expect(item({ length: 5850, displaced: 400, [habit]: word }).from, habit).toBe('threshold');
   // From the start is how it is, and without a displaced threshold there is none to count from.
@@ -234,7 +243,7 @@ test('the aircraft, and the steps a reader moves it in', () => {
   expect(item({ length: 5850, displaced: 400, from: 'threshold' }, { onMark: keep })).toMatchObject({ mark: 400 });
   for (const name of ['onMark', 'onChange', 'onDrag'] as const) {
     const { rest, handler } = shape({ length: 5850, mark: 100 }, { [name]: keep });
-    expect([rest.scrub, handler?.(150.0004)], name).toEqual([true, 150]);
+    expect([rest.scrub, handler?.(3)], name).toEqual([true, 150]);
   }
   // Fifty feet on a runway in feet. Elsewhere about a hundredth of it, as a number that reads well.
   const step = (props: Record<string, unknown>) => item({ mark: 0, ...props }, { onMark: keep }).step;
@@ -340,17 +349,19 @@ test('the host takes the fields of an item, and nothing else', () => {
 
 test('a reader may move the aircraft to a step on the pavement, and nowhere else', () => {
   const p: RunwayItem = { label: 'Runway', length: 5850, unit: 'ft', mark: 0, scrub: true, step: 50 };
-  expect([0, 50, 2950, 5800, 5850].every((at) => acceptsRunwayMark(p, at))).toBe(true);
-  expect([-50, 25, 5900, NaN, Infinity].some((at) => acceptsRunwayMark(p, at))).toBe(false);
+  // It travels as the number of its step: 117 steps of 50 ft in 5,850 ft.
+  expect([0, 1, 59, 116, 117].every((n) => acceptsRunwayMark(p, n))).toBe(true);
+  expect([-1, 0.5, 118, NaN, Infinity].some((n) => acceptsRunwayMark(p, n))).toBe(false);
   // The stopway is pavement too.
-  expect(acceptsRunwayMark({ ...p, stopway: 300 }, 6150)).toBe(true);
-  expect(acceptsRunwayMark({ ...p, stopway: 300 }, 6200)).toBe(false);
-  // Steps count from the threshold when distances do.
+  expect(acceptsRunwayMark({ ...p, stopway: 300 }, 123)).toBe(true);
+  expect(acceptsRunwayMark({ ...p, stopway: 300 }, 124)).toBe(false);
+  // Steps count from the threshold when distances do: 30 ft, then every 50, and the end.
   const landing: RunwayItem = { ...p, displaced: 430, from: 'threshold' };
-  expect([0, 30, 430, 480, 5850].every((at) => acceptsRunwayMark(landing, at))).toBe(true);
-  expect(acceptsRunwayMark(landing, 50)).toBe(false);
-  // One that only shows where the aircraft is takes nothing.
-  expect(acceptsRunwayMark({ ...p, scrub: undefined }, 50)).toBe(false);
+  expect(acceptsRunwayMark(landing, 118)).toBe(true);
+  expect(acceptsRunwayMark(landing, 119)).toBe(false);
+  // One that only shows where the aircraft is takes nothing, and neither does one that is switched off.
+  expect(acceptsRunwayMark({ ...p, scrub: undefined }, 1)).toBe(false);
+  expect(acceptsRunwayMark({ ...p, disabled: true }, 1)).toBe(false);
 });
 
 test('the guest is one function expression that a 2020 engine reads', () => {
@@ -378,7 +389,7 @@ test('runs in the engine of the guest as it does here', async () => {
     at: 500,
   };
   const result = context.evalCode(
-    `${helpers}const rest=${JSON.stringify(props)};const call=(${runwayGuest})(rest,[],{onMark:at=>at*2});JSON.stringify([rest,call(900)])`
+    `${helpers}const rest=${JSON.stringify(props)};const call=(${runwayGuest})(rest,[],{onMark:at=>at*2});JSON.stringify([rest,call(18)])`
   );
   const handle = context.unwrapResult(result);
   expect(JSON.parse(context.dump(handle))).toEqual([item(props, { onMark: keep }), 1000]);

@@ -93,6 +93,12 @@ const partTags = [
   'timeline',
   'formula',
   'steps',
+  'map',
+  'cells',
+  'compass',
+  'vectors',
+  'runway',
+  'player',
 ];
 const isPart = (p: Item) => partTags.includes(p?.tag);
 
@@ -138,6 +144,30 @@ function edits(frame: Frame, next: () => number): Edit[] {
         if (p.tag === 'plot' && p.scrub) add(codes.viewMark(i, any(p.slide[2] + 1)));
         if (p.tag === 'plot' && p.drag)
           add(codes.viewHandle(i, any(p.grid[2] + 1), any(p.grid[5] + 1)));
+        // The aircraft of a map goes to any bearing, as far out as the map is wide.
+        if (p.tag === 'map' && p.drag) {
+          const far = Math.max(1, ...(p.places ?? []).map(([, x, y]: number[]) => Math.hypot(x, y)));
+          add(codes.viewHandle(i, any(360), Math.min(9999, any(Math.ceil((2 * far) / p.step) + 1))));
+        }
+        if (p.tag === 'cells' && p.press)
+          add(codes.viewMark(i, any(p.rows.reduce((sum: number, row: [string, unknown[]]) => sum + row[1].length, 0))));
+        // A needle to any step of the turn, and a head to any step and up to twice as far out.
+        if (p.tag === 'compass' && p.change) add(codes.viewMark(i, any(codes.turnSteps(p.step))));
+        if (p.tag === 'vectors' && p.drag)
+          add(
+            codes.viewHandle(
+              i,
+              any(codes.turnSteps(p.step)),
+              1 + any(Math.min(9999, Math.max(1, Math.round((2 * p.arrows[0][2]) / p.lengthStep))))
+            )
+          );
+        // The aircraft to any step of the runway: either end, or between them.
+        if (p.tag === 'runway' && p.scrub) {
+          const last = codes.stepCount(0, p.length + (p.stopway ?? 0), p.step, p.from ? p.displaced ?? 0 : 0);
+          const roll = next();
+          add(codes.viewMark(i, roll < 0.2 ? 0 : roll < 0.4 ? last : any(last + 1)));
+        }
+        if (p.tag === 'player') add(codes.viewMark(i, any(p.count)));
         return;
       }
       if (p.press) add(i + 1);
@@ -267,6 +297,12 @@ const parts = [
   'timeline mark',
   'steps to tick',
   'steps to step',
+  'map aircraft',
+  'cells to press',
+  'compass needle',
+  'vectors head',
+  'runway aircraft',
+  'player to play',
 ];
 function used(frame: Frame, clocks: number) {
   const has = new Set<string>();
@@ -286,6 +322,12 @@ function used(frame: Frame, clocks: number) {
         p.tag === 'timeline' && p.scrub && 'timeline mark',
         p.tag === 'steps' && p.change && 'steps to tick',
         p.tag === 'steps' && p.scrub && 'steps to step',
+        p.tag === 'map' && p.drag && 'map aircraft',
+        p.tag === 'cells' && p.press && 'cells to press',
+        p.tag === 'compass' && p.change && 'compass needle',
+        p.tag === 'vectors' && p.drag && 'vectors head',
+        p.tag === 'runway' && p.scrub && 'runway aircraft',
+        p.tag === 'player' && p.play && 'player to play',
         p.arrow && 'arrow',
         p.tag === 'chart' && p.change && 'chart values',
         p.total && 'chart total',
@@ -312,7 +354,11 @@ const texts = (frame: Frame) =>
       // The words of a plot, a list of steps and the like. Code, the parts of
       // a string and a formula are quoted, and may say NaN and mean it.
       ...(isPart(p) && !['code', 'tokens', 'formula'].includes(p.tag)
-        ? wordsIn([p.spans, p.items, p.messages, p.actors, p.nodes, p.edges, p.marks, p.parts, p.unit, p.xTitle, p.yTitle])
+        ? wordsIn([
+            ...[p.spans, p.items, p.messages, p.actors, p.nodes, p.edges, p.marks, p.parts, p.unit, p.xTitle, p.yTitle],
+            // What a map, cells, a compass, arrows, a runway and a player say.
+            ...[p.places, p.tracks, p.rings, p.arcs, p.rays, p.sectors, p.rows, p.pointers, p.needles, p.winds, p.arrows, p.sum, p.captions],
+          ])
         : []),
     ])
   );

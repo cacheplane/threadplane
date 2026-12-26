@@ -19,6 +19,7 @@ export const playerAttributes: readonly string[] = [
   'captions', 'caption', 'texts', 'labels', 'descriptions', 'notes',
   'play', 'autoplay', 'autoPlay', 'interval', 'speed', 'delay', 'every',
   'loop', 'repeat', 'wrap',
+  'disabled',
   'onChange', 'onMark', 'onStep',
 ];
 
@@ -30,6 +31,9 @@ export const playerFields = {
   captions: z.array(z.string().max(playerLongest)).min(1).max(playerMost).optional(),
   play: z.number().int().min(playerPace[0]).max(playerPace[1]).optional(),
   loop: z.literal(true).optional(),
+  // The reader walks the steps: there is no player without that.
+  change: z.literal(true),
+  disabled: z.literal(true).optional(),
 };
 
 /** What stops a player from being drawn, or nothing. Its fields have passed `playerFields`. */
@@ -42,12 +46,12 @@ export function checkPlayer(p: PlayerItem): string | undefined {
 
 /** A step the reader may go to: a whole number from 0 to the last step. */
 export const acceptsPlayerStep = (p: PlayerItem, step: number): boolean =>
-  Number.isInteger(step) && step >= 0 && step < p.count;
+  !!p.change && !p.disabled && Number.isInteger(step) && step >= 0 && step < p.count;
 
 /**
  * Guest source: `(rest, children, handlers) => handler`. It turns the props a
  * model wrote into the fields above, and returns what the host calls with the
- * step the reader went to. A step outside the steps is the nearest one, and
+ * step the reader went to, alone or after a position as a chart code has it. A step outside the steps is the nearest one, and
  * captions are cut or filled to one for each step. Only a player with nothing
  * to walk, too much to walk or nobody to keep its step is refused.
  */
@@ -62,7 +66,10 @@ export const playerGuest = `(rest,children,handlers)=>{${guestHabits}
   const at=number(take("step","value","index","current","at","mark","position"));
   let count=take("count","total","steps","length","of","max");
   let captions=take("captions","caption","texts","labels","descriptions","notes");
-  const pace=take("play","autoplay","autoPlay","interval","speed","delay","every");
+  let pace=take("play","autoplay","autoPlay");
+  const every=take("interval","speed","delay","every");
+  // autoplay with an interval beside it plays at that interval.
+  if(pace==null||((pace===true||pace==="true")&&number(every)>0))pace=every;
   const loop=take("loop","repeat","wrap");
   const move=handlers.onChange??handlers.onMark??rest.onStep;
   delete rest.onStep;
@@ -85,5 +92,11 @@ export const playerGuest = `(rest,children,handlers)=>{${guestHabits}
   if(ms>0&&ms<30)ms*=1000;
   if(ms>0)rest.play=Math.min(${playerPace[1]},Math.max(${playerPace[0]},Math.round(ms)));
   if(loop===true||loop==="true"||loop===1)rest.loop=true;
-  return step=>move(step);
+  const still=take("disabled");
+  if(still===true||still==="true"||still===1)rest.disabled=true;
+  rest.change=true;
+  return (a,b)=>{
+    const step=Number(b===undefined?a:b);
+    if(Number.isInteger(step)&&step>=0&&step<n)return move(step);
+  };
 }`;

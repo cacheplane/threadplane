@@ -13,6 +13,8 @@ export interface Part {
   inside?(el: HTMLElement): Element;
   /** What takes the focus in it, if anything does. */
   focus?(el: HTMLElement): HTMLElement | null;
+  /** Its element leaves the page: end what it has running, such as a clock. */
+  leave?(el: HTMLElement): void;
 }
 export interface Drawing {
   /** The place of the item in its view. */
@@ -31,6 +33,12 @@ export const markOf = (p: ViewItem) =>
 /** The rows of a table that are pointed out. A meter has named places under the same name. */
 export const rowMarks = (p: ViewItem): number[] =>
   p.tag === 'table' && p.marks ? (p.marks as number[]) : [];
+/** The rows of a table or of facts, which are words. `cells` has its rows of cells under the same name. */
+export const rowsOf = (p: ViewItem): string[][] =>
+  p.tag === 'cells' ? [] : ((p.rows ?? []) as string[][]);
+/** The angle a sector or an arc begins at. A runway says where its distances count from under the same name. */
+export const startOf = (p: ViewItem) =>
+  typeof p.from === 'number' ? p.from : 0;
 
 /**
  * A button in use that is switched off stays where the person is, and does

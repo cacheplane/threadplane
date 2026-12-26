@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import type { RunwayItem } from '../view/runway.js';
+import { stepCount } from '../view/codes.js';
 import { guestHabits, paint } from './habits.js';
 
 // <runway label name length unit spans marks remaining margin displaced from
@@ -30,6 +31,7 @@ export const runwayAttributes: readonly string[] = [
   'holdShort', 'lahso', 'holdshort', 'hold', 'holdLine',
   'mark', 'at', 'position', 'aircraft', 'value',
   'step',
+  'disabled',
   'onMark', 'onChange', 'onDrag',
   // Read and left out: a runway turned to its heading is a `map`.
   'heading', 'runwayHeading', 'direction', 'wind', 'lights', 'width',
@@ -66,6 +68,7 @@ export const runwayFields = {
   mark: place.optional(),
   scrub: z.literal(true).optional(),
   step: length.optional(),
+  disabled: z.literal(true).optional(),
 };
 
 /** How far the picture reaches, from the lowest distance on it to the highest. */
@@ -92,24 +95,29 @@ export function checkRunway(p: RunwayItem): string | undefined {
   return undefined;
 }
 
-/** A place a reader may move the aircraft to: on the runway or its stopway, on a step from where distances count, or at an end. */
-export function acceptsRunwayMark(p: RunwayItem, at: number): boolean {
-  const most = p.length + (p.stopway ?? 0);
-  if (!p.scrub || p.step === undefined || !(at >= 0 && at <= most)) return false;
-  const steps = (at - (p.from ? p.displaced ?? 0 : 0)) / p.step;
-  return at === 0 || at === most || Math.abs(steps - Math.round(steps)) * p.step <= 1e-3;
+/** Where the steps of the aircraft count from: the near end, or the displaced threshold when distances do. */
+export const runwayOrigin = (p: RunwayItem) => (p.from ? p.displaced ?? 0 : 0);
+/**
+ * A step a reader may move the aircraft to. It travels as the number of its
+ * step: 0 at the near end, one more for every step from where distances
+ * count, and the last at the end of the runway or its stopway.
+ */
+export function acceptsRunwayMark(p: RunwayItem, n: number): boolean {
+  if (!p.scrub || p.step === undefined || p.disabled) return false;
+  return Number.isInteger(n) && n >= 0 && n <= stepCount(0, p.length + (p.stopway ?? 0), p.step, runwayOrigin(p));
 }
 
 /**
  * Guest source: `(rest, children, handlers) => handler | undefined`. It turns
  * the props a model wrote into the fields above, and returns what the host
- * calls with the place a person moved the aircraft to. The item measures every
- * distance from the near end of the pavement. With `from="threshold"` the
+ * calls with the step a person moved the aircraft to, alone or after a
+ * position as a chart code has it. The item measures every distance from the
+ * near end of the pavement. With `from="threshold"` the
  * model writes them from the displaced threshold, and gets them back so. It
  * uses the guest's `color` and `read`.
  */
 export const runwayGuest = `(rest,children,handlers)=>{${guestHabits}
-  const tones=new Map(Object.entries({success:"good",ok:"good",positive:"good",green:"good",warning:"warn",caution:"warn",amber:"warn",yellow:"warn",orange:"warn",danger:"bad",error:"bad",negative:"bad",red:"bad",critical:"bad",note:"info",blue:"info",neutral:"info",white:"paper",black:"ink",gray:"muted",grey:"muted",accent:"signal",primary:"signal"}));
+  const tones=new Map(Object.entries({success:"good",ok:"good",positive:"good",green:"good",warning:"warn",caution:"warn",amber:"warn",yellow:"warn",orange:"warn",danger:"bad",error:"bad",negative:"bad",red:"bad",critical:"bad",note:"info",blue:"info",neutral:"info",white:"paper",black:"ink",gray:"muted",grey:"muted",accent:"signal",primary:"signal",magenta:"signal"}));
   // A paint by any of its names, or nothing for a word that is none.
   const paint=v=>{
     if(typeof v!=="string")return;
@@ -264,10 +272,13 @@ export const runwayGuest = `(rest,children,handlers)=>{${guestHabits}
   const [low,high]=[Math.min(...places),Math.max(...places)];
   if(high-low>10*long||low<-${far})throw Error("runway: its distances reach from "+(low-zero)+" to "+(high-zero)+" "+rest.unit+", too far to draw a runway of "+long+" "+rest.unit+" to scale. Write every distance in "+rest.unit);
 
+  const still=take("disabled");
+  if(still===true||still==="true"||still===1)rest.disabled=true;
   const here=take("mark","at","position","aircraft","value");
   const size=rest.step;
   delete rest.step;
   const move=handlers.onMark??handlers.onChange??handlers.onDrag;
+  if(move!==undefined&&typeof move!=="function")throw Error("runway onMark: expected a function that keeps where the aircraft is, like onMark={setAt}");
   const most=long+stopway;
   // The aircraft stays on the pavement. One that is to move starts where distances do.
   if(numeric(here))rest.mark=Math.min(most,Math.max(0,num(here)+zero));
@@ -281,5 +292,16 @@ export const runwayGuest = `(rest,children,handlers)=>{${guestHabits}
   }
   rest.step=Math.min(${far},Math.max(step,most/1e5));
   rest.scrub=true;
-  return x=>move(Math.round((x-zero)*1000)/1000);
+  // The aircraft travels as the number of its step, so its place is exact.
+  // Steps count from where distances do: the near end is step 0, and the end
+  // of the pavement is the last. The host has the same sum.
+  const pace=rest.step,back=Math.ceil(zero/pace-1e-9);
+  const base=back>0?Number((zero-back*pace).toPrecision(12)):0;
+  const count=Math.max(0,Math.ceil((most-base)/pace-1e-9));
+  return (a,b)=>{
+    const n=Math.round(Number(b===undefined?a:b));
+    if(!(n>=0&&n<=count))return;
+    const at=!(n>0)?0:n>=count?most:Number((base+n*pace).toPrecision(12));
+    return move(Math.round((at-zero)*1000)/1000);
+  };
 }`;

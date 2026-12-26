@@ -161,7 +161,7 @@ test('a short runway keeps what there is room for', () => {
 test('each span is a bar on a row of its own, to scale, with its name and its length', () => {
   const el = draw(takeoff);
   const rows = all(el, '.runway-spans > .runway-row');
-  expect(rows.map((row) => texts(row, '.runway-word > *'))).toEqual([['Ground roll', '1,815 ft'], ['To clear 50 ft', '']]);
+  expect(rows.map((row) => texts(row, '.runway-word > *'))).toEqual([['Ground roll', '1,815 ft'], ['To clear 50 ft', '1,400 ft']]);
   const bars = rows.map((row) => one(row, '.runway-bar'));
   expect(bars.map((bar) => [share(bar.style.marginLeft), share(bar.style.width), bar.getAttribute('data-paint')])).toEqual([
     [0, 31.03, 'good'],
@@ -176,10 +176,20 @@ test('each span is a bar on a row of its own, to scale, with its name and its le
   expect([word.getAttribute('data-side'), word.style.color]).toEqual(['in', 'rgb(255, 255, 255)']);
 });
 
-test('a name that says a number keeps it, and the digit of a name is no number', () => {
-  const el = draw({ ...base, spans: [[0, 1000, 'Over 50 ft', 'signal'], [0, 2000, 'To V1', 'signal'], [0, 3000, '60% of it', 'signal'], [0, 4000, '', 'signal']], marks: [[2300, 'Decision point (V1)'], [4000, '2,000 ft to go'], [5000, 'Taxiway B2'], [5850, '']] });
-  expect(all(el, '.runway-spans .runway-word').map((word) => word.children[1].textContent)).toEqual(['', '2,000 ft', '', '4,000 ft']);
-  expect(all(el, '.runway-name').map((name) => name.children[1].textContent)).toEqual(['2,300 ft', '', '5,000 ft', '5,850 ft']);
+test('a name that says its own number keeps it, and one that says another gets its own', () => {
+  const el = draw({
+    ...base,
+    spans: [[0, 1000, 'Over 50 ft', 'signal'], [0, 2000, 'To V1', 'signal'], [0, 3000, 'Ground roll 3,000 ft', 'signal'], [0, 4000, '', 'signal'], [1000, 2500, 'Rolls for 1500', 'signal'], [1000, 2600, 'Stops by 2,600 ft', 'signal']],
+    marks: [[2300, 'Decision point (V1)'], [4000, '1,850 ft to go'], [5000, 'Taxiway B2 at 5,000 ft'], [5850, '']],
+  });
+  // The height of an obstacle is no length along the runway: the bar still says how long it is.
+  expect(all(el, '.runway-spans .runway-word').map((word) => word.children[1].textContent)).toEqual(['1,000 ft', '2,000 ft', '', '4,000 ft', '', '']);
+  expect(all(el, '.runway-name').map((name) => name.children[1].textContent)).toEqual(['2,300 ft', '4,000 ft', '', '5,850 ft']);
+  // Counted from a displaced threshold, the number a name says is counted from there too.
+  const landing = draw({ ...base, displaced: 430, from: 'threshold', marks: [[1430, 'Aiming point, 1,000 ft'], [2430, 'Taxiway A']] });
+  expect(all(landing, '.runway-name').map((name) => [name.children[0].textContent, name.children[1].textContent])).toEqual(
+    expect.arrayContaining([['Aiming point, 1,000 ft', ''], ['Taxiway A', '2,000 ft']])
+  );
 });
 
 test('the words of a bar go where there is room', () => {

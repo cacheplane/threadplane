@@ -39,6 +39,7 @@ export interface RunwayItem {
   /** The reader can move the aircraft, in steps of `step`. */
   readonly scrub?: true;
   readonly step?: number;
+  readonly disabled?: true;
 }
 /** What the reader can do with the runway. */
 export interface RunwayAct {
@@ -131,8 +132,15 @@ function placed(p: RunwayItem, at: number) {
 /** Where the aircraft is and how much lies ahead of it, in words. */
 export const runwayPlace = (p: RunwayItem, at: number): string => placed(p, at).join(', ');
 
-/** A name with its number, where it does not say one itself. The digit of a name such as V1 or B2 is no number. */
-const numbered = (text: string, number: string) => (/(^|[^A-Za-z\d])\d/.test(text) ? '' : number);
+/**
+ * A name with its number, where it does not say that number itself. "Ground
+ * roll 1,815 ft" says it, and "Over 50 ft" says another: the height of the
+ * obstacle, which is no length along the runway.
+ */
+function numbered(text: string, number: string, ...said: number[]) {
+  const own = (text.match(/\d[\d,]*(\.\d+)?/g) ?? []).map((digits) => Number(digits.replace(/,/g, '')));
+  return own.some((n) => said.some((m) => Math.abs(n - m) < 1e-6)) ? '' : number;
+}
 
 /** All that a runway shows, as phrases in order of distance. */
 export function runwayWords(p: RunwayItem): string[] {
@@ -184,7 +192,7 @@ export function runwayKey(p: RunwayItem, at: number, key: string): number | unde
 
 /** What is named above the strip: the marks of the answer, and what the host draws there by itself. */
 function namesOf(p: RunwayItem) {
-  const { amount, place } = frame(p);
+  const { zero, amount, place } = frame(p);
   const marks = p.marks ?? [];
   // A mark of the answer at the same place says it already.
   const free = (at: number) => !marks.some(([there]) => there === at);
@@ -193,7 +201,7 @@ function namesOf(p: RunwayItem) {
   if (p.holdShort !== undefined && free(p.holdShort)) own.push({ at: p.holdShort, text: 'Hold short', number: place(p.holdShort), across: false });
   if (p.stopway) own.push({ at: p.length + p.stopway / 2, text: 'Stopway', number: amount(p.stopway), across: false });
   if (p.clearway) own.push({ at: p.length + p.clearway / 2, text: 'Clearway', number: amount(p.clearway), across: false });
-  return [...marks.map(([at, text, paint]) => ({ at, text, number: numbered(text, place(at)), paint, across: true })), ...own];
+  return [...marks.map(([at, text, paint]) => ({ at, text, number: numbered(text, place(at), at - zero), paint, across: true })), ...own];
 }
 
 const named = ['ink', 'muted', 'signal', 'tint', 'paper', 'good', 'warn', 'bad', 'info'];
@@ -407,7 +415,7 @@ export function drawRunway(
   }
   const { spans = [], thirds, mark } = p;
   const f = frame(p);
-  const { percent, amount } = f;
+  const { zero, percent, amount } = f;
   const [title, long] = Array.from(find(el, 'head').children);
   say(title, p.label);
   say(long, amount(p.length));
@@ -454,7 +462,7 @@ export function drawRunway(
   spans.forEach(([from, to, label, paint], i) => {
     const [, word] = Array.from(rows[i].children);
     say(word.children[0], label);
-    say(word.children[1], numbered(label, amount(to - from)));
+    say(word.children[1], numbered(label, amount(to - from), to - from, to - zero));
     bars.push({ row: rows[i], from, to, paint, on: true });
   });
   const rest = runwayRemaining(p);

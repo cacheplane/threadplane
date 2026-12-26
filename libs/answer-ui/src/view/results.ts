@@ -1,5 +1,6 @@
 import type { Frame, ViewItem } from '../api.js';
-import { describePart } from './parts.js';
+import { rowsOf } from './part.js';
+import { describePart, partResults } from './parts.js';
 import { toneName } from './sign.js';
 
 /** More than this is not a result any more, and takes long to hear. */
@@ -29,12 +30,15 @@ function lines({ nodes }: Frame): string[] {
         else if (p.tag === 'note') say(p.label, p.text);
         else if (p.tag === 'text' || p.tag === 'badge') say(p.text);
         else if (p.tag === 'facts')
-          for (const [name, value] of p.rows ?? []) say(name, value);
+          for (const [name, value] of rowsOf(p)) say(name, value);
         // A meter says its value, and a formula each of its lines. The other
         // parts are pictures and lists, which say what changed themselves.
         else if (p.tag === 'meter') say(describePart(p)?.split('. ')[0]);
         else if (p.tag === 'formula')
           for (const line of (describePart(p) ?? '').split('\n')) say(line);
+        // What the page worked out is a result too: the sum of arrows, the
+        // angle between needles, and what is left of a runway.
+        else for (const line of partResults(p)) say(line);
       }
     }
   }

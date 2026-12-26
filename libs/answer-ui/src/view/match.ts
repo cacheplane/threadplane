@@ -15,9 +15,10 @@ const interactive = (p: ViewItem) =>
   // A mark to move: on a chart, a row of a table to press, a part of a
   // string, a message, a step, or a place on a timeline or a plot.
   !!p.scrub ||
-  // A list of steps to tick, and a graph with nodes to press.
-  (p.tag === 'steps' && !!p.change) ||
-  (p.tag === 'graph' && !!p.press);
+  // A list of steps to tick, a needle to turn and the steps of a player, and
+  // a graph with nodes or cells to press.
+  (['steps', 'compass', 'player'].includes(p.tag) && !!p.change) ||
+  (['graph', 'cells'].includes(p.tag) && !!p.press);
 const holder = (p: ViewItem) =>
   ['stack', 'row', 'box', 'grid', 'svg', 'details', 'g'].includes(p.tag);
 /**

@@ -1,6 +1,6 @@
 import type { ViewItem } from '../api.js';
 import { viewMark } from './codes.js';
-import { disable, rowMarks, type Drawing } from './part.js';
+import { disable, rowMarks, rowsOf, type Drawing } from './part.js';
 import { cell, isLong } from './sheet.js';
 import { sayToned } from './sign.js';
 
@@ -23,7 +23,8 @@ export function fillTable(
   p: ViewItem,
   { i, press, disabled }: Pick<Drawing, 'i' | 'press' | 'disabled'>
 ) {
-  const { head = [], rows = [], tones = [] } = p;
+  const { head = [], tones = [] } = p;
+  const rows = rowsOf(p);
   const marks = rowMarks(p);
   const pressable = !!p.scrub;
   attributeOf(table, 'aria-label', p.label);

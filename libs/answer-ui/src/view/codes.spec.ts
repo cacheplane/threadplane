@@ -6,6 +6,9 @@ import {
   stepCount,
   stepOf,
   stepPlace,
+  stepStart,
+  turnOf,
+  turnSteps,
   viewChart,
   viewHandle,
   viewMark,
@@ -82,4 +85,59 @@ test('the handle of a plot travels as two steps in one value', () => {
   // It is a chart code at the second place, so the mark of the same plot is another.
   expect(viewHandle(3, 7, 0)).toBe(viewChart(3, 1, 7));
   expect(viewHandle(3, 7, 0)).not.toBe(viewMark(3, 7));
+});
+
+test('steps that count from a place inside the axis: the ends are steps too', () => {
+  // A runway of 5,850 with its threshold 430 along, in steps of 50 from the threshold.
+  const [min, max, step, origin] = [0, 5850, 50, 430];
+  // The first whole step is 30 along, 20 before it is where the count would begin.
+  expect(stepStart(min, step, origin)).toBe(-20);
+  expect(stepCount(min, max, step, origin)).toBe(118);
+  expect([0, 1, 2, 9, 10, 117, 118].map((n) => stepPlace(min, max, step, n, origin))).toEqual([0, 30, 80, 430, 480, 5830, 5850]);
+  expect([0, 30, 80, 430, 480, 5830, 5850].map((at) => stepOf(min, max, step, at, origin))).toEqual([0, 1, 2, 9, 10, 117, 118]);
+  // Every step has one place and every such place its step, from end to end.
+  for (let n = 0; n <= 118; n++) expect(stepOf(min, max, step, stepPlace(min, max, step, n, origin), origin)).toBe(n);
+  // A place between two whole steps is the nearer, and one outside is an end.
+  expect([40, 54, 56, 5820, -5, 9999].map((at) => stepOf(min, max, step, at, origin))).toEqual([1, 1, 2, 117, 0, 118]);
+  // An origin that is a whole number of steps along changes nothing, and neither does one at the start.
+  for (const at of [0, 400, 5850]) {
+    expect(stepStart(min, step, at)).toBe(0);
+    expect(stepCount(min, max, step, at)).toBe(stepCount(min, max, step));
+    expect([1, 58, 117].map((n) => stepPlace(min, max, step, n, at))).toEqual([50, 2900, 5850]);
+  }
+  // Without one it is the start, as on any axis.
+  expect(stepStart(18, 0.1)).toBe(18);
+  // A step that is no whole number of anything keeps what an answer would write.
+  expect([1, 2, 3].map((n) => stepPlace(0, 100, 100 / 3, n, 0))).toEqual([33.3333333333, 66.6666666667, 100]);
+  expect(stepPlace(0, 0.002, 0.00002, 18, 0.00001)).toBe(0.00035);
+});
+
+test('a bearing travels as the number of its step from north, and a full turn is north', () => {
+  expect([1, 5, 10, 30, 0.1, 180].map(turnSteps)).toEqual([360, 72, 36, 12, 3600, 2]);
+  // Steps that do not divide a turn stop before north: 0, 7, to 357.
+  expect(turnSteps(7)).toBe(52);
+  expect([0, NaN, -1].map(turnSteps)).toEqual([0, 0, 0]);
+  expect([0, 185, 355, 359.9, 360, 720, -5, -360].map((degrees) => turnOf(5, degrees))).toEqual([0, 37, 71, 0, 0, 0, 71, 0]);
+  expect([186, 188].map((degrees) => turnOf(5, degrees))).toEqual([37, 38]);
+  expect(turnOf(0.1, 184.7)).toBe(1847);
+  expect(turnOf(7, 357)).toBe(51);
+  expect(turnOf(7, 359)).toBe(51);
+  expect(turnOf(0, 90)).toBe(0);
+  // Every step of a turn comes back as itself, through the code of a mark.
+  for (const step of [1, 2.5, 5, 7, 0.1])
+    for (const n of [0, 1, Math.floor(turnSteps(step) / 2), turnSteps(step) - 1]) {
+      expect(turnOf(step, Number((n * step).toFixed(3)))).toBe(n);
+      expect(chartValue(viewMark(9, n))).toEqual([0, n]);
+    }
+});
+
+test('the head of an arrow and the aircraft of a map travel as the handle of a plot does', () => {
+  // The step round and the step out: 310 degrees in steps of 10, and 18 steps long.
+  const arrow = viewHandle(4, turnOf(10, 310), 18);
+  expect(chartValue(arrow)).toEqual([1, 31 + handleBase * 18]);
+  // A bearing in whole degrees and a range in steps: no more than 359 round, and 9999 out.
+  const aircraft = viewHandle(4, 359, 9999);
+  const [at, value] = chartValue(aircraft);
+  expect([at, value % handleBase, Math.floor(value / handleBase)]).toEqual([1, 359, 9999]);
+  expect(value).toBeLessThanOrEqual(chartBound);
 });

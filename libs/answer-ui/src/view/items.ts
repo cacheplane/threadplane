@@ -135,6 +135,8 @@ export function clearItems(host: HTMLElement) {
   const last = previous.get(host);
   if (!last) return;
   for (const range of last.ranges.values()) range.destroy();
+  for (const [i, el] of last.elements.entries())
+    parts[last.items[i].tag]?.leave?.(el as HTMLElement);
   silence(host);
   previous.delete(host);
   host.replaceChildren();
@@ -177,6 +179,7 @@ export function renderItems(
       }
       silence(el);
       last.ranges.get(i)?.destroy();
+      parts[last.items[i].tag]?.leave?.(el as HTMLElement);
       dropShape(el);
     }
   } else host.replaceChildren();

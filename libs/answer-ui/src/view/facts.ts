@@ -1,4 +1,4 @@
-import type { Part } from './part.js';
+import { rowsOf, type Part } from './part.js';
 
 /** Names and their values, as a list of definitions under its label. */
 export const facts: Part = {
@@ -21,7 +21,7 @@ export const facts: Part = {
       if (value) el.setAttribute(key, value);
       else el.removeAttribute(key);
     list.replaceChildren(
-      ...(p.rows ?? []).flatMap(([name, value]) => {
+      ...rowsOf(p).flatMap(([name, value]) => {
         const term = document.createElement('dt');
         term.textContent = name;
         const said = document.createElement('dd');

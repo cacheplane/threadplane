@@ -7,7 +7,7 @@ import { several } from './label-room.js';
 // afterwards: the aircraft a reader holds is the same one from frame to frame.
 
 /** A color of the page's theme, or one of the four that carry a meaning. */
-export type MapPaint = 'ink' | 'muted' | 'signal' | 'tint' | 'paper' | 'good' | 'warn' | 'bad' | 'info';
+export type MapPaint = 'ink' | 'muted' | 'signal' | 'tint' | 'paper' | 'good' | 'warn' | 'bad' | 'info' | `#${string}`;
 export type MapKind = 'airport' | 'vor' | 'fix' | 'aircraft' | 'point' | 'tower';
 /**
  * Where a track goes next. With a third number it gets there in a turn of
@@ -70,12 +70,15 @@ export interface MapItem {
   readonly wind?: readonly [from: number, speed: number, unit: string];
   /** The place a reader can move, by its position in `places`. */
   readonly move?: number;
+  /** The reader can move that place, in whole degrees round the origin and steps of `step` out. */
+  readonly drag?: true;
   /** How far one step of its range is. */
   readonly step?: number;
+  readonly disabled?: true;
 }
 /** What the reader did: the moved place is now on this bearing at this range from the origin. */
 export interface MapAct {
-  onMove?(bearing: number, range: number): void;
+  move?(bearing: number, range: number): void;
 }
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -305,10 +308,23 @@ function wordsOf(p: MapItem) {
   return { far, nearly, where, spot, home };
 }
 
+/**
+ * A racetrack as a hold is laid out: from the fix round to the fix again,
+ * both turns half circles the same way. Its words are those of a clearance.
+ */
+function holdOf(path: readonly MapLeg[]) {
+  if (path.length !== 5) return undefined;
+  const [fix, abeam, far, back, end] = path;
+  const closed = fix[0] === end[0] && fix[1] === end[1];
+  if (!closed || !abeam[2] || Math.abs(abeam[2]) !== 180 || abeam[2] !== back[2] || far[2] || end[2]) return undefined;
+  const [east, north] = [end[0] - back[0], end[1] - back[1]];
+  return { fix, inbound: bearingOf(east, north), leg: Math.hypot(east, north), side: abeam[2] > 0 ? 'right' : 'left' };
+}
+
 /** All that a map shows, in plain words. */
 export function describeMap(p: MapItem): string {
   const { places = [], tracks = [], rings = [], arcs = [], rays = [], sectors = [], runways = [], wind } = p;
-  const { far, where, spot } = wordsOf(p);
+  const { far, nearly, where, spot } = wordsOf(p);
   const named = (label: string, rest: string) => (label ? `${label}: ${rest}` : rest[0].toUpperCase() + rest.slice(1));
   const said = [
     `${/[.?!]$/.test(p.label) ? p.label : p.label + '.'} A map from above, north up${p.unit ? `, distances in ${p.unit}` : ''}.`,
@@ -317,10 +333,13 @@ export function describeMap(p: MapItem): string {
         `${name} (${kindNames[kind]}): ${x || y ? where(x, y) : 'at the center'}${heading === undefined ? '' : `, heading ${three(heading)}`}.`
     ),
     ...tracks.map(([label, path, style]) => {
+      const look = style === 'dash' ? ' (dashed)' : style === 'ghost' ? ' (faint)' : '';
+      const hold = holdOf(path);
+      if (hold)
+        return `${label || 'Hold'}${look}: a hold at ${spot(hold.fix[0], hold.fix[1])}, inbound course ${three(hold.inbound)}, ${hold.side} turns, legs of ${nearly(hold.leg)}.`;
       const stops = path.map(([x, y, sweep], i) =>
         sweep && i ? `a ${sweep > 0 ? 'right' : 'left'} turn of ${Math.round(Math.abs(sweep))}° to ${spot(x, y)}` : spot(x, y)
       );
-      const look = style === 'dash' ? ' (dashed)' : style === 'ghost' ? ' (faint)' : '';
       return `${label || 'Track'}${look}: ${stops.join(', then ')}.`;
     }),
     ...rings.map(([x, y, r, label]) => named(label === far(r) ? '' : label, `a ring of ${far(r)} around ${spot(x, y)}.`)),
@@ -459,7 +478,7 @@ function moveTo(s: State, x: number, y: number, from: string, view: View) {
   const [bearing, n] = polar(x, y, step);
   const code = bearing + ':' + n;
   s.sent = { x, y, code };
-  if (code !== from) s.act.onMove?.(bearing, tidy(n * step));
+  if (code !== from) s.act.move?.(bearing, tidy(n * step));
   return code;
 }
 
@@ -586,7 +605,13 @@ function paint(el: HTMLElement, s: State) {
     return [east, -north];
   };
   const shown = (x: number, y: number, by = 0) => x >= -by && x <= width + by && y >= -by && y <= height + by;
-  const color = (el: Element, tone: MapPaint | undefined) => attribute(el, 'data-paint', tone);
+  // A color of its own is the color itself. A name is one of the page's.
+  const color = (el: Element, tone: MapPaint | undefined) => {
+    const own = tone !== undefined && tone.startsWith('#');
+    attribute(el, 'data-paint', own ? 'own' : tone);
+    if (own) (el as HTMLElement | SVGElement).style.setProperty('--own', tone);
+    else (el as HTMLElement | SVGElement).style.removeProperty('--own');
+  };
 
   place(parts.frame, { x: 0.5, y: 0.5, width: width - 1, height: height - 1, rx: 8 });
   place(parts.field, { x: 0, y: 0, width, height });
@@ -1042,7 +1067,7 @@ function paint(el: HTMLElement, s: State) {
 
 /**
  * Draw a map into an element the caller owns, a `figure` or a `div`, and draw
- * it again there whenever the answer changes. `act.onMove` hears where the
+ * it again there whenever the answer changes. `act.move` hears where the
  * reader moved the aircraft: its bearing in whole degrees and its range, a
  * whole number of steps, both from the origin.
  */
@@ -1082,7 +1107,7 @@ export function drawMap(
   }
   s.p = p;
   s.act = act;
-  s.off = !!options.disabled;
+  s.off = !!options.disabled || !!p.disabled;
   s.width = s.parts.pic.clientWidth || s.width;
   paint(el, s);
 }

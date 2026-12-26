@@ -3,7 +3,7 @@
  * the figures the words present as results and looks for each one in the
  * example's first frame. Nothing here knows a question or its answer.
  */
-import { describePart } from '../src/view/parts';
+import { describePart, partLines } from '../src/view/parts';
 import { timeText } from '../src/view/text';
 
 /** The part of a frame this reads: view items, or one early control. */
@@ -325,6 +325,26 @@ export function shownFigures(frame: {
         // Those two say everything in one line. The others begin with their name.
         for (const line of (describePart(p) ?? '').split('\n').slice(whole || !p.label ? 0 : 1))
           say(line, whole ? p.label : '', !!(p.scrub || p.drag));
+        continue;
+      }
+      if (['map', 'compass', 'vectors', 'runway', 'cells', 'player'].includes(p.tag)) {
+        // All it shows, as it says so itself: the bearings and ranges of a map
+        // and a compass, the amounts that arrows come to, the distances of a
+        // runway, what cells hold, and the step of a player. Where the reader
+        // put a thing is a setting: the aircraft, the first needle or arrow,
+        // and the step.
+        say(p.label);
+        const moved = p.tag === 'map' && p.drag ? p.places[p.move][0] + ' (' : undefined;
+        partLines(p).forEach((line, at) => {
+          // A map, a compass and arrows begin with their name, which is said.
+          if (!at && ['map', 'compass', 'vectors'].includes(p.tag)) return;
+          const setting =
+            p.tag === 'player' ||
+            (moved !== undefined && line.startsWith(moved)) ||
+            (at === 1 && !!(p.tag === 'compass' ? p.change : p.tag === 'vectors' && p.drag)) ||
+            (p.tag === 'runway' && !!p.scrub && line.startsWith('Aircraft at '));
+          say(line, '', setting);
+        });
         continue;
       }
       const control =

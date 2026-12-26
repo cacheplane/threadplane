@@ -471,6 +471,33 @@ ${before}  return (
       ]);
   });
 
+  test('can also be an aircraft, a cell, a needle, the head of an arrow or a step', () => {
+    for (const [child, message] of [
+      ['<map label="Pattern" places={[["A", 0, 0], ["You", 90, 5, "aircraft"]]} onMove={() => {}} />', 'map "Pattern" does nothing, because its onMove is empty'],
+      ['<cells label="Sorted" items={[1, 2]} mark={[1]} onPress={() => {}} />', 'cells "Sorted" does nothing, because its onPress is empty'],
+      ['<compass label="Course" needles={[[90, "Course"]]} onChange={() => {}} />', 'compass "Course" does nothing, because its onChange is empty'],
+      ['<vectors label="Wind" arrows={[["Wind", 240, 18]]} onChange={() => {}} />', 'vectors "Wind" does nothing, because its onChange is empty'],
+      ['<runway label="Roll" length={5000} mark={900} onMark={() => {}} />', 'runway "Roll" does nothing, because its onMark is empty'],
+      ['<runway label="Roll" length={5000} mark={900} onMark={setN} />', 'runway "Roll" has a mark that never moves'],
+      // Where the block is also run, a player without its handler is refused there: it is nothing without one.
+      ['<player label="Walk" step={0} count={3} onChange={() => {}} />', 'player "Walk" does nothing, because its onChange is empty'],
+    ] as const)
+      expect(warned(child), child).toEqual([expect.stringContaining(`6 The ${message}`)]);
+    // Each of them that shows what it sets is in use, and so is one that shows what others set.
+    for (const child of [
+      '<map label="Pattern" places={[["A", 0, 0], ["You", 90, n, "aircraft"]]} onMove={(b, r) => setN(r)} />',
+      '<map label="Pattern" places={[["A", 0, 0], ["You", 90, n, "aircraft"]]} onMove={() => {}} />',
+      '<cells label="Sorted" items={[1, 2]} mark={[n]} onPress={setN} />',
+      '<cells label="Sorted" items={[1, 2]} pointers={[[n, "here"]]} onPress={setN} />',
+      '<compass label="Course" needles={[[n, "Course"]]} onChange={setN} />',
+      '<vectors label="Wind" arrows={[["Wind", 240, n]]} onChange={(b, l) => setN(l)} />',
+      '<runway label="Roll" length={5000} mark={n} onMark={setN} />',
+      '<player label="Walk" step={n} count={3} onChange={setN} />',
+      '<map label="Pattern" places={[["A", 0, 0], ["You", 90, 5, "aircraft"]]} onMove={() => {}} disabled />',
+    ])
+      expect(warned(child), child).toBeUndefined();
+  });
+
   test('is not one that is switched off or that shows what others set', () => {
     for (const [child, before] of [
       ['<input type="range" label="Pay" min={0} max={250} value={pay} disabled onChange={() => {}} />', '  const pay = n * 25\n'],

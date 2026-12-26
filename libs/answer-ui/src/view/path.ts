@@ -1,4 +1,5 @@
 import type { ViewItem } from '../api.js';
+import { startOf } from './part.js';
 
 // What a `path` and an `arc` draw. No page and no schema library is needed
 // here, so the frame validator, the renderer and the checks of a frame share
@@ -274,7 +275,9 @@ export function pathEnds(
 }
 
 /** The places along an `arc`, near enough to each other to stand for it. */
-export function arcPoints({ cx = 0, cy = 0, r = 0, from = 0, to = 0 }: ViewItem) {
+export function arcPoints(p: ViewItem) {
+  const { cx = 0, cy = 0, r = 0, to = 0 } = p;
+  const from = startOf(p);
   const parts = Math.max(1, Math.ceil(Math.abs(to - from) / 15));
   return Array.from({ length: parts + 1 }, (_, i): Point => {
     const turn = ((from + ((to - from) * i) / parts) * Math.PI) / 180;

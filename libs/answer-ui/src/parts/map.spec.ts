@@ -3,7 +3,7 @@ import { newQuickJSWASMModuleFromVariant } from 'quickjs-emscripten-core';
 import { describe, expect, test, vi } from 'vitest';
 import * as z from 'zod';
 import type { MapItem } from '../view/map';
-import { acceptsMapMove, checkMap, mapAttributes, mapFields, mapGuest, mapSteps, mapTurn } from './map';
+import { acceptsMapMove, checkMap, mapAttributes, mapFields, mapGuest, mapSteps, mapBase } from './map';
 import { guest, record } from './try-guest';
 
 type Props = Record<string, unknown>;
@@ -289,7 +289,8 @@ describe('what a model writes', () => {
     expect(runway(268)).toEqual([268, 0, '27']);
     expect(runway(92, 1.2)).toEqual([92, 1.2, '09']);
     expect(runway('09L')).toEqual([90, 0, '09L']);
-    expect(runway('RWY 9')).toEqual([90, 0, '09']);
+    // A number stays as it is written, with or without its zero.
+    expect(runway('RWY 9')).toEqual([90, 0, '9']);
     // Beside a number, a figure that points elsewhere is the length.
     expect(runway('runway 27r', 0.5)).toEqual([270, 0.5, '27R']);
     expect(runway('27', 268, 0.9)).toEqual([268, 0.9, '27']);
@@ -403,19 +404,22 @@ describe('an aircraft that a reader moves', () => {
     const onMove = vi.fn(() => 'done');
     const { item: made, act } = run({ ...props, onMove });
     expect(made.move).toBe(1);
-    expect(made.step).toBe(0.05);
+    expect(made.drag).toBe(true);
+    expect(made.step).toBe(0.1);
     // The host sends the bearing and the range in steps as one number.
-    expect(act?.(1, 250 + mapTurn * 160)).toBe('done');
+    expect(act?.(1, 250 + mapBase * 80)).toBe('done');
     expect(onMove).toHaveBeenLastCalledWith(250, 8);
     act?.(1, 0);
     expect(onMove).toHaveBeenLastCalledWith(0, 0);
-    act?.(359 + mapTurn * 3);
-    expect(onMove).toHaveBeenLastCalledWith(359, 0.15);
-    act?.(1, 12 + mapTurn * mapSteps);
-    expect(onMove).toHaveBeenLastCalledWith(12, 499.95);
+    act?.(359 + mapBase * 3);
+    expect(onMove).toHaveBeenLastCalledWith(359, 0.3);
+    act?.(1, 12 + mapBase * mapSteps);
+    expect(onMove).toHaveBeenLastCalledWith(12, 999.9);
     expect(onMove).toHaveBeenCalledTimes(4);
     act?.(1, -1);
     act?.(1, Number.NaN);
+    // No bearing is a full turn or more.
+    act?.(1, 360 + mapBase * 3);
     expect(onMove).toHaveBeenCalledTimes(4);
   });
 
@@ -423,6 +427,7 @@ describe('an aircraft that a reader moves', () => {
     const { item: made, act } = run({ ...props, move: 'You', step: 1 });
     expect(act).toBeUndefined();
     expect(made.move).toBeUndefined();
+    expect(made.drag).toBeUndefined();
     expect(made.step).toBeUndefined();
   });
 
@@ -437,8 +442,21 @@ describe('an aircraft that a reader moves', () => {
     const small = step({ step: 1e-9 }) ?? 0;
     expect(small).toBeGreaterThan(0.001);
     expect(8 / small).toBeLessThanOrEqual(mapSteps);
+    // It is worked out from what stays where it is, so that it is the same
+    // step wherever the aircraft goes: what the page sent before a frame
+    // means the same after it.
+    const moved = (bearing: number, range: number, more: Props = {}) =>
+      run({ ...props, places: [abc, ['Far', 90, 40], ['You', bearing, range, 'aircraft']], onMove: fn, ...more }).item.step;
+    expect([moved(250, 8), moved(250, 0.3), moved(10, 200), moved(90, 40)]).toEqual([0.2, 0.2, 0.2, 0.2]);
     // One place alone has no size: ten units are across.
     expect(run({ label: 'Alone', places: [['You', 0, 0, 'aircraft']], onMove: fn }).item.step).toBe(0.1);
+  });
+
+  test('a handler that is no function is refused in words', () => {
+    expect(refused({ ...props, onMove: 5 })).toBe(
+      'map onMove: expected a function, such as onMove={(bearing, range) => setAt([bearing, range])}'
+    );
+    expect(run({ ...props, onMove: null }).act).toBeUndefined();
   });
 
   test('move names the place, and the first aircraft is the one without it', () => {
@@ -453,14 +471,14 @@ describe('an aircraft that a reader moves', () => {
     for (const name of ['onMove', 'onDrag', 'onChange']) {
       const heard = vi.fn();
       const { act } = run({ ...props, [name]: heard });
-      act?.(1, 90 + mapTurn * 20);
+      act?.(1, 90 + mapBase * 10);
       expect(heard, name).toHaveBeenCalledExactlyOnceWith(90, 1);
     }
     // A prop the runtime does not know as a handler stays among the props.
     const left = vi.fn();
     const { rest, handler } = made({ ...props, onMove: left }, {});
     expect(rest).not.toHaveProperty('onMove');
-    (handler as Act)(1, 180 + mapTurn * 40);
+    (handler as Act)(1, 180 + mapBase * 20);
     expect(left).toHaveBeenCalledExactlyOnceWith(180, 2);
     // And one handler alone is the one.
     const alone = vi.fn();
@@ -472,9 +490,9 @@ describe('an aircraft that a reader moves', () => {
 describe('what cannot be drawn truthfully is refused', () => {
   const places = [abc, ['XYZ', 90, 30, 'vor']];
 
-  test('a map needs a label and something to draw', () => {
-    expect(refused({ places })).toBe('map: label is missing');
-    expect(refused({ label: '  ', places })).toBe('map: label is missing');
+  test('a map needs something to draw, and without a label it says what it is', () => {
+    expect(run({ places }).item.label).toBe('Map');
+    expect(run({ label: '  ', places }).item.label).toBe('Map');
     expect(refused({ label: 'Empty' })).toBe(
       'map: there is nothing to draw. Give places, tracks, rings, arcs, rays, sectors or runways'
     );
@@ -614,12 +632,15 @@ describe('what the host accepts as a map', () => {
     runways: [[0, 0, 270, 0.9, '27'], [5, 5, 130, 0, '13L']],
     wind: [310, 15, 'kt'],
     move: 1,
+    drag: true,
     step: 0.2,
   };
   const ok = (p: unknown) => shape.safeParse(p).success;
 
   test('an item of the guest passes, whole or with one thing in it', () => {
     expect(ok(good)).toBe(true);
+    // A color of its own, written out in full, and a runway number without its zero.
+    expect(ok({ ...good, tracks: [['T', [[0, 0], [1, 1]], 'solid', '#ff0000']], runways: [[0, 0, 90, 1, '9']] })).toBe(true);
     expect(checkMap(good)).toBeUndefined();
     for (const one of [
       { places: good.places },
@@ -656,7 +677,7 @@ describe('what the host accepts as a map', () => {
     ['a track without a style', { ...good, tracks: [['T', [[0, 0], [1, 1]]]] }],
     ['a style it does not know', { ...good, tracks: [['T', [[0, 0], [1, 1]], 'wavy']] }],
     ['a turn of a full turn', { ...good, tracks: [['T', [[0, 0], [1, 1, 360]], 'solid']] }],
-    ['a color written out', { ...good, tracks: [['T', [[0, 0], [1, 1]], 'solid', '#ff0000']] }],
+    ['a color in a short form', { ...good, tracks: [['T', [[0, 0], [1, 1]], 'solid', '#f00']] }],
     ['a style string as paint', { ...good, rings: [[0, 0, 5, 'x', 'red; background: url(x)']] }],
     ['9 rings', { ...good, rings: Array.from({ length: 9 }, (_, i) => [0, 0, i + 1, '']) }],
     ['a ring of no size', { ...good, rings: [[0, 0, 0, '']] }],
@@ -666,7 +687,7 @@ describe('what the host accepts as a map', () => {
     ['a ray of no length', { ...good, rays: [[0, 0, 90, 0, '']] }],
     ['a ray with a label too long', { ...good, rays: [[0, 0, 90, 5, 'x'.repeat(81)]] }],
     ['a runway 37', { ...good, runways: [[0, 0, 10, 1, '37']] }],
-    ['a runway 9', { ...good, runways: [[0, 0, 90, 1, '9']] }],
+    ['a runway 00', { ...good, runways: [[0, 0, 90, 1, '00']] }],
     ['a runway of a length below zero', { ...good, runways: [[0, 0, 90, -1, '09']] }],
     ['a wind from 360', { ...good, wind: [360, 5, 'kt'] }],
     ['a wind without a unit', { ...good, wind: [310, 15] }],
@@ -700,20 +721,24 @@ describe('what the host accepts as a map', () => {
     expect(checkMap({ ...good, step: undefined })).toBe(move);
     expect(checkMap({ ...good, move: undefined })).toBe(move);
     expect(checkMap({ ...good, move: 2 })).toBe(move);
-    expect(checkMap({ ...good, move: undefined, step: undefined })).toBeUndefined();
+    expect(checkMap({ ...good, drag: undefined })).toBe(move);
+    expect(checkMap({ ...good, move: undefined, step: undefined })).toBe(move);
+    expect(checkMap({ ...good, move: undefined, step: undefined, drag: undefined })).toBeUndefined();
   });
 
   test('a move is a bearing in whole degrees and a range in steps, as one number', () => {
     expect(acceptsMapMove(good, 0)).toBe(true);
-    expect(acceptsMapMove(good, 250 + mapTurn * 40)).toBe(true);
-    expect(acceptsMapMove(good, 359 + mapTurn * mapSteps)).toBe(true);
-    expect(acceptsMapMove(good, mapTurn * (mapSteps + 1))).toBe(false);
+    expect(acceptsMapMove(good, 250 + mapBase * 40)).toBe(true);
+    expect(acceptsMapMove(good, 359 + mapBase * mapSteps)).toBe(true);
+    expect(acceptsMapMove(good, mapBase * (mapSteps + 1))).toBe(false);
+    expect(acceptsMapMove(good, 360 + mapBase * 40)).toBe(false);
+    expect(acceptsMapMove({ ...good, disabled: true }, 250)).toBe(false);
     expect(acceptsMapMove(good, -1)).toBe(false);
     expect(acceptsMapMove(good, 1.5)).toBe(false);
     expect(acceptsMapMove(good, Number.NaN)).toBe(false);
-    expect(acceptsMapMove({ ...good, move: undefined, step: undefined }, 5)).toBe(false);
+    expect(acceptsMapMove({ ...good, move: undefined, step: undefined, drag: undefined }, 5)).toBe(false);
     // It fits in what a chart code carries.
-    expect(mapTurn * (mapSteps + 1)).toBeLessThan(1e8);
+    expect(359 + mapBase * mapSteps).toBeLessThan(1e8);
   });
 });
 
@@ -723,6 +748,11 @@ describe('in the engine that runs an answer', () => {
     const word=v=>{
       if(typeof v!=="string"&&typeof v!=="number"&&typeof v!=="boolean")throw Error("Expected text");
       return String(v);
+    };
+    const color=v=>{
+      if(typeof v!=="string"||!/^#[0-9a-f]+$/i.test(read(v)))return v;
+      const hex=v.toLowerCase();
+      return hex.length===4||hex.length===5?"#"+hex[1]+hex[1]+hex[2]+hex[2]+hex[3]+hex[3]:hex.length===9?hex.slice(0,7):hex;
     };
     const guest=${mapGuest};`;
   const props = {
@@ -758,7 +788,7 @@ describe('in the engine that runs an answer', () => {
         JSON.stringify(props) +
         ';const heard=[];' +
         'const act=guest(rest,[],{onMove:(b,r)=>heard.push([b,r])});' +
-        'act(1,250+360*32);act(1,0);act(1,-5);act(90+360*3);' +
+        'act(1,250+10000*32);act(1,0);act(1,-5);act(90+10000*3);' +
         'return JSON.stringify([rest,heard])})()'
     );
     const heard: unknown[] = [];
@@ -766,10 +796,10 @@ describe('in the engine that runs an answer', () => {
       ...structuredClone(props),
       onMove: (bearing: number, range: number) => heard.push([bearing, range]),
     });
-    act?.(1, 250 + 360 * 32);
+    act?.(1, 250 + mapBase * 32);
     act?.(1, 0);
     act?.(1, -5);
-    act?.(90 + 360 * 3);
+    act?.(90 + mapBase * 3);
     expect(JSON.parse(String(there))).toEqual([JSON.parse(JSON.stringify(here)), heard]);
     expect(heard).toEqual([[250, 8], [0, 0], [90, 0.75]]);
     expect(here).toMatchObject({
@@ -805,7 +835,7 @@ describe('in the engine that runs an answer', () => {
       { label: 'A', places: [{ $name: 'KSFO', $lat: 37.62, $lon: -122.38 }] },
       { label: 'A', places: [['ABC']], rings: [['KXYZ', 5]] },
       { label: 'A', places: [['ABC']], tracks: [['T', ['ABC', ['turn', 'left', 1], [0, 5]]]] },
-      { places: [['ABC']] },
+      { label: 'A' },
     ]) {
       const here = refused(structuredClone(rest));
       expect(here).toMatch(/^map/);

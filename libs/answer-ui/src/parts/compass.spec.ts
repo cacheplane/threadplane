@@ -14,7 +14,7 @@ function made(props: Props, handlers: Parameters<typeof run>[1] = {}) {
   const { rest, handler } = run(props, handlers);
   const parsed = item.parse(rest) as CompassItem;
   expect(checkCompass(parsed)).toBeUndefined();
-  return Object.assign(rest, handler ? { handler } : {}) as Props & { handler?: (at: unknown) => unknown };
+  return Object.assign(rest, handler ? { handler } : {}) as Props & { handler?: (at: unknown, value?: unknown) => unknown };
 }
 /** What the guest says of props it cannot draw. */
 function refused(props: Props, handlers: Parameters<typeof run>[1] = {}) {
@@ -52,15 +52,17 @@ test('every prop, as the contract writes it', () => {
     sectors: [[0, 179, 'Odd thousands + 500', 'tint'], [180, 359, 'Even thousands + 500', '']],
     winds: [[240, '240° at 18 kt']],
     strips: [[270, '27', '09']],
-    turn: true,
+    change: true,
     step: 5,
   });
-  // The answer gets a bearing on a step from 0 up to 360, whatever the page sent.
-  expect(handler?.(187)).toBe('set 185');
-  expect(handler?.(-5)).toBe('set 355');
-  expect(handler?.(360)).toBe('set 0');
-  expect(handler?.(358)).toBe('set 0');
-  expect(handler?.('east')).toBeUndefined();
+  // The page sends the number of a step from north, alone or after a position.
+  // The answer gets the bearing of that step, from 0 up to 360.
+  expect(handler?.(37)).toBe('set 185');
+  expect(handler?.(0, 71)).toBe('set 355');
+  expect(handler?.(0)).toBe('set 0');
+  expect(handler?.(0, 0)).toBe('set 0');
+  // There is no step at north again, before north, or between two.
+  for (const wrong of [72, -1, 36.5, NaN, 'east']) expect(handler?.(wrong)).toBeUndefined();
   expect(onChange).toHaveBeenCalledTimes(4);
 });
 
@@ -78,11 +80,11 @@ test('a bearing is degrees, a text of degrees or a point of the compass, and wra
     [185, 'A 185°', 'ink', 'solid'],
     [176, 'B 176°', 'ink', 'solid'],
     [45, 'C 045°', 'ink', 'solid'],
-    [0, 'D 000°', 'ink', 'solid'],
+    [0, 'D 360°', 'ink', 'solid'],
     [5, 'E 005°', 'ink', 'solid'],
     [350, 'F 350°', 'ink', 'solid'],
   ]);
-  expect(needles([[360, 'North']])).toEqual([[0, 'North 000°', 'ink', 'solid']]);
+  expect(needles([[360, 'North']])).toEqual([[0, 'North 360°', 'ink', 'solid']]);
   expect(needles([[184.56, 'Track']])).toEqual([[184.56, 'Track 185°', 'ink', 'solid']]);
   expect(refused({ needles: [record({ bearing: 'abeam', label: 'A' })] })).toBe(
     'compass needles: "abeam" is not a bearing. Write degrees clockwise from north, such as 185'
@@ -179,7 +181,7 @@ test('sectors run clockwise, through north as well', () => {
 test('winds say where they come from and how fast', () => {
   expect(winds([[240, 18]])).toEqual([[240, '240° at 18 kt']]);
   expect(winds([240, 18])).toEqual([[240, '240° at 18 kt']]);
-  expect(winds([[240, 18], [300], ['N', 7.26]])).toEqual([[240, '240° at 18 kt'], [300, '300°'], [0, '000° at 7.3 kt']]);
+  expect(winds([[240, 18], [300], ['N', 7.26]])).toEqual([[240, '240° at 18 kt'], [300, '300°'], [0, '360° at 7.3 kt']]);
   // As a report writes it, with the gust left out.
   expect(winds('24018KT')).toEqual([[240, '240° at 18 kt']]);
   expect(winds(['24018G25KT', '300 at 15'])).toEqual([[240, '240° at 18 kt'], [300, '300° at 15 kt']]);
@@ -242,21 +244,25 @@ test('what is at the top', () => {
 test('a needle to turn has a step', () => {
   const onChange = vi.fn();
   const course = { needles: [[185, 'Course 185°']] };
-  expect(made(course, { onChange })).toMatchObject({ turn: true, step: 1 });
+  expect(made(course, { onChange })).toMatchObject({ change: true, step: 1 });
   expect(made({ ...course, step: '5' }, { onChange }).step).toBe(5);
   expect(made({ ...course, step: 0 }, { onChange }).step).toBe(1);
   expect(made({ ...course, step: -3 }, { onChange }).step).toBe(1);
   expect(made({ ...course, step: 'fine' }, { onChange }).step).toBe(1);
   expect(made({ ...course, step: 500 }, { onChange }).step).toBe(180);
   expect(made({ ...course, step: 0.01 }, { onChange }).step).toBe(0.1);
-  expect(made({ ...course, step: 2.5 }, { onChange }).handler?.(186)).toBeUndefined();
+  expect(made({ ...course, step: 2.5 }, { onChange }).handler?.(74)).toBeUndefined();
   expect(onChange).toHaveBeenLastCalledWith(185);
-  made({ ...course, step: 0.1 }, { onChange }).handler?.(359.97);
-  expect(onChange).toHaveBeenLastCalledWith(0);
+  made({ ...course, step: 0.1 }, { onChange }).handler?.(3599);
+  expect(onChange).toHaveBeenLastCalledWith(359.9);
+  // Steps that do not divide a turn stop before north.
+  made({ ...course, step: 7 }, { onChange }).handler?.(51);
+  expect(onChange).toHaveBeenLastCalledWith(357);
+  expect(made({ ...course, step: 7 }, { onChange }).handler?.(52)).toBeUndefined();
   // Only a needle to turn has a step, and a rose to turn has a needle.
   expect(made({ ...course, step: 5 })).toEqual({ label: 'Course', up: 0, needles: [[185, 'Course 185°', 'ink', 'solid']] });
-  expect(made({}, { onChange })).toEqual({ label: 'Compass', up: 0, needles: [[0, '000°', 'ink', 'solid']], turn: true, step: 1, handler: expect.any(Function) });
-  expect(made({ ...course, disabled: true }, { onChange })).toMatchObject({ disabled: true, turn: true });
+  expect(made({}, { onChange })).toEqual({ label: 'Compass', up: 0, needles: [[0, '360°', 'ink', 'solid']], change: true, step: 1, handler: expect.any(Function) });
+  expect(made({ ...course, disabled: true }, { onChange })).toMatchObject({ disabled: true, change: true });
   expect(made({ ...course, disabled: false }).disabled).toBeUndefined();
   expect(refused(course, { onChange: 'setCourse' })).toBe('compass onChange: expected a function, such as onChange={(degrees) => setCourse(degrees)}');
 });
@@ -292,7 +298,7 @@ test('the host accepts what the guest makes, and nothing else', () => {
     { strips: [[270, '27<', '09']] },
     { strips: Array(4).fill([270, '27', '09']) },
     { gap: false },
-    { turn: false },
+    { change: false },
     { step: 0 },
     { step: 181 },
     { disabled: false },
@@ -308,23 +314,26 @@ test('the host accepts what the guest makes, and nothing else', () => {
   expect(checked({ sectors: [[90, 90, '', '']] })).toBe('compass sectors: a sector runs clockwise from its start, one turn at most');
   expect(checked({ sectors: [[90, 451, '', '']] })).toBe('compass sectors: a sector runs clockwise from its start, one turn at most');
   expect(checked({ sectors: [[90, 450, '', '']] })).toBeUndefined();
-  expect(checked({ turn: true, step: 5 })).toBe('compass onChange: a needle to turn needs its bearing and its step');
-  expect(checked({ needles: two, turn: true })).toBe('compass onChange: a needle to turn needs its bearing and its step');
+  expect(checked({ change: true, step: 5 })).toBe('compass onChange: a needle to turn needs its bearing and its step');
+  expect(checked({ needles: two, change: true })).toBe('compass onChange: a needle to turn needs its bearing and its step');
   expect(checked({ needles: two, step: 5 })).toBe('compass step: only a needle to turn has steps');
-  expect(checked({ needles: two, turn: true, step: 5 })).toBeUndefined();
+  expect(checked({ needles: two, change: true, step: 5 })).toBeUndefined();
 });
 
 test('the host takes a turn only on a step of a needle that turns', () => {
-  const p: CompassItem = { label: 'A', up: 0, needles: [[185, 'Course 185°', 'ink', 'solid']], turn: true, step: 5 };
-  expect(acceptsCompassTurn(p, 190)).toBe(true);
+  const p: CompassItem = { label: 'A', up: 0, needles: [[185, 'Course 185°', 'ink', 'solid']], change: true, step: 5 };
+  // Steps of 5 degrees: 72 of them, from 0 at north to 71 at 355.
+  expect(acceptsCompassTurn(p, 38)).toBe(true);
   expect(acceptsCompassTurn(p, 0)).toBe(true);
-  expect(acceptsCompassTurn(p, 187)).toBe(false);
-  expect(acceptsCompassTurn(p, 360)).toBe(false);
-  expect(acceptsCompassTurn(p, -5)).toBe(false);
+  expect(acceptsCompassTurn(p, 71)).toBe(true);
+  expect(acceptsCompassTurn(p, 72)).toBe(false);
+  expect(acceptsCompassTurn(p, 37.5)).toBe(false);
+  expect(acceptsCompassTurn(p, -1)).toBe(false);
   expect(acceptsCompassTurn(p, NaN)).toBe(false);
-  expect(acceptsCompassTurn({ ...p, step: 0.1 }, 184.7)).toBe(true);
-  expect(acceptsCompassTurn({ ...p, disabled: true }, 190)).toBe(false);
-  expect(acceptsCompassTurn({ ...p, turn: undefined, step: undefined }, 190)).toBe(false);
+  expect(acceptsCompassTurn({ ...p, step: 0.1 }, 1847)).toBe(true);
+  expect(acceptsCompassTurn({ ...p, step: 0.1 }, 3600)).toBe(false);
+  expect(acceptsCompassTurn({ ...p, disabled: true }, 38)).toBe(false);
+  expect(acceptsCompassTurn({ ...p, change: undefined, step: undefined }, 38)).toBe(false);
 });
 
 // The helpers the JSX runtime gives a shape, as the guest has them.
@@ -349,13 +358,13 @@ test('runs in the engine of the guest as it does here', async () => {
     up: 'heading',
   };
   const result = context.evalCode(
-    `(()=>{${helpers}const rest=${JSON.stringify(props)};const call=(${compassGuest})(rest,[],{onChange:at=>at+1});return JSON.stringify([rest,call(187),call(-5)])})()`
+    `(()=>{${helpers}const rest=${JSON.stringify(props)};const call=(${compassGuest})(rest,[],{onChange:at=>at+1});return JSON.stringify([rest,call(37),call(0,71)])})()`
   );
   const handle = context.unwrapResult(result);
   const { handler, ...fields } = made(props, { onChange: (at: number) => at + 1 });
-  expect(JSON.parse(context.dump(handle))).toEqual([fields, handler?.(187), handler?.(-5)]);
+  expect(JSON.parse(context.dump(handle))).toEqual([fields, handler?.(37), handler?.(0, 71)]);
   expect(fields).toMatchObject({ up: 176, step: 5, strips: [[160, '16L', '34R'], [270, '27', '09']], winds: [[240, '240° at 18 kt'], [300, 'Aloft 300° at 15.3 kt']] });
-  expect(handler?.(187)).toBe(186);
+  expect(handler?.(37)).toBe(186);
   handle.dispose();
   for (const [wrong, message] of [
     [{ needles: [[185, 'A'], [1], [2], [3], [4], [5], [6]] }, 'compass needles: at most 6 needles fit on one rose, not 7'],

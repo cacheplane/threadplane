@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import type { MapItem } from '../view/map.js';
+import { paint } from './habits.js';
 
 // The language side of `map`: the props a model may write, how the guest
 // turns them into an item, and what the host accepts as one. The guest does
@@ -22,6 +23,7 @@ export const mapAttributes: readonly string[] = [
   'wind',
   'move',
   'step',
+  'disabled',
   'onMove',
   // Habits.
   'title',
@@ -58,10 +60,11 @@ export const mapAttributes: readonly string[] = [
 /** How many steps of range a moved place can be from the origin, at most. */
 export const mapSteps = 9999;
 /**
- * A move travels as one number: the bearing in whole degrees, plus this many
- * times the range in steps. The largest is well under what a chart code carries.
+ * A move travels as one number, as the handle of a plot does: the bearing in
+ * whole degrees, plus this many times the range in steps. The largest is
+ * under what a chart code carries.
  */
-export const mapTurn = 360;
+export const mapBase = mapSteps + 1;
 
 /** As far from the origin as anything may be, with room for a turn drawn at the edge. */
 const most = 4e6;
@@ -72,7 +75,6 @@ const bearing = z.number().min(0).lt(360);
 const angle = z.number().gt(-360).lt(720);
 const name = z.string().trim().min(1).max(60);
 const words = z.string().max(80);
-const paint = z.enum(['ink', 'muted', 'signal', 'tint', 'paper', 'good', 'warn', 'bad', 'info']);
 const kind = z.enum(['airport', 'vor', 'fix', 'aircraft', 'point', 'tower']);
 /** A list of tuples that may end in a paint. */
 const painted = <T extends [z.ZodType, ...z.ZodType[]]>(most: number, ...fields: T) =>
@@ -103,13 +105,15 @@ export const mapFields = {
   rays: painted(8, at, at, bearing, size, words),
   sectors: painted(8, at, at, size, bearing, angle, words),
   runways: z
-    .array(z.tuple([at, at, bearing, z.number().min(0).max(most), z.string().regex(/^(0[1-9]|[12]\d|3[0-6])[LRC]?$/)]))
+    .array(z.tuple([at, at, bearing, z.number().min(0).max(most), z.string().regex(/^(0?[1-9]|[12]\d|3[0-6])[LRC]?$/)]))
     .min(1)
     .max(8)
     .optional(),
   wind: z.tuple([bearing, z.number().min(0).max(999), z.string().trim().min(1).max(12)]).optional(),
   move: z.int().min(0).max(15).optional(),
+  drag: z.literal(true).optional(),
   step: size.optional(),
+  disabled: z.literal(true).optional(),
 };
 
 /** What stops a map from being drawn, or nothing. Its fields have passed `mapFields`. */
@@ -129,20 +133,20 @@ export function checkMap(p: MapItem): string | undefined {
   }
   for (const [, , , from, to] of [...arcs, ...sectors])
     if (to === from || Math.abs(to - from) > 360) return 'map: an arc runs from one bearing to another, a full turn at most';
-  if ((p.move === undefined) !== (p.step === undefined) || (p.move !== undefined && !places[p.move]))
+  if ((p.move === undefined) !== (p.step === undefined) || (p.move === undefined) === !!p.drag || (p.move !== undefined && !places[p.move]))
     return 'map: a place to move needs its place and its step';
   return undefined;
 }
 
 /** A move a person may make: a bearing in whole degrees and a range in steps, as one number. */
 export function acceptsMapMove(p: MapItem, value: number): boolean {
-  return p.move !== undefined && Number.isInteger(value) && value >= 0 && value < mapTurn * (mapSteps + 1);
+  return !!p.drag && !p.disabled && Number.isInteger(value) && value >= 0 && value % mapBase < 360 && value < mapBase * (mapSteps + 1);
 }
 
 /**
  * Guest source: `(rest, children, handlers) => handler | undefined`. It turns
  * the props a model wrote into the fields above, and returns what the host
- * calls when a person moves the aircraft: `(1, bearing + mapTurn * steps)`,
+ * calls when a person moves the aircraft: `(1, bearing + mapBase * steps)`,
  * with the bearing in whole degrees and the range in steps of `step`, both
  * from the origin. The answer's `onMove` gets the bearing and the range.
  *
@@ -150,7 +154,7 @@ export function acceptsMapMove(p: MapItem, value: number): boolean {
  * `[name, bearing, range]` from that place, `[east, north, "xy"]`, or a record
  * of `x` and `y` or of `bearing` and `range`, with `from` for a place.
  *
- * It uses the guest's `word` and `read`.
+ * It uses the guest's `word`, `color` and `read`.
  */
 export const mapGuest = `(rest,children,handlers)=>{
   const fail=(prop,why)=>{throw Error("map"+(prop?" "+prop:"")+": "+why)};
@@ -177,13 +181,13 @@ export const mapGuest = `(rest,children,handlers)=>{
   const far=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
   const same=(a,b)=>far(a,b)<=1e-9*(1+Math.abs(b[0])+Math.abs(b[1]));
   const three=b=>String(Math.round(turn(b))%360||360).padStart(3,"0");
-  const tones=new Map(Object.entries({success:"good",ok:"good",positive:"good",green:"good",warning:"warn",caution:"warn",amber:"warn",yellow:"warn",orange:"warn",danger:"bad",error:"bad",negative:"bad",red:"bad",critical:"bad",note:"info",blue:"info",neutral:"info",white:"paper",black:"ink",gray:"muted",grey:"muted",accent:"signal",primary:"signal"}));
+  const tones=new Map(Object.entries({success:"good",ok:"good",positive:"good",green:"good",warning:"warn",caution:"warn",amber:"warn",yellow:"warn",orange:"warn",danger:"bad",error:"bad",negative:"bad",red:"bad",critical:"bad",note:"info",blue:"info",neutral:"info",white:"paper",black:"ink",gray:"muted",grey:"muted",accent:"signal",primary:"signal",magenta:"signal"}));
   // A paint by any of its names, or nothing for a word that is none.
   const paint=v=>{
     if(typeof v!=="string")return;
     const name=read(v).trim().toLowerCase();
-    const p=tones.get(name)??name;
-    return ["ink","muted","signal","tint","paper","good","warn","bad","info"].includes(p)?p:undefined;
+    const p=color(tones.get(name)??name);
+    return ["ink","muted","signal","tint","paper","good","warn","bad","info"].includes(p)||/^#[0-9a-f]{6}$/.test(p)?p:undefined;
   };
   const kinds=new Map(Object.entries({airport:"airport",airfield:"airport",field:"airport",aerodrome:"airport",vor:"vor",vortac:"vor","vor-dme":"vor","vor/dme":"vor",vordme:"vor",navaid:"vor",station:"vor",fix:"fix",waypoint:"fix",wpt:"fix",intersection:"fix",aircraft:"aircraft",airplane:"aircraft",aeroplane:"aircraft",plane:"aircraft",ownship:"aircraft",traffic:"aircraft",helicopter:"aircraft",point:"point",dot:"point",place:"point",city:"point",town:"point",tower:"tower",obstacle:"tower",antenna:"tower",mast:"tower"}));
   const styles=new Map(Object.entries({solid:"solid",flown:"solid",actual:"solid",dash:"dash",dashed:"dash",dotted:"dash",planned:"dash",plan:"dash",alternate:"dash",alternative:"dash",ghost:"ghost",faint:"ghost",faded:"ghost",dim:"ghost",previous:"ghost",was:"ghost",history:"ghost"}));
@@ -200,8 +204,9 @@ export const mapGuest = `(rest,children,handlers)=>{
     return v.length&&(one?one(v):(v[0]===null||typeof v[0]!=="object")&&types.size>1)?[v]:v;
   };
 
-  const label=take("label","title","name","caption");
-  if(label==null||!word(label).trim())fail("","label is missing");
+  // Without a name it says what it is.
+  let label=take("label","title","name","caption");
+  if(label==null||label===false||!word(label).trim())label="Map";
   const unit=take("unit","units");
   const span=take("span","width","across","extent");
   const center=take("center","centre","middle");
@@ -216,6 +221,7 @@ export const mapGuest = `(rest,children,handlers)=>{
   const wind=take("wind");
   const move=take("move","mark","drag","movable");
   const step=take("step");
+  const still=take("disabled");
   const hears=handlers&&typeof handlers==="object"?handlers:{onChange:handlers};
   const on=take("onMove")??hears.onMove??hears.onDrag??hears.onChange;
   rest.label=word(label).trim().slice(0,120);
@@ -349,7 +355,8 @@ export const mapGuest = `(rest,children,handlers)=>{
     heading=turn(heading);
     const long=nums[1]>0?length(nums[1],"runways",form):0;
     const third=Number.isInteger(nums[2])&&nums[2]>=1&&nums[2]<=36?String(nums[2]):undefined;
-    const number=sign?sign[1].padStart(2,"0")+sign[2].toUpperCase():(third??String(Math.round(heading/10)%36||36)).padStart(2,"0");
+    // A number that is written stays as it is written: 9, or 09.
+    const number=sign?sign[1]+sign[2].toUpperCase():(third??String(Math.round(heading/10)%36||36)).padStart(2,"0");
     all.push(off(p,heading,long/2),off(p,heading+180,long/2));
     return [p[0],p[1],heading,long,number];
   });
@@ -511,9 +518,9 @@ export const mapGuest = `(rest,children,handlers)=>{
   const wedges=bent(sectors,"sectors","a sector is [place, radius, fromBearing, toBearing, label?], clockwise",true);
   if(!drawn.length&&!paths.length&&!round.length&&!curved.length&&!wedges.length&&!strips.length&&!rays.length)
     fail("","there is nothing to draw. Give places, tracks, rings, arcs, rays, sectors or runways");
-  const wide=()=>{
-    const xs=all.map(p=>p[0]),ys=all.map(p=>p[1]);
-    return all.length?Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)):0;
+  const wide=(of=all)=>{
+    const xs=of.map(p=>p[0]),ys=of.map(p=>p[1]);
+    return of.length?Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)):0;
   };
   const across=numeric(span)&&num(span)>0?length(span,"span","span is how far across the map is"):undefined;
   const lines=rays.map(e=>{
@@ -547,7 +554,9 @@ export const mapGuest = `(rest,children,handlers)=>{
     if(numeric(from)&&numeric(speed)&&num(speed)>=0&&num(speed)<=999)
       rest.wind=[turn(num(from)),tidy(num(speed)),typeof per==="string"&&text(per)?text(per).slice(0,12):"kt"];
   }
-  if(typeof on!=="function")return;
+  if(still===true||still==="true"||still===1)rest.disabled=true;
+  if(on!=null&&typeof on!=="function")fail("onMove","expected a function, such as onMove={(bearing, range) => setAt([bearing, range])}");
+  if(!on)return;
   let i=drawn.findIndex(p=>p[3]==="aircraft");
   if(typeof move==="string"){
     i=named(move);
@@ -555,19 +564,23 @@ export const mapGuest = `(rest,children,handlers)=>{
   }
   if(i<0)fail("onMove",'there is no aircraft in places to move. Add ["You", bearing, range, "aircraft"], or name a place with move');
   // A hundredth of the way across, rounded down to a number that reads well.
-  const reach=(across??wide())||10;
+  // Across what stays where it is: a step that changed as the place moves
+  // would give what the page sends another meaning in the next frame.
+  const fixed=all.filter((_,k)=>k!==i);
+  const reach=(across??wide(fixed))||10;
   let size=numeric(step)&&num(step)>0?num(step):0;
   if(!size){
     const rough=reach/100,power=Number("1e"+Math.floor(Math.log10(rough)));
     size=([5,2,1].find(n=>n*power<=rough*(1+1e-9))??1)*power;
   }
-  size=tidy(Math.min(1e6,Math.max(size,(reach+Math.max(...all.map(p=>far([0,0],p)),0))/${mapSteps})));
+  size=tidy(Math.min(1e6,Math.max(size,(reach+Math.max(...fixed.map(p=>far([0,0],p)),0))/${mapSteps})));
   rest.move=i;
+  rest.drag=true;
   rest.step=size;
   return (at,value)=>{
     if(value===undefined)value=at;
     value=Math.round(value);
-    if(!(value>=0))return;
-    return on(value%${mapTurn},tidy(Math.floor(value/${mapTurn})*size));
+    if(!(value>=0&&value%${mapBase}<360))return;
+    return on(value%${mapBase},tidy(Math.floor(value/${mapBase})*size));
   };
 }`;

@@ -1,5 +1,6 @@
 import type { ViewItem } from '../api.js';
 import { aimHeads, headsOf, hidden } from './arrow.js';
+import { startOf } from './part.js';
 import { pathEnds, readPath, under, writePath, type End, type Step } from './path.js';
 
 // Short movement of what is drawn from one frame to the next, so that a
@@ -411,7 +412,8 @@ export function placeShape(
     return;
   }
   if (p.tag === 'sector') {
-    const { cx = 0, cy = 0, r = 0, inner = 0, from = 0, to = 0 } = p;
+    const { cx = 0, cy = 0, r = 0, inner = 0, to = 0 } = p;
+    const from = startOf(p);
     // The short way round to its next angle.
     const turn = turnOf(el, 4, from);
     motion.move(
@@ -423,7 +425,8 @@ export function placeShape(
     return;
   }
   if (p.tag === 'arc') {
-    const { cx = 0, cy = 0, r = 0, from = 0, to = 0 } = p;
+    const { cx = 0, cy = 0, r = 0, to = 0 } = p;
+    const from = startOf(p);
     const turn = turnOf(el, 3, from);
     motion.move(
       el,

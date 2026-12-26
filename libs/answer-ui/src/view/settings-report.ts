@@ -4,8 +4,8 @@ import type {
   AnswerUiControl,
   AnswerUiSettings,
 } from '../settings.js';
-import { markOf, rowMarks } from './part.js';
-import { describePart, isPart, partSettings } from './parts.js';
+import { markOf, rowMarks, rowsOf } from './part.js';
+import { isPart, partLines, partSettings } from './parts.js';
 import { toneName } from './sign.js';
 import { timeText } from './text.js';
 import { drawingOf, placeNote } from './travel.js';
@@ -79,10 +79,11 @@ export function describeFrame(
           else if (isPart(item)) {
             // What a person set in it, and a few lines of what it shows.
             for (const [name, value] of partSettings(item)) control(name, value);
-            for (const line of (describePart(item) ?? '').split('\n').slice(0, PART))
+            for (const line of partLines(item).slice(0, PART))
               show(line);
           } else if (item.tag === 'table') {
-            const { rows = [], tones = [] } = item;
+            const { tones = [] } = item;
+            const rows = rowsOf(item);
             const marks = rowMarks(item);
             // The rows a person marked are a setting. All of them are on screen.
             if (item.scrub)

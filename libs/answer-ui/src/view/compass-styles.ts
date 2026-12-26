@@ -18,7 +18,7 @@ const paints: Record<string, string> = {
 };
 const c = '.tp-answer-ui-view .compass';
 // What turns to its place: the card and all that has a bearing, and the numbers that stay upright on it.
-const turning = ':is(.compass-card, .compass-needle, .compass-wind, .compass-strip, .compass-numbers text, .compass-strip text)';
+const turning = ':is(.compass-card, .compass-needle, .compass-hold, .compass-wind, .compass-strip, .compass-numbers text, .compass-strip text)';
 
 /** The part of the default style sheet that a compass uses. It goes inside `answerUiStyles`. */
 export const compassStyles = `${c} { width: 100%; min-width: 0; margin: 0; box-sizing: border-box; }
@@ -48,7 +48,7 @@ ${c}-strip path { stroke: ${muted}; stroke-width: 1; stroke-dasharray: 6 5; }
 ${c}-face .compass-strip text { font-weight: 700; fill: ${ink}; stroke: ${paper}; stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
 ${c}-gap { fill: none; stroke: ${ink}; stroke-width: 1.5; }
 /* Needles and winds. Each keeps an edge of paper, so that one can be told from what it crosses. */
-${c}-needle, ${c}-wind { --paint: ${ink}; }
+${c}-needle, ${c}-hold, ${c}-wind { --paint: ${ink}; }
 ${c}-wind { --paint: ${paints.info}; }
 ${c}-halo { fill: none; stroke: ${paper}; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
 ${c}-shaft { fill: none; stroke: var(--paint); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -61,7 +61,7 @@ ${c}-lubber[data-on] { display: inline; }
 ${c}-leaders path { fill: none; stroke: color-mix(in srgb, var(--paint, ${muted}) 70%, ${paper}); stroke-width: 1; }
 /* The needle to turn has a grip, and the whole rose takes the finger. */
 ${c}-grip { display: none; fill: ${paper}; stroke: var(--paint); stroke-width: 2.5; }
-${c}-needle[data-turn] .compass-grip { display: inline; }
+${c}-hold[data-on] .compass-grip { display: inline; }
 ${c}-reach { fill: transparent; stroke: none; pointer-events: none; }
 ${c}-face[data-turn] .compass-reach { pointer-events: all; cursor: grab; touch-action: none; }
 ${c}[data-held] .compass-reach { cursor: grabbing; }
