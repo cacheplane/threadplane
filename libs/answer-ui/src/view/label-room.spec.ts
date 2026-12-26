@@ -104,3 +104,28 @@ test('a page that has no width yet, and cannot say when it gets one, is laid out
   fitTo(el, place);
   expect(place).toHaveBeenCalledWith(320);
 });
+
+test('one drawn before it is on the page is laid out again once it is, also at the width it was guessed to have', () => {
+  let changed = () => undefined as void;
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(told: () => void) {
+        changed = told;
+      }
+      observe = vi.fn();
+      disconnect = vi.fn();
+    }
+  );
+  let width = 0;
+  const el = document.createElement('div');
+  Object.defineProperty(el, 'clientWidth', { get: () => width });
+  document.body.replaceChildren(el);
+  const place = vi.fn();
+  fitTo(el, place);
+  width = 320;
+  changed();
+  expect(place.mock.calls).toEqual([[320], [320]]);
+  changed();
+  expect(place).toHaveBeenCalledTimes(2);
+});

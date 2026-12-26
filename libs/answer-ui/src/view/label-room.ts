@@ -21,14 +21,16 @@ const fitted = new WeakMap<HTMLElement, Fitted>();
  * phone's width where the page has none yet.
  */
 export function fitTo(el: HTMLElement, place: (width: number) => void) {
-  const width = el.clientWidth || 320;
+  const real = el.clientWidth;
+  const width = real || 320;
   const known = fitted.get(el);
   if (known) {
     known.place = place;
-    known.width = width;
+    known.width = real;
     return place(width);
   }
-  const state = { place, width };
+  // One that has no width yet is laid out again as soon as it has, whatever that is.
+  const state = { place, width: real };
   fitted.set(el, state);
   place(width);
   if (typeof ResizeObserver === 'undefined') return;

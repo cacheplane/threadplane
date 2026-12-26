@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { Frame, InputValue, ViewItem } from '../api';
 import { viewChange, viewMark } from './codes';
 import { linear, tones } from './color';
@@ -353,6 +353,84 @@ describe('a metric', () => {
       { tag: 'metric', depth: 1, label: 'Cost', text: '$40', tone: 'bad', detail: 'over budget' },
     ]);
     expect(one('button').getAttribute('aria-label')).toBe('Plan A, Cost $40, Problem, over budget');
+  });
+});
+
+describe('metrics beside each other', () => {
+  afterEach(() => vi.restoreAllMocks());
+  /** A page on which a letter is 0.6 of its size wide, and a column is as wide as it is told to be. */
+  function laid(room: () => number) {
+    const size = (el: HTMLElement) => (el.tagName === 'B' ? 16 * (parseFloat(el.style.fontSize) || 2) : 16);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(room);
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return (this.textContent ?? '').length * 0.6 * size(this);
+    });
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => ({ fontSize: size(el as HTMLElement) + 'px' }) as CSSStyleDeclaration);
+  }
+  const pair = (...texts: string[]): ViewItem[] => [
+    { tag: 'row', depth: 0 },
+    ...texts.map((text, i): ViewItem => ({ tag: 'metric', depth: 1, label: 'Tank ' + (i + 1), text })),
+  ];
+
+  test('a long value steps down in size until it is on one line, and one longer still breaks', () => {
+    laid(() => 150);
+    const { all, draw } = mount();
+    const sizes = () => all<HTMLElement>('.metric b').map((el) => el.style.fontSize);
+    draw(pair('40 l', '1,250 l', '1,250,000 l'));
+    // At its own size 7 letters take 134 px and 11 take 211 px.
+    expect(sizes()).toEqual(['', '', '1.35em']);
+    draw(pair('40 l', '1,250,000 l', '40 l'));
+    expect(sizes()).toEqual(['', '1.35em', '']);
+    draw(pair('40 l', '1,250,000,000,000 l per day', '40 l'));
+    expect(sizes()).toEqual(['', '1em', '']);
+    // Nothing of the measuring stays.
+    expect(all('[data-measured]')).toHaveLength(0);
+  });
+  test('a metric with room for its value has no size of its own', () => {
+    laid(() => 408);
+    const { one, draw } = mount();
+    draw([{ tag: 'metric', depth: 0, label: 'Tank', text: '1,250,000 l' }]);
+    expect(one('.metric').outerHTML).toBe('<div data-primitive="metric" class="metric"><span>Tank</span><b>1,250,000 l</b></div>');
+  });
+  test('the value is under its name from one edge in a row or in columns, and beside it at full width', () => {
+    const { host, draw } = mount();
+    const beside = answerUiStyles.match(/^(.+) \{ display: grid; grid-template-columns: minmax\(0, 1fr\);[^\n]*justify-items: start;/m)?.[1] ?? '';
+    expect(beside).toContain('.metric:is(');
+    const met = () => [...host.querySelectorAll('.metric')].map((el) => el.matches(beside));
+    const inside = (parent: ViewItem) => {
+      draw([parent, { tag: 'metric', depth: 1, label: 'A', text: '1' }, { tag: 'metric', depth: 1, label: 'B', text: '2' }]);
+      return met();
+    };
+    expect(inside({ tag: 'row', depth: 0 })).toEqual([true, true]);
+    expect(inside({ tag: 'grid', depth: 0, columns: 2 })).toEqual([true, true]);
+    // Two are above each other in a column, and one is alone in its row.
+    expect(inside({ tag: 'stack', depth: 0 })).toEqual([false, false]);
+    expect(inside({ tag: 'grid', depth: 0, columns: 1 })).toEqual([false, false]);
+    draw([{ tag: 'row', depth: 0 }, { tag: 'metric', depth: 1, label: 'A', text: '1' }]);
+    expect(met()).toEqual([false]);
+    draw([{ tag: 'metric', depth: 0, label: 'A', text: '1' }]);
+    expect(met()).toEqual([false]);
+    // On cards beside each other too.
+    draw([
+      { tag: 'grid', depth: 0, columns: 2 },
+      ...['A', 'B'].flatMap((label): ViewItem[] => [{ tag: 'box', depth: 1 }, { tag: 'metric', depth: 2, label, text: '1' }]),
+    ]);
+    expect(met()).toEqual([true, true]);
+  });
+  test('names line up with names and values with values', () => {
+    // Tiles to press as well: one with a line more does not push its name up.
+    const tile = answerUiStyles.match(/^(.+) \{ align-items: stretch; justify-content: flex-start;[^\n]*text-align: start; \}/m)?.[1] ?? '';
+    const { one, draw } = mount();
+    const tiles = (child: ViewItem) => draw([{ tag: 'grid', depth: 0, columns: 2 }, { tag: 'box', depth: 1, press: true, label: 'Pick' }, child]);
+    tiles({ tag: 'metric', depth: 2, label: 'A', text: '1' });
+    expect(one('button').matches(tile)).toBe(true);
+    tiles({ tag: 'text', depth: 2, text: 'A' });
+    expect(one('button').matches(tile)).toBe(false);
+    expect(answerUiStyles).toMatch(/> \.metric \{ grid-row: span 3; grid-template-rows: subgrid;/);
+  });
+  test('the least width of a long cell is for cells, not for the value of a metric', () => {
+    expect(answerUiStyles).toContain(':is(th, td)[data-long] { min-width: 12em;');
+    expect(answerUiStyles).not.toMatch(/\.tp-answer-ui-view \[data-long\] \{/);
   });
 });
 
