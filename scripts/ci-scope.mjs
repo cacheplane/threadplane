@@ -21,6 +21,7 @@ export const SCOPE_KEYS = [
   'scripts_tests',
   'growth_lifecycle',
   'growth_research',
+  'answer_ui',
 ];
 
 const GLOBAL_CI_FILES = new Set([
@@ -158,9 +159,9 @@ const PARITY_PREFIXES = [
   'fixtures/decisions/',
   // Recorded answers the content, React and engine suites replay.
   'fixtures/generative-ui/',
-  // The library lane tests this private engine. The scope:library tag is for
-  // published libraries, which must have an API reference.
-  'libs/intelligent-ui/',
+  // The library lane tests this package. The scope:library tag is for
+  // libraries with an API reference, which this one does not have yet.
+  'libs/answer-ui/',
   'packages/threadplane-middleware/',
   `${parityScope.docsRoot}/`,
   ...[...parityScope.libraries, ...foundationProjects]

@@ -252,7 +252,7 @@ from your own traffic before you rely on them.
 
 ## Experimental generative UI format selection
 
-This helper is experimental and unreleased. Its signature may change before a release.
+This helper is experimental. Its signature may change in a later release.
 
 `select_generative_ui_format` picks the format of the next answer from three
 separate inputs: what the user or app asked for, what the client says it can
@@ -269,10 +269,10 @@ fmt = select_generative_ui_format(
 )
 ```
 
-The formats are `"a2ui"`, `"json-render"`, `"intelligent-ui"` and `"markdown"`
+The formats are `"a2ui"`, `"json-render"`, `"answer-ui"` and `"markdown"`
 (`GenerativeUiFormat`). `allowed` and `fallback` are keyword-only.
 
-- The result is `preference` when it is one of those four names, is in
+- The result is `preference` when it is one of those names, is in
   `allowed`, and `supported` is `None` or contains it.
 - A `"markdown"` preference is always honored, whatever `allowed` and
   `supported` say, because every client reads Markdown.
@@ -293,9 +293,12 @@ The formats are `"a2ui"`, `"json-render"`, `"intelligent-ui"` and `"markdown"`
   through `supported`, except `"markdown"`. It is
   always a plain `str`, also when the preference is a `str` subclass or enum.
 
-Names are matched exactly. `gen_ui_mode` and `gen_ui_formats` are your own state
+`"intelligent-ui"` is the former name of `"answer-ui"` and still works: either matches
+the other, and the result is spelled as `allowed` spells it.
+
+Apart from that former name, names are matched exactly. `gen_ui_mode` and `gen_ui_formats` are your own state
 keys; the helper reads no state itself. Advertised support only stops the server
-producing something the client cannot read. It never authorizes execution on
+producing something the client cannot read. It has no say in which blocks run on
 the client. `a2ui_renderer_capabilities` is separate and unchanged.
 
 `selectGenerativeUiFormat` in `@threadplane/middleware/langgraph` behaves the
@@ -303,33 +306,34 @@ same. Both are tested against one shared case table.
 
 ## Experimental interactive answers
 
-This node is experimental and unreleased. It works with
-`@threadplane/intelligent-ui`, which is a **private preview package that is not
-on npm yet**. You cannot install it from the registry, so the `threadplane-ui`
-command below works only inside the Threadplane repository for now.
-`intelligent_ui_answer` itself has no dependency on that package:
+This node is experimental. Its signature may change in a later release. It works
+with `@threadplane/answer-ui`, which is on npm from the release after
+`0.5.0-rc.5`. The `answer-ui` command below comes from that package.
+`answer_ui_node` itself has no dependency on that package:
 `instructions` is a string and `compile_message` is any function you pass.
 
-For an application with the Intelligent UI preview, generate
-`answer-instructions.txt` with `threadplane-ui instructions --message` from the matching
-compiler at build time. Use an unbound chat model and a messages reducer.
+Generate `answer-instructions.txt` at build time with
+`npx @threadplane/answer-ui instructions --message`, from the version your chat uses. Use an unbound chat model and a messages reducer.
 
 ```python
 from pathlib import Path
-from threadplane.middleware.langgraph import intelligent_ui_answer
+from threadplane.middleware.langgraph import answer_ui_node
 
 instructions = Path("answer-instructions.txt").read_text(encoding="utf-8")
-graph.add_node("answer", intelligent_ui_answer(model, instructions))
+graph.add_node("answer", answer_ui_node(model, instructions))
 ```
 
 Route this async node to END. It returns the original assistant message, so the
 message keeps the ID its tokens streamed under, and it never checkpoints the
-format instructions. Use the same node behind `ag-ui-langgraph`. Set
-`emit_raw_events=False` on `LangGraphAgent` to keep raw model inputs off the
-wire. Only select its output in an opted-in renderer. The host owns compilation
-and rendering. Client tools are independent.
+format instructions. The same node works behind `ag-ui-langgraph`, with four things
+to set up there: `emit_raw_events=False` on `LangGraphAgent`, which keeps raw model
+inputs off the wire, a fixed error sentence, CORS, and an agent that can replace a
+turn. The
+[server guide](https://github.com/cacheplane/threadplane/blob/main/libs/answer-ui/design/agents.md#python-and-ag-ui)
+has a server with all four. Stock chat in `@threadplane/react`
+and `@threadplane/angular` runs its blocks with no setup. Client tools are independent.
 
-The node raises `ValueError`, and nothing enters graph state, when the model
+The node raises `ValueError`, and adds nothing to graph state, when the model
 result:
 
 - has tool calls or invalid tool calls,
@@ -350,8 +354,10 @@ result:
 
 For server validation pass `compile_message=validate`, where `validate` is
 a sync or async function that accepts the Markdown and raises on a compiler failure.
-It is validation only and runs after the checks above. The matching preview CLI
-reads the message from stdin with `threadplane-ui check-message -`. Run it with
+It is validation only and runs after the checks above. The answer has streamed to
+the client by then. Behind `ag-ui-langgraph` the client sends the refused text
+back with its next message, and the bridge stores it unchecked. The matching preview CLI
+reads the message from stdin with `answer-ui check-message -`. Run it with
 a process timeout and no shell. This option needs Node at runtime. Without it
 the caller owns compilation, and a broken block is contained on the client.
 

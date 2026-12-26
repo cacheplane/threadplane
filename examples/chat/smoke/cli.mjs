@@ -24,6 +24,7 @@ import {
 } from './consumer-package.mjs';
 import { requireSmokeNpm } from './toolchain-policy.mjs';
 import { parseRuntimePort } from './runtime-port.mjs';
+import { publishedDependencies } from '../../../scripts/react-parity/package-policy.mjs';
 import { withSettledRegistryRetry } from '../../../scripts/react-parity/settled-registry.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
@@ -48,6 +49,7 @@ const DEFAULT_TARGET = join(homedir(), 'tmp', 'threadplane');
 // @threadplane/angular is the one Angular provider (provideAgent,
 // injectAgent); @threadplane/core is the session contract it and the backend
 // packages share; @threadplane/content is a peer of @threadplane/angular.
+// What a packed package lists under `dependencies` is packed as well.
 const THREADPLANE_PACKAGES = [
   { name: '@threadplane/a2ui', dist: 'a2ui' },
   { name: '@threadplane/ag-ui', dist: 'ag-ui' },
@@ -287,14 +289,15 @@ async function resolvePublishedVersion() {
   }
 }
 
-async function packLocalPackages(localDistRoot, packDestination) {
+export async function packLocalPackages(localDistRoot, packDestination) {
   const distRoot = resolve(localDistRoot);
   const destination = resolve(
     packDestination ?? (await mkdtemp(join(tmpdir(), 'threadplane-packs-')))
   );
   const specs = new Map();
 
-  for (const pkg of THREADPLANE_PACKAGES) {
+  const packages = [...THREADPLANE_PACKAGES];
+  for (const pkg of packages) {
     const packageRoot = join(distRoot, pkg.dist);
     if (!existsSync(join(packageRoot, 'package.json'))) {
       throw new Error(
@@ -312,6 +315,14 @@ async function packLocalPackages(localDistRoot, packDestination) {
       throw new Error(`npm pack did not report a tarball for ${pkg.name}`);
     const tarballPath = join(destination, tarball);
     specs.set(pkg.name, `file:${tarballPath}`);
+    const manifest = JSON.parse(
+      await readFile(join(packageRoot, 'package.json'), 'utf8')
+    );
+    for (const dist of publishedDependencies(manifest)) {
+      const name = `@threadplane/${dist}`;
+      if (!packages.some((known) => known.name === name))
+        packages.push({ name, dist });
+    }
   }
 
   return specs;
@@ -335,6 +346,9 @@ async function writeConsumerPackage({
     if (!pkg.dependencies?.[name]) continue;
     pkg.dependencies[name] = packageSpecs.get(name) ?? `^${version}`;
   }
+  // npm would look for a local tarball's own dependencies in the registry.
+  for (const [name, spec] of packageSpecs)
+    if (spec.startsWith('file:')) pkg.dependencies[name] = spec;
 
   await writeFile(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
   console.log(

@@ -24,6 +24,7 @@ import {
   packCandidate as packAgUiCandidate,
   rootRangeOverrides,
 } from '../react-parity/ag-ui-package.mjs';
+import { publishedDependencies } from '../react-parity/package-policy.mjs';
 import { packLocalArtifacts } from '../react-parity/verify-packages.mjs';
 import {
   assertPresentationInstallation,
@@ -157,6 +158,7 @@ function inventory(directory, { source = false, omitReady = false } = {}) {
 }
 
 function inputs(root, profile) {
+  const react = join(root, 'dist/libs/react/package.json');
   const paths = [
     'package.json',
     'package-lock.json',
@@ -176,6 +178,7 @@ function inputs(root, profile) {
       'content',
       'react',
       ...(profile.includes('a2ui') ? ['a2ui'] : []),
+      ...(existsSync(react) ? publishedDependencies(json(react)) : []),
     ].map((name) => 'dist/libs/' + name),
   ];
   return Object.fromEntries(

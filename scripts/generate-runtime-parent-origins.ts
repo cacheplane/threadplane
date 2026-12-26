@@ -18,20 +18,20 @@ export interface RuntimeParentOriginPolicy {
     'Content-Security-Policy': string;
     'Referrer-Policy': 'origin';
   }>;
-  readonly recordingWorkerHeaders: RuntimeParentOriginPolicy['deploymentHeaders'];
+  readonly recordingHeaders: RuntimeParentOriginPolicy['deploymentHeaders'];
 }
 
-/** The recording workers compile QuickJS. Keep the page and worker policies disjoint. */
+/** Only the Answer UI recordings run QuickJS. Keep their policy and that of the others disjoint. */
 export function exampleHeaderRoutes(policy: RuntimeParentOriginPolicy) {
-  const worker = 'render/intelligent-ui/(?:react/)?runtime/worker\\.js$';
+  const recordings = 'render/answer-ui(?:/|$)';
   return [
     {
-      src: `^/${worker}`,
-      headers: policy.recordingWorkerHeaders,
+      src: `^/${recordings}`,
+      headers: policy.recordingHeaders,
       continue: true,
     },
     {
-      src: `^/(?!${worker})(langgraph|deep-agents|render|chat|ag-ui|runtimes)(/.*)?$`,
+      src: `^/(?!${recordings})(langgraph|deep-agents|render|chat|ag-ui|runtimes)(/.*)?$`,
       headers: policy.deploymentHeaders,
       continue: true,
     },
@@ -110,10 +110,14 @@ export function generateRuntimeParentOriginPolicy(
 
     const childAllowedParentOrigins = Object.freeze([...complete]);
     const cspFrameAncestors = Object.freeze([...complete]);
-    const headers = (recordingWorker: boolean) => Object.freeze({
+    const headers = (recording: boolean) => Object.freeze({
       'Content-Security-Policy': [
         "default-src 'self'",
-        recordingWorker ? "script-src 'self' 'wasm-unsafe-eval'" : "script-src 'self'",
+        // What the package's own guide asks for. The worker is made from text,
+        // so it obeys the policy of its page.
+        ...(recording
+          ? ["script-src 'self' 'wasm-unsafe-eval'", "worker-src 'self' blob:"]
+          : ["script-src 'self'"]),
         // The A2UI examples draw icons with Material Symbols, from Google
         // Fonts. Angular inlines the stylesheet at build time and fetches only
         // the font file; the React examples link the stylesheet, which Vite
@@ -132,7 +136,7 @@ export function generateRuntimeParentOriginPolicy(
       cspFrameAncestors,
       compiledChildModule: renderCompiledChildModule(childAllowedParentOrigins),
       deploymentHeaders: headers(false),
-      recordingWorkerHeaders: headers(true),
+      recordingHeaders: headers(true),
     });
   } catch {
     return invalidPolicy();

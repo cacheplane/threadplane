@@ -13,7 +13,8 @@ const TRANSCRIPT_NODE_NAMES = ['generate'] as const;
  * One session of the canonical graph, the graph the Angular example talks to.
  *
  * - `rawMessages` publishes each message's wire extras as `Message.extra`,
- *   which is where a reloaded answer carries the graph's Intelligent UI mark.
+ *   which is where a reloaded answer, or its question, carries the graph's
+ *   Answer UI mark.
  * - `autoLoad` reads a restored thread's history when the session is
  *   created. That is a read: no run starts until the person sends a message.
  */

@@ -94,12 +94,49 @@ Keep model credentials on the server.
 - Read the snapshot with `useAgent()` and invoke commands with `useAgentSession()`. If you supply a session directly, the caller owns cleanup. See [React hooks](https://threadplane.ai/docs/react/langgraph/concepts/react-hooks).
 - Use [render props](https://threadplane.ai/docs/react/chat/guides/render-props) for custom rows and pending approvals. Check that the server supports a command before exposing it.
 - Use `@threadplane/react/markdown` for [Markdown](https://threadplane.ai/docs/react/chat/guides/markdown), `@threadplane/react/render` for [registered views](https://threadplane.ai/docs/react/render/getting-started/quickstart) and `@threadplane/react/a2ui` for [A2UI surfaces](https://threadplane.ai/docs/react/a2ui/getting-started/quickstart).
-- Pass `generativeUi` to `Chat` to render generated UI in the transcript. Use `registry` for JSON specs and `renderA2ui` for A2UI. The experimental `intelligentUi` renders `threadplane-ui-v1` blocks inside Markdown answers: `accepts` authorizes a message by where it came from, never by its text, and `render` renders one block. A message with no matching renderer stays Markdown. Copy on an answer with rendered blocks copies the prose without the blocks' source, and `messageActions.onCopy` receives that text; without `intelligentUi` the blocks show as code and Copy copies the content as it is. The code that finds and tracks blocks loads the first time an authorized message names the language, so a Markdown-only transcript never downloads it. Until it arrives the answer shows its prose with the designated fences withheld, then the blocks appear in place. That first render is the same on a server and in a browser, so a server-rendered transcript hydrates cleanly and gains its blocks afterwards. To have the blocks in the first render, server render included, pass `intelligentUi.parts` as `createMessageParts` from `@threadplane/content/message-parts`; that puts the tracker in the first download. `MessageList` on its own renders the rows it is given and never projects again: build those rows with `createMessageContent({ interactive, parts: createMessageParts })`, or project again when `content.subscribe` calls back, otherwise the blocks of rows projected once never appear.
+- Pass `generativeUi` to `Chat` to render generated UI in the transcript. Use `registry` for JSON specs and `renderA2ui` for A2UI. A message with no matching renderer stays Markdown.
 - `a2uiBasicCatalog()` from `@threadplane/react/a2ui` also works as a `registry`. Its inputs are read-only until the spec trees are interactive: set `handlers` (an empty object is enough), `store` or `onRenderEvent`. A bound input then writes to the spec's state and the same tree updates, with no request to the agent.
-- The three formats can share one conversation. A spec or an A2UI stream is the whole message and is placed as one surface. Intelligent UI blocks are placed inline in a Markdown answer, which keeps its actions. Chat classifies each assistant message from its own content with `classifyMessageContent` from `@threadplane/content/messages`; user and tool messages are always plain Markdown.
-- The ready-made Intelligent UI renderer is `intelligentUi({ accepts, components?, labels?, options? })` from `@threadplane/intelligent-ui/react/chat`: pass its result as `generativeUi.intelligentUi`. That package is a private preview and is not on npm. `@threadplane/react` does not depend on it, and you can supply your own `{ accepts, render }` instead. A message holds at most 4 blocks and 65,536 UTF-16 code units (`interactiveLimits()`). A block over a limit, an unclosed block and every block of a failed run show the `incomplete` label, a renderer that throws shows `unavailable`, and in each case the prose and the other blocks stay usable.
+- The three formats can share one conversation. A spec or an A2UI stream is the whole message and is placed as one surface. Answer UI blocks are placed inline in a Markdown answer, which keeps its actions. Chat classifies each assistant message from its own content with `classifyMessageContent` from `@threadplane/content/messages`; user and tool messages are always plain Markdown.
 - Two behaviors changed with the shared classifier. A completed JSON message that is not a renderable spec, such as `{"answer":42}`, renders as Markdown and keeps its message actions; it used to lose them. Copy on an answer with rendered blocks copies the prose, not the blocks' source.
 - Keep [debug views](https://threadplane.ai/docs/react/chat/components/chat-debug) from `@threadplane/react/debug` behind appropriate access controls. State and tool results can include sensitive data.
+
+## Interactive answers
+
+`Chat` runs `answer-ui-v1` blocks inside Markdown answers. There is nothing to install, copy or register: `@threadplane/answer-ui` comes with this package, and its code loads with the first block. In a build that splits code, a conversation without one never downloads it. The model writes blocks once [your agent's instructions](https://threadplane.ai/docs/react/render/guides/answer-ui#tell-the-model-how-to-write-a-block) teach it the language. Without that change on your server, nothing appears. A page with a Content Security Policy has to allow `'wasm-unsafe-eval'` in `script-src` and `worker-src 'self' blob:`. Answer UI is experimental.
+
+A block runs by itself when its message is a new reply, one that this page saw arrive. That includes a run the page joins, if it had the question before the answer, so load a thread's history before you join its run. In any other message, such as those of a reopened conversation, the block shows a Run button. Nothing of it is compiled or run until someone presses it. `Chat` remembers both for as long as the session object lives, so mounting it again does not ask again. Another thread is another session, also under `AgentProvider`. Every change of thread there starts a new session, so a thread that you open again asks again, also for blocks that already ran. A finished block whose program already ran in this session, letter for letter, runs again without asking, because a server may give its messages new IDs. A reply that arrives in the same update as its question counts as an earlier one, since the page never saw the run that wrote it. So does a reply that starts and ends while no `Chat` is mounted.
+
+Over AG-UI, a server has to keep the ID the client gave the user message. If it sends a reply only in a `MESSAGES_SNAPSHOT` and renames the question there, the block waits for Run.
+
+Set `answerUi` to `false` to show blocks as ordinary code. A build that splits code then downloads none of it. Other `generativeUi` options leave Answer UI on.
+
+```tsx
+<Chat generativeUi={{ answerUi: false }} />
+```
+
+**A build that is one script**, such as a widget for other sites, has no later download. It carries the compiler and the engine from the start, about 740 kB more with gzip, also with `answerUi: false`. To leave them out, set `answerUi` to `false` and let the bundler replace `@threadplane/answer-ui/react/chat` with a module of one line. In Vite that is `resolve.alias`, in esbuild `alias`:
+
+```js
+// no-answer-ui.js
+export const answerUi = () => ({ render: () => null });
+```
+
+To change something, pass an object. Every member is optional.
+
+| Member | What it does |
+| --- | --- |
+| `labels` | Replaces the text `Chat` shows: `waiting` and `run` for a block that waits, `incomplete`, `unavailable` and `retry`. In a message with several blocks, a screen reader hears the number of the block after `run`. |
+| `render` | Draws one block in place of the built-in renderer. |
+| `accepts` | Replaces the rule above. Its answer decides alone: a block of an accepted message runs at once, and a refused message shows code. Decide by where a message came from, never by its text. |
+| `parts` | `createMessageParts` from `@threadplane/content/message-parts`. Puts the blocks in the first render, server render included, and their tracker in the first download. |
+
+For replacement controls, remembered settings or worker options, pass the result of `answerUi({ components, settings, options })` from `@threadplane/answer-ui/react/chat` as `generativeUi.answerUi`. Add that package to your own dependencies when you import from it.
+
+- Until the tracker arrives, an answer shows its prose without the blocks, and they appear in place. That first render is the same on a server and in a browser, so a server-rendered transcript hydrates cleanly.
+- Copy on an answer with blocks copies the prose without their source, and `messageActions.onCopy` receives that text. With `answerUi: false` it copies the content as it is.
+- A message holds at most 4 blocks and 65,536 UTF-16 code units (`answerUiLimits()`). A block over a limit and an unclosed block show the `incomplete` label, a renderer that throws shows `unavailable`, a block whose own code did not load shows its source as code, and the prose and the other blocks stay usable. A finished block stays, with its values and its focus, when the run is stopped, fails or loses its connection.
+- A custom `renderMessage` draws every row. Blocks stay in the text it receives unless you pass an `answerUi` object, and it then decides what runs.
+- `MessageList` on its own, and `Chat` with its own `content`, never ask: a block runs when your projector authorizes its message. Make the projector with `createMessageContent({ answerUi, parts: createMessageParts })`, or project again when `content.subscribe` calls back. Without either, the blocks of rows projected once never appear.
 
 ## Entry points
 

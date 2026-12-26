@@ -1,19 +1,19 @@
 // libs/angular/chat/src/lib/compositions/chat/chat-lazy-parts.spec.ts
 //
 // What stock <chat> shows for an authorized answer before the code that finds
-// and hosts interactive blocks (@threadplane/angular/chat/intelligent-ui) has
+// and hosts interactive blocks (@threadplane/angular/chat/answer-ui) has
 // loaded. Nothing here may load it up front: each spec file has its own
 // module graph.
 import { describe, expect, it, vi } from 'vitest';
 import { afterNextRender, Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import type { InteractivePart } from '@threadplane/content/messages';
+import type { AnswerUiPart } from '@threadplane/content/messages';
 import { rawMessagesAgent } from '../../../testing/raw-messages-agent';
 import { completeDelivery, streamingDelivery, type Message } from '../../agent';
 import { ChatMessageActionsComponent } from '../../primitives/chat-message-actions/chat-message-actions.component';
 import { ChatComponent } from './chat.component';
-import type { ChatIntelligentUiInputs, ChatIntelligentUiRenderer } from './chat-intelligent-ui';
+import type { ChatAnswerUiInputs, ChatAnswerUiRenderer } from './chat-answer-ui';
 
 @Component({
   selector: 'chat-test-block',
@@ -21,14 +21,14 @@ import type { ChatIntelligentUiInputs, ChatIntelligentUiRenderer } from './chat-
   template: `<span class="chat-test-block">{{ part().key }}</span>`,
 })
 class BlockComponent {
-  readonly part = input.required<InteractivePart>();
+  readonly part = input.required<AnswerUiPart>();
   readonly message = input.required<Message>();
   readonly options = input<unknown>();
-  readonly labels = input.required<ChatIntelligentUiInputs['labels']>();
+  readonly labels = input.required<ChatAnswerUiInputs['labels']>();
 }
 
 const SOURCE = 'function Answer() {\n  return (<stack><text>Hi</text></stack>)\n}';
-const CONTENT = `Before.\n\n\`\`\`threadplane-ui-v1\n${SOURCE}\n\`\`\`\n\nAfter.`;
+const CONTENT = `Before.\n\n\`\`\`answer-ui-v1\n${SOURCE}\n\`\`\`\n\nAfter.`;
 const assistant = (id: string, content: string, delivery: Message['delivery']): Message =>
   ({ id, role: 'assistant', content, delivery }) as Message;
 
@@ -36,22 +36,24 @@ describe('ChatComponent before the interactive block code has loaded', () => {
   // One test: the code loads once for the module graph of this file.
   it('withholds the fence, never shows program source, then renders the block with no new message', async () => {
     const accepts = vi.fn((message: Message) => message.id !== 'refused');
-    const renderer: ChatIntelligentUiRenderer = { component: BlockComponent, accepts };
+    const renderer: ChatAnswerUiRenderer = { component: BlockComponent, accepts };
     const agent = rawMessagesAgent({
       messages: [
         assistant('bare', 'Intro.\n\n```', streamingDelivery('run')),
         assistant('a', CONTENT, completeDelivery('run', 'success')),
+        // Saved before the block language had its present name.
+        assistant('saved', CONTENT.replace('answer-ui-v1', 'threadplane-ui-v1'), completeDelivery('run', 'success')),
         // Ordinary code is never a block: of a message the application
         // refuses, of one it accepts, and next to a block in one it accepts.
         assistant('refused', 'Code.\n\n```ts\nconst a = 1;\n```', completeDelivery('run', 'success')),
         assistant('code', 'Code.\n\n```ts\nconst c = 3;\n```', completeDelivery('run', 'success')),
-        assistant('mixed', `Mixed.\n\n\`\`\`ts\nconst b = 2;\n\`\`\`\n\n\`\`\`threadplane-ui-v1\n${SOURCE}\n\`\`\``,
+        assistant('mixed', `Mixed.\n\n\`\`\`ts\nconst b = 2;\n\`\`\`\n\n\`\`\`answer-ui-v1\n${SOURCE}\n\`\`\``,
           completeDelivery('run', 'success')),
       ],
     });
     const fixture = TestBed.createComponent(ChatComponent);
     fixture.componentRef.setInput('agent', agent);
-    fixture.componentRef.setInput('intelligentUi', renderer);
+    fixture.componentRef.setInput('answerUi', renderer);
     const root = fixture.nativeElement as HTMLElement;
     const body = (id: string) => root.querySelector<HTMLElement>(`[data-message-id="${id}"] chat-streaming-md`)!;
     const copyText = (id: string): string | undefined =>
@@ -70,8 +72,9 @@ describe('ChatComponent before the interactive block code has loaded', () => {
     expect(body('a').textContent).toContain('After.');
     expect(body('a').textContent).not.toContain('function Answer');
     expect(body('a').querySelector('pre')).toBeNull();
-    expect(root.querySelector('chat-intelligent-ui-part, .chat-test-block')).toBeNull();
+    expect(root.querySelector('chat-answer-ui-part, .chat-test-block')).toBeNull();
     expect(copyText('a')).toBe(CONTENT);
+    expect(body('saved').querySelector('pre')).toBeNull();
     // Only a fence that names the block language, in a message the
     // application accepts, is withheld. Every other code block is code from
     // the first paint, whether or not the rest ever loads.
@@ -92,6 +95,9 @@ describe('ChatComponent before the interactive block code has loaded', () => {
     expect(body('a').textContent).toContain('Before.');
     expect(body('a').textContent).toContain('After.');
     expect(copyText('a')).toBe('Before.\n\nAfter.');
+    expect(body('saved').querySelectorAll('.chat-test-block')).toHaveLength(1);
+    expect(body('saved').querySelector('pre')).toBeNull();
+    expect(copyText('saved')).toBe('Before.\n\nAfter.');
     expect(body('bare').querySelector('pre')).toBeNull();
     // Ordinary code blocks are still code.
     expect(body('refused').querySelector('pre')?.textContent).toContain('const a = 1;');
@@ -114,13 +120,13 @@ describe('ChatComponent before the interactive block code has loaded', () => {
     warm.componentRef.setInput('agent', rawMessagesAgent({
       messages: [assistant('a', CONTENT, completeDelivery('run', 'success'))],
     }));
-    warm.componentRef.setInput('intelligentUi', renderer);
+    warm.componentRef.setInput('answerUi', renderer);
     warm.detectChanges();
     expect(firstRender).toContain('Before.');
     expect(firstRender).toContain('After.');
     expect(firstRender).not.toContain('function Answer');
     expect(firstRender).not.toContain('<pre');
-    expect(firstRender).not.toContain('chat-intelligent-ui-part');
+    expect(firstRender).not.toContain('chat-answer-ui-part');
     expect(firstRender).not.toContain('chat-test-block');
     expect(firstRender).toBe(coldRender);
     await warm.whenStable();

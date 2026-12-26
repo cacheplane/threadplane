@@ -10,16 +10,16 @@ import { resolveWebsiteDir } from './website-dir';
  */
 const WEBSITE_ROOT = resolveWebsiteDir();
 const DOCS_ROOT = join(WEBSITE_ROOT, 'content', 'docs');
-const DESIGN_ROOT = join(WEBSITE_ROOT, '..', '..', 'libs', 'intelligent-ui', 'design');
+const DESIGN_ROOT = join(WEBSITE_ROOT, '..', '..', 'libs', 'answer-ui', 'design');
 
 const PAGES = [
   'angular/chat/guides/generative-ui.mdx',
   'react/chat/guides/generative-ui.mdx',
-  'angular/render/guides/intelligent-ui.mdx',
-  'react/render/guides/intelligent-ui.mdx',
+  'angular/render/guides/answer-ui.mdx',
+  'react/render/guides/answer-ui.mdx',
 ] as const;
 const ANGULAR_PAGES = PAGES.filter((page) => page.startsWith('angular/'));
-const INTELLIGENT_UI_PAGES = PAGES.filter((page) => page.endsWith('intelligent-ui.mdx'));
+const ANSWER_UI_PAGES = PAGES.filter((page) => page.endsWith('answer-ui.mdx'));
 
 function page(relativePath: string): string {
   return readFileSync(join(DOCS_ROOT, relativePath), 'utf8');
@@ -122,7 +122,7 @@ describe('generative UI pages', () => {
     expect(offenders).toEqual([]);
   });
 
-  it.each(INTELLIGENT_UI_PAGES)('%s says when server validation rejects a message', (path) => {
+  it.each(ANSWER_UI_PAGES)('%s says when server validation rejects a message', (path) => {
     const content = page(path);
     const sentence = content.split('\n').find((line) => line.includes('rejects the whole message'));
     expect(sentence, 'the validation sentence').toBeDefined();
@@ -130,7 +130,7 @@ describe('generative UI pages', () => {
     expect(sentence).toMatch(/\b(when|if)\b[^.]*\b(invalid|fails|breaks|over a limit|policy)\b/i);
   });
 
-  it.each(INTELLIGENT_UI_PAGES)('%s names what comes from the compiler entry', (path) => {
+  it.each(ANSWER_UI_PAGES)('%s names what comes from the compiler entry', (path) => {
     const content = page(path);
     const sentence = content.split('\n').find((line) => line.includes('`/compiler` entry'));
     expect(sentence, 'the compiler entry sentence').toBeDefined();
@@ -139,12 +139,12 @@ describe('generative UI pages', () => {
     expect(sentence).toContain('`compileMessage`');
   });
 
-  it.each(INTELLIGENT_UI_PAGES)('%s spells neighbor one way', (path) => {
+  it.each(ANSWER_UI_PAGES)('%s spells neighbor one way', (path) => {
     expect(page(path)).not.toMatch(/neighbour/i);
   });
 });
 
-describe('Intelligent UI architecture review', () => {
+describe('Answer UI architecture review', () => {
   const review = readFileSync(join(DESIGN_ROOT, 'generative-ui.md'), 'utf8');
   const headings = review
     .split('\n')

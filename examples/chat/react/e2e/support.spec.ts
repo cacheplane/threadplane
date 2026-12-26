@@ -28,10 +28,10 @@ test('sentModes reads the preference from the input state or the run metadata', 
       // A regenerated run: input is the prompt alone.
       run({
         input: { messages: [] },
-        metadata: { gen_ui_mode: 'intelligent-ui' },
+        metadata: { gen_ui_mode: 'answer-ui' },
       }),
       run({ input: null }),
       { path: '/threads', method: 'POST', body: {} },
     ])
-  ).toEqual(['a2ui', 'intelligent-ui', undefined]);
+  ).toEqual(['a2ui', 'answer-ui', undefined]);
 });

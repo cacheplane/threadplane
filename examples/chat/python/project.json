@@ -26,11 +26,11 @@
         "command": "uv run pytest -q -m smoke"
       }
     },
-    "intelligent-ui-instructions": {
+    "answer-ui-instructions": {
       "executor": "nx:run-commands",
       "cache": false,
       "options": {
-        "command": "node examples/chat/python/scripts/write-intelligent-ui-instructions.mjs"
+        "command": "node examples/chat/python/scripts/write-answer-ui-instructions.mjs"
       }
     }
   },

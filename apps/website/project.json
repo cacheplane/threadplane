@@ -18,7 +18,7 @@
     "cockpit-ag-ui-subagents-angular",
     "cockpit-chat-threads-angular",
     "cockpit-render-computed-functions-angular",
-    "cockpit-render-intelligent-ui-angular",
+    "cockpit-render-answer-ui-angular",
     "cockpit-ag-ui-client-tools-react",
     "cockpit-ag-ui-client-tools-angular",
     "cockpit-runtimes-mastra-react",
@@ -44,6 +44,7 @@
     "generate-api-docs": {
       "executor": "nx:run-commands",
       "cache": true,
+      "dependsOn": [{ "target": "build", "projects": ["answer-ui"] }],
       "inputs": [
         "{projectRoot}/scripts/generate-api-docs.ts",
         "{projectRoot}/scripts/api-reference/**/*",
@@ -180,7 +181,8 @@
       "executor": "@nx/vitest:test",
       "dependsOn": [
         "generate-api-docs",
-        { "target": "engine", "projects": ["a2ui"] }
+        { "target": "engine", "projects": ["a2ui"] },
+        { "target": "build", "projects": ["answer-ui"] }
       ],
       "options": {
         "configFile": "apps/website/vite.config.mts"
@@ -433,7 +435,7 @@
             "cockpit-render-registry-react",
             "cockpit-render-element-rendering-react",
             "cockpit-render-computed-functions-react",
-            "cockpit-render-intelligent-ui-react",
+            "cockpit-render-answer-ui-react",
             "cockpit-runtimes-mastra-react",
             "cockpit-runtimes-microsoft-agent-framework-react",
             "cockpit-runtimes-aws-strands-react"
@@ -519,7 +521,7 @@
             "cockpit-render-registry-react",
             "cockpit-render-element-rendering-react",
             "cockpit-render-computed-functions-react",
-            "cockpit-render-intelligent-ui-react",
+            "cockpit-render-answer-ui-react",
             "cockpit-chat-messages-react",
             "cockpit-chat-theming-react",
             "cockpit-chat-debug-react",
@@ -559,6 +561,7 @@
       "{workspaceRoot}/libs/a2ui/**/*",
       "{workspaceRoot}/libs/ag-ui/**/*",
       "{workspaceRoot}/libs/angular/**/*",
+      "{workspaceRoot}/libs/answer-ui/**/*",
       "{workspaceRoot}/libs/content/**/*",
       "{workspaceRoot}/libs/core/**/*",
       "{workspaceRoot}/libs/langgraph/**/*",

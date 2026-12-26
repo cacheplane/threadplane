@@ -196,6 +196,13 @@ writeFileSync(
       version: 3,
       routes: [
         ...exampleHeaderRoutes(runtimeParentOriginPolicy),
+        // Intelligent UI was renamed. The live website links to the old path
+        // until its own deploy, which comes after this one.
+        {
+          src: '^/render/intelligent-ui(/.*|)$',
+          status: 308,
+          headers: { Location: '/render/answer-ui$1' },
+        },
         // AG-UI proxy: /ag-ui/<topic>/agent[/rest] → ag-ui-proxy function.
         // Mirrors the langgraph rule exactly: dest names the catch-all function
         // (`[[...path]]`), which invokes it while PRESERVING the original request

@@ -33,20 +33,20 @@ export function e2eClientOptions(): LangGraphClientOptions | undefined {
 }
 
 /**
- * Test-only: withdraws the shell's Intelligent UI authorization.
+ * Test-only: withdraws the shell's Answer UI authorization.
  *
- * An e2e spec sets `localStorage['THREADPLANE_E2E_INTELLIGENT_UI'] = 'refuse'`
+ * An e2e spec sets `localStorage['THREADPLANE_E2E_ANSWER_UI'] = 'refuse'`
  * (via `page.addInitScript`, before the app bootstraps) to see what a thread
  * looks like in an application that does not trust its answers: every
  * interactive block stays an ordinary code block. The flag can only refuse.
  * No value of it makes the shell accept a message it would otherwise refuse.
  */
-const E2E_INTELLIGENT_UI_KEY = 'THREADPLANE_E2E_INTELLIGENT_UI';
+const E2E_ANSWER_UI_KEY = 'THREADPLANE_E2E_ANSWER_UI';
 
-export function e2eIntelligentUiRefused(): boolean {
+export function e2eAnswerUiRefused(): boolean {
   if (typeof localStorage === 'undefined') return false;
   try {
-    return localStorage.getItem(E2E_INTELLIGENT_UI_KEY) === 'refuse';
+    return localStorage.getItem(E2E_ANSWER_UI_KEY) === 'refuse';
   } catch {
     return false; // storage blocked (e.g. sandboxed iframe) — ignore
   }

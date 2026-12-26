@@ -27,7 +27,7 @@ import { renderStateManagementPythonModule } from '../../../../cockpit/render/st
 import { renderRegistryPythonModule } from '../../../../cockpit/render/registry/python/src/index';
 import { renderRepeatLoopsPythonModule } from '../../../../cockpit/render/repeat-loops/python/src/index';
 import { renderComputedFunctionsPythonModule } from '../../../../cockpit/render/computed-functions/python/src/index';
-import { renderIntelligentUiAngularModule } from '../../../../cockpit/render/intelligent-ui/angular/src/index';
+import { renderAnswerUiAngularModule } from '../../../../cockpit/render/answer-ui/angular/src/index';
 import { chatMessagesPythonModule } from '../../../../cockpit/chat/messages/python/src/index';
 import { chatInputPythonModule } from '../../../../cockpit/chat/input/python/src/index';
 import { chatInterruptsPythonModule } from '../../../../cockpit/chat/interrupts/python/src/index';
@@ -227,7 +227,7 @@ const EXPECTED_DESCRIPTOR_IDS = [
   'render-registry-python',
   'render-repeat-loops-python',
   'render-computed-functions-python',
-  'render-intelligent-ui-angular',
+  'render-answer-ui-angular',
   'chat-messages-python',
   'chat-input-python',
   'chat-interrupts-python',
@@ -273,7 +273,7 @@ const legacyCapabilityModules = [
   renderRegistryPythonModule,
   renderRepeatLoopsPythonModule,
   renderComputedFunctionsPythonModule,
-  renderIntelligentUiAngularModule,
+  renderAnswerUiAngularModule,
   chatMessagesPythonModule,
   chatInputPythonModule,
   chatInterruptsPythonModule,

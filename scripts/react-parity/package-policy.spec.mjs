@@ -74,9 +74,11 @@ test('foundations, published packages and the remaining Angular exception are se
   // Chat and render are entry points of the one Angular package.
   assert.deepEqual(policy.angularProjects, ['angular']);
   assert.deepEqual(policy.privateProjects, []);
-  assert.deepEqual(policy.publishableProjects, ['core', 'content', 'angular', 'langgraph', 'ag-ui', 'a2ui', 'telemetry', 'react']);
+  assert.deepEqual(policy.publishableProjects, ['core', 'content', 'angular', 'langgraph', 'ag-ui', 'a2ui', 'telemetry', 'react', 'answer-ui']);
   for (const retired of ['chat', 'render']) assert.ok(!policy.scanProjects.includes(retired), retired);
-  for (const project of [...policy.publishableProjects, ...policy.privateProjects]) assert.ok(policy.scanProjects.includes(project), project);
+  for (const project of [...policy.publishableProjects, ...policy.privateProjects]) assert.ok(policy.packedProjects.includes(project), project);
+  // Its bindings import both frameworks, which the one-framework scan forbids.
+  assert.deepEqual(policy.packedProjects.filter((project) => !policy.scanProjects.includes(project)), ['answer-ui']);
   assert.equal(policy.sourceEntry('angular'), 'src/public-api.ts');
   assert.equal(policy.sourceEntry('langgraph'), 'src/public-api.ts');
   assert.equal(policy.sourceEntry('ag-ui'), 'src/public-api.ts');
@@ -118,6 +120,27 @@ test('manifest policy rejects dependency edges without needing imports', () => {
       assert.ok(policy.manifestViolations(project, { [field]: { [`@threadplane/${dependency}`]: '*' } }).length > 0, `${project} ${field} ${dependency}`);
     }
   }
+});
+
+test('both frameworks can publish Answer UI as a dependency, and it cannot depend back', () => {
+  const version = '0.5.0-rc.5';
+  for (const project of ['react', 'angular']) {
+    const manifest = { dependencies: { '@threadplane/answer-ui': version, tslib: '*' }, peerDependencies: { '@threadplane/core': version } };
+    assert.deepEqual(policy.manifestViolations(project, manifest), []);
+    assert.deepEqual(policy.publishedDependencies(manifest), ['answer-ui']);
+    assert.ok(policy.manifestViolations('answer-ui', { peerDependencies: { [`@threadplane/${project}`]: version } }).length > 0, project);
+  }
+  assert.deepEqual(policy.publishedDependencies({}), []);
+  for (const project of ['core', 'content', 'langgraph', 'ag-ui', 'a2ui', 'telemetry'])
+    assert.ok(policy.manifestViolations(project, { dependencies: { '@threadplane/answer-ui': version } }).length > 0, project);
+});
+
+test('Answer UI names the frameworks only as optional peers', () => {
+  const peers = { '@angular/core': '*', react: '*', 'react-dom': '*', '@threadplane/core': '*' };
+  const optional = Object.fromEntries(Object.keys(peers).map((name) => [name, { optional: true }]));
+  assert.deepEqual(policy.manifestViolations('answer-ui', { peerDependencies: peers, peerDependenciesMeta: optional }), []);
+  assert.equal(policy.manifestViolations('answer-ui', { peerDependencies: peers }).length, 3);
+  assert.equal(policy.manifestViolations('answer-ui', { dependencies: { react: '*' }, peerDependenciesMeta: optional }).length, 1);
 });
 
 for (const field of ['dependencies', 'peerDependencies', 'optionalDependencies']) {

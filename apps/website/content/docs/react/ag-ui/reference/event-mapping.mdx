@@ -44,7 +44,7 @@ If you need to inspect individual protocol events, register `session.onRawEvent?
 | `STEP_STARTED`, `STEP_FINISHED`, `RAW` | Inspect these through the raw event listener. They don't create messages. |
 | `TEXT_MESSAGE_START`, `TEXT_MESSAGE_CONTENT`, `TEXT_MESSAGE_END` | `messages` contains the growing text under one ID. |
 | `REASONING_MESSAGE_START`, `REASONING_MESSAGE_CONTENT`, `REASONING_MESSAGE_END` | Reasoning attaches to the following assistant message, with `reasoningDurationMs` when measured. |
-| `MESSAGES_SNAPSHOT` | Replaces the transcript in server order. Attach [citations](/docs/react/ag-ui/guides/citations) to the final message ID. |
+| `MESSAGES_SNAPSHOT` | Replaces the transcript in server order. Attach [citations](/docs/react/ag-ui/guides/citations) to the final message ID. Keep the ID that the client gave the user message, or [an interactive block](/docs/react/render/guides/answer-ui#which-blocks-run-by-themselves) in a reply that only the snapshot carries waits for **Run**. |
 
 The client expands text, reasoning and tool call chunk events into their individual events.
 A terminal event can also report `usage` for the run.

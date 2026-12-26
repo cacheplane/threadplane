@@ -3,10 +3,10 @@ import type { MarkdownSnapshot } from '../markdown/types.js';
 import {
   locateBlocks,
   readGrowing,
-  type InteractiveAnswerPart,
+  type AnswerUiBlockPart,
   type ParserFactory,
-} from './interactive.js';
-import { arrivingFence, interactiveEligible } from './interactive-policy.js';
+} from './answer-ui.js';
+import { arrivingFence, answerUiEligible } from './answer-ui-policy.js';
 import { prose } from './message-prose.js';
 
 /**
@@ -14,15 +14,15 @@ import { prose } from './message-prose.js';
  *
  * @experimental
  */
-export interface InteractivePart {
-  readonly type: 'interactive';
+export interface AnswerUiPart {
+  readonly type: 'answer-ui';
   /** `${index}:${epoch}`. Stable for the life of this block's content. */
   readonly key: string;
   /** Ordinal among interactive blocks in the message. Blocks past the limit are numbered too. */
   readonly index: number;
   /**
    * The block's child index in the root of the Markdown document, the number
-   * `interactiveAnswerBlocks` keys by.
+   * `answerUiBlocks` keys by.
    */
   readonly position: number;
   /** Bumps when the block's source is replaced rather than extended. Never reset. */
@@ -30,8 +30,11 @@ export interface InteractivePart {
   /** Untrusted input for the compiler. Never evaluated by the host. */
   readonly source: string;
   readonly phase: 'streaming' | 'closed' | 'complete' | 'incomplete';
-  /** Present only when phase is 'incomplete'. */
-  readonly reason?: 'unclosed' | 'limit' | 'delivery';
+  /**
+   * Present only when phase is 'incomplete': no closing fence, or past a
+   * limit. How the run ended does not change a block whose fence closed.
+   */
+  readonly reason?: 'unclosed' | 'limit';
 }
 
 /**
@@ -59,7 +62,7 @@ export type MessagePart =
       readonly settled: boolean;
     }
   | { readonly type: 'a2ui'; readonly key: string; readonly source: string }
-  | InteractivePart;
+  | AnswerUiPart;
 
 /**
  * Per-message tracker that splits a Markdown answer into ordered Markdown
@@ -71,7 +74,7 @@ export interface MessageParts {
   /**
    * Returns the parts for the current Markdown of the message. `authorized`
    * is the application's decision for this message; without it, or for a
-   * message that is not `interactiveEligible`, the result is one
+   * message that is not `answerUiEligible`, the result is one
    * Markdown part. A part whose fields did not change is the same object as
    * last time, and so is the array when no part changed.
    */
@@ -89,7 +92,7 @@ export interface MessageParts {
    */
   prose?(
     content: string,
-    parts: readonly InteractivePart[]
+    parts: readonly AnswerUiPart[]
   ): string | undefined;
 }
 
@@ -102,14 +105,14 @@ interface Block {
   longest: string;
   /** A snapshot in this epoch was 'closed' or 'complete'. */
   finished: boolean;
-  /** The longest source this epoch finished with; '' until it finishes. */
+  /** The source this epoch finished with; '' until it finishes. */
   closed: string;
-  /** A snapshot in this epoch was 'incomplete' for a reason other than 'limit'. */
+  /** A snapshot in this epoch was 'incomplete' because its fence never closed. */
   failed: boolean;
   /** The last snapshot. */
   source: string;
-  phase: InteractivePart['phase'];
-  part?: InteractivePart;
+  phase: AnswerUiPart['phase'];
+  part?: AnswerUiPart;
 }
 
 /**
@@ -172,15 +175,12 @@ export function trackParts(createParser: ParserFactory): MessageParts {
     return part;
   }
 
-  function interactive(
-    found: InteractiveAnswerPart,
-    undelivered: boolean,
+  function answerUi(
+    found: AnswerUiBlockPart,
     forced: boolean
-  ): { part: InteractivePart; bumped: boolean } {
-    const { index, position, source } = found;
-    const limited = found.reason === 'limit';
-    const phase = undelivered && !limited ? 'incomplete' : found.phase;
-    const reason = undelivered && !limited ? 'delivery' : found.reason;
+  ): { part: AnswerUiPart; bumped: boolean } {
+    const { index, position, source, phase, reason } = found;
+    const finished = phase === 'closed' || phase === 'complete';
     let block = blocks[index];
     let bumped = false;
     if (!block)
@@ -194,15 +194,20 @@ export function trackParts(createParser: ParserFactory): MessageParts {
         phase,
       };
     else if (
-      forced ||
+      // A block that finished with this very source is still that block.
+      (forced && !(block.finished && !block.failed && source === block.closed)) ||
       (block.failed && (source !== block.source || phase !== block.phase)) ||
       !(
         block.longest.startsWith(source) ||
         (source.startsWith(block.longest) && !block.finished && !block.failed)
       ) ||
-      // A finished epoch may be replayed from a prefix of what it finished
-      // with. More than that is growth, even inside the longest source.
-      (block.finished && source.length > block.closed.length)
+      // A finished epoch may stream again from a prefix of what it finished
+      // with. More than that is growth, even inside the longest source, and
+      // one that finishes with less was corrected.
+      (block.finished &&
+        (finished
+          ? source !== block.closed
+          : source.length > block.closed.length))
     ) {
       bumped = true;
       block.epoch++;
@@ -212,12 +217,12 @@ export function trackParts(createParser: ParserFactory): MessageParts {
     } else if (source.length > block.longest.length) block.longest = source;
     block.source = source;
     block.phase = phase;
-    if (phase === 'closed' || phase === 'complete') {
+    if (finished) {
       block.finished = true;
-      if (source.length > block.closed.length) block.closed = source;
+      block.closed = source;
     }
     // Over the limit is not a failure: the block follows the prefix rules.
-    if (phase === 'incomplete' && reason !== 'limit') block.failed = true;
+    if (reason === 'unclosed') block.failed = true;
     const old = block.part;
     if (
       old &&
@@ -229,7 +234,7 @@ export function trackParts(createParser: ParserFactory): MessageParts {
     )
       return { part: old, bumped };
     block.part = Object.freeze({
-      type: 'interactive',
+      type: 'answer-ui',
       key: `${index}:${block.epoch}`,
       index,
       position,
@@ -246,7 +251,7 @@ export function trackParts(createParser: ParserFactory): MessageParts {
       const { root, document } = markdown;
       const next: MessagePart[] = [];
       const found =
-        authorized && root && interactiveEligible(message)
+        authorized && root && answerUiEligible(message)
           ? locateBlocks(createParser, document, root.children, read)
           : undefined;
       let end = root?.children.length ?? 0;
@@ -254,11 +259,6 @@ export function trackParts(createParser: ParserFactory): MessageParts {
       if (tail && arrivingFence(tail, document.content)) end--;
       if (!root || !found?.size) next.push(slice(markdown, 0, 0, end));
       else {
-        const { delivery } = message;
-        const undelivered =
-          delivery.phase === 'complete' &&
-          delivery.outcome !== 'success' &&
-          delivery.outcome !== 'paused';
         let start = 0;
         let ordinal = 0;
         // Once one index bumps, the identity of every later one is in doubt.
@@ -266,7 +266,7 @@ export function trackParts(createParser: ParserFactory): MessageParts {
         for (const [position, block] of found) {
           if (position > start)
             next.push(slice(markdown, ordinal, start, position));
-          const { part, bumped } = interactive(block, undelivered, forced);
+          const { part, bumped } = answerUi(block, forced);
           forced ||= bumped;
           next.push(part);
           start = position + 1;

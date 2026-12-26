@@ -14,7 +14,7 @@ describe('the generative UI preference', () => {
     expect(GEN_UI_OPTIONS.map((option) => option.value)).toEqual([
       'a2ui',
       'json-render',
-      'intelligent-ui',
+      'answer-ui',
     ]);
   });
 
@@ -25,11 +25,19 @@ describe('the generative UI preference', () => {
 
   it('restores a saved choice and ignores a stale one', () => {
     const saved = store();
-    writeGenUiMode(saved, 'intelligent-ui');
-    expect(readGenUiMode(saved)).toBe('intelligent-ui');
+    writeGenUiMode(saved, 'answer-ui');
+    expect(readGenUiMode(saved)).toBe('answer-ui');
     expect(
       readGenUiMode(store({ 'threadplane-chat-react:gen-ui-mode': 'legacy' }))
     ).toBe('a2ui');
+  });
+
+  it('reads the former name of Answer UI as the current one', () => {
+    expect(
+      readGenUiMode(
+        store({ 'threadplane-chat-react:gen-ui-mode': 'intelligent-ui' })
+      )
+    ).toBe('answer-ui');
   });
 
   it('survives a store that throws', () => {

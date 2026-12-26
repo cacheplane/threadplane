@@ -82,6 +82,12 @@ describe('PalettePersistence', () => {
     expect(svc.read('genUiMode')).toBeNull();
   });
 
+  it('reads the former name of Answer UI as the current one', () => {
+    localStorage.setItem(KEY, JSON.stringify({ genUiMode: 'intelligent-ui' }));
+    const svc = TestBed.runInInjectionContext(() => new PalettePersistence());
+    expect(svc.read('genUiMode')).toBe('answer-ui');
+  });
+
   it('returns a valid genUiMode value unchanged', () => {
     localStorage.setItem(KEY, JSON.stringify({ genUiMode: 'json-render' }));
     const svc = TestBed.runInInjectionContext(() => new PalettePersistence());
@@ -90,13 +96,13 @@ describe('PalettePersistence', () => {
 
   it('offers the three generative UI formats and nothing else', () => {
     const svc = TestBed.runInInjectionContext(() => new PalettePersistence());
-    for (const mode of ['a2ui', 'json-render', 'intelligent-ui']) {
+    for (const mode of ['a2ui', 'json-render', 'answer-ui']) {
       localStorage.setItem(KEY, JSON.stringify({ genUiMode: mode }));
       expect(svc.read('genUiMode')).toBe(mode);
       expect(isOfferedPaletteValue('genUiMode', mode)).toBe(true);
     }
     expect(isOfferedPaletteValue('genUiMode', 'markdown')).toBe(false);
-    expect(isOfferedPaletteValue('genUiMode', 'Intelligent UI')).toBe(false);
+    expect(isOfferedPaletteValue('genUiMode', 'Answer UI')).toBe(false);
   });
 
   it('returns null for a stale theme value not in the allowed set', () => {

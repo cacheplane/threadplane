@@ -44,6 +44,18 @@
       "dependsOn": ["^build"],
       "inputs": ["production", "^production"]
     },
+    "@angular/build:application": {
+      "dependsOn": [{ "target": "build", "projects": ["answer-ui"] }]
+    },
+    "@angular/build:dev-server": {
+      "dependsOn": [{ "target": "build", "projects": ["answer-ui"] }]
+    },
+    "@angular/build:unit-test": {
+      "dependsOn": [{ "target": "build", "projects": ["answer-ui"] }]
+    },
+    "@nx/playwright:playwright": {
+      "dependsOn": [{ "target": "build", "projects": ["answer-ui"] }]
+    },
     "@nx/eslint:lint": {
       "cache": true,
       "inputs": [
@@ -71,13 +83,14 @@
           "ag-ui",
           "a2ui",
           "telemetry",
-          "react"
+          "react",
+          "answer-ui"
         ],
         "projectsRelationship": "fixed"
       }
     },
     "version": {
-      "preVersionCommand": "npx nx run-many -t build --projects=core,content,angular,langgraph,ag-ui,a2ui,telemetry,react",
+      "preVersionCommand": "npx nx run-many -t build --projects=core,content,angular,langgraph,ag-ui,a2ui,telemetry,react,answer-ui",
       "updateDependents": "auto",
       "preserveLocalDependencyProtocols": true,
       "preserveMatchingDependencyRanges": false,

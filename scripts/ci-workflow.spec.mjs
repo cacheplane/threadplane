@@ -80,6 +80,7 @@ const supportingScopes = {
   'examples-chat-e2e': 'examples_chat',
   'examples-ag-ui-e2e': 'examples_ag_ui',
   'posthog-sync-plan': 'posthog',
+  'answer-ui-browsers': 'answer_ui',
 };
 
 it('delays supporting jobs without dropping coverage after an optional producer fails or skips', async () => {
@@ -150,7 +151,8 @@ it('runs every package proof in exactly one Library lane, after the builds it ne
   const lanes = library.strategy.matrix.lane.map(lane => ({ lane, steps: library.steps.filter(step => runsIn(step, lane)) }));
   assert.equal(library.strategy['fail-fast'], false);
   const position = (steps, text) => steps.findIndex(step => step.run?.includes(text) || step.with?.browser === text);
-  const foundations = 'nx run-many -t build --projects=$FOUNDATIONS';
+  // A tarball of React or Angular installs with its Answer UI dependency.
+  const foundations = 'nx run-many -t build --projects=$FOUNDATIONS,answer-ui';
   const libraries = 'nx run-many -t build --projects=$LIBS --configuration=production';
   const python = 'python 3.12';
   for (const [proof, ...needs] of [
@@ -188,6 +190,26 @@ it('checks the packed release after building and before both npm publish paths',
   assert.equal(steps[check]['continue-on-error'], undefined);
   for (const name of ['Publish to npm', 'Publish to npm (dry run)']) {
     assert.ok(steps.findIndex(step => step.name === name) > check, name);
+  }
+});
+
+it('publishes Answer UI, and sees it on npm, before the packages that depend on it', async () => {
+  const { jobs } = parseYaml(await readFile('.github/workflows/publish.yml', 'utf8'));
+  const { steps, env } = jobs.publish;
+  const { release } = JSON.parse(await readFile('nx.json', 'utf8'));
+  assert.deepEqual(env.NPM_PUBLISHABLE_PROJECTS.split(',').sort(), [...release.groups.publishable.projects].sort());
+  // npm installs it with React and Angular, so no version of theirs may appear
+  // first.
+  const at = steps.findIndex(step => step.name === 'Publish Answer UI to npm');
+  const [first, wait, group] = steps.slice(at, at + 3);
+  assert.equal(first.run, 'npx nx run answer-ui:nx-release-publish --tag "$NPM_DIST_TAG" --excludeTaskDependencies');
+  assert.match(wait.run, /npm view "@threadplane\/answer-ui@\$version" version --prefer-online[\s\S]*exit 1\n$/);
+  assert.equal(group.name, 'Publish to npm');
+  assert.equal(group.run, 'npx nx release publish --groups=publishable --tag "$NPM_DIST_TAG"');
+  assert.deepEqual(first.env, group.env);
+  for (const step of [first, wait, group]) {
+    assert.equal(step.if, group.if);
+    assert.equal(step['continue-on-error'], undefined);
   }
 });
 
@@ -785,6 +807,8 @@ describe('CI workflow', () => {
     for (const target of ['lint', 'test', 'dev', 'serve', 'package-content'])
       assert.ok(project.targets[target].dependsOn.includes('generate-api-docs'),
         `website:${target} must regenerate the API reference it reads`);
+    assert.deepEqual(project.targets['generate-api-docs'].dependsOn, [{ target: 'build', projects: ['answer-ui'] }],
+      'the generator compiles chat, which needs the declarations of the Answer UI build');
     assert.match(await readFile('.gitignore', 'utf8'), /^apps\/website\/content\/api\/$/m);
     const tracked = spawnSync('git', ['ls-files', 'apps/website/content/api'], { encoding: 'utf8' });
     assert.equal(tracked.stdout, '', 'generated API docs must not be committed');
@@ -1754,7 +1778,7 @@ describe('CI workflow', () => {
     for (const key of ['LIBS', 'FOUNDATIONS']) {
       assert.equal(producer.match(new RegExp(`${key}: ([^\\n]+)`))?.[1], libraryJob.match(new RegExp(`${key}: ([^\\n]+)`))?.[1]);
     }
-    assert.match(producer, /npx nx run-many -t build --projects=\$FOUNDATIONS,\$LIBS --configuration=production --parallel=2 --skip-nx-cache/);
+    assert.match(producer, /npx nx run-many -t build --projects=\$FOUNDATIONS,\$LIBS,answer-ui --configuration=production --parallel=2 --skip-nx-cache/);
     assert.ok(producer.indexOf('run-many -t build') < producer.indexOf('Upload production library artifact'));
     assert.doesNotMatch(producer, /continue-on-error|if: always\(\)/);
     assert.doesNotMatch(libraryJob, /name: threadplane-library-dist/);
@@ -1983,6 +2007,7 @@ describe('CI workflow', () => {
       'growth-lifecycle',
       'lifecycle',
       'growth-research',
+      'answer-ui-browsers',
     ];
 
     assert.match(requiredPrChecksJob, /name:\s*CI — required/);
@@ -2318,7 +2343,7 @@ describe('guarded current-main manual recovery', () => {
     'growth-lifecycle', 'lifecycle', 'growth-research', 'cockpit', 'cockpit-examples-build', 'cockpit-smoke',
     'examples-chat-smoke', 'examples-chat-e2e', 'examples-ag-ui-e2e',
     'cockpit-e2e', 'website-e2e-assets', 'website-e2e', 'website-production-checks',
-    'posthog-sync-plan',
+    'posthog-sync-plan', 'answer-ui-browsers',
   ];
   function evaluateJobIf(workflow, name, { github, needs, cancelled = false }) {
     const guard = readJobFieldBlock(readJobBlock(workflow, name), 'if')
@@ -2482,17 +2507,17 @@ describe('guarded current-main manual recovery', () => {
   });
 });
 
-it('manual scope uses all fourteen real push outputs and preserves every ordinary scoped lane', async () => {
+it('manual scope uses all fifteen real push outputs and preserves every ordinary scoped lane', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'ci-real-full-scope-'));
   try {
     const output = join(directory, 'output');
     const result = spawnSync(process.execPath, ['scripts/ci-scope.mjs', '--event', 'push', '--output', output], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
     const flags = Object.fromEntries((await readFile(output, 'utf8')).trim().split('\n').map(line => line.split('=')));
-    assert.equal(Object.keys(flags).length, 14);
+    assert.equal(Object.keys(flags).length, 15);
     assert.ok(Object.values(flags).every(value => value === 'true'));
     const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
-    const ordinary = ['scripts-tests', 'library', 'library-package', 'angular-compatibility', 'website', 'growth-lifecycle', 'lifecycle', 'growth-research', 'cockpit', 'cockpit-examples-build', 'cockpit-smoke', 'examples-chat-smoke', 'examples-chat-e2e', 'examples-ag-ui-e2e', 'cockpit-e2e', 'website-e2e-assets', 'website-e2e', 'posthog-sync-plan'];
+    const ordinary = ['scripts-tests', 'library', 'library-package', 'angular-compatibility', 'website', 'growth-lifecycle', 'lifecycle', 'growth-research', 'cockpit', 'cockpit-examples-build', 'cockpit-smoke', 'examples-chat-smoke', 'examples-chat-e2e', 'examples-ag-ui-e2e', 'cockpit-e2e', 'website-e2e-assets', 'website-e2e', 'posthog-sync-plan', 'answer-ui-browsers'];
     for (const name of ordinary) {
       const job = readJobBlock(workflow, name);
       assert.ok(readJobNeeds(job).includes('ci-scope'), name);
@@ -2580,11 +2605,39 @@ it('verifies the generative UI engine in the Library quality lane', async () => 
   const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'library');
   const step = readNamedStep(job, 'Verify the generative UI engine');
   assert.match(step, /if: matrix\.lane == 'quality'/);
-  assert.match(step, /npx nx run-many -t lint test check-package --projects=intelligent-ui --parallel=1 --skip-nx-cache\s*$/);
+  assert.match(step, /npx nx run-many -t lint test check-package --projects=answer-ui --parallel=1 --skip-nx-cache\s*$/);
   assert.doesNotMatch(step, /continue-on-error|\|\|\s*true|set\s+\+e/);
-  const project = JSON.parse(await readFile('libs/intelligent-ui/project.json', 'utf8'));
+  const project = JSON.parse(await readFile('libs/answer-ui/project.json', 'utf8'));
   for (const target of ['lint', 'test', 'check-package']) assert.ok(project.targets[target], target);
   assert.ok(!project.tags.includes('scope:library'), 'the tag would require an API reference; ci-scope.mjs schedules this job by path');
+});
+
+it('verifies the generative UI engine in three browsers in one job, and requires it', async () => {
+  const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
+  const job = readJobBlock(workflow, 'answer-ui-browsers');
+  const step = readNamedStep(job, 'Verify the generative UI engine in Chromium, Firefox and WebKit');
+  // One suite at a time, and all of them: they measure movement on the screen.
+  assert.match(step, /run: npx nx run-many -t e2e-view e2e-browsers e2e --projects=answer-ui --parallel=1 --skip-nx-cache --output-style=stream\s*$/);
+  assert.doesNotMatch(job, /continue-on-error|\|\|\s*true|set\s+\+e|strategy:/);
+  for (const browser of ['chromium', 'firefox', 'webkit']) {
+    const installs = [...job.matchAll(new RegExp(`browser: ${browser}$`, 'gm'))];
+    assert.equal(installs.length, 1, `install ${browser} once`);
+    assert.ok(installs[0].index < job.indexOf(step), browser);
+  }
+  // A hung browser must fail the step before the job is cancelled, or nothing is uploaded.
+  const minutes = (text, indent) => Number(text.match(new RegExp(`^ {${indent}}timeout-minutes: (\\d+)$`, 'm'))?.[1]);
+  assert.ok(minutes(step, 8) < minutes(job, 4));
+  const upload = readNamedStep(job, 'Upload what the pages showed on failure');
+  assert.match(upload, /if: failure\(\)/);
+  assert.match(upload, /path: output\/playwright\/answer-ui\/$/m);
+  const project = JSON.parse(await readFile('libs/answer-ui/project.json', 'utf8'));
+  for (const [target, command] of [['e2e-view', 'tsx e2e/view.ts'], ['e2e-browsers', 'tsx eval/browsers.mts'], ['e2e', 'tsx e2e/run.ts']])
+    assert.equal(project.targets[target]?.options.command, command);
+  assert.ok(project.tags.includes('scope:answer-ui'), 'a change to the engine or a library it uses must schedule this job');
+  const required = readJobBlock(workflow, 'required-pr-checks');
+  assert.match(required, /RESULT_ANSWER_UI_BROWSERS: \$\{\{ needs\.answer-ui-browsers\.result \}\}/);
+  assert.match(required, /SCOPE_ANSWER_UI: \$\{\{ needs\.ci-scope\.outputs\.answer_ui \}\}/);
+  assert.match(required, /require_scoped "answer_ui" "Answer UI engine — browsers" "\$RESULT_ANSWER_UI_BROWSERS" "\$SCOPE_ANSWER_UI"/);
 });
 
 it('verifies the React generative UI example', async () => {
@@ -2641,7 +2694,7 @@ it('bounds every Playwright dependency install and configures Ubuntu downloads f
     const steps = workflow.split(/(?=^      - )/m);
     const installs = steps.map((step, index) => ({ step, index })).filter(({ step }) => step.includes(BROWSER_INSTALL_ACTION));
     assert.doesNotMatch(workflow, /npx playwright install/, `${file} installs browsers only through ${BROWSER_INSTALL_ACTION}`);
-    assert.equal(installs.length, file === 'ci.yml' ? 13 : 1, `enumerate actual install callers in ${file}`);
+    assert.equal(installs.length, file === 'ci.yml' ? 16 : 1, `enumerate actual install callers in ${file}`);
     for (const { step, index } of installs) {
       assert.match(step, /timeout-minutes: 10/);
       assert.match(steps[index - 1], /name: Configure bounded Ubuntu package downloads/);

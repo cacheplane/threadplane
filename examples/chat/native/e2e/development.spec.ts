@@ -96,7 +96,7 @@ function installationSnapshot(temporary: string, consumer: string) {
   const tarballs = readdirSync(temporary)
     .filter((name) => name.endsWith('.tgz'))
     .sort();
-  expect(tarballs).toHaveLength(5);
+  expect(tarballs).toHaveLength(6);
   const packages = [
     'typescript',
     'vite',
@@ -104,6 +104,7 @@ function installationSnapshot(temporary: string, consumer: string) {
     'react-dom',
     '@threadplane/core',
     '@threadplane/a2ui',
+    '@threadplane/answer-ui',
     '@threadplane/content',
     '@threadplane/react',
     '@threadplane/langgraph',
@@ -593,6 +594,7 @@ test('development: authored refresh, native diagnostics, browser abort and owned
       'Building core from frozen inputs',
       'Building a2ui from frozen inputs',
       'Building content from frozen inputs',
+      'Building answer-ui from frozen inputs',
       'Building react from frozen inputs',
     ]);
     evidence.first = {
@@ -639,10 +641,12 @@ test('development: authored refresh, native diagnostics, browser abort and owned
       'Building core from frozen inputs',
       'Building a2ui from frozen inputs',
       'Building content from frozen inputs',
+      'Building answer-ui from frozen inputs',
       'Building react from frozen inputs',
       'Building core from frozen inputs',
       'Building a2ui from frozen inputs',
       'Building content from frozen inputs',
+      'Building answer-ui from frozen inputs',
       'Building react from frozen inputs',
     ]);
     const restartedSearchDocuments = searchDocuments.slice(

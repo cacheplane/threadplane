@@ -2,21 +2,21 @@
 
 ## Interactive answers
 
-The [Intelligent UI example](./intelligent-ui) adds a seventh render topic. It is the headless level of the private `@threadplane/intelligent-ui` preview, which is not on npm: the build packages the workspace source, compiles three recordings (`studio`, `retreat` and `rooms`) with the packaged compiler, and stages the packaged browser runtime under `runtime/`.
+The [Answer UI example](./answer-ui) adds a seventh render topic. It is the headless level of the experimental `@threadplane/answer-ui` package: the build packages the workspace source, and compiles three recordings (`studio`, `retreat` and `rooms`) with the packaged compiler. Each app's own bundler carries the engine and its worker.
 
-- **React** ([main.tsx](./intelligent-ui/react/src/main.tsx)) reads the recording with `useAnswer` from `@threadplane/intelligent-ui/react`.
-- **Angular** ([app.ts](./intelligent-ui/angular/src/app.ts)) reads it with `injectAnswer` from `@threadplane/intelligent-ui/angular`.
-- Both draw each node with `NodeView`, a thin wrapper in [`libs/intelligent-ui/demo`](../../libs/intelligent-ui/demo) around the package's default DOM renderer (`createNodeView` in `libs/intelligent-ui/src/view`). That is the renderer `<AnswerView>` and `<tp-answer-view>` use. The example mounts one view per node so that **Changed components** can show which nodes kept their identity, and it keeps its own style sheet.
+- **React** ([main.tsx](./answer-ui/react/src/main.tsx)) reads the recording with `useAnswerUi` from `@threadplane/answer-ui/react`.
+- **Angular** ([app.ts](./answer-ui/angular/src/app.ts)) reads it with `injectAnswerUi` from `@threadplane/answer-ui/angular`.
+- Both draw each node with `NodeView`, a thin wrapper in [`libs/answer-ui/demo`](../../libs/answer-ui/demo) around the package's default DOM renderer (`createNodeView` in `libs/answer-ui/src/view`). That is the renderer `<AnswerUiView>` and `<tp-answer-ui-view>` use. The example mounts one view per node so that **Changed components** can show which nodes kept their identity, and it keeps its own style sheet.
 
-In a chat application, register the ready-made renderer instead: `intelligentUi({ accepts })` in `generativeUi.intelligentUi` for React, `intelligentUiRenderer({ accepts })` in `[intelligentUi]` for Angular. See the [package guide](../../libs/intelligent-ui/package/README.md).
+A chat application needs none of this: stock chat in both frameworks runs blocks with no setup. See the [package guide](../../libs/answer-ui/README.md).
 
-Run the following checks with Chromium installed. They exercise early edits, selective updates, charts, switching examples, worker loss, mobile layout and Wasm delivery. Both use a static preview server that the run starts and stops, without Python or API credentials. Nothing in the example makes a model request.
+Run the following checks with Chromium installed. They exercise early edits, selective updates, charts, switching examples, worker loss, mobile layout and that the build needs no copied engine file. Both use a static preview server that the run starts and stops, without Python or API credentials. Nothing in the example makes a model request.
 
 ```sh
-npx nx run-many -p cockpit-render-intelligent-ui-angular cockpit-render-intelligent-ui-react -t smoke
+npx nx run-many -p cockpit-render-answer-ui-angular cockpit-render-answer-ui-react -t smoke
 ```
 
-See the [playground guide](../../libs/intelligent-ui/README.md) for local servers, a live model connection and failure tests.
+See the [playground guide](../../libs/answer-ui/DEVELOPMENT.md) for local servers, a live model connection and failure tests.
 
 ## JSON render examples
 

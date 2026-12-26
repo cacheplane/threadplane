@@ -22,6 +22,7 @@ import {
 } from './client-tools.js';
 import { ChatError, offersRetry } from './error.js';
 import { focusLost } from './internal/focus-lost.js';
+import { answerUiMemory } from './internal/answer-ui-memory.js';
 import { useMessageContent } from './internal/use-message-content.js';
 import {
   ChatLifecycleContext,
@@ -160,7 +161,7 @@ export interface ChatProps
   readonly onBranchChange?: (branch: string | undefined) => void;
   /** Typesets math in message text; see `MessageListProps.math`. Keep stable. */
   readonly math?: MessageListProps['math'];
-  /** Generated UI rendered from assistant messages in the transcript; see `MessageListProps.generativeUi`. Keep stable. Off unless set. */
+  /** Generated UI rendered from assistant messages in the transcript; see `MessageListProps.generativeUi`. Keep stable. Answer UI blocks are on unless `answerUi` is `false`. */
   readonly generativeUi?: MessageListProps['generativeUi'];
   /** Replaces how chosen Markdown node types render; see `MessageListProps.markdownComponents`. Define it outside render. */
   readonly markdownComponents?: MessageListProps['markdownComponents'];
@@ -245,6 +246,8 @@ export interface ChatModelPicker {
 }
 
 const ignore = () => undefined;
+const always = () => true;
+const never = () => false;
 
 /** Holds the open state so the app controls only the value. */
 function ModelPicker({
@@ -515,17 +518,29 @@ export function Chat({
       )
       ?.focus();
   }, [waiting]);
+  // A custom renderMessage draws every row, so its blocks stay in the text
+  // unless the app asks for them.
+  const answerUi = generativeUi?.answerUi ?? (renderMessage ? false : {});
+  const accepts = answerUi ? answerUi.accepts : never;
   const rows = useMessageContent(
     snapshot,
     session,
     content,
-    generativeUi?.intelligentUi?.accepts,
-    generativeUi?.intelligentUi?.parts
+    accepts ?? always,
+    answerUi ? answerUi.parts : undefined
   );
+  // Follows every snapshot, whatever the options are now. An app that
+  // authorizes, here or in its projector, has decided what runs.
+  const memory = answerUiMemory(session, snapshot);
+  const asksToRun = content || accepts ? undefined : memory;
   const inputBlocked = snapshot.inputBlocked !== undefined;
   const transcriptHost = useMemo<TranscriptHost>(
-    () => ({ focusComposer: () => composer.current?.focus(), inputBlocked }),
-    [inputBlocked]
+    () => ({
+      focusComposer: () => composer.current?.focus(),
+      inputBlocked,
+      answerUi: asksToRun,
+    }),
+    [inputBlocked, asksToRun]
   );
   // A failed call already shows these words, and the notice would add no action or detail of its own.
   // A custom renderMessage owns that display, so the notice stays whenever one is in use.

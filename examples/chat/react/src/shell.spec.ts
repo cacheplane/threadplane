@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createShell, type DemoSession } from './shell';
 
 const FENCE =
-  'Try it:\n\n```threadplane-ui-v1\nfunction Answer() { return <stack><text>hi</text></stack> }\n```\n';
+  'Try it:\n\n```answer-ui-v1\nfunction Answer() { return <stack><text>hi</text></stack> }\n```\n';
 const assistant = (id: string, streaming = false): Message => ({
   id,
   role: 'assistant',
@@ -67,7 +67,7 @@ function fakeSession(threadId: string | null, branching = true) {
 }
 
 function harness(
-  mode: 'a2ui' | 'json-render' | 'intelligent-ui' = 'a2ui',
+  mode: 'a2ui' | 'json-render' | 'answer-ui' = 'a2ui',
   branching = true
 ) {
   const opened: ReturnType<typeof fakeSession>[] = [];
@@ -98,14 +98,14 @@ describe('the React chat shell', () => {
     expect(opened[0].submit).not.toHaveBeenCalled();
   });
 
-  it.each(['a2ui', 'json-render', 'intelligent-ui'] as const)(
+  it.each(['a2ui', 'json-render', 'answer-ui'] as const)(
     'sends the %s preference as gen_ui_mode in the run input state',
     (mode) => {
       const { shell, opened } = harness(mode);
       void shell.getSnapshot().session.submit('Show me something');
       expect(opened[0].submit.mock.calls[0][0]).toEqual({
         message: 'Show me something',
-        state: { gen_ui_mode: mode, intelligent_ui_settings: [] },
+        state: { gen_ui_mode: mode, answer_ui_settings: [] },
       });
     }
   );
@@ -115,10 +115,10 @@ describe('the React chat shell', () => {
     const before = shell.getSnapshot();
     const notify = vi.fn();
     shell.subscribe(notify);
-    shell.setMode('intelligent-ui');
+    shell.setMode('answer-ui');
     expect(notify).toHaveBeenCalledTimes(1);
-    expect(onModeChange).toHaveBeenCalledWith('intelligent-ui');
-    expect(shell.getSnapshot().mode).toBe('intelligent-ui');
+    expect(onModeChange).toHaveBeenCalledWith('answer-ui');
+    expect(shell.getSnapshot().mode).toBe('answer-ui');
     expect(shell.getSnapshot().session).toBe(before.session);
     void before.session.submit({
       message: 'Again',
@@ -126,19 +126,19 @@ describe('the React chat shell', () => {
     });
     expect(opened[0].submit.mock.calls[0][0]).toEqual({
       message: 'Again',
-      state: { gen_ui_mode: 'intelligent-ui', intelligent_ui_settings: [] },
+      state: { gen_ui_mode: 'answer-ui', answer_ui_settings: [] },
     });
   });
 
   it('sends where the person left the controls with every kind of turn', () => {
-    const { shell, opened } = harness('intelligent-ui');
+    const { shell, opened } = harness('answer-ui');
     const { session } = shell.getSnapshot();
     const used = { message: 'a1', block: 0, controls: [], shows: ['$42'] };
     const forget = shell.settings.track(() => used);
     expect(opened[0].submit).not.toHaveBeenCalled();
     const sent = {
-      gen_ui_mode: 'intelligent-ui',
-      intelligent_ui_settings: [used],
+      gen_ui_mode: 'answer-ui',
+      answer_ui_settings: [used],
     };
     void session.submit('With what I set there');
     expect(opened[0].submit.mock.calls[0][0]).toEqual({
@@ -155,12 +155,40 @@ describe('the React chat shell', () => {
     void session.submit('Next');
     expect(opened[0].submit.mock.calls[1][0]).toEqual({
       message: 'Next',
-      state: { gen_ui_mode: 'intelligent-ui', intelligent_ui_settings: [] },
+      state: { gen_ui_mode: 'answer-ui', answer_ui_settings: [] },
     });
   });
 
+  it('counts what was said after a control moved, for every kind of turn', () => {
+    const { shell, opened } = harness('answer-ui');
+    const { session } = shell.getSnapshot();
+    const said = (id: string): Message => ({
+      id,
+      role: 'user',
+      content: id,
+      delivery: completeDelivery(id, 'success'),
+    });
+    const counts: (number | undefined)[] = [];
+    void session.submit('One');
+    opened[0].show([said('u1'), assistant('a1')]);
+    // Moved after the first message.
+    const moved = shell.settings.sent();
+    shell.settings.track((since) => {
+      counts.push(since?.(moved));
+      return undefined;
+    });
+    void session.submit('Two');
+    opened[0].show([said('u1'), assistant('a1'), said('u2'), assistant('a2')]);
+    void session.regenerate?.('a2');
+    void session.edit?.('u2', 'Two again');
+    void session.submit('Three');
+    void session.edit?.('u1', 'One again');
+    // The second message is the first since, also when it is sent again.
+    expect(counts).toEqual([0, 0, 0, 1, 0]);
+  });
+
   it('passes a run without a message through untouched', () => {
-    const { shell, opened } = harness('intelligent-ui');
+    const { shell, opened } = harness('answer-ui');
     void shell.getSnapshot().session.submit(null);
     expect(opened[0].submit).toHaveBeenCalledWith(null, undefined);
     expect(shell.accepts(assistant('a1', true))).toBe(false);
@@ -173,11 +201,11 @@ describe('the React chat shell', () => {
     expect(opened[0].submit).toHaveBeenCalledTimes(1);
     expect(opened[0].submit.mock.calls[0][0]).toEqual({
       message: JSON.stringify(action),
-      state: { gen_ui_mode: 'json-render', intelligent_ui_settings: [] },
+      state: { gen_ui_mode: 'json-render', answer_ui_settings: [] },
     });
   });
 
-  it('authorizes only the answer of a turn it sent in Intelligent UI mode', async () => {
+  it('authorizes only the answer of a turn it sent in Answer UI mode', async () => {
     const { shell, opened } = harness('a2ui');
     const { session } = shell.getSnapshot();
     opened[0].show([assistant('old')]);
@@ -186,9 +214,9 @@ describe('the React chat shell', () => {
     expect(shell.accepts(assistant('a1', true))).toBe(false);
     await opened[0].finish();
 
-    shell.setMode('intelligent-ui');
+    shell.setMode('answer-ui');
     opened[0].show([assistant('old'), assistant('a1')]);
-    void session.submit('In Intelligent UI mode');
+    void session.submit('In Answer UI mode');
     expect(shell.accepts(assistant('old', true))).toBe(false);
     expect(shell.accepts(assistant('a1', true))).toBe(false);
     expect(shell.accepts(assistant('a2', true))).toBe(true);
@@ -202,14 +230,14 @@ describe('the React chat shell', () => {
   // Regenerate and edit restart the turn from the checkpoint saved before
   // its prompt and resend only text. That checkpoint holds an earlier turn's
   // mode, or none, so the preference travels as the run's metadata.
-  it.each(['a2ui', 'json-render', 'intelligent-ui'] as const)(
+  it.each(['a2ui', 'json-render', 'answer-ui'] as const)(
     'regenerates an answer in the %s preference, sent as run metadata',
     (mode) => {
       const { shell, opened } = harness(mode);
       void shell.getSnapshot().session.regenerate?.('a1');
       expect(opened[0].regenerate).toHaveBeenCalledTimes(1);
       expect(opened[0].regenerate).toHaveBeenCalledWith('a1', {
-        metadata: { gen_ui_mode: mode, intelligent_ui_settings: [] },
+        metadata: { gen_ui_mode: mode, answer_ui_settings: [] },
       });
       expect(opened[0].submit).not.toHaveBeenCalled();
     }
@@ -218,7 +246,7 @@ describe('the React chat shell', () => {
   it("sends an edited prompt in the preference chosen at that time, keeping the caller's run options", () => {
     const { shell, opened } = harness('a2ui');
     const { session } = shell.getSnapshot();
-    shell.setMode('intelligent-ui');
+    shell.setMode('answer-ui');
     const signal = new AbortController().signal;
     const config = { tags: ['demo'], configurable: { tenant: 't1' } };
     void session.edit?.('u1', 'Simulate a delay', {
@@ -231,14 +259,14 @@ describe('the React chat shell', () => {
       config,
       metadata: {
         source: 'edit',
-        gen_ui_mode: 'intelligent-ui',
-        intelligent_ui_settings: [],
+        gen_ui_mode: 'answer-ui',
+        answer_ui_settings: [],
       },
     });
   });
 
-  it('authorizes the answer of a turn it regenerated or edited in Intelligent UI mode', async () => {
-    const { shell, opened } = harness('intelligent-ui');
+  it('authorizes the answer of a turn it regenerated or edited in Answer UI mode', async () => {
+    const { shell, opened } = harness('answer-ui');
     const { session } = shell.getSnapshot();
     opened[0].show([assistant('old')]);
 
@@ -266,7 +294,7 @@ describe('the React chat shell', () => {
   });
 
   it('ends the turn when a regenerate is refused', async () => {
-    const { shell, opened } = harness('intelligent-ui');
+    const { shell, opened } = harness('answer-ui');
     opened[0].regenerate.mockRejectedValueOnce(new Error('running'));
     await expect(
       shell.getSnapshot().session.regenerate?.('old')
@@ -275,7 +303,7 @@ describe('the React chat shell', () => {
   });
 
   it('offers regenerate and edit only when the session has them', () => {
-    const { shell } = harness('intelligent-ui', false);
+    const { shell } = harness('answer-ui', false);
     const { session } = shell.getSnapshot();
     expect(session.regenerate).toBeUndefined();
     expect(session.edit).toBeUndefined();
@@ -284,13 +312,13 @@ describe('the React chat shell', () => {
   });
 
   it('authorizes a reloaded answer by the graph mark alone, and never by its text', () => {
-    const { shell } = harness('intelligent-ui');
+    const { shell } = harness('answer-ui');
     expect(shell.accepts(assistant('restored'))).toBe(false);
     expect(
       shell.accepts({
         ...assistant('restored'),
         extra: {
-          additional_kwargs: { generative_ui_format: 'intelligent-ui' },
+          additional_kwargs: { generative_ui_format: 'answer-ui' },
         },
       })
     ).toBe(true);
@@ -298,7 +326,7 @@ describe('the React chat shell', () => {
 
   it('starts an empty conversation, disposes the old one and forgets its turns', async () => {
     const { shell, opened, contexts, onThreadChange } =
-      harness('intelligent-ui');
+      harness('answer-ui');
     const first = shell.getSnapshot().session;
     void first.submit('Simulate');
     expect(shell.accepts(assistant('a1', true))).toBe(true);
@@ -325,7 +353,7 @@ describe('the React chat shell', () => {
   it('keeps one authorization function for its whole life', () => {
     const { shell } = harness();
     const accepts = shell.accepts;
-    shell.setMode('intelligent-ui');
+    shell.setMode('answer-ui');
     shell.newConversation();
     expect(shell.accepts).toBe(accepts);
   });

@@ -194,24 +194,26 @@ A surface can be valid and still miss a field that the user asked for. [Live Eva
 
 ## Three formats in one conversation
 
-One conversation can hold a Render spec, an A2UI surface and a Markdown answer with Intelligent UI blocks.
+One conversation can hold a Render spec, an A2UI surface and a Markdown answer with Answer UI blocks.
 Chat decides from the content of each assistant message, so an earlier answer keeps its format when the next answer uses another one.
 
 | Format | The agent sends | Your application supplies | Local state lives in |
 | --- | --- | --- | --- |
 | JSON Render | A spec with `root` and `elements` as the whole message | `[views]` or `[loadRender]`, and optionally `[store]` and `[handlers]` | Your store, or a store for that message |
 | A2UI 1.0 | `---a2ui_JSON---` followed by JSONL envelopes as the whole message | `[a2ui]` with `a2uiRenderer()` | The A2UI surface model |
-| Intelligent UI | Markdown with up to four `threadplane-ui-v1` fences | `[intelligentUi]` with an `accepts` predicate | An isolated QuickJS guest for each block |
+| Answer UI | Markdown with up to four `answer-ui-v1` fences | Nothing | An isolated QuickJS guest for each block |
 
 Picture one airline thread.
 A traveler asks which flight delays to be told about, and a form fits: A2UI.
 The traveler asks for the operations dashboard and then filters it to cancellations, which updates views your application registered: JSON Render.
-The traveler asks what connection time is left if the first flight is 25 minutes late, and the model writes a small calculation with a slider: Intelligent UI.
+The traveler asks what connection time is left if the first flight is 25 minutes late, and the model writes a small calculation with a slider: Answer UI.
 Moving that slider sends no request.
 
-<Callout type="warning" title="Intelligent UI is a private preview">
-`@threadplane/intelligent-ui` is not published to npm, so the third format cannot be installed yet.
-JSON Render and A2UI do not depend on it.
+<Callout type="info" title="Answer UI is on by default">
+From the release after `0.5.0-rc.5`, chat runs Answer UI blocks with no setup in the application.
+Your server still has to give the model the [instructions for the format](/docs/angular/render/guides/answer-ui#tell-the-model-how-to-write-a-block).
+Earlier releases show a block as code.
+The API is experimental.
 </Callout>
 
 ### Placement is separate from format
@@ -223,48 +225,34 @@ A Render spec or an A2UI stream is placed as the whole message: one surface in p
 Angular chat shows the message actions on every assistant message, surfaces included.
 An A2UI message can publish several surfaces, and they all belong to that one message.
 
-Intelligent UI blocks are placed inline.
+Answer UI blocks are placed inline.
 The message stays Markdown, the blocks render between the prose in order, and the message keeps its actions because the prose is the answer.
 JSON Render and A2UI have no inline form in this release.
 
 ### Enabling each format
 
-Each input turns on one format.
+`[views]` turns on JSON Render and `[a2ui]` turns on A2UI.
+Answer UI is on already.
 
 ```ts
-import { signal } from '@angular/core';
 import { a2uiRenderer } from '@threadplane/angular/chat/a2ui';
-// intelligentUiRenderer: from the /angular/chat entry of the preview package.
 
 // In the component that hosts chat.
-// The IDs of the answers your own session received from a route you trust.
-private readonly trusted = signal(new Set<string>());
-
 protected readonly a2ui = a2uiRenderer(); // A2UI 1.0
-protected readonly answers = intelligentUiRenderer({
-  accepts: (message) => this.trusted().has(message.id),
-}); // Intelligent UI
 ```
 
 ```html
-<chat
-  [agent]="agent"
-  [views]="registry"
-  [store]="store"
-  [a2ui]="a2ui"
-  [intelligentUi]="answers"
-/>
+<chat [agent]="agent" [views]="registry" [store]="store" [a2ui]="a2ui" />
 ```
 
-`intelligentUiRenderer` is exported by the `/angular/chat` entry of `@threadplane/intelligent-ui`.
-The example leaves that import line out because the package cannot be installed yet.
 `agent`, `registry` and `store` are the members the earlier sections of this page set up.
 `a2uiRenderer` from `@threadplane/angular/chat/a2ui` defers the A2UI renderer until the first A2UI message; the `@threadplane/angular/a2ui` entry named above loads it eagerly, and both fill `[a2ui]`.
-`[views]`, or `[loadRender]` for a deferred catalog, turns on JSON Render.
+Use `[loadRender]` in place of `[views]` for a deferred catalog.
 A message is treated as a surface only when its renderer is configured.
 Without `[a2ui]`, an A2UI message shows as its source.
-Without `[intelligentUi]`, or for a message that `accepts` refuses, a block shows as an ordinary code block.
-`<chat-popup>` and `<chat-sidebar>` forward `[intelligentUi]` and `[intelligentUiLabels]` to the inner chat.
+An Answer UI block runs by itself in a new reply, and shows a **Run** button in any other message, such as one of a reopened conversation.
+With `[answerUi]="false"` it is an ordinary code block.
+`<chat-popup>` and `<chat-sidebar>` do the same.
 
 ### How chat classifies a message
 
@@ -295,19 +283,19 @@ While it streams it is still withheld.
 Copy copies prose.
 For a completed answer with rendered blocks, Copy copies the text with each block removed.
 Program source is never copied in place of the explanation.
-Without `[intelligentUi]`, the blocks show as code and Copy copies the content as it is.
+With `[answerUi]="false"`, the blocks show as code and Copy copies the content as it is.
 An answer that is only blocks has no prose, so chat shows no Copy control for it.
 
-### What an Intelligent UI block needs
+### What an Answer UI block needs
 
-Three things, and the [Intelligent UI guide](/docs/angular/render/guides/intelligent-ui) covers each one in depth.
+Three things, and the [Answer UI guide](/docs/angular/render/guides/answer-ui) covers each one in depth.
 
-- **Authorization by trusted provenance.** `accepts` returns `true` only for a message your own session received from a route you trust. The fence only locates a block. Never decide from the text.
-- **Limits.** A message can hold 4 blocks and 65,536 UTF-16 code units. A block over a limit, an unclosed block and every block of a failed run show a labelled fallback, and a broken block leaves its neighbors usable.
+- **Instructions.** The model writes a block only when your server tells it how. A page with a strict Content Security Policy also has to [allow WebAssembly and the worker](/docs/angular/render/guides/answer-ui#allow-blocks-in-a-content-security-policy).
+- **Limits.** A message can hold 4 blocks and 65,536 UTF-16 code units. A block over a limit and a block without its closing fence show a labelled fallback, and a broken block leaves its neighbors usable. A finished block stays when the run is stopped or fails.
 - **Isolation.** A block runs in a QuickJS guest in a worker with no DOM, no network and no access to your handlers or store. The language is a restricted subset of JSX. Unrestricted browser JavaScript is not supported.
 
-`intelligentUiRenderer({ accepts })` is the ready-made level, `components: { range }` replaces a control, and `injectPartAnswer` is headless.
-The same guide has the [server helpers](/docs/angular/render/guides/intelligent-ui#prompt-and-validate-on-the-server) for TypeScript and Python and the [transports table](/docs/angular/render/guides/intelligent-ui#which-transports-carry-it).
+`answerUi()` from `@threadplane/answer-ui/angular/chat` changes the defaults: `components: { range }` replaces a control, and `accepts` [decides which blocks run](/docs/angular/render/guides/answer-ui#decide-which-blocks-run).
+The same guide has the [server helpers](/docs/angular/render/guides/answer-ui#prompt-and-validate-on-the-server) for TypeScript and Python and the [transports table](/docs/angular/render/guides/answer-ui#which-transports-carry-it).
 
 ## Classifying streamed content
 

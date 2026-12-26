@@ -119,9 +119,9 @@ export function assertDeferredChatFeatures(stats) {
  */
 export function assertDeferredMessageParts(stats) {
   const paths = (inputs) => Object.keys(inputs).map(path => path.replaceAll('\\', '/'));
-  const deferred = /@threadplane\/(?:content\/src\/messages\/(?:create-message-parts|interactive|message-prose)\.js|angular\/fesm2022\/threadplane-angular-chat-intelligent-ui\.mjs)$/;
+  const deferred = /@threadplane\/(?:content\/src\/messages\/(?:create-message-parts|answer-ui|message-prose)\.js|angular\/fesm2022\/threadplane-angular-chat-answer-ui\.mjs)$/;
   const all = paths(shippedInputs(stats));
-  for (const needed of ['@threadplane/content/src/messages/create-message-parts.js', 'threadplane-angular-chat-intelligent-ui.mjs'])
+  for (const needed of ['@threadplane/content/src/messages/create-message-parts.js', 'threadplane-angular-chat-answer-ui.mjs'])
     assert.ok(all.some(path => path.endsWith(needed)), `Missing reachable interactive block code: ${needed}`);
   const eager = paths(shippedInputs(stats, undefined, false)).filter(path => deferred.test(path));
   assert.equal(eager.length, 0, `Eager interactive block code: ${eager.join(', ')}`);

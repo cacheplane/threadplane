@@ -14,7 +14,11 @@
     },
     "build": {
       "executor": "@angular/build:application",
-      "dependsOn": ["inject-env", { "target": "engine", "projects": ["a2ui"] }],
+      "dependsOn": [
+        "inject-env",
+        { "target": "engine", "projects": ["a2ui"] },
+        { "target": "build", "projects": ["answer-ui"] }
+      ],
       "outputs": [
         "{options.outputPath.base}"
       ],
@@ -80,7 +84,11 @@
     "serve": {
       "continuous": true,
       "executor": "@angular/build:dev-server",
-      "dependsOn": ["inject-env", { "target": "engine", "projects": ["a2ui"] }],
+      "dependsOn": [
+        "inject-env",
+        { "target": "engine", "projects": ["a2ui"] },
+        { "target": "build", "projects": ["answer-ui"] }
+      ],
       "options": {
         "port": 4201,
         "proxyConfig": "examples/ag-ui/angular/proxy.conf.mjs"
@@ -97,7 +105,10 @@
     },
     "test": {
       "executor": "@nx/vitest:test",
-      "dependsOn": [{ "target": "engine", "projects": ["a2ui"] }],
+      "dependsOn": [
+        { "target": "engine", "projects": ["a2ui"] },
+        { "target": "build", "projects": ["answer-ui"] }
+      ],
       "options": {
         "configFile": "examples/ag-ui/angular/vite.config.mts"
       }

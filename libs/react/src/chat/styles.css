@@ -4203,6 +4203,10 @@
   min-inline-size: 0;
   max-inline-size: 100%;
 }
+/* Only takes the focus of a Run button that left. The next Tab goes inside. */
+.tp-chat-generative-ui:focus {
+  outline: none;
+}
 /* The text caret has no place under a surface. */
 .tp-chat-message__body:has(> .tp-chat-generative-ui) > .tp-chat-message__caret {
   display: none;
@@ -4222,11 +4226,47 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-/* Stands in for an Intelligent UI block that did not finish or could not render. */
+/* Stands in for an Answer UI block that did not finish or could not render. */
 .tp-chat-generative-ui__status {
   margin-block: 12px;
   color: var(--tp-chat-muted, var(--ds-text-secondary, GrayText));
   font-size: 13px;
+}
+/* Asks before an Answer UI block of an earlier message runs. */
+.tp-chat-generative-ui__waiting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  margin-block: 12px;
+  padding: 0 12px;
+  border: 1px dashed var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
+  border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, 0.75rem));
+  color: var(--tp-chat-muted, var(--ds-text-secondary, GrayText));
+  font-size: 13px;
+}
+.tp-chat-generative-ui__waiting > p {
+  margin-block: 8px;
+}
+.tp-chat-generative-ui__waiting > button {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tp-chat-text, var(--tplane-chat-text, var(--ds-text-primary, CanvasText)));
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* Its code is still loading. The place is kept, so nothing moves after. */
+.tp-chat-generative-ui__waiting > button:disabled {
+  visibility: hidden;
+}
+.tp-chat-generative-ui__waiting > button:focus-visible {
+  outline: 2px solid var(--tplane-chat-focus-ring, var(--tp-chat-accent, var(--tplane-chat-primary, var(--ds-accent, Highlight))));
+  outline-offset: -2px;
 }
 
 .tp-genui-skeleton {

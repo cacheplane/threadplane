@@ -3,6 +3,7 @@ import {
   type AgentDevtoolsFactory,
 } from './devtools/development-tools.js';
 import { ɵmarkSelfReporting } from './devtools/self-reporting.js';
+import { standsFor } from './current-session.js';
 
 declare const process: { readonly env: { readonly NODE_ENV?: string } };
 
@@ -293,6 +294,7 @@ export function createSessionHost<TSession extends HostedSession>(
     defineProperty: () => false,
     deleteProperty: () => false,
   }) as unknown as TSession;
+  standsFor(session, () => active?.session);
 
   // Built once: every session of this host reports under its one agent id.
   const developmentTools = developmentToolsFor(session);

@@ -15,6 +15,7 @@
     },
     "serve-react": {
       "executor": "nx:run-commands",
+      "dependsOn": [{ "target": "build", "projects": ["answer-ui"] }],
       "continuous": true,
       "options": {
         "commands": [
@@ -26,6 +27,7 @@
     },
     "build-react": {
       "executor": "nx:run-commands",
+      "dependsOn": [{ "target": "build", "projects": ["answer-ui"] }],
       "outputs": ["{workspaceRoot}/dist/examples/ag-ui/react"],
       "options": {
         "command": "npx tsc -p examples/ag-ui/react && npx vite build --config examples/ag-ui/react/vite.config.mts"

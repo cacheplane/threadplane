@@ -69,7 +69,7 @@ export async function bundleGallery({ entry, outdir }) {
             ];
             return { path: resolve(base, module.default) };
           });
-          b.onLoad({ filter: /\.mjs$/ }, async ({ path }) => {
+          b.onLoad({ filter: /\.m?js$/ }, async ({ path }) => {
             const code = read(path);
             if (!code.includes('ɵɵngDeclare')) return;
             const output = await transformAsync(code, {

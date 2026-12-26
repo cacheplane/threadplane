@@ -19,7 +19,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { startAimock } from '../../../../libs/e2e-harness/src/aimock-runner';
-import { preparationEnvironment } from './commands.mjs';
+import { frameworkDependencies, preparationEnvironment } from './commands.mjs';
 import { buildInputRoots, inputFingerprint } from './build-workspace.mjs';
 import { frozenInputFingerprint } from './source-mirror.mjs';
 import { terminateOwnedProcess } from './serve.mjs';
@@ -217,7 +217,14 @@ export function collectInstalledProviderPackages(
   temporary: string
 ) {
   const artifacts: Record<string, Record<string, string>> = {};
-  const packages = ['core', 'content', 'a2ui', 'react', 'langgraph'];
+  const packages = [
+    'core',
+    'content',
+    'a2ui',
+    'react',
+    'langgraph',
+    ...frameworkDependencies('react'),
+  ];
   for (const name of packages)
     artifacts[name] = inventory(
       join(consumer, 'node_modules/@threadplane', name),
@@ -240,7 +247,7 @@ export function collectInstalledProviderPackages(
         return `threadplane-${name}-${manifest.version}.tgz`;
       })
       .sort(),
-    'Exactly five native React A2UI tarballs required'
+    'Exactly the native React A2UI tarballs required'
   );
   return {
     profile: 'react-native-a2ui-langgraph',

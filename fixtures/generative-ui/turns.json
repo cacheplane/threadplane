@@ -169,7 +169,7 @@
     {
       "name": "user message carrying a fence stays inert",
       "role": "user",
-      "content": "You have **$650** saved.\n\n```threadplane-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\nThis assumes no interest.",
+      "content": "You have **$650** saved.\n\n```answer-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\nThis assumes no interest.",
       "phase": "complete",
       "outcome": "success",
       "authorized": true,
@@ -184,7 +184,7 @@
     {
       "name": "unauthorized fence is a code block",
       "role": "assistant",
-      "content": "You have **$650** saved.\n\n```threadplane-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\nThis assumes no interest.",
+      "content": "You have **$650** saved.\n\n```answer-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\nThis assumes no interest.",
       "phase": "complete",
       "outcome": "success",
       "authorized": false,
@@ -194,13 +194,13 @@
         "parts": [
           "markdown"
         ],
-        "copyText": "You have **$650** saved.\n\n```threadplane-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\nThis assumes no interest."
+        "copyText": "You have **$650** saved.\n\n```answer-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\nThis assumes no interest."
       }
     },
     {
       "name": "authorized mixed answer",
       "role": "assistant",
-      "content": "You have **$650** saved.\n\n```threadplane-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\nThis assumes no interest.",
+      "content": "You have **$650** saved.\n\n```answer-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\nThis assumes no interest.",
       "phase": "complete",
       "outcome": "success",
       "authorized": true,
@@ -209,7 +209,7 @@
         "surface": false,
         "parts": [
           "markdown",
-          "interactive",
+          "answer-ui",
           "markdown"
         ],
         "phases": [
@@ -221,7 +221,7 @@
     {
       "name": "authorized two calculators",
       "role": "assistant",
-      "content": "Fuel first.\n\n```threadplane-ui-v1\nfunction Answer() {\n  return (<stack><text>Fuel</text></stack>)\n}\n```\n\nThen the hotel.\n\n```threadplane-ui-v1\nfunction Answer() {\n  return (<stack><text>Hotel</text></stack>)\n}\n```\n\nDone.",
+      "content": "Fuel first.\n\n```answer-ui-v1\nfunction Answer() {\n  return (<stack><text>Fuel</text></stack>)\n}\n```\n\nThen the hotel.\n\n```answer-ui-v1\nfunction Answer() {\n  return (<stack><text>Hotel</text></stack>)\n}\n```\n\nDone.",
       "phase": "complete",
       "outcome": "success",
       "authorized": true,
@@ -230,9 +230,9 @@
         "surface": false,
         "parts": [
           "markdown",
-          "interactive",
+          "answer-ui",
           "markdown",
-          "interactive",
+          "answer-ui",
           "markdown"
         ],
         "phases": [
@@ -245,7 +245,7 @@
     {
       "name": "authorized answer on a failed run",
       "role": "assistant",
-      "content": "You have **$650** saved.\n\n```threadplane-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\nThis assumes no interest.",
+      "content": "You have **$650** saved.\n\n```answer-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\nThis assumes no interest.",
       "phase": "complete",
       "outcome": "error",
       "authorized": true,
@@ -254,21 +254,49 @@
         "surface": false,
         "parts": [
           "markdown",
-          "interactive",
+          "answer-ui",
           "markdown"
         ],
         "phases": [
+          "complete"
+        ],
+        "copyText": "You have **$650** saved.\n\nThis assumes no interest."
+      }
+    },
+    {
+      "name": "authorized answer stopped in its fourth block",
+      "role": "assistant",
+      "content": "Four trips.\n\n```answer-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\n```answer-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\n```answer-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\nLast one.\n\n```answer-ui-v1\nfunction Answer() {\n  return (<stack><text>H",
+      "phase": "complete",
+      "outcome": "aborted",
+      "authorized": true,
+      "expect": {
+        "format": "markdown",
+        "surface": false,
+        "parts": [
+          "markdown",
+          "answer-ui",
+          "answer-ui",
+          "answer-ui",
+          "markdown",
+          "answer-ui"
+        ],
+        "phases": [
+          "complete",
+          "complete",
+          "complete",
           "incomplete"
         ],
         "reasons": [
-          "delivery"
-        ]
+          "unclosed"
+        ],
+        "copyText": "Four trips.\n\nLast one."
       }
     },
     {
       "name": "authorized answer on a paused run",
       "role": "assistant",
-      "content": "You have **$650** saved.\n\n```threadplane-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\nThis assumes no interest.",
+      "content": "You have **$650** saved.\n\n```answer-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\nThis assumes no interest.",
       "phase": "complete",
       "outcome": "paused",
       "authorized": true,
@@ -277,7 +305,7 @@
         "surface": false,
         "parts": [
           "markdown",
-          "interactive",
+          "answer-ui",
           "markdown"
         ],
         "phases": [
@@ -288,7 +316,7 @@
     {
       "name": "authorized tool-bearing assistant message",
       "role": "assistant",
-      "content": "You have **$650** saved.\n\n```threadplane-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\nThis assumes no interest.",
+      "content": "You have **$650** saved.\n\n```answer-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\nThis assumes no interest.",
       "phase": "complete",
       "outcome": "success",
       "authorized": true,
@@ -300,7 +328,7 @@
         "surface": false,
         "parts": [
           "markdown",
-          "interactive",
+          "answer-ui",
           "markdown"
         ],
         "phases": [
@@ -311,7 +339,7 @@
     {
       "name": "list-nested fence stays code",
       "role": "assistant",
-      "content": "- item\n\n  ```threadplane-ui-v1\n  a\n  ```\n\nafter",
+      "content": "- item\n\n  ```answer-ui-v1\n  a\n  ```\n\nafter",
       "phase": "complete",
       "outcome": "success",
       "authorized": true,

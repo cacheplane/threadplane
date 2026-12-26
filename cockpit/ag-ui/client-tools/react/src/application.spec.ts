@@ -779,7 +779,7 @@ it('actual native SDK over loopback HTTP preserves terminal result and owns exac
           ],
         }
       : {
-          id: `http-answer-${index}`,
+          id: `http-answer-ui-${index}`,
           role: 'assistant',
           content: 'Synthetic HTTP answer',
         };

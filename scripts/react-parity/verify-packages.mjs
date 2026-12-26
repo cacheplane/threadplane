@@ -7,7 +7,7 @@ import { isEntryPoint } from '../entry-point.mjs';
 import ts from 'typescript';
 import { buildSync } from 'esbuild';
 import { satisfies } from 'semver';
-import { angularTransitionProjects, emittedEntries, manifestViolations, foundationProjects, privateProjects, publishableProjects, scanProjects } from './package-policy.mjs';
+import { angularTransitionProjects, emittedEntries, manifestViolations, foundationProjects, packageOf, packedProjects, privateProjects, publishableProjects } from './package-policy.mjs';
 import { lockedReactManifest, prepareInstalledTypes, prepareRuntimeConsumer, runRuntimeScenarios } from './runtime-consumer.mjs';
 
 function filesIn(directory) {
@@ -20,11 +20,15 @@ function clientDirective(path) {
 }
 
 function metadataExport(subpath, entry) {
-  if (stylesheetExport(subpath, entry)) return true;
+  if (stylesheetExport(subpath, entry) || wasmExport(subpath, entry)) return true;
   if (!/\.(?:md|json)$/.test(subpath)) return false;
   return typeof entry === 'string' ? subpath === entry :
     entry !== null && typeof entry === 'object' && !Array.isArray(entry) &&
     Object.keys(entry).length === 1 && entry.default === subpath;
+}
+// Wasm files are fetched by URL, never imported.
+function wasmExport(subpath, entry) {
+  return subpath.endsWith('.wasm') && typeof entry === 'string' && entry.endsWith('.wasm');
 }
 // Stylesheets are static assets: a .css subpath whose only target is a .css file.
 function stylesheetExport(subpath, entry) {
@@ -81,6 +85,12 @@ export function validatePackage(directory, { angularTransitions = angularTransit
       if (!metadataAsset && ['import', 'default'].includes(condition) && manifest.name === '@threadplane/react' && !clientDirective(path)) errors.push(`${subpath}: missing use client directive.`);
     }
   }
+  // Chat loads Answer UI on demand. An application that turns it off still type
+  // checks against the framework package alone.
+  if (['react', 'angular'].includes(project)) {
+    for (const file of filesIn(directory).filter((path) => path.endsWith('.d.ts')))
+      if (ts.preProcessFile(readFileSync(file, 'utf8'), true, true).importedFiles.some(({ fileName }) => packageOf(fileName) === '@threadplane/answer-ui')) errors.push(`${relative(directory, file)}: declarations must not name @threadplane/answer-ui.`);
+  }
   for (const file of filesIn(directory)) if (/\.(?:spec|test|type-test)\.[cm]?[jt]sx?$|\/test-setup\./.test(file) || (/\.tsx?$/.test(file) && !file.endsWith('.d.ts'))) errors.push(`Unexpected production artifact ${relative(directory, file)}`);
   return errors;
 }
@@ -95,7 +105,7 @@ export function localDependencyProjects(projects, readManifest, { optionalPeers 
   const optionalEdges = [];
   function visit(project) {
     if (selected.has(project)) return;
-    if (!scanProjects.includes(project)) throw new Error(`No local artifact policy for ${project}`);
+    if (!packedProjects.includes(project)) throw new Error(`No local artifact policy for ${project}`);
     selected.add(project);
     const manifest = readManifest(project);
     if (!manifest) throw new Error(`Missing local artifact manifest for ${project}`);
@@ -552,8 +562,8 @@ const SUPPORTED_EXPORTS = {
   'react/a2ui': ['A2uiSurface', 'a2uiBasicCatalog', 'useA2uiSurfaceWriter', 'A2uiMessageSurfaces', 'a2uiRendererCapabilities', 'A2uiV1Surface'],
   // The tracker and the locator are message-parts only: a value re-exported by
   // content/messages would load with every chat. Unexpected exports fail below.
-  'content/messages': ['createMessageContent', 'classifyMessageContent', 'renderableSpec', 'a2uiMarker', 'interactiveLimits', 'interactiveEligible', 'loadMessageParts', 'presentMessage', 'deriveDomain', 'deriveSourceType', 'deriveMonogram', 'monogramHue', 'formatPublished', 'monogramColor', 'citationTypeMeta', 'citationTypeLabel', 'citationSourceVisual'],
-  'content/message-parts': ['createMessageParts', 'interactiveAnswerBlocks'],
+  'content/messages': ['createMessageContent', 'classifyMessageContent', 'renderableSpec', 'a2uiMarker', 'answerUiLimits', 'answerUiEligible', 'namesAnswerUi', 'loadMessageParts', 'createNewReplies', 'presentMessage', 'deriveDomain', 'deriveSourceType', 'deriveMonogram', 'monogramHue', 'formatPublished', 'monogramColor', 'citationTypeMeta', 'citationTypeLabel', 'citationSourceVisual'],
+  'content/message-parts': ['createMessageParts', 'answerUiBlocks'],
   // The depth checks are what the chats ask before JSON reaches a parser or a recursive reader.
   'content/json': ['createJson', 'createJsonDepthGuard', 'withinJsonDepth'],
   'content/a2ui': ['createA2uiSurfaces', 'createA2uiMessageReader', 'replayA2uiSurface'],
@@ -609,7 +619,9 @@ export async function verifyPackedConsumers(root = process.cwd(), { retain = fal
     verifyInstalledRenderState(root, owner, plain, rootLock);
     const installedLock = JSON.parse(readFileSync(join(plain, 'package-lock.json'), 'utf8'));
     console.log(`Installed local candidate resolutions: ${JSON.stringify(Object.fromEntries(Object.entries(installedLock.packages).filter(([path]) => path.includes('node_modules/@threadplane/')).map(([path, entry]) => [path, { version: entry.version, resolved: entry.resolved, integrity: entry.integrity }])) )}`);
-    const count = verifyPlainExports(root, plain, Object.keys(tarballs).map((name) => name.slice('@threadplane/'.length)));
+    // Answer UI has entries for Angular and for Effect, which this consumer does
+    // not install. Its own check-package target checks them.
+    const count = verifyPlainExports(root, plain, Object.keys(tarballs).map((name) => name.slice('@threadplane/'.length)).filter((project) => project !== 'answer-ui'));
     cpSync(join(root, 'fixtures/react-parity/runtime/sidenav-ssr.mjs'), join(plain, 'sidenav-ssr.mjs'));
     console.log(runConsumer(process.execPath, ['sidenav-ssr.mjs'], plain));
     cpSync(join(root, 'fixtures/react-parity/runtime/state-diff-ssr.mjs'), join(plain, 'state-diff-ssr.mjs'));

@@ -21,7 +21,7 @@
     "chat/a2ui/**/*.ts",
     "a2ui/**/*.ts",
     "chat/debug/**/*.ts",
-    "chat/intelligent-ui/**/*.ts",
+    "chat/answer-ui/**/*.ts",
     "render/registry/**/*.ts",
     "render/deferred/**/*.ts",
     "chat/math/**/*.ts",

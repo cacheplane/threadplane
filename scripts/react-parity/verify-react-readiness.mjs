@@ -16,6 +16,7 @@ import {
 import { dirname, join, relative, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { publishedDependencies } from './package-policy.mjs';
 import { packLocalArtifacts } from './verify-packages.mjs';
 import { fileHashes, sha256 } from './langgraph-package.mjs';
 import { assertInstalledInputs } from './ag-ui-package.mjs';
@@ -62,16 +63,18 @@ export function assertReadinessInputs(modules) {
     );
   }
 }
-export function assertReadinessArtifacts(tarballs, profile) {
+export function assertReadinessArtifacts(tarballs, profile, published = []) {
   assert.equal(profile, 'react-render', 'Native React render package profile');
   assert.deepEqual(
     Object.keys(tarballs).sort(),
-    ['@threadplane/content', '@threadplane/core', '@threadplane/react'],
-    'Exactly three local artifacts'
+    ['content', 'core', 'react', ...published]
+      .map((project) => '@threadplane/' + project)
+      .sort(),
+    'Exactly React, its foundations and its published dependencies'
   );
   assert.equal(
     new Set(Object.values(tarballs)).size,
-    3,
+    3 + published.length,
     'Distinct actual tarballs'
   );
   for (const path of Object.values(tarballs))
@@ -777,7 +780,10 @@ export async function verifyReactReadiness({ retain } = {}) {
       'content',
       'react',
     ]);
-    assertReadinessArtifacts(tarballs, 'react-render');
+    const published = publishedDependencies(
+      json(join(root, 'dist/libs/react/package.json'))
+    );
+    assertReadinessArtifacts(tarballs, 'react-render', published);
     const expected = Object.fromEntries(
       Object.keys(tarballs).map((name) => [
         name,
@@ -795,7 +801,7 @@ export async function verifyReactReadiness({ retain } = {}) {
       tarballs,
       { seeds: reactRenderPresentationSeeds, profile: 'react-render' }
     );
-    assertReadinessArtifacts(tarballs, installation.profile);
+    assertReadinessArtifacts(tarballs, installation.profile, published);
     for (const [name, files] of Object.entries(expected))
       assertArtifactFiles(join(consumer, 'node_modules', name), files);
     const presentation = await buildReadinessPresentation(consumer, expected);

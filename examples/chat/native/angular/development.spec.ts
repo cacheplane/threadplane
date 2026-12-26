@@ -70,9 +70,11 @@ function installation(temporary: string, consumer: string) {
       else artifacts[relative(consumer, path)] = hash(path);
     }
   }
-  // `@threadplane/angular` requires A2UI and telemetry, so they install too.
+  // `@threadplane/angular` requires A2UI, Answer UI and telemetry, so they
+  // install too.
   const locals = [
     'a2ui',
+    'answer-ui',
     'content',
     'core',
     'langgraph',

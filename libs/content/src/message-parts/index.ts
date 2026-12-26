@@ -16,15 +16,15 @@ import {
 } from '../messages/create-message-parts.js';
 import {
   locateBlocks,
-  type InteractiveAnswerPart,
-} from '../messages/interactive.js';
+  type AnswerUiBlockPart,
+} from '../messages/answer-ui.js';
 
 export type {
-  InteractivePart,
+  AnswerUiPart,
   MessagePart,
   MessageParts,
 } from '../messages/create-message-parts.js';
-export type { InteractiveAnswerPart } from '../messages/interactive.js';
+export type { AnswerUiBlockPart } from '../messages/answer-ui.js';
 
 /**
  * Creates the tracker for one message. Keep one per message ID for as long as
@@ -38,7 +38,9 @@ export type { InteractiveAnswerPart } from '../messages/interactive.js';
  * it extends the longest source of a block that has neither finished (been
  * `closed` or `complete`) nor failed (been `incomplete`). Anything else bumps
  * the epoch, and so does any change of source or phase after a failure. When
- * one index bumps, every later index in the same update bumps with it. An
+ * one index bumps, every later index in the same update bumps with it, except
+ * a block that finished with exactly the source it still has: a server that
+ * corrects one block of a message leaves its neighbours as they are. An
  * epoch is never reset. A Markdown slice's key is `md:${n}`, where `n` is the
  * number of interactive blocks before it.
  *
@@ -49,10 +51,10 @@ export type { InteractiveAnswerPart } from '../messages/interactive.js';
  * identical text streamed again from an empty prefix keeps its key.
  *
  * A block is `incomplete` with reason `limit` when it is past the block limit
- * or the message is over the size limit, `delivery` when the message
- * completed as `error`, `aborted` or `interrupted`, and `unclosed` when it
- * completed without an explicit closing fence. A `paused` delivery counts as
- * a successful one. Other blocks stay usable.
+ * or the message is over the size limit, and `unclosed` when the message
+ * completed without its closing fence. A block whose closing fence arrived is
+ * `complete` however the message ended: a reply that was stopped, failed or
+ * lost its connection loses only the block it was cut off in.
  *
  * While an authorized message streams, a last root child that is an empty
  * fenced code block is left out of the Markdown when its language is a prefix
@@ -69,14 +71,14 @@ export function createMessageParts(): MessageParts {
 /**
  * Low-level locator: finds interactive blocks by child position in the root
  * of a partial Markdown document. A block is a root-level fenced code block
- * whose info string is exactly the `interactiveLimits()` language and
+ * whose info string is exactly the `answerUiLimits()` language and
  * whose opening line starts at column 0 of the document's content. The parser
  * decides the first half and a scan of the raw lines confirms the second, so
  * a fence indented under a list item stays ordinary code. When the scan and
  * the parser count a different number of designated fences, as they do when
  * one sits inside an HTML block, nodes cannot be paired with lines and the
  * message has no interactive block at all. The caller owns
- * authorization, delivery outcome, keys and epochs; prefer
+ * authorization, keys and epochs; prefer
  * {@link createMessageParts}.
  *
  * Known limitation: the parser does not recognise a fence of four or more
@@ -84,7 +86,7 @@ export function createMessageParts(): MessageParts {
  *
  * @experimental
  */
-export function interactiveAnswerBlocks(
+export function answerUiBlocks(
   document: MarkdownDocument,
   children: readonly {
     readonly type: string;
@@ -94,6 +96,6 @@ export function interactiveAnswerBlocks(
     readonly text?: string;
     readonly status: string;
   }[]
-): ReadonlyMap<number, InteractiveAnswerPart> {
+): ReadonlyMap<number, AnswerUiBlockPart> {
   return locateBlocks(createPartialMarkdownParser, document, children);
 }

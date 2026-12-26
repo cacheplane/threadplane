@@ -371,6 +371,9 @@ export async function runInstalledApplicationProof(options) {
     const { packLocalArtifacts } = await import(
       '../react-parity/verify-packages.mjs'
     );
+    const { publishedDependencies } = await import(
+      '../react-parity/package-policy.mjs'
+    );
     const { emitCandidate, packCandidate } = await import(
       '../react-parity/ag-ui-package.mjs'
     );
@@ -385,7 +388,7 @@ export async function runInstalledApplicationProof(options) {
     const graphHash =
         'a233fd798f850905eec93d1f1578b3e287bb6dceae19324180922832aa07b22c',
       lockHash =
-        '77d334b49b58c503d3c1b06a9b405c06eb0290a51d2a4032823a9df0687e0acc';
+        '45537b5b272a22f7a6877a7983da6a6ce7f51d64fc08cac81170a44ecb31a42a';
     assert.equal(hash(readFileSync(graph)), graphHash);
     assert.equal(hash(readFileSync(lock)), lockHash);
     const inputs = {},
@@ -439,7 +442,11 @@ export async function runInstalledApplicationProof(options) {
       ...prerequisites.map((path) => join(root, path)),
     ])
       retainSource(path);
-    for (const project of ['core', 'content', 'react', 'a2ui'])
+    // React installs its own published dependencies, so the consumer needs them.
+    const published = publishedDependencies(
+      json(join(root, 'dist/libs/react/package.json'))
+    );
+    for (const project of ['core', 'content', 'react', 'a2ui', ...published])
       for (const path of files(join(root, 'dist/libs', project)))
         retainSource(path);
     const tarballs = packLocalArtifacts(root, retain, ['react'], {
@@ -458,9 +465,9 @@ export async function runInstalledApplicationProof(options) {
     tarballs['@threadplane/ag-ui'] = 'file:' + packed.tarball;
     assert.deepEqual(
       Object.keys(tarballs).sort(),
-      ['a2ui', 'ag-ui', 'content', 'core', 'react'].map(
-        (name) => '@threadplane/' + name
-      )
+      ['a2ui', 'ag-ui', 'content', 'core', 'react', ...published]
+        .map((name) => '@threadplane/' + name)
+        .sort()
     );
     save('tarballs.json', tarballs);
     mkdirSync(join(retain, 'consumer'));

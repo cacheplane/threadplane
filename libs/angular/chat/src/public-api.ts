@@ -199,8 +199,9 @@ export type { ParseTreeStore, ElementAccumulationState } from './lib/streaming/p
 // Build the lazy [a2ui] renderer with @threadplane/angular/chat/a2ui.
 // The Chat entry point has no dependency on the A2UI engine.
 export type { ChatA2uiRenderer, ChatA2uiInputs } from './lib/compositions/chat/chat-a2ui';
-// The [intelligentUi] slot is structural: Chat imports nothing from the engine.
-export type { ChatIntelligentUiRenderer, ChatIntelligentUiInputs } from './lib/compositions/chat/chat-intelligent-ui';
+// The [answerUi] slot is structural: these types name nothing of the engine,
+// which loads with the first interactive block that runs.
+export type { ChatAnswerUiRenderer, ChatAnswerUiInputs } from './lib/compositions/chat/chat-answer-ui';
 
 // Client tools (declaration API — tools/action/view/ask + JSON-schema derivation)
 export { tools, action, view, ask } from './lib/client-tools/tools';

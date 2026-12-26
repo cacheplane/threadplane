@@ -1,0 +1,612 @@
+# Threadplane Answer UI reference
+
+Start with the [README](README.md). It installs the package and shows the three ways to use it. This page has the details.
+
+- [How chat treats a block](#how-chat-treats-a-block)
+- [Generate model instructions](#generate-model-instructions)
+- [Connect a server](#connect-a-server)
+- [Tell the model where people left the controls](#tell-the-model-where-people-left-the-controls)
+- [When a change is undone](#when-a-change-is-undone)
+- [Choose a worker policy](#choose-a-worker-policy)
+- [View items](#view-items)
+- [Source and lifecycle](#source-and-lifecycle)
+- [Model-authored JSX](#model-authored-jsx)
+- [Standalone answers](#standalone-answers)
+- [Hook answers](#hook-answers)
+- [Reactive resources and commands](#reactive-resources-and-commands)
+
+## How chat treats a block
+
+- **Where it goes.** Chat needs no registration. To change something, `answerUi({ accepts?, components?, labels?, notices?, options?, parts?, settings? })` from `/react/chat` is the value of `generativeUi.answerUi` on React's `<Chat>`, beside `registry` and `renderA2ui`. `answerUi()` from `/angular/chat` takes the same but `parts`, and is the value of `[answerUi]` on `<chat>`, `<chat-popup>` and `<chat-sidebar>`, beside `[views]` and `[a2ui]`. `false` in either place turns blocks off. A JSON Render spec or an A2UI stream is a whole message; these blocks stand between the prose of a Markdown message.
+- **Import the registration from `/react/chat` or `/angular/chat`.** Those entries hold only the registration. The `/react` and `/angular` entries also export the renderer, which bundlers that split by file, such as the Angular CLI, then put into the first download: about 74 kB, or 24 kB compressed.
+- **Which blocks run.** Without `accepts`, a block of a [new reply](README.md#which-blocks-run-by-themselves) runs at once and any other waits for its Run button. The labels `waiting` and `run` replace the text and the button. When a message has several blocks, the name of each button ends in the number of its block. A renderer of your own waits in the same way. With `accepts` nothing waits: a block runs, or it is code.
+- **Loading.** The renderer, the compiler and the worker start together when the fence of the first block that runs opens. A block that waits loads none of them, and neither does a transcript of plain Markdown. [A build that is one script](README.md#turn-blocks-off) carries them all from the start.
+- **Limits.** `answerUiLimits()` in `@threadplane/content/messages` holds them: 4 blocks and 65,536 UTF-16 code units for a whole message. A block over a limit and a block without its closing fence show a labelled fallback. The prose and the other blocks stay usable. When a run is stopped, fails or loses its connection, only the block that was cut off is replaced: finished blocks stay, with the values the reader set. A block over a limit has no Retry. If the message becomes valid again, the block starts again from its authored defaults. Outside chat, a ready-made block that is over a limit continues where it was.
+- **Refused blocks.** A block that does not compile shows `unavailable`, and the console says why, once for each block. It has no Retry, because the compiler refuses the same source each time. A corrected version of the block replaces it.
+- **Failed blocks.** A block that compiles and fails, or loses its worker, shows `unavailable` and a Retry button. Retry runs the same source again in the browser.
+- **Files that do not load.** If the compiler, the runtime or the renderer fails to load, the block asks the reader to reload the page. Browsers remember a failed import until then, so Retry could not work. Set `options.onReload` when the page is not yours to reload or has something to save first. Without it the button calls `location.reload()`. The labels `unloaded` and `reload` replace the text and its button. A lost worker file gives way to another form of it before that. An import that has not settled after 30 seconds ends in Retry, which waits for the same download.
+- **Copy** copies the prose without the blocks.
+- **`accepts` in Angular** runs in a reactive context. Read a signal in it when trust can change without a new message.
+- **Errors in your slider.** In Angular, an override that throws while it is created or rendered is removed, the block shows `unavailable`, and the error goes once to your `ErrorHandler`. `<tp-answer-ui-view>` on its own draws nothing from then on and emits `(renderError)`. In React the nearest error boundary gets it, which in chat is the block's own.
+
+### Blocks in the first render
+
+The first render of a message with a block, on a server and in a browser alike, is its prose with the fence withheld. The block appears when its tracker has loaded, which a server render never waits for. In React, pass the tracker when the first render has to hold the blocks, as for a static export or a restored conversation:
+
+```tsx
+import { createMessageParts } from '@threadplane/content/message-parts';
+import { answerUi } from '@threadplane/answer-ui/react/chat';
+
+export const answers = answerUi({ parts: createMessageParts });
+```
+
+A server render then shows each block's loading placeholder, never a running program. The cost is the tracker in the first download. `Chat`'s default projector reads `parts` once for each session. `MessageList` on its own and `Chat` with its own `content` projector ignore it, so give that projector the same: `createMessageContent({ answerUi: accepts, parts: createMessageParts })`, or project again when `content.subscribe` calls back. Angular places blocks after its first browser render and has no such option.
+
+### Rows of your own
+
+- **React `renderMessage`** draws every row, so blocks stay in the text it receives. Pass an `answerUi` object beside it, `{}` is enough, and the rows hold their blocks in `row.presentation.parts`. Your code then decides what runs: chat does not ask there.
+- **React `MessageList` on its own, and `Chat` with a `content` projector**, run the blocks of each message that the projector authorizes with `createMessageContent({ answerUi })`, and never ask.
+- **Angular `<chat>`** always draws the messages itself, so its templates for tools and activity change nothing about blocks. A layout of your own with `<chat-message-list>` and `chatMessageTemplate` receives the message as it is, and `<chat-streaming-md>` shows its blocks as code. To run them, project the messages with `createMessageContent({ answerUi })` and draw each block with `<tp-answer-ui-block>`.
+
+## Generate model instructions
+
+For chat, call `messageInstructions()` from `/compiler`, or run `npx @threadplane/answer-ui instructions --message > instructions.txt` at build time for a server that cannot import it, such as a Python graph. Both return the same text. `npx @threadplane/answer-ui --help` lists every command and the limits it enforces. Use `answer-ui check-message <file|->` or `compileMessage(text)` from `/compiler` to validate the full message. The return value is an array of program sequences in reading order. Plain Markdown returns an empty array. `createMessageCompiler((index, program) => ...)` accepts text deltas via `push`. Call `finish` on success and `dispose` on cancellation. Treat streamed revisions as provisional.
+
+A model sometimes writes a block that does not compile, or one that compiles and fails when it first runs. Correct it on the server, inside the run the person started, with at most one model request:
+
+- `checkMessage(text, engine?)` returns the number of blocks and, for each refused one, its `index`, the `line` of its program and a `message`. A block that works but has a control that does nothing is not refused: it is listed under `warnings`. That is a control with a fixed value and an empty handler, a chart with `onMark` and a fixed `mark`, a shape whose `onDrag` ignores the place it is given, or a control that only gives a state the value it starts with when nothing ever gives it another. A `disabled` control, or one that shows what others set, is never listed.
+- `correctionRequest(text, engine?)` returns the `instructions` and `input` of one model request for the smallest correction of the first refused block or, when none is refused, of the first with controls that do nothing. The request names each of them. It returns undefined when there is nothing to ask.
+- `applyCorrection(text, reply, engine?)` returns the message with that block's program replaced and every other character as it was. It returns undefined when the reply is refused too, when it still has a control that does nothing after a request about those, when it is more than a small correction (a control, a label, a state or something to drag is gone, or many lines changed) or when it would change anything else. A control that does nothing may become text or a picture, and a state that held an object may become several. Keep the original message then.
+
+These three only compile, because browsers load `/compiler` and it holds no engine. The command runs each block up to its first frame as well, so prefer it on any server: `answer-ui check-message --json <file|->`, and `answer-ui correct-message <file|->`, which reads `{"message"}` or `{"message", "reply"}` as JSON. A block that is stopped for time is not reported. The package never calls a model.
+
+Put the corrected message in place under the same message ID before the run ends. The other blocks keep their state, and the keyboard focus stays in the corrected block if it was there. React chat needs nothing else. Angular chat takes streamed text that is replaced for a mistake, and **a development build throws `content-divergence`** unless the application asks for the behavior a production build has. Provide it where the chat is:
+
+```ts
+import { STREAMING_MARKDOWN_CONTRACT_VIOLATION_POLICY } from '@threadplane/angular/chat';
+
+providers: [
+  { provide: STREAMING_MARKDOWN_CONTRACT_VIOLATION_POLICY, useValue: 'rebuild' },
+]
+```
+
+A host with message rows but no projector imports `fromAgentMessage` from `@threadplane/answer-ui/messages` and passes the session and `{ id, index }` for the block; keep the returned source stable when text changes. The browser compiles a block with `/compiler`, which loads when the first block opens. To avoid that, use a trusted sequence of programs that your server compiled as the source. Do not treat serialized model output as a compiled program. Keep the instructions, the compiler and the runtime at the same version.
+
+## Connect a server
+
+Any server whose assistant text reaches chat can send blocks. For LangGraph the middleware packages hold a ready node. It adds the instructions, refuses an answer that was cut short, runs your check, and keeps the instructions out of the saved conversation. Give it a model without tools.
+
+- **LangGraph.js:** `answerUiNode(model, messageInstructions(), { compile: compileMessage })` from `@threadplane/middleware/langgraph`. `@threadplane/middleware` 0.1.0 has it as `intelligentUIAnswer`; the new name comes in the next version, which keeps the old one.
+- **Python:** `answer_ui_node(model, instructions, compile_message=validate)` from `threadplane.middleware.langgraph`. `threadplane-middleware` 0.3.0 has it as `intelligent_ui_answer`; the new name comes in the next version, which keeps the old one. `instructions` is the text of the file you generated, and `validate` raises when it refuses an answer.
+
+Both are experimental, so their signatures may change. The [server guide](https://github.com/cacheplane/threadplane/blob/main/libs/answer-ui/design/agents.md) has complete examples for LangGraph.js, for [FastAPI](https://github.com/cacheplane/threadplane/blob/main/libs/answer-ui/demo/agent_server.py) and for [B4.run](https://github.com/cacheplane/threadplane/blob/main/libs/answer-ui/examples/b4). Whatever server you use, check these four:
+
+- **Raw events.** The Python bridge from LangGraph to AG-UI, `ag-ui-langgraph`, sends the model's input to the browser unless you pass `emit_raw_events=False` to `LangGraphAgent`. That input holds your instructions.
+- **Origins.** A page on another port or host needs CORS headers from the server, or a proxy that puts the server under the page's own origin. Without either the browser blocks the first message, and chat says that it cannot reach the server. `localhost` and `127.0.0.1` are different origins. FastAPI has `CORSMiddleware`, and B4.run has `server.cors`.
+- **Errors.** Chat shows the message of a failed run to the reader, and that bridge sends the text of any exception. Send one fixed sentence and log the reason, as the FastAPI example does.
+- **Refused answers.** A check that runs after the text has streamed marks the run as failed. It does not take the text back, and every finished block that runs stays usable, even if the check refused it. A check that must stop a block has to run before the text is sent. Over AG-UI the client sends the whole conversation with the next message, so the refused text can return to the thread and to the model. Do not use the check as a filter.
+
+## Tell the model where people left the controls
+
+A person moves a slider, then writes "do that with what I set there". Give the registration an `AnswerUiSettings` and read it when a message is sent:
+
+```tsx
+import {
+  createAnswerUiSettings,
+  answerUi,
+} from '@threadplane/answer-ui/react/chat';
+
+const settings = createAnswerUiSettings();
+export const answers = answerUi({ settings });
+
+export function send(message: string) {
+  const { messages } = session.getSnapshot();
+  return session.submit({
+    message,
+    state: { answer_ui_settings: settings.read({ messages }) },
+  });
+}
+```
+
+Angular is the same: `createAnswerUiSettings` from `@threadplane/answer-ui/angular/chat`, passed to `answerUi({ settings })`. Outside chat, `<AnswerUiBlock>` and `<tp-answer-ui-block>` take `settings` beside `rowId`.
+
+`read()` returns plain data: the message id, the block's index, each control's label and value, and the text the block shows now. What a person typed is included up to 500 characters. A dragged shape without `display` has no amount to give, so its value says what it is: "60% of the way along its range (a position, not an amount)". It lists only blocks a person used and that are still on the page, the last one used at the end, at most eight. A block that starts over, fails or leaves the page is forgotten, so after a reload the list is empty, as the controls are back at their defaults.
+
+A person can also leave a slider at one value and then ask about another in words. Whichever came last counts, so give `read()` the conversation, as above. Each control that changed when or after the person used the block then says in `saidSince` how many messages they sent after that: at 0 it is newer than everything said before, and at 1 a value stated in the previous message is newer. It gives the order and not who made the change. The block itself can change a control, from a handler, a clock or a linked control, so the value is not proof that the person chose or said it. Call it once for each message sent, just before sending. For a regenerate or an edit add the id you pass to that command, `settings.read({ messages, target: id })`, and the count is from the message before it.
+
+On the server, treat the list as untrusted. Its labels are model text that came back through the browser, and a text field holds whatever the person typed. Drop invisible characters, bound it, replace line breaks, which JSON does not all escape, keep only messages the conversation holds, and add it to the end of the person's message as JSON data, never to the system prompt. Send an empty list too: it tells the model that the controls are as they started. `messageInstructions()` already tells the model how to use such a note, to let a value stated since replace a control that has not moved after it, and to go on from the values last stated when there is no note. Say in the note what your field for `saidSince` means. `with_control_settings` in [`generative_ui.py`](https://github.com/cacheplane/threadplane/blob/main/examples/chat/python/src/generative_ui.py) of the canonical example does all of this. Use input state that is not saved, because the settings are true only for that turn. A LangGraph regenerate or edit takes no input state, so the example sends them as run metadata there, which the server keeps with the run.
+
+## When a change is undone
+
+An answer can refuse a change that leads to something it cannot draw. The control then goes back, and the ready-made blocks say so beside it, in chat and outside it: "That doesn't work here, so it went back to 40." The text floats beside the control, so nothing on the page moves. It goes away after the next change that works or after about six seconds. A screen reader hears it once, when the person stops.
+
+| Label | Said when | Placeholder |
+| --- | --- | --- |
+| `wentBack` | A slider or number field went back to a number | `{value}` |
+| `undone` | Any other control's change was undone, or the control shows its value in the answer's own words | |
+| `conflict` | Another control has to change first | `{other}`, its label |
+| `stopped` | A clock reached a step that cannot be drawn. Said by the last button or checkbox used, or below the answer, once until the clock steps again or its button is pressed again | |
+
+Replace them with `labels`, like the other strings. An empty string says nothing in that case. Nothing is said of a change that no longer applied because the answer had moved on: the control already shows what is true now.
+
+An application that tells people itself passes `notices: false` to `answerUi()`, or `notices` on `<AnswerUiBlock>` and `<tp-answer-ui-block>`. `<AnswerUiView>` and `<tp-answer-ui-view>` say nothing unless you pass them `rejection`.
+
+## Choose a worker policy
+
+### In stock chat and the ready-made block
+
+`options.workers` on `answerUi()`, `<AnswerUiBlock>`, `<tp-answer-ui-block>` and the headless bindings selects the policy. The type is `WorkerPolicy`.
+
+| `workers` | Workers | Behavior |
+| --- | --- | --- |
+| `'managed'` | One per block that is on screen or drawing | The default of the two chat registrations. A block draws wherever it mounts. About 400 ms after it left the screen, or drew off screen, its guest state is saved in memory and its worker is released. Scrolling back, an edit or more streamed source restores the same state in a new worker. |
+| `'always'` | One per block until it unmounts | The default of `<AnswerUiBlock>`, `<tp-answer-ui-block>` and the bindings. Scrolling never releases the worker, so the cost grows with every block in the transcript. A page in a background tab releases it after about 400 ms and restores the same state on return. |
+| `'pooled'` | Two shared by every block of the page | The least memory. Blocks on one worker share a failure boundary: a guest that stalls delays its neighbors, and a lost worker fails the block it was running. While blocks share a worker the page waits 1.5 seconds for a reply instead of 5, so a failed edit has less time to be undone and may end its block. Opt in. |
+
+```ts
+const answers = answerUi({ options: { workers: 'always' } });
+```
+
+Under `'managed'` and `'pooled'` each block watches its own element. Pass `target` (an element, or a function that returns one) only to watch something else, or `pool` to supply your own pool, which takes precedence over `workers`. Suspended state lives in memory for the mounted block. A reload, or a row that chat unmounts, starts the block again from its authored defaults under every policy.
+
+Measured on the example chats in Chromium 145 on one machine, with 20 answers and 21 blocks on the page: `'always'` kept 21 workers and took about 150 MiB more than the same transcript in plain Markdown. `'managed'` kept 2 workers and took 13 to 40 MiB more. A reload draws every block again, so memory peaks for some seconds under `'managed'` too.
+
+### With `createAnswerUi`
+
+Start with dedicated workers. They share the compiled engine when supported and instantiate separate memory. Offscreen answers release their guest after a 400 ms grace period and replay from numeric state when visible. Keep the returned handle until the card is removed, then call `dispose()`. State stays in memory for that session.
+
+For answers that can share an event loop and Wasm memory, use `createWorkerPool({size: 2, idleMs: 10000})` and pass `pool` to each `createAnswerUi` call. Each answer still has its own QuickJS runtime, globals, state and limits. A stall delays neighbors on the same worker. On worker loss the in-flight answer fails. Healthy neighbors can replay once from validated state and queued edits. A failed replay terminates that session. Dispose all answers before disposing their pool. Set `compact: true` on a dedicated answer or on its pool to try the experimental 8 MiB variant. Where a browser cannot share a compiled module, each worker compiles its own.
+
+## View items
+
+A `view` node holds `items`, a flat list in reading order. `depth` gives the nesting: an item's children are the items after it with a greater depth. The place of an item in the list, from zero, is `i` below, and `n` is the place of the node in the frame. `ViewItem` is the exported type.
+
+| `tag` | What it holds | What to send with `input(n, …)` |
+| --- | --- | --- |
+| `input`, `type` `range` or `number` | `label`, `min`, `max`, `step`, `value`, for a range sometimes `display`, the value in words, and for a number sometimes `enter` | `viewChange(i, value)`, and `viewEnter(i)` on Enter if `enter` is set |
+| `input`, `type` `checkbox` | `label`, `checked` | `viewChange(i, checked)` |
+| `input`, `type` `text` | `label`, its words in `text`, `maxLength`, `enter` | `viewText(i, text)`, and `viewEnter(i)` on Enter if `enter` is set |
+| `select` | `label`, `options`, and in `value` the place of the choice in `options`, or -1 for none | `viewChange(i, place)` |
+| `button` | `text`, `label`, `pressed` | `i + 1` |
+| `metric` | `label`, and the formatted result in `text` | |
+| `text` | `text`, `size`, `tone` | |
+| `stack`, `row`, `grid` | Their children, and for a grid `columns` | |
+| `box` | Its children, `fill` and `label`. With `press` also `pressed` | `i + 1` if `press` is set |
+| `table` | `label`, `head`, `rows` | |
+| `chart` | `kind`, `label`, `unit`, `labels`, `series` as `[name, values]` pairs, `mark`, `total` | `viewChart(i, position, value)` if `change` is set, `viewChart(i, 0, place)` if `scrub` is set |
+| `svg` and its shapes | Their numbers, `fill` and `stroke` as [paint tokens](#model-authored-jsx) | See [Direct manipulation](#direct-manipulation) |
+
+Any control can be `disabled`. A shape or a box with `press` is a button. Draw such a box as one `<button>` around its children, which are never controls, charts or tables. Name it by its `label` and the text inside it. Import the `view…` functions and `ViewItem` from `/react` or `/angular`. They bring nothing else into the first download there.
+
+### Implement a host renderer
+
+Treat frames as immutable. Use the place of a node as its key. Unchanged nodes keep their identity across ordinary edits, which suits React memoization and Angular OnPush. Bind labels, cells and values as text, never as HTML.
+
+The index is stable within an answer even when the label changes. If a queued value is no longer available or the selected option changed meaning, the client drops that edit. If changing one control leaves a dependent slider or select outside its valid range, the runtime restores the prior state. It sends a fresh reference for the affected control so your renderer can reset the native draft even when its committed value stayed the same.
+
+In a JSX answer, a limit that passes a dependent value moves that value through its own handler, so every formula follows. An edit that leads to something that cannot be drawn is undone and reported as `constraint` without a `conflictIndex`.
+
+Use `onInputRejected` after `onFrame` to show guidance. For `constraint`, `index` names the node and, in a view, `item` the place of the control in the frame just delivered. Use `conflictIndex`, when it is present, to name the control to adjust first. For `stale-input`, the answer changed first and the control already shows its new state. `clock-stopped` has no `index`: a clock reached a step that cannot be drawn and stands still until the next accepted edit. It is reported once, until that clock steps again or its button is pressed again. The answer remains usable. A terminal `onError` receives a code and the last committed revision. Disable stale controls and start a new answer to retry. Invalid component shapes, malformed worker replies and failed replay remain terminal.
+
+| Node     | Data and behavior                                                                         |
+| -------- | ----------------------------------------------------------------------------------------- |
+| slider   | Integer value between min and max, inclusive                                              |
+| button   | Hook answer only. Render the label, honor disabled and send input(index, 1) on press     |
+| select   | Integer index into 2–12 distinct options                                                  |
+| toggle   | Integer 0 or 1                                                                            |
+| metric   | Label and formatted string                                                                |
+| chart    | Bar or line, title, unit and 2–24 label/number pairs                                      |
+| table    | 1–64 pairs of strings                                                                     |
+| text     | Plain string                                                                              |
+| view     | Model-authored JSX. Render the bounded list of primitives and dispatch item presses         |
+| resource | Named query, 0–8 integer arguments, optional dependencies, debounce and refresh intervals |
+| command  | Named action bound to a resource                                                          |
+| timer    | Countdown attached to a command receipt                                                   |
+
+The `:::logic` language uses up to four finite numbers for state. It permits constants, computation over earlier bindings, arrays, arithmetic, comparisons, conditionals and selected Math and formatting operations. Each region has one stack of 1–32 components and at most 65,536 UTF-16 code units. Start a new answer to replace or reorder components.
+
+## Source and lifecycle
+
+Both bindings accept an endpoint URL, a trusted array of compiler programs, or a function that returns a fresh `Response` for every attempt. For a POST, pass a stable function such as `signal => fetch('/quote', {method: 'POST', signal})`. Forward the abort signal so retry and teardown can stop the request. In React, keep arrays, request functions and custom runtime loaders stable across renders. A new identity starts a new answer. Pass `null` for an idle answer.
+
+Use `status` for loading, streaming, ready and error states. Ready means the guest acknowledged the final frame. `phase` tracks the worker separately, including suspension. `frame`, `status`, `phase`, `error` and `rejection` are readonly signals in Angular. In React they are snapshot values. `retry()` restarts with the original source and fresh state. On a terminal error, disable any retained controls or show a fallback. `error.code` says what can help:
+
+- `runtime-unavailable`: a file of the package did not load. Offer to reload the page.
+- `source-refused`: the program of a message part does not compile. `retry()` fails the same way, so show a sentence. A new version of the part starts by itself.
+- `source-failed`: the request or the stream failed, or the block did not finish. Offer `retry()`, but not for a part whose `phase` is `incomplete`. A block from `fromAgentMessage` that does not compile has this code too, because `retry()` reads the message again and may find a corrected one.
+- `timeout`, `worker-failed`, `guest-failed` and any other: the answer stopped. Offer `retry()`.
+
+A rejection is recoverable and leaves the answer active. It stays until the answer draws the next edit. The ticks of a clock do not clear it.
+
+For dependent controls, reset the native draft on a new node reference even if the primitive value is unchanged. For a long thread pass a visible `target` element. `options.workers` selects the worker policy without either; see [Choose a worker policy](#choose-a-worker-policy). If you supply a pool, create it from the same runtime module used by the binding. A custom `loadRuntime` can be called more than once, first to prepare the engine when a block opens, so return the same module each time. The owner disposes the pool after all consumers unmount.
+
+## Model-authored JSX
+
+This is the language of a block in a message, without the `:::` lines, and of a standalone answer, with them. The model assembles components from smaller pieces.
+
+```jsx
+function Counter({ value, increment }) {
+  return (
+    <row>
+      <text>{value} points</text>
+      <button onPress={increment}>Score</button>
+    </row>
+  )
+}
+function Answer() {
+  const [points, setPoints] = useState(0)
+  const remaining = 10 - points
+  return (
+    <stack>
+      <Counter value={points} increment={() => setPoints(n => Math.min(10, n + 1))} />
+      <text>{remaining} to go</text>
+    </stack>
+  )
+}
+```
+
+Define named components in dependency order using destructured props. Components can receive callbacks and nested `children`. Keep hooks in the final parameterless `Answer` function. Its return value must be one plain `stack` containing 1–32 direct elements. Each element is an independent revision and update boundary. Use one complete child per line for early interaction. Multiline children can stream as soon as their closing tag ends a line. The compiler validates the whole program at its end. A first frame can be interactive even if the final source later fails validation. Always require successful stream completion.
+
+The compiler accepts a subset of ECMAScript 2020 plus JSX. Pure file-level functions may take ordinary arguments and call earlier functions. Put them before their callers. Components start with a capital letter. File helpers cannot own state or effects. Use numeric indexing, permitted array methods and expressions instead of mutation, loops, dynamic property lookup or browser globals.
+
+The compiler accepts two slips of a model and repairs them: missing parentheses around the function given to a list method between braces or brackets, as in `{items.map x => <text>{x}</text>}`, if it is on one line and has one parameter without parentheses of its own, and a missing `)` that closes `return (` at the end of `Answer`. The repaired program passes the same checks as any other. Other JSX tools refuse both, so do not expect them to read every source that runs here.
+
+JSX calculations support ES2020 `Math` constants and methods except `Math.random`. Angles are in radians. `Math.ceil` overlooks rounding noise: `Math.ceil(2.4 * 1.8 / (0.3 * 0.6))` is 24, where JavaScript gives 25. Numeric `.toString(radix)` runs in the guest. `.toLocaleString("en-US", {style, currency, minimumFractionDigits, maximumFractionDigits, maximumSignificantDigits, minimumIntegerDigits, notation, signDisplay, useGrouping})` writes English numbers, whatever locale is named. Any other option is refused. For a new sequence use `Array(n).fill(value)` or `Array.from({length: n}, (_, i) => i)`. The guest checks that the length is an integer from 0 through 512 before allocating. Existing arrays cannot be mutated with `.fill`. A list made in the same function, such as `const next = list.slice()`, takes `next[i] = value` and `next.push(value)` as statements; state, props and lists from another function do not. `Boolean`, `String` and `Number` also work as the function of a list method, as in `.filter(Boolean)`. `.replace` and `.replaceAll` take texts, not regular expressions. The separate limits on saved state, drawing points and view items still apply. A read-only binding may omit the setter, as in `const [value] = useState(0)`.
+
+| Primitive | Contract |
+| --- | --- |
+| `row`, `stack` | Horizontal layout and vertical layout. No attributes. |
+| `box` | A card: padded vertical layout with an optional `fill` and `label`. With a zero-argument `onPress` all of it is one button, and it can take boolean `pressed` and `disabled`. A box that holds a control, a chart or a table stays a plain card and its `onPress` is dropped. |
+| `text` | String or numeric children. Optional `tone` and `size` (small or large). Inside SVG supply `x` and `y`. |
+| `grid` | Integer `columns` from 1 to 8. Place children in row order. |
+| `button` | Nonempty caption and a zero-argument `onPress` callback. Optional `label`, boolean `disabled` and boolean `pressed` for toggle buttons. |
+| `input` | A self-closing element with a stable `label`, `onChange`, optional boolean `disabled` and `type="range"`, `type="number"`, `type="checkbox"` or `type="text"`. |
+| `select` | A `label`, `options` as a list of strings, the chosen `value` and an `onChange` that receives the new one. A number among text options is a position. A value that is not an option shows as no choice. |
+| `metric` | A `label` and a `value`. The first one in an answer is the headline. |
+| `table` | `columns` and `rows` of text or numbers, with an optional `label`. Up to 8 columns and 64 rows. |
+| `chart` | `kind` `"line"` or `"bar"`, a `label`, an optional `unit`, `labels`, and `values` or up to four named `series`. `mark` points out one label: the nearest to the place it gives, or none when that is outside the chart. With `onChange` the reader can move the values of the first series, and with `onMark` the mark, see [direct manipulation](#direct-manipulation). |
+| `svg` | Positive numeric `width` and `height`, accessible `label`. Accepts shapes, lines and positioned text. |
+| `polyline`, `polygon` | Supply `points` as an array of up to 128 numeric [x, y] pairs. A polyline needs at least two points and `stroke`. A polygon needs three and `fill`. Both accept `strokeWidth`. |
+| `rect`, `circle` | Rectangles use `x`, `y`, `width`, `height` and optional `rx`. Circles use `cx`, `cy`, `r`. Both accept `fill`. An `ellipse` with `cx`, `cy`, `rx`, `ry` is drawn the same way and cannot be pressed or dragged. Supply a unique, stable `label` for interactive shapes. Choose `onPress` for activation or the direct input handlers below. |
+| `sector` | A piece of a disc: center `cx` and `cy`, radius `r`, and the angles `from` and `to` in degrees, clockwise from the top. `inner` leaves a hole of that radius, for a ring or a dial. Takes `fill`, `stroke` and `strokeWidth`, and `label` with `onPress`. |
+| `line` | `x1`, `y1`, `x2`, `y2`, optional `stroke` and `strokeWidth`. |
+
+Map the paint tokens `ink`, `muted`, `signal`, `tint` and `paper` to your own colors. A `view` holds at most 128 items with depth 0 to 8. Give each tag a fixed element of yours, set words as text, and never forward an attribute or install HTML.
+
+Ranges and number fields take `min`, `max` and `value` between −1,000,000,000 and 1,000,000,000 and an optional `step` (default 1), as fine as 0.001. A range can carry a `display`, the text to show and read out in place of the number. A value outside its limits widens them. Checkboxes take a boolean `checked`. A handler receives the new number or boolean directly.
+
+```jsx
+<input type="range" label="Level" min={0} max={100} value={level} onChange={setLevel} />
+<input type="checkbox" label="Target" checked={target} onChange={setTarget} />
+<input type="text" label="New task" value={task} onChange={setTask} onEnter={add} />
+```
+
+A text field holds one line of words. `value` is a string, `onChange` receives all of the new text, and `maxLength` is optional, up to the 1,024 characters a state slot holds. `onEnter`, also on a number field, runs when the person presses Enter and receives what the field holds. Offer a button that does the same. After Enter the supplied renderers select what a number field holds, so the next digit begins a new number. Line breaks and control characters become spaces, and `placeholder` and similar attributes are ignored. Say in the label what to type.
+
+In your own renderer keep labels distinct within a view, respect `disabled`, and write the accepted value again on each new view reference, because the answer can ignore or change an edit. Consecutive edits of one slider can be merged. Checkbox changes and presses keep their order.
+
+Skip an Enter with `isComposing` in a text field: it ends a composition. A person can type faster than the worker answers, so the supplied renderers number each edit with `n` and say in `from` what the field held before. A frame repeats the last number it answers in `heard`. Leave the field alone while `heard` is behind, and never write to it during a composition. An edit waiting behind another one follows its control when the label changes: a text field that is being typed in, a control that shows what the person just set or goes back to an earlier label, and one whose label keeps its first or last word and still holds the same value. A button has to keep its first word, so a second press on "Next page" never reaches "Previous page". Anything else counts as another control and the edit is dropped.
+
+### Direct manipulation
+
+Give a labelled `circle` or `rect` an `onDrag` and the reader can move it with a mouse, a finger or the arrow keys. The handler receives the shape's own new place in the coordinates of the drawing: `cx` and `cy` of a circle, or `x` and `y` of a rectangle. `dragX` and `dragY` are the limits, `[min, max]`. With only one of them the shape moves along that axis alone. `display` says the amount in words, for a screen reader and for the [settings a message carries](#tell-the-model-where-people-left-the-controls). Without it both get only how far along its range the shape is. A key moves the shape by the smallest step your rounding allows. The handler can run more than once to find it, but only the state of the last run is kept.
+
+```jsx
+<circle cx={20 + metres * 40} cy={60} r={10} label="Foot" fill="signal"
+  dragX={[20, 220]} onDrag={(x) => setMetres(Math.round((x - 20) / 4) / 10)} display={metres + " metres"} />
+```
+
+A chart with `onChange={(position, value, all) => …}` lets the reader move the values of its first series. `all` is the whole new list, ready to store. `min`, `max` and `step` are optional; without them the chart picks round limits that fit its first values, and widens them only when your own code goes past them. A chart with neither `onChange` nor `onMark` is a picture. An empty handler that a tag can do without, `() => {}` in `onChange` or `onMark` of a chart, `onDrag`, or `onPress` of anything but a button, counts as none. A box with `pressed` or `disabled` keeps it.
+
+```jsx
+<chart kind="bar" label="Hours" labels={days} values={hours} min={0} max={12} step={0.5}
+  onChange={(i, v, all) => setHours(all)} />
+```
+
+Give the chart a `total` when the values are the parts of a fixed amount, such as a day or a sum of money. The value the reader moves is then exactly the value they get, and the others make room in proportion, so that `all` always adds up to the total. Parts the reader set earlier give way last. Going back to an earlier value also brings the others back. The host remembers this for up to 16 charts, each known by its title. Keep the real amounts in state, not weights that a formula turns into amounts. The limits shrink where the others could not make room.
+
+```jsx
+<chart kind="bar" label="Where the day goes" unit="h" labels={parts} values={hours} total={24} step={0.5}
+  onChange={(i, v, all) => setHours(all)} />
+```
+
+With `onMark={(place) => …}` the reader slides along the chart to move its `mark`. The handler receives the new place in `labels`, from zero. A chart that also has `onChange` keeps only that one.
+
+```jsx
+<chart kind="line" label="Balance" labels={years} values={balance} mark={year} onMark={setYear} />
+```
+
+The supplied renderers handle capture, touch, keys, limits and names. In your own renderer, a shape has `drag: true`: send its new place as `viewPointer(i, 'move', x, y)` and a key as `viewKey(i, key)`, which also takes Page Up and Page Down here. A chart with `change: true` takes `viewChart(i, position, value)`. With a `total`, say so beside it. A chart with `scrub: true` always has a `mark`: when the reader slides to another label, send `viewChart(i, 0, place)` with the place of that label. Offer it to the keyboard too, for example as a range from 0 to the last label.
+
+Charts go from left to right on every page, also on one that reads from right to left: bars, points, the names of the axis, grips and arrow keys agree. Titles, keys to the colors and tables follow the page.
+
+Shapes, text in a drawing and the lines of a chart move to their next place in 180 milliseconds, or in the time between two steps of a clock. If you wrap `input` for `<AnswerUiView>` or `<tp-answer-ui-view>`, return what it returns: the view needs it to follow a drag. Nothing moves for a reader who prefers reduced motion. Values and names for assistive technology are the new ones from the start.
+
+A large part of a block that a clock changes flashes at most three times in any second, the limit of WCAG 2.3.1, in your own renderer too. A frame past that waits up to a second while the clocks go on, and then the newest one is drawn; what a person does shows at once, and if that lets a waiting step through, the clocks rest until they may flash again. The client judges each block by itself and by an estimate of its layout at any page width, in which two different theme colors always count as light and dark, so two blocks that flash together, and changes the person makes themselves, are not limited.
+
+For anything else, such as drawing or a press that acts on the way down, use `onPointer` and `onKey` on an `svg` surface or on individual `circle` and `rect` handles. Keep target order and labels stable. A target cannot combine these handlers with `onPress` or `onDrag`. Supply both pointer and keyboard behavior so a user can operate the drawing without a mouse.
+
+```jsx
+function Answer() {
+  const [x, setX] = useState(80)
+  function move(next) { setX(Math.max(12, Math.min(308, next))) }
+  function key(k) {
+    if (k === "ArrowLeft") move(x - 10)
+    if (k === "ArrowRight") move(x + 10)
+  }
+  return <stack>
+    <svg width={320} height={80} label="Position">
+      <line x1={12} y1={40} x2={308} y2={40} stroke="muted" />
+      <circle cx={x} cy={40} r={12} label="Marker" fill="signal" onPointer={(px, py, phase) => move(px)} onKey={key} />
+    </svg>
+    <text>Position {x}</text>
+  </stack>
+}
+```
+
+The handler receives integers `(x, y)` in the coordinates of the enclosing SVG, measured from the top left, and a `phase`: `down`, `move`, `up` or `cancel`. Moves in a row on the same target can be merged. Compute from the latest coordinates. Use the phase if the action should happen only once, or save the initial value on down to implement rollback on cancel.
+
+Your renderer sees only `pointer: true` and `keyboard: true` for the handlers present. Send `viewPointer(i, phase, x, y)` or `viewKey(i, key)`. Convert coordinates with the inverse SVG screen transform, round, and clamp them to the view box. The worker checks bounds and target capabilities.
+
+Forward keydown only from the focused item. Allowed key strings are the four arrow keys, Home, End, Enter, a single space and Escape. Leave Tab, text input, composition and modifier shortcuts to the browser. The guest receives no DOM event, global key stream or pointer identifier. Suspension checkpoints model state. Pointer capture belongs to the mounted host.
+
+## Standalone answers
+
+An answer can also be one program with no Markdown around it. Then it begins with a `:::` line that names its language: `:::jsx`, as in a block, or the smaller `:::logic`. For the model, `npx @threadplane/answer-ui instructions` prints the instructions of one plain JSX answer: put `:::jsx` before what it returns and `:::` after it. `useAnswerUi(source)` and `injectAnswerUi(source)` run a standalone answer. The controls of `:::logic` and `:::hooks` answers arrive as nodes of their own, such as `slider` and `metric`, and not as `view` items.
+
+### Validate a recording
+
+Save this as `quote.txt`. Use one component per line and declare state before the stack.
+
+```txt
+:::logic
+const [copies, setCopies] = useState(30)
+:::
+<stack>
+<slider label="Copies" min={10} max={100} value={copies} onChange={setCopies} />
+:::logic
+const cost = copies * 2
+:::
+<metric label="Printing" value={"$" + cost} />
+</stack>
+```
+
+```sh
+npx @threadplane/answer-ui check quote.txt
+npx @threadplane/answer-ui compile quote.txt > quote.ndjson
+```
+
+Both commands accept `-` for stdin, compile the entire region and run the initial frames in QuickJS before writing output. They exit nonzero on error. This checks one initial state. Test edits and formula correctness separately.
+
+### Stream from a server
+
+Import `@threadplane/answer-ui/compiler` on Node. For a complete recording, `compileAnswerUi(source)` returns `Program[]`. For a stream, create a new compiler per answer. The callback receives a program and the consumed UTF-16 offset. Send each record followed by a newline.
+
+```ts
+import { createCompiler } from '@threadplane/answer-ui/compiler';
+
+export async function compileStream(
+  deltas: AsyncIterable<string>,
+  write: (line: string) => void
+) {
+  let revision = 0;
+  const compiler = createCompiler((program) => {
+    revision = program.revision;
+    write(JSON.stringify({ type: 'program', program }) + '\n');
+  });
+  try {
+    for await (const text of deltas) compiler.push(text);
+    compiler.finish();
+    write(JSON.stringify({ type: 'done', revision }) + '\n');
+  } catch {
+    write(
+      JSON.stringify({ type: 'error', message: 'Answer unavailable' }) + '\n'
+    );
+  }
+}
+```
+
+Feed only a designated UI region. Confirm model completion before ending the iterator, propagate refusal or truncation as errors and cancel generation on disconnect. Keep credentials on the server. The compiler checks syntax, identifiers and expression forms. The guest checks actual component values. Early programs may already have reached a browser when a later line fails.
+
+### Connect the browser to the stream directly
+
+For a page with neither framework. `/quote.ndjson` is the file `answer-ui compile` made above.
+
+```ts
+import {
+  createAnswerUi,
+  readAnswerUiStream,
+  type Frame,
+} from '@threadplane/answer-ui';
+
+export function showQuote(card: HTMLElement, render: (frame: Frame) => void) {
+  const controller = new AbortController();
+  function fallback() {
+    controller.abort();
+    card.textContent = 'Quote unavailable';
+  }
+  const answer = createAnswerUi({
+    target: card,
+    onFrame: render,
+    onError: fallback,
+  });
+  async function load() {
+    const response = await fetch('/quote.ndjson', {
+      signal: controller.signal,
+    });
+    if (!response.ok || !response.body) throw Error('Missing stream');
+    let finalRevision = 0;
+    await readAnswerUiStream(response.body, (event) => {
+      if (event.type === 'program') answer.install(event.program);
+      if (event.type === 'done') finalRevision = event.revision;
+      if (event.type === 'error') throw Error(event.message);
+    });
+    await answer.whenFrame(finalRevision);
+  }
+  void load().catch(() => {
+    if (controller.signal.aborted) return;
+    answer.dispose();
+    fallback();
+  });
+  return {
+    input: answer.input,
+    dispose() {
+      controller.abort();
+      answer.dispose();
+    },
+  };
+}
+```
+
+Give the target layout before the first frame. An offscreen target defers startup and can keep `whenFrame` pending until the card becomes visible. A terminal `done` ends transport. For an installed revision, `whenFrame` resolves after the synchronous `onFrame` callback returns. Framework rendering and browser paint may still be pending. Unknown revisions and disposal before delivery reject the promise.
+
+## Hook answers
+
+Write derived values as ordinary `const` declarations in the hook. For example, `const annual = monthly * 12` followed by `const total = annual * years` creates two formulas. Changing only `years` skips the annual calculation. The compiler also tracks conditional reads, so `const total = enabled ? annual * years : 0` skips changes to both inputs while disabled. Each component tracks its own reads and keeps its previous reference when its serialized output is unchanged.
+
+The hook body still runs on each state change to construct current handlers and effects. The compiler can cache scalar expressions directly in the top-level preamble and in named `useX` functions, including block-bodied arrows. Fresh arrays, object literals, function values and calls to user functions retain normal evaluation. Existing `:::logic` blocks after controls still work if you need the first control to arrive before the model generates a formula.
+
+Start with `:::hooks` to define local behavior in QuickJS. The same compiler, transport and bindings work with either language. The hook functions belong to the guest and work with any renderer.
+
+```txt
+:::hooks
+function useCounter() {
+  const [running, setRunning] = useState(false)
+  const [count, setCount] = useState(0)
+  const elapsed = (count / 5).toFixed(1)
+  useEffect(() => {
+    if (!running) return
+    return clock.every(200, () => setCount(n => n + 1))
+  }, [running])
+  function toggle() { setRunning(r => !r) }
+  return {running, elapsed, toggle}
+}
+const {running, elapsed, toggle} = useCounter()
+:::
+<stack>
+<button label={running ? "Pause" : "Start"} onPress={toggle} />
+<metric label="Elapsed seconds" value={elapsed} />
+</stack>
+```
+
+- Keep hook calls in a stable order. An answer can use 20 hook calls including up to 16 state slots. A slot holds a finite number, boolean, string of up to 1,024 code units, `null` or a flat array of up to 256 such values. An object, or a list with objects or lists in it, is refused when the block compiles if the source shows it, and otherwise when it runs. Both name the state. Serialized size limits still apply.
+- Use setters from event handlers and clock callbacks. Functional updates see the latest value. Fresh arrays and functions have new identities. A button resolves its current handler when pressed.
+- Give every effect an explicit dependency array. The only external effect is `clock.every` with a literal integer period of 50–60,000 ms and an arrow callback. Return its cleanup. Up to four clocks can be active. Suspension releases timers and replay reconstructs effects from saved state. Missed ticks coalesce under load, so the count can drift from wall time.
+- Use local functions, arrows, `const`, `if`, returns, destructuring, arithmetic and supported array and string methods. Imports, arbitrary properties, mutation, loops, browser access, network calls and workflow tags are unavailable.
+
+### Controls before the hook finishes streaming
+
+Declare the initial value and its allowed values with `useControl`. Each declaration creates one state slot and one immediately interactive component. The hook gets the value and an ordinary setter.
+
+```txt
+:::hooks
+function usePrice() {
+  const [copies, setCopies] = useControl({label: "Copies", value: 10, min: 1, max: 100})
+  const [paper, setPaper] = useControl({label: "Paper", value: "Matte", options: ["Matte", "Gloss"]})
+  const [rush, setRush] = useControl({label: "Rush", value: false})
+  const total = copies * (paper === "Gloss" ? 4 : 3) + (rush ? 18 : 0)
+  function reset() { setCopies(10); setPaper("Matte"); setRush(false) }
+  return {total, reset}
+}
+const {total, reset} = usePrice()
+:::
+<stack>
+<metric label="Quote" value={"$" + total} />
+<button label="Reset" onPress={reset} />
+</stack>
+```
+
+| Value in the hook | Required literal constraints | Default presentation | Numeric input sent by the renderer |
+| --- | --- | --- | --- |
+| Integer | `min` and `max` in −10,000 to 10,000 | Slider | Integer in range |
+| Boolean | None | Toggle | 0 or 1 |
+| String | `options` containing 2–12 unique labels including the value | Select | Zero-based index |
+
+Keep each declaration on one line at the beginning of a parameterless named hook. Put the function header on its own line and call the hook once immediately after its definition. Every declaration needs a literal label. Each counts toward the 16 state slots and 32 components. Leave these controls out of the stack and include at least one result or action in it. For dynamic options or custom event handling, use `useState` and an explicit tag. Buttons and effects wait for the completed hook.
+
+A custom renderer can use a segmented control for a small set of choices or a number field for a bounded integer. Preserve the node index and the numeric input contract. Hook code and checkpoints still see strings, booleans and numbers.
+
+If you forward programs yourself, forward the whole objects, and require the end of the stream even when controls are already visible.
+
+## Reactive resources and commands
+
+Append these lines inside a stack with numeric `rooms` and `people` controls.
+
+```txt
+<resource name="availability" args={[rooms,people]} debounceMs={150} refreshMs={15000} />
+<command name="hold" resource="availability" />
+<timer command="hold" />
+```
+
+The model can compose these declarations. The application decides which names to bind and validates the arguments for its domain. The worker has no service handles. A declaration without a matching host workflow is inert.
+
+```ts
+import { createWorkflow } from '@threadplane/answer-ui/effects';
+
+type Quote = { id: string; available: boolean };
+type Receipt = { expiresAt: number };
+declare function search(
+  rooms: number,
+  people: number,
+  signal: AbortSignal
+): Promise<Quote>;
+declare function hold(id: string, signal: AbortSignal): Promise<Receipt>;
+declare const button: HTMLButtonElement;
+declare const countdown: HTMLElement;
+
+const workflow = createWorkflow<Quote, Receipt>({
+  resource: 'availability',
+  command: 'hold',
+  async load(args, signal) {
+    const [rooms, people] = args;
+    if (args.length !== 2 || rooms < 1 || rooms > people || people > 10)
+      throw Error('Invalid search');
+    return search(rooms, people, signal);
+  },
+  canRun: (quote) => quote.available,
+  run: (quote, signal) => hold(quote.id, signal),
+  expiresAt: (receipt) => receipt.expiresAt,
+  onChange(state) {
+    button.hidden = !state.hasCommand;
+    button.disabled = !state.canExecute;
+    countdown.textContent =
+      state.secondsLeft === undefined ? '' : state.secondsLeft + 's';
+  },
+});
+button.onclick = () => {
+  void workflow.execute();
+};
+```
+
+Create one workflow per answer and capability pair. Call `workflow.update(frame, phase)` from a React effect or Angular effect observing both fields. Dispose on source replacement, terminal error and unmount. A suspended answer drops its reads and clock. A submitted command may finish while suspended. Returning to the answer refreshes the resource and recomputes the countdown from the absolute host deadline. The guest checkpoint contains no receipt. A full remount needs application persistence to recover a hold.
+
+Reads coalesce over 0–5,000 ms. The next poll starts 1–3,600 seconds after the previous successful read. A failed read waits for `workflow.refresh()` or a new query. Honor the supplied abort signal. The default I/O timeout is 10 seconds. Commands run only on explicit `execute()`, using the latest ready result. A pending command or unexpired receipt prevents another submission. A timeout can leave a remote write unconfirmed. Reconcile with your service and use server-side authorization and idempotency for real reservations.
+
+The default interpreter uses promises and browser timers. For Effect 4.2.1 install the optional `effect` peer, import `effectInterpreter` from `@threadplane/answer-ui/effect` and supply it as `interpreter`. Dynamic import keeps it out of the default path. Both interpreters use the same host policy.
+
+### Compose dependent requests
+
+The Angular chat example uses a saved trip, a selected stop and a destination preview. The service and stop selection come from the host. The guest supplies the destination day.
+
+```txt
+<resource name="saved" args={[]} debounceMs={0} refreshMs={60000} />
+<resource name="stop" dependsOn={["saved"]} args={[]} debounceMs={0} refreshMs={60000} />
+<resource name="preview" dependsOn={["stop"]} args={[day]} debounceMs={60} refreshMs={30000} />
+<command name="move" resource="preview" />
+<timer command="move" />
+```
+
+Bind `preview` as the workflow resource. Register `saved` and `stop` in `dependencies`. Each handler lists the permitted upstream names in `allowedInputs`. Its third argument is a read-only map of the requested direct results. Treat these values as unknown and validate the shape and required inputs in the handler. A declaration can request up to eight distinct inputs. A cycle, missing binding or disallowed edge prevents the reachable graph from running. Unrelated declarations remain inert.
+
+Independent requests start together. A shared parent runs once per workflow, and an edit invalidates only the changed resource and its descendants. Use `refresh('stop')` after a local selection change. After a read failure, `failedResource` identifies the blocked step and `refresh()` retries that branch. A failed command needs a new explicit user action. After a successful host undo, `clearReceipt()` releases the command lock and refreshes the resource. This method only updates workflow state. Your application performs the undo.
+
+### Compensate local actions
+
+Use `runCompensated` from `@threadplane/answer-ui/effects` inside a host
+command for synchronous, reversible changes. Capture the current state before
+starting. Each step supplies `apply` and `compensate`. If a step throws,
+its inverse and all previous inverses run in reverse order. This includes
+a partially applied last step, so guard each inverse against unrelated edits.
+If any inverse throws, the remaining inverses still run and an `AggregateError`
+reports the failure. On success the function returns a one-use undo callback.
+Remote writes still require application-specific reconciliation.

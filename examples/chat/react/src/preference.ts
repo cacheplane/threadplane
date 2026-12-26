@@ -3,7 +3,7 @@
  * `gen_ui_mode` in the run's input state, the key the Angular shell sends,
  * and the graph treats it as a preference, never as permission.
  */
-export const GEN_UI_MODES = ['a2ui', 'json-render', 'intelligent-ui'] as const;
+export const GEN_UI_MODES = ['a2ui', 'json-render', 'answer-ui'] as const;
 export type GenUiMode = (typeof GEN_UI_MODES)[number];
 
 /** What the graph uses when nothing was chosen. */
@@ -15,7 +15,7 @@ export const GEN_UI_OPTIONS: readonly {
 }[] = [
   { value: 'a2ui', label: 'A2UI' },
   { value: 'json-render', label: 'JSON Render' },
-  { value: 'intelligent-ui', label: 'Intelligent UI' },
+  { value: 'answer-ui', label: 'Answer UI' },
 ];
 
 const KEY = 'threadplane-chat-react:gen-ui-mode';
@@ -30,6 +30,8 @@ type Store = Pick<Storage, 'getItem' | 'setItem'>;
 export function readGenUiMode(storage: Store | null): GenUiMode {
   try {
     const saved = storage?.getItem(KEY);
+    // The name of Answer UI before 0.5.0.
+    if (saved === 'intelligent-ui') return 'answer-ui';
     return isGenUiMode(saved) ? saved : DEFAULT_GEN_UI_MODE;
   } catch {
     return DEFAULT_GEN_UI_MODE;

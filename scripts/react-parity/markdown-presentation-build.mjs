@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   existsSync,
   cpSync,
@@ -21,6 +21,7 @@ import {
   sha256,
   fileHashes,
 } from './langgraph-package.mjs';
+import { packedProjects, publishedDependencies } from './package-policy.mjs';
 import { runConsumer } from './verify-packages.mjs';
 import { assertInstalledInputs } from './ag-ui-package.mjs';
 import { checkTypes } from './verify-langgraph-package.mjs';
@@ -561,6 +562,27 @@ function presentationLocals(profile) {
   ];
 }
 
+// A framework package installs its own published dependencies with it.
+function selectedLocals(profile, manifestOf) {
+  const locals = new Set(presentationLocals(profile));
+  for (const name of locals)
+    for (const project of publishedDependencies(manifestOf(name) ?? {})) {
+      assert.ok(
+        packedProjects.includes(project),
+        `No local artifact policy for ${project}`
+      );
+      locals.add('@threadplane/' + project);
+    }
+  return [...locals];
+}
+const packedManifest = (specifier) =>
+  specifier &&
+  JSON.parse(
+    execFileSync('tar', ['-xOzf', specifier.slice(5), 'package/package.json'], {
+      encoding: 'utf8',
+    })
+  );
+
 function assertPresentationPackages(
   packages,
   profile,
@@ -739,7 +761,9 @@ export function derivePresentationConsumer(
   seeds = presentationSeeds,
   profile = 'markdown'
 ) {
-  const locals = presentationLocals(profile);
+  const locals = selectedLocals(profile, (name) =>
+    packedManifest(tarballs[name])
+  );
   assert.deepEqual(
     Object.keys(tarballs).sort(),
     [...locals].sort(),
@@ -915,7 +939,10 @@ export function assertPresentationInstallation(consumer, derived, tarballs) {
   const effectiveRanges = presentationOverrides(seeds, profile);
   if (Object.keys(effectiveRanges).length)
     assert.deepEqual(derived.manifest.overrides, effectiveRanges);
-  const locals = presentationLocals(profile);
+  const locals = selectedLocals(
+    profile,
+    (name) => lock.packages['node_modules/' + name]
+  );
   assertLocalResolutions(consumer, lock, tarballs);
   for (const [name, specifier] of Object.entries(tarballs)) {
     const record = lock.packages['node_modules/' + name];

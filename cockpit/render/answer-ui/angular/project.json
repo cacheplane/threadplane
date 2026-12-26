@@ -1,0 +1,82 @@
+{
+  "name": "cockpit-render-answer-ui-angular",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "cockpit/render/answer-ui/angular/src",
+  "projectType": "application",
+  "tags": ["scope:cockpit-examples", "scope:cockpit-e2e", "framework:angular"],
+  "targets": {
+    "build": {
+      "executor": "@angular/build:application",
+      "options": {
+        "outputPath": {
+          "base": "dist/cockpit/render/answer-ui/angular",
+          "browser": ""
+        },
+        "browser": "cockpit/render/answer-ui/angular/src/main.ts",
+        "index": "cockpit/render/answer-ui/index.html",
+        "tsConfig": "cockpit/render/answer-ui/angular/tsconfig.json",
+        "styles": ["cockpit/render/answer-ui/styles.css"],
+        "assets": [
+          {
+            "glob": "samples.json",
+            "input": "dist/cockpit-assets/answer-ui"
+          }
+        ],
+        "baseHref": "/",
+        "outputHashing": "none"
+      },
+      "configurations": {
+        "production": {},
+        "cockpit": {
+          "browser": "cockpit/render/answer-ui/angular/src/main.cockpit.ts"
+        },
+        "development": {
+          "optimization": false
+        }
+      },
+      "cache": false,
+      "dependsOn": [
+        {
+          "target": "prepare-recordings",
+          "projects": ["cockpit-answer-ui-playback"]
+        }
+      ],
+      "outputs": ["{workspaceRoot}/dist/cockpit/render/answer-ui/angular"]
+    },
+    "serve": {
+      "executor": "@angular/build:dev-server",
+      "continuous": true,
+      "dependsOn": [
+        {
+          "target": "prepare-recordings",
+          "projects": ["cockpit-answer-ui-playback"]
+        }
+      ],
+      "options": {
+        "port": 4407,
+        "buildTarget": "cockpit-render-answer-ui-angular:build:development"
+      },
+      "configurations": {
+        "cockpit": {
+          "buildTarget": "cockpit-render-answer-ui-angular:build:cockpit"
+        }
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint"
+    },
+    "e2e": {
+      "executor": "@nx/playwright:playwright",
+      "cache": false,
+      "dependsOn": ["build"],
+      "options": {
+        "config": "cockpit/render/answer-ui/angular/e2e/playwright.config.ts",
+        "skipInstall": true
+      }
+    },
+    "smoke": {
+      "executor": "nx:noop",
+      "dependsOn": ["e2e"]
+    }
+  }
+}

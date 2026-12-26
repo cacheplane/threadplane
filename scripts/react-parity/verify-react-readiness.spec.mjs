@@ -96,6 +96,16 @@ test('requires exact three actual distinct local artifacts and react-render prof
     assert.throws(() => assertReadinessArtifacts(value, 'react-render'));
   for (const profile of ['render-state', 'markdown', 'react-langgraph'])
     assert.throws(() => assertReadinessArtifacts(artifacts(), profile));
+  // What React publishes as its own dependency is packed with it, and only then.
+  const published = {
+    ...artifacts(),
+    '@threadplane/answer-ui': 'file:/tmp/answer-ui.tgz',
+  };
+  assertReadinessArtifacts(published, 'react-render', ['answer-ui']);
+  assert.throws(() => assertReadinessArtifacts(published, 'react-render'));
+  assert.throws(() =>
+    assertReadinessArtifacts(artifacts(), 'react-render', ['answer-ui'])
+  );
 });
 test('requests are canonical GET-only owned loopback allowlist with budget', () => {
   const origin = 'http://127.0.0.1:1234',

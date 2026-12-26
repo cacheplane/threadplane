@@ -128,8 +128,9 @@ function checkInternalVersions(manifest, names, source, original = manifest) {
       }
       if (range === undefined) continue;
       const version = manifest.version;
+      // npm installs a dependency on its own, so it must be this release too.
       const allowed =
-        manifest.name === '@threadplane/react'
+        manifest.name === '@threadplane/react' || field === 'dependencies'
           ? [version]
           : [version, '^' + version, '~' + version];
       if (!allowed.includes(range)) {

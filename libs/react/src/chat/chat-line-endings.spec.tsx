@@ -63,7 +63,7 @@ const answer = [
   'second();',
   '```',
   '',
-  '```threadplane-ui-v1',
+  '```answer-ui-v1',
   'const a = 1;',
   '',
   '<A />',
@@ -103,7 +103,7 @@ function stream(chunks: readonly string[], authorized: boolean, seen: (view: HTM
     <Chat
       session={session}
       generativeUi={{
-        intelligentUi: {
+        answerUi: {
           accepts: () => authorized,
           parts: createMessageParts,
           render: ({ part }) => (

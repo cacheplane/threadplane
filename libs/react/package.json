@@ -26,14 +26,15 @@
   "imports": {
     "#chat-renderer": {
       "browser": "./src/chat/lazy-render-spec.js",
-      "default": "./src/render/index.js"
+      "default": "./src/chat/chat-renderers.js"
     }
   },
   "sideEffects": [
     "**/*.css"
   ],
   "dependencies": {
-    "@json-render/core": "0.24.0"
+    "@json-render/core": "0.24.0",
+    "@threadplane/answer-ui": "0.5.0-rc.5"
   },
   "peerDependencies": {
     "@threadplane/a2ui": "0.5.0-rc.5",

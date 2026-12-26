@@ -146,11 +146,13 @@ export declare function citationSourceVisual(citation: Citation): CitationSource
 test('content messages requires exactly its factory, presentation functions and nine pure display functions', () => {
   const names = [
     'createMessageContent',
+    'createNewReplies',
     'classifyMessageContent',
     'renderableSpec',
     'a2uiMarker',
-    'interactiveLimits',
-    'interactiveEligible',
+    'answerUiLimits',
+    'answerUiEligible',
+    'namesAnswerUi',
     'loadMessageParts',
     'presentMessage',
     'deriveDomain',
@@ -186,7 +188,7 @@ test('content messages requires exactly its factory, presentation functions and 
 });
 
 test('content message-parts owns the tracker and the locator, and content messages exports neither', () => {
-  const entry = { createMessageParts: stubExport, interactiveAnswerBlocks: stubExport };
+  const entry = { createMessageParts: stubExport, answerUiBlocks: stubExport };
   assert.doesNotThrow(() => packageVerifier.assertSupportedExports('content/message-parts', entry));
   for (const name of Object.keys(entry)) {
     const missing = { ...entry };
@@ -218,7 +220,7 @@ test('content messages never reaches the parts tracker through a static import',
     visit(entry);
     return [...seen].map((file) => relative(messages, file));
   };
-  const lazy = ['create-message-parts.ts', 'interactive.ts', 'message-prose.ts'];
+  const lazy = ['create-message-parts.ts', 'answer-ui.ts', 'message-prose.ts'];
   const eager = reach(join(messages, 'index.ts'));
   assert.ok(eager.includes('create-message-content.ts') && eager.includes('load-message-parts.ts'));
   assert.deepEqual(eager.filter((file) => lazy.includes(file)), []);
@@ -237,7 +239,7 @@ test('content messages never reaches the parts tracker through a static import',
     const source = readFileSync(join(messages, file), 'utf8');
     const imported = [...source.matchAll(/^(?:import|export)\s+(?!type\b)[^;]*?from\s+'([^']+)'/gm)].map(([, specifier]) => specifier);
     assert.deepEqual(
-      imported.filter((specifier) => !['./create-message-parts.js', './interactive.js', './message-prose.js', './interactive-policy.js', reader].includes(specifier)),
+      imported.filter((specifier) => !['./create-message-parts.js', './answer-ui.js', './message-prose.js', './answer-ui-policy.js', reader].includes(specifier)),
       [],
       `${file} imports a module an application may load up front`
     );
@@ -1033,7 +1035,30 @@ test('optional local peers require explicit selection and validate selected arti
   assert.throws(() => packageVerifier.localDependencyProjects(['content'], read, { optionalPeers: ['a2ui'] }), /Missing local artifact manifest/);
   assert.throws(() => packageVerifier.localDependencyProjects(['content'], read, { optionalPeers: ['unknown'] }), /No local artifact policy/);
 });
+test('a framework that depends on Answer UI brings its tarball and what it needs', () => {
+  const version = '0.5.0-rc.5';
+  const manifests = {
+    core: { version },
+    'answer-ui': { version, peerDependencies: { '@threadplane/core': version }, peerDependenciesMeta: { '@threadplane/core': { optional: true } } },
+    react: { version, dependencies: { '@threadplane/answer-ui': version }, peerDependencies: { '@threadplane/core': version } },
+    angular: { version, dependencies: { '@threadplane/answer-ui': version }, peerDependencies: { '@threadplane/core': version } },
+  };
+  const read = name => manifests[name];
+  for (const framework of ['react', 'angular'])
+    assert.deepEqual(packageVerifier.localDependencyProjects([framework], read).sort(), [framework, 'answer-ui', 'core'].sort());
+  assert.deepEqual(packageVerifier.localDependencyProjects(['core'], read), ['core']);
+  manifests['answer-ui'].version = '0.5.0-rc.4';
+  assert.throws(() => packageVerifier.localDependencyProjects(['react'], read), /does not satisfy/);
+  delete manifests['answer-ui'];
+  assert.throws(() => packageVerifier.localDependencyProjects(['angular'], read), /Missing local artifact manifest for answer-ui/);
+});
 const { validatePackage } = packageVerifier;
+test('React declarations cannot name Answer UI, which chat loads on demand', (t) => {
+  const named = /declarations must not name @threadplane\/answer-ui/;
+  for (const statement of ["import type { View } from '@threadplane/answer-ui/react';", "export type View = import('@threadplane/answer-ui').View;"])
+    assert.ok(validatePackage(fixture(t, { files: { 'src/index.d.ts': statement } })).some(error => named.test(error)), statement);
+  assert.ok(!validatePackage(fixture(t)).some(error => named.test(error)));
+});
 test('consumer commands accept an explicit environment without inheriting a backend credential', () => {
   const previous = process.env.NATIVE_LANGGRAPH_API_KEY;
   process.env.NATIVE_LANGGRAPH_API_KEY = 'test-only-do-not-forward';

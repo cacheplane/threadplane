@@ -286,7 +286,7 @@ helpers have no replacement and no new receipt table is introduced.
 
 ## Experimental generative UI format selection
 
-This helper is experimental and unreleased. Its signature may change before a release.
+This helper is experimental. Its signature may change in a later release.
 
 `selectGenerativeUiFormat` picks the format of the next answer from three separate
 inputs: what the user or app asked for, what the client says it can render, and what this
@@ -303,10 +303,10 @@ const format = selectGenerativeUiFormat({
 });
 ```
 
-The formats are `'a2ui'`, `'json-render'`, `'intelligent-ui'` and `'markdown'`
+The formats are `'a2ui'`, `'json-render'`, `'answer-ui'` and `'markdown'`
 (`GenerativeUiFormat`).
 
-- The result is `preference` when it is one of those four names, is in `allowed`, and
+- The result is `preference` when it is one of those names, is in `allowed`, and
   `supported` is undefined or contains it.
 - A `'markdown'` preference is always honored, whatever `allowed` and `supported` say,
   because every client reads Markdown.
@@ -322,9 +322,12 @@ The formats are `'a2ui'`, `'json-render'`, `'intelligent-ui'` and `'markdown'`
 - The result is never a format outside `allowed`, or one the client ruled out through
   `supported`, except `'markdown'`.
 
-Names are matched exactly. `state.gen_ui_mode` and `state.gen_ui_formats` are your own
+`'intelligent-ui'` is the former name of `'answer-ui'` and still works: either matches
+the other, and the result is spelled as `allowed` spells it.
+
+Apart from that former name, names are matched exactly. `state.gen_ui_mode` and `state.gen_ui_formats` are your own
 state keys; the helper reads no state itself. Advertised support only stops the server
-producing something the client cannot read. It never authorizes execution on the client.
+producing something the client cannot read. It has no say in which blocks run on the client.
 The A2UI capability shape `{ '1.0': { supportedCatalogIds } }` is separate and unchanged.
 
 `select_generative_ui_format` in the Python package behaves the same. Both are tested
@@ -332,25 +335,23 @@ against one shared case table.
 
 ## Experimental interactive answers
 
-This node is experimental and unreleased. It works with `@threadplane/intelligent-ui`,
-which is a **private preview package that is not on npm yet**. You cannot install it from
-the registry, so the `@threadplane/intelligent-ui/compiler` import and the `threadplane-ui`
-command below work only inside the Threadplane repository for now. `intelligentUIAnswer`
-itself has no dependency on that package: `instructions` is a string and `compile` is any
-function you pass.
+This node is experimental. Its signature may change in a later release. It works with
+`@threadplane/answer-ui`, which is on npm from the release after `0.5.0-rc.5`. The
+`@threadplane/answer-ui/compiler` import and the `answer-ui` command below come from
+that package.
+`answerUiNode` itself has no dependency on that package: `instructions` is a
+string and `compile` is any function you pass.
 
-For an application with the Intelligent UI preview, add a dedicated final node.
-Generate `answer-instructions.txt` with `threadplane-ui instructions --message` from
-the same compiler version at build time. Use an unbound chat model.
+Add a dedicated final node. Generate `answer-instructions.txt` at build time with
+`npx @threadplane/answer-ui instructions --message`, from the version your chat uses. Use an unbound chat model.
 
 ```ts
 import { readFileSync } from 'node:fs';
-import { intelligentUIAnswer } from '@threadplane/middleware/langgraph';
-// Private preview, not on npm yet.
-import { compileMessage } from '@threadplane/intelligent-ui/compiler';
+import { answerUiNode } from '@threadplane/middleware/langgraph';
+import { compileMessage } from '@threadplane/answer-ui/compiler';
 
 const instructions = readFileSync('answer-instructions.txt', 'utf8');
-const answer = intelligentUIAnswer(model, instructions, { compile: compileMessage });
+const answer = answerUiNode(model, instructions, { compile: compileMessage });
 // Register answer as a node in a graph with a messages reducer.
 ```
 
@@ -361,10 +362,11 @@ passes to the model, to learn the model's run ID. When the provider sent no mess
 the run is not streaming messages (`graph.invoke()`, or `values` or `updates` streaming
 only), `@langchain/core` returns the message with no ID, so the node sets it to
 `run-<run id>`, the ID LangGraph streams such a message under. The node binds no client tools. Route that node to
-END. Only select its output in an opted-in renderer. The same graph can be served through
+END. Stock chat in `@threadplane/react` and `@threadplane/angular` runs its blocks with
+no setup. The same graph can be served through
 a bridge that streams AG-UI text messages.
 
-The node rejects, and nothing enters graph state, when the model result:
+The node rejects, and adds nothing to graph state, when the model result:
 
 - has tool calls or invalid tool calls,
 - has no text,

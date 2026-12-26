@@ -128,14 +128,14 @@ test('configured Chat keeps the interactive block code reachable only through la
   const content = 'node_modules/@threadplane/content/src/messages/';
   const stats = { outputs: {
     'main.js': { entryPoint: 'src/main.ts', imports: [{ path: 'parts.js', kind: 'dynamic-import' }], inputs: {
-      [`${content}interactive-policy.js`]: { bytesInOutput: 3 },
+      [`${content}answer-ui-policy.js`]: { bytesInOutput: 3 },
       [`${content}load-message-parts.js`]: { bytesInOutput: 3 },
     } },
     'parts.js': { inputs: {
       [`${content}create-message-parts.js`]: { bytesInOutput: 20 },
-      [`${content}interactive.js`]: { bytesInOutput: 20 },
+      [`${content}answer-ui.js`]: { bytesInOutput: 20 },
       [`${content}message-prose.js`]: { bytesInOutput: 5 },
-      'node_modules/@threadplane/angular/fesm2022/threadplane-angular-chat-intelligent-ui.mjs': { bytesInOutput: 9 },
+      'node_modules/@threadplane/angular/fesm2022/threadplane-angular-chat-answer-ui.mjs': { bytesInOutput: 9 },
     } },
   } };
   angularVerifier.assertDeferredMessageParts(stats);
@@ -162,6 +162,6 @@ test('Angular fixture uses strict declarations and an application builder', () =
   const build = workspace.projects.consumer.architect.build;
   assert.equal(build.builder, '@angular/build:application');
   // 503 kB since <chat> classifies with content's shared classifier and has the
-  // [intelligentUi] slot: 502.71 kB measured, 498.58 kB before.
+  // [answerUi] slot: 502.71 kB measured, 498.58 kB before.
   assert.deepEqual(build.configurations.production.budgets, [{ type: 'initial', maximumError: '503kB' }]);
 });

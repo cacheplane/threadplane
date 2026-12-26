@@ -19,8 +19,9 @@ import { createMessageParts } from '@threadplane/content/message-parts';
 import {
   Chat,
   MessageList,
-  type InteractivePartProps,
+  type AnswerUiPartProps,
   type MessageA2uiContent,
+  type MessageAnswerUi,
   type MessageGenerativeUi,
 } from './index';
 
@@ -54,7 +55,7 @@ interface Turn {
   readonly role: Message['role'];
   readonly content: string;
   readonly phase: 'streaming' | 'complete';
-  readonly outcome?: 'success' | 'error' | 'paused';
+  readonly outcome?: 'success' | 'error' | 'aborted' | 'paused';
   readonly authorized: boolean;
   readonly toolCallIds?: readonly string[];
   readonly expect: {
@@ -103,7 +104,7 @@ const snapshot = (messages: readonly Message[]): AgentSnapshot => ({
   toolCalls: [],
 });
 const project = (turn: Turn) =>
-  createMessageContent({ interactive: () => turn.authorized }).project(
+  createMessageContent({ answerUi: () => turn.authorized }).project(
     snapshot([message(turn)])
   );
 const assistant = (content: string, streaming = false, id = 'a'): Message => ({
@@ -141,18 +142,21 @@ const sequence = (container: HTMLElement) =>
     .map((node) =>
       node.matches('.tp-markdown')
         ? 'markdown'
-        : node.matches('[data-kind="intelligent-ui"]')
-        ? 'interactive'
+        : node.matches('[data-kind="answer-ui"]')
+        ? 'answer-ui'
         : node.matches('.tp-chat-message__literal')
         ? 'literal'
         : node.getAttribute('data-kind') ?? node.tagName.toLowerCase()
     )
     .filter((name) => name !== 'span');
 
-/** The content without its column-one blocks, one blank line at each seam. */
+/**
+ * The content without its column-one blocks, one blank line at each seam. A
+ * block that was cut off runs to the end.
+ */
 const withoutBlocks = (content: string) =>
   content
-    .split(/^```threadplane-ui-v1\n[\s\S]*?^```$/m)
+    .split(/^```answer-ui-v1\n[\s\S]*?(?:^```$|(?![\s\S]))/m)
     .map((piece) => piece.trim())
     .filter(Boolean)
     .join('\n\n');
@@ -171,7 +175,7 @@ describe('MessageList presentation: recorded turns', () => {
       it('renders with every renderer configured', async () => {
         const writeText = clipboard();
         const a2ui: MessageA2uiContent[] = [];
-        const blocks: InteractivePartProps[] = [];
+        const blocks: AnswerUiPartProps[] = [];
         const view = render(
           <MessageList
             rows={project(turn)}
@@ -182,7 +186,7 @@ describe('MessageList presentation: recorded turns', () => {
                 a2ui.push(content);
                 return <section>surface</section>;
               },
-              intelligentUi: {
+              answerUi: {
                 accepts: () => turn.authorized,
                 render: (props) => {
                   blocks.push(props);
@@ -193,7 +197,7 @@ describe('MessageList presentation: recorded turns', () => {
           />
         );
         const { format, parts } = turn.expect;
-        const interactive = parts.filter((part) => part === 'interactive');
+        const answerUi = parts.filter((part) => part === 'answer-ui');
         const phases = turn.expect.phases ?? [];
         const live = phases.filter((phase) => phase !== 'incomplete');
 
@@ -222,14 +226,14 @@ describe('MessageList presentation: recorded turns', () => {
         expect(projected.presentation.surface).toBe(turn.expect.surface);
         expect(projected.presentation.parts.map((part) => part.type)).toEqual(parts);
         // A surface is what the reader sees only for an assistant message.
-        expect(kinds(view.container).some((kind) => kind !== 'intelligent-ui')).toBe(
+        expect(kinds(view.container).some((kind) => kind !== 'answer-ui')).toBe(
           turn.expect.surface
         );
 
         // The blocks in the DOM, in order, with the recorded phases and reasons.
         const shown = [
           ...view.container.querySelectorAll(
-            '.tp-chat-message__body > [data-kind="intelligent-ui"]'
+            '.tp-chat-message__body > [data-kind="answer-ui"]'
           ),
         ];
         expect(shown.map((node) => node.getAttribute('data-phase'))).toEqual(phases);
@@ -263,17 +267,23 @@ describe('MessageList presentation: recorded turns', () => {
           await settle();
           // Worked out here from the turn's own content, whatever its
           // outcome: the prose when blocks are shown, else the content.
-          const expected = interactive.length ? withoutBlocks(turn.content) : turn.content;
+          const expected = answerUi.length ? withoutBlocks(turn.content) : turn.content;
           if (turn.expect.copyText !== undefined)
             expect(expected).toBe(turn.expect.copyText);
-          if (interactive.length) expect(expected).not.toContain('function Answer');
+          if (answerUi.length) expect(expected).not.toContain('function Answer');
           expect(writeText.mock.calls).toEqual([[expected]]);
         }
       });
 
-      it('renders as text with no renderer configured', async () => {
+      it('renders as text with no renderer configured and blocks turned off', async () => {
         const writeText = clipboard();
-        const view = render(<MessageList rows={project(turn)} messageActions />);
+        const view = render(
+          <MessageList
+            rows={project(turn)}
+            messageActions
+            generativeUi={{ answerUi: false }}
+          />
+        );
         expect(kinds(view.container)).toEqual([]);
         expect(sequence(view.container)).toEqual([
           turn.role === 'tool' ? 'literal' : 'markdown',
@@ -422,10 +432,10 @@ describe('MessageList presentation: JSON that starts with a brace', () => {
   });
 });
 
-describe('MessageList presentation: intelligentUi', () => {
+describe('MessageList presentation: answerUi', () => {
   const two = named('authorized two calculators');
   const one = named('authorized mixed answer');
-  const failed = named('authorized answer on a failed run');
+  const stopped = named('authorized answer stopped in its fourth block');
 
   it('contains a block whose render throws and keeps the rest of the message', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -434,7 +444,7 @@ describe('MessageList presentation: intelligentUi', () => {
         rows={project(two)}
         messageActions
         generativeUi={{
-          intelligentUi: {
+          answerUi: {
             accepts: () => true,
             render: ({ part }) => {
               if (part.index === 0) throw new Error('block failed');
@@ -447,9 +457,9 @@ describe('MessageList presentation: intelligentUi', () => {
     // The failed block's status stands where the block was.
     expect(sequence(view.container)).toEqual([
       'markdown',
-      'interactive',
+      'answer-ui',
       'markdown',
-      'interactive',
+      'answer-ui',
       'markdown',
     ]);
     expect(view.container.querySelectorAll('[data-block]')).toHaveLength(1);
@@ -464,12 +474,14 @@ describe('MessageList presentation: intelligentUi', () => {
   });
 
   it('labels an incomplete block and never calls render for it', () => {
-    const renderBlock = vi.fn(() => <section />);
+    const renderBlock = vi.fn(({ part }: AnswerUiPartProps) => (
+      <section data-block={part.key} />
+    ));
     const view = render(
       <MessageList
-        rows={project(failed)}
+        rows={project(stopped)}
         generativeUi={{
-          intelligentUi: {
+          answerUi: {
             accepts: () => true,
             render: renderBlock,
             labels: { incomplete: 'Unfinished' },
@@ -477,19 +489,21 @@ describe('MessageList presentation: intelligentUi', () => {
         }}
       />
     );
-    expect(renderBlock).not.toHaveBeenCalled();
+    expect(new Set(renderBlock.mock.calls.map(([{ part }]) => part.index))).toEqual(
+      new Set([0, 1, 2])
+    );
     expect(view.getByRole('status').textContent).toBe('Unfinished');
-    expect(view.container.textContent).toContain('This assumes no interest.');
+    expect(view.container.textContent).toContain('Last one.');
     expect(view.container.textContent).not.toContain('function Answer');
   });
 
   it('passes merged labels and the part to render', () => {
-    const seen: InteractivePartProps[] = [];
+    const seen: AnswerUiPartProps[] = [];
     render(
       <MessageList
         rows={project(one)}
         generativeUi={{
-          intelligentUi: {
+          answerUi: {
             accepts: () => true,
             render: (props) => {
               seen.push(props);
@@ -506,7 +520,7 @@ describe('MessageList presentation: intelligentUi', () => {
       retry: 'Again',
     });
     expect(seen[0].part).toMatchObject({
-      type: 'interactive',
+      type: 'answer-ui',
       key: '0:0',
       index: 0,
       epoch: 0,
@@ -516,9 +530,13 @@ describe('MessageList presentation: intelligentUi', () => {
     expect(seen[0].message.id).toBe('m');
   });
 
-  it('shows the fence as code when intelligentUi is not configured', () => {
+  it('shows the fence as code when answerUi is false', () => {
     const view = render(
-      <MessageList rows={project(one)} generativeUi={{ registry }} messageActions />
+      <MessageList
+        rows={project(one)}
+        generativeUi={{ registry, answerUi: false }}
+        messageActions
+      />
     );
     expect(sequence(view.container)).toEqual(['markdown']);
     expect(view.container.querySelector('pre')?.textContent).toContain('function Answer');
@@ -529,30 +547,30 @@ describe('MessageList presentation: intelligentUi', () => {
       <MessageList
         rows={project(one)}
         generativeUi={{
-          sourceDetails: { intelligentUi: 'Program' },
-          intelligentUi: { accepts: () => true, render: () => <section /> },
+          sourceDetails: { answerUi: 'Program' },
+          answerUi: { accepts: () => true, render: () => <section /> },
         }}
       />
     );
     const details = view.container.querySelector('details.tp-chat-generative-ui__source');
-    expect(details?.getAttribute('data-kind')).toBe('intelligent-ui');
+    expect(details?.getAttribute('data-kind')).toBe('answer-ui');
     expect(details?.querySelector('p')?.textContent).toBe('Program');
     expect(details?.querySelector('pre')?.textContent).toBe(SOURCE);
   });
 
   it('keeps a mounted block across streamed growth of its message', () => {
-    const content = createMessageContent({ interactive: () => true });
+    const content = createMessageContent({ answerUi: () => true });
     const at = (length: number, streaming = true) =>
       content.project(
         snapshot([assistant(one.content.slice(0, length), streaming, 'm')])
       );
     let mounts = 0;
-    function Block({ part }: InteractivePartProps) {
+    function Block({ part }: AnswerUiPartProps) {
       useState(() => (mounts += 1));
       return <section data-phase={part.phase} />;
     }
     const generativeUi: MessageGenerativeUi = {
-      intelligentUi: { accepts: () => true, render: (props) => <Block {...props} /> },
+      answerUi: { accepts: () => true, render: (props) => <Block {...props} /> },
     };
     const view = render(
       <MessageList rows={at(one.content.indexOf('return'))} generativeUi={generativeUi} />
@@ -568,12 +586,12 @@ describe('MessageList presentation: intelligentUi', () => {
 
 describe('MessageList presentation: a streamed block', () => {
   const one = named('authorized mixed answer');
-  const FENCE = '```threadplane-ui-v1\n';
+  const FENCE = '```answer-ui-v1\n';
   const opened = one.content.indexOf(FENCE) + FENCE.length;
   const closed = one.content.indexOf('\n```\n') + '\n```'.length;
   /** One projector, as a session has, so the row keeps its tracker. */
   const stream = () => {
-    const content = createMessageContent({ interactive: () => true });
+    const content = createMessageContent({ answerUi: () => true });
     return (text: string, delivery: Message['delivery'] = streamingDelivery('g')) =>
       content.project(
         snapshot([
@@ -582,15 +600,15 @@ describe('MessageList presentation: a streamed block', () => {
         ])
       );
   };
-  const ui = (render: NonNullable<MessageGenerativeUi['intelligentUi']>['render']) =>
-    ({ intelligentUi: { accepts: () => true, render } } satisfies MessageGenerativeUi);
+  const ui = (render: MessageAnswerUi['render']) =>
+    ({ answerUi: { accepts: () => true, render } } satisfies MessageGenerativeUi);
   const last = (container: HTMLElement) =>
     [...container.querySelectorAll<HTMLElement>('.tp-chat-message__body')].at(-1) as HTMLElement;
 
   it('keeps the transcript while a lazy renderer loads', async () => {
-    let load!: (module: { default: ComponentType<InteractivePartProps> }) => void;
+    let load!: (module: { default: ComponentType<AnswerUiPartProps> }) => void;
     const Lazy = lazy(
-      () => new Promise<{ default: ComponentType<InteractivePartProps> }>((resolve) => (load = resolve))
+      () => new Promise<{ default: ComponentType<AnswerUiPartProps> }>((resolve) => (load = resolve))
     );
     const at = stream();
     const view = render(
@@ -605,7 +623,7 @@ describe('MessageList presentation: a streamed block', () => {
     expect(view.container.textContent).toContain('You have $650 saved.');
     expect(view.container.textContent).toContain('This assumes no interest.');
     expect(view.getAllByRole('button', { name: 'Copy' })).toHaveLength(2);
-    const block = last(view.container).querySelector('[data-kind="intelligent-ui"]');
+    const block = last(view.container).querySelector('[data-kind="answer-ui"]');
     expect(block?.querySelector('[role="status"]')?.textContent).toBe('Loading block');
     expect(view.container.querySelector('[data-block]')).toBeNull();
 
@@ -624,10 +642,10 @@ describe('MessageList presentation: a streamed block', () => {
     for (const text of [
       // The bare marks, before the first character of the language.
       'Intro.\n\n```',
-      'Intro.\n\n```thread',
-      'Intro.\n\n```threadplane-ui-v1',
-      'Intro.\n\n```threadplane-ui-v1\n',
-      'Intro.\n\n```threadplane-ui-v1\nf',
+      'Intro.\n\n```answer',
+      'Intro.\n\n```answer-ui-v1',
+      'Intro.\n\n```answer-ui-v1\n',
+      'Intro.\n\n```answer-ui-v1\nf',
     ]) {
       view.rerender(<MessageList rows={at(text)} generativeUi={generativeUi} />);
       expect(last(view.container).querySelector('pre'), text).toBeNull();
@@ -638,21 +656,21 @@ describe('MessageList presentation: a streamed block', () => {
 
   it('still shows a fence of another language, and an unauthorized one, as code', () => {
     const generativeUi = ui(() => <section data-block="" />);
-    const other = createMessageContent({ interactive: () => true }).project(
+    const other = createMessageContent({ answerUi: () => true }).project(
       snapshot([assistant('Intro.\n\n```ts\nconst a = 1;', true)])
     );
     const view = render(<MessageList rows={other} generativeUi={generativeUi} />);
     expect(view.container.querySelector('pre')?.textContent).toContain('const a = 1;');
     cleanup();
-    const refused = createMessageContent({ interactive: () => false }).project(
-      snapshot([assistant('Intro.\n\n```threadplane-ui-v1\nf', true)])
+    const refused = createMessageContent({ answerUi: () => false }).project(
+      snapshot([assistant('Intro.\n\n```answer-ui-v1\nf', true)])
     );
     const plain = render(<MessageList rows={refused} generativeUi={generativeUi} />);
     expect(plain.container.querySelector('pre')?.textContent).toContain('f');
     expect(plain.container.querySelector('[data-block]')).toBeNull();
     cleanup();
     // The bare marks of an unauthorized message are an ordinary code block.
-    const bare = createMessageContent({ interactive: () => false }).project(
+    const bare = createMessageContent({ answerUi: () => false }).project(
       snapshot([assistant('Intro.\n\n```', true)])
     );
     expect(
@@ -677,7 +695,7 @@ describe('MessageList presentation: a streamed block', () => {
     }
     expect(view.container.querySelectorAll('[data-block="0:0"]')).toHaveLength(1);
     // The same holds when authorization is withdrawn: the block goes, the prose stays.
-    const refused = createMessageContent({ interactive: () => false });
+    const refused = createMessageContent({ answerUi: () => false });
     view.rerender(
       <MessageList
         rows={refused.project(snapshot([assistant(one.content, true, 'm')]))}
@@ -711,7 +729,7 @@ describe('MessageList presentation: a streamed block', () => {
     expect(view.getByRole('status').textContent).toBe('This interactive block is unavailable.');
     // The disclosure is outside the failure: the source stays readable.
     expect(
-      view.container.querySelector('details[data-kind="intelligent-ui"] pre')?.textContent
+      view.container.querySelector('details[data-kind="answer-ui"] pre')?.textContent
     ).toContain('function Answer()');
 
     view.rerender(
@@ -726,40 +744,53 @@ describe('MessageList presentation: a streamed block', () => {
     error.mockRestore();
   });
 
-  it('removes a mounted block when its run ends in error', () => {
-    const at = stream();
-    const log: string[] = [];
-    function Block({ part }: InteractivePartProps) {
-      useEffect(() => {
-        log.push(`mount ${part.key}`);
-        return () => void log.push(`unmount ${part.key}`);
-      }, [part.key]);
-      return <section data-block={part.key} data-phase={part.phase} />;
+  it.each(['aborted', 'error', 'interrupted'] as const)(
+    'keeps a finished block, its values and its focus when the run ends %s',
+    (outcome) => {
+      const at = stream();
+      const log: string[] = [];
+      function Block({ part }: AnswerUiPartProps) {
+        useEffect(() => {
+          log.push(`mount ${part.key}`);
+          return () => void log.push(`unmount ${part.key}`);
+        }, [part.key]);
+        return (
+          <section data-block={part.key} data-phase={part.phase}>
+            <input aria-label={`Amount ${part.index}`} defaultValue="1" />
+          </section>
+        );
+      }
+      const generativeUi = ui((props) => <Block {...props} />);
+      const block = one.content.slice(opened - FENCE.length, closed);
+      // Four blocks, the last one cut off.
+      const text = [block, block, block, block.slice(0, -10)].join('\n\n');
+      const view = render(<MessageList rows={at(text)} generativeUi={generativeUi} />);
+      const inputs = view.getAllByRole('textbox') as HTMLInputElement[];
+      expect(inputs).toHaveLength(4);
+      inputs[1].value = '42';
+      inputs[1].focus();
+      const rows = at(text, completeDelivery('g', outcome));
+      view.rerender(<MessageList rows={rows} generativeUi={generativeUi} />);
+      expect(view.getAllByRole('textbox')).toEqual(inputs.slice(0, 3));
+      expect(inputs[1].value).toBe('42');
+      expect(document.activeElement).toBe(inputs[1]);
+      expect(log).toEqual(['mount 0:0', 'mount 1:0', 'mount 2:0', 'mount 3:0', 'unmount 3:0']);
+      expect(
+        [...view.container.querySelectorAll('[data-block]')].map((node) =>
+          node.getAttribute('data-phase')
+        )
+      ).toEqual(['complete', 'complete', 'complete']);
+      const status = view.getByRole('status');
+      expect(status.textContent).toBe('This interactive block did not finish.');
+      expect(status.getAttribute('data-reason')).toBe('unclosed');
+      expect(view.container.textContent).not.toContain('function Answer');
     }
-    const generativeUi = ui((props) => <Block {...props} />);
-    const view = render(
-      <MessageList rows={at(one.content.slice(0, closed + 1))} generativeUi={generativeUi} />
-    );
-    expect(view.container.querySelector('[data-block]')?.getAttribute('data-phase')).toBe('closed');
-    view.rerender(
-      <MessageList
-        rows={at(one.content, completeDelivery('g', 'error'))}
-        generativeUi={generativeUi}
-      />
-    );
-    expect(log).toEqual(['mount 0:0', 'unmount 0:0']);
-    expect(view.container.querySelector('[data-block]')).toBeNull();
-    const status = view.getByRole('status');
-    expect(status.textContent).toBe('This interactive block did not finish.');
-    expect(status.getAttribute('data-reason')).toBe('delivery');
-    expect(view.container.textContent).toContain('This assumes no interest.');
-    expect(view.container.textContent).not.toContain('function Answer');
-  });
+  );
 
   it('gives a block replaced under the same message ID a new owner', () => {
     const at = stream();
     const log: string[] = [];
-    function Block({ part }: InteractivePartProps) {
+    function Block({ part }: AnswerUiPartProps) {
       useEffect(() => {
         log.push(`mount ${part.key}`);
         return () => void log.push(`unmount ${part.key}`);
@@ -779,6 +810,41 @@ describe('MessageList presentation: a streamed block', () => {
     expect(log).toHaveLength(3);
     expect(opened).toBeGreaterThan(0);
   });
+
+  it('corrects one block while the run goes on, and its neighbours keep their owners', () => {
+    const at = stream();
+    const log: string[] = [];
+    function Block({ part }: AnswerUiPartProps) {
+      useEffect(() => {
+        log.push(`mount ${part.key}`);
+        return () => void log.push(`unmount ${part.key}`);
+      }, [part.key]);
+      return <input aria-label={`block ${part.index}`} defaultValue="authored" />;
+    }
+    const generativeUi = { ...ui((props) => <Block {...props} />), sourceDetails: true };
+    const answer = (program: string) =>
+      ['Intro', FENCE + 'one\n```', 'Then', FENCE + program + '\n```', 'And', FENCE + 'three\n```', 'End'].join('\n\n');
+    const view = render(<MessageList rows={at(answer('broken ('))} generativeUi={generativeUi} />);
+    const [first, , third] = [0, 1, 2].map((n) => view.getByLabelText(`block ${n}`) as HTMLInputElement);
+    fireEvent.change(first, { target: { value: 'mine' } });
+    fireEvent.change(third, { target: { value: 'mine too' } });
+    log.length = 0;
+    const source = view.getAllByText('Details')[1];
+    source.focus();
+    // The server put the corrected message in place under the same id.
+    view.rerender(<MessageList rows={at(answer('fixed ()'))} generativeUi={generativeUi} />);
+    view.rerender(
+      <MessageList rows={at(answer('fixed ()'), completeDelivery('g', 'success'))} generativeUi={generativeUi} />
+    );
+    expect(log).toEqual(['unmount 1:0', 'mount 1:1']);
+    expect(view.getByLabelText('block 0')).toBe(first);
+    expect(view.getByLabelText('block 2')).toBe(third);
+    expect([first.value, third.value]).toEqual(['mine', 'mine too']);
+    // The disclosure of the block's source stays, with the focus in it.
+    expect(document.activeElement).toBe(source);
+    expect(source.parentElement?.textContent).toContain('fixed ()');
+    expect(view.container.textContent).toContain('End');
+  });
 });
 
 describe('MessageList presentation: Copy on an answer with blocks', () => {
@@ -790,7 +856,7 @@ describe('MessageList presentation: Copy on an answer with blocks', () => {
       <MessageList
         rows={project(one)}
         messageActions={{ onCopy }}
-        generativeUi={{ intelligentUi: { accepts: () => true, render: () => <section /> } }}
+        generativeUi={{ answerUi: { accepts: () => true, render: () => <section /> } }}
       />
     );
     fireEvent.click(view.getByRole('button', { name: 'Copy' }));
@@ -802,10 +868,10 @@ describe('MessageList presentation: Copy on an answer with blocks', () => {
   it('offers no Copy for an answer that is only a block, and keeps its other actions', () => {
     const only: Turn = {
       ...named('authorized mixed answer'),
-      content: '```threadplane-ui-v1\n' + SOURCE + '\n```',
+      content: '```answer-ui-v1\n' + SOURCE + '\n```',
     };
     const generativeUi: MessageGenerativeUi = {
-      intelligentUi: { accepts: () => true, render: ({ part }) => <section data-block={part.key} /> },
+      answerUi: { accepts: () => true, render: ({ part }) => <section data-block={part.key} /> },
     };
     const view = render(
       <MessageList rows={project(only)} messageActions generativeUi={generativeUi} />
@@ -825,12 +891,18 @@ describe('MessageList presentation: Copy on an answer with blocks', () => {
     expect(rated.getAllByRole('button', { name: 'Regenerate' })).toHaveLength(1);
     cleanup();
     // Shown as code, the same content is copied as code.
-    const code = render(<MessageList rows={project(only)} messageActions />);
+    const code = render(
+      <MessageList
+        rows={project(only)}
+        messageActions
+        generativeUi={{ answerUi: false }}
+      />
+    );
     expect(code.getAllByRole('button', { name: 'Copy' })).toHaveLength(1);
   });
 });
 
-describe('Chat intelligentUi', () => {
+describe('Chat answerUi', () => {
   const one = named('authorized mixed answer');
   function session(messages: readonly Message[]): AgentSession {
     const current = snapshot(messages);
@@ -847,7 +919,7 @@ describe('Chat intelligentUi', () => {
       <Chat
         session={session([assistant(one.content, false, 'm')])}
         generativeUi={{
-          intelligentUi: {
+          answerUi: {
             accepts: (owner) => owner.id === 'm',
             render: ({ part }) => <section data-block={part.key} />,
           },
@@ -869,7 +941,7 @@ describe('Chat intelligentUi', () => {
     const seen: MessageRow[] = [];
     const parts: unknown[] = [];
     let mounts = 0;
-    function Block({ part }: InteractivePartProps) {
+    function Block({ part }: AnswerUiPartProps) {
       useState(() => (mounts += 1));
       parts.push(part);
       return <section />;
@@ -879,7 +951,7 @@ describe('Chat intelligentUi', () => {
         session={live}
         className={`chat-${tick}`}
         generativeUi={{
-          intelligentUi: {
+          answerUi: {
             accepts: () => true,
             parts: createMessageParts,
             render: (props) => <Block {...props} />,
@@ -899,7 +971,7 @@ describe('Chat intelligentUi', () => {
         session={live}
         className={`chat-${tick}`}
         generativeUi={{
-          intelligentUi: {
+          answerUi: {
             accepts: () => true,
             parts: createMessageParts,
             render: () => null,
@@ -917,7 +989,7 @@ describe('Chat intelligentUi', () => {
     expect(new Set(seen).size).toBe(1);
     expect(seen[0].presentation.parts.map((part) => part.type)).toEqual([
       'markdown',
-      'interactive',
+      'answer-ui',
       'markdown',
     ]);
   });
@@ -928,7 +1000,7 @@ describe('Chat intelligentUi', () => {
       <Chat
         session={live}
         generativeUi={{
-          intelligentUi: {
+          answerUi: {
             accepts: (owner) => trusted.has(owner.id),
             parts: createMessageParts,
             render: ({ part }) => <section data-block={part.key} />,
@@ -954,7 +1026,7 @@ describe('Chat intelligentUi', () => {
         session={session([assistant(one.content, false, 'm')])}
         content={content}
         generativeUi={{
-          intelligentUi: { accepts, render: () => <section data-block="" /> },
+          answerUi: { accepts, render: () => <section data-block="" /> },
         }}
       />
     );

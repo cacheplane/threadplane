@@ -1,0 +1,17 @@
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../../../../dist/out-tsc/cockpit-render-answer-ui-angular",
+    "types": [],
+    "jsx": "react-jsx",
+    "module": "preserve",
+    "experimentalDecorators": true,
+    "emitDeclarationOnly": false,
+    "declarationMap": false,
+    "composite": false,
+    "lib": ["es2022", "dom"],
+    "skipLibCheck": true,
+    "strict": false
+  },
+  "files": ["src/main.ts", "src/main.cockpit.ts"]
+}

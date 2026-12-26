@@ -1,0 +1,38 @@
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../../../../dist/out-tsc/cockpit-render-answer-ui-react",
+    "types": [],
+    "jsx": "react-jsx",
+    "module": "preserve",
+    "experimentalDecorators": true,
+    "emitDeclarationOnly": false,
+    "declarationMap": false,
+    "composite": false,
+    "lib": ["es2022", "dom"],
+    "skipLibCheck": true,
+    "noEmit": true,
+    "paths": {
+      "@threadplane-internal/answer-ui-demo/*": [
+        "libs/answer-ui/demo/*"
+      ],
+      "@threadplane-internal/answer-ui-cockpit/*": [
+        "cockpit/render/answer-ui/*"
+      ],
+      "@threadplane-internal/embedded-theme": [
+        "libs/example-layouts/src/lib/install-embedded-theme.ts"
+      ],
+      "@threadplane/answer-ui": [
+        "dist/libs/answer-ui/index.d.ts"
+      ],
+      "@threadplane/answer-ui/react": [
+        "dist/libs/answer-ui/react"
+      ],
+      "@threadplane/cockpit-runtime-bridge": [
+        "libs/cockpit-runtime-bridge/src/index.ts"
+      ],
+      "@threadplane/design-tokens": ["libs/design-tokens/src/index.ts"]
+    }
+  },
+  "files": ["src/main.tsx"]
+}

@@ -43,7 +43,7 @@ export function useMessageContent(
     () =>
       content ??
       createMessageContent({
-        interactive: (message) => latest.current?.(message) ?? false,
+        answerUi: (message) => latest.current?.(message) ?? false,
         ...(parts ? { parts } : {}),
       }),
     // `parts` is not listed: it belongs to a projection for its whole life.

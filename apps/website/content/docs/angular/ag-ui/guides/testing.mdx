@@ -93,6 +93,9 @@ describe('chat via provideFakeAgent', () => {
 });
 ```
 
+A test of [interactive blocks](/docs/angular/render/guides/answer-ui#which-blocks-run-by-themselves) in `<chat>` needs a `delayMs` above 0.
+With 0 the question and the reply arrive in one update, so chat treats the reply as a stored one and its blocks wait for **Run**.
+
 `injectAgent()` needs an injection context, so resolve it through `TestBed.runInInjectionContext()`. With `delayMs: 0` the reply is complete by the time the awaited `submit()` resolves, so no fake-timer flushing is required. `injectFakeAgentSession()`, from the same entry, returns a signal of the current fake session's controls (`push`, `stream`, `setError`, `submits` and the rest) for a test to drive.
 
 ## Contract mock: `mockAgent()`

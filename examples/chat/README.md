@@ -27,7 +27,7 @@ stop both servers first.
 ## React generative UI
 
 [`react`](react) is a small stock `<Chat>` app on the same graph. One
-conversation holds an A2UI form, a JSON Render dashboard and an Intelligent
+conversation holds an A2UI form, a JSON Render dashboard and an Answer
 UI simulator, chosen per turn with the same preference the Angular planner
 sends.
 
@@ -43,7 +43,7 @@ Here's what it exercises:
 - Server tools with citations, and client tools that run in the browser
 - Interrupts with an approval panel
 - Generative UI in three formats, chosen per turn: A2UI 1.0 chat surfaces,
-  json-render specs and Intelligent UI blocks
+  json-render specs and Answer UI blocks
 - A research subagent
 - Thread history and projects
 - A model picker, a reasoning effort picker, themes and the debug panel
@@ -89,23 +89,25 @@ builds. Without a key the map stays off and the rest of the demo still works.
 
 The palette's **Gen UI** control sets the format for the next turn. The shell
 sends it as `gen_ui_mode` in the run's input state, with one of `a2ui`,
-`json-render` or `intelligent-ui`, and the graph binds the tool or adds the
+`json-render` or `answer-ui`, and the graph binds the tool or adds the
 instructions for that format only. Earlier answers keep the format they were
 produced in, so one conversation can hold all three. Regenerating an answer
 or editing a prompt sends no input state, so the shell sends the preference
 as that run's metadata and the answer comes back in the format chosen now.
 
-With **Intelligent UI** selected, the model writes small interactive blocks
-inside its Markdown answer. A block runs only in an answer the application
-authorizes. This demo authorizes by where an answer came from: the turn it
-sent in that mode, or the mark the graph puts on such an answer
-(`additional_kwargs.generative_ui_format`), which is what a reload reads. A
-fenced block in any other answer stays inert code. The rule and its limits
-are in `angular/src/app/shell/intelligent-ui-provenance.ts`. Rendering,
+With **Answer UI** selected, the model writes small interactive blocks
+inside its Markdown answer. Stock chat needs no setup for them and asks before
+it runs a block of a reopened conversation. This demo passes its own `accepts`
+instead, so that such blocks run with no click. It accepts an answer by where it
+came from: the turn it sent in that mode, or the mark the graph puts on such an
+answer and on its question (`additional_kwargs.generative_ui_format`), which is
+what a reload reads. The question is marked before the model starts, so the finished blocks
+of an answer you stopped are still there after a reload. A fenced block in any
+other answer stays inert code. The rule and its limits
+are in `angular/src/app/shell/answer-ui-provenance.ts`. Rendering,
 reloading and editing a block never ask the model anything.
 
-The engine is a private workspace package. `nx build` and `nx serve` build it
-and stage its browser runtime under `intelligent-ui-runtime/`.
+`nx build` and `nx serve` build the engine from this workspace, and the application's own bundler carries its worker and its engine.
 
 ## Architecture
 

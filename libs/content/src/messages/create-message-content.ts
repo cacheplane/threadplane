@@ -7,11 +7,11 @@ import type {
 import { createMarkdown } from '../markdown/create-markdown.js';
 import type { MessageParts } from './create-message-parts.js';
 import {
-  interactiveEligible,
-  interactiveLimits,
-  opensInteractiveFence,
-  withholdInteractive,
-} from './interactive-policy.js';
+  answerUiEligible,
+  namesAnswerUi,
+  opensAnswerUiFence,
+  withholdAnswerUi,
+} from './answer-ui-policy.js';
 import { loadMessageParts } from './load-message-parts.js';
 import {
   presentMessage,
@@ -76,7 +76,7 @@ export interface MessageContent<
 > {
   /**
    * Pure and idempotent: identical messages and tool calls return the same
-   * array, as long as the `interactive` option answers the same for each.
+   * array, as long as the `answerUi` option answers the same for each.
    */
   project(snapshot: AgentSnapshot<TTools>): readonly MessageRow<TTools>[];
   /**
@@ -101,7 +101,7 @@ export interface MessageContentOptions {
   /**
    * Opt in by trusted provenance. Never infer permission from model text.
    * Called on every projection, for each message that passes
-   * `interactiveEligible` and whose content names the interactive language
+   * `answerUiEligible` and whose content names the interactive language
    * or, while it streams, ends in a line of fence marks that may become it
    * (which the closing line of an ordinary code block is too). A selected message's
    * designated fences become interactive parts of `row.presentation`. The
@@ -118,7 +118,7 @@ export interface MessageContentOptions {
    *
    * @experimental
    */
-  readonly interactive?: (message: Message) => boolean;
+  readonly answerUi?: (message: Message) => boolean;
   /**
    * Makes the tracker of one message: `createMessageParts` from
    * `@threadplane/content/message-parts`, or the function
@@ -134,7 +134,7 @@ export interface MessageContentOptions {
    * import { createMessageParts } from '@threadplane/content/message-parts';
    *
    * const content = createMessageContent({
-   *   interactive: (message) => trusted.has(message.id),
+   *   answerUi: (message) => trusted.has(message.id),
    *   parts: createMessageParts,
    * });
    * const rows = content.project(snapshot); // blocks included
@@ -150,6 +150,18 @@ const thinkingPhase = (step: Message): MarkdownDocument['phase'] =>
   step.content.trim() || step.toolCallIds?.length
     ? 'complete'
     : step.delivery.phase;
+
+let told = false;
+/** Once for the page, not for each projector: they all share one import. */
+function reportTracker(error: unknown): void {
+  if (told) return;
+  told = true;
+  console.error(
+    '@threadplane/content: the module that finds interactive blocks did not load, so their programs are shown as code.',
+    error
+  );
+}
+
 /** Creates a transcript projector that preserves unchanged row identities and releases parsers for removed messages. */
 export function createMessageContent<
   TTools extends { [K in keyof TTools]: ToolContract } = Record<
@@ -163,7 +175,6 @@ export function createMessageContent<
   const runOwners = new Map<string, Markdown>();
   const all = [owners, reasoningOwners, runOwners];
   const trackers = new Map<string, MessageParts>();
-  const { language } = interactiveLimits();
   // How each message the application selected is presented: by its tracker,
   // or, until the tracker has loaded, as Markdown with its fences withheld.
   type Mode = 'tracked' | 'withheld';
@@ -178,19 +189,19 @@ export function createMessageContent<
     if (!disposed) for (const listener of [...listeners]) listener();
   };
   const select = (message: Message): Mode | undefined => {
-    if (!options.interactive || !interactiveEligible(message)) return undefined;
-    const tagged = message.content.includes(language);
+    if (!options.answerUi || !answerUiEligible(message)) return undefined;
+    const tagged = namesAnswerUi(message.content);
     // A last line that is an opening fence may still name the language.
     // Asking now keeps that fence out of the Markdown before it does.
     if (
       !tagged &&
       !(
         message.delivery.phase === 'streaming' &&
-        opensInteractiveFence(message.content)
+        opensAnswerUiFence(message.content)
       )
     )
       return undefined;
-    if (options.interactive(message) !== true) return undefined;
+    if (options.answerUi(message) !== true) return undefined;
     if (create) return 'tracked';
     // Without the tracker a designated fence stays ordinary code.
     if (create === null) return undefined;
@@ -201,7 +212,8 @@ export function createMessageContent<
           create = loaded;
           arrived();
         },
-        () => {
+        (error) => {
+          reportTracker(error);
           create = null;
           arrived();
         }
@@ -369,7 +381,7 @@ export function createMessageContent<
           if (!make) tracker?.update(markdown, message, false);
           const next = presentMessage(
             message,
-            answer === 'withheld' ? withholdInteractive(markdown) : markdown,
+            answer === 'withheld' ? withholdAnswerUi(markdown) : markdown,
             make ? tracker : undefined
           );
           // A tracker returns the same array while no part changed.

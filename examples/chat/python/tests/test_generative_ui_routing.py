@@ -17,16 +17,16 @@ import src.graph as graph_module
 from src.generative_ui import (
     GENERATIVE_UI_FORMAT_KEY,
     GENERATIVE_UI_FORMATS,
-    INTELLIGENT_UI_INSTRUCTIONS_PATH,
-    intelligent_ui_instructions,
+    ANSWER_UI_INSTRUCTIONS_PATH,
+    answer_ui_instructions,
     select_generative_ui_format,
 )
 from src.graph import SERVER_TOOLS, build_system_prompt, generate
 
 _REPO = Path(__file__).resolve().parents[4]
 _SHARED_TABLE = _REPO / "packages/threadplane-middleware/tests/fixtures/generative-ui.json"
-_ENGINE = _REPO / "libs/intelligent-ui"
-_WRITER = _REPO / "examples/chat/python/scripts/write-intelligent-ui-instructions.mjs"
+_ENGINE = _REPO / "libs/answer-ui"
+_WRITER = _REPO / "examples/chat/python/scripts/write-answer-ui-instructions.mjs"
 _SERVER_TOOL_NAMES = [tool.name for tool in SERVER_TOOLS]
 _GEN_UI_TOOL_NAMES = {"render_a2ui_surface", "generate_json_render_spec"}
 
@@ -109,24 +109,24 @@ def test_json_render_mode_binds_the_json_render_tool_only():
 
 
 @pytest.mark.smoke
-def test_intelligent_ui_mode_binds_no_generative_ui_tool_and_appends_the_instructions():
-    recorder, tools, response = _run({"gen_ui_mode": "intelligent-ui"})
+def test_answer_ui_mode_binds_no_generative_ui_tool_and_appends_the_instructions():
+    recorder, tools, response = _run({"gen_ui_mode": "answer-ui"})
     # The other tools stay bound.
     assert tools == _SERVER_TOOL_NAMES
     assert not _GEN_UI_TOOL_NAMES & set(tools)
     assert _callback_names(recorder) == []
     system = _system(recorder)
-    assert system.endswith(intelligent_ui_instructions())
+    assert system.endswith(answer_ui_instructions())
     assert "--- A2UI 1.0 SCHEMA ---" not in system
     # The original message is returned, so the streamed id is kept.
     assert response.id == "lc_run--1"
-    assert response.additional_kwargs == {"kept": True, GENERATIVE_UI_FORMAT_KEY: "intelligent-ui"}
+    assert response.additional_kwargs == {"kept": True, GENERATIVE_UI_FORMAT_KEY: "answer-ui"}
 
 
 @pytest.mark.smoke
-def test_client_tools_stay_bound_in_intelligent_ui_mode():
+def test_client_tools_stay_bound_in_answer_ui_mode():
     stub = {"name": "add_stop", "description": "Add a stop", "parameters": {"type": "object", "properties": {}}}
-    _, tools, _ = _run({"gen_ui_mode": "intelligent-ui", "client_tools": [stub]})
+    _, tools, _ = _run({"gen_ui_mode": "answer-ui", "client_tools": [stub]})
     assert tools == [*_SERVER_TOOL_NAMES, "add_stop"]
 
 
@@ -154,7 +154,7 @@ def test_an_explicit_markdown_preference_binds_no_generative_ui_tool():
     assert _callback_names(recorder) == []
     system = _system(recorder)
     assert "--- A2UI 1.0 SCHEMA ---" not in system
-    assert intelligent_ui_instructions() not in system
+    assert answer_ui_instructions() not in system
     assert GENERATIVE_UI_FORMAT_KEY not in response.additional_kwargs
 
 
@@ -167,27 +167,27 @@ def test_an_explicit_markdown_preference_binds_no_generative_ui_tool():
 
 @pytest.mark.smoke
 def test_the_run_metadata_carries_the_preference_when_the_checkpoint_has_none():
-    recorder, tools, response = _run({}, {"gen_ui_mode": "intelligent-ui"})
+    recorder, tools, response = _run({}, {"gen_ui_mode": "answer-ui"})
     assert tools == _SERVER_TOOL_NAMES
-    assert _system(recorder).endswith(intelligent_ui_instructions())
-    assert response.additional_kwargs[GENERATIVE_UI_FORMAT_KEY] == "intelligent-ui"
+    assert _system(recorder).endswith(answer_ui_instructions())
+    assert response.additional_kwargs[GENERATIVE_UI_FORMAT_KEY] == "answer-ui"
 
 
 @pytest.mark.smoke
 def test_the_run_metadata_wins_over_the_mode_an_earlier_turn_left_in_the_checkpoint():
-    recorder, tools, response = _run({"gen_ui_mode": "a2ui"}, {"gen_ui_mode": "intelligent-ui"})
+    recorder, tools, response = _run({"gen_ui_mode": "a2ui"}, {"gen_ui_mode": "answer-ui"})
     assert tools == _SERVER_TOOL_NAMES
     assert _callback_names(recorder) == []
-    assert response.additional_kwargs[GENERATIVE_UI_FORMAT_KEY] == "intelligent-ui"
+    assert response.additional_kwargs[GENERATIVE_UI_FORMAT_KEY] == "answer-ui"
 
-    recorder, tools, response = _run({"gen_ui_mode": "intelligent-ui"}, {"gen_ui_mode": "json-render"})
+    recorder, tools, response = _run({"gen_ui_mode": "answer-ui"}, {"gen_ui_mode": "json-render"})
     assert tools == [*_SERVER_TOOL_NAMES, "generate_json_render_spec"]
-    assert intelligent_ui_instructions() not in _system(recorder)
+    assert answer_ui_instructions() not in _system(recorder)
     assert GENERATIVE_UI_FORMAT_KEY not in response.additional_kwargs
 
 
 @pytest.mark.smoke
-@pytest.mark.parametrize("configured", [None, 7, ["intelligent-ui"], {"mode": "intelligent-ui"}])
+@pytest.mark.parametrize("configured", [None, 7, ["answer-ui"], {"mode": "answer-ui"}])
 def test_run_metadata_that_is_not_text_leaves_the_state_in_charge(configured):
     _, tools, _ = _run({"gen_ui_mode": "json-render"}, {"gen_ui_mode": configured, "run_id": "r"})
     assert tools == [*_SERVER_TOOL_NAMES, "generate_json_render_spec"]
@@ -199,7 +199,7 @@ def test_the_thread_config_is_not_where_the_preference_is_read():
     # outlive the run that sent it.
     _Recorder.instances = []
     state = {"messages": [HumanMessage(content="Show me something")], "gen_ui_mode": "json-render"}
-    asyncio.run(generate(state, {"configurable": {"gen_ui_mode": "intelligent-ui"}}))
+    asyncio.run(generate(state, {"configurable": {"gen_ui_mode": "answer-ui"}}))
     assert [_tool_name(tool) for tool in _Recorder.instances[0].tools] == [
         *_SERVER_TOOL_NAMES, "generate_json_render_spec",
     ]
@@ -207,7 +207,7 @@ def test_the_thread_config_is_not_where_the_preference_is_read():
 
 @pytest.mark.smoke
 def test_an_unknown_run_metadata_preference_is_a2ui_like_any_unknown_preference():
-    _, tools, _ = _run({"gen_ui_mode": "intelligent-ui"}, {"gen_ui_mode": "html"})
+    _, tools, _ = _run({"gen_ui_mode": "answer-ui"}, {"gen_ui_mode": "html"})
     assert tools == [*_SERVER_TOOL_NAMES, "render_a2ui_surface"]
 
 
@@ -215,22 +215,22 @@ def test_an_unknown_run_metadata_preference_is_a2ui_like_any_unknown_preference(
 
 
 @pytest.mark.smoke
-def test_the_a2ui_and_json_render_prompts_do_not_carry_the_intelligent_ui_instructions():
+def test_the_a2ui_and_json_render_prompts_do_not_carry_the_answer_ui_instructions():
     for mode in ("a2ui", "json-render"):
         prompt = build_system_prompt(gen_ui_mode=mode, client_tools=[], itinerary=[])
-        assert "threadplane-ui-v1" not in prompt
+        assert "answer-ui-v1" not in prompt
     assert build_system_prompt(gen_ui_mode="json-render", client_tools=[], itinerary=[]) == graph_module.SYSTEM_PROMPT
 
 
 @pytest.mark.smoke
-def test_the_intelligent_ui_prompt_says_no_tool_is_bound_and_keeps_the_planner_framing():
+def test_the_answer_ui_prompt_says_no_tool_is_bound_and_keeps_the_planner_framing():
     prompt = build_system_prompt(
-        gen_ui_mode="intelligent-ui", client_tools=[{"name": "add_stop"}], itinerary=[],
+        gen_ui_mode="answer-ui", client_tools=[{"name": "add_stop"}], itinerary=[],
     )
     assert prompt.startswith(graph_module.SYSTEM_PROMPT)
     assert "No schema-generation tool is bound" in prompt
     assert "trip-planning" in prompt.lower()
-    assert prompt.endswith(intelligent_ui_instructions())
+    assert prompt.endswith(answer_ui_instructions())
 
 
 # ── The selection helper ─────────────────────────────────────────────────────
@@ -250,7 +250,7 @@ def test_the_local_helper_agrees_with_the_middleware_table(case):
 
 @pytest.mark.smoke
 def test_the_deployment_allows_exactly_the_three_formats():
-    assert GENERATIVE_UI_FORMATS == ("a2ui", "json-render", "intelligent-ui")
+    assert GENERATIVE_UI_FORMATS == ("a2ui", "json-render", "answer-ui")
 
 
 # ── The instructions resource ────────────────────────────────────────────────
@@ -258,9 +258,9 @@ def test_the_deployment_allows_exactly_the_three_formats():
 
 @pytest.mark.smoke
 def test_the_instructions_resource_is_the_message_contract():
-    text = intelligent_ui_instructions()
-    assert text == INTELLIGENT_UI_INSTRUCTIONS_PATH.read_text(encoding="utf-8").rstrip("\n")
-    assert "```threadplane-ui-v1\n" in text
+    text = answer_ui_instructions()
+    assert text == ANSWER_UI_INSTRUCTIONS_PATH.read_text(encoding="utf-8").rstrip("\n")
+    assert "```answer-ui-v1\n" in text
     assert "Use at most four" in text
     assert "function Answer()" in text
 
@@ -275,13 +275,13 @@ def _engine_cli() -> list[str] | None:
 
 @pytest.mark.smoke
 def test_the_instructions_resource_matches_the_engine_cli():
-    """Fails when the committed text drifts from `threadplane-ui instructions --message`.
+    """Fails when the committed text drifts from `answer-ui instructions --message`.
 
-    Regenerate with `npx nx run examples-chat-python:intelligent-ui-instructions`.
+    Regenerate with `npx nx run examples-chat-python:answer-ui-instructions`.
     It is a smoke test so that CI runs it: the `examples/chat — python smoke`
     job has Node and the workspace's node_modules. There a missing CLI is a
     failure; only a checkout without Node skips. The Angular example's
-    `intelligent-ui-instructions.spec.ts` makes the same comparison in
+    `answer-ui-instructions.spec.ts` makes the same comparison in
     `nx test examples-chat-angular`, which no CI job runs.
     """
     command = _engine_cli()
@@ -292,7 +292,7 @@ def test_the_instructions_resource_matches_the_engine_cli():
     printed = subprocess.run(
         command, cwd=_ENGINE, capture_output=True, text=True, timeout=120, check=True,
     ).stdout
-    assert INTELLIGENT_UI_INSTRUCTIONS_PATH.read_text(encoding="utf-8") == printed
+    assert ANSWER_UI_INSTRUCTIONS_PATH.read_text(encoding="utf-8") == printed
 
 
 # ── Regenerating the instructions resource ───────────────────────────────────
@@ -310,7 +310,7 @@ def _write(out: Path, *command: str) -> subprocess.CompletedProcess:
     )
 
 
-_GOOD = "process.stdout.write('```threadplane-ui-v1\\nfunction Answer() {}\\n```\\n')"
+_GOOD = "process.stdout.write('```answer-ui-v1\\nfunction Answer() {}\\n```\\n')"
 
 
 @pytest.mark.smoke
@@ -319,7 +319,7 @@ def test_the_writer_replaces_the_resource_with_what_the_cli_printed(tmp_path):
     out.write_text("old", encoding="utf-8")
     done = _write(out, "node", "-e", _GOOD)
     assert done.returncode == 0, done.stderr
-    assert out.read_text(encoding="utf-8") == "```threadplane-ui-v1\nfunction Answer() {}\n```\n"
+    assert out.read_text(encoding="utf-8") == "```answer-ui-v1\nfunction Answer() {}\n```\n"
     assert [entry.name for entry in tmp_path.iterdir()] == ["instructions.txt"]
 
 
@@ -333,7 +333,7 @@ def test_the_writer_replaces_the_resource_with_what_the_cli_printed(tmp_path):
         _GOOD + "; process.exit(1)",
         # It exited cleanly and printed nothing, or something else.
         "",
-        "process.stdout.write('Usage: threadplane-ui <command>')",
+        "process.stdout.write('Usage: answer-ui <command>')",
     ],
     ids=["fails", "fails-after-output", "prints-nothing", "prints-something-else"],
 )
@@ -349,8 +349,8 @@ def test_the_writer_keeps_the_resource_when_the_cli_does_not_print_the_instructi
 @pytest.mark.smoke
 def test_the_nx_target_regenerates_through_the_writer_and_never_by_redirection():
     project = json.loads((_REPO / "examples/chat/python/project.json").read_text(encoding="utf-8"))
-    target = project["targets"]["intelligent-ui-instructions"]["options"]
+    target = project["targets"]["answer-ui-instructions"]["options"]
     # A shell redirection empties the file before the CLI has run.
     assert ">" not in target["command"]
-    assert target["command"] == "node examples/chat/python/scripts/write-intelligent-ui-instructions.mjs"
+    assert target["command"] == "node examples/chat/python/scripts/write-answer-ui-instructions.mjs"
     assert "cwd" not in target

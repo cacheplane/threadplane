@@ -24,21 +24,12 @@
         "cwd": "{workspaceRoot}"
       }
     },
-    "intelligent-ui-runtime": {
-      "executor": "nx:run-commands",
-      "dependsOn": [{ "target": "package", "projects": ["intelligent-ui"] }],
-      "outputs": ["{workspaceRoot}/dist/examples/chat/intelligent-ui-runtime"],
-      "options": {
-        "command": "node dist/packages/intelligent-ui/cli.js assets dist/examples/chat/intelligent-ui-runtime",
-        "cwd": "{workspaceRoot}"
-      }
-    },
     "build": {
       "executor": "@angular/build:application",
       "dependsOn": [
         "inject-env",
         { "target": "engine", "projects": ["a2ui"] },
-        "intelligent-ui-runtime"
+        { "target": "build", "projects": ["answer-ui"] }
       ],
       "outputs": ["{options.outputPath.base}"],
       "options": {
@@ -53,11 +44,6 @@
           {
             "glob": "**/*",
             "input": "examples/chat/angular/public"
-          },
-          {
-            "glob": "**/*",
-            "input": "dist/examples/chat/intelligent-ui-runtime",
-            "output": "intelligent-ui-runtime"
           }
         ],
         "styles": [
@@ -135,7 +121,7 @@
       "dependsOn": [
         "inject-env",
         { "target": "engine", "projects": ["a2ui"] },
-        "intelligent-ui-runtime"
+        { "target": "build", "projects": ["answer-ui"] }
       ],
       "options": {
         "port": 4200
@@ -152,7 +138,10 @@
     },
     "test": {
       "executor": "@nx/vitest:test",
-      "dependsOn": [{ "target": "engine", "projects": ["a2ui"] }],
+      "dependsOn": [
+        { "target": "engine", "projects": ["a2ui"] },
+        { "target": "build", "projects": ["answer-ui"] }
+      ],
       "options": {
         "configFile": "examples/chat/angular/vite.config.mts"
       }

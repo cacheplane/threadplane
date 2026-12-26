@@ -83,6 +83,8 @@ When `pushContent` is `true`, the sidebar shifts the projected `<ng-content>` to
 | `agent` | `Agent` | **Required** | The agent providing streaming state |
 | `views` | `ViewRegistry \| undefined` | `undefined` | json-render component registry forwarded to the inner `<chat>` |
 | `a2ui` | `ChatA2uiRenderer \| undefined` | `undefined` | A2UI renderer from `a2uiRenderer()` in `@threadplane/angular/a2ui`, forwarded to the inner `<chat>` |
+| `answerUi` | `ChatAnswerUiRenderer \| false \| undefined` | `undefined` | [Answer UI](/docs/angular/render/guides/answer-ui) blocks inside an answer (experimental). They are on with no value. `false` shows them as code, and a registration changes the defaults. |
+| `answerUiLabels` | `Partial<ChatAnswerUiInputs['labels']> \| undefined` | `undefined` | Replaces the English strings of Answer UI blocks. |
 | `clientTools` | `ClientToolRegistry \| undefined` | `undefined` | Frontend-declared client tools forwarded to the inner `<chat>` |
 | `modelOptions` | `readonly ChatSelectOption[]` | `[]` | Options for the chat input model picker |
 | `showModelPicker` | `boolean` | `true` | Hides the model picker when `false`, even when `modelOptions` is non-empty |

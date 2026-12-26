@@ -1,0 +1,26 @@
+{
+  "name": "cockpit-answer-ui-playback",
+  "projectType": "library",
+  "tags": ["scope:cockpit-examples"],
+  "targets": {
+    "prepare-recordings": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        {
+          "target": "build",
+          "projects": ["answer-ui"]
+        }
+      ],
+      "outputs": ["{workspaceRoot}/dist/cockpit-assets/answer-ui"],
+      "options": {
+        "command": "tsx cockpit/render/answer-ui/prepare.mts"
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "options": {
+        "lintFilePatterns": ["cockpit/render/answer-ui/*.{mts,ts}"]
+      }
+    }
+  }
+}
