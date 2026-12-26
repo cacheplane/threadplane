@@ -134,7 +134,7 @@ it('requires early Website deployment before preview success and preserves fork 
   const script = readStepRunBlock(step);
   const environment = { ...process.env };
   for (const [, key] of step.matchAll(/^ {10}((?:RESULT|SCOPE)_[A-Z0-9_]+):/gm)) environment[key] = key.startsWith('RESULT_') ? 'skipped' : 'false';
-  Object.assign(environment, { RESULT_CI_SCOPE: 'success', RESULT_CI_GUARDS: 'success', SCOPE_WEBSITE_E2E: 'true', RESULT_WEBSITE_E2E: 'success', RESULT_WEBSITE_PRODUCTION: 'success', RESULT_WEBSITE_PREVIEW_BUILD: 'success', RESULT_WEBSITE_PREVIEW_EXAMPLES: 'success', RESULT_WEBSITE_PREVIEW_E2E: 'success' });
+  Object.assign(environment, { RESULT_CI_SCOPE: 'success', RESULT_CI_GUARDS: 'success', SCOPE_WEBSITE_E2E: 'true', RESULT_WEBSITE_E2E: 'success', RESULT_WEBSITE_SITE: 'success', RESULT_WEBSITE_PRODUCTION: 'success', RESULT_WEBSITE_PREVIEW_BUILD: 'success', RESULT_WEBSITE_PREVIEW_EXAMPLES: 'success', RESULT_WEBSITE_PREVIEW_E2E: 'success' });
   for (const result of ['success', 'failure', 'cancelled', 'skipped']) {
     const run = spawnSync('bash', ['-c', script], { encoding: 'utf8', env: { ...environment, PREVIEW_LANES_ELIGIBLE: 'true', RESULT_WEBSITE_PREVIEW_DEPLOY: result } });
     assert.equal(run.status, result === 'success' ? 0 : 1, `${result}: ${run.stdout}\n${run.stderr}`);
@@ -229,7 +229,12 @@ it('groups the complete Website suite by runtime dependencies and runs productio
   // Every group but the split ones needs a matrix entry, or its previews go unrun.
   const suiteSource = await readFile('apps/website/e2e-suites.ts', 'utf8');
   const websiteSuites = [...suiteSource.match(/websiteSuites = \[([\s\S]*?)\]/)[1].matchAll(/'([\w-]+)'/g)].map(match => match[1]);
-  const { include } = parseYaml(workflow).jobs['website-e2e'].strategy.matrix;
+  const { jobs } = parseYaml(workflow);
+  const runtime = jobs['website-e2e'].strategy.matrix.include;
+  const site = jobs['website-site-e2e'].strategy.matrix.include;
+  assert.equal(runtime.length, 7);
+  assert.deepEqual(site, [1, 2, 3].map(shard => ({ suite: 'site', shard, shards: 3 })));
+  const include = [...runtime, ...site];
   const split = ['control-plane', 'site'];
   assert.deepEqual(include.filter(row => !split.includes(row.suite)),
     websiteSuites.filter(name => !split.includes(name)).map(suite => ({ suite })));
@@ -275,39 +280,52 @@ it('delegates local public coverage only when its required deployed preview is e
   }
 });
 
-it('lets Website shards prepare concurrently and publishes from exactly one required site shard', async () => {
+it('gates only the three site shards on one required asset build', async () => {
   const { jobs } = parseYaml(await readFile('.github/workflows/ci.yml', 'utf8'));
+  const producer = jobs['website-e2e-assets'];
+  const site = jobs['website-site-e2e'];
   const job = jobs['website-e2e'];
   assert.equal(job.needs, 'ci-scope');
+  assert.equal(producer.needs, 'ci-scope');
+  assert.deepEqual(site.needs, ['ci-scope', 'website-e2e-assets']);
+  assert.equal(site.if, job.if);
+  assert.equal(producer.if, job.if);
+  assert.equal(site.strategy['fail-fast'], false);
+  assert.deepEqual(site.steps, job.steps);
+  assert.equal(site.env.SITE_ARTIFACT, '${{ needs.website-e2e-assets.outputs.artifact }}');
+  assert.equal(site.env.SITE_ATTEMPT, '${{ needs.website-e2e-assets.outputs.attempt }}');
+  const bundle = producer.steps.find(step => step.id === 'bundle');
+  const upload = producer.steps.find(step => step.uses?.startsWith('actions/upload-artifact@'));
+  assert.match(bundle.run, /nx run-many -t generate-api-docs build-a2ui-gallery build-chat-gallery build-render-gallery --projects=website --skip-nx-cache/);
+  assert.equal(upload.with.name, 'website-e2e-assets-${{ github.sha }}-${{ github.run_attempt }}-${{ steps.bundle.outputs.digest }}');
+  assert.deepEqual(producer.outputs, { artifact: upload.with.name, attempt: '${{ github.run_attempt }}' });
+  assert.equal(upload.with['if-no-files-found'], 'error');
+  assert.ok(producer.steps.indexOf(bundle) < producer.steps.indexOf(upload));
+  assert.equal(bundle.if, undefined);
+  assert.equal(upload.if, undefined);
   const { steps } = job;
-  const bundle = steps.find(step => step.id === 'bundle');
-  const upload = steps.find(step => step.uses?.startsWith('actions/upload-artifact@'));
   const download = steps.find(step => step.uses?.startsWith('actions/download-artifact@'));
   const prep = steps.find(step => step.name === 'Prepare local Website runtimes');
   const restore = steps.find(step => step.name === 'Verify and restore local browser assets');
   const local = steps.find(step => step.name === 'Run local Website suite');
-  assert.match(bundle.run, /nx run-many -t generate-api-docs build-a2ui-gallery build-chat-gallery build-render-gallery --projects=website --skip-nx-cache/);
-  assert.equal(upload.with.name, 'website-e2e-assets-${{ github.sha }}-${{ github.run_attempt }}-${{ steps.bundle.outputs.digest }}');
-  assert.equal(upload.with['if-no-files-found'], 'error');
   assert.deepEqual(download.with, {
-    pattern: 'website-e2e-assets-${{ github.sha }}-${{ github.run_attempt }}-*',
+    pattern: "${{ env.SITE_ARTIFACT || format('website-e2e-assets-{0}-{1}-*', github.sha, github.run_attempt) }}",
     path: '${{ runner.temp }}/website-download',
     'merge-multiple': false,
   });
-  assert.equal(bundle.if, "matrix.suite == 'site' && matrix.shard == 1");
-  assert.equal(upload.if, bundle.if);
-  assert.equal(download.if, "matrix.suite != 'site' || matrix.shard != 1");
-  assert.equal(restore.if, download.if);
+  assert.equal(download.if, undefined);
+  assert.equal(restore.if, undefined);
   assert.equal(restore.env.SUITE, '${{ matrix.suite }}');
   assert.equal(prep.if, "matrix.suite != 'site'");
   assert.match(prep.run, /npx nx run website:prepare-\$\{\{ matrix.suite \}\} --skip-nx-cache/);
   assert.equal(local.if, undefined);
   let prior = -1;
-  for (const step of [bundle, upload, prep, download, restore, local]) {
+  for (const step of [prep, download, restore, local]) {
     assert.ok(steps.indexOf(step) > prior);
-    assert.equal(step['continue-on-error'], undefined);
     prior = steps.indexOf(step);
   }
+  for (const step of [bundle, upload, prep, download, restore, local])
+    assert.equal(step['continue-on-error'], undefined);
 });
 
 it('rebuilds only missing inputs and rejects damaged, ambiguous or stale Website outputs', async t => {
@@ -328,13 +346,17 @@ it('rebuilds only missing inputs and rejects damaged, ambiguous or stale Website
       : 'generate-api-docs';
     assert.ok(result.stdout.endsWith('nx run-many -t ' + targets + ' --projects=website --skip-nx-cache\n'));
   }
+  const missing = run(restore.run, 'site');
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /Missing required site artifact/);
+  assert.doesNotMatch(missing.stdout, /nx run-many/);
   const root = join(dir, 'apps/website');
   const paths = ['content/api', 'public/a2ui-gallery', 'public/chat-gallery', 'public/render-gallery'];
   for (const path of paths) {
     await mkdir(join(root, path), { recursive: true });
     await writeFile(join(root, path, 'proof'), path);
   }
-  const bundle = run(steps.find(step => step.id === 'bundle').run, 'site');
+  const bundle = run(jobs['website-e2e-assets'].steps.find(step => step.id === 'bundle').run, 'site');
   assert.equal(bundle.status, 0, bundle.stderr);
   const digest = (await readFile(env.GITHUB_OUTPUT, 'utf8')).trim().split('=')[1];
   const download = join(dir, 'website-download', 'website-e2e-assets-' + env.GITHUB_SHA + '-1-' + digest);
@@ -351,8 +373,12 @@ it('rebuilds only missing inputs and rejects damaged, ambiguous or stale Website
   await assert.rejects(readdir(join(root, 'public')), { code: 'ENOENT' });
   assert.equal(run(restore.run, 'control-plane').status, 0);
   for (const path of paths) assert.equal(await readFile(join(root, path, 'proof'), 'utf8'), path);
+  const siteEnv = { SITE_ARTIFACT: download.split('/').pop(), SITE_ATTEMPT: '1' };
+  assert.equal(run(restore.run, 'site', { ...siteEnv, GITHUB_RUN_ATTEMPT: '2' }).status, 0);
+  assert.equal(run(restore.run, 'site', { ...siteEnv, SITE_ARTIFACT: 'wrong' }).status, 1);
+  assert.equal(run(restore.run, 'site', { ...siteEnv, SITE_ATTEMPT: '2' }).status, 1);
   await writeFile(archive, 'damaged');
-  assert.notEqual(run(restore.run, 'site').status, 0);
+  assert.notEqual(run(restore.run, 'site', siteEnv).status, 0);
   await writeFile(archive, await readFile(join(dir, 'website-assets.tar')));
   await mkdir(join(dir, 'website-download', 'another'));
   const ambiguous = run(restore.run, 'site');
@@ -507,7 +533,8 @@ it('requires all parallel native and Website production proofs before PR success
   for (const [job, resultKey, scopeKey, otherResults] of [
     ['native-conversation', 'RESULT_NATIVE_CONVERSATION', 'SCOPE_LIBRARY', { RESULT_LIBRARY: 'success' }],
     ['native-conversation', 'RESULT_NATIVE_CONVERSATION', 'SCOPE_ANGULAR_COMPATIBILITY', { RESULT_LIBRARY: 'success', RESULT_LIBRARY_PACKAGE: 'success', RESULT_ANGULAR_COMPATIBILITY: 'success' }],
-    ['website-production-checks', 'RESULT_WEBSITE_PRODUCTION', 'SCOPE_WEBSITE_E2E', { RESULT_WEBSITE_E2E: 'success' }],
+    ['website-production-checks', 'RESULT_WEBSITE_PRODUCTION', 'SCOPE_WEBSITE_E2E', { RESULT_WEBSITE_E2E: 'success', RESULT_WEBSITE_SITE: 'success' }],
+    ['website-site-e2e', 'RESULT_WEBSITE_SITE', 'SCOPE_WEBSITE_E2E', { RESULT_WEBSITE_E2E: 'success', RESULT_WEBSITE_PRODUCTION: 'success' }],
   ]) {
     for (const owner of ['required-pr-checks', 'deploy']) assert.ok(readJobNeeds(readJobBlock(workflow, owner)).includes(job), `${owner} requires ${job}`);
     assert.match(step, new RegExp(`${resultKey}: \\$\\{\\{ needs\\.${job}\\.result \\}\\}`));
@@ -637,7 +664,7 @@ it('requires every preview build shard before scoped PR success and preserves fo
   const script = readStepRunBlock(step);
   const environment = { ...process.env };
   for (const [, key] of step.matchAll(/^ {10}((?:RESULT|SCOPE)_[A-Z0-9_]+):/gm)) environment[key] = key.startsWith('RESULT_') ? 'skipped' : 'false';
-  Object.assign(environment, { RESULT_CI_SCOPE: 'success', RESULT_CI_GUARDS: 'success', SCOPE_WEBSITE_E2E: 'true', RESULT_WEBSITE_E2E: 'success', RESULT_WEBSITE_PRODUCTION: 'success', RESULT_WEBSITE_PREVIEW_EXAMPLES: 'success', RESULT_WEBSITE_PREVIEW_DEPLOY: 'success', RESULT_WEBSITE_PREVIEW_E2E: 'success' });
+  Object.assign(environment, { RESULT_CI_SCOPE: 'success', RESULT_CI_GUARDS: 'success', SCOPE_WEBSITE_E2E: 'true', RESULT_WEBSITE_E2E: 'success', RESULT_WEBSITE_SITE: 'success', RESULT_WEBSITE_PRODUCTION: 'success', RESULT_WEBSITE_PREVIEW_EXAMPLES: 'success', RESULT_WEBSITE_PREVIEW_DEPLOY: 'success', RESULT_WEBSITE_PREVIEW_E2E: 'success' });
   for (const key of ['RESULT_WEBSITE_PREVIEW_BUILD', 'RESULT_WEBSITE_PREVIEW_EXAMPLES', 'RESULT_WEBSITE_PREVIEW_DEPLOY', 'RESULT_WEBSITE_PREVIEW_E2E']) {
     for (const result of ['success', 'failure', 'cancelled', 'skipped']) {
       const run = spawnSync('bash', ['-c', script], { encoding: 'utf8', env: { ...environment, RESULT_WEBSITE_PREVIEW_BUILD: 'success', PREVIEW_LANES_ELIGIBLE: 'true', [key]: result } });
@@ -2057,6 +2084,7 @@ describe('CI workflow', () => {
       'examples-ag-ui-e2e',
       'cockpit-e2e',
       'website-e2e',
+      'website-site-e2e',
       'website-production-checks',
       'website-preview-build',
       'website-preview-examples',
@@ -2377,7 +2405,7 @@ describe('guarded current-main manual recovery', () => {
   it('preserves direct production needs, success eligibility, preview allowlist, and main concurrency', async () => {
     const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
     const expected = {
-      deploy: ['ci-scope', 'ci-guards', 'library', 'library-package', 'native-conversation', 'website', 'cockpit', 'cockpit-examples-build', 'cockpit-smoke', 'examples-chat-smoke', 'examples-chat-e2e', 'cockpit-e2e', 'website-e2e', 'website-production-checks', 'growth-lifecycle', 'lifecycle'],
+      deploy: ['ci-scope', 'ci-guards', 'library', 'library-package', 'native-conversation', 'website', 'cockpit', 'cockpit-examples-build', 'cockpit-smoke', 'examples-chat-smoke', 'examples-chat-e2e', 'cockpit-e2e', 'website-e2e', 'website-site-e2e', 'website-production-checks', 'growth-lifecycle', 'lifecycle'],
       'demo-deploy': ['ci-scope', 'ci-guards', 'examples-chat-smoke', 'examples-chat-e2e'],
       'ag-ui-demo-deploy': ['ci-scope', 'ci-guards', 'examples-ag-ui-e2e'],
       'production-smoke': ['ci-scope', 'deploy', 'demo-deploy', 'ag-ui-demo-deploy'],
@@ -2402,7 +2430,7 @@ describe('guarded current-main manual recovery', () => {
     'scripts-tests', 'library-package', 'library', 'native-conversation', 'angular-compatibility', 'website',
     'growth-lifecycle', 'lifecycle', 'growth-research', 'cockpit', 'cockpit-examples-build', 'cockpit-smoke',
     'examples-chat-smoke', 'examples-chat-e2e', 'examples-ag-ui-e2e',
-    'cockpit-e2e', 'website-e2e', 'website-production-checks',
+    'cockpit-e2e', 'website-e2e', 'website-e2e-assets', 'website-site-e2e', 'website-production-checks',
     'posthog-sync-plan', 'answer-ui-browsers',
   ];
   function evaluateJobIf(workflow, name, { github, needs, cancelled = false }) {
@@ -2577,7 +2605,7 @@ it('manual scope uses all fifteen real push outputs and preserves every ordinary
     assert.equal(Object.keys(flags).length, 15);
     assert.ok(Object.values(flags).every(value => value === 'true'));
     const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
-    const ordinary = ['scripts-tests', 'library', 'library-package', 'angular-compatibility', 'website', 'growth-lifecycle', 'lifecycle', 'growth-research', 'cockpit', 'cockpit-examples-build', 'cockpit-smoke', 'examples-chat-smoke', 'examples-chat-e2e', 'examples-ag-ui-e2e', 'cockpit-e2e', 'website-e2e', 'posthog-sync-plan', 'answer-ui-browsers'];
+    const ordinary = ['scripts-tests', 'library', 'library-package', 'angular-compatibility', 'website', 'growth-lifecycle', 'lifecycle', 'growth-research', 'cockpit', 'cockpit-examples-build', 'cockpit-smoke', 'examples-chat-smoke', 'examples-chat-e2e', 'examples-ag-ui-e2e', 'cockpit-e2e', 'website-e2e', 'website-e2e-assets', 'website-site-e2e', 'posthog-sync-plan', 'answer-ui-browsers'];
     for (const name of ordinary) {
       const job = readJobBlock(workflow, name);
       assert.ok(readJobNeeds(job).includes('ci-scope'), name);
