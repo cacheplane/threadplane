@@ -54,7 +54,7 @@ export function ChatDebug(props: ChatDebugProps) {
   const [stored, setUi] = useState<DebugPreferences>({
     open: props.defaultOpen ?? false,
     dock: props.defaultDock ?? 'right',
-    tab: 'state',
+    tab: props.defaultTab ?? 'state',
   });
   // An owner that passes `open` drives visibility; its request is reported
   // through `onOpenChange` and takes effect only when the owner changes `open`.
@@ -73,11 +73,12 @@ export function ChatDebug(props: ChatDebugProps) {
       props.storageKey ?? '',
       storage,
       props.defaultOpen,
-      props.defaultDock
+      props.defaultDock,
+      props.defaultTab
     );
     preferences.current = { key: props.storageKey, owner };
     setUi(owner.restore());
-  }, [props.storageKey, props.defaultOpen, props.defaultDock]);
+  }, [props.storageKey, props.defaultOpen, props.defaultDock, props.defaultTab]);
   const bottom = ui.dock === 'bottom';
   const direction = ui.dock === 'left' ? 1 : -1;
   useChatViewport(panel, ui.open);
@@ -169,8 +170,8 @@ export function ChatDebug(props: ChatDebugProps) {
     serverReports
   );
   const tabs: readonly DebugTab[] = [
-    'state',
-    'timeline',
+    props.defaultTab ?? 'state',
+    props.defaultTab === 'timeline' ? 'state' : 'timeline',
     ...(props.decisions === undefined ? [] : (['decisions'] as const)),
     ...(reports.length === 0 ? [] : (['a2ui'] as const)),
   ];

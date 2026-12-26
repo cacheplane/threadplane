@@ -509,6 +509,23 @@ it('outside pointer respects composed paths, independent roots and outside focus
   expect(document.activeElement).toBe(outside);
   fireEvent.keyDown(outside, { key: 'Escape' });
 });
+it('can lead with Timeline while keeping a saved State selection', () => {
+  const view = render(<ChatDebug {...base} defaultTab="timeline" />);
+  const timeline = view.getByRole('tab', { name: 'Timeline' });
+  expect(view.getAllByRole('tab')[0]).toBe(timeline);
+  expect(timeline.getAttribute('aria-selected')).toBe('true');
+  fireEvent.keyDown(timeline, { key: 'ArrowRight' });
+  expect(document.activeElement).toBe(view.getByRole('tab', { name: 'State' }));
+  fireEvent.keyDown(requiredElement(document.activeElement), { key: 'Home' });
+  expect(timeline.getAttribute('aria-selected')).toBe('true');
+
+  const key = 'timeline-first';
+  localStorage.setItem(key, JSON.stringify({ open: true, dock: 'right', tab: 'state' }));
+  view.rerender(<ChatDebug {...base} storageKey={key} defaultTab="timeline" />);
+  expect(view.getByRole('tab', { name: 'State', selected: true })).toBeTruthy();
+  localStorage.removeItem(key);
+});
+
 it('SSR markup uses data/defaults; hydration restores prefs without overwriting them', async () => {
   const saved = JSON.stringify({ open: true, dock: 'bottom', tab: 'timeline' });
   localStorage.setItem('app-debug', saved);

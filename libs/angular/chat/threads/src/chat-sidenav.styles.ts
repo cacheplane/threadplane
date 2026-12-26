@@ -402,6 +402,9 @@ export const CHAT_SIDENAV_STYLES = `
     transition: transform var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease);
     flex-shrink: 0;
   }
+  .chat-sidenav__archived-chevron:dir(rtl) {
+    transform: scaleX(-1);
+  }
   .chat-sidenav__archived[data-open="true"] .chat-sidenav__archived-chevron {
     transform: rotate(90deg);
   }
