@@ -1084,3 +1084,78 @@ describe('the plot in words', () => {
     expect(text).toContain('starts at 15°C at 0 ft, ends at -56.5°C at 2.5M ft, lowest -56.5°C at 36,089 ft');
   });
 });
+
+describe('the name of a dot', () => {
+  const [low, high] = [0, 20];
+  const drain = (n: number) => 700 / (n + 10);
+  const fill = (n: number) => 20 + n / 2;
+  const steps = Array.from({ length: 21 }, (_, n) => n);
+  const tank = (at: number): PlotItem => ({
+    label: 'Two pumps',
+    lines: [['Out', steps.map((n) => [n, drain(n)])], ['In', steps.map((n) => [n, fill(n)])]],
+    dots: [['Out here', at, drain(at)], ['In here', at, fill(at)]],
+    mark: at,
+    scrub: true,
+    slide: [low, high, 200],
+    xMin: low,
+    xMax: high,
+    yMin: 0,
+    yMax: 80,
+  });
+  /** Where each name is: its box, about as wide as its letters, and its place from its point. */
+  const placed = ({ all }: ReturnType<typeof draw>) =>
+    all(".xy-name[data-kind='dot']").map((el, i) => {
+      const [x, y] = ['x', 'y'].map((name) => Number(el.getAttribute(name)));
+      const wide = (el.textContent ?? '').length * 6.7;
+      const anchor = el.getAttribute('text-anchor');
+      const left = anchor === 'end' ? x - wide : anchor === 'middle' ? x - wide / 2 : x;
+      const dot = all('.xy-dots circle')[i];
+      const [cx, cy] = ['cx', 'cy'].map((name) => Number(dot.getAttribute(name)));
+      return { box: [left, y - 9, left + wide, y + 2], side: `${Math.round(x - cx)}, ${Math.round(y - cy)}` };
+    });
+
+  test('is off the line of the mark, off the lines of the plot, and off the other names', () => {
+    for (const at of [4, 8, 12, 16]) {
+      const page = draw(tank(at));
+      const pole = Number(page.q('.xy-pole').getAttribute('x1'));
+      const names = placed(page);
+      expect(names).toHaveLength(2);
+      for (const { box } of names) expect(box[0] < pole && pole < box[2], `${box} on ${pole}`).toBe(false);
+      const [a, b] = names.map(({ box }) => box);
+      expect(a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]).toBe(false);
+      // The lines are drawn from the corner of the plot: each goes through its own dot.
+      const corners = page.all('.xy-lines polyline').flatMap((line, i) => {
+        const points = (line.getAttribute('points') ?? '').trim().split(/\s+/).map((pair) => pair.split(',').map(Number));
+        const dot = page.all('.xy-dots circle')[i];
+        const [dx, dy] = ['cx', 'cy'].map((name, axis) => Number(dot.getAttribute(name)) - points[at][axis]);
+        return points.map(([x, y]) => [x + dx, y + dy]);
+      });
+      expect(corners).toHaveLength(42);
+      for (const { box } of names)
+        for (const [x, y] of corners) expect(x > box[0] && x < box[2] && y > box[1] && y < box[3], `${x}, ${y} in ${box}`).toBe(false);
+      page.el.remove();
+    }
+  });
+
+  test('stays on its side while the mark is moved, and does not go to and fro', () => {
+    const page = draw(tank(3));
+    const sides: string[][] = [];
+    for (let at = 3; at <= 17; at += 0.1) {
+      page.again(tank(at));
+      sides.push(placed(page).map(({ side }) => side));
+    }
+    expect(sides.length).toBeGreaterThan(130);
+    for (const i of [0, 1]) {
+      const moves = sides.filter((now, n) => n && now[i] !== sides[n - 1][i]).length;
+      expect(moves, `name ${i}`).toBeLessThanOrEqual(4);
+    }
+    // A step and back at any place: once it has moved, it stays there.
+    for (let at = 3; at <= 17; at += 0.5) {
+      const there = [at, at + 0.1, at, at + 0.1, at].map((next) => {
+        page.again(tank(next));
+        return JSON.stringify(placed(page).map(({ side }) => side));
+      });
+      expect(new Set(there.slice(1)).size, String(at)).toBe(1);
+    }
+  });
+});

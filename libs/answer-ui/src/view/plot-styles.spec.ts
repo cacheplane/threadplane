@@ -97,3 +97,12 @@ test('every class the sheet names is one that a plot has', () => {
   expect(missing).toEqual([]);
   el.remove();
 });
+
+test('the name of a point has an edge in the color of the paper, wide enough to read over a line', () => {
+  const all = rules();
+  const name = all.find(({ selectors, media }) => !media && selectors.includes('.tp-answer-ui-view .xy-svg text.xy-name'));
+  expect(name?.body).toContain('stroke: var(--tp-answer-ui-paper-used)');
+  expect(name?.body).toContain('paint-order: stroke');
+  const dot = all.find(({ selectors }) => selectors.includes(".tp-answer-ui-view .xy-svg text.xy-name[data-kind='dot']"));
+  expect(dot?.body).toContain('stroke-width: 5px');
+});

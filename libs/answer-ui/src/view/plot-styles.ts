@@ -63,6 +63,8 @@ ${Object.entries(paints)
 .tp-answer-ui-view .xy-svg text.xy-name:is([data-paint], [data-series]) { fill: color-mix(in srgb, var(--paint) 55%, ${ink}); }
 .tp-answer-ui-view .xy-svg text.xy-name[data-kind='area'] { fill: ${ink}; }
 .tp-answer-ui-view .xy-svg text.xy-name[data-kind='line'] { font-weight: 600; }
+/* The name of a point can be over the mark or over a line that moves. Its edge is wide enough to close the gaps between its letters and its words. */
+.tp-answer-ui-view .xy-svg text.xy-name[data-kind='dot'] { stroke-width: 5px; }
 /* The mark. */
 .tp-answer-ui-view .xy-pole { stroke: ${ink}; stroke-width: 1.5; }
 .tp-answer-ui-view .xy-flag rect { fill: ${ink}; }
