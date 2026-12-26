@@ -143,6 +143,13 @@ test('a hyphen between two things is a minus, with or without its spaces', () =>
   for (const source of ['income - rent', 'income-rent']) expect(readFormula(source)).toEqual([id('income'), op('−'), id('rent')]);
   expect(readFormula('15-2')).toEqual([num('15'), op('−'), num('2')]);
 });
+test('a hyphen inside a word stays one where the signs have spaces', () => {
+  expect(readFormula('long-term = base - 2')).toEqual([id('long-term'), op('='), id('base'), op('−'), num('2')]);
+  expect(sayFormula('long-term rate = base - 2')).toBe('long-term rate equals base minus 2');
+  // A number, a single letter and a bracket are things to take away from.
+  for (const source of ['a = n-1', 'a = 7-3', 'a = b-c', 'a = (b)-(c)', 'a = rate-f(n)'])
+    expect(JSON.stringify(readFormula(source))).toContain('−');
+});
 test.each([
   ['a <= b', 'a is less than or equal to b'],
   ['a >= b', 'a is greater than or equal to b'],

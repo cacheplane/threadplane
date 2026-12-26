@@ -107,8 +107,14 @@ const unwrapped = (text: string) => {
   return inner ? inner[2] : text;
 };
 
+/** Words with a hyphen between them, such as `long-term`. */
+const hyphened = /^[\p{L}]{2,}(?:-[\p{L}]{2,})+(?![\p{L}\p{N}_(^])/u;
+
 function tokens(text: string): Token[] {
   const out: Token[] = [];
+  // Where the signs of a formula have spaces round them, a hyphen without them
+  // belongs to its word. Where none has, it is the minus it looks like.
+  const spaced = /\s[=+*/×·÷−-]\s/.test(text);
   /** For each bracket that is open, whether it holds the arguments of a call. */
   const calls: boolean[] = [];
   let sp = false;
@@ -180,6 +186,12 @@ function tokens(text: string): Token[] {
       i += m[0].length;
       push('text', (m[1] ?? m[2]).trim());
     } else if ((m = /^[A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u024f][A-Za-z0-9\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u024f]*/.exec(rest))) {
+      const compound = spaced ? hyphened.exec(rest) : null;
+      if (compound) {
+        i += compound[0].length;
+        push('id', compound[0]);
+        continue;
+      }
       const word = m[0];
       i += word.length;
       const next = text[i];
