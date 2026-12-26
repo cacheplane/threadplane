@@ -61,7 +61,7 @@ test('the harness detects both invalid frames and edits that invalidate a later 
         '</stack>}',
       ],
     });
-  expect(run('2e9').failure).toBe('install');
+  expect(run('0/0').failure).toBe('install');
   // A limit the value has passed is widened. An empty label cannot be drawn.
   expect(run('1').failure).toBeNull();
   expect(run('3} label={n > 1 ? "" : "Next"').failure).toBe('interaction');

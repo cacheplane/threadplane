@@ -2,6 +2,7 @@ import type { InputValue, ViewItem } from './api';
 import { fitRange } from './primitives';
 import {
   chartBound,
+  fine,
   grain,
   readCode,
   viewChange,
@@ -101,11 +102,14 @@ export function fitRanges(
 // what is left over never turns negative.
 function clamp(low: number, high: number, at: number) {
   if (at >= low && at <= high) return at;
+  // Past what travels in thousandths a limit is whole, and travels as it is.
+  const edge = at > high ? high : low;
+  if (Math.abs(edge) > fine) return edge;
   const inner =
     at > high
       ? Math.floor(high * grain + 1e-6) / grain
       : Math.ceil(low * grain - 1e-6) / grain;
-  return inner < low || inner > high ? (at > high ? high : low) : inner;
+  return inner < low || inner > high ? edge : inner;
 }
 
 const shapePlace = (p: ViewItem) => [p.cx ?? p.x ?? 0, p.cy ?? p.y ?? 0];

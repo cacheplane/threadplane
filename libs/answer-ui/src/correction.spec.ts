@@ -822,13 +822,11 @@ describe('the first run', () => {
         engine
       ).diagnostics[0].message;
     const rule =
-      'an input holds amounts up to 1,000,000,000 either way, so use a larger unit, such as millions';
-    expect(rate('value={1000000000000}')).toBe(
+      'an input holds amounts up to 30,000,000,000,000 either way, so use a larger unit, such as millions';
+    expect(rate('value={1000000000000000}')).toBe(
       `Failed when it first ran, at child 2 of the stack: value: ${rule}`
     );
-    expect(rate('value={-2e9} max={3e9}')).toContain(`: value: ${rule}`);
-    // This one the model wrote itself.
-    expect(rate('value={5} max={3e9}')).toContain(`: max: ${rule}`);
+    expect(rate('value={-2e15} max={3e15}')).toContain(`: value: ${rule}`);
   });
 
   test('is corrected in the same way', () => {

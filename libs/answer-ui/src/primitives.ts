@@ -3,10 +3,12 @@ import { jsLiteral } from './js-literal';
 // The input encodings live with the renderer that sends them.
 import {
   bound,
+  fine,
   chartBound,
   chartValue,
   grain,
   stepBase,
+  wholes,
   phases,
   pointerBase,
   side,
@@ -374,7 +376,9 @@ export function acceptsViewInput(items: Item[], code: InputValue) {
     inRange(p, value) &&
     // Steps such as a third are carried to the nearest thousandth.
     (value === p.max ||
-      Math.abs(steps - Math.round(steps)) * (p.step ?? 1) <= 1 / grain)
+      // Past what travels in thousandths a value is the nearest whole one.
+      Math.abs(steps - Math.round(steps)) * (p.step ?? 1) <=
+        (Math.abs(value) > fine ? 0.5 : 1 / grain))
   );
 }
 const shapes = [
@@ -987,6 +991,9 @@ export const jsxRuntime = `${totalRuntime}
      const typed=rest.type==="number";
      rest.min??=typed?${-bound}:0;
      rest.max??=typed?${bound}:100;
+     // A limit past what an input holds is no limit, and a large one is whole.
+     const held=(v,round)=>typeof v!=="number"||Math.abs(v)<=${fine}?v:Math.max(${-bound},Math.min(${bound},round(v)));
+     rest.min=held(rest.min,Math.ceil);rest.max=held(rest.max,Math.floor);
      if(rest.display!==undefined)rest.display=word(rest.display);
    },
    select(rest,children,onChange){
@@ -1216,7 +1223,7 @@ export const jsxRuntime = `${totalRuntime}
      }
      if(items[index].scrub)return actions[index+1](Math.floor(payload/${slots})/${grain}-${chartBound});
      if(items[index].tag==="chart")return actions[index+1](payload%${slots},(Math.floor(payload/${slots})-${chartBound * grain})/${grain});
-     const value=(payload-${bound * grain})/${grain};
+     const value=payload<${wholes}?(payload-${fine * grain})/${grain}:payload-${wholes + bound};
      actions[index+1](items[index].type==="checkbox"?!!value:value);
    }};
  };

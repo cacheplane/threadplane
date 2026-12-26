@@ -346,7 +346,7 @@ Words too many for their place never cost the reader the block. They are cut the
 
 A `view` holds at most 128 items with depth 0 to 8. Give each tag a fixed element of yours, set words as text, and never forward an attribute or install HTML.
 
-Ranges and number fields take `min`, `max` and `value` between −1,000,000,000 and 1,000,000,000 and an optional `step` (default 1), as fine as 0.001. A range can carry a `display`, the text to show and read out in place of the number. A value outside its limits widens them. Checkboxes take a boolean `checked`. A handler receives the new number or boolean directly.
+Ranges and number fields take `min`, `max` and `value` between −30,000,000,000,000 and 30,000,000,000,000, which leaves room for a time in milliseconds, and an optional `step` (default 1), as fine as 0.001. Past 1,000,000,000 either way a value is a whole number. A limit past the largest value is that value. A range can carry a `display`, the text to show and read out in place of the number. A value outside its limits widens them. Checkboxes take a boolean `checked`. A handler receives the new number or boolean directly.
 
 ```jsx
 <input type="range" label="Level" min={0} max={100} value={level} onChange={setLevel} />

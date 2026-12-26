@@ -122,10 +122,44 @@ test('a handler that keeps its old value resets the native draft without redrawi
     delivery.dispose();
   }
 });
+test('a time in milliseconds and a count of bytes are values like any other', async () => {
+  const session = (await createRuntime()).open();
+  try {
+    const parts = compileAnswerUi(`:::jsx
+function Answer() {
+  const [at, setAt] = useState(1700000000000)
+  const [size, setSize] = useState(2.5)
+  return <stack>
+    <input type="number" label="At" value={at} step={0.5} onChange={setAt} />
+    <input type="range" label="Size" min={0} max={5000000000000000} value={size} onChange={setSize} />
+    <text>{at + 1} {size}</text>
+  </stack>
+}
+:::`);
+    let frame = parts.map((p) => session.install(p)).at(-1);
+    // Each child of the stack is a node of its own.
+    const item = (node: number) => (frame?.nodes[node] as unknown as { items: Record<string, unknown>[] }).items[0];
+    const send = (node: number, value: number) => (frame = session.input(frame?.revision ?? 0, node, viewChange(0, value)));
+    // A limit past the largest value is that value.
+    expect(item(0)).toMatchObject({ min: -3e13, max: 3e13, value: 1.7e12 });
+    expect(item(1)).toMatchObject({ min: 0, max: 3e13, value: 2.5 });
+    const size = frame?.nodes[1] as Parameters<typeof acceptsInput>[0];
+    expect(acceptsInput(size, viewChange(0, 3e13))).toBe(true);
+    expect(acceptsInput(size, viewChange(0, -1))).toBe(false);
+    send(0, 1800000000001);
+    send(1, 2 ** 40);
+    expect(item(2).text).toBe('1800000000002 1099511627776');
+    // Thousandths still travel where they did.
+    send(0, -0.5);
+    expect(item(2).text).toBe('0.5 1099511627776');
+  } finally {
+    session.dispose();
+  }
+});
 test('invalid input, layout and geometry are rejected', () => {
   expect(() => viewChange(128, 1)).toThrow();
   expect(() => viewChange(0, NaN)).toThrow();
-  expect(() => viewChange(0, 1e9 + 1)).toThrow();
+  expect(() => viewChange(0, 3e13 + 1)).toThrow();
   const bad = [
     { tag: 'grid', columns: 0 },
     { tag: 'input', type: 'checkbox', checked: 1, label: 'Hi', change: true },

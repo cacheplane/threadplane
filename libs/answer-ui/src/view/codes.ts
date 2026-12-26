@@ -3,30 +3,47 @@ import type { InputValue, PointerPhase } from '../api.js';
 // Input encodings for one view node. No schema library is needed here, so a
 // renderer can import these without the frame validator.
 export const slots = 128;
-/** The largest value of a control, either side of zero. */
-export const bound = 1e9;
 /** Control values travel in thousandths, so 6.25 and 480000 are both exact. */
 export const grain = 1000;
+/** The largest value that does, either side of zero. A larger one is whole. */
+export const fine = 1e9;
+/**
+ * The largest value of a control, either side of zero: room for a time in
+ * milliseconds and for a count of bytes. A code is one safe integer that also
+ * holds the item, so there are 2^53 / 128, about 70 trillion, for the values:
+ * 2 trillion are the thousandths up to `fine`, and twice this the rest.
+ */
+export const bound = 3e13;
 /** Steps count from the lowest value, or from zero when there is none. */
 export const stepBase = (min = 0) => (min <= -bound ? 0 : min);
-const offset = bound * grain;
+const offset = fine * grain;
+/** Where whole values past `fine` begin, counted from the lowest of them. */
+export const wholes = 2 * offset + 1;
+/** A value as it travels: to the thousandth, or past `fine` the nearest whole one. */
+export function carried(value: number) {
+  const n = Math.round(value * grain) / grain;
+  return Math.abs(n) <= fine ? n : Math.round(value);
+}
 
 // Preserve positive, one-based presses and the existing integer worker channel.
 // Negative codes carry the zero-based item slot and a bounded scalar.
 export function viewChange(index: number, value: number | boolean) {
-  const n = Math.round(Number(value) * grain);
+  const n = carried(Number(value));
   if (
     !Number.isInteger(index) ||
     index < 0 ||
     index >= slots ||
-    !(Math.abs(n) <= offset)
+    !(Math.abs(n) <= bound)
   )
     throw RangeError('Invalid view change');
-  return -(1 + index + slots * (n + offset));
+  const at =
+    Math.abs(n) <= fine ? Math.round(n * grain) + offset : wholes + n + bound;
+  return -(1 + index + slots * at);
 }
 /** The value a change code carries. */
 export function viewValue(code: number) {
-  return (Math.floor((-code - 1) / slots) - offset) / grain;
+  const at = Math.floor((-code - 1) / slots);
+  return at < wholes ? (at - offset) / grain : at - wholes - bound;
 }
 /** The largest value of a chart a person can change, either side of zero. */
 export const chartBound = 1e8;
