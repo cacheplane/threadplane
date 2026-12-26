@@ -26,7 +26,7 @@ _TRUNCATED = (
 )
 
 
-def intelligent_ui_answer(
+def answer_ui_node(
     model: BaseChatModel,
     instructions: str,
     *,
@@ -80,3 +80,7 @@ def intelligent_ui_answer(
         return {"messages": [result]}
 
     return answer
+
+
+# The former name. Use ``answer_ui_node``.
+intelligent_ui_answer = answer_ui_node

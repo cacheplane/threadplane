@@ -5,6 +5,7 @@ import { FakeListChatModel } from '@langchain/core/utils/testing';
 import { END, MessagesAnnotation, START, StateGraph } from '@langchain/langgraph';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  answerUiNode,
   intelligentUIAnswer,
   selectGenerativeUiFormat,
   type GenerativeUiFormat,
@@ -35,11 +36,17 @@ const { selectFormat, answerGuard } = JSON.parse(
   )
 ) as { selectFormat: SelectCase[]; answerGuard: GuardCase[] };
 
-const FORMATS = ['a2ui', 'json-render', 'intelligent-ui', 'markdown'];
+const FORMATS = ['a2ui', 'json-render', 'answer-ui', 'markdown', 'intelligent-ui'];
+/** The former name and the current one are one format. */
+const current = (format: string) => (format === 'intelligent-ui' ? 'answer-ui' : format);
 
 function modelReturning(result: AIMessage) {
   return { invoke: vi.fn(async (): Promise<AIMessage> => result) };
 }
+
+it('keeps the former name of the node', () => {
+  expect(intelligentUIAnswer).toBe(answerUiNode);
+});
 
 describe('selectGenerativeUiFormat', () => {
   it.each(selectFormat)('$name', ({ input, expected }) => {
@@ -61,7 +68,7 @@ describe('selectGenerativeUiFormat', () => {
       [],
       ['a2ui'],
       ['json-render', 'markdown'],
-      ['a2ui', 'intelligent-ui'],
+      ['a2ui', 'answer-ui'],
       FORMATS,
     ];
     const alloweds = [
@@ -69,7 +76,7 @@ describe('selectGenerativeUiFormat', () => {
       ['a2ui'],
       ['markdown'],
       ['a2ui', 'json-render'],
-      ['intelligent-ui', 'markdown'],
+      ['answer-ui', 'markdown'],
       FORMATS,
     ];
     const fallbacks = [undefined, 'html', ...FORMATS];
@@ -82,7 +89,8 @@ describe('selectGenerativeUiFormat', () => {
             const result = selectGenerativeUiFormat(input);
             const readable =
               result === 'markdown' ||
-              (allowed.includes(result) && (supported === undefined || supported.includes(result)));
+              (allowed.includes(result) &&
+                (supported === undefined || supported.map(current).includes(current(result))));
             expect(readable, `${JSON.stringify(input)} gave ${result}`).toBe(true);
             if (preference === 'markdown') expect(result).toBe('markdown');
             checked += 1;
@@ -90,7 +98,7 @@ describe('selectGenerativeUiFormat', () => {
         }
       }
     }
-    expect(checked).toBe(7 * 6 * 6 * 6);
+    expect(checked).toBe(8 * 6 * 6 * 7);
   });
 
   it('keeps enough shared cases', () => {
@@ -98,12 +106,12 @@ describe('selectGenerativeUiFormat', () => {
   });
 });
 
-describe('intelligentUIAnswer', () => {
+describe('answerUiNode', () => {
   const state = { messages: [new HumanMessage('Plan a trip')] };
 
   it.each(answerGuard)('$name', async ({ message, error }) => {
     const result = new AIMessage(message);
-    const node = intelligentUIAnswer(modelReturning(result), 'Format rules');
+    const node = answerUiNode(modelReturning(result), 'Format rules');
     if (error === null) {
       expect(await node(state, {})).toEqual({ messages: [result] });
     } else {
@@ -117,7 +125,7 @@ describe('intelligentUIAnswer', () => {
 
   it('rejects blank instructions', () => {
     const model = modelReturning(new AIMessage({ id: 'run-1', content: 'Answer' }));
-    expect(() => intelligentUIAnswer(model, ' \n')).toThrow('Missing interactive answer instructions');
+    expect(() => answerUiNode(model, ' \n')).toThrow('Missing interactive answer instructions');
   });
 
   it('prepends the instructions for the model and returns only the original message', async () => {
@@ -125,7 +133,7 @@ describe('intelligentUIAnswer', () => {
     const model = modelReturning(result);
     const mine = { handleLLMEnd: () => undefined };
     const config = { tags: ['answer'], callbacks: [mine] };
-    const update = await intelligentUIAnswer(model, 'Format rules')(state, config);
+    const update = await answerUiNode(model, 'Format rules')(state, config);
     const [sent, passed] = model.invoke.mock.calls[0] as unknown as [
       BaseMessage[],
       { tags: string[]; callbacks: unknown[] },
@@ -148,19 +156,19 @@ describe('intelligentUIAnswer', () => {
   it('compiles the answer text and rejects when the compiler does', async () => {
     const result = new AIMessage({ id: 'run-1', content: 'Answer' });
     const compile = vi.fn();
-    await intelligentUIAnswer(modelReturning(result), 'Format rules', { compile })(state, {});
+    await answerUiNode(modelReturning(result), 'Format rules', { compile })(state, {});
     expect(compile).toHaveBeenCalledWith('Answer');
     const failing = vi.fn(async () => {
       throw new Error('bad block');
     });
     await expect(
-      intelligentUIAnswer(modelReturning(result), 'Format rules', { compile: failing })(state, {})
+      answerUiNode(modelReturning(result), 'Format rules', { compile: failing })(state, {})
     ).rejects.toThrow('bad block');
   });
 
   it('does not compile an answer the guard rejects', async () => {
     const compile = vi.fn();
-    const node = intelligentUIAnswer(modelReturning(new AIMessage({ content: 'Answer' })), 'Format rules', {
+    const node = answerUiNode(modelReturning(new AIMessage({ content: 'Answer' })), 'Format rules', {
       compile,
     });
     await expect(node(state, {})).rejects.toThrow('message id');
@@ -171,8 +179,8 @@ describe('intelligentUIAnswer', () => {
     const result = new AIMessage({ id: 'run-1', content: 'Answer' });
     const sync = vi.fn(() => undefined);
     const asynchronous = vi.fn(async () => undefined);
-    await intelligentUIAnswer(modelReturning(result), 'Format rules', { compile: sync })(state, {});
-    await intelligentUIAnswer(modelReturning(result), 'Format rules', { compile: asynchronous })(state, {});
+    await answerUiNode(modelReturning(result), 'Format rules', { compile: sync })(state, {});
+    await answerUiNode(modelReturning(result), 'Format rules', { compile: asynchronous })(state, {});
     expect(sync).toHaveBeenCalledWith('Answer');
     expect(asynchronous).toHaveBeenCalledWith('Answer');
   });
@@ -180,12 +188,12 @@ describe('intelligentUIAnswer', () => {
 
 // The cases above hand the guard a prebuilt message. These run a real chat model inside a
 // graph, because a model that reports no provider ID only gets one from the run.
-describe('intelligentUIAnswer in a graph with a real chat model', () => {
+describe('answerUiNode in a graph with a real chat model', () => {
   const input = { messages: [new HumanMessage({ id: 'human-1', content: 'Plan a trip' })] };
 
   function graph(model = new FakeListChatModel({ responses: ['hello world'] })) {
     return new StateGraph(MessagesAnnotation)
-      .addNode('answer', intelligentUIAnswer(model, 'Format rules'))
+      .addNode('answer', answerUiNode(model, 'Format rules'))
       .addEdge(START, 'answer')
       .addEdge('answer', END)
       .compile();
@@ -247,7 +255,7 @@ describe('intelligentUIAnswer in a graph with a real chat model', () => {
     const app = new StateGraph(MessagesAnnotation)
       .addNode(
         'answer',
-        intelligentUIAnswer(modelReturning(new AIMessage({ content: 'Answer' })), 'Format rules')
+        answerUiNode(modelReturning(new AIMessage({ content: 'Answer' })), 'Format rules')
       )
       .addEdge(START, 'answer')
       .addEdge('answer', END)

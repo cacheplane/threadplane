@@ -26,7 +26,7 @@ const TRUNCATED: readonly string[] = [
 
 /** Records the run ID of the last chat model call made under a config. */
 class ModelRun extends BaseCallbackHandler {
-  name = 'threadplane_intelligent_ui_model_run';
+  name = 'threadplane_answer_ui_model_run';
   // The run ID must be known when `invoke` returns, so this handler is never backgrounded.
   override awaitHandlers = true;
   id: string | undefined;
@@ -53,7 +53,7 @@ function withModelRun(config: RunnableConfig | undefined, run: ModelRun): Runnab
  * ID from `@langchain/core`. The node then gives the message `run-<run id>` from the model's
  * own run, which is the ID LangGraph streams such a message under.
  */
-export function intelligentUIAnswer(
+export function answerUiNode(
   model: {
     invoke(
       messages: BaseMessage[],
@@ -114,3 +114,6 @@ export function intelligentUIAnswer(
     return { messages: [result] };
   };
 }
+
+/** @deprecated Renamed to `answerUiNode`. */
+export const intelligentUIAnswer = answerUiNode;
