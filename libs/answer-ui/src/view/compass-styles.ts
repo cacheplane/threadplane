@@ -50,6 +50,9 @@ ${c}-sectors path[data-paint='paper'] { fill: ${paper}; fill-opacity: 1; stroke:
 ${c}-strip rect { fill: color-mix(in srgb, ${ink} 16%, ${paper}); stroke: ${ink}; stroke-width: 1.25; }
 ${c}-strip path { stroke: ${muted}; stroke-width: 1; stroke-dasharray: 6 5; }
 ${c}-face .compass-strip text { font-weight: 700; fill: ${ink}; stroke: ${paper}; stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
+/* The end to point out: its number on a ground of ink, and its runway in the accent. */
+${c}-strip[data-mark] rect { fill: color-mix(in srgb, ${paints.signal} 38%, ${paper}); }
+${c}-face .compass-strip text[data-mark] { fill: ${paper}; stroke: ${ink}; stroke-width: 7px; }
 ${c}-gap { fill: none; stroke: ${ink}; stroke-width: 1.5; }
 /* Needles and winds. Each keeps an edge of paper, so that one can be told from what it crosses. */
 ${c}-needle, ${c}-hold, ${c}-wind { --paint: ${ink}; }
@@ -77,10 +80,18 @@ ${c}-name[data-side='left'] { text-align: end; }
 ${c}-name[data-side='right'] { text-align: start; }
 ${c}-name:is([data-kind='needle'], [data-kind='wind']) { font-weight: 600; color: color-mix(in srgb, var(--paint, ${ink}) 62%, ${ink}); }
 ${c}-name[data-kind='sector'] { color: ${ink}; }
+/* A runway end: its number, then the wind along it and across it, each on a line. */
+${c}-name[data-kind='end'] { font-weight: 500; }
+${c}-name[data-kind='end'] > span { display: block; }
+${c}-name[data-kind='end'] > [data-paint] { font-weight: 600; color: color-mix(in srgb, var(--paint) 62%, ${ink}); }
+${c}-name b { font-weight: 700; color: ${ink}; }
+${c}-name b[data-mark] { padding: 0 4px; border-radius: 4px; background: ${ink}; color: ${paper}; }
 ${c}-name[data-kind='gap'] { font-weight: 700; }
 /* A name inside the rose stays readable where a needle passes behind it. */
 ${c}-name[data-in] { text-shadow: ${[[-1.5, 0], [1.5, 0], [0, -1.5], [0, 1.5], [-1, -1], [1, 1], [-1, 1], [1, -1]].map(([x, y]) => `${x}px ${y}px 0 ${paper}`).join(', ')}, 0 0 3px ${paper}; }
 ${c}-name[data-off] { display: none; }
+${c}-foot { margin-top: 6px; font-size: 12px; line-height: 15px; text-align: center; color: ${muted}; }
+${c}-foot[hidden] { display: none; }
 /* The same in words, for a reader who does not see the picture. */
 ${c}-words { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (forced-colors: active) {
@@ -89,6 +100,10 @@ ${c}-words { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0;
   ${c}-rim, ${c}-ticks path, ${c}-gap, ${c}-leaders path, ${c}-strip path { stroke: CanvasText; }
   ${c}-sectors path, ${c}-sectors path[data-paint], ${c}-sectors path[data-shade], ${c}-sectors path[data-paint][data-shade] { fill: none; stroke: CanvasText; }
   ${c}-strip rect { fill: Canvas; stroke: CanvasText; }
+  ${c}-strip[data-mark] rect { stroke: Highlight; stroke-width: 3; }
+  ${c}-face .compass-strip text[data-mark] { fill: Canvas; stroke: CanvasText; }
+  ${c}-name b, ${c}-name[data-kind='end'] > [data-paint], ${c}-foot { color: CanvasText; }
+  ${c}-name b[data-mark] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   ${c}-halo { stroke: Canvas; }
   ${c}-tip, ${c}-hub { stroke: Canvas; }
   ${c}-hub, ${c}-lubber { fill: CanvasText; }

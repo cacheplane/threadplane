@@ -555,6 +555,21 @@ describe('compass', () => {
     key(face, 'ArrowRight');
     expect(d.sent).toHaveLength(3);
   });
+  test('the wind at each end of the runways is a result, and the best end follows the wind', () => {
+    const d = desk('<compass label="Runways" strips={["33", "24"]} winds={[[w, 15]]} limit={12} mark /><button onPress={() => setW(200)}>Later</button>', 'const [w,setW]=useState(300)');
+    expect(d.refused).toEqual([]);
+    expect(d.item('compass')).toMatchObject({ mark: 0, limit: 12, unit: 'kt' });
+    expect(partResults(d.item('compass'))).toEqual([
+      'Runway 33: headwind 13 kt, crosswind 7.5 kt from the left, within the limit of 12 kt',
+      'Runway 15: tailwind 13 kt, crosswind 7.5 kt from the right',
+      'Runway 24: headwind 7.5 kt, crosswind 13 kt from the right, over the limit of 12 kt',
+      'Runway 06: tailwind 7.5 kt, crosswind 13 kt from the left, over the limit of 12 kt',
+    ]);
+    expect(d.report().shows).toContain('Runway 33 is marked');
+    d.one('button').click();
+    expect(d.item('compass').mark).toBe(2);
+    expect(partResults(d.item('compass'))[2]).toBe('Runway 24: headwind 11.5 kt, crosswind 9.6 kt from the left, within the limit of 12 kt');
+  });
   test('a press anywhere on the rose puts the needle there', () => {
     const d = desk(body, 'const [c,setC]=useState(185)');
     const face = d.one<SVGSVGElement>('.compass-face');
@@ -592,12 +607,12 @@ describe('vectors', () => {
     );
     const part = el(d, 'vectors');
     const handle = d.one<SVGGElement>('.vectors-handle');
-    expect([handle.getAttribute('role'), handle.getAttribute('tabindex'), handle.getAttribute('aria-valuetext')]).toEqual(['slider', '0', 'Wind 18 kt']);
+    expect([handle.getAttribute('role'), handle.getAttribute('tabindex'), handle.getAttribute('aria-valuetext')]).toEqual(['slider', '0', 'Wind from 240°, 18 kt']);
     handle.focus();
     expect(key(handle, 'ArrowRight').defaultPrevented).toBe(true);
     // 250 degrees is step 25 of 10, and 18 kt are 18 steps of 1.
     expect(d.sent).toEqual([viewHandle(d.at('vectors'), 25, 18)]);
-    expect(d.item('vectors').arrows?.[0]).toEqual(['Wind 18 kt', 250, 18, 'signal', 'from']);
+    expect(d.item('vectors').arrows?.[0]).toEqual(['Wind from 250°, 18 kt', 250, 18, 'signal', 'from']);
     // The host works the parts out again, and they are said as a result.
     expect(d.item('vectors').parts).toEqual(['Headwind 16.9 kt', 'Crosswind 6.2 kt from the left']);
     expect(d.said()).toContain('Along 270° and across it: Headwind 16.9 kt, Crosswind 6.2 kt from the left');
@@ -609,9 +624,9 @@ describe('vectors', () => {
     expect([el(d, 'vectors'), d.one('.vectors-handle')]).toEqual([part, handle]);
     expect(document.activeElement).toBe(handle);
     const { controls, shows } = d.report();
-    expect(controls).toEqual([{ label: 'Wind on runway 27', value: 'Wind 9 kt, from 250°' }]);
+    expect(controls).toEqual([{ label: 'Wind on runway 27', value: 'Wind from 250°, 9 kt' }]);
     expect(shows).toEqual(expect.arrayContaining(['Along 270° and across it: Headwind 8.5 kt, Crosswind 3.1 kt from the left']));
-    expect(partSettings(d.item('vectors'))).toEqual([['Wind on runway 27', 'Wind 9 kt, from 250°']]);
+    expect(partSettings(d.item('vectors'))).toEqual([['Wind on runway 27', 'Wind from 250°, 9 kt']]);
     expect(d.refused).toEqual([]);
     d.disable(true);
     key(handle, 'ArrowRight');
@@ -623,8 +638,8 @@ describe('vectors', () => {
     expect(d.report().controls).toEqual([]);
     expect(d.report().shows).toEqual([
       'Wind triangle',
-      'Heading and airspeed 120 kt, on 075°',
-      'Wind 30 kt, from 330°',
+      'Heading and airspeed 075°, 120 kt',
+      'Wind from 330°, 30 kt',
       'Sum: Track and groundspeed 088°, 131 kt',
       '13° between Heading and airspeed and Track and groundspeed',
     ]);
@@ -1026,7 +1041,7 @@ const [pos,setPos]=useState([90,8]); const [leg,setLeg]=useState(1); const [cour
     expect(d.item(at('facts')).rows).toEqual([['Bank', '60'], ['Step', '1']]);
     expect(d.item(at('map')).places?.[1]).toEqual(['You', 8.5, 0, 'aircraft']);
     expect(d.item(at('compass')).needles?.[0][0]).toBe(190);
-    expect(d.item(at('vectors')).arrows?.[0]).toEqual(['Wind 19 kt', 240, 19, 'signal', 'from']);
+    expect(d.item(at('vectors')).arrows?.[0]).toEqual(['Wind from 240°, 19 kt', 240, 19, 'signal', 'from']);
     expect(d.item(at('runway')).mark).toBe(950);
     // The cells and the player show the same step, which either of them sets.
     expect([d.item(at('cells')).mark, d.item(at('player')).step]).toEqual([[1], 1]);
@@ -1041,7 +1056,7 @@ const [pos,setPos]=useState([90,8]); const [leg,setLeg]=useState(1); const [cour
     ]);
     expect(controls.map((control) => control.value)).toEqual([
       'KBFI', 'Bank 60: Vs 68', '41.1, 2,000, inside Normal', '12:30: VFR', 'Step 2 of 2', 'Fly', 'Trim',
-      '8.5 NM from KBFI on the 090 bearing', 'Back', 'Course 190°', 'Wind 19 kt, from 240°', '950 ft from the start, 9,050 ft remaining', 'Leg 2 of 3',
+      '8.5 NM from KBFI on the 090 bearing', 'Back', 'Course 190°', 'Wind from 240°, 19 kt', '950 ft from the start, 9,050 ft remaining', 'Leg 2 of 3',
       22,
     ]);
     expect(shows).toContain('Crosswind: 11.6 kt. Scale 0 to 25 kt.');

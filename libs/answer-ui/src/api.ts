@@ -137,7 +137,8 @@ export type ViewItem = {
    * line or step, from 0. `timeline`: a position on its axis. `plot`: an x.
    * `code`: the places of its lines, from 1. `cells`: the cells to point out,
    * counted through all rows from 0, in order. `runway`: where the aircraft
-   * is, from the near end of the pavement.
+   * is, from the near end of the pavement. `compass`: the end of a runway,
+   * counted from 0 through its strips, two for each.
    */
   mark?: number | number[];
   /**
@@ -230,12 +231,18 @@ export type ViewItem = {
    * `tokens`: each piece of the string, what it means, and a color. A piece
    * without a meaning is a separator. `meter` of kind `stack`: each part by
    * name, its amount, and a color. `vectors` with `resolve`: what the first
-   * arrow comes to along that bearing and across it, in words.
+   * arrow comes to along that bearing and across it, in words. `compass`: the
+   * first wind at each end of its strips, in their order: how much of it is
+   * against one who lands there, below zero from behind, and how much is from
+   * the right, below zero from the left.
    */
   parts?:
     | [text: string, meaning: string, paint?: Paint][]
     | [name: string, amount: number, paint?: Paint][]
-    | [along: string, across: string];
+    | [along: string, across: string]
+    | [end: string, head: number, cross: number][];
+  /** `compass`: the most crosswind, in `unit`. Each end is marked as within it or over it. */
+  limit?: number;
   /** `code`: as the answer calls it, such as `py` or `bash`. */
   language?: string;
   /** `code`: the places of the lines that are new, and of those that are gone, from 1. */

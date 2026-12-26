@@ -276,14 +276,15 @@ export function partLines(p: ViewItem): string[] {
 /**
  * What the page worked out in one of them, which is a result as a line of
  * text is: the sum of arrows and the two parts of one, the angle between
- * arrows or needles, and what is left of a runway. Nothing for any other.
+ * arrows or needles, the parts of a wind at each runway, and what is left of
+ * a runway. Nothing for any other.
  */
 export function partResults(p: ViewItem): string[] {
   if (p.tag === 'vectors')
     return sentences(p)
       .filter((line) => /^(Sum: |Along .* and across it: |[\d.]+° between )/.test(line))
       .map((line) => line.replace(/^Sum: /, ''));
-  if (p.tag === 'compass') return sentences(p).filter((line) => /^[\d.]+° between /.test(line));
+  if (p.tag === 'compass') return sentences(p).filter((line) => /^([\d.]+° between |Runway \w+: )/.test(line));
   if (p.tag !== 'runway') return [];
   const rest = runwayRemaining(as<RunwayItem>(p));
   return rest ? [rest.text + (rest.more ? ', ' + rest.more : '')] : [];
