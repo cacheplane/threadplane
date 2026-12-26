@@ -445,7 +445,7 @@ it('partitions preview builds without weakening provenance or production assembl
   assert.match(compile, /npx tsx scripts\/build-example-shard.ts \$\{\{ matrix.shard \}\}/);
   assert.match(compile, /RUNTIME_PARENT_PREVIEW_ORIGINS: https:\/\/\$\{\{ steps.aliases.outputs.website \}\}/);
   assert.ok(build.indexOf('Require preview bypass secrets') < build.indexOf('Build preview example shard'));
-  assert.match(build, /python-version: '3.12'/);
+  assert.doesNotMatch(build, /setup-uv|setup-python/);
   const upload = readNamedStep(build, 'Upload preview example shard');
   assert.match(upload, /name: website-preview-examples-\$\{\{ matrix.shard \}\}/);
   assert.match(upload, /overwrite: true/, 'reruns can replace their own same-run shard snapshot');
@@ -462,7 +462,7 @@ it('partitions preview builds without weakening provenance or production assembl
   assert.doesNotMatch(readNamedStep(readJobBlock(workflow, 'deploy'), 'Build and assemble Angular examples'), /--skip-build|--build-artifacts/);
 });
 
-for (const jobName of ['deploy', 'ag-ui-demo-deploy', 'website-preview-examples', 'website-preview-e2e']) {
+for (const jobName of ['deploy', 'ag-ui-demo-deploy']) {
   it(`keeps Python setup without saving an empty uv cache in ${jobName}`, async () => {
     const { jobs } = parseYaml(await readFile('.github/workflows/ci.yml', 'utf8'));
     const setup = jobs[jobName].steps.find(step => step.uses?.startsWith('astral-sh/setup-uv@'));
@@ -471,27 +471,30 @@ for (const jobName of ['deploy', 'ag-ui-demo-deploy', 'website-preview-examples'
   });
 }
 
-it('caches Python packages only for the Website suites that start Python examples', async () => {
+it('installs and caches Python only for the Website suites that start Python examples', async () => {
   // Without an earlier cache, setup-uv fails the job when nothing was installed.
   // Pull requests often restore one, so only the merge queue showed the failure.
   const { jobs } = parseYaml(await readFile('.github/workflows/ci.yml', 'utf8'));
   const setup = jobs['website-e2e'].steps.find(step => step.uses?.startsWith('astral-sh/setup-uv@'));
   assert.equal(setup.with['python-version'], '3.12');
-  assert.equal(setup.with['enable-cache'], "${{ matrix.suite != 'site' }}");
+  assert.equal(setup.if, "matrix.suite != 'site'");
+  assert.equal(setup.with['enable-cache'], true);
+  const { targets } = JSON.parse(await readFile('apps/website/project.json', 'utf8'));
+  for (const dependency of targets['e2e-site'].dependsOn) {
+    assert.deepEqual(dependency.projects, ['website']);
+    assert.match(dependency.target, /^(generate-api-docs|build-(a2ui|chat|render)-gallery)$/);
+  }
 });
 
-it('does not save an unused uv package cache for Website example build shards', async () => {
-  const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
-  const job = readJobBlock(workflow, 'website-preview-build');
-  const setups = job.split(/^ {6}- /m).filter((step) => /uses: astral-sh\/setup-uv@/.test(step));
-  assert.equal(setups.length, 1, 'preserve Python setup for every build shard');
-  const [setup] = setups;
-  assert.match(setup, /uses: astral-sh\/setup-uv@cec208311dfd045dd5311c1add060b2062131d57/);
-  assert.match(setup, /python-version: ['"]3\.12['"]/);
-  assert.match(setup, /^ {10}enable-cache: false\s*$/m,
-    'frontend build shards do not populate the setup-uv action package cache');
-  assert.doesNotMatch(setup, /ignore-nothing-to-cache|continue-on-error/);
-});
+for (const jobName of ['website-preview-build', 'website-preview-examples', 'website-preview-e2e']) {
+  it(`keeps the frontend-only ${jobName} job free of Python prerequisites`, async () => {
+    const { jobs } = parseYaml(await readFile('.github/workflows/ci.yml', 'utf8'));
+    for (const step of jobs[jobName].steps) {
+      assert.doesNotMatch(step.uses ?? '', /setup-uv|setup-python/);
+      assert.doesNotMatch(step.run ?? '', /\b(?:uv|python3?|prepare-fixture|fixture-test)\b/);
+    }
+  });
+}
 
 it('requires every preview build shard before scoped PR success and preserves fork skips', async () => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
@@ -532,7 +535,7 @@ it('bounds the Website promotion budget without changing other deploy budgets', 
   assert.match(readJobBlock(workflow, 'deploy'), /timeout-minutes: 45/);
 });
 
-it('installs pinned Python before local fixture preparation and preview assembly', async () => {
+it('installs pinned Python before every local fixture prerequisite', async () => {
   const website = JSON.parse(await readFile('apps/website/project.json', 'utf8'));
   for (const name of ['cockpit-ag-ui-a2ui-react']) {
     assert.ok(website.targets.e2e.dependsOn.some((dependency) =>
@@ -543,25 +546,33 @@ it('installs pinned Python before local fixture preparation and preview assembly
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
   const websiteCallers = [
     ['deploy', 'Set up Python for Website fixture prerequisites', 'npx nx run website:deployed-e2e'],
-    ['website-preview-e2e', 'Set up Python for Website fixture prerequisites', 'npx nx run website:deployed-e2e'],
+    ['website-preview-e2e', null, 'npx nx run website:deployed-e2e'],
     ['website-e2e', 'Prepare frozen dashboard browser producer', 'npx nx run website:e2e-'],
   ];
   const discoveredWebsiteCallers = [...withoutYamlCommentLines(workflow).matchAll(/^ {2}([A-Za-z0-9_-]+):\s*$/gm)]
     .map((match) => match[1])
     .filter((jobName) => /\bnpx\s+nx\s+run\s+website:(?:e2e-|deployed-e2e)/.test(readJobBlock(workflow, jobName)));
   assert.deepEqual(discoveredWebsiteCallers.sort(), websiteCallers.map(([jobName]) => jobName).sort(),
-    'every Website Nx e2e caller must have pinned Python prerequisite coverage');
+    'review the Python prerequisites of every Website Nx e2e caller');
 
   for (const [jobName, setupName, command] of [
     ...websiteCallers,
     ['cockpit-e2e', 'Install uv', 'npx nx run cockpit-chat-debug-python:test'],
   ]) {
     const job = readJobBlock(workflow, jobName);
+    if (jobName === 'website-preview-e2e') {
+      assert.deepEqual(website.targets['deployed-e2e'].dependsOn, []);
+      assert.ok(job.includes(command));
+      assert.doesNotMatch(job, /website:e2e-/);
+      continue;
+    }
     assert.ok(job.includes(`- name: ${setupName}`), `${jobName} must install pinned Python with step ${setupName}`);
     const setup = readNamedStep(job, setupName);
     assert.match(setup, /uses: astral-sh\/setup-uv@cec208311dfd045dd5311c1add060b2062131d57(?:\s|$)/);
     assert.match(setup, /python-version: ['"]3\.12['"]/);
-    assert.doesNotMatch(setup, /if:|continue-on-error/);
+    assert.doesNotMatch(setup, /continue-on-error/);
+    if (jobName === 'website-e2e') assert.match(setup, /if: matrix.suite != 'site'\s*\n/);
+    else assert.doesNotMatch(setup, /if:/);
     const invocation = job.indexOf(command);
     assert.ok(invocation >= 0, `expected ${jobName} to invoke ${command}`);
     assert.ok(job.indexOf(setup) + setup.length <= invocation,

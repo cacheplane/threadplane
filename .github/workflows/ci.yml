@@ -1065,12 +1065,11 @@ jobs:
         run: |
           node -e 'const os = require("node:os"); console.log("Website runner capacity " + JSON.stringify({node: process.version, cpuModels: [...new Set(os.cpus().map(cpu => cpu.model))], availableParallelism: os.availableParallelism(), totalMemoryBytes: os.totalmem()}))'
       - name: Prepare frozen dashboard browser producer
+        if: matrix.suite != 'site'
         uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57
         with:
           python-version: '3.12'
-          # Site starts no Python example, so it has no packages to cache, and
-          # saving a missing cache fails the job.
-          enable-cache: ${{ matrix.suite != 'site' }}
+          enable-cache: true
       - name: Configure bounded Ubuntu package downloads
         run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
       - name: Install Chromium
@@ -1192,11 +1191,6 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: ./.github/actions/setup-workspace
-      - uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
-        with:
-          python-version: '3.12'
-          # Build-only shards may never populate the Python package cache.
-          enable-cache: false
       - name: Derive deterministic preview aliases
         id: aliases
         run: |
@@ -1318,11 +1312,6 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: ./.github/actions/setup-workspace
-      - name: Set up Python for Website fixture prerequisites
-        uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
-        with:
-          python-version: '3.12'
-          enable-cache: false
       - name: Install Vercel CLI
         run: bash tools/cli/setup.sh vercel >> "$GITHUB_PATH"
       - name: Derive deterministic preview aliases
@@ -1413,11 +1402,6 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: ./.github/actions/setup-workspace
-      - name: Set up Python for Website fixture prerequisites
-        uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
-        with:
-          python-version: '3.12'
-          enable-cache: false
       - name: Configure bounded Ubuntu package downloads
         run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
       - name: Install Chromium
