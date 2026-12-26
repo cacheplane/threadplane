@@ -1,4 +1,5 @@
 import { edgeLine, layoutGraph, least, type Picture } from './graph-layout.js';
+import { fitTogether, type Turns } from './label-room.js';
 
 /** A color of the page's theme by name, or a color of its own as `#rrggbb`. */
 export type GraphPaint =
@@ -63,8 +64,7 @@ const set = (el: Element, name: string, value?: string | number | false) =>
   value === undefined || value === false ? el.removeAttribute(name) : el.setAttribute(name, String(value));
 
 /** There is more of the picture to the right of what its box shows. */
-const more = (box: HTMLElement) =>
-  box.toggleAttribute('data-more', box.scrollWidth - box.clientWidth - box.scrollLeft > 1);
+const hasMore = (box: HTMLElement) => box.scrollWidth - box.clientWidth - box.scrollLeft > 1;
 const nameOf = (p: GraphItem, i: number) => p.nodes[i]?.[0] || 'node ' + (i + 1);
 /** The lines between two marked nodes that follow each other in the list. */
 function litEdges({ edges, marked = [], directed }: GraphItem) {
@@ -95,7 +95,11 @@ interface Drawn {
   item: GraphItem;
   act?: GraphActions;
   off: boolean;
+  /** The width of the column. While the graph is hidden, what it was before that. */
   space: number;
+  /** The picture on the page, and what it was laid out from. */
+  picture?: Picture;
+  from?: string;
   name: HTMLElement;
   box: HTMLElement;
   svg: SVGSVGElement;
@@ -126,20 +130,61 @@ function build(el: HTMLElement): Drawn {
   el.classList.add('graph');
   el.replaceChildren(name, box, words);
   const state: Drawn = { item: { nodes: [], edges: [], layout: 'flow' }, off: false, space: 0, name, box, svg, lines, saids, nodes, words };
-  box.onscroll = () => more(box);
-  if (typeof ResizeObserver !== 'undefined')
-    new ResizeObserver(() => {
-      // The column changed: a tree may turn, and a row may break elsewhere.
-      if (el.isConnected && Math.abs(box.clientWidth - state.space) >= 1) paint(state);
-      more(box);
-    }).observe(box);
+  box.onscroll = () => box.toggleAttribute('data-more', hasMore(box));
   return state;
 }
 
-function paint(state: Drawn) {
-  const { item: p, act, off, box, svg } = state;
-  state.space = box.clientWidth;
-  const picture: Picture = layoutGraph(p, state.space || 360);
+/** Where everything goes. A color, a mark or a handler that changes moves nothing, so the picture stays the one it was. */
+function pictureOf(state: Drawn) {
+  const { item: p, space } = state;
+  const from = JSON.stringify([space, p.layout, p.directed, p.nodes.map(([text]) => text), p.edges]);
+  if (!state.picture || state.from !== from) {
+    state.picture = layoutGraph(p, space || 360);
+    state.from = from;
+  }
+  return state.picture;
+}
+
+/** The groups of the nodes, with all that does not depend on their places. They are there at once, so that one of them can take the focus. */
+function useNodes({ item: p, act, off, nodes: parent }: Drawn) {
+  const press = p.press && act?.press;
+  const marks = new Set(p.marked);
+  const nodes = fill(parent, p.nodes.length, () => {
+    const g = make('g', 'node');
+    g.append(make('rect'), make('text'));
+    return g;
+  });
+  nodes.forEach((g, i) => {
+    set(g, 'role', press && 'button');
+    set(g, 'tabindex', press && !off && 0);
+    set(g, 'aria-label', press && nameOf(p, i));
+    set(g, 'aria-current', press && marks.has(i) && 'true');
+    set(g, 'aria-disabled', press && off && 'true');
+    g.onclick = press && !off ? () => press(i) : null;
+    g.onkeydown =
+      press && !off
+        ? (e) => {
+            const step = ({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as Record<string, number>)[e.key];
+            if (step) nodes[i + step]?.focus();
+            else if (e.key === 'Enter' || e.key === ' ') press(i);
+            else return;
+            e.preventDefault();
+          }
+        : null;
+  });
+}
+
+/**
+ * The picture for the width of the column: in another one a tree may turn, and
+ * a row may break elsewhere. It takes turns with the others of its answer.
+ */
+function* paint(state: Drawn): Turns {
+  const { item: p, act, box, svg } = state;
+  yield;
+  const now = box.clientWidth;
+  yield;
+  state.space = now || state.space;
+  const picture = pictureOf(state);
   const { width, height } = picture;
   set(svg, 'viewBox', `0 0 ${width} ${height}`);
   set(svg, 'width', width);
@@ -194,12 +239,7 @@ function paint(state: Drawn) {
     });
   });
   const marks = new Set(p.marked);
-  const nodes = fill(state.nodes, p.nodes.length, () => {
-    const g = make('g', 'node');
-    g.append(make('rect'), make('text'));
-    return g;
-  });
-  nodes.forEach((g, i) => {
+  Array.from(state.nodes.children as HTMLCollectionOf<SVGGElement>).forEach((g, i) => {
     const [text, paint] = p.nodes[i];
     // Only a color the page knows, or a real one, goes on the element.
     const tone = paint in plain || /^#[0-9a-f]{6}$/i.test(paint) ? paint : '';
@@ -228,28 +268,15 @@ function paint(state: Drawn) {
       if (!whole) g.append((whole = make('title')));
       whole.textContent = text;
     }
-    set(g, 'role', press && 'button');
-    set(g, 'tabindex', press && !off && 0);
-    set(g, 'aria-label', press && nameOf(p, i));
-    set(g, 'aria-current', press && marks.has(i) && 'true');
-    set(g, 'aria-disabled', press && off && 'true');
-    g.onclick = press && !off ? () => press(i) : null;
-    g.onkeydown =
-      press && !off
-        ? (e) => {
-            const step = ({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as Record<string, number>)[e.key];
-            if (step) nodes[i + step]?.focus();
-            else if (e.key === 'Enter' || e.key === ' ') press(i);
-            else return;
-            e.preventDefault();
-          }
-        : null;
   });
-  more(box);
   const said = wordsOf(p);
   fill(state.words, said.length, () => document.createElement('li')).forEach((li, k) => {
     if (li.textContent !== said[k]) li.textContent = said[k];
   });
+  yield;
+  const more = hasMore(box);
+  yield;
+  box.toggleAttribute('data-more', more);
 }
 
 /**
@@ -274,5 +301,6 @@ export function drawGraph(
   state.off = !!options.disabled;
   state.name.textContent = p.label ?? '';
   state.name.hidden = !p.label;
-  paint(state);
+  useNodes(state);
+  fitTogether(state.box, () => paint(state));
 }

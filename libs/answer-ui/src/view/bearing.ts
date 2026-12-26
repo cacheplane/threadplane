@@ -121,21 +121,49 @@ export function turnTo(el: SVGElement, degrees: number) {
 }
 
 /**
- * How wide and how high words are drawn when they may be `most` wide, and
- * make them that wide. A page that lays nothing out gets about what letters
- * of that size take.
+ * How wide and how high words are drawn when they may be so many pixels wide,
+ * and make them that wide. Each may be asked for more than once, and is
+ * measured once for each width. A page that lays nothing out gets about what
+ * letters of that size take. It takes turns to write and to read, as an
+ * answer may have hundreds of drawings with names.
  */
-export function sizeOf(el: HTMLElement, most: number, size = 12, line = 15): [width: number, height: number] {
-  el.style.width = 'max-content';
-  const natural = widthOf(el, size) + 1;
-  let width = Math.max(1, Math.min(natural, most));
-  el.style.width = width + 'px';
-  if (natural > most) {
-    // Words on several lines are as wide as their longest line, which is what stands beside a thing.
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    const tight = (range.getBoundingClientRect as (() => DOMRect) | undefined)?.call(range).width ?? 0;
-    if (tight > 0 && tight + 1 < width) el.style.width = (width = Math.ceil(tight) + 1) + 'px';
-  }
-  return [width, el.offsetHeight || line * Math.ceil(natural / width)];
+export function sizer(els: readonly HTMLElement[], size = 12, line = 15) {
+  const naturals: number[] = [];
+  const known = new Map<string, readonly [width: number, height: number]>();
+  return function* (asked: readonly (readonly [at: number, most: number])[]): Generator<undefined, (readonly [width: number, height: number])[], void> {
+    const news = asked.filter(([at, most]) => !known.has(at + ' ' + most));
+    const whole = news.filter(([at]) => naturals[at] === undefined);
+    if (whole.length) {
+      for (const [at] of whole) els[at].style.width = 'max-content';
+      yield;
+      for (const [at] of whole) naturals[at] = widthOf(els[at], size) + 1;
+      yield;
+    }
+    if (news.length) {
+      const widths = news.map(([at, most]) => Math.max(1, Math.min(naturals[at], most)));
+      news.forEach(([at], i) => (els[at].style.width = widths[i] + 'px'));
+      if (news.some(([at, most]) => naturals[at] > most)) {
+        yield;
+        // Words on several lines are as wide as their longest line, which is what stands beside a thing.
+        const tight = news.map(([at, most]) => {
+          if (naturals[at] <= most) return 0;
+          const range = document.createRange();
+          range.selectNodeContents(els[at]);
+          return (range.getBoundingClientRect as (() => DOMRect) | undefined)?.call(range).width ?? 0;
+        });
+        yield;
+        news.forEach(([at], i) => {
+          if (tight[i] > 0 && tight[i] + 1 < widths[i]) els[at].style.width = (widths[i] = Math.ceil(tight[i]) + 1) + 'px';
+        });
+      }
+      yield;
+      news.forEach(([at, most], i) => known.set(at + ' ' + most, [widths[i], els[at].offsetHeight || line * Math.ceil(naturals[at] / widths[i])]));
+      yield;
+    }
+    return asked.map(([at, most]) => {
+      const found = known.get(at + ' ' + most) as readonly [number, number];
+      els[at].style.width = found[0] + 'px';
+      return found;
+    });
+  };
 }

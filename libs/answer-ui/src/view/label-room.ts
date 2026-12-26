@@ -49,6 +49,99 @@ export function fitTo(el: HTMLElement, place: (width: number) => void) {
 }
 
 /**
+ * How one of many is laid out. It writes, and yields before it reads what the
+ * page made of that, and yields again before it writes. So the first turn
+ * writes, the second one reads, the third one writes, and so on to the end.
+ */
+export type Turns = Generator<undefined, void, void>;
+interface Shared {
+  readonly el: HTMLElement;
+  place: (width: number) => Turns;
+  /** The width it is laid out for, or 0 where the page had none yet. */
+  width: number;
+  watched?: boolean;
+}
+/** What is known of each element. It goes when the element does. */
+const shared = new WeakMap<HTMLElement, Shared>();
+/** What is drawn now, and the elements of it that wait to be laid out. */
+let drawing: { readonly block: Element; readonly waiting: Set<Shared> } | undefined;
+
+/**
+ * Every one takes its first turn, then every one its second. A page works out
+ * its layout when it is read after a write, so one after another would cost a
+ * layout each, and the longer the page is the longer each of them takes.
+ */
+function takeTurns(all: readonly Shared[]) {
+  let going = all.map((one) => one.place(one.width || 320));
+  while (going.length) going = going.filter((turns) => !turns.next().done);
+}
+/**
+ * What to watch in each block, by one observer that tells about all of it at
+ * once. It holds on to nothing: an element that left the page for good can go,
+ * and one that comes back in another place is laid out for the room there.
+ */
+const watches = new WeakMap<Element, (one: Shared) => void>();
+function watch() {
+  const all = new Set<WeakRef<HTMLElement>>();
+  const observer = new ResizeObserver(() => {
+    const changed: Shared[] = [];
+    for (const ref of all) {
+      const el = ref.deref();
+      const one = el && shared.get(el);
+      if (!one) {
+        all.delete(ref);
+        continue;
+      }
+      const now = one.el.clientWidth;
+      if (!now || now === one.width) continue;
+      one.width = now;
+      changed.push(one);
+    }
+    takeTurns(changed);
+  });
+  return (one: Shared) => {
+    one.watched = true;
+    all.add(new WeakRef(one.el));
+    observer.observe(one.el);
+  };
+}
+function layOut(block: Element, all: readonly Shared[]) {
+  for (const one of all) one.width = one.el.clientWidth;
+  takeTurns(all);
+  if (typeof ResizeObserver === 'undefined' || typeof WeakRef === 'undefined') return;
+  let add = watches.get(block);
+  if (!add) watches.set(block, (add = watch()));
+  for (const one of all) if (!one.watched) add(one);
+}
+
+/**
+ * Draw a block. What is in it and waits for its layout gets that at the end,
+ * all of it together, before the page is shown. A block inside of another one
+ * is a part of that.
+ */
+export function drawTogether(block: Element, draw: () => void) {
+  if (drawing) return draw();
+  const { waiting } = (drawing = { block, waiting: new Set<Shared>() });
+  try {
+    draw();
+  } finally {
+    drawing = undefined;
+    if (waiting.size) layOut(block, [...waiting]);
+  }
+}
+/**
+ * As `fitTo`, for an element that an answer may have hundreds of. It is laid
+ * out in turns with the others of its block, at the end of `drawTogether`.
+ */
+export function fitTogether(el: HTMLElement, place: (width: number) => Turns) {
+  let one = shared.get(el);
+  if (one) one.place = place;
+  else shared.set(el, (one = { el, place, width: 0 }));
+  if (drawing) drawing.waiting.add(one);
+  else layOut(el, [one]);
+}
+
+/**
  * Lanes for names under a scale, so that none covers another. Each name is
  * centered at `at` pixels of `room` and stops at the ends, so it never leaves
  * the scale. One that finds no lane gets -1.

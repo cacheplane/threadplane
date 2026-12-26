@@ -7,7 +7,7 @@ import {
   near,
   nearestOn,
   reaches,
-  sizeOf,
+  sizer,
   spread,
   three,
   tied,
@@ -18,7 +18,7 @@ import {
   type Box,
   type Stroke,
 } from './bearing.js';
-import { fitTo, several } from './label-room.js';
+import { fitTogether, several, type Turns } from './label-room.js';
 
 /** A compass rose with what is said as a bearing drawn on it. All bearings are from 0 up to 360. */
 export interface CompassItem {
@@ -578,7 +578,7 @@ function paint(s: State) {
   const gusty = p.parts?.some(([, , , gust]) => gust !== undefined);
   s.foot.hidden = !p.parts || p.limit === undefined;
   s.foot.textContent = s.foot.hidden ? '' : tied(`Crosswind limit ${amount(p, p.limit ?? 0)}${gusty ? ' in gusts' : ''}: ${signs.within[0]} within, ${signs.over[0]} over`);
-  fitTo(s.box, (room) => place(s, room));
+  fitTogether(s.box, (room) => place(s, room));
 }
 
 // In a narrow column the rose gives way to the names beside it, down to this much of its size.
@@ -590,18 +590,19 @@ const leastAbreast = 0.85;
 /** A runway is at least this much long to each side of its middle, in pixels, or it is lost under one that crosses it. */
 const shortest = 9;
 /** Put every name where it has room, and make the box as high as that takes. */
-function place(s: State, room: number) {
+function* place(s: State, room: number): Turns {
+  const sizes = sizer(Array.from(s.names.children) as HTMLElement[]);
   const full = Math.min(1, room / (2 * out));
-  const want = lay(s, room, full);
+  const want = yield* lay(s, room, full, sizes);
   const smallest = runwaysOf(s.p, full).some(({ off }) => Math.abs(off) > 24) ? leastAbreast : s.p.parts ? leastParted : least;
   let k = Math.min(full, Math.max(smallest, (room / 2 - want - 6) / out));
   // Numbers keep their size, so what a smaller rose takes, it takes from the runways.
   while (k < full && runwaysOf(s.p, k).some(({ half }) => half * k < shortest)) k = Math.min(full, k + 0.03);
-  if (k < full) lay(s, room, k);
+  if (k < full) yield* lay(s, room, k, sizes);
 }
 
 /** Lay the rose out at a size. It gives the width that the names beside the rose want there. */
-function lay(s: State, room: number, k: number) {
+function* lay(s: State, room: number, k: number, sizes: ReturnType<typeof sizer>): Generator<undefined, number, void> {
   const { p } = s;
   const { needles = [], sectors = [], winds = [], strips = [] } = p;
   const [half, edge] = [room / 2, out * k];
@@ -651,30 +652,30 @@ function lay(s: State, room: number, k: number) {
   const grip = turning && boxAt(...spot(needles[0][0], 64), 18, 18);
   const spots = new Map<string, number>();
   // A sector says its name on itself where that fits, as near its middle as leaves it clear.
-  sectors.forEach(([from, , text], i) => {
+  for (const [i, [from, , text]] of sectors.entries()) {
     const at = needles.length + winds.length + parted.length + i;
     const el = names[at];
     el.toggleAttribute('data-off', !text);
     el.removeAttribute('data-side');
-    if (!text) return;
+    if (!text) continue;
     const span = Math.min(360, endOf(p, i) - from);
     const within = ([left, top, right, bottom]: Box) =>
       [[left, top], [right, top], [left, bottom], [right, bottom]].every(
         ([x, y]) => Math.hypot(x, y) <= (rim - 8) * k && (span >= 360 || wrap(bearingTo(x, y) + p.up - from) <= span)
       );
     const fits: { box: Box; width: number; spot: number }[] = [];
-    [0.58, 0.5, 0.4, 0.76].forEach((far, row) => {
+    for (const [row, far] of [0.58, 0.5, 0.4, 0.76].entries()) {
       const chord = span >= 180 ? Infinity : 2 * far * rim * k * Math.sin((span * Math.PI) / 360) - 8;
       const most = Math.min((rim - 12) * k, chord);
-      if (most < 24 || fits.length > (turning ? 2 : 0)) return;
-      const [width, height] = sizeOf(el, most);
+      if (most < 24 || fits.length > (turning ? 2 : 0)) continue;
+      const [[width, height]] = yield* sizes([[at, most]]);
       // Three lines at most.
-      if (height > 48) return;
+      if (height > 48) continue;
       [0, -span / 5, span / 5, -span / 3.2, span / 3.2].forEach((off, column) => {
         const box = boxAt(...spot(from + span / 2 + off, far * rim), width, height);
         if (within(box) && clear(box)) fits.push({ box, width, spot: row * 5 + column });
       });
-    });
+    }
     const key = i + text;
     const was = s.spots.get(key);
     // It moves only when the needle is upon it, and back only when the needle is well away: it does not go to and fro.
@@ -685,20 +686,23 @@ function lay(s: State, room: number, k: number) {
       fits.find(({ spot }) => spot === was) ??
       fits[0];
     // With no room of its own in the sector, the name stands outside it.
-    if (!best) return void outside.push([at, from + span / 2]);
+    if (!best) {
+      outside.push([at, from + span / 2]);
+      continue;
+    }
     spots.set(key, best.spot);
     el.style.width = best.width + 'px';
     el.setAttribute('data-in', '');
     boxes[at] = best.box;
     taken.push(best.box);
-  });
+  }
   s.spots = spots;
 
   // The angle is written by its arc, between the two needles or past one of them.
   const gap = gapOf(p);
   if (gap) {
     const at = names.length - 1;
-    const [width, height] = sizeOf(names[at], 60);
+    const [[width, height]] = yield* sizes([[at, 60]]);
     const mid = gap.from + gap.size / 2;
     // How far round a name of this width is from a needle beside it.
     const aside = gap.size / 2 + (Math.asin(Math.min(1, (width / 2 + 7) / (50 * k))) * 180) / Math.PI;
@@ -753,10 +757,11 @@ function lay(s: State, room: number, k: number) {
   const beside = outside
     .filter((one) => side(one) !== 'mid')
     .sort((a, b) => last(a) - last(b) || Math.abs(lean(a)[1]) - Math.abs(lean(b)[1]));
-  const want = Math.max(0, ...beside.map(([name]) => Math.min(84, sizeOf(names[name], 170)[0])));
-  for (const [name, at] of beside) {
+  const want = Math.max(0, ...(yield* sizes(beside.map(([name]) => [name, 170] as const))).map(([width]) => Math.min(84, width)));
+  const besides = yield* sizes(beside.map((one) => [one[0], Math.min(170, room, Math.max(56, half - edge * Math.abs(lean(one)[0]) - 6))] as const));
+  for (const [i, [name, at]] of beside.entries()) {
     const [ux] = toward(at - p.up, 1);
-    const [width, height] = sizeOf(names[name], Math.min(170, room, Math.max(56, half - edge * Math.abs(ux) - 6)));
+    const [width, height] = besides[i];
     settle(name, at, Math.max(-half + width / 2, Math.min(half - width / 2, ux * (edge + 5 + width / 2))), width, height);
   }
   // Above and below, names stand side by side, as many as have room in one row.
@@ -765,13 +770,13 @@ function lay(s: State, room: number, k: number) {
     const row = outside.filter((one) => side(one) === 'mid' && (lean(one)[1] > 0 ? 1 : -1) === way);
     for (let from = 0; from < row.length; from += most) {
       const some = row.slice(from, from + most);
-      const sizes = some.map(([name]) => sizeOf(names[name], Math.min(170, (room + 8) / some.length - 8)));
+      const each = yield* sizes(some.map(([name]) => [name, Math.min(170, (room + 8) / some.length - 8)] as const));
       const centers = spread(
-        some.map((one, i) => ({ at: lean(one)[0] * (edge + 5 + sizes[i][0] / 2), width: sizes[i][0] })),
+        some.map((one, i) => ({ at: lean(one)[0] * (edge + 5 + each[i][0] / 2), width: each[i][0] })),
         -half,
         half
       );
-      some.forEach(([name, at], i) => settle(name, at, centers[i], ...sizes[i]));
+      some.forEach(([name, at], i) => settle(name, at, centers[i], ...each[i]));
     }
   }
 

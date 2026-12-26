@@ -7,7 +7,7 @@ import {
   crosses,
   near,
   nearestOn,
-  sizeOf,
+  sizer,
   three,
   tied,
   toward,
@@ -16,7 +16,7 @@ import {
   type Box,
   type Stroke,
 } from './bearing.js';
-import { fitTo, several } from './label-room.js';
+import { fitTogether, several, type Turns } from './label-room.js';
 
 /** Arrows to one scale. Bearings are degrees clockwise from the top, from 0 up to 360. */
 export interface VectorsItem {
@@ -374,15 +374,17 @@ function paint(s: State) {
     : { hidden: '' };
   for (const name of ['role', 'tabindex', 'aria-roledescription', 'aria-label', 'aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext', 'aria-disabled', 'data-move', 'hidden'])
     attribute(s.handle, name, slider[name] ?? false);
-  fitTo(s.box, (room) => place(s, room));
+  fitTogether(s.box, (room) => place(s, room));
 }
 
 /** The arrows in the column, as large as leaves every name room by its own arrow. */
-function place(s: State, room: number) {
-  const tied = arrange(s, room, 0.13);
+function* place(s: State, room: number): Turns {
+  const sizes = sizer(Array.from(s.names.children) as HTMLElement[]);
+  const tied = yield* arrange(s, room, 0.13, sizes);
   if (!tied || s.held) return;
   // A little smaller, where that saves a name from being off its arrow on a line.
-  if (![0.17, 0.21].some((margin) => arrange(s, room, margin) < tied)) arrange(s, room, 0.13);
+  for (const margin of [0.17, 0.21]) if ((yield* arrange(s, room, margin, sizes)) < tied) return;
+  yield* arrange(s, room, 0.13, sizes);
 }
 
 /**
@@ -390,7 +392,7 @@ function place(s: State, room: number) {
  * every name where it has room, and the box as high as that takes. It gives
  * how many names are tied to their arrow with a line.
  */
-function arrange(s: State, room: number, margin: number) {
+function* arrange(s: State, room: number, margin: number, sizes: ReturnType<typeof sizer>): Generator<undefined, number, void> {
   const { p } = s;
   const shape = shapeOf(p);
   const all = [...shape.parts, ...(shape.sum ? [shape.sum] : []), ...shape.arrows];
@@ -507,7 +509,7 @@ function arrange(s: State, room: number, margin: number) {
     const far = Math.max(16, Math.min(34, 0.4 * least), Math.min(open, 0.7 * least));
     const [[ax, ay], [bx, by]] = [toward(arms.from, far), toward(arms.from + arms.turn, far)];
     arc = `M${near(tx + ax)} ${near(ty + ay)}A${near(far)} ${near(far)} 0 0 ${arms.turn < 0 ? 0 : 1} ${near(tx + bx)} ${near(ty + by)}`;
-    const [width, height] = sizeOf(names[at], 60);
+    const [[width, height]] = yield* sizes([[at, 60]]);
     const mid = arms.from + arms.turn / 2;
     const aside = Math.abs(arms.turn) / 2 + (Math.asin(Math.min(1, (width / 2 + 7) / (far + 12))) * 180) / Math.PI;
     const tries = [[mid, far + 13], [mid + aside, far + 12], [mid - aside, far + 12], [mid + 180, 14]].map(([bearing, out]) => {
@@ -535,7 +537,8 @@ function arrange(s: State, room: number, margin: number) {
       return { far: Math.hypot(bx - ax, by - ay), tie: [ax, ay, bx, by] as Stroke };
     }).reduce((least, one) => (one.far < least.far ? one : least));
   // Each name by its arrow: beside the middle of it, past its head, or beside another part of it.
-  drawnAt.forEach(([x1, y1, x2, y2], i) => {
+  const wholes = yield* sizes(drawnAt.map((_, i) => [i, most] as const));
+  for (const [i, [x1, y1, x2, y2]] of drawnAt.entries()) {
     const long = Math.hypot(x2 - x1, y2 - y1);
     const [ux, uy] = long > 2.5 ? [(x2 - x1) / long, (y2 - y1) / long] : [0, -1];
     const [mx, my] = [(x1 + x2) / 2, (y1 + y2) / 2];
@@ -560,16 +563,17 @@ function arrange(s: State, room: number, margin: number) {
     // Clearly nearest to its own arrow, on more lines if it takes that. Or else as near to it as to one it meets:
     // nearer to another it would name that one.
     const own = (box: Box) => nearness(box, i) < 0.85;
-    const tries = by(sizeOf(names[i], most));
+    const tries = by(wholes[i]);
     let box = tries.find(own);
     if (!box) {
-      const narrow = by(sizeOf(names[i], most * 0.62));
+      const narrow = by((yield* sizes([[i, most * 0.62]]))[0]);
       box = narrow.find(own) ?? [...tries, ...narrow].find((one) => nearness(one, i) <= 1.01);
     }
     if (box) names[i].style.width = box[2] - box[0] + 'px';
     else {
       // No room by its arrow: above or below the picture, tied to the arrow with a line.
-      const [width, height] = sizeOf(names[i], most);
+      const [width, height] = wholes[i];
+      names[i].style.width = width + 'px';
       const nx = Math.max(width / 2, Math.min(room - width / 2, mx - uy * out * (7 + reach(width, height, -uy, ux))));
       const way = my + ux * out >= midY ? 4 : -4;
       let cy = my + ux * out * (7 + reach(width, height, -uy, ux));
@@ -586,14 +590,14 @@ function arrange(s: State, room: number, margin: number) {
       if (meet(box, drawnAt[i]).far > 12) leaders.push([tie(box), i]);
       boxes[i] = box;
       taken.push(box);
-      return;
+      continue;
     }
     // Past its head it can be nearer to the head of another. A line says which one it names.
     const { far, tie } = meet(box, drawnAt[i]);
     if (far > 12 && rest.some((stroke) => meet(box, stroke).far < far)) leaders.push([tie, i]);
     boxes[i] = box;
     taken.push(box);
-  });
+  }
 
   const ends = drawnAt.flatMap(([, y1, , y2]) => [y1, y2]);
   // Under a finger the top stays where it is, so that nothing moves away from the finger.

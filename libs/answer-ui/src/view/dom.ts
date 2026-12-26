@@ -10,6 +10,7 @@ import { drawChart } from './chart.js';
 import { viewPosition } from './codes.js';
 import { besideItem, clearItems, renderItems } from './items.js';
 import { fillRange, showValue } from './range-fill.js';
+import { drawTogether } from './label-room.js';
 import { mergeLabels, type AnswerUiLabels } from './labels.js';
 import { answerHold } from './motion.js';
 import { createNotice } from './notice.js';
@@ -338,7 +339,8 @@ export function createNodeView(
         if (root) host.append(root);
       } else if (node === applied && disabled === wasDisabled) return;
       applied = node;
-      if (root) apply(node, root, frame);
+      const el = root;
+      if (el) drawTogether(host, () => apply(node, el, frame));
     },
     drawn(frame) {
       if (!root) return;
@@ -460,20 +462,22 @@ export function createAnswerUiView(
       receive = input;
       const list = frame?.nodes ?? [];
       trim(list.length);
-      for (const [i, node] of list.entries()) {
-        let entry = nodes[i];
-        if (!entry) {
-          const wrapper = make('div');
-          wrapper.setAttribute('data-node', '');
-          // One box per control, whatever style sheet is present.
-          wrapper.style.display = 'contents';
-          host.append(wrapper);
-          entry = { wrapper, view: createNodeView(wrapper, options) };
-          nodes.push(entry);
+      drawTogether(host, () => {
+        for (const [i, node] of list.entries()) {
+          let entry = nodes[i];
+          if (!entry) {
+            const wrapper = make('div');
+            wrapper.setAttribute('data-node', '');
+            // One box per control, whatever style sheet is present.
+            wrapper.style.display = 'contents';
+            host.append(wrapper);
+            entry = { wrapper, view: createNodeView(wrapper, options) };
+            nodes.push(entry);
+          }
+          entry.view.render(node, i, send, state, frame ?? undefined);
+          if (frame && frame !== last) entry.view.drawn(frame);
         }
-        entry.view.render(node, i, send, state, frame ?? undefined);
-        if (frame && frame !== last) entry.view.drawn(frame);
-      }
+      });
       const { rejection = null } = state;
       if (told === undefined) told = rejection;
       if (used && frame !== last) {

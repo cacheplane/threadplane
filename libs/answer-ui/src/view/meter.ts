@@ -1,5 +1,5 @@
 import type { Paint as Named } from '../api.js';
-import { fitTo, inLine, several, widthOf } from './label-room.js';
+import { fitTogether, inLine, several, widthOf } from './label-room.js';
 import { moneyIn } from './money.js';
 import { vast } from './vast.js';
 
@@ -215,12 +215,15 @@ function bar(el: HTMLElement, p: MeterItem) {
   });
   const shown = find(el, 'value');
   // The width of the scale. That of the names changes where they are a list.
-  fitTo(find(el, 'track'), (room) => {
-    // The value stands over its place, and a name under it. Both stop at the ends of the scale.
-    shown.style.setProperty('--w', String(widthOf(shown, 20)));
+  fitTogether(find(el, 'track'), function* (room) {
     const holder = find(el, 'marks');
     listMarks(holder, names, false);
+    yield;
+    const wide = widthOf(shown, 20);
     const widths = names.map((name) => widthOf(name, 12) + 2);
+    yield;
+    // The value stands over its place, and a name under it. Both stop at the ends of the scale.
+    shown.style.setProperty('--w', String(wide));
     const lefts = inLine(marks.map(([at], i) => ({ at: (percent(at) / 100) * room, width: widths[i] })), room);
     if (lefts) lefts.forEach((left, i) => (names[i].style.left = left + 'px'));
     else listMarks(holder, names, true);
@@ -305,18 +308,22 @@ function dial(el: HTMLElement, p: MeterItem) {
   find<SVGGElement>(el, 'needle').style.transform = `rotate(${angle(value)}deg)`;
   // A long amount is set smaller, to stay inside the arc.
   const figure = shown.children[0] as HTMLElement;
-  fitTo(box, (room) => {
+  fitTogether(box, function* (room) {
     figure.style.fontSize = '';
-    const long = widthOf(figure, 28);
-    if (long > 136) figure.style.fontSize = Math.max(1, Math.floor((190 * 136) / long) / 100) + 'em';
     const holder = find(el, 'marks');
     if (holder.parentElement !== box) box.append(holder);
     listMarks(holder, names, false);
+    for (const name of names) name.style.maxWidth = '';
+    yield;
+    const long = widthOf(figure, 28);
+    const halves = ends.map((end) => widthOf(end, 12) / 2);
+    const naturals = names.map((name) => widthOf(name, 12) + 2);
+    yield;
+    if (long > 136) figure.style.fontSize = Math.max(1, Math.floor((190 * 136) / long) / 100) + 'em';
     let fits = true;
     // What is taken, around the center: left, top, right, bottom.
-    const taken = ends.map((end, i) => {
+    const taken = halves.map((half, i) => {
       const [x, y] = point(i ? sweep / 2 : -sweep / 2, radius);
-      const half = widthOf(end, 12) / 2;
       return [x - half, y + 12, x + half, y + 28];
     });
     let highest = -radius - 8;
@@ -327,8 +334,7 @@ function dial(el: HTMLElement, p: MeterItem) {
       const side = turn < -18 ? 'left' : turn > 18 ? 'right' : 'top';
       const [x, far] = point(turn, radius + 16);
       const name = names[i];
-      name.style.maxWidth = '';
-      const natural = widthOf(name, 12) + 2;
+      const natural = naturals[i];
       const most = Math.max(40, side === 'top' ? room : room / 2 - Math.abs(x));
       const width = Math.min(natural, most);
       const height = 15 * Math.min(2, Math.ceil(natural / most));
@@ -434,11 +440,13 @@ function stack(el: HTMLElement, p: MeterItem) {
   find(el, 'over').style.width = 100 - cap + '%';
   track.toggleAttribute('data-over', over);
   const key = find(el, 'key');
-  fitTo(find(el, 'names'), (room) => {
+  fitTogether(find(el, 'names'), function* (room) {
+    yield;
+    const needed = names.map((name) => Math.max(...(Array.from(name.children) as HTMLElement[]).map((part) => widthOf(part, 12))) + 6);
+    yield;
     const narrow: number[] = [];
     places.forEach(({ left, width }, i) => {
-      const [name, amount] = Array.from(names[i].children) as HTMLElement[];
-      const needs = Math.max(widthOf(name, 12), widthOf(amount, 12)) + 6;
+      const needs = needed[i];
       // The last part may use what is left of the scale.
       const has = ((i === parts.length - 1 ? 100 - left : width) / 100) * room;
       names[i].toggleAttribute('data-off', needs > has);

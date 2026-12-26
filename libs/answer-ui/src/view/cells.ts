@@ -1,5 +1,5 @@
 import type { Paint as Named } from '../api.js';
-import { fitTo, several, widthOf } from './label-room.js';
+import { fitTogether, several, widthOf } from './label-room.js';
 import { disable } from './part.js';
 
 /** A theme color, one of the four that carry a meaning, or a color of its own. */
@@ -517,17 +517,18 @@ export function drawCells(el: HTMLElement, p: CellsItem, act: CellsAct = {}, opt
   const titles = rowEls.map((row) => row.children[0] as HTMLElement);
   const longer = (a: string, b: string) => (b.length > a.length ? b : a);
 
-  fitTo(grid, (room) => {
+  fitTogether(grid, function* (room) {
     // Measured at their full size, before they are made to fit.
     grid.style.removeProperty('--shrink');
-    const wide = (part: Element, text: string, each: number) => (part as HTMLElement).scrollWidth || Math.ceil(Array.from(text).length * each);
-    const text = Math.max(0, ...cellEls.map((cell, i) => wide(cell.children[0], cut(flat[i][0]), 8.4)));
-    const caption = Math.max(0, ...cellEls.map((cell, i) => (flat[i][1] ? wide(cell.children[1], flat[i][1] ?? '', 6.7) : 0)));
     const num = probe.children[2] as HTMLElement;
     const longest = Math.max(1, ...lengths);
     write(num, typeof p.index === 'number' ? longer(String(p.index), String(p.reverse ? p.index - longest + 1 : p.index + longest - 1)) : (p.index ?? []).reduce(longer, ''));
-    const number = p.index === undefined ? 0 : widthOf(num, 12);
     for (const title of titles) title.style.maxWidth = px(room);
+    yield;
+    const wide = (part: Element, text: string, each: number) => (part as HTMLElement).scrollWidth || Math.ceil(Array.from(text).length * each);
+    const text = Math.max(0, ...cellEls.map((cell, i) => wide(cell.children[0], cut(flat[i][0]), 8.4)));
+    const caption = Math.max(0, ...cellEls.map((cell, i) => (flat[i][1] ? wide(cell.children[1], flat[i][1] ?? '', 6.7) : 0)));
+    const number = p.index === undefined ? 0 : widthOf(num, 12);
     const size: Sizes = {
       text,
       // A caption or a name over a cell widens it only as far as a value may.
@@ -539,6 +540,7 @@ export function drawCells(el: HTMLElement, p: CellsItem, act: CellsAct = {}, opt
       pointers: pointEls.map((point) => (point.textContent ? widthOf(point.children[1] as HTMLElement, 12) : 0)),
       spans: sized.map((name) => (name.textContent ? widthOf(name, 12) : 0)),
     };
+    yield;
     const lay = layout(p, room, size);
     n = lay.n;
     grid.style.height = px(lay.height);

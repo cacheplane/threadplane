@@ -1,3 +1,5 @@
+import { fitTogether } from './label-room.js';
+
 /** Actors side by side and what they send each other, in the order of time. */
 export interface SequenceItem {
   readonly label?: string;
@@ -62,7 +64,6 @@ interface Drawn {
   /** The mark that was drawn last, and whether keys move it. */
   mark?: number;
   keys: boolean;
-  look(): void;
 }
 const drawn = new WeakMap<HTMLElement, Drawn>();
 
@@ -81,13 +82,11 @@ function build(el: HTMLElement): Drawn {
   el.classList.add('sequence');
   el.replaceChildren(name, actors, box);
   // The names stay above their lines when the picture is moved sideways.
-  // There is more of the picture to the right of what the box shows.
-  const more = () => box.toggleAttribute('data-more', box.scrollWidth - box.clientWidth - box.scrollLeft > 1);
   box.onscroll = () => {
     actors.scrollLeft = box.scrollLeft;
-    more();
+    box.toggleAttribute('data-more', overOf(box) - box.scrollLeft > 1);
   };
-  const state: Drawn = {
+  return {
     name,
     actors,
     box,
@@ -95,15 +94,10 @@ function build(el: HTMLElement): Drawn {
     lives,
     rows,
     keys: false,
-    // A tab stop while keys do something there: step through it or move it sideways.
-    look: () => {
-      set(box, 'tabindex', (state.keys || box.scrollWidth - box.clientWidth > 1) && 0);
-      more();
-    },
   };
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(state.look).observe(box);
-  return state;
 }
+/** How much wider the picture is than its box. */
+const overOf = (box: HTMLElement) => box.scrollWidth - box.clientWidth;
 
 /**
  * Draw a sequence into `el`, which stays the same element from frame to
@@ -186,7 +180,7 @@ export function drawSequence(
     move && mark !== undefined
       ? (e) => {
           // Sideways keys move a picture that is wider than the column.
-          const flat = box.scrollWidth - box.clientWidth <= 1;
+          const flat = overOf(box) <= 1;
           const to = ({
             ArrowDown: mark + 1,
             ArrowUp: mark - 1,
@@ -200,14 +194,23 @@ export function drawSequence(
           if (to >= 0 && to <= last && to !== mark) move(to);
         }
       : null;
-  state.look();
-  // Bring a message outside the box into it, sideways only.
-  if (mark !== undefined && mark !== state.mark && box.scrollWidth - box.clientWidth > 1) {
-    const lane = field.clientWidth / count;
+  // A tab stop while keys do something there: step through it or move it sideways.
+  if (state.keys) set(box, 'tabindex', 0);
+  // Bring a message outside the box into it once, sideways only.
+  let bring = mark !== undefined && mark !== state.mark;
+  fitTogether(box, function* () {
+    yield;
+    const [over, left, room, wide] = [overOf(box), box.scrollLeft, box.clientWidth, field.clientWidth];
+    yield;
+    set(box, 'tabindex', (state.keys || over > 1) && 0);
+    // There is more of the picture to the right of what the box shows.
+    box.toggleAttribute('data-more', over - left > 1);
+    if (!bring || mark === undefined || over <= 1) return;
+    bring = false;
     const [from, to] = p.messages[mark];
-    const [left, right] = [Math.min(from, to) * lane, (Math.max(from, to) + 1) * lane];
-    if (left < box.scrollLeft) box.scrollLeft = left;
-    else if (right > box.scrollLeft + box.clientWidth) box.scrollLeft = right - box.clientWidth;
-  }
+    const [start, end] = [(Math.min(from, to) * wide) / count, ((Math.max(from, to) + 1) * wide) / count];
+    if (start < left) box.scrollLeft = start;
+    else if (end > left + room) box.scrollLeft = end - room;
+  });
   state.mark = mark;
 }
