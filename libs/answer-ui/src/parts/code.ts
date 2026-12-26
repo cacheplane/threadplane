@@ -4,9 +4,9 @@ import type { CodeItem } from '../view/code.js';
 // The language side of `code`: what a model may write, what its props become,
 // and what a frame may hold. Nothing here touches a page.
 
-/** The most lines of a listing, and the most characters of one line. */
+/** The most lines of a listing, and the most characters of one line, which wraps. */
 export const codeLines = 80;
-export const codeColumns = 240;
+export const codeColumns = 600;
 // Control characters, halves of a character, and the marks that turn the
 // direction of text around, which can make code read as it does not run.
 const unfit = String.raw`[\p{Cc}\p{Cs}\u2028\u2029\u202a-\u202e\u2066-\u2069]`;

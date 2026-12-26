@@ -27,14 +27,12 @@ interface Drawn {
   readonly kind: HTMLElement;
   readonly copy: HTMLButtonElement;
   readonly said: HTMLElement;
-  readonly box: HTMLElement;
+  readonly pre: HTMLElement;
   readonly code: HTMLElement;
   /** What the lines were colored from, and the pieces of each. */
   lines: readonly string[];
   language?: string;
   tokens: Token[][];
-  /** What the box is called while it can be scrolled. */
-  title: string;
   /** Takes "Copied" away again. */
   timer?: ReturnType<typeof setTimeout>;
 }
@@ -89,7 +87,7 @@ function state(number: number, change: Change, marked: boolean) {
   return all.length ? ['Line ' + number, ...all].join(', ') : '';
 }
 
-/** "main.py, Python code", for the box and for a reader who cannot see it. */
+/** "main.py, Python code", for a reader who cannot see it. */
 function title(p: CodeItem) {
   const { name, look } = languageOf(p.language);
   // "Terminal" and "Diff" say what they are.
@@ -97,27 +95,10 @@ function title(p: CodeItem) {
   return [p.label, kind].filter(Boolean).join(', ');
 }
 
-/**
- * The box of the lines is a tab stop only while there is something to scroll,
- * as a table is. Its end fades where there is more.
- */
-function watch(box: HTMLElement, at: Drawn) {
-  if (typeof ResizeObserver === 'undefined') return;
-  const look = () => {
-    const over = box.scrollWidth - box.clientWidth;
-    box.toggleAttribute('data-more', over - box.scrollLeft > 1);
-    if (over > 1) {
-      box.tabIndex = 0;
-      box.setAttribute('role', 'group');
-      box.setAttribute('aria-label', at.title);
-    } else if (box.ownerDocument.activeElement !== box)
-      for (const name of ['tabindex', 'role', 'aria-label']) box.removeAttribute(name);
-  };
-  box.onscroll = look;
-  const watcher = new ResizeObserver(look);
-  watcher.observe(box);
-  watcher.observe(box.firstElementChild as Element);
-}
+/** How much further in than the line itself what goes on below starts, and the most it is in all. */
+const [further, furthest] = [2, 12];
+/** A word up to this long has room on a line of its own on any page. A longer one has to break. */
+const longWord = 20;
 
 function build(el: HTMLElement): Drawn {
   const head = element('div', 'listing-head');
@@ -131,17 +112,13 @@ function build(el: HTMLElement): Drawn {
   name.dir = 'ltr';
   const kind = element('span', 'listing-kind');
   head.append(name, kind, copy, said);
-  const box = element('div', 'listing-scroll');
-  box.dir = 'ltr';
   const pre = element('pre');
+  pre.dir = 'ltr';
   const code = element('code');
   pre.append(code);
-  box.append(pre);
   el.classList.add('listing');
-  el.replaceChildren(head, box);
-  const at: Drawn = { head, name, kind, copy, said, box, code, lines: [], tokens: [], title: '' };
-  watch(box, at);
-  return at;
+  el.replaceChildren(head, pre);
+  return { head, name, kind, copy, said, pre, code, lines: [], tokens: [] };
 }
 
 function row() {
@@ -159,12 +136,12 @@ const same = (a: Token[] | undefined, b: Token[]) =>
 
 /**
  * Draw a listing into `el`, which the caller made and keeps. Lines stay the
- * elements they are from frame to frame, so the place the reader scrolled to
- * and a selection in a line that did not change both survive a new mark.
+ * elements they are from frame to frame, so a
+ * selection in a line that did not change survives a new mark.
  */
 export function drawCode(el: HTMLElement, p: CodeItem): void {
   let at = drawn.get(el);
-  if (!at || at.box.parentElement !== el) drawn.set(el, (at = build(el)));
+  if (!at || at.pre.parentElement !== el) drawn.set(el, (at = build(el)));
   const here = at;
   const { head, name, kind, copy, code } = here;
   const { look, shown, marked, change } = read(p);
@@ -179,8 +156,6 @@ export function drawCode(el: HTMLElement, p: CodeItem): void {
   else el.removeAttribute('data-look');
   el.toggleAttribute('data-numbers', numbered);
   el.toggleAttribute('data-diff', diff);
-  here.title = title(p);
-  if (here.box.hasAttribute('role')) here.box.setAttribute('aria-label', here.title);
 
   head.hidden = !p.label && !language;
   name.textContent = p.label ?? '';
@@ -222,11 +197,17 @@ export function drawCode(el: HTMLElement, p: CodeItem): void {
     const words = state(start + i, how, marked(i));
     said.textContent = words && words + ': ';
     if (text.firstChild && same(here.tokens[i], tokens[i])) return;
+    // A line too long for the page goes on below, further in than it starts.
+    const [, indent, word] = /^( *)(\S*)/.exec(shown[i]) as RegExpExecArray;
+    (text as HTMLElement).style.setProperty('--hang', Math.min(indent.length + further, furthest) + 'ch');
+    text.toggleAttribute('data-split', !!indent && word.length > longWord);
     text.replaceChildren(
       ...tokens[i].map(([type, piece]) => {
         if (!type) return piece;
         const span = element('span', '', piece);
         span.setAttribute('data-token', type);
+        // `--name` is not to break after its hyphens.
+        if (type === 'flag' && piece.length <= longWord) span.setAttribute('data-whole', '');
         return span;
       }),
       // Inside the line, so that a selection copies one line break for each.

@@ -270,12 +270,12 @@ test('gives back the text it was given, whatever it is', () => {
 });
 
 test('the largest listing of the worst lines is colored at once', () => {
-  // The most a listing holds: 80 lines of 240 characters.
+  // The most a listing holds: 80 lines of 600 characters.
   const worst = ['"', "'", '`', ',', '<', '\\', '/', '-', ':', '$', '#x', 'a:', '<a ', '"\\', '{"a":', '1.', ' ', '\u{1f6eb}'];
   const from = performance.now();
   for (const language of languages)
     for (const piece of worst) {
-      const line = piece.repeat(Math.floor(240 / piece.length));
+      const line = piece.repeat(Math.floor(600 / piece.length));
       const lines = highlight(Array<string>(80).fill(line), language);
       expect(lines[79].map(([, text]) => text).join('')).toBe(line);
     }

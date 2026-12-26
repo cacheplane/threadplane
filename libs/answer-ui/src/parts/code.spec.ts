@@ -138,7 +138,7 @@ test('refuses in words what cannot be drawn, and cuts nothing off', () => {
   expect(run({ value: many.join('\n') })).toThrow('code holds up to 80 lines');
   expect(shaped({ lines: many.slice(1) }).lines).toHaveLength(codeLines);
   expect(run({ lines: ['ok', 'x'.repeat(codeColumns + 1)] })).toThrow(
-    'code line 2 is longer than 240 characters: break or shorten it'
+    'code line 2 is longer than 600 characters: break or shorten it'
   );
   expect(shaped({ lines: ['x'.repeat(codeColumns) + '   '] }).lines).toEqual(['x'.repeat(codeColumns)]);
   expect(run({ lines: [['a']] })).toThrow('code lines must be text');

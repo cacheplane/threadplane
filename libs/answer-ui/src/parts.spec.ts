@@ -109,8 +109,8 @@ describe('code', () => {
     // A name too long for its line ends in an ellipsis.
     expect(open(`<code label="${'x'.repeat(130)}" value="a" />`).first[0].label).toBe('x'.repeat(119) + '\u2026');
     expect(refusal('<code lines={[{text:"a"}]} />')).toBe('code lines must be text');
-    expect(refusal(`<code value={"${'x'.repeat(241)}"} />`)).toBe(
-      'code line 1 is longer than 240 characters: break or shorten it'
+    expect(refusal(`<code value={"${'x'.repeat(601)}"} />`)).toBe(
+      'code line 1 is longer than 600 characters: break or shorten it'
     );
     expect(refusal('<code value={Array.from({length: 81}, (_, i) => "line " + i).join("\\n")} />')).toBe(
       'code holds up to 80 lines and this has 81: show the part that matters'
