@@ -287,7 +287,7 @@ JSX calculations support ES2020 `Math` constants and methods except `Math.random
 | --- | --- |
 | `row`, `stack` | Horizontal layout and vertical layout. No attributes. |
 | `box` | A card: padded vertical layout with an optional `fill` and `label`. With a zero-argument `onPress` all of it is one button, and it can take boolean `pressed` and `disabled`. A box that holds a control, a chart or a table stays a plain card and its `onPress` is dropped. So does one that holds a `code`, which has a button of its own, or a `plot`, `graph`, `sequence` or `formula`, which can scroll in a box of their own, or any of the fifteen standalone tags with a handler. |
-| `text` | String or numeric children. Optional `tone` and `size` (small or large). Inside SVG supply `x` and `y`. |
+| `text` | String or numeric children. Optional `tone` and `size` (small or large). Inside SVG supply `x` and `y`. A `tone` of `#rrggbb` in a `box` whose `fill` is `#rrggbb` too is drawn exactly as written, to show the pair. Anywhere else the page picks a color that reads well. |
 | `grid` | Integer `columns` from 1 to 8. Place children in row order. |
 | `button` | Nonempty caption and a zero-argument `onPress` callback. Optional `label`, boolean `disabled` and boolean `pressed` for toggle buttons. |
 | `input` | A self-closing element with a stable `label`, `onChange`, optional boolean `disabled` and `type="range"`, `type="number"`, `type="checkbox"`, `type="text"` or `type="time"`. |

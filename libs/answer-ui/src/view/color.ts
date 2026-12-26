@@ -48,6 +48,25 @@ export function wordsOn(color: string) {
   return light > 0.179 ? '#000' : '#fff';
 }
 
+/**
+ * The color of words that show themselves: a color the answer chose, right on
+ * a card of a color it chose too. That pair is what the reader is to see.
+ * Anywhere else words keep to the colors that read well.
+ */
+export function sampleTone(items: readonly ViewItem[], at: number) {
+  const { tone, depth } = items[at];
+  if (!tone || isToken(tone)) return undefined;
+  let up = depth;
+  for (let i = at - 1; i >= 0 && up > 0; i--) {
+    if (items[i].depth >= up) continue;
+    up = items[i].depth;
+    if (items[i].tag !== 'box') continue;
+    const { fill } = items[i];
+    return fill && !isToken(fill) ? tone : undefined;
+  }
+  return undefined;
+}
+
 /** A card, plain or one button, in a theme color or a color of its own. */
 export function paintCard(el: HTMLElement, p: ViewItem) {
   const { fill } = p;

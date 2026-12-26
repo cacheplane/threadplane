@@ -4,7 +4,7 @@ import { dropShape, pastShape } from './arrow.js';
 import { drawChart } from './chart.js';
 import { choice } from './choice.js';
 import { viewChange, viewChart, viewMark } from './codes.js';
-import { cardName, cssColor, paintCard, paintName, wordsOn } from './color.js';
+import { cardName, cssColor, paintCard, paintName, sampleTone, wordsOn } from './color.js';
 import { details } from './details.js';
 import { bindDirectInput, heldShape } from './direct-input.js';
 import { facts } from './facts.js';
@@ -251,6 +251,8 @@ export function renderItems(
       !(part && p.drag) &&
       // Its name has the words inside it.
       !(p.tag === 'box' && p.press) &&
+      // Its color is its own only on a card of a color of its own.
+      !(p.tag === 'text' && p.tone?.startsWith('#')) &&
       JSON.stringify(last.items[i]) === JSON.stringify(p)
     )
       continue;
@@ -483,6 +485,7 @@ export function renderItems(
       if (p.tag === 'text') {
         const tone = paintName(p.tone ?? 'ink');
         attr('data-tone', tone === 'own' ? 'ink' : tone);
+        (el as HTMLElement).style.color = sampleTone(items, i) ?? '';
       }
     }
   }
