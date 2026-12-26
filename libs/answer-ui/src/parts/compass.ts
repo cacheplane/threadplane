@@ -1,0 +1,285 @@
+import * as z from 'zod';
+import type { CompassItem } from '../view/compass.js';
+import { guestHabits, paint } from './habits.js';
+
+// The language side of `compass`: the props a model may write, how the guest
+// turns them into an item, and what the host accepts as one.
+
+/** The most needles, sectors, winds and runways on one rose. */
+export const compassMost = { needles: 6, sectors: 6, winds: 4, strips: 3 } as const;
+
+/** Every prop a model may write. The first of each line is its name, the others are habits. */
+export const compassAttributes: readonly string[] = [
+  'label', 'title', 'caption', 'name',
+  'needles', 'needle', 'arrows', 'pointers', 'bearings', 'hands',
+  // One needle each, by the name of what it shows.
+  'value', 'course', 'heading', 'track', 'bearing', 'radial',
+  'gap', 'angle', 'between', 'difference',
+  'sectors', 'sector', 'wedges', 'zones', 'arcs', 'ranges',
+  'winds', 'wind',
+  'strips', 'strip', 'runways', 'runway',
+  'up', 'top', 'headingUp', 'trackUp', 'north',
+  'step',
+  'unit', 'units',
+  'disabled',
+  'onChange',
+];
+
+const bearing = z.number().min(0).lt(360);
+
+/** The fields of a compass item. Spread them into a strict object beside `tag` and `depth`. */
+export const compassFields = {
+  label: z.string().trim().min(1).max(120),
+  up: bearing,
+  needles: z
+    .array(z.tuple([bearing, z.string().trim().min(1).max(100), paint, z.enum(['solid', 'dash', 'ghost'])]))
+    .min(1)
+    .max(compassMost.needles)
+    .optional(),
+  gap: z.literal(true).optional(),
+  sectors: z
+    .array(z.tuple([bearing, z.number().gt(0).max(720), z.string().max(60), z.union([paint, z.literal('')])]))
+    .min(1)
+    .max(compassMost.sectors)
+    .optional(),
+  winds: z.array(z.tuple([bearing, z.string().trim().min(1).max(80)])).min(1).max(compassMost.winds).optional(),
+  strips: z
+    .array(z.tuple([bearing, z.string().regex(/^\d{1,2}[LCR]?$/), z.string().regex(/^\d{2}[LCR]?$/)]))
+    .min(1)
+    .max(compassMost.strips)
+    .optional(),
+  turn: z.literal(true).optional(),
+  step: z.number().min(0.1).max(180).optional(),
+  disabled: z.literal(true).optional(),
+};
+
+/** What stops a compass from being drawn, or nothing. Its fields have passed `compassFields`. */
+export function checkCompass(p: CompassItem): string | undefined {
+  const { needles = [], sectors = [] } = p;
+  if (p.gap && needles.length < 2) return 'compass gap: the angle is between the first two needles';
+  if (sectors.some(([from, to]) => !(to > from && to <= from + 360)))
+    return 'compass sectors: a sector runs clockwise from its start, one turn at most';
+  if (p.turn && (!needles.length || p.step === undefined)) return 'compass onChange: a needle to turn needs its bearing and its step';
+  if (!p.turn && p.step !== undefined) return 'compass step: only a needle to turn has steps';
+  return undefined;
+}
+
+/** A bearing a person may turn the first needle to: on a step, from 0 up to 360. */
+export function acceptsCompassTurn(p: CompassItem, degrees: number): boolean {
+  if (!p.turn || p.step === undefined || p.disabled || !(degrees >= 0 && degrees < 360)) return false;
+  const steps = degrees / p.step;
+  return Math.abs(steps - Math.round(steps)) * p.step <= 1e-3;
+}
+
+/**
+ * Guest source: `(rest, children, handlers) => handler | undefined`. It turns
+ * the props a model wrote into the fields above, and returns what the host
+ * calls with the bearing a person turned the first needle to. It uses the
+ * guest's `color` and `read`.
+ */
+export const compassGuest = `(rest,children,handlers)=>{${guestHabits}
+  const fail=(prop,why)=>{throw Error("compass "+prop+": "+why)};
+  const text=(v,most)=>plain(v)?String(read(v)).replace(/\\s+/g," ").trim().slice(0,most):"";
+  const said=v=>plain(v)?JSON.stringify(String(v).slice(0,40)):"that";
+  const on=v=>v!=null&&v!==false&&v!==0&&v!==""&&v!=="false"&&v!=="none";
+  // A bearing is degrees, also in a text such as "185°", or a point of the compass.
+  const points=new Map(["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"].map((name,i)=>[name,i*22.5]));
+  [["NORTH",0],["EAST",90],["SOUTH",180],["WEST",270]].forEach(([name,at])=>points.set(name,at));
+  const numeric=v=>typeof v==="number"||typeof v==="string"&&/^\\s*-?(\\d+\\.?\\d*|\\.\\d+)\\s*°?\\s*$/.test(read(v));
+  const pointed=v=>typeof v==="string"?points.get(read(v).trim().toUpperCase()):undefined;
+  const turned=v=>numeric(v)||pointed(v)!==undefined;
+  const raw=v=>{const at=pointed(v);return at!==undefined?at:numeric(v)?parseFloat(v):NaN};
+  const deg=(v,prop)=>{
+    const n=raw(v);
+    if(!Number.isFinite(n)||Math.abs(n)>1e6)fail(prop,said(v)+" is not a bearing. Write degrees clockwise from north, such as 185");
+    return Math.round((((n%360)+360)%360)*1000)%360000/1000;
+  };
+  const three=n=>String(Math.round(n)%360).padStart(3,"0")+"\\u00b0";
+  const tones=new Map(Object.entries({success:"good",ok:"good",positive:"good",green:"good",warning:"warn",caution:"warn",amber:"warn",yellow:"warn",orange:"warn",danger:"bad",error:"bad",negative:"bad",red:"bad",critical:"bad",note:"info",blue:"info",neutral:"info",white:"paper",black:"ink",gray:"muted",grey:"muted",accent:"signal",primary:"signal",magenta:"signal"}));
+  // A paint by any of its names, or nothing for a word that is none.
+  const paint=v=>{
+    if(typeof v!=="string")return;
+    const name=read(v).trim().toLowerCase();
+    const p=color(tones.get(name)??name);
+    return ["ink","muted","signal","tint","paper","good","warn","bad","info"].includes(p)||/^#[0-9a-f]{6}$/.test(p)?p:undefined;
+  };
+  const styles=new Map(Object.entries({solid:"solid",line:"solid",dash:"dash",dashed:"dash",dotted:"dash",ghost:"ghost",faint:"ghost",faded:"ghost",dim:"ghost"}));
+  const style=v=>typeof v==="string"?styles.get(read(v).trim().toLowerCase()):undefined;
+  // The entries of a prop: a list of them, or one alone.
+  const rows=(v,alone)=>{
+    if(v==null||v===false)return [];
+    if(!Array.isArray(v))return [v];
+    // {windy && [240, 18]} is nothing where it is not windy.
+    const all=v.filter(e=>e!=null&&e!==false&&e!==true);
+    return all.some(e=>Array.isArray(e)||record(e))||!alone(all)?all:[all];
+  };
+  // What a tuple holds after its numbers: a name, then a color or a style. One word alone is a color if it names one.
+  const worded=(words,kinds)=>{
+    const out={};
+    words.forEach((v,i)=>{
+      const kind=i||words.length===1?kinds.find(([,is])=>is(v)!==undefined):undefined;
+      if(kind&&out[kind[0]]===undefined)out[kind[0]]=kind[1](v);
+      else if(out.label===undefined)out.label=v;
+    });
+    return out;
+  };
+
+  const needleOf=e=>{
+    let at,more={};
+    if(record(e)){
+      at=field(e,"bearing","at","heading","course","value","degrees","deg","angle");
+      more={label:field(e,"label","name","text","title"),paint:paint(field(e,"paint","color","tone","stroke")),style:style(field(e,"style","line"))};
+    }else{
+      const all=Array.isArray(e)?e:[e];
+      // The bearing is the first number. A point of the compass counts where there is no number.
+      let found=all.findIndex(numeric);
+      if(found<0)found=all.findIndex(turned);
+      at=all[found];
+      more=worded(all.filter((v,i)=>i!==found&&typeof v==="string"),[["paint",paint],["style",style]]);
+    }
+    if(at==null)fail("needles","a needle is [bearing, label], such as [185, \\"Course 185\\u00b0\\"]");
+    const bearing=deg(at,"needles");
+    // A name without a number gets the bearing after it.
+    let words=text(more.label,80);
+    if(!/\\d/.test(words))words=(words?words+" ":"")+three(bearing);
+    // A needle in the color of the page could not be seen.
+    const p=more.paint==="paper"||more.paint==="tint"?"muted":more.paint;
+    return [bearing,words,p??"ink",more.style??"solid"];
+  };
+  const needles=rows(take("needles","needle","arrows","pointers","bearings","hands"),v=>!v.every(turned)).map(needleOf);
+  // One needle each, for a bearing written as a prop of its own.
+  for(const key of ["value","course","heading","track","bearing","radial"]){
+    const v=take(key);
+    if(v==null)continue;
+    const name=key==="value"?"":key[0].toUpperCase()+key.slice(1);
+    if(!name||!needles.some(n=>n[1].toLowerCase().includes(key)))needles.push(needleOf([v,name]));
+  }
+  const turn=handlers.onChange;
+  if(turn!==undefined&&typeof turn!=="function")fail("onChange","expected a function, such as onChange={(degrees) => setCourse(degrees)}");
+  if(turn&&!needles.length)needles.push(needleOf([0]));
+  if(needles.length>${compassMost.needles})fail("needles","at most ${compassMost.needles} needles fit on one rose, not "+needles.length);
+
+  const sectors=rows(take("sectors","sector","wedges","zones","arcs","ranges"),()=>true).map(e=>{
+    let from,to,more={};
+    if(record(e)){
+      from=field(e,"from","start");to=field(e,"to","end");
+      more={label:field(e,"label","name","text","title"),paint:paint(field(e,"paint","color","tone","fill"))};
+    }else{
+      const all=Array.isArray(e)?e:[];
+      const ends=all.filter(turned);
+      [from,to]=ends;
+      more=worded(all.filter(v=>typeof v==="string"&&!ends.slice(0,2).includes(v)),[["paint",paint]]);
+    }
+    if(from==null||to==null)fail("sectors","a sector is [from, to, label], such as [0, 179, \\"Eastbound\\"]");
+    const start=deg(from,"sectors");
+    let span=deg(to,"sectors")-start;
+    if(span<0)span+=360;
+    // From 0 to 360 is all the way round. From 90 to 90 is nothing.
+    if(span===0){
+      if(raw(to)===raw(from))fail("sectors","a sector from "+three(start)+" to "+three(start)+" has no width. Write [from, to, label] with to clockwise of from");
+      span=360;
+    }
+    return [start,start+span,text(more.label,60),more.paint??""];
+  });
+  if(sectors.length>${compassMost.sectors})fail("sectors","at most ${compassMost.sectors} sectors fit on one rose, not "+sectors.length);
+
+  const given=take("unit","units");
+  const unit=given==null?"kt":text(given,16);
+  // [240, 18] is one wind. ["24018KT", "30015KT"] is two.
+  const winds=rows(take("winds","wind"),v=>turned(v[0])).map(e=>{
+    let from,speed,label;
+    if(record(e)){from=field(e,"from","bearing","direction","dir","at");speed=field(e,"speed","knots","kt");label=field(e,"label","name","text")}
+    else if(typeof e==="string"&&!turned(e)){
+      // "240 at 18", or as a report writes it: "24018KT".
+      const m=/^\\s*(\\d{3})\\s*(?:\\u00b0|\\/|@|at|\\s)*\\s*(\\d{1,3})(?:G\\d{2,3})?\\s*(?:kts?|knots)?\\s*$/i.exec(read(e));
+      if(!m)fail("winds",said(e)+" is not a wind. Write [from, speed], such as [240, 18]");
+      [,from,speed]=m;
+    }else{
+      const all=Array.isArray(e)?e:[e];
+      const at=all.findIndex(turned);
+      from=all[at];
+      speed=all.find((v,i)=>i>at&&numeric(v));
+      label=all.find((v,i)=>i>at&&typeof v==="string"&&!numeric(v));
+    }
+    if(from==null)fail("winds","a wind is [from, speed], such as [240, 18]");
+    const bearing=deg(from,"winds");
+    let words=three(bearing);
+    if(speed!=null){
+      const fast=numeric(speed)?parseFloat(speed):NaN;
+      if(!(fast>=0&&fast<=1e6))fail("winds","a speed of "+said(speed)+" cannot be drawn. Write [from, speed] with a speed of 0 or more");
+      words+=" at "+Math.round(fast*10)/10+(unit&&" "+unit);
+    }
+    // A name without a number gets the bearing and the speed after it.
+    const name=text(label,60);
+    if(name)words=/\\d/.test(name)?name:name+" "+words;
+    return [bearing,words];
+  });
+  if(winds.length>${compassMost.winds})fail("winds","at most ${compassMost.winds} winds fit on one rose, not "+winds.length);
+
+  // The number of a runway is its heading in tens of degrees, and 36 for north.
+  const tens=h=>Math.round(h/10)%36||36;
+  const other=n=>(n+17)%36+1;
+  const two=n=>String(n).padStart(2,"0");
+  const strips=rows(take("strips","strip","runways","runway"),v=>v.length===1||v.length===2&&typeof v[0]==="number"&&typeof v[1]==="string").map(e=>{
+    let heading,label;
+    if(record(e)){heading=field(e,"heading","bearing","direction","at");label=field(e,"label","name","number","runway","text")}
+    else{
+      const all=Array.isArray(e)?e:[e];
+      // A number is a heading. A text alone is the name of a runway where it reads as one.
+      if(all.length>1||typeof all[0]==="number")[heading,label]=all;
+      else label=all[0];
+    }
+    const m=/^\\s*(?:runway|rwy|rw)?\\s*(\\d{1,2})\\s*([LCR])?\\s*$/i.exec(plain(label)?String(read(label)):"");
+    if(heading==null&&!m){
+      if(!turned(label))fail("strips","a runway is [heading, name], such as [270, \\"27\\"]");
+      heading=label;
+    }
+    let at=heading==null?Number(m[1])%36*10:deg(heading,"strips");
+    if(!m)return [at,two(tens(at)),two(other(tens(at)))];
+    const n=Number(m[1]);
+    if(n<1||n>36)fail("strips","there is no runway "+m[1]+". Runways are numbered 01 to 36");
+    // How many tens of degrees a number is from the heading. The name may be that of the other end.
+    const off=k=>{const d=Math.abs(k-tens(at))%36;return Math.min(d,36-d)};
+    if(off(n)>3){
+      if(off(other(n))>3)fail("strips","runway "+m[1]+" does not lie on "+three(at)+". Write [heading, name] with the heading of that runway, such as ["+n%36*10+", \\""+m[1]+"\\"]");
+      at=(at+180)%360;
+    }
+    const side=(m[2]??"").toUpperCase();
+    return [at,(m[1].length>1?two(n):String(n))+side,two(other(n))+({L:"R",R:"L"}[side]??side)];
+  });
+  if(strips.length>${compassMost.strips})fail("strips","at most ${compassMost.strips} runways fit on one rose, not "+strips.length);
+
+  // What is at the top: a bearing, or the needle of that name. North can also be put somewhere.
+  let up=take("up","top","headingUp","trackUp");
+  const north=take("north");
+  if(typeof up==="string"&&!turned(up)){
+    const name=read(up).trim().toLowerCase();
+    up=(needles.find(n=>name&&n[1].toLowerCase().startsWith(name))??[0])[0];
+  }else if(up===true)up=(needles[0]??[0])[0];
+  else if(on(up)||up===0)up=deg(up,"up");
+  else up=turned(north)?(360-deg(north,"north"))%360:0;
+
+  const gap=on(take("gap","angle","between","difference"))&&needles.length>1;
+  let step=Number(read(take("step")??1));
+  step=step>0?Math.round(Math.min(180,Math.max(0.1,step))*1000)/1000:1;
+  const off=on(take("disabled"));
+  const label=text(take("label","title","caption","name"),120)||(needles[0]?needles[0][1].replace(/[\\s,:]*\\d+\\u00b0?$/,""):"")||"Compass";
+
+  for(const key of Object.keys(rest))delete rest[key];
+  rest.label=label;
+  rest.up=up;
+  if(needles.length)rest.needles=needles;
+  if(gap)rest.gap=true;
+  if(sectors.length)rest.sectors=sectors;
+  if(winds.length)rest.winds=winds;
+  if(strips.length)rest.strips=strips;
+  if(off)rest.disabled=true;
+  if(!turn)return;
+  rest.turn=true;
+  rest.step=step;
+  // The answer gets a bearing on a step, from 0 up to 360, whatever the page sent.
+  return at=>{
+    at=Number(at);
+    if(Number.isFinite(at))return turn(Number((((Math.round(at/step)*step)%360+360)%360).toFixed(3))%360);
+  };
+}`;
