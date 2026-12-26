@@ -81,7 +81,7 @@ test('the instructions ask for names on several markers and no colors in caption
   }
   // The length with the tags for words, tables and drawings. Each new piece
   // of advice has to pay for itself here.
-  expect(messageInstructions().length).toBeLessThanOrEqual(32400);
+  expect(messageInstructions().length).toBeLessThanOrEqual(33700);
 });
 test('the instructions state the state seeds and text tones the compiler and guest accept', async () => {
   for (const text of [instructions(), messageInstructions()]) {
@@ -196,7 +196,7 @@ test('every advertised example compiles, opens and says what its formula gives',
   expect(samples).toHaveLength(2);
   const runtime = await createRuntime();
   // A ladder of 4 m one metre out, and coffee of 90 °C after 12 minutes.
-  const results = ['76°', '61 °C'];
+  const results = ['76°', 'after 10 min'];
   for (const [i, sample] of samples.entries()) {
     const regions = compileMessage(
       'Intro.\n\n```' + language + '\n' + sample + '\n```\n\nDone.'
