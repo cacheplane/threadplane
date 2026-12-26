@@ -119,7 +119,7 @@ test('groups go as deep as a view does, and no deeper', () => {
   const deep = (groups: number) =>
     draw('<g>'.repeat(groups) + '<circle cx={1} cy={1} r={1} fill="ink" />' + '</g>'.repeat(groups));
   expect(deep(7).at(-1)).toMatchObject({ tag: 'circle', depth: 8 });
-  expect(() => deep(8)).toThrow(said('View too large'));
+  expect(() => deep(8)).toThrow(said('View too large: elements go at most 8 deep'));
 });
 test('a group is for a drawing, and holds nothing else', () => {
   expect(() => view('<g><text>a</text></g>')).toThrow();
@@ -231,8 +231,7 @@ test.each([
   ['M 5000 0 L 1 1', 'path d has 5000, and numbers end at 4096 either way'],
   ['M 0 0 L -4096.5 0', 'path d has -4096.5, and numbers end at 4096 either way'],
   ['M 0 0 L 1e9 0', 'path d has 1e9, and numbers end at 4096 either way'],
-  ['M0 0' + 'l1 1'.repeat(200), 'path d has more than 200 steps'],
-  ['M0 0' + ' '.repeat(2000) + 'L1 1', 'path d is longer than 2000 characters'],
+  ['M0 0' + 'l1 1'.repeat(1000), 'path d has 1001 steps, and one path takes at most 1000: draw it as several paths'],
 ])('a path d=%j is refused, and says why', (d, cause) => {
   expect(() => draw(`<path d="${d}" />`)).toThrow(said(cause));
   expect(readPath(d)).toBeUndefined();
@@ -240,13 +239,13 @@ test.each([
 test('a path needs its d as text, and as many steps as fit are fine', () => {
   for (const d of ['', 'd={5}', 'd={["M0 0"]}', 'd={n > 50 && "M0 0"}'])
     expect(() => draw(`<path ${d} />`)).toThrow(said('path needs d, such as "M 10 10 L 50 10"'));
-  const most = 'M0 0' + 'l1 1'.repeat(199);
+  const most = 'M0 0' + 'l1 1'.repeat(999);
   expect(draw(`<path d="${most}" />`)).toMatchObject([{ d: most }]);
-  expect(readPath(most)).toHaveLength(200);
+  expect(readPath(most)).toHaveLength(1000);
   // Short as it was written, and too long once its numbers stand apart.
-  const close = 'M0 0' + 'c.123-.123.123-.123.123-.123'.repeat(60);
-  expect(close.length).toBeLessThan(2000);
-  expect(() => draw(`<path d="${close}" />`)).toThrow(said('path d is longer than 2000 characters'));
+  const close = 'M0 0' + 'c.123-.123.123-.123.123-.123'.repeat(330);
+  expect(close.length).toBeLessThan(12000);
+  expect(() => draw(`<path d="${close}" />`)).toThrow(said('path d has 12874 characters, and one path takes at most 12000: draw it as several paths'));
 });
 test('the host checks a path again, in whatever form it comes', () => {
   const path = { tag: 'path', depth: 1 };
@@ -261,8 +260,8 @@ test('the host checks a path again, in whatever form it comes', () => {
     'M0 0A5 5 0 2 1 9 9',
     'M5000 0',
     'M0 0L1 NaN',
-    'M0 0' + 'l1 1'.repeat(200),
-    'M0 0' + ' '.repeat(2000) + 'L1 1',
+    'M0 0' + 'l1 1'.repeat(1000),
+    'M0 0' + ' '.repeat(12000) + 'L1 1',
   ])
     expect(() => valid({ ...path, d })).toThrow();
   expect(() => valid({ tag: 'line', depth: 1, x1: 0, y1: 0, x2: 1, y2: 1, stroke: 'ink', d: 'M0 0' })).toThrow();

@@ -23,7 +23,11 @@ const takes: Record<string, number> = {
   A: 7,
   Z: 0,
 };
-export const pathLimits = { length: 2000, steps: 200, far: 4096 };
+/**
+ * How much one path holds: a fine grid or a curve of a thousand points. All of
+ * a frame together has a limit of its own, which these stay well under.
+ */
+export const pathLimits = { length: 12000, steps: 1000, far: 4096 };
 const sign = /[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?|[^\s,]/g;
 
 /**

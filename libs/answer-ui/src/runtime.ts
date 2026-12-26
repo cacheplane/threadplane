@@ -42,6 +42,10 @@ import {
   type Update,
 } from './protocol';
 
+// All of an answer together. A page draws this in a moment.
+const tooLarge =
+  'Frame too large: all that an answer draws and keeps is at most 65,536 characters of data. Draw fewer shapes, or many of them as one path';
+
 function stage(
   module: QuickJSWASMModule,
   next: Program,
@@ -80,12 +84,12 @@ function stage(
         .getProp(error, 'message')
         .consume((text) => context.getString(text).slice(0, 200))
     );
-  // The guest's own words are the cause, for the server that checks an
-  // answer. A browser's worker reports neither.
-  const failure = (message: string, thrown: QuickJSHandle) =>
-    Error(message + stopped, {
-      cause: said(thrown),
-    });
+  // The guest's own words say why, for whoever checks an answer. They are the
+  // cause as well, by themselves. A browser's worker reports neither.
+  const failure = (message: string, thrown: QuickJSHandle) => {
+    const cause = said(thrown);
+    return Error(message + (stopped || (cause && ': ' + cause)), { cause });
+  };
   const graph = next.atoms ? createAtomGraph() : undefined;
   function startAtoms() {
     const factory = context.evalCode(
@@ -187,7 +191,7 @@ function stage(
           json.length >
           (next.selective && (index >= 0 || index === -4) ? 65536 + 128 : 65536)
         )
-          throw Error('Frame too large');
+          throw Error(tooLarge);
         return json;
       } finally {
         result.value.dispose();
@@ -223,7 +227,7 @@ function stage(
       let json = atoms ? atoms.initial() : invoke(index, value);
       const raw = JSON.parse(json);
       if (fitRanges(raw.nodes, previous)) json = JSON.stringify(raw);
-      if (json.length > 65536) throw Error('Frame too large');
+      if (json.length > 65536) throw Error(tooLarge);
       frameSize = json.length;
       const data = snapshot.parse(raw);
       if (next.selective) nodeSizes[0] = JSON.stringify(raw.nodes[0]).length;
@@ -246,7 +250,7 @@ function stage(
         const patch = { revision: previous.revision, indices: [], nodes: [] };
         return { frame: previous, state: before, patch, totals: set };
       }
-      if (json.length > 65536 + 128) throw Error('Frame too large');
+      if (json.length > 65536 + 128) throw Error(tooLarge);
       const raw = JSON.parse(json) as RawUpdate;
       if (atoms) {
         const send = atoms;
@@ -257,7 +261,7 @@ function stage(
       }
       const shown = raw.indices.map((i) => previous.nodes[i]);
       if (fitRanges(raw.nodes, shown)) json = JSON.stringify(raw);
-      if (json.length > 65536 + 128) throw Error('Frame too large');
+      if (json.length > 65536 + 128) throw Error(tooLarge);
       const { state, indices, nodes } = candidateUpdate.parse(raw);
       const patch = { revision: previous.revision, indices, nodes };
       const frame = mergeUpdate(previous, patch);
@@ -277,7 +281,7 @@ function stage(
           frameSize += nodeSizes[i];
         }
       }
-      if (frameSize > 65536) throw Error('Frame too large');
+      if (frameSize > 65536) throw Error(tooLarge);
       let conflictIndex: number | undefined;
       for (const [i, node] of nodes.entries()) {
         if (
@@ -321,7 +325,7 @@ function stage(
       // Inserting one serialized node adds exactly one comma to the snapshot.
       frameSize += 1 + json.length;
       if (next.selective) nodeSizes.push(json.length);
-      if (frameSize > 65536) throw Error('Frame too large');
+      if (frameSize > 65536) throw Error(tooLarge);
       return appended.parse({ revision: p.revision, node }).node;
     },
     dispose() {
@@ -595,7 +599,7 @@ function open(module: QuickJSWASMModule) {
         const values =
           i === state.length ? [...state, controlValue(node)] : state;
         if (JSON.stringify({ nodes, state: values }).length > 65536)
-          throw Error('Frame too large');
+          throw Error(tooLarge);
         state = values;
         frame = { revision: next.revision, nodes };
         size += programLength(next);

@@ -2,7 +2,13 @@ import type { InputValue, PointerPhase } from '../api.js';
 
 // Input encodings for one view node. No schema library is needed here, so a
 // renderer can import these without the frame validator.
+/** How many items of a node can hold a control, which sends a value: the first ones. */
 export const slots = 128;
+/**
+ * How many items a node holds. A press, a key and a point are small beside a
+ * value, so their codes have room for any of them.
+ */
+export const itemsMost = 512;
 /** Control values travel in thousandths, so 6.25 and 480000 are both exact. */
 export const grain = 1000;
 /** The largest value that does, either side of zero. A larger one is whole. */
@@ -138,7 +144,7 @@ export function turnOf(step: number, degrees: number) {
 }
 export function viewPosition(code: InputValue) {
   if (typeof code !== 'number') return code.item;
-  return (Math.abs(code) - 1) % slots;
+  return code > 0 ? (code - 1) % itemsMost : (-code - 1) % slots;
 }
 
 // Positive codes keep the one-based item in the low slot. Payload zero
@@ -162,9 +168,9 @@ export const phases: readonly PointerPhase[] = ['down', 'move', 'up', 'cancel'];
 export const side = 4097;
 export const pointerBase = 1 + viewKeys.length;
 function encode(index: number, payload: number) {
-  if (!Number.isInteger(index) || index < 0 || index >= slots)
+  if (!Number.isInteger(index) || index < 0 || index >= itemsMost)
     throw RangeError('Invalid item');
-  return 1 + index + slots * payload;
+  return 1 + index + itemsMost * payload;
 }
 export function viewKey(index: number, key: string) {
   const k = viewKeys.findIndex((v) => v === key);
@@ -184,7 +190,7 @@ export function viewPointer(
 }
 export function isPointerMove(code: InputValue) {
   if (typeof code !== 'number') return false;
-  const offset = Math.floor((code - 1) / slots) - pointerBase;
+  const offset = Math.floor((code - 1) / itemsMost) - pointerBase;
   return offset >= 0 && phases[offset % phases.length] === 'move';
 }
 /** The key a positive code carries, or the point. */
@@ -193,7 +199,7 @@ export function readCode(code: InputValue): {
   point?: [number, number];
 } {
   if (typeof code !== 'number') return {};
-  const payload = Math.floor((code - 1) / slots);
+  const payload = Math.floor((code - 1) / itemsMost);
   if (payload < 1) return {};
   if (payload < pointerBase) return { key: viewKeys[payload - 1] };
   const place = Math.floor((payload - pointerBase) / phases.length);

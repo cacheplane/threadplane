@@ -1556,13 +1556,12 @@ const [wind,setWind]=useState([240,18]); const [roll,setRoll]=useState(900)`
     expect(send(viewChange(at('choice'), 1))[at('choice')].value).toBe(1);
     expect(send(at('button') + 1)[at('plot')].mark).toBe(0);
   });
-  test('a view of them is too large at more than 128 items, as any other', () => {
+  test('a view of them is too large at more than 512 items, as any other', () => {
     const many = (count: number) =>
       '<stack>' + Array.from({ length: count }, (_, i) => `<meter label="m${i}" value={${i}} />`).join('\n') + '</stack>';
-    // The stack and 127 meters.
-    expect(open(many(127)).first).toHaveLength(128);
-    // The guest says of a view that is too long what it says of anything it cannot place.
-    expect(refusal(many(128))).toBe('Expected primitive');
+    // The stack and 511 meters.
+    expect(open(many(511)).first).toHaveLength(512);
+    expect(refusal(many(512))).toMatch(/^One child of the stack draws at most 512 things/);
   });
 });
 
