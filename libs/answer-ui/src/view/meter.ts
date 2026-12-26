@@ -432,17 +432,19 @@ function stack(el: HTMLElement, p: MeterItem) {
     });
     // Where another part has its color, the color does not say which part an
     // entry is about. Then each has a number, which stands over its part too.
-    const looks = parts.map(([, , paint], i) => lookOf(paint, i));
-    const alike = narrow.some((i) => looks.indexOf(looks[i]) !== looks.lastIndexOf(looks[i]));
-    const tags = several(find(el, 'tags'), alike ? narrow.length : 0, () => element('em', 'meter-tag'));
-    const lefts = apart(narrow.map((i) => ((places[i].left + places[i].width / 2) / 100) * room), room);
+    // A part of nothing is not on the bar, and a number would name what is there.
+    const looks = parts.map(([, amount, paint], i) => (amount ? lookOf(paint, i) : ''));
+    const there = narrow.filter((i) => looks[i]);
+    const alike = there.some((i) => looks.indexOf(looks[i]) !== looks.lastIndexOf(looks[i]));
+    const tags = several(find(el, 'tags'), alike ? there.length : 0, () => element('em', 'meter-tag'));
+    const lefts = apart(there.map((i) => ((places[i].left + places[i].width / 2) / 100) * room), room);
     tags.forEach((tag, k) => {
       tag.textContent = String(k + 1);
       tag.style.left = lefts[k] + 'px';
     });
     narrow.forEach((i, k) => {
       const [tag, swatch, name, amount] = Array.from(entries[k].children) as HTMLElement[];
-      tag.textContent = alike ? String(k + 1) : '';
+      tag.textContent = alike && looks[i] ? String(there.indexOf(i) + 1) : '';
       paintPart(swatch, parts[i][2], i);
       name.textContent = parts[i][0];
       amount.textContent = written(parts[i][1]);

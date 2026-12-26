@@ -333,6 +333,11 @@ test('narrow parts of one color have a number, over the part and beside the name
   // The color is enough where no other part has it.
   drawMeter(el, { ...sprint, parts: [['Trip', 95, 'info'], ['Reserve', 5, 'warn'], ['Alternate', 95, 'info']] });
   expect([over(), entries()]).toEqual([[], [' Reserve 5']]);
+  // A part of nothing is not on the bar. A number for it would stand over another part.
+  drawMeter(el, { ...sprint, parts: [['None', 0, 'bad'], ['Late', 1, 'bad'], ['Large', 95, 'good'], ['Later', 1, 'bad'], ['Large too', 95, 'good']] });
+  expect([over(), entries()]).toEqual([['1', '2'], [' None 0', '1 Late 1', '2 Later 1']]);
+  drawMeter(el, { ...sprint, parts: [['None', 0, 'bad'], ['Failed', 95, 'bad'], ['Large', 95, 'good']] });
+  expect([over(), entries()]).toEqual([[], [' None 0']]);
   // Parts without a paint have a color of their own each.
   expect(all(mount(fuel), '.meter-tags > *')).toEqual([]);
   expect(meterStyles).toMatch(/\.meter-tags:empty[^{]*\{ display: none; \}/);
