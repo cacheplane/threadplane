@@ -538,13 +538,20 @@ test('a view box that begins elsewhere than 0 0 draws what is in it, where it is
   expect(shape('<line x1={-1} y1={-2} x2={3} y2={4} stroke="ink" />')).toMatchObject([{ x1: 49, y1: 18, x2: 53, y2: 24 }]);
   expect(shape('<polygon points={[[0, 0], [5, 5], [0, 5]]} fill="ink" />')).toMatchObject([{ points: [[50, 20], [55, 25], [50, 25]] }]);
   expect(shape('<arc cx={0} cy={0} r={9} from={0} to={90} stroke="ink" />')).toMatchObject([{ cx: 50, cy: 20, r: 9 }]);
-  // A path keeps its steps, and a group its own place for what it holds.
-  expect(shape('<path d="M0 0l5 5" stroke="ink" />')).toEqual([{ tag: 'g', depth: 1, x: 50, y: 20 }, { tag: 'path', depth: 2, d: 'M0 0l5 5', stroke: 'ink' }]);
+  // What a path counts from the drawing moves, and what it counts from the step before stays.
+  expect(shape('<path d="M0 0l5 5" stroke="ink" />')).toEqual([{ tag: 'path', depth: 1, d: 'M50 20l5 5', stroke: 'ink' }]);
+  expect(shape('<path d="m1 2 3 4H5V6h1v1C1 2 3 4 5 6S1 2 3 4Q1 2 3 4T5 6A7 8 9 0 1 1 2a7 8 9 0 1 1 2zm1 1" stroke="ink" />')).toMatchObject([
+    { d: 'm51 22l3 4H55V26h1v1C51 22 53 24 55 26S51 22 53 24Q51 22 53 24T55 26A7 8 9 0 1 51 22a7 8 9 0 1 1 2zm1 1' },
+  ]);
+  expect(shape('<g x={1}><path d="M0 0L5 5" stroke="ink" /></g>')).toMatchObject([{ tag: 'g', x: 51, y: 20 }, { d: 'M0 0L5 5' }]);
   expect(shape('<g rotate={90} cx={5}><circle cx={5} cy={0} r={3} fill="ink" /></g>')).toMatchObject([{ tag: 'g', x: 50, y: 20, rotate: 90, cx: 5 }, { cx: 5, cy: 0 }]);
   expect(inside('<g x={5} y={5}><circle cx={0} cy={0} r={3} fill="ink" /></g>', '5 5 10 10')[1]).toEqual({ tag: 'g', depth: 1 });
-  // Paths one after the other share a group, so they take no more room than before.
-  expect(shape('<path d="M0 0l5 5" stroke="ink" /><path d="M0 0l6 6" stroke="ink" /><circle cx={0} cy={0} r={3} fill="ink" /><path d="M0 0l7 7" stroke="ink" />').map(({ tag, depth }) => [tag, depth])).toEqual([
-    ['g', 1], ['path', 2], ['path', 2], ['circle', 1], ['g', 1], ['path', 2],
+  // So paths between other shapes take no more room than in a box that begins at 0 0.
+  const pairs = '{Array.from({ length: 255 }, (_, i) => <><circle cx={i} cy={2} r={3} fill="ink" /><path d={"M" + i + " 0h9v2"} stroke="bad" /></>)}';
+  expect(inside(pairs, '-200 -200 400 400')).toHaveLength(511);
+  // A number at the edge has no room to move. Such a path stays as it is, in a group that moves it.
+  expect(shape('<path d="M0 0L4090 5" stroke="ink" /><path d="M0 0l6 6" stroke="ink" />')).toMatchObject([
+    { tag: 'g', depth: 1, x: 50, y: 20 }, { tag: 'path', depth: 2, d: 'M0 0L4090 5' }, { tag: 'path', depth: 1, d: 'M50 20l6 6' },
   ]);
   // Four numbers in a list say the same. A box that cannot be read is refused, as its drawing would be cut off.
   const written = (box: string) => view(`<svg viewBox=${box} width={9} height={9} label="In"><circle cx={0} cy={0} r={3} fill="ink" /></svg>`);

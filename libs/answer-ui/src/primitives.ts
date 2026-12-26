@@ -904,6 +904,23 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
  // A place in the drawing goes back to the answer as the answer counts.
  const placed=f=>{const [x,y]=corner;return x||y?(a,b,...more)=>f(a+x,b+y,...more):f};
  const lines=["line","polyline","path","arc"];
+ // The same path where the drawing begins elsewhere. Its form is that of pathOf, and only what is counted from the
+ // drawing moves: the steps with a large letter, and the first. Nothing where a path holds no more.
+ const shifted=d=>{
+   let far=false,first=true;
+   const to=(n,by)=>{const at=Math.round((n-by)*1000)/1000;if(!(Math.abs(at)<=${pathLimits.far}))far=true;return at};
+   const [x,y]=corner;
+   const out=d.replace(/([A-Za-z])([^A-Za-z]*)/g,(step,letter,rest)=>{
+     const start=first;first=false;
+     if(letter==="Z"||letter>"Z"&&!start)return step;
+     const n=rest.split(" ").map(Number);
+     if(letter==="V")n[0]=to(n[0],y);
+     else if(letter==="A"){n[5]=to(n[5],x);n[6]=to(n[6],y)}
+     else for(let i=0;i<n.length;i++)n[i]=to(n[i],i%2?y:x);
+     return letter+n.join(" ");
+   });
+   return far||out.length>${pathLimits.length}?undefined:out;
+ };
  // How a shape looks, also under the names SVG has for it. A value that says
  // nothing here is left out, and never costs the answer.
  const look=(rest,tag)=>{
@@ -1218,8 +1235,10 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
      if(shape[tag])change=shape[tag](rest,children,onChange,drawing)??onChange;
      if(drawing){
        if(parent==="svg"&&(corner[0]||corner[1])){
-         // The steps of a path stay as they are, in a group that moves them and the paths right after it.
-         if(tag==="path"){
+         const d=tag==="path"?shifted(rest.d):undefined;
+         if(d!==undefined)rest.d=d;
+         // One too long for that stays as it is, in a group that moves it and those right after it.
+         else if(tag==="path"){
            if(joined!==items.length){
              const group={tag:"g",depth};
              moved(group,"g");

@@ -348,6 +348,12 @@ export type ViewItem = {
   runways?: [x: number, y: number, heading: number, length: number, number: string][];
   /** `map`: where the wind blows from, how fast, and the unit of that. */
   wind?: [from: number, speed: number, unit: string];
+  /**
+   * `map` and `compass`: words for a wind that a bearing and a speed do not
+   * say in full. On a map they are in place of the words for `wind`. A wind
+   * with no direction, such as a variable one, has only these.
+   */
+  windNote?: string;
   /** `map`: how far across the view is, and its middle. Without them it holds everything. */
   span?: number;
   center?: [x: number, y: number];

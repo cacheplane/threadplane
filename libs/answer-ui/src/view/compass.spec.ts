@@ -510,6 +510,22 @@ test('with gusts an end is signed by the gust, and says both crosswinds', () => 
   expect(texts(el, '.compass-foot')).toEqual(['Crosswind limit 12 kt: \u2713 within, \u2715 over']);
 });
 
+test('a wind with no direction is said under the rose, and has no arrow and no name beside it', () => {
+  const p: CompassItem = { label: 'Landing', up: 0, strips: [[270, '27', '09']], windNote: 'Wind variable at 3 kt' };
+  const el = mount(p);
+  expect(all(el, '.compass-wind, .compass-name')).toHaveLength(0);
+  expect(one(el, '.compass-foot').hidden).toBe(false);
+  expect(texts(el, '.compass-foot')).toEqual(['Wind variable at 3 kt']);
+  expect(one(el, '.compass-words').textContent).toBe('Wind variable at 3 kt. Runway 27/09 on 270°.');
+  // With a limit both are there, each on its own line.
+  drawCompass(el, { ...p, windNote: 'Wind calm', parts: [['27', 0, 0], ['09', 0, 0]], unit: 'kt', limit: 12 });
+  expect(texts(el, '.compass-foot b')).toEqual(['Wind calm']);
+  expect(texts(el, '.compass-foot')).toEqual(['Wind calmCrosswind limit 12 kt: \u2713 within, \u2715 over']);
+  drawCompass(el, { ...p, windNote: undefined });
+  expect(one(el, '.compass-foot').hidden).toBe(true);
+  expect(one(el, '.compass-foot').textContent).toBe('');
+});
+
 test('one end can be pointed out, on the rose and beside it', () => {
   const el = mount({ ...choice, mark: 2 });
   const marked = () => [texts(el, '.compass-ends text[data-mark]'), texts(el, '.compass-name b[data-mark]'), all(el, '.compass-strips .compass-strip').map((strip) => strip.hasAttribute('data-mark'))];

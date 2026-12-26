@@ -68,6 +68,8 @@ export interface MapItem {
   readonly runways?: readonly (readonly [x: number, y: number, heading: number, length: number, number: string])[];
   /** Where the wind blows from, how fast, and the unit of that. */
   readonly wind?: readonly [from: number, speed: number, unit: string];
+  /** The words for the wind, where a direction and a speed do not say all of it. A wind that has no direction has only these. */
+  readonly windNote?: string;
   /** The place a reader can move, by its position in `places`. */
   readonly move?: number;
   /** The reader can move that place, in whole degrees round the origin and steps of `step` out. */
@@ -401,7 +403,7 @@ export function describeMap(p: MapItem): string {
       ([x, y, heading, length, number]) =>
         `Runway ${number}/${reciprocal(number)} ${x || y || spot(x, y) !== 'the center' ? 'at ' + spot(x, y) : 'at the center'}, heading ${three(heading)}${length ? `, ${far(length)} long` : ''}.`
     ),
-    ...(wind ? [wind[1] ? `Wind from ${three(wind[0])}° at ${written(wind[1])} ${wind[2]}.` : 'Wind calm.'] : []),
+    ...(p.windNote ? [p.windNote + '.'] : wind ? [wind[1] ? `Wind from ${three(wind[0])}° at ${written(wind[1])} ${wind[2]}.` : 'Wind calm.'] : []),
     ...(p.move !== undefined && places[p.move] ? [`${places[p.move][0]} can be moved.`] : []),
   ];
   return said.join(' ');
@@ -466,7 +468,7 @@ function build(el: HTMLElement) {
   const scale = group('map-scale', drawn);
   scale.append(shape('path'), shape('text', 'map-foot'));
   const wind = group('map-wind', drawn);
-  wind.append(shape('path'), shape('text', 'map-foot'));
+  wind.append(shape('path'), shape('text', 'map-foot'), shape('text', 'map-foot'));
   wind.children[0].setAttribute('d', 'M0 8V-7M-4-2L0-9L4-2');
   // It measures words, so that names find room. No one sees or hears it.
   const probe = drawn.appendChild(shape('text'));
@@ -1074,21 +1076,30 @@ function paint(el: HTMLElement, s: State) {
   place(amount, { x: bar + 9, y: foot });
   const scaleEnd = bar + 9 + measure(amount.textContent, 'map-foot');
 
-  // The wind: an arrow that points where it blows to, and its bearing and speed.
-  attribute(parts.wind, 'display', wind ? undefined : 'none');
+  // The wind: an arrow that points where it blows to, and its bearing and speed. One without a direction has no arrow.
+  const blows = wind?.[1] ? wind[0] : undefined;
+  const told = p.windNote ?? (wind && (blows === undefined ? 'Wind calm' : `Wind ${three(blows)}° at ${written(wind[1])} ${wind[2]}`));
+  attribute(parts.wind, 'display', told ? undefined : 'none');
   let rows = 1;
-  if (wind) {
-    const [arrow, text] = Array.from(parts.wind.children);
-    text.textContent = wind[1] ? `Wind ${three(wind[0])}° at ${written(wind[1])} ${wind[2]}` : 'Wind calm';
-    const wide = measure(text.textContent, 'map-foot') + (wind[1] ? 24 : 0);
+  if (told) {
+    const [arrow, ...texts] = Array.from(parts.wind.children);
+    const start = blows === undefined ? 0 : 24;
+    // Words too long for the page go on in a second line.
+    const cut = measure(told, 'map-foot') + start > width - 2 ? told.lastIndexOf(', ') : -1;
+    const lines = cut < 0 ? [told, ''] : [told.slice(0, cut + 1), told.slice(cut + 2)];
+    const wide = Math.max(...lines.map((text) => (text ? measure(text, 'map-foot') : 0))) + start;
     // Beside the scale where both fit, and under it on a narrow page.
     if (width - wide < scaleEnd + 14) rows = 2;
     const [left, line] = [rows === 2 ? 1 : width - wide - 1, foot + (rows - 1) * 22];
-    attribute(arrow, 'display', wind[1] ? undefined : 'none');
-    arrow.setAttribute('transform', `translate(${px(left + 9)} ${line - 5}) rotate(${px(wind[0] + 180)})`);
-    place(text, { x: left + (wind[1] ? 24 : 0), y: line });
+    attribute(arrow, 'display', blows === undefined ? 'none' : undefined);
+    arrow.setAttribute('transform', `translate(${px(left + 9)} ${line - 5}) rotate(${px((blows ?? 0) + 180)})`);
+    texts.forEach((text, i) => {
+      text.textContent = lines[i];
+      place(text, { x: left + start, y: line + i * 16 });
+    });
+    if (lines[1]) rows += 16 / 22;
   }
-  parts.svg.setAttribute('viewBox', `0 0 ${width} ${height + 8 + rows * 22}`);
+  parts.svg.setAttribute('viewBox', `0 0 ${width} ${Math.round(height + 8 + rows * 22)}`);
 
   // The aircraft is a slider both ways, for a hand and for the arrow keys.
   const { mover } = parts;

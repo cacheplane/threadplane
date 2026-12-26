@@ -729,8 +729,8 @@ describe('map', () => {
     expect(map('places={[["A",0,0]]} rings={[["B",5]]}')).toBe(
       'map rings: "B" is not one of places: a position is [bearing, range] from the center, the name of a place, or [name, bearing, range] from that place'
     );
-    expect(map('places={[["A",0,0]]} tracks={[["T",[["A",180,1],["turn","left",0.5],["A",90,2]]]]}')).toBe(
-      'map tracks: the turn in "T" has no leg before it to turn from. Start the track one position earlier'
+    expect(map('places={[["A",0,0]]} tracks={[["T",[["A",180,1],["turn","left",-1],["A",90,2]]]]}')).toBe(
+      'map tracks: a turn is ["turn", "left" or "right", radius], between two positions'
     );
     expect(map('places={[["A",0,0]]} rings={[["A",1],["A",2],["A",3],["A",4],["A",5],["A",6],["A",7],["A",8],["A",9]]}')).toBe('map: at most 8 rings');
     expect(map('places={[["A",0,0]]} onMove={setN}')).toBe(

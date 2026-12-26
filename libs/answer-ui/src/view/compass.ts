@@ -33,6 +33,8 @@ export interface CompassItem {
   readonly sectors?: readonly (readonly [from: number, to: number, text: string, paint: Paint | ''])[];
   /** An arrow that blows in from the rim, and what is said of it. */
   readonly winds?: readonly (readonly [from: number, text: string])[];
+  /** What is said of a wind that has no direction, and so no arrow: "Wind variable at 3 kt". */
+  readonly windNote?: string;
   /** A runway through the center, with the name of the end one lands on and of the other end. */
   readonly strips?: readonly (readonly [heading: number, name: string, other: string])[];
   /**
@@ -171,6 +173,7 @@ function wordsOf(p: CompassItem) {
       ([from, to, text]) => (to - from >= 360 ? 'All bearings' : `${from ? three(from) : '000°'} to ${three(to)}`) + (text && ': ' + text)
     ),
     ...winds.map(([from, text]) => 'Wind from ' + (/^\d{3}°/.test(text) ? text : three(from) + (text && ', ' + text))),
+    ...(p.windNote ? [p.windNote] : []),
     ...strips.map(([heading, name, other]) => `Runway ${name}/${other} on ${three(heading)}`),
     ...(p.mark === undefined ? [] : [`Runway ${strips[p.mark >> 1]?.[p.mark % 2 ? 2 : 1]} is marked`]),
     ...(p.parts ?? []).map(([end, head, cross, gust]) => {
@@ -576,8 +579,13 @@ function paint(s: State) {
     if (verdict) for (const part of [top, lines[lines.length - 1]]) part.setAttribute('data-paint', signs[verdict][1]);
   });
   const gusty = p.parts?.some(([, , , gust]) => gust !== undefined);
-  s.foot.hidden = !p.parts || p.limit === undefined;
-  s.foot.textContent = s.foot.hidden ? '' : tied(`Crosswind limit ${amount(p, p.limit ?? 0)}${gusty ? ' in gusts' : ''}: ${signs.within[0]} within, ${signs.over[0]} over`);
+  const limited = !!p.parts && p.limit !== undefined;
+  s.foot.hidden = !limited && !p.windNote;
+  // A wind from nowhere in particular is said under the rose: beside it, it would look like one from there.
+  const note = element('b');
+  note.textContent = p.windNote ? tied(p.windNote) : '';
+  const limit = tied(`Crosswind limit ${amount(p, p.limit ?? 0)}${gusty ? ' in gusts' : ''}: ${signs.within[0]} within, ${signs.over[0]} over`);
+  s.foot.replaceChildren(...(p.windNote ? [note] : []), ...(limited ? [limit] : []));
   fitTogether(s.box, (room) => place(s, room));
 }
 
