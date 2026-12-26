@@ -116,9 +116,10 @@ _SETTINGS_BREAKS = re.compile("[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u206
 # What nobody can see: soft hyphens, zero-width characters, direction marks, tags
 # and the variation selectors from U+E0100. The two joiners and U+FE0F stay, for
 # the scripts and emoji that need them.
+# The last two ranges have a class each: CodeQL takes them for one in the same class.
 _SETTINGS_HIDDEN = re.compile(
-    "[\u00ad\u061c\u200b\u200e\u200f\u2060-\u2064\u206a-\u206f\ufeff"
-    "\U000e0000-\U000e007f\U000e0100-\U000e01ef]+"
+    "(?:[\u00ad\u061c\u200b\u200e\u200f\u2060-\u2064\u206a-\u206f\ufeff]"
+    "|[\U000e0000-\U000e007f]|[\U000e0100-\U000e01ef])+"
 )
 
 _SETTINGS_NEWER = "A value they stated in a message since the example is newer than its control and replaces it"
