@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { describeFormula, drawFormula, type FormulaItem } from './formula.js';
 import { formulaStyles } from './formula-styles.js';
 
@@ -129,6 +129,64 @@ test('a line breaks only before a sign between two things, so each piece is whol
   ]);
   expect(typeset('F(0) = 0, F(1) = 1')[1].split(' | ')).toHaveLength(3);
 });
+/**
+ * jsdom lays nothing out. Here a letter is ten pixels wide and the pieces of
+ * a line stand one below the other, so a piece is too wide where its letters are.
+ */
+function measured(room: number, body: () => void) {
+  const wide = function (this: Element) {
+    const scale = Number((this.closest('.formula-lines') as HTMLElement | null)?.style.getPropertyValue('--formula-scale') || 1);
+    const width = this.localName === 'math' ? (this.textContent ?? '').replace(/[\u2061\u2062]/g, '').length * 10 * scale : this.matches('.formula-left') ? (this.textContent ?? '').length * 10 : room;
+    return { left: 0, right: width, width } as DOMRect;
+  };
+  const client = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(room);
+  const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(wide);
+  try {
+    body();
+  } finally {
+    client.mockRestore();
+    rect.mockRestore();
+  }
+}
+const said = (el: Element) => Array.from(el.querySelectorAll('math'), (m) => (m.textContent ?? '').replace(/[\u2061\u2062]/g, ''));
+const scaled = (el: Element) => el.querySelector<HTMLElement>('.formula-lines')?.style.getPropertyValue('--formula-scale');
+test('a piece that is a little too wide is set smaller, with every line of its formula', () => {
+  measured(100, () => {
+    const el = mount();
+    drawFormula(el, { lines: ['a = (bcd + efgh)', 'k = 2'] });
+    // "=(bcd+efgh)" has eleven letters, and room for ten.
+    expect(said(el)).toEqual(['a', '=(bcd+efgh)', 'k', '=2']);
+    expect(Number(scaled(el))).toBeCloseTo(0.89);
+    // A shorter one has its full size again.
+    drawFormula(el, { lines: ['a = b', 'k = 2'] });
+    expect(scaled(el)).toBe('');
+  });
+});
+test('a piece much too wide goes on below: inside its brackets, then between its words and at a division', () => {
+  measured(100, () => {
+    const el = mount();
+    drawFormula(el, { lines: ['ab = (cdefgh + ijklmn - opqrst)^2', '= 9'] });
+    expect(said(el)).toEqual(['ab', '=(cdefgh', '+ijklmn', '−opqrst)2', '=9']);
+    // It no longer lines up with the others: what is before its sign is in the run.
+    expect(lines(el).map((line) => line.hasAttribute('data-run'))).toEqual([true, false]);
+    expect(scaled(el)).toBe('');
+    drawFormula(el, { lines: ['ab = (first load + last load) / (days of rest)'] });
+    expect(said(el)).toEqual(['ab', '=(first\u00a0', 'load', '+last\u00a0', 'load)', '/(days\u00a0', 'of\u00a0', 'rest)']);
+    expect(el.querySelector('mfrac')).toBeNull();
+    drawFormula(el, { lines: ['ab = sqrt(cdefgh + ijklmn)'] });
+    expect(said(el)).toEqual(['ab', '=√(cdefgh', '+ijklmn)']);
+    // Every sign stands at the start of what goes on below, and none at an end.
+    expect(said(el).some((piece) => /[+−×/=]$/.test(piece))).toBe(false);
+  });
+});
+test('a line with much before its sign is one run, so that what is after it has room', () => {
+  measured(100, () => {
+    const el = mount();
+    drawFormula(el, { lines: ['abcdefg = h', '= 2'] });
+    expect(lines(el)[0].hasAttribute('data-run')).toBe(true);
+    expect(lines(el)[1].hasAttribute('data-run')).toBe(false);
+  });
+});
 test('the lines of a derivation line up on their first sign', () => {
   const el = mount();
   drawFormula(el, derivation);
@@ -256,6 +314,12 @@ test('whatever is typed is drawn: a thousand lines of chance never throw', () =>
     for (let n = 1 + Math.floor(chance() * 40); n > 0; n--) line += bits[Math.floor(chance() * bits.length)];
     expect(() => drawFormula(el, { lines: [line, line.slice(1)], mark: i % 2 }), line).not.toThrow();
     expect(() => describeFormula({ lines: [line] }), line).not.toThrow();
+    // Broken wherever it can be, it still says every sign it had.
+    if (i % 10) continue;
+    const whole = said(el).join('').replace(/[()\s]/g, '');
+    measured(20, () => drawFormula(el, { lines: ['', ''] }));
+    measured(20, () => drawFormula(el, { lines: [line, line.slice(1)] }));
+    expect([...said(el).join('').replace(/[()/√\s]/g, '')].sort().join(''), line).toBe([...whole.replace(/[/√]/g, '')].sort().join(''));
   }
   expect(lines(el)).toHaveLength(2);
 });
