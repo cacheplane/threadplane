@@ -190,23 +190,23 @@ export const CHAT_CITATION_PREVIEW_STYLES = `
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .chat-citation-preview__type {
-    margin-left: auto;
+    margin-inline-start: auto;
     font-size: var(--tplane-chat-font-size-xs);
     flex: 0 0 auto;
   }
   .chat-citation-preview__title {
     font-size: 14px; font-weight: 600; line-height: 1.35;
-    margin: 0 0 5px;
+    margin: 0 0 var(--tplane-chat-space-2);
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
   .chat-citation-preview__snippet {
-    font-size: 12.5px; color: var(--tplane-chat-text-muted); line-height: 1.5;
+    font-size: var(--tplane-chat-font-size-xs); color: var(--tplane-chat-text-muted); line-height: 1.45;
     margin: 0;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
   .chat-citation-preview__foot {
     display: flex; align-items: center; justify-content: space-between;
-    margin-top: 10px; padding-top: 9px;
+    margin-top: var(--tplane-chat-space-2); padding-top: var(--tplane-chat-space-2);
     border-top: 1px solid var(--tplane-chat-separator);
   }
   .chat-citation-preview__open {
@@ -224,13 +224,14 @@ export const CHAT_CITATIONS_PANEL_STYLES = `
   :host { display: block; }
   .chat-citations {
     margin-top: var(--tplane-chat-space-5);
-    padding-top: var(--tplane-chat-space-4);
+    padding-top: var(--tplane-chat-space-2);
     border-top: 1px solid var(--tplane-chat-separator);
   }
   .chat-citations__header {
     display: flex; align-items: center; gap: var(--tplane-chat-space-2);
     box-sizing: border-box;
     width: 100%;
+    min-height: 44px;
     margin: 0 0 var(--tplane-chat-space-2);
     padding: var(--tplane-chat-space-1);
     background: none; border: 0;
@@ -251,15 +252,15 @@ export const CHAT_CITATIONS_PANEL_STYLES = `
     border-radius: var(--tplane-chat-radius-launcher);
     padding: 1px var(--tplane-chat-space-2);
   }
-  .chat-citations__favstack { display: flex; margin-left: 2px; }
+  .chat-citations__favstack { display: flex; margin-inline-start: 2px; }
   .chat-citations__fav {
     width: 16px; height: 16px;
     border-radius: var(--tplane-chat-radius-sm);
-    margin-left: -5px;
+    margin-inline-start: -5px;
     border: 1.5px solid var(--tplane-chat-surface);
     object-fit: cover;
   }
-  .chat-citations__fav:first-child { margin-left: 0; }
+  .chat-citations__fav:first-child { margin-inline-start: 0; }
   .chat-citations__fav--mono {
     display: flex; align-items: center; justify-content: center;
     color: var(--tplane-chat-citation-monogram-fg); font-size: 9px; font-weight: 700;
@@ -267,15 +268,15 @@ export const CHAT_CITATIONS_PANEL_STYLES = `
   .chat-citations__source-icon {
     width: 16px; height: 16px;
     border-radius: var(--tplane-chat-radius-sm);
-    margin-left: -5px;
+    margin-inline-start: -5px;
     border-width: 1.5px;
   }
-  .chat-citations__source-icon:first-child { margin-left: 0; }
+  .chat-citations__source-icon:first-child { margin-inline-start: 0; }
   .chat-citations__source-icon svg {
     width: 10px; height: 10px;
   }
   .chat-citations__chevron {
-    margin-left: auto;
+    margin-inline-start: auto;
     color: var(--tplane-chat-text-muted);
     transition: transform var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease);
   }
@@ -293,10 +294,9 @@ export const CHAT_CITATIONS_PANEL_STYLES = `
     border: 1px solid var(--tplane-chat-separator);
     border-radius: var(--tplane-chat-radius-card);
     text-decoration: none; color: inherit;
-    cursor: pointer;
     transition: border-color var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease), background var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease);
   }
-  .chat-citations-card:hover,
+  a.chat-citations-card:hover,
   .chat-citations-card:focus-visible {
     border-color: var(--tplane-chat-citation-accent-border);
   }
@@ -306,7 +306,7 @@ export const CHAT_CITATIONS_PANEL_STYLES = `
   }
   .chat-citations-card__index {
     flex: 0 0 auto;
-    width: 18px; height: 18px;
+    min-width: 18px; height: 18px; padding-inline: 3px; box-sizing: border-box;
     border-radius: var(--tplane-chat-radius-sm);
     background: var(--tplane-chat-surface-alt);
     border: 1px solid var(--tplane-chat-separator);
@@ -327,20 +327,20 @@ export const CHAT_CITATIONS_PANEL_STYLES = `
     color: var(--tplane-chat-citation-monogram-fg); font-size: 8px; font-weight: 700;
   }
   .chat-citations-card__domain {
-    font-size: 11.5px;
+    font-size: var(--tplane-chat-font-size-xs);
     color: var(--tplane-chat-text-muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .chat-citations-card__type { margin-left: auto; font-size: 10.5px; }
+  .chat-citations-card__type { margin-inline-start: auto; font-size: var(--tplane-chat-font-size-xs); }
   .chat-citations-card__title {
     display: block;
-    font-size: 13.5px; font-weight: 600; line-height: 1.35;
-    margin: 0 0 2px;
+    font-size: var(--tplane-chat-font-size-sm); font-weight: 600; line-height: 1.35;
+    margin: 0 0 var(--tplane-chat-space-1);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .chat-citations-card:hover .chat-citations-card__title { color: var(--tplane-chat-citation-accent); }
+  a.chat-citations-card:hover .chat-citations-card__title { color: var(--tplane-chat-citation-accent); }
   .chat-citations-card__snippet {
     font-size: 12px; color: var(--tplane-chat-text-muted); line-height: 1.45;
     margin: 0;

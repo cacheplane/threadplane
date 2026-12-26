@@ -49,7 +49,7 @@ import {
   STATUS_PANEL_RETRY_STYLES,
   STATUS_PANEL_TEXT_STYLES,
 } from '../chat-status-panel/chat-status-panel.component';
-import { ACTIVITY_LABEL_STYLES, ACTIVITY_SUMMARY_STYLES } from '../chat-tool-activity/activity-summary-styles';
+import { ACTIVITY_SUMMARY_STYLES } from '../chat-tool-activity/activity-summary-styles';
 
 interface Group {
   key: string;
@@ -135,7 +135,6 @@ let nextChatToolCallsId = 0;
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
-    ACTIVITY_LABEL_STYLES,
     ACTIVITY_SUMMARY_STYLES,
     STATUS_PANEL_TEXT_STYLES,
     STATUS_PANEL_ERROR_STYLES,
@@ -143,107 +142,12 @@ let nextChatToolCallsId = 0;
     `
       :host {
         display: block;
-        margin-bottom: var(--tplane-chat-space-5, 20px);
+        margin-block-end: var(--tplane-chat-space-4, 16px);
       }
       :host(:empty) { display: none; }
-      .ctc__plan-step {
-        margin: 12px 0 0;
-        font-weight: 500;
-        color: var(--tplane-chat-text-muted);
-      }
-      .ctc__group {
-        margin: 0 0 4px;
-        min-inline-size: 0;
-      }
-      .ctc__group-header {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        width: 100%;
-        min-height: 32px;
-        min-inline-size: 0;
-        padding: 4px 0;
-        background: transparent;
-        border: 0;
-        font: inherit;
-        color: var(--tplane-chat-text);
-        cursor: pointer;
-        text-align: left;
-      }
-      .ctc__group-header:focus-visible {
-        outline: 2px solid var(--tplane-chat-focus-ring);
-        outline-offset: 2px;
-        border-radius: var(--tplane-chat-radius-card);
-      }
-      .ctc__group-chevron {
-        flex: none;
-        width: 10px;
-        height: 10px;
-        transition: transform var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease);
-      }
-      .ctc__group-body[hidden] {
-        display: none;
-      }
-      .ctc__group-header[hidden],
-      .ctc__group-bar[hidden] {
-        display: none;
-      }
-      .ctc__group-bar {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        min-inline-size: 0;
-      }
-      .ctc__group-bar > .ctc__group-header {
-        flex: 1 1 auto;
-        width: auto;
-      }
-      .ctc__group-elapsed {
-        flex: none;
-        color: var(--tplane-chat-text-muted);
-        font-size: 12px;
-        font-variant-numeric: tabular-nums;
-      }
-      .ctc__group-stop {
-        flex: none;
-        min-height: 32px;
-        padding: 4px 12px;
-        border: 1px solid var(--tplane-chat-separator);
-        border-radius: var(--tplane-chat-radius-sm);
-        background: var(--tplane-chat-surface);
-        color: var(--tplane-chat-text);
-        font: inherit;
-        font-size: 13px;
-        cursor: pointer;
-      }
-      .ctc__group-stop:focus-visible {
-        outline: 2px solid var(--tplane-chat-focus-ring);
-        outline-offset: 2px;
-      }
-      @media (pointer: coarse) {
-        .ctc__group-stop {
-          min-height: 44px;
-        }
-      }
-      .ctc__group--single {
-        border: 0;
-        margin: 0;
-      }
-      .ctc__group--single .ctc__group-body {
-        padding: 0;
-        border: 0;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .ctc__group-chevron {
-          transition: none;
-        }
-      }
-      .ctc__group[data-expanded='true'] .ctc__group-chevron {
-        transform: rotate(90deg);
-      }
-      .ctc__group-body {
-        padding: 0 12px 8px;
-      }
+      .ctc__group { margin-block-end: 8px; min-width: 0; }
+      .ctc__group-elapsed { margin-inline-start: auto; }
+      .ctc__group-body[hidden] { display: none; }
     `,
   ],
   template: `
@@ -261,18 +165,19 @@ let nextChatToolCallsId = 0;
       [attr.data-group]="grouped ? true : null"
       [attr.data-expanded]="expanded"
     >
-      <div class="ctc__group-bar" [hidden]="!grouped">
+      <div class="ctc__group-bar tp-group-bar" [hidden]="!grouped">
         <button
           type="button"
           [hidden]="!grouped"
-          class="ctc__group-header"
+          class="ctc__group-header tp-fold"
+          [class.tp-group-error]="summary.phase === 'error'"
           [attr.aria-expanded]="expanded"
           [attr.aria-controls]="expanded ? groupBodyId($index) : null"
           (click)="toggleGroup(group.key)"
         >
           <svg
-            class="ctc__group-chevron"
-            viewBox="0 0 12 12"
+            class="ctc__group-chevron tp-turn"
+            viewBox="0 0 16 16"
             fill="none"
             stroke="currentColor"
             stroke-width="2"
@@ -280,26 +185,28 @@ let nextChatToolCallsId = 0;
             stroke-linejoin="round"
             aria-hidden="true"
           >
-            <path d="M4 2l4 4-4 4" />
+            <path d="M5 3l5 5-5 5" />
           </svg>
+          @if (summary.active && !expanded) { <i class="tp-activity-dot" aria-hidden="true"></i> }
           <span
             class="tp-tool-activity__label"
             [attr.data-active]="summary.active && !expanded"
             >{{ summary.active && expanded && !groupSummary() ? working(group.calls) : summary.label }}</span
           >
-          @if (summary.cue) {<span class="tp-tool-activity__cue">{{
+          @if (summary.cue) {<span class="tp-tool-activity__cue tp-meta">{{
             summary.cue
           }}</span
           >}
         </button>
         @if (grouped && summary.active) {
-        <span class="ctc__group-elapsed">{{ elapsedFor(group.key) }}</span>
+        <span class="ctc__group-elapsed tp-group-elapsed">{{ elapsedFor(group.key) }}</span>
         @if (running()) {
-        <button type="button" class="ctc__group-stop" (click)="stop()">Stop</button>
+        <button type="button" class="ctc__group-stop tp-group-stop" (click)="stop()">Stop</button>
         } }
       </div>
       <div
         class="ctc__group-body"
+        [class.tp-thread]="grouped"
         [hidden]="!expanded"
         [id]="groupBodyId($index)"
         (focusin)="keepGroupOpen(group.key)"
@@ -332,14 +239,14 @@ let nextChatToolCallsId = 0;
       <!-- Ungrouped rows already show their own alert; only a group adds one. -->
       <div chatStatusPanel tone="danger" role="alert" class="tp-tool-activity__error">
         @if (retryingFor(group.calls); as retryingLine) {
-        <p class="tp-tool-activity__label tp-tool-activity__retrying" data-active="true">{{ retryingLine }}</p>
+        <p class="tp-tool-activity__label tp-tool-activity__retrying" data-active="true"><i class="tp-activity-dot" aria-hidden="true"></i>{{ retryingLine }}</p>
         }
         @for (failure of failuresFor(group.calls); track failure.key) {
         <p>{{ failure.text }}</p>
         @if (failure.retry; as retry) {
         <button type="button" class="tp-tool-activity__retry" (click)="toolRetry.emit(retry.activity)">{{ retry.label }}</button>
         } } @empty {
-        <p>Some tools could not finish. Check Details before retrying.</p>
+        <p>Some tools could not finish.</p>
         }
       </div>
       }
@@ -604,7 +511,8 @@ export class ChatToolCallsComponent {
   protected summaryFor(name: string, calls: readonly ToolCall[]) {
     return activitySummary(
       this.activitiesFor(calls),
-      this.groupSummary()?.(name, calls.length)
+      this.groupSummary()?.(name, calls.length),
+      'override'
     );
   }
 

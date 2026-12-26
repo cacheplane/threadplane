@@ -71,11 +71,12 @@ describe('ChatErrorComponent — rendering', () => {
     expect(btn?.textContent?.trim().toLowerCase()).toMatch(/retry/i);
   });
 
-  it('reserves enough message width for Retry to wrap on narrow screens', () => {
+  it('keeps the icon with the message when Retry wraps on narrow screens', () => {
     host.agent = mockAgent({ status: 'error', error: { kind: 'server', message: 'Request failed', retryable: true } });
     fixture.detectChanges();
     const message = fixture.nativeElement.querySelector('.chat-error__msg');
-    expect(getComputedStyle(message).flexBasis).toBe('9rem');
+    expect(message.querySelector('.chat-error__icon')).not.toBeNull();
+    expect(getComputedStyle(message).flexBasis).toBe('10rem');
   });
 
   it('hides the Retry button when retryable is false', () => {

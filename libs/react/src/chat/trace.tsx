@@ -1,5 +1,6 @@
 'use client';
 import { useId, useState, type ReactNode } from 'react';
+import { ActivityChevron } from './activity-chevron.js';
 
 /** The execution state a trace shows. */
 export type TraceState = 'pending' | 'running' | 'done' | 'error';
@@ -58,24 +59,16 @@ export function Trace({
     >
       <button
         type="button"
-        className="tp-trace__header"
+        className="tp-trace__header tp-activity-toggle"
         aria-expanded={expanded}
         aria-controls={`${id}-content`}
         onClick={() => setChoice({ state, expanded: !expanded })}
       >
-        <svg
-          className="tp-trace__chevron"
-          viewBox="0 0 12 12"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M4 2l4 4-4 4" />
-        </svg>
+        <ActivityChevron className="tp-trace__chevron" />
         <span className="tp-trace__label">
+          {state === 'running' && (
+            <span className="tp-activity-dot" aria-hidden="true" />
+          )}
           {icon === undefined ? null : (
             <span className="tp-trace__icon" aria-hidden="true">
               {icon}
@@ -83,9 +76,9 @@ export function Trace({
           )}
           <span className="tp-trace__text">{label}</span>
         </span>
-        {meta === undefined ? null : (
+        {meta == null || meta === false || meta === '' ? null : (
           <>
-            {/* Keeps the label and meta apart in the toggle's accessible name. */}{' '}
+            <span aria-hidden="true">·</span>{' '}
             <span className="tp-trace__meta">{meta}</span>
           </>
         )}

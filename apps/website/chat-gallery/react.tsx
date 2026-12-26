@@ -66,7 +66,13 @@ const registry: ReactRenderRegistry = {
   ),
 };
 
-function Conversation({ notify }: { notify: (value: string) => void }) {
+function Conversation({
+  notify,
+  placeholder,
+}: {
+  notify: (value: string) => void;
+  placeholder?: string;
+}) {
   const [fake] = useState(() => createFakeAgentSession(data.chatSession));
   useEffect(
     () => () => {
@@ -78,6 +84,7 @@ function Conversation({ notify }: { notify: (value: string) => void }) {
     <Chat
       session={fake.session}
       conversationLabel="React conversation"
+      placeholder={placeholder}
       messageActions={{
         onRate: (rating) =>
           notify(rating ? 'Rated ' + rating : 'Rating cleared'),
@@ -99,11 +106,17 @@ function Transcript() {
   );
   return <MessageList label="React messages" rows={content.project(fake.session.getSnapshot())} />;
 }
-function MarkdownExample({ reasoning = false }: { reasoning?: boolean }) {
+function MarkdownExample({
+  reasoning = false,
+  phase = 'complete',
+}: {
+  reasoning?: boolean;
+  phase?: 'complete' | 'streaming';
+}) {
   const [owner] = useState(() =>
     createMarkdown({
       content: reasoning ? data.reasoning : data.markdown,
-      phase: 'complete',
+      phase,
       generation: 'trip',
     })
   );
@@ -199,6 +212,8 @@ function Conversations({ notify }: { notify: (text: string) => void }) {
         open={open}
         onOpenChange={setOpen}
         onModeChange={() => undefined}
+        onNewChat={() => choose('')}
+        searchLabel="Search"
         onSearch={() => {
           setOpen(false);
           setSearch(true);
@@ -207,7 +222,6 @@ function Conversations({ notify }: { notify: (text: string) => void }) {
         <ChatSidenavSections
           threads={data.threads}
           activeThreadId={active}
-          onNewChat={() => choose('')}
           onThreadSelect={choose}
         />
       </ChatSidenav>
@@ -291,9 +305,13 @@ function Actions({ notify }: { notify: (text: string) => void }) {
 }
 export function ReactExample({
   name,
+  preview,
+  changePreview,
   notify,
 }: {
   name: data.Name;
+  preview: data.Preview;
+  changePreview: (state: data.PreviewAction) => void;
   notify: (value: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -551,31 +569,67 @@ export function ReactExample({
     case 'TextTranscript':
       return <TextTranscript label="React transcript" messages={data.messages} />;
     case 'Reasoning':
-      return <MarkdownExample reasoning />;
+      return <MarkdownExample reasoning phase={preview.delivery.phase} />;
     case 'Trace':
       return (
-        <Trace state="done" label="Trip research" meta="2 steps">
-          {data.childReply}
+        <Trace
+          state={preview.trace.state}
+          label="Trip research"
+          meta={preview.trace.meta}
+        >
+          {preview.trace.detail}
         </Trace>
       );
     case 'ToolCallCard':
       return (
         <ToolActivity
-          activity={{ ...data.activity, outcome: undefined }}
-          presentation="compact"
+          activity={preview.compact}
+          defaultExpanded={
+            preview.compact.phase === 'running' ||
+            preview.compact.phase === 'error'
+          }
         />
       );
     case 'ToolActivity':
-      return <ToolActivity activity={data.activity} />;
-    case 'ToolCalls':
       return (
-        <ToolActivityGroup
-          activities={data.activities}
-          presentation="compact"
+        <ToolActivity
+          activity={preview.item}
+          onRetry={() => changePreview('complete')}
         />
       );
+    case 'ToolCalls':
+      return <ToolActivityGroup activities={preview.compactGroup} />;
     case 'ToolActivityGroup':
-      return <ToolActivityGroup activities={data.activities} />;
+      return (
+        <>
+          <ChatMessage role="user">{data.tripRequest}</ChatMessage>
+          <ChatMessage role="assistant">
+            <MarkdownExample reasoning />
+            <ToolActivityGroup
+              label="Trip research"
+              activities={preview.group}
+              defaultExpanded
+              onStop={() => changePreview('stopped')}
+              onRetry={() => changePreview('complete')}
+            />
+            <p className="trip-answer">
+              {preview.item.phase === 'complete' ? (
+                <>
+                  Take the <strong>09:30 direct train</strong> from Lisbon. It
+                  arrives in Porto at <strong>12:20</strong>, and two seats
+                  together are available.
+                </>
+              ) : (
+                <>
+                  I found a direct train leaving Lisbon at{' '}
+                  <strong>09:30</strong> and arriving in Porto at{' '}
+                  <strong>12:20</strong>.
+                </>
+              )}
+            </p>
+          </ChatMessage>
+        </>
+      );
     case 'ToolObservation':
       return (
         <ToolObservation
@@ -634,7 +688,6 @@ export function ReactExample({
     case 'ThreadSidebar':
       return (
         <ThreadSidebar
-          labels={{ recent: 'Recent conversations' }}
           directory={data.directory}
           activeThreadId={selection || 'lisbon'}
           onSelect={select}
@@ -690,7 +743,7 @@ export function ReactExample({
                 if (!next) panelTrigger.current?.querySelector('button')?.focus();
               }}
             >
-              <Conversation notify={notify} />
+              <Conversation notify={notify} placeholder="Type a message..." />
             </Panel>
           )}
         </>

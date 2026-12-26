@@ -188,8 +188,10 @@ export function InlinePreview({
         maxWidth: Math.max(0, (viewport?.width ?? win.innerWidth) - 16),
         maxHeight: Math.max(0, (viewport?.height ?? win.innerHeight) - 16),
         fontFamily: inherited.fontFamily,
-        fontSize: inherited.fontSize,
-        lineHeight: inherited.lineHeight,
+        // A superscript marker's small, single-line type is for the number alone.
+        fontSize: 'var(--tplane-chat-font-size-sm, 0.875rem)',
+        fontWeight: 400,
+        lineHeight: 1.5,
         colorScheme: inherited.colorScheme,
         background:
           inherited.getPropertyValue('--tp-chat-surface').trim() ||
@@ -372,6 +374,10 @@ export function InlinePreview({
               position: 'fixed',
               zIndex: 1000,
               boxSizing: 'border-box',
+              display: 'grid',
+              gridTemplateColumns: 'minmax(0, 1fr) auto',
+              alignItems: 'center',
+              gap: 12,
               width: 360,
               maxWidth: 'calc(100vw - 16px)',
               maxHeight: 'calc(100dvh - 16px)',
@@ -389,7 +395,18 @@ export function InlinePreview({
           >
             <button
               type="button"
-              style={{ minHeight: 44, minWidth: 44 }}
+              style={{
+                gridArea: '1 / 2',
+                minHeight: 44,
+                minWidth: 44,
+                paddingInline: 10,
+                font: 'inherit',
+                color: 'inherit',
+                background: 'transparent',
+                border: '1px solid var(--tp-chat-border, var(--tplane-chat-separator, GrayText))',
+                borderRadius: 'var(--tplane-chat-radius-button, 8px)',
+                cursor: 'pointer',
+              }}
               onClick={(event) => {
                 event.stopPropagation();
                 if (
@@ -405,17 +422,19 @@ export function InlinePreview({
               Close
             </button>
             <CitationSourceSummary citation={citation} />
-            <h2>
+            <h2 style={{ gridColumn: '1 / -1', margin: 0, fontSize: '1rem' }}>
               {citation.title ?? citation.url ?? `Source ${citation.index}`}
             </h2>
-            <dl>
-              <dt>Index</dt>
-              <dd>{citation.index}</dd>
+            <dl style={{ gridColumn: '1 / -1', margin: 0, display: 'grid', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <dt style={{ fontWeight: 600 }}>Index</dt>
+                <dd style={{ margin: 0 }}>{citation.index}</dd>
+              </div>
               {(['snippet', 'sourceType', 'publishedAt', 'url'] as const).map(
                 (field) =>
                   citation[field] !== undefined && (
                     <div key={field}>
-                      <dt>
+                      <dt style={{ fontWeight: 600 }}>
                         {
                           {
                             snippet: 'Snippet',
@@ -433,7 +452,16 @@ export function InlinePreview({
               )}
             </dl>
             {href !== undefined && (
-              <a href={href} target="_blank" rel="noopener noreferrer">
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  gridColumn: '1 / -1',
+                  justifySelf: 'start',
+                  color: 'var(--tp-chat-accent, var(--tplane-chat-primary, inherit))',
+                }}
+              >
                 Open source
               </a>
             )}

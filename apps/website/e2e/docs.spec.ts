@@ -626,6 +626,89 @@ for (const [library, gallery] of Object.entries(galleries)) {
   });
 }
 
+test('A2UI gallery keeps paired text and connected controls aligned', async ({ page }) => {
+  await page.goto(galleries.a2ui.path);
+  for (const catalog of ['Basic', 'Foundation']) {
+    if (catalog === 'Foundation') {
+      await page.getByRole('button', { name: /Foundation/ }).click();
+      await expect(page.locator('#SegmentedButton')).toBeVisible();
+    }
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [320, 551]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const id of ['Card', 'Text']) {
+        const views = page.locator('#' + id + ' .native');
+        await expect(views).toHaveCount(2);
+        const [a, b] = await views.evaluateAll((els) =>
+          els.map((el) => el.getBoundingClientRect().height)
+        );
+        expect(Math.abs(a - b), catalog + ' ' + id).toBeLessThanOrEqual(1);
+      }
+      if (catalog === 'Foundation') {
+        for (const id of ['SegmentedButton', 'ButtonGroup']) {
+          const controls = page.locator('#' + id + ' .native');
+          await expect(controls).toHaveCount(2);
+          for (const control of await controls.all()) {
+            const tops = await control.locator('button').evaluateAll((buttons) =>
+              buttons.map((button) => button.getBoundingClientRect().top)
+            );
+            expect(tops.length).toBeGreaterThan(1);
+            expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+          }
+        }
+      }
+    }
+  }
+});
+
+test('Chat gallery aligns the tool label, phase and activity marker', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(galleries.chat.path + '#ToolActivity');
+  await page.getByLabel('ToolActivity state', { exact: true }).selectOption('running');
+  await page.evaluate(() => document.fonts.ready);
+  // Loading either library must leave the host page's motion policy intact.
+  await page.addStyleTag({ content: 'body { transition-duration: 1s }' });
+  await expect(page.locator('body')).toHaveCSS('transition-duration', '1s');
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    const pills = page.locator('#ToolActivity .native summary');
+    await expect(pills).toHaveCount(2);
+    const geometry = await pills.evaluateAll((summaries) =>
+      summaries.map((summary) => {
+        const box = summary.getBoundingClientRect();
+        const center = box.y + box.height / 2;
+        const offsets = Array.from(
+          summary.querySelectorAll('svg, .tp-activity-dot, .tp-tool-activity__label, .tp-tool-activity__phase'),
+          (node) => {
+            const rect = node.getBoundingClientRect();
+            return Math.abs(rect.y + rect.height / 2 - center);
+          }
+        );
+        // Matching flex centers alone can still put the glyphs on different pixels.
+        const baselines = Array.from(
+          summary.querySelectorAll('.tp-tool-activity__label, .tp-tool-activity__phase'),
+          (label) => {
+            const marker = document.createElement('span');
+            marker.style.display = 'inline-block';
+            label.append(marker);
+            const baseline = marker.getBoundingClientRect().top;
+            marker.remove();
+            return baseline;
+          }
+        );
+        return { offsets, baselines, center, height: box.height };
+      })
+    );
+    for (const { offsets, baselines } of geometry) {
+      expect(offsets).toHaveLength(4);
+      expect(Math.max(...offsets)).toBeLessThan(0.1);
+      expect(baselines[0]).toBeCloseTo(baselines[1], 1);
+    }
+    expect(geometry[0].height).toEqual(geometry[1].height);
+    if (width === 1280) expect(geometry[0].center).toBeCloseTo(geometry[1].center, 1);
+  }
+});
+
 test('Chat gallery keeps links and citation initials legible in both themes', async ({
   page,
 }) => {
@@ -710,6 +793,57 @@ test('Chat gallery opens at the conversation and supports keyboard search and de
 });
 
 for (const framework of ['angular', 'react']) {
+  test(`Chat gallery keeps threaded trace actions visible in ${framework}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(galleries.chat.path + '#ToolActivityGroup');
+    const group = page.locator('#ToolActivityGroup .' + framework);
+    const picker = page.getByLabel('ToolActivityGroup state');
+    const header = group
+      .locator('summary')
+      .filter({ hasText: 'Trip research' });
+    const tool = group.locator('.tp-tool-activity__details > summary').last();
+    const args = group.getByText('Arguments', { exact: true }).last();
+    await expect(tool).toBeVisible();
+    await expect(header).toHaveCSS('display', 'flex');
+    await expect(tool).toHaveCSS('display', 'flex');
+    await expect(args).toBeHidden();
+    await tool.press('Enter');
+    await expect(args).toBeVisible();
+    await tool.press('Space');
+    await expect(args).toBeHidden();
+    for (const theme of ['light', 'dark']) {
+      if ((await page.locator('html').getAttribute('data-theme')) !== theme)
+        await page.locator('#mode').click();
+      await picker.selectOption('running');
+      const dot = group.locator('.tp-activity-dot:visible');
+      await expect(dot).toHaveCount(1);
+      await expect(dot).toHaveCSS('width', '14px');
+      await expect(dot).toHaveCSS('animation-name', 'none');
+      await header.press('Enter');
+      await expect(tool).toBeHidden();
+      await expect(header.locator('.tp-activity-dot')).toBeVisible();
+      await group.getByRole('button', { name: 'Stop' }).click();
+      await expect(picker).toHaveValue('stopped');
+      await picker.selectOption('error');
+      await header.press('Space');
+      await expect(tool).toBeHidden();
+      await group.getByRole('button', { name: 'Retry' }).click();
+      await expect(picker).toHaveValue('complete');
+      await expect(picker).toBeFocused();
+      await picker.selectOption('receipt');
+      await header.press('Enter');
+      await expect(
+        group.getByText('Two seats held.', { exact: true })
+      ).toBeVisible();
+      expect(
+        await group.evaluate((el) => el.scrollWidth <= el.clientWidth)
+      ).toBe(true);
+    }
+  });
+
   test(`Chat gallery renames conversations and projects in ${framework}`, async ({
     page,
   }) => {
@@ -865,7 +999,22 @@ for (const framework of ['angular', 'react']) {
       .locator('#ApprovalDialog .' + framework)
       .getByRole('button', { name: 'Review itinerary' })
       .click();
-    await expect(page.getByRole('dialog')).toContainText('Lisbon');
+    const approval = page.getByRole('dialog');
+    await expect(approval).toContainText('Lisbon');
+    // Simulate the available height with an on-screen keyboard open.
+    const viewport = await page.evaluate(() => ({
+      width: window.innerWidth,
+      height: window.innerHeight,
+    }));
+    await page.setViewportSize({ width: 360, height: 152 });
+    const body = approval.locator('[class$="approval-card__body"]');
+    const visibleLines = await body.evaluate((element) => {
+      const style = getComputedStyle(element);
+      const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+      return (element.clientHeight - padding) / parseFloat(style.lineHeight);
+    });
+    expect(visibleLines).toBeGreaterThanOrEqual(0.95);
+    await page.setViewportSize(viewport);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
     await page

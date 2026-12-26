@@ -3,8 +3,9 @@ export const CHAT_TYPING_INDICATOR_STYLES = `
      don't flash at the scroll container's left edge before the assistant
      message renders. */
   :host {
-    display: block;
-    padding: 0 var(--tplane-chat-space-6) var(--tplane-chat-space-3);
+    display: flex;
+    align-items: center;
+    padding: var(--tplane-chat-space-2) var(--tplane-chat-space-6);
     max-width: var(--tplane-chat-max-width);
     margin: 0 auto;
     width: 100%;

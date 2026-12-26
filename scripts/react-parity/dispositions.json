@@ -11410,6 +11410,13 @@
       "reason": "Scoped React selection-list styling with token fallbacks, wrapping, logical alignment and keyboard focus; full Angular lifecycle-action styling parity remains open. Existing Angular styles are unchanged."
     },
     {
+      "id": "source:libs/angular/chat/shared/src/chat-disclosure.styles.ts",
+      "taskIds": ["T22", "T28"],
+      "treatment": "internal",
+      "status": "in-progress",
+      "reason": "Shared Angular disclosure rules for reasoning, traces and tools in the chat style layer."
+    },
+    {
       "id": "source:libs/angular/chat/shared/src/chat-tokens.ts",
       "taskIds": [
         "T22"
@@ -17818,6 +17825,20 @@
       "reason": "Controlled SSR-safe modal combobox/listbox presentation with stable active identity, loading guards, keyboard/IME safety and bounded focus restoration. No fetching, filtering or runtime ownership."
     },
     {
+      "id": "source:libs/react/src/chat/internal/close-icon.tsx",
+      "taskIds": ["T30"],
+      "treatment": "internal",
+      "status": "in-progress",
+      "reason": "Decorative close glyph for the popup and navigation controls. The owning button provides its accessible name."
+    },
+    {
+      "id": "source:libs/react/src/chat/internal/new-chat-button.tsx",
+      "taskIds": ["T30"],
+      "treatment": "internal",
+      "status": "in-progress",
+      "reason": "Shared action for the navigation header and the conversation list. The application supplies the callback."
+    },
+    {
       "id": "source:libs/react/src/chat/internal/dialog-presentation.ts",
       "taskIds": [
         "T22",
@@ -19845,6 +19866,13 @@
       "status": "in-progress",
       "target": "libs/react/src/chat/activity-summary.ts",
       "reason": "Internal compact activity summary presentation. Scoped tests verify truthful lifecycle labels, independent active and paused/error cues, and collapsed defaults; execution and approval ownership remain with the application. This does not certify whole-framework parity."
+    },
+    {
+      "id": "source:libs/react/src/chat/activity-chevron.tsx",
+      "taskIds": ["T28"],
+      "treatment": "internal",
+      "status": "in-progress",
+      "reason": "Decorative direction-aware chevron shared by the reasoning, trace and tool disclosure controls."
     },
     {
       "id": "source:libs/react/src/chat/activity-summary.ts",

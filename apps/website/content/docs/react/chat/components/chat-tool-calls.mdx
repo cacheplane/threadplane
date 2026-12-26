@@ -40,7 +40,8 @@ Pause the response and an unresolved call becomes `waiting`.
 A browser tool can still be running after a successful message while the session's busy.
 Without enough information to determine what happened, the component shows **Status unavailable**.
 
-Open the group and expand **Details** with the keyboard.
+Open the group, tab to a tool name and press Enter or Space to inspect that call. A check marks a completed tool. The gold dot marks work in progress.
+To show the thread on first render, use `<ToolActivityGroup label="Forecast" activities={activities} defaultExpanded />`. The reader can still close it while the forecast loads.
 You can read the status in words and inspect the literal arguments and result.
 A rich result stays outside that technical disclosure.
 A standalone `ToolObservation` works when all you have is a name, `argumentsText` and optional `resultText`.

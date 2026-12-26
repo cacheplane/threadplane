@@ -85,6 +85,7 @@ export const contracts = [
   <ToolActivity activity={info} onRetry={(activity) => void activity.id} />,
   <ToolActivityGroup
     activities={[info]}
+    defaultExpanded
     onRetry={(activity) => void activity.id}
   />,
   <StatusPanel
@@ -96,7 +97,7 @@ export const contracts = [
   </StatusPanel>,
   // @ts-expect-error A panel tone is one of the four meanings.
   <StatusPanel tone="info" />,
-  <ToolActivity activity={info} />,
+  <ToolActivity activity={info} defaultExpanded />,
   <ToolActivity activity={info} sources="panel" />,
   <ToolActivityGroup activities={[info]} sources="links" />,
   // @ts-expect-error Sources are shown as links or left to a panel.

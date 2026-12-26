@@ -126,6 +126,12 @@ export const CHAT_MARKDOWN_STYLES = `
     pointer-events: none;
   }
   chat-streaming-md .chat-md-code > pre { margin: 0; background: var(--chat-md-code-fill); }
+  /* Keep the horizontal scrollport clear of Copy, even at the end of a long line. */
+  chat-streaming-md .chat-md-code:has(> pre:first-child ~ chat-md-code-copy) {
+    padding-right: 2.75rem;
+    min-height: 2.75rem;
+    background: var(--chat-md-code-fill);
+  }
   chat-streaming-md .chat-md-code__title + pre { border-top-left-radius: 0; border-top-right-radius: 0; }
   /* A fence's title="..." heads the block: one muted line, with Copy in the same row. */
   chat-streaming-md .chat-md-code__title {
@@ -242,7 +248,7 @@ export const CHAT_MARKDOWN_STYLES = `
     list-style: none;
     margin-inline-start: -1.25rem;
     display: flex;
-    align-items: baseline;
+    align-items: flex-start;
     gap: 0.5rem;
   }
   chat-streaming-md li.chat-md-list-item--task { position: relative; }
@@ -266,7 +272,7 @@ export const CHAT_MARKDOWN_STYLES = `
     justify-content: center;
     border: 1.5px solid var(--tplane-chat-text-muted);
     border-radius: var(--tplane-chat-radius-sm);
-    transform: translateY(2px);
+    margin-block-start: calc(0.5lh - 7px);
   }
   chat-streaming-md .chat-md-task-box--checked {
     border-color: var(--tplane-chat-text);

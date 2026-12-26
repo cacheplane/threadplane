@@ -1405,11 +1405,14 @@ export async function runPrimitiveScenarios(page, url) {
   const meta = trace.locator('.tp-trace__meta');
   assert.ok((await rect(meta)).right <= (await rect(toggle)).right + 0.5, 'trace meta stays inside the toggle');
   assert.ok((await rect(traceLabel)).right <= (await rect(meta)).left + 0.5, 'trace label wraps before the meta');
-  // Running opens it, pulses the label and turns the chevron; the detail scrolls inside 250px.
+  // Only the activity indicator moves while the text remains legible.
   await page.getByRole('button', { name: 'Trace running' }).click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(content).toBeVisible();
-  assert.equal(await style(traceLabel, 'animationName'), 'tp-trace-pulse');
+  const indicator = trace.locator('.tp-activity-dot');
+  await expect(indicator).toBeVisible();
+  assert.equal(await style(indicator, 'animationName'), 'tp-activity-breathe');
+  assert.equal(await style(traceLabel, 'animationName'), 'none');
   await expect.poll(() => style(trace.locator('.tp-trace__chevron'), 'transform')).not.toBe(closedChevron);
   const scroll = await content.evaluate((node) => ({ client: node.clientHeight, scroll: node.scrollHeight }));
   assert.ok(scroll.client <= 250 && scroll.scroll > scroll.client, 'trace detail scrolls inside 250px');
@@ -1424,6 +1427,7 @@ export async function runPrimitiveScenarios(page, url) {
   await expect(toggle).toBeFocused();
   await page.getByRole('button', { name: 'Trace done' }).click();
   await expect(content).toBeHidden();
+  await expect(indicator).toBeHidden();
   assert.equal(await style(traceLabel, 'animationName'), 'none');
   const doneColor = await style(traceLabel, 'color');
   await page.getByRole('button', { name: 'Trace error' }).click();
@@ -1433,6 +1437,8 @@ export async function runPrimitiveScenarios(page, url) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.getByRole('button', { name: 'Trace running' }).click();
   assert.equal(await style(rows.first(), 'animationName'), 'none');
+  await expect(indicator).toBeVisible();
+  assert.equal(await style(indicator, 'animationName'), 'none');
   assert.equal(await style(traceLabel, 'animationName'), 'none');
   assert.equal(await style(trace.locator('.tp-trace__chevron'), 'transitionDuration'), '0s');
   await page.emulateMedia({ reducedMotion: null });

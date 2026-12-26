@@ -66,9 +66,9 @@ Both components bind to the same injected reference, so the sidebar describes ex
 
 ## Where trace rows appear
 
-`<chat>` never renders `<chat-trace>` directly. Rows reach the transcript through [`<chat-tool-calls>`](/docs/angular/chat/components/chat-tool-calls), which renders each of an assistant message's tool calls as a [`<chat-tool-call-card>`](/docs/angular/chat/components/chat-tool-call-card), or as a [`<chat-subagent-card>`](/docs/angular/chat/components/chat-subagent-card) when the call spawned a subagent. Both cards wrap `<chat-trace>`: the card supplies the label, the status pill and the body, and the trace supplies the button, the chevron and the expansion behavior. When a tool call has a registered `chatToolCallTemplate`, that template replaces the card entirely, so those calls produce no trace row at all.
+In a transcript, [`<chat-tool-calls>`](/docs/angular/chat/components/chat-tool-calls) groups related calls along a thread. Each tool name opens its own arguments and result. [`<chat-tool-call-card>`](/docs/angular/chat/components/chat-tool-call-card) and [`<chat-subagent-card>`](/docs/angular/chat/components/chat-subagent-card) use `<chat-trace>` for their own expansion behavior.
 
-That is why the demo above shows no rows. Its graph calls no tools, so there are no tool calls to render. The tool-calls and subagent pages each run an example whose graph does call tools, and the rows in those transcripts are this component.
+The timeline demo calls no tools. To see a group of calls, open **ToolActivityGroup** in the [Chat gallery](/docs/angular/chat/guides/component-gallery).
 
 Mounting a row yourself is worthwhile when the thing you want to disclose is not a tool call — a retrieval step, a plan, a validation pass.
 
@@ -76,8 +76,8 @@ Mounting a row yourself is worthwhile when the thing you want to disclose is not
 
 ```html
 <chat-trace [state]="state()" [defaultExpanded]="true">
-  <span traceLabel>search_flights</span>
-  <span traceMeta>320ms</span>
+  <span traceLabel>Search flights</span>
+  <span traceMeta>320 ms</span>
 
   <pre>{{ output() }}</pre>
 </chat-trace>
@@ -90,7 +90,8 @@ Mounting a row yourself is worthwhile when the thing you want to disclose is not
 | Input | Type | Default | Description |
 |-------|------|---------|-------------|
 | `state` | `TraceState` | `'pending'` | Execution state of the step. Drives auto-expansion and the running and error styling. `TraceState` is exported from `@threadplane/angular/chat` and is `'pending' \| 'running' \| 'done' \| 'error'` |
-| `defaultExpanded` | `boolean` | `false` | Expansion used while the state is neither `running` nor `error`, and while the reader has not clicked the header |
+| `defaultExpanded` | `boolean` | `false` | Expansion when no automatic or manual choice applies |
+| `autoExpand` | `boolean` | `true` | Automatically open a running or failed trace |
 
 ### Outputs
 
@@ -124,7 +125,7 @@ Both are the styling hooks: the chevron rotation, the running animation and the 
 
 ## Expansion rules
 
-The row is expanded when the state is `running` or `error`. Otherwise it follows `defaultExpanded`.
+By default, a running or failed trace opens automatically. Set `[autoExpand]="false"` to use `defaultExpanded` in every state.
 
 Clicking the header sets a manual override that wins over both, so a reader can close a running row or open a finished one. The override is cleared when the state re-enters `running` or `error` from a different state, which means a step that starts again opens again. There is no collapse-on-done rule: the row falls back to `defaultExpanded` once the state leaves `running` or `error`, which with the default `false` means an untouched row closes again, while a row left open by a click stays open.
 
@@ -146,16 +147,19 @@ This is the mapping `<chat-tool-call-card>` performs internally, and the one to 
 
 ## Styling
 
-The row is deliberately plain: it has no background, border or radius of its own, so it sits inside whatever card or transcript hosts it. It reads these custom properties:
+The trace uses the same compact disclosure as reasoning. The chevron turns down when you open it and a vertical line leads to the content. For a running step, only the gold dot animates. It stays still when the reader prefers reduced motion.
 
 | Variable | Applied to |
 |----------|-----------|
-| `--tplane-chat-font-size-sm` | Row font size |
+| `--tplane-chat-font-size-xs` | Disclosure label and metadata |
+| `--tplane-chat-surface-alt` | Disclosure background |
+| `--tplane-chat-activity-signal` | Running indicator |
+| `--tplane-chat-focus-ring` | Keyboard focus outline |
 | `--tplane-chat-text-muted` | Header text and chevron |
 | `--tplane-chat-error-text` | Header label while the state is `error` |
 | `--tplane-chat-separator` | Left rule beside the expanded body |
 
-The chevron is 12 pixels square and rotates a quarter turn when the row expands. While the state is `running`, the header label pulses through the shared `tplane-chat-pulse` animation. The body is indented under that left rule and scrolls past 250 pixels tall, so a large tool result cannot push the rest of the transcript off screen. Setting the variables is covered in the theming guide.
+Override the variables on a surrounding element to theme the trace and its tools together. See the [theming guide](/docs/angular/chat/guides/theming).
 
 ## Accessibility
 

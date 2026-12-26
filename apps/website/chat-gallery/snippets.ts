@@ -138,8 +138,7 @@ export const snippets = {
   ToolCalls: {
     angular:
       '<chat-tool-calls [agent]="agent" [toolLabel]="toolLabel" [toolOutcome]="toolOutcome" />',
-    react:
-      '<ToolActivityGroup activities={activities} presentation="compact" />',
+    react: '<ToolActivityGroup activities={activities} />',
   },
   Subagents: {
     angular: '<chat-subagents [agent]="agent" />',
@@ -165,8 +164,10 @@ export const snippets = {
     open={open}
     onOpenChange={setOpen}
     onModeChange={setMode}
+    onNewChat={newChat}
+    onSearch={search}
   >
-    <ChatSidenavSections threads={threads} onThreadSelect={selectThread} onNewChat={newChat} />
+    <ChatSidenavSections threads={threads} onThreadSelect={selectThread} />
   </ChatSidenav>
 </>`,
   },
@@ -251,7 +252,10 @@ export const snippets = {
   },
   ToolCallCard: {
     angular: '<chat-tool-call-card [toolCall]="toolCall" />',
-    react: '<ToolActivity activity={activity} presentation="compact" />',
+    react: `<ToolActivity
+  activity={activity}
+  defaultExpanded={activity.phase === 'running' || activity.phase === 'error'}
+/>`,
   },
   CitationPreview: {
     angular: '<chat-citation-preview [citation]="citation" />',
@@ -354,22 +358,44 @@ export const snippets = {
     react: '<Reasoning snapshot={snapshot} durationMs={2300} />',
   },
   Trace: {
-    angular: `<chat-trace state="done">
+    angular: `<chat-trace [state]="state">
   <span traceLabel>Trip research</span>
-  <span traceMeta>2 steps</span>
+  <span traceMeta>{{ meta }}</span>
   {{ summary }}
 </chat-trace>`,
-    react: `<Trace state="done" label="Trip research" meta="2 steps">
+    react: `<Trace state={state} label="Trip research" meta={meta}>
   {summary}
 </Trace>`,
   },
   ToolActivity: {
-    angular: '<chat-tool-activity [activity]="activity" />',
-    react: '<ToolActivity activity={activity} />',
+    angular:
+      '<chat-tool-activity [activity]="activity" (toolRetry)="retry($event)" />',
+    react: '<ToolActivity activity={activity} onRetry={retry} />',
   },
   ToolActivityGroup: {
-    angular: '<chat-tool-activity-group [activities]="activities" />',
-    react: '<ToolActivityGroup activities={activities} />',
+    angular: `<chat-reasoning
+  [content]="reasoning"
+  [delivery]="delivery"
+  [durationMs]="2300"
+/>
+<chat-tool-activity-group
+  label="Trip research"
+  [activities]="activities"
+  [defaultExpanded]="true"
+  [stoppable]="true"
+  (stop)="stop()"
+  (toolRetry)="retry($event)"
+/>`,
+    react: `<>
+  <Reasoning snapshot={snapshot} durationMs={2300} />
+  <ToolActivityGroup
+    label="Trip research"
+    activities={activities}
+    defaultExpanded
+    onStop={stop}
+    onRetry={retry}
+  />
+</>`,
   },
   ToolObservation: {
     angular: `<threadplane-tool-observation

@@ -111,11 +111,13 @@
   --a2ui-primary-hover: #ffc233;
   --a2ui-surface-variant: #2c2c2c;
 }
-.a2ui-surface .tp-markdown > p {
+.a2ui-surface .tp-markdown > :is(p, h1, h2, h3, h4, h5, h6) {
   margin-block: 0;
+}
+.a2ui-surface .tp-markdown > p {
   white-space: pre-line;
 }
-.a2ui-surface .tp-markdown > p + p {
+.a2ui-surface .tp-markdown > :is(p, h1, h2, h3, h4, h5, h6) + :is(p, h1, h2, h3, h4, h5, h6) {
   margin-block-start: var(--a2ui-spacing-2);
 }
 .a2ui-text-h1,
@@ -186,8 +188,9 @@
   gap: var(--a2ui-spacing-4);
   flex-direction: column;
 }
-.a2ui-row--justify-stretch > *,
-.a2ui-col--justify-stretch > * {
+/* A live surface wraps each Basic view in a display:contents node. */
+:is(.a2ui-row--justify-stretch, .a2ui-col--justify-stretch) > *,
+:is(.a2ui-row--justify-stretch, .a2ui-col--justify-stretch) > [data-a2ui-id] > * {
   flex: 1;
 }
 .a2ui-card {
@@ -283,7 +286,8 @@
   flex-direction: row;
   overflow-x: auto;
 }
-.a2ui-list--horizontal > * {
+.a2ui-list--horizontal > *,
+.a2ui-list--horizontal > [data-a2ui-id] > * {
   flex: none;
 }
 .a2ui-video {
@@ -317,7 +321,7 @@
 }
 .a2ui-tabs__tab {
   flex: none;
-  margin: 0 0 -1px;
+  margin: 0;
   padding: var(--a2ui-spacing-2) var(--a2ui-spacing-4);
   border: none;
   border-bottom: 2px solid transparent;
@@ -568,6 +572,7 @@
   color: var(--a2ui-on-surface);
 }
 .a2ui-btn--borderless {
+  padding-inline: var(--a2ui-spacing-2);
   background: transparent;
   color: var(--a2ui-on-surface);
 }

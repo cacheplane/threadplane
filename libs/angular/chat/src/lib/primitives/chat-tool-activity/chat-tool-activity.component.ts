@@ -8,6 +8,7 @@ import {
   input,
   output,
   signal,
+  linkedSignal,
 } from '@angular/core';
 import type { AgentPlanStep } from '../../agent';
 import { CitationsResolverService } from '@threadplane/angular/chat/shared';
@@ -27,7 +28,8 @@ import {
   resolveToolOutcome,
 } from './tool-outcome';
 import { activitySummary, formatElapsed, toolActivityHeading, workingLabel } from './activity-summary';
-import { ACTIVITY_LABEL_STYLES, ACTIVITY_SUMMARY_STYLES } from './activity-summary-styles';
+import { ChatTraceComponent } from '../chat-trace/chat-trace.component';
+import { ACTIVITY_SUMMARY_STYLES } from './activity-summary-styles';
 import { injectChatRuntime } from '../../styles/chat-runtime';
 export type {
   ToolActivityOutcome,
@@ -83,48 +85,82 @@ const labels: Record<ToolActivityPhase, string> = {
   waiting: 'Waiting',
   unknown: 'Status unavailable',
 };
-const disclosureStyles = `
-:host { display:block; min-width:0; color:var(--tplane-chat-text); font:inherit; }
-summary { align-items:baseline; gap:12px; flex-wrap:wrap; cursor:pointer; color:var(--tplane-chat-text-muted); padding:6px 0; list-style:revert; display:list-item; }
-summary:focus-visible { outline:2px solid var(--tplane-chat-focus-ring); outline-offset:3px; border-radius:var(--tplane-chat-radius-sm); }
-summary > span + span { margin-inline-start:12px; }
-`;
+const phasePaths = {
+  complete: 'M2.8 8.2 6.4 12 13.4 4.4',
+  error: 'M8 4v5M8 12h.01',
+  stopped: 'M5 5h6v6H5z',
+  waiting: 'M6 4v8M10 4v8',
+  pending: 'M8 2a6 6 0 1 0 0 12 6 6 0 1 0 0-12M8 4v4l3 1',
+  unknown: 'M5 6a3 3 0 1 1 4 3l-1 1M8 13h.01',
+};
 const activityStyles = `
-.tp-tool-activity__heading { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; font-weight:500; }
-.tp-tool-activity__phase, .tp-tool-activity__duration { color:var(--tplane-chat-text-muted); font-size:12px; font-weight:400; }
-[data-phase='error'] .tp-tool-activity__phase { color:var(--tplane-chat-error-text); }
-.tp-tool-activity__heading > .tp-tool-activity__label { white-space:normal; }
-[data-phase='complete'] .tp-tool-activity__heading > .tp-tool-activity__label::before { content:'✓' / ''; margin-inline-end:6px; color:var(--tplane-chat-success); }
-[data-phase='pending'] .tp-tool-activity__heading > .tp-tool-activity__label { color:var(--tplane-chat-text-muted); }
-.tp-tool-activity__details { margin-block:4px 12px; font-size:12px; }
-dl { display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 12px; } dd { margin:0; overflow-wrap:anywhere; }
-pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:280px; overflow:auto; font:12px/1.6 var(--tplane-chat-font-mono); margin:4px 0 12px; padding:8px; border-radius:var(--tplane-chat-radius-card); background:var(--tplane-chat-surface-alt); }
-.tp-tool-activity__retrying { display:block; margin:8px 0 0; font-size:13px; font-weight:500; color:var(--tplane-chat-text); }
-`;
-const errorStyles = `
-.tp-tool-activity__error { color:var(--tplane-chat-error-text); font-size:13px; margin:8px 0; }
-@media (forced-colors:active) { .tp-tool-activity__error { border:1px solid CanvasText; } }
+  :host { display: block; min-width: 0; container-type: inline-size; }
+  :host(.tp-step) { position: relative; margin-inline-start: 6px; }
+  :host(.tp-step) summary {
+    position: relative;
+    gap: 8px;
+    min-height: 34px;
+    padding: 6px 0;
+    padding-inline-end: 7px;
+    border: 0;
+    border-radius: var(--tplane-chat-radius-card);
+    background: transparent;
+    font-size: var(--tplane-chat-font-size-sm);
+    color: var(--tplane-chat-text);
+  }
+  :host(.tp-step) summary:hover { background: var(--tplane-chat-surface-alt); }
+  :host(.tp-step) .tp-turn { order: 1; color: var(--tplane-chat-text-muted); }
+  /* The last connector ends at its marker, even when its raw data is open. */
+  :host(.tp-step):not(:last-of-type)::before, :host(.tp-step):last-of-type summary::before {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    inset-inline-start: 9px;
+    inset-block: -4px 0;
+    border-inline-start: 2px solid var(--tplane-chat-separator);
+  }
+  :host(.tp-step):last-of-type summary::before { inset-block-end: 50%; }
+  .tp-mark { display: grid; place-items: center; flex: none; color: var(--tplane-chat-text-muted); }
+  :host(.tp-step) .tp-mark {
+    position: relative;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--tplane-chat-surface);
+  }
+  [data-phase=complete] .tp-mark { color: var(--tplane-chat-primary); }
+  [data-phase=error] .tp-mark, [data-phase=error] .tp-tool-activity__label { color: var(--tplane-chat-error-text); }
+  [data-phase=running] .tp-tool-activity__label { font-weight: 600; }
+  .tp-tool-activity__phase, .tp-tool-activity__duration {
+    color: var(--tplane-chat-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .tp-tool-activity__duration { flex: none; max-inline-size: 35%; }
+  [data-phase=complete] .tp-tool-activity__phase { position: absolute; clip-path: inset(50%); }
+  .tp-raw { margin-inline-start: 15px; }
+  :host(.tp-step) .tp-raw, :host(.tp-step) .tp-step-body { margin-inline-start: 28px; }
+  .tp-tool-activity__error { color: var(--tplane-chat-error-text); font-size: 13px; margin: 8px 0; overflow-wrap: anywhere; }
+  @media (forced-colors: active) { .tp-tool-activity__error { border: 1px solid CanvasText; padding: 8px; } }
+  @container (max-width: 30rem) { :host(.tp-step) summary { gap: 6px; font-size: 13px; } }
+  @media (pointer: coarse) { :host(.tp-step) summary { min-height: 44px; } }
 `;
 const groupStyles = `
-.tp-tool-activity-group__details { padding:0; margin-block:0 12px; min-inline-size:0; }
-.tp-tool-activity-group__details > summary { display:flex; flex-wrap:nowrap; align-items:center; gap:8px; min-height:32px; min-inline-size:0; padding:4px 0; color:var(--tplane-chat-text); list-style:none; }
-.tp-tool-activity-group__details > summary::-webkit-details-marker { display:none; }
-.tp-tool-activity-group__details > summary::before { content:''; width:6px; height:6px; flex:none; border-inline-end:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:rotate(-45deg); margin-inline-end:2px; }
-.tp-tool-activity-group__details[open] > summary::before { transform:rotate(45deg); }
-.tp-tool-activity-group__details > summary > span + span { margin-inline-start:0; }
-.tp-tool-activity-group__items { padding:12px; }
-.tp-tool-activity-group__items chat-tool-activity + chat-tool-activity { margin-block-start:12px; }
-/* Progress view: elapsed time and Stop sit on the summary's line while work runs. */
-.tp-tool-activity-group[data-active='true'] { position:relative; }
-.tp-tool-activity-group[data-active='true'] > .tp-tool-activity-group__details > summary { padding-inline-end:8rem; }
-.tp-tool-activity-group__progress { position:absolute; inset-block-start:0; inset-inline-end:0; display:flex; align-items:center; gap:8px; min-height:40px; }
-.tp-tool-activity-group__elapsed { color:var(--tplane-chat-text-muted); font-size:12px; font-variant-numeric:tabular-nums; }
-.tp-tool-activity-group__stop { min-height:28px; padding:2px 10px; border:1px solid var(--tplane-chat-separator); border-radius:var(--tplane-chat-radius-sm); background:var(--tplane-chat-surface); color:var(--tplane-chat-text); font:inherit; font-size:12px; cursor:pointer; }
-.tp-tool-activity-group__stop:focus-visible { outline:2px solid var(--tplane-chat-focus-ring); outline-offset:2px; }
-@media (pointer: coarse) { .tp-tool-activity-group__stop { min-height:44px; } }
-.tp-tool-activity-group__plan-step { margin:12px 0 0; font-weight:500; color:var(--tplane-chat-text-muted); }
+  :host { display: block; min-width: 0; container-type: inline-size; }
+  .tp-tool-activity-group { position: relative; }
+  .tp-tool-activity-group__progress { position: absolute; inset-block-start: 0; inset-inline-end: 0; min-height: 26px; }
+  @media (pointer: coarse) { .tp-tool-activity-group__progress { min-height: 44px; } }
+  [data-active=true] summary { max-width: calc(100% - 8rem); }
+  @container (width < 25rem) {
+    [data-active=true] summary { max-width: calc(100% - 4rem); }
+    [data-active=true]:has(.tp-group-stop) summary { max-width: 100%; }
+    .tp-tool-activity-group__progress:has(button) { position: static; margin-top: 6px; }
+  }
 `;
 const outcomeStyles = `
+:host { display: block; }
+summary { cursor: pointer; color: var(--tplane-chat-text-muted); padding: 6px 0; }
+summary:focus-visible { outline: 2px solid var(--tplane-chat-focus-ring); outline-offset: 3px; }
+
 .tp-tool-outcomes { margin-block:8px 16px; overflow-wrap:anywhere; }
 .tp-tool-outcomes p { margin:4px 0; }
 .tp-tool-outcomes ul { display:flex; flex-wrap:wrap; gap:8px 16px; padding:0; list-style:none; margin:8px 0; }
@@ -137,7 +173,7 @@ const outcomeStyles = `
   selector: 'chat-tool-outcomes',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [CHAT_HOST_TOKENS, disclosureStyles, outcomeStyles],
+  styles: [CHAT_HOST_TOKENS, outcomeStyles],
   template: `@if (outcomes().length || inlineSources().length) {
     <div class="tp-tool-outcomes">
       @for (outcome of outcomes().slice(0, 3); track outcome.text) {
@@ -210,18 +246,16 @@ export class ChatToolReceiptsComponent {
   readonly activities = input.required<readonly ToolActivityInfo[]>();
   readonly receipts = computed(() => receiptOutcomes(this.activities()));
 }
-/** Human-readable activity with literal Details and an always-mounted rich-result slot. */
+/** Human-readable activity with expandable diagnostic details and an always-mounted rich-result slot. */
 @Component({
   selector: 'chat-tool-activity',
   standalone: true,
   imports: [ChatToolOutcomesComponent, ChatToolReceiptsComponent],
+  host: { '[class.tp-step]': 'grouped() || inTrace' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     CHAT_HOST_TOKENS,
-    disclosureStyles,
     activityStyles,
-    errorStyles,
-    ACTIVITY_LABEL_STYLES,
     STATUS_PANEL_RETRY_STYLES,
   ],
   template: ` <section
@@ -229,59 +263,66 @@ export class ChatToolReceiptsComponent {
     [attr.data-phase]="phase()"
     [attr.data-tool-id]="resolved().id"
   >
-    <div class="tp-tool-activity__heading">
-      <span
-        [class.tp-tool-activity__label]="grouped()"
-        [attr.data-active]="grouped() ? phase() === 'running' : null"
-        >{{ heading() }}</span
-      ><span class="tp-tool-activity__phase">{{ phaseLabel() }}</span
-      >@if (duration() !== undefined) {
-      <span class="tp-tool-activity__duration">{{ duration() }}ms</span> }
-    </div>
-    @if (phase() === 'error' && !grouped()) {
-    @if (retrying(); as retryingText) {
-    <p class="tp-tool-activity__label tp-tool-activity__retrying" data-active="true">{{ retryingText }}</p>
-    }
-    <p role="alert" class="tp-tool-activity__error">
-      {{
-        resolved().errorSummary ??
-          'This tool could not finish. Check Details before retrying.'
-      }}
-    </p>
-    } @if (retry(); as retry) {
-    <button type="button" class="tp-tool-activity__retry" (click)="toolRetry.emit(retry.activity)">{{ retry.label }}</button>
-    }
-    <details class="tp-tool-activity__details">
-      <summary>Details</summary>
-      <dl>
-        <dt>Tool</dt>
-        <dd>
-          <code>{{ resolved().name }}</code>
-        </dd>
-        <dt>Call ID</dt>
-        <dd>
-          <code>{{ resolved().id }}</code>
-        </dd>
+    <details class="tp-tool-activity__details" [open]="defaultExpanded()">
+      <summary class="tp-tool-activity__heading tp-fold">
+        <svg class="tp-turn" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 3l5 5-5 5"/>
+        </svg>
+        <i class="tp-mark" aria-hidden="true">
+          @let state = phase();
+          @if (state === 'running') {
+            <i class="tp-activity-dot"></i>
+          } @else {
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path [attr.d]="paths[state]"/>
+            </svg>
+          }
+        </i>
+        <span class="tp-tool-activity__label" [attr.data-active]="state === 'running'">{{ heading() }}</span>
+        <span class="tp-tool-activity__phase">{{ phaseLabel() }}</span>
+        @if (duration() !== undefined) {
+          <span class="tp-tool-activity__duration">{{ duration() }} ms</span>
+        }
+      </summary>
+      <dl class="tp-raw">
+        <dt>Tool</dt><dd><code>{{ resolved().name }}</code></dd>
+        <dt>Call ID</dt><dd><code>{{ resolved().id }}</code></dd>
+        @if (resolved().argumentsText !== undefined) {
+          <dt>Arguments</dt><dd><pre>{{ resolved().argumentsText }}</pre></dd>
+        }
+        @if (resolved().resultText !== undefined) {
+          <dt>Result</dt><dd><pre>{{ resolved().resultText }}</pre></dd>
+        }
+        @if (resolved().errorText !== undefined) {
+          <dt>Error</dt><dd><pre>{{ resolved().errorText }}</pre></dd>
+        }
       </dl>
-      @if (resolved().argumentsText !== undefined) {
-      <p>Arguments</p>
-      <pre>{{ resolved().argumentsText }}</pre>
-      } @if (resolved().resultText !== undefined) {
-      <p>Result</p>
-      <pre>{{ resolved().resultText }}</pre>
-      } @if (resolved().errorText !== undefined) {
-      <p>Error</p>
-      <pre>{{ resolved().errorText }}</pre>
-      }
     </details>
-    <chat-tool-outcomes [activities]="[resolved()]" />
-    <chat-tool-receipts [activities]="[resolved()]" />
-    <ng-content />
+    <div class="tp-step-body">
+      @if (phase() === 'error' && !grouped()) {
+        @if (retrying(); as retryingText) {
+          <p class="tp-tool-activity__label tp-tool-activity__retrying" data-active="true"><i class="tp-activity-dot" aria-hidden="true"></i>{{ retryingText }}</p>
+        }
+        <p role="alert" class="tp-tool-activity__error">
+          {{ resolved().errorSummary ?? 'This tool could not finish.' }}
+        </p>
+      }
+      @if (retry(); as retry) {
+        <button type="button" class="tp-tool-activity__retry" (click)="toolRetry.emit(retry.activity)">{{ retry.label }}</button>
+      }
+      <chat-tool-outcomes [activities]="[resolved()]" />
+      <chat-tool-receipts [activities]="[resolved()]" />
+      <ng-content />
+    </div>
   </section>`,
 })
 export class ChatToolActivityComponent {
   protected readonly chatRuntime = injectChatRuntime();
+  protected readonly inTrace = !!inject(ChatTraceComponent, { host: true, optional: true });
+  protected readonly paths = phasePaths;
   readonly activity = input.required<ToolActivityInfo>();
+  /** Expand the raw tool data on first render. Activity updates retain the user's choice. */
+  readonly defaultExpanded = input(false);
   /** Set when an enclosing group shows the failure in its own panel; the row then names the failure only by its status word. */
   readonly grouped = input(false);
   /** Set by `chat-tool-calls` while a later call repeats this failed one: "Retrying toSorted read". */
@@ -318,10 +359,7 @@ export class ChatToolActivityComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     CHAT_HOST_TOKENS,
-    disclosureStyles,
     groupStyles,
-    errorStyles,
-    ACTIVITY_LABEL_STYLES,
     ACTIVITY_SUMMARY_STYLES,
     STATUS_PANEL_TEXT_STYLES,
     STATUS_PANEL_ERROR_STYLES,
@@ -333,22 +371,27 @@ export class ChatToolActivityComponent {
     [attr.data-active]="summary().active"
   >
     @if (resolved().length) {
-    <details class="tp-tool-activity-group__details" (toggle)="open.set($any($event.target).open)">
-      <summary>
-        <!-- Open while running: a static count; the current step shimmers in its row. -->
+    <details class="tp-tool-activity-group__details" [open]="open()" (toggle)="open.set($any($event.target).open)">
+      <summary class="tp-fold" [class.tp-group-error]="failed()">
+        <svg class="tp-turn" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 3l5 5-5 5"/>
+        </svg>
+        @if (summary().active && !open()) { <i class="tp-activity-dot" aria-hidden="true"></i> }
         <span
           class="tp-tool-activity__label"
           [attr.data-active]="summary().active && !open()"
           >{{ summary().active && open() && label() === undefined ? working() : summary().label }}</span
         >
-        @if (summary().cue) {<span class="tp-tool-activity__cue">{{
+        @if (summary().cue) {<span class="tp-tool-activity__cue tp-meta">{{
           summary().cue
         }}</span
         >}
       </summary>
-      <div class="tp-tool-activity-group__items">
+      <div class="tp-tool-activity-group__items tp-thread">
         @for (activity of resolved(); track activity.id) {
-        <chat-tool-activity [activity]="withoutOutcome(activity)" [grouped]="true" /> }
+        <chat-tool-activity [activity]="withoutOutcome(activity)" [grouped]="true">
+          @if (open()) { <chat-tool-outcomes [activities]="[activity]" show="sources" /> }
+        </chat-tool-activity> }
         @for (step of upcomingSteps(); track $index) {
         <p class="tp-tool-activity-group__plan-step">{{ step.label }}</p>
         }
@@ -356,12 +399,12 @@ export class ChatToolActivityComponent {
     </details>
     }
     @if (summary().active && (elapsed() !== undefined || stoppable())) {
-    <div class="tp-tool-activity-group__progress">
+    <div class="tp-tool-activity-group__progress tp-group-bar">
       @if (elapsed() !== undefined) {
-      <span class="tp-tool-activity-group__elapsed">{{ elapsed() }}</span>
+      <span class="tp-tool-activity-group__elapsed tp-group-elapsed">{{ elapsed() }}</span>
       }
       @if (stoppable()) {
-      <button type="button" class="tp-tool-activity-group__stop" (click)="stop.emit()">Stop</button>
+      <button type="button" class="tp-tool-activity-group__stop tp-group-stop" (click)="stop.emit()">Stop</button>
       }
     </div>
     }
@@ -374,7 +417,7 @@ export class ChatToolActivityComponent {
     >
       {{ summary().status }}{{ receiptStatus() }}
     </p>
-    <chat-tool-outcomes [activities]="resolved()" />
+    <chat-tool-outcomes [activities]="resolved()" [show]="open() ? 'outcomes' : 'all'" />
     } @if (failed()) {
     <div chatStatusPanel tone="danger" role="alert" class="tp-tool-activity__error">
       @for (failure of failures(); track failure.key) {
@@ -382,7 +425,7 @@ export class ChatToolActivityComponent {
       @if (failure.retry; as retry) {
       <button type="button" class="tp-tool-activity__retry" (click)="toolRetry.emit(retry.activity)">{{ retry.label }}</button>
       } } @empty {
-      <p>Some tools could not finish. Check Details before retrying.</p>
+      <p>Some tools could not finish.</p>
       }
     </div>
     }
@@ -403,6 +446,8 @@ export class ChatToolActivityGroupComponent {
     )
   );
   readonly label = input<string>();
+  /** Open the group on first render. Subsequent user choices survive activity updates. */
+  readonly defaultExpanded = input(false);
   /** Steps the agent declared, such as `agent.plan()`. While the group runs and is open, its pending steps follow the calls, dimmed. */
   readonly plan = input<readonly AgentPlanStep[] | undefined>(undefined);
   /** Offers a Stop button beside the elapsed time while the group runs. Pair it with `(stop)`. */
@@ -410,7 +455,7 @@ export class ChatToolActivityGroupComponent {
   /** Emits when Stop is activated. The application owns what stopping does, usually `agent.stop()`. */
   readonly stop = output<void>();
   /** Whether the group's details are open; open and running, the heading reads "Working · 1 of 3 done". */
-  protected readonly open = signal(false);
+  protected readonly open = linkedSignal(this.defaultExpanded);
   protected readonly working = computed(() => workingLabel(this.resolved()));
   protected readonly upcomingSteps = computed(() =>
     this.summary().active

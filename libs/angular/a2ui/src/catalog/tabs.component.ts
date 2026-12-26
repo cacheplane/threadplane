@@ -56,7 +56,7 @@ import { RenderElementComponent } from '@threadplane/angular/render';
       color: var(--a2ui-label);
       transition: color var(--a2ui-motion-duration-short) var(--a2ui-motion-easing-standard),
                   border-color var(--a2ui-motion-duration-short) var(--a2ui-motion-easing-standard);
-      margin-bottom: -1px;
+      margin: 0;
     }
     .a2ui-tabs__tab:focus-visible, .a2ui-tabs__panel:focus-visible {
       outline: var(--a2ui-focus-ring-width) solid var(--a2ui-focus-ring-color);

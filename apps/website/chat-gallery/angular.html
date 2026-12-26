@@ -220,7 +220,7 @@
     }
   }
   @case ('ToolCallCard') {
-    <chat-tool-call-card [toolCall]="data.toolCall" />
+    <chat-tool-call-card [toolCall]="preview().card" />
   }
   @case ('CitationPreview') {
     <chat-citation-preview [citation]="data.citations[0]" />
@@ -294,22 +294,47 @@
   @case ('Reasoning') {
     <chat-reasoning
       [content]="data.reasoning"
-      [delivery]="data.messages[1].delivery"
+      [delivery]="preview().delivery"
       [durationMs]="2300"
     />
   }
   @case ('Trace') {
-    <chat-trace state="done">
+    <chat-trace [state]="preview().trace.state">
       <span traceLabel>Trip research</span>
-      <span traceMeta>2 steps</span>
-      {{ data.childReply }}
+      <span traceMeta>{{ preview().trace.meta }}</span>
+      {{ preview().trace.detail }}
     </chat-trace>
   }
   @case ('ToolActivity') {
-    <chat-tool-activity [activity]="data.activity" />
+    <chat-tool-activity
+      [activity]="preview().item"
+      (toolRetry)="changePreview.emit('complete')"
+    />
   }
   @case ('ToolActivityGroup') {
-    <chat-tool-activity-group [activities]="data.activities" />
+    <chat-message role="user">{{ data.tripRequest }}</chat-message>
+    <chat-message role="assistant">
+      <chat-reasoning
+        [content]="data.reasoning"
+        [delivery]="preview().delivery"
+        [durationMs]="2300"
+      />
+      <chat-tool-activity-group
+        label="Trip research"
+        [activities]="preview().group"
+        [defaultExpanded]="true"
+        [stoppable]="true"
+        (stop)="changePreview.emit('stopped')"
+        (toolRetry)="changePreview.emit('complete')"
+      />
+      <p class="trip-answer">
+        @if (preview().item.phase === 'complete') {
+          Take the <strong>09:30 direct train</strong> from Lisbon. It arrives in Porto at <strong>12:20</strong>, and two seats together are available.
+        } @else {
+          I found a direct train leaving Lisbon at <strong>09:30</strong> and arriving in Porto at <strong>12:20</strong>.
+        }
+      </p>
+    </chat-message>
   }
   @case ('ToolObservation') {
     <threadplane-tool-observation
@@ -398,19 +423,25 @@
         (openChange)="setPanelOpen($event)"
         [agent]="agent"
         [shortcut]="null"
-      />
+      >
+        <strong chatHeader>Chat</strong>
+      </chat-popup>
     }
   }
   @case ('ChatPopup') {
     <button #panelTrigger class="demo-button" (click)="open.set(true)">Open popup</button>
     @if (open()) {
-      <chat-popup [open]="open()" (openChange)="setPanelOpen($event)" [agent]="agent" [shortcut]="null" />
+      <chat-popup [open]="open()" (openChange)="setPanelOpen($event)" [agent]="agent" [shortcut]="null">
+        <strong chatHeader>Chat</strong>
+      </chat-popup>
     }
   }
   @case ('ChatSidebar') {
     <button #panelTrigger class="demo-button" (click)="open.set(true)">Open sidebar</button>
     @if (open()) {
-      <chat-sidebar [open]="open()" (openChange)="setPanelOpen($event)" [agent]="agent" />
+      <chat-sidebar [open]="open()" (openChange)="setPanelOpen($event)" [agent]="agent">
+        <strong chatSidebarPanelTitle>Chat</strong>
+      </chat-sidebar>
     }
   }
 }

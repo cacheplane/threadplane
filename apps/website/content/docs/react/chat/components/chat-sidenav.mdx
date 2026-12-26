@@ -41,6 +41,7 @@ export function Trips({ narrow, sections, search }: {
 
 Pass your layout's breakpoint as `narrow` and supply `threads`, `archivedThreads`, `projects` and selection handlers through `sections`.
 `ChatSidenavSections` composes `ThreadList` and `ProjectList`.
+Pass `onNewChat` and an optional `newChatLabel` to `ChatSidenav` to keep the action above Search in the header. Pass them to `ChatSidenavSections` instead to place it with the conversation list.
 If you already have a connected directory, [ThreadSidebar](/docs/react/chat/guides/thread-routing) can populate the lists for you.
 
 ## Can I use the keyboard?

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { TestBed } from '@angular/core/testing';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { Component, signal } from '@angular/core';
 import { ChatToolCallCardComponent, type ToolCallInfo } from './chat-tool-call-card.component';
 
@@ -13,15 +13,15 @@ class HostComponent {
   defaultCollapsed = signal<boolean>(true);
 }
 
-function getStatusPill(fixture: any): HTMLElement {
+function getStatusPill(fixture: ComponentFixture<HostComponent>): HTMLElement {
   return fixture.nativeElement.querySelector('chat-tool-call-card .tcc__pill');
 }
 
-function getCardExpanded(fixture: any): boolean {
+function getCardExpanded(fixture: ComponentFixture<HostComponent>): boolean {
   return fixture.nativeElement.querySelector('chat-tool-call-card chat-trace')?.getAttribute('data-expanded') === 'true';
 }
 
-function getCardHeader(fixture: any): HTMLButtonElement {
+function getCardHeader(fixture: ComponentFixture<HostComponent>): HTMLButtonElement {
   return fixture.nativeElement.querySelector('chat-tool-call-card chat-trace .chat-trace__header');
 }
 
@@ -36,6 +36,22 @@ describe('ChatToolCallCardComponent — status pill', () => {
     const pill = getStatusPill(fixture);
     expect(pill.getAttribute('data-status')).toBe('running');
     expect(pill.getAttribute('aria-label')).toBe('Running');
+    expect(getCardHeader(fixture).querySelectorAll('.tp-activity-dot')).toHaveLength(1);
+  });
+
+  it('keeps the raw name and call ID inside the diagnostic disclosure', () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.componentInstance.tc.set({ id: 'call-a', name: 'search_api', label: 'Research', args: {}, result: 'Done' });
+    fixture.detectChanges();
+    const header = getCardHeader(fixture);
+    expect(header.textContent?.trim()).toBe('Research');
+    header.click();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(Array.from(root.querySelectorAll('.tp-raw dt'), (el) => el.textContent)).toEqual([
+      'Tool', 'Call ID', 'Arguments', 'Result',
+    ]);
+    expect(Array.from(root.querySelectorAll('.tp-raw code'), (el) => el.textContent)).toEqual(['search_api', 'call-a']);
   });
 
   it('labels pending calls and renders a visible icon', () => {
@@ -89,6 +105,7 @@ describe('ChatToolCallCardComponent — default-collapsed behavior', () => {
     fixture.componentInstance.tc.set({ id: '1', name: 'search', args: {}, status: 'error' });
     fixture.detectChanges();
     expect(getCardExpanded(fixture)).toBe(true);
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent.trim()).toBe('This tool could not finish.');
   });
 
   it('collapsed when complete and defaultCollapsed=true', () => {

@@ -1,7 +1,7 @@
 // libs/angular/chat/src/lib/styles/chat-message.styles.ts
 export const CHAT_MESSAGE_STYLES = `
   /* Contain absolute speaker labels for every role inside transcript scrolling. */
-  :host { display: block; position: relative; }
+  :host { display: block; position: relative; min-width: 0; overflow-wrap: anywhere; }
   .chat-message__speaker {
     position: absolute;
     width: 1px;
@@ -12,24 +12,12 @@ export const CHAT_MESSAGE_STYLES = `
     white-space: nowrap;
   }
   :host([data-role="user"]) {
-    display: block;
+    display: flex;
+    flex-direction: column;
     margin-top: 0.5rem;
   }
   :host([data-role="user"][data-prev-role="assistant"]) { margin-top: 1.5rem; }
-  :host([data-role="user"]) .chat-message__bubble {
-    /* Right-align the user bubble. */
-    margin-left: auto;
-    max-width: 80%;
-  }
-  /*
-   * Assistant bubbles get the 80% cap on the bubble itself.
-   */
-  :host([data-role="assistant"]) .chat-message__bubble {
-    max-width: 80%;
-  }
   :host([data-role="assistant"]) {
-    display: block;
-    position: relative;
     margin-top: 1.5rem;
     color: var(--tplane-chat-text);
     line-height: var(--tplane-chat-line-height);
@@ -39,7 +27,11 @@ export const CHAT_MESSAGE_STYLES = `
   :host([data-role="assistant"]):first-child { margin-top: 0; }
 
   .chat-message__bubble {
+    /* Follow the conversation direction even when dir="auto" changes the text direction. */
+    align-self: flex-end;
+    max-width: 80%;
     width: fit-content;
+    box-sizing: border-box;
     padding: 8px 12px;
     border-radius: var(--tplane-chat-radius-bubble);
     background: var(--tplane-chat-primary);
@@ -47,12 +39,10 @@ export const CHAT_MESSAGE_STYLES = `
     white-space: pre-wrap;
     line-height: var(--tplane-chat-line-height-tight);
     font-size: var(--tplane-chat-font-size);
-    overflow-wrap: break-word;
   }
 
   .chat-message__assistant-body {
-    padding: 0 12px 0 4px;
-    overflow-wrap: break-word;
+    padding-inline: 4px 12px;
   }
 
   .chat-message__caret {
@@ -76,10 +66,9 @@ export const CHAT_MESSAGE_STYLES = `
     display: inline-block;
   }
 
-  .chat-message__plain { /* system / tool fallback */ }
-
   .chat-message__controls {
     display: none;
+    flex-wrap: wrap;
     gap: 1rem;
     opacity: 0;
     transition: opacity var(--tplane-chat-motion-duration-slow) var(--tplane-chat-motion-ease);
@@ -87,6 +76,7 @@ export const CHAT_MESSAGE_STYLES = `
   }
   :host([data-role="assistant"]) .chat-message__controls {
     display: flex;
+    padding-inline: 4px 12px;
   }
   /* Under a user message the wrapper stays visible: the version switcher is
      always shown, and the Edit row reveals itself on hover and focus. */
@@ -109,21 +99,4 @@ export const CHAT_MESSAGE_STYLES = `
   @media (max-width: 768px), (hover: none) {
     :host([data-role="assistant"]) .chat-message__controls { opacity: 1; pointer-events: auto; }
   }
-  .chat-message__control-btn {
-    width: 20px;
-    height: 20px;
-    border: 0;
-    background: transparent;
-    color: var(--tplane-chat-primary);
-    cursor: pointer;
-    padding: 0;
-    transition: transform var(--tplane-chat-motion-duration-slow) var(--tplane-chat-motion-ease);
-  }
-  .chat-message__control-btn:hover { transform: scale(1.05); }
-  .chat-message__control-btn:focus-visible {
-    outline: 2px solid var(--tplane-chat-focus-ring);
-    outline-offset: 2px;
-    border-radius: var(--tplane-chat-radius-sm);
-  }
-  .chat-message__control-btn svg { width: 16px; height: 16px; pointer-events: none; }
 `;

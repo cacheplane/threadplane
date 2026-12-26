@@ -19,7 +19,7 @@ import { commonStyles, FoundationView, Glyph, size } from './shared';
         justify-content: center;
         gap: var(--a2ui-spacing-2);
         min-height: var(--height);
-        padding: var(--a2ui-spacing-1) calc(var(--height) * 0.45);
+        padding: var(--a2ui-spacing-1) var(--connected-padding, calc(var(--height) * 0.45));
         border: 1px solid transparent;
         border-start-start-radius: var(--button-start, var(--corner));
         border-end-start-radius: var(--button-start, var(--corner));
@@ -32,6 +32,9 @@ import { commonStyles, FoundationView, Glyph, size } from './shared';
         --icon-size: calc(var(--height) * 0.5);
         min-width: var(--height);
         padding: 0;
+      }
+      .a2ui-foundation-button[data-variant='text']:not(.icon) {
+        padding-inline: var(--a2ui-spacing-2);
       }
       .icon[data-width='narrow'] {
         min-width: max(28px, var(--height) * 0.8);

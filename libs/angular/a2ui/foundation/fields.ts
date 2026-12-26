@@ -9,6 +9,7 @@ import { commonStyles, FoundationView, Glyph } from './shared';
 const fieldStyles = `
 @layer tplane-a2ui {
   label,.label {display:block; font-weight:var(--a2ui-typography-label-weight);color:var(--a2ui-label,var(--a2ui-on-surface));margin-block-end:var(--a2ui-spacing-1)}
+  div:focus-within > :is(label,.label) {color:var(--accent)}
   .group {display:flex; gap:var(--a2ui-spacing-2); flex-wrap:wrap; align-items:center}
   input,textarea,select,.box {
     box-sizing:border-box;
@@ -66,7 +67,6 @@ const fieldStyles = `
       }
       .box:focus-within {
         outline: 2px solid var(--accent);
-        outline-offset: 1px;
       }
       .invalid {
         border-color: var(--a2ui-error);

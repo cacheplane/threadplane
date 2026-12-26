@@ -8,6 +8,8 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { CloseIcon } from './internal/close-icon.js';
+import { NewChatButton } from './internal/new-chat-button.js';
 import type { AgentStatus } from '@threadplane/core';
 import { useIsomorphicLayoutEffect } from './internal/isomorphic-layout-effect.js';
 import { useChatViewport } from './internal/use-chat-viewport.js';
@@ -61,6 +63,9 @@ export interface ChatSidenavProps {
   readonly expandLabel?: string;
   readonly collapseLabel?: string;
   readonly toggleShortcut?: boolean;
+  /** Places New chat above search. Omit the corresponding section action when using this header action. */
+  readonly onNewChat?: () => void;
+  readonly newChatLabel?: string;
   readonly onSearch?: () => void;
   readonly searchLabel?: string;
   readonly searchShortcut?: boolean;
@@ -193,6 +198,8 @@ export function ChatSidenav({
   expandLabel = 'Expand conversations',
   collapseLabel = 'Collapse conversations',
   toggleShortcut,
+  onNewChat,
+  newChatLabel = 'New chat',
   onSearch,
   searchLabel = 'Search conversations',
   searchShortcut,
@@ -207,7 +214,7 @@ export function ChatSidenav({
   const launcher = useRef<HTMLButtonElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
-  const search = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
   const ownedFocus = useRef<Element | null>(null);
   const ownedRegion = useRef<'body' | 'compact' | null>(null);
   const previous = useRef<{ mode: ChatSidenavMode; open: boolean } | null>(
@@ -217,6 +224,7 @@ export function ChatSidenav({
   useChatViewport(root, drawer && open);
   const closedDrawer = drawer && !open;
   const collapsed = mode === 'collapsed';
+  const toggleLabel = collapsed ? expandLabel : collapseLabel;
   const shortcutEnabled = toggleShortcut === true;
   const searchShortcutEnabled = searchShortcut === true && !!onSearch;
   const listenerEnabled = shortcutEnabled || searchShortcutEnabled;
@@ -313,7 +321,7 @@ export function ChatSidenav({
       (focused === launcher.current && !closedDrawer) ||
       (focused === close.current && !(drawer && open)) ||
       (focused === toggle.current && drawer) ||
-      (focused === search.current && closedDrawer) ||
+      (closedDrawer && panel.current?.contains(focused)) ||
       (inBody && (collapsed || closedDrawer)) ||
       (inCompact && !collapsed);
     if (disappeared) {
@@ -359,6 +367,7 @@ export function ChatSidenav({
         {launcherLabel}
       </button>
       <nav
+        ref={panel}
         id={navId}
         aria-label={label}
         className="tp-chat-sidenav__panel"
@@ -380,41 +389,50 @@ export function ChatSidenav({
         }}
       >
         <div className="tp-chat-sidenav__header">
+          {onNewChat && (
+            <NewChatButton label={newChatLabel} onNewChat={onNewChat} />
+          )}
           <button
             ref={toggle}
             type="button"
             className="tp-chat-sidenav__toggle"
-            aria-label={collapsed ? expandLabel : collapseLabel}
+            aria-label={toggleLabel}
             aria-controls={bodyId}
             aria-expanded={!collapsed}
             aria-keyshortcuts={
               shortcutEnabled && !drawer ? 'Control+B Meta+B' : undefined
             }
             title={
-              shortcutEnabled && !drawer
-                ? `${collapsed ? expandLabel : collapseLabel} (Ctrl/Command+B)`
-                : undefined
+              drawer
+                ? undefined
+                : shortcutEnabled
+                ? `${toggleLabel} (Ctrl/Command+B)`
+                : toggleLabel
             }
             hidden={drawer}
             onClick={() => onModeChange(collapsed ? 'expanded' : 'collapsed')}
           >
-            {collapsed ? expandLabel : collapseLabel}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <path d="M9 4v16" />
+            </svg>
           </button>
           <button
             ref={close}
             type="button"
             className="tp-chat-sidenav__close"
             aria-label={closeLabel}
+            title={closeLabel}
             hidden={!drawer || !open}
             onClick={() => onOpenChange(false)}
           >
-            {closeLabel}
+            <CloseIcon />
           </button>
         </div>
         {onSearch && (
           <div className="tp-chat-sidenav__search-row">
             <button
-              ref={search}
               type="button"
               className="tp-chat-sidenav__search"
               aria-label={searchLabel}

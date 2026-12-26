@@ -1,25 +1,15 @@
-// libs/angular/chat/src/lib/styles/chat-disclosure-headers.styles.spec.ts
 import { describe, expect, it } from 'vitest';
-import { CHAT_REASONING_STYLES } from './chat-reasoning.styles';
-import { CHAT_TRACE_STYLES } from './chat-trace.styles';
+import { ɵROOT_TOKEN_STYLES as ROOT_STYLES } from '@threadplane/angular/chat/shared';
 
-describe.each([
-  ['chat-trace', CHAT_TRACE_STYLES, 'chat-trace__header'],
-  ['chat-reasoning', CHAT_REASONING_STYLES, 'chat-reasoning__header'],
-])('%s disclosure header', (_name, styles, className) => {
-  const normalized = styles.replace(/\s+/g, ' ');
-
+describe('shared disclosure header', () => {
   it('draws a visible focus ring for keyboard focus', () => {
-    expect(normalized).toMatch(
-      new RegExp(
-        `\\.${className}:focus-visible\\s*\\{[^}]*outline:\\s*2px\\s+solid\\s+var\\(--tplane-chat-focus-ring\\)\\s*;`,
-      ),
+    expect(ROOT_STYLES).toMatch(
+      /\.tp-fold:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--tplane-chat-focus-ring\)/,
     );
   });
 
-  it('is a target at least 24px tall', () => {
-    expect(normalized).toMatch(
-      new RegExp(`\\.${className}\\s*\\{[^}]*min-height:\\s*24px\\s*;`),
-    );
+  it('uses a 26px pill and a 44px touch target', () => {
+    expect(ROOT_STYLES).toMatch(/\.tp-fold\s*\{[^}]*min-height: 26px/);
+    expect(ROOT_STYLES).toMatch(/@media \(pointer: coarse\).*min-height: 44px/);
   });
 });

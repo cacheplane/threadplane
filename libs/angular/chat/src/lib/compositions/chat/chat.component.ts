@@ -206,6 +206,10 @@ export function isPinned(
     }
     @media (min-width: 768px) { .chat-shell__sidebar { display: block; } }
     .chat-shell__main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+    /* The scroll pane already provides top padding. A popup still needs
+       clearance for its close button when there is no header. */
+    chat-window { --chat-window-header-gap: 0px; }
+    :host-context(chat-popup) chat-window { --chat-window-header-gap: var(--tplane-chat-input-gap); }
     .chat-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-top: var(--tplane-chat-edge-pad); }
     .chat-scroll::-webkit-scrollbar { width: 6px; }
     .chat-scroll::-webkit-scrollbar-thumb { background: var(--tplane-chat-separator); border-radius: var(--tplane-chat-radius-launcher); }
@@ -213,19 +217,17 @@ export function isPinned(
       padding-bottom: var(--tplane-chat-edge-pad);
     }
     .chat-footer-wrap { position: relative; }
-    .chat-run-activity, .chat-interrupt-region { display: block; }
+    chat-error:not(:empty) { margin-bottom: var(--tplane-chat-space-2); }
     .chat-scroll:focus-visible { outline: 2px solid var(--tplane-chat-focus-ring); outline-offset: -2px; }
     .chat-stopped-notice {
       display: flex;
       align-items: center;
       gap: var(--tplane-chat-space-2);
-    }
-    .chat-stopped-notice svg { width: 12px; height: 12px; flex: none; }
-    .chat-stopped-notice {
       color: var(--tplane-chat-text-muted);
       font-size: var(--tplane-chat-font-size-sm);
       line-height: var(--tplane-chat-line-height-tight);
     }
+    .chat-stopped-notice svg { width: 12px; height: 12px; flex: none; }
     /* Keep notices and approvals aligned with the transcript column. */
     .chat-interrupt-region, .chat-stopped-notice, .chat-approval-record--floor {
       box-sizing: border-box;

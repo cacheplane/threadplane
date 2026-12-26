@@ -60,6 +60,7 @@ import { ModalTriggerDirective } from './modal-trigger.directive';
       padding: 0;
       margin: auto;
       width: min(512px, 100% - 32px);
+      max-width: none;
       max-height: calc(100dvh - 32px);
       color: inherit;
       background: var(--a2ui-surface);
@@ -84,7 +85,11 @@ import { ModalTriggerDirective } from './modal-trigger.directive';
       background: transparent;
       border: 0;
       cursor: pointer;
-      outline-offset: -4px;
+      border-radius: var(--a2ui-shape-small);
+    }
+    .a2ui-modal__trigger:focus-visible, .a2ui-modal__close:focus-visible {
+      outline: var(--a2ui-focus-ring-width) solid var(--a2ui-focus-ring-color);
+      outline-offset: -2px;
     }
     .a2ui-modal__body {
       overflow: auto;

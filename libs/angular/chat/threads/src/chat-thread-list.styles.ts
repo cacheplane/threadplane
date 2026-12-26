@@ -4,16 +4,19 @@ export const CHAT_THREAD_LIST_STYLES = `
   .chat-thread-list__item {
     display: flex;
     flex-direction: column;
+    justify-content: center;
     gap: 2px;
     min-height: 36px;
     padding: 8px 12px;
     border-radius: var(--tplane-chat-radius-button);
     cursor: pointer;
     color: var(--tplane-chat-text);
+    font: inherit;
     font-size: var(--tplane-chat-font-size-sm);
+    line-height: var(--tplane-chat-line-height-tight);
     background: transparent;
     border: 0;
-    text-align: left;
+    text-align: start;
     width: 100%;
     box-sizing: border-box;
     transition: background-color var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease);
@@ -43,6 +46,7 @@ export const CHAT_THREAD_LIST_STYLES = `
     border-radius: var(--tplane-chat-radius-button);
     background: transparent;
     color: var(--tplane-chat-primary);
+    font-family: inherit;
     cursor: pointer;
     font-size: var(--tplane-chat-font-size-sm);
     box-sizing: border-box;
@@ -61,29 +65,35 @@ export const CHAT_THREAD_LIST_STYLES = `
   }
   .chat-thread-list__kebab {
     flex-shrink: 0;
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
     border: 0;
     background: transparent;
     color: var(--tplane-chat-text-muted);
     border-radius: var(--tplane-chat-radius-sm);
     cursor: pointer;
-    opacity: 0;
     transition: opacity var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease);
     padding: 0;
     line-height: 1;
-    font-size: 18px;
+    font-family: inherit;
+    font-size: 1.5rem;
   }
-  .chat-thread-list__item-wrap:hover .chat-thread-list__kebab,
-  .chat-thread-list__item-wrap:focus-within .chat-thread-list__kebab {
-    opacity: 1;
+  @media (hover: hover) and (pointer: fine) {
+    .chat-thread-list__item-wrap:not(:hover, :focus-within) .chat-thread-list__kebab[aria-expanded="false"] {
+      opacity: 0;
+    }
+  }
+  @media (pointer: coarse) {
+    .chat-thread-list__item, .chat-thread-list__new { min-height: 44px; }
+    .chat-thread-list__kebab { width: 44px; height: 44px; }
   }
   .chat-thread-list__kebab:hover {
     background: var(--tplane-chat-surface-alt);
     color: var(--tplane-chat-text);
   }
+  .chat-thread-list__item:focus-visible,
+  .chat-thread-list__new:focus-visible,
   .chat-thread-list__kebab:focus-visible {
-    opacity: 1;
     outline: 2px solid var(--tplane-chat-focus-ring);
     outline-offset: 2px;
   }
@@ -110,6 +120,7 @@ export const CHAT_THREAD_LIST_STYLES = `
   }
   .chat-thread-list__edit {
     flex: 1 1 auto;
+    min-width: 0;
     border: 1px solid var(--tplane-chat-primary);
     border-radius: var(--tplane-chat-radius-button);
     background: var(--tplane-chat-bg);
@@ -155,8 +166,7 @@ export const CHAT_THREAD_LIST_STYLES = `
     user-select: none;
     pointer-events: none;
   }
-  .chat-thread-list__item-wrap:hover .chat-thread-list__pin-slot .chat-thread-list__item-pin,
-  .chat-thread-list__item-wrap:focus-within .chat-thread-list__pin-slot .chat-thread-list__item-pin {
+  .chat-thread-list__item-wrap[draggable="true"]:is(:hover, :focus-within) .chat-thread-list__pin-slot .chat-thread-list__item-pin {
     opacity: 0;
   }
   .chat-thread-list__item-wrap:hover .chat-thread-list__pin-slot .chat-thread-list__grip,

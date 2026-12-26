@@ -397,10 +397,10 @@
   min-width: var(--button-height);
 }
 .a2ui-foundation-button[data-width='narrow'] {
-  min-width: calc(var(--group-size, var(--control-size, 40px)) - 6px);
+  min-width: max(28px, var(--button-height) * 0.8);
 }
 .a2ui-foundation-button[data-width='wide'] {
-  min-width: calc(var(--group-size, var(--control-size, 40px)) + 16px);
+  min-width: calc(var(--button-height) * 1.4);
 }
 .a2ui-foundation-button:not([data-variant='filled']) {
   background: transparent;
@@ -419,10 +419,10 @@
 .a2ui-foundation-button[aria-pressed='true'] {
   background: var(--foundation-accent);
   color: var(--foundation-on-accent, var(--a2ui-on-primary));
+  border-color: var(--foundation-accent);
 }
 .a2ui-foundation-button[data-variant='filled'][aria-pressed='true'] {
   box-shadow: inset 0 0 0 2px var(--a2ui-on-primary);
-  border-color: var(--foundation-accent);
 }
 .a2ui-foundation-button:hover:not(:disabled) {
   background-color: color-mix(in srgb, var(--foundation-accent) 82%, var(--a2ui-surface));
@@ -445,8 +445,17 @@
 .a2ui-foundation-button:focus-visible .a2ui-foundation-tooltip {
   display: block;
 }
+.a2ui-foundation-group[data-size][data-variant='connected'] .a2ui-foundation-button:not([data-width], [data-variant='text']) {
+  padding-inline: var(--a2ui-spacing-3);
+}
 .a2ui-foundation-group:not([data-size]) .a2ui-foundation-button {
-  padding-inline: var(--a2ui-spacing-4);
+  padding-inline: clamp(var(--a2ui-spacing-2), 4%, var(--a2ui-spacing-4));
+}
+.a2ui-foundation-button[data-variant='text']:not([data-width]) {
+  padding-inline: var(--a2ui-spacing-2);
+}
+.a2ui-foundation-group[data-variant='connected'] .a2ui-foundation-button:focus-visible {
+  z-index: 1;
 }
 .a2ui-foundation-group[data-variant='connected'] {
   gap: 2px;
@@ -585,10 +594,11 @@
 .a2ui-foundation-field > label,
 .a2ui-foundation-field > span,
 .a2ui-foundation-radio legend {
+  color: var(--a2ui-label);
   font-weight: var(--a2ui-typography-label-weight);
   font-size: var(--a2ui-typography-label-size);
 }
-.a2ui-foundation-field:focus-within > label {
+.a2ui-foundation-field:focus-within > :is(label, span) {
   color: var(--foundation-accent);
 }
 .a2ui-foundation-dates,
@@ -832,6 +842,7 @@
   box-sizing: border-box;
   margin: auto;
   width: min(26rem, 100% - 32px);
+  max-width: none;
   max-height: calc(100dvh - 32px);
   padding: var(--a2ui-spacing-5);
   border: 1px solid var(--a2ui-outline);
@@ -847,6 +858,9 @@
 .a2ui-foundation-dialog h2 {
   margin: 0 0 var(--a2ui-spacing-4);
   font-size: var(--a2ui-typography-h4-size);
+}
+.a2ui-foundation-dialog > p {
+  margin: 0 0 var(--a2ui-spacing-3);
 }
 .a2ui-foundation-actions {
   display: flex;

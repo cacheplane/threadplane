@@ -7,7 +7,8 @@ import type {
 /** Readonly presentation evidence; literal results never establish state. */
 export function activitySummary(
   activities: readonly ToolActivityInfo[],
-  caption?: string
+  caption?: string,
+  captionKind: 'label' | 'override' = 'label'
 ): {
   readonly label: string;
   readonly cue: string;
@@ -32,17 +33,17 @@ export function activitySummary(
     ? 'complete'
     : 'unknown';
   const settled = !has('running') && !has('waiting') && !has('pending');
+  const tools = `${activities.length} ${activities.length === 1 ? 'tool' : 'tools'}`;
+  const failures = `${activities.filter((item) => item.phase === 'error').length} failed`;
   const automatic = active
     ? activities
         .find((item) => item.phase === 'running' && item.label?.trim())
         ?.label?.trim() ?? 'Running tools…'
     : phase === 'complete'
-    ? `Used ${activities.length} ${activities.length === 1 ? 'tool' : 'tools'}`
+    ? `Used ${tools}`
     : phase === 'error'
     ? settled
-      ? `Used ${activities.length} ${
-          activities.length === 1 ? 'tool' : 'tools'
-        } · ${activities.filter((item) => item.phase === 'error').length} failed`
+      ? `Used ${tools} · ${failures}`
       : 'Tool activity failed'
     : phase === 'waiting'
     ? 'Tool activity paused'
@@ -52,8 +53,12 @@ export function activitySummary(
     ? 'Tool activity stopped'
     : 'Tool status unavailable';
   const label = caption ?? automatic;
+  // A direct label names the group. An app's groupSummary replaces the automatic wording.
+  const named = captionKind === 'label' && caption !== undefined;
   const cue = [
-    has('error') && (active || caption !== undefined) ? 'Failed' : '',
+    named && phase === 'complete' ? tools : '',
+    named && phase === 'running' && automatic !== caption ? automatic : '',
+    has('error') && active ? 'Failed' : phase === 'error' && caption !== undefined ? failures : '',
     has('waiting') && (active || phase !== 'waiting' || caption !== undefined)
       ? 'Paused'
       : '',

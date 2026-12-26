@@ -1,5 +1,5 @@
 // libs/angular/chat/src/lib/streaming/streaming-markdown.component.spec.ts
-import { Component, signal } from '@angular/core';
+import { Component, DOCUMENT, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import {
@@ -134,6 +134,17 @@ const policies: StreamingMarkdownContractViolationPolicy[] = [
   'throw',
   'rebuild',
 ];
+
+it('installs the code block spacing tokens when Markdown is used on its own', () => {
+  const owned = document.implementation.createHTMLDocument('standalone');
+  TestBed.configureTestingModule({
+    providers: [{ provide: DOCUMENT, useValue: owned }],
+  });
+  const fixture = TestBed.createComponent(HostComponent);
+  fixture.componentInstance.document.set(complete('~~~ts title="app.ts"\ncode\n~~~'));
+  fixture.detectChanges();
+  expect(owned.getElementById('tplane-chat-root-tokens')?.textContent).toContain('--tplane-chat-space-2');
+});
 
 it('keeps the source panel number on a citation inside a link', () => {
   const { fixture, resolver, transition } = setup('throw');

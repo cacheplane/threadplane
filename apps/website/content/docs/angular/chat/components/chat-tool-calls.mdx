@@ -4,7 +4,7 @@ description: How the tool-calls example renders an aviation agent's calls in a s
 
 # ChatToolCallsComponent
 
-`ChatToolCallsComponent` renders readable tool activity in a compact, initially collapsed row. Technical names, call IDs, arguments, results and errors remain available in **Details**. Adjacent built-in calls group across names by default; custom templates and subagent cards retain their own boundaries. The aviation example mounts this component in the conversation and in a sidebar.
+`ChatToolCallsComponent` groups related calls in a compact disclosure. Open it to follow the thread, then select a tool name to inspect the technical name, call ID, arguments and result. Custom templates and subagent cards retain their own boundaries. The aviation example mounts this component in the conversation and in a sidebar.
 
 **Selector:** `chat-tool-calls`
 
@@ -18,7 +18,7 @@ A traveler may see several lookups before receiving an itinerary. Each lookup ha
 
 The Run tab shows a conversation on the left and a sidebar headed "Tool Calls" on the right, with an "Available Tools" list below it naming the three aviation tools the agent can call. One welcome suggestion, "Check a flight status", asks for the status of flight UA123.
 
-The agent answers by calling `lookup_flight`. The sidebar and transcript show “Looking up flight information,” its explicit status, and a validated flight status/gate preview when the result arrives. Open **Details** to inspect the technical name, arguments and full flight record. A malformed aviation record does not receive a successful result preview. Ask for flight UA999, which is not in the dataset, and the call shows as failed with the tool's own message.
+The agent answers by calling `lookup_flight`. The sidebar and transcript show “Looking up flight information,” its explicit status, and a validated flight status/gate preview when the result arrives. Select the tool name to inspect the technical name, arguments and full flight record. A malformed aviation record does not receive a successful result preview. Ask for flight UA999, which is not in the dataset, and the call shows as failed with the tool's own message.
 
 Grouping is easier to see with a second request. Ask the assistant to compare LAX and JFK: two airport lookups can share a compact activity strip. Confirmed airport summaries remain outside the technical disclosure; expand the strip to inspect each distinct call. Concise counts distinguish completed, running and failed activities in a mixed group.
 
@@ -42,11 +42,11 @@ These technical names identify and group calls. App-authored `toolLabel` metadat
 
 Pass a stable `toolOutcome(activity)` callback to `<chat>` or `<chat-tool-calls>` to return app-authored `{ text, sources?: [{ title, url }] }` evidence for a validated result. The readonly activity includes its explicit phase and literal result text. Inspect the tool's known schema in your application before returning an outcome; arbitrary JSON and completed delivery do not establish business or persistence success.
 
-`ChatToolActivityComponent` and `ChatToolActivityGroupComponent` accept the same metadata in `ToolActivityInfo.outcome`. Only complete activities expose previews. Group previews remain visible outside technical Details; the first three summaries are visible, with the rest under **More results**. An outcome may declare sources alone by leaving `text` empty.
+`ChatToolActivityComponent` and `ChatToolActivityGroupComponent` accept the same metadata in `ToolActivityInfo.outcome`. Only complete activities expose previews. Group previews remain visible below the disclosure. The first three summaries are visible, with the rest under **More results**. An outcome may declare sources alone by leaving `text` empty.
 
 Inside `<chat>` and any `<chat-message>` that receives its `message`, declared sources join the message's one **Sources** panel, which is closed until opened and lists each source once beside the message's own citations. A source whose URL the message already cites is not added again. The activity primitives used on their own have no message panel, so they keep the sources as links under the activity, with the first three visible and the rest under **More sources**. In `<chat-tool-calls>` without a panel, a collapsed group lists every source below it. Open the group and each source moves under the call that produced it, while the result text stays below the group. A source may also carry a `snippet` and an `iconUrl`, which the panel shows on its card. The library never fetches an icon itself. Sources require absolute HTTP(S) URLs without credentials. Mixed groups announce concise status counts politely without announcing raw streaming payloads.
 
-Custom tool templates retain ownership. Project approval controls outside technical Details and dispatch decisions through `agent.resume()` for the interrupts currently pending. A failed read can offer an explicit retry while retaining the successful prefix and failed attempt. Reconcile an uncertain write before retrying it.
+Custom tool templates retain ownership. Project approval controls outside the technical disclosure and dispatch decisions through `agent.resume()` for the interrupts currently pending. A failed read can offer an explicit retry while retaining the successful prefix and failed attempt. Reconcile an uncertain write before retrying it.
 
 ### Declare a failed result
 
@@ -100,7 +100,7 @@ Project an `ng-template` carrying `chatToolResultTemplate` into `<chat>` or `<ch
 ```
 
 The context is the resolved `ToolActivityInfo` as `$implicit`, after `toolOutcome` ran, so a declared failure arrives with `phase: 'error'`.
-Its content renders outside **Details** and is shown below a collapsed group.
+Its content stays visible when the group or the individual tool is closed.
 Below a collapsed group, name the call in the control, such as **Retry UA999 lookup**, because a bare **Retry** does not say which call it acts on.
 A literal `"*"` matches any tool without a template of its own, and a name match wins over it.
 A tool with a `chatToolCallTemplate` keeps that full replacement, and result templates do not apply to it.
@@ -144,7 +144,7 @@ A running, stopped or already failed call never reaches a decoder, and neither d
 
 Each call keeps its own outcome.
 The successful read keeps its summary and source link beside the failed one, and the group reads **Used 2 tools · 1 failed**.
-Sources appear in the message's **Sources** panel, and the literal JSON stays inside **Details**.
+Sources appear in the message's **Sources** panel, and the literal JSON stays inside the tool disclosure.
 
 #### Declare a retry
 
@@ -162,7 +162,7 @@ It hides it while anything is running, and removes it once a later call repeats 
 Your handler decides what a retry does.
 Send it as a new request in the same conversation, and have your backend run only the failed read again as a new call.
 Name the call in the label, such as **Retry toSorted read**, because the group may be collapsed above it.
-While that repeat call is still running, the failure panel leads with **Retrying toSorted read**, built from your label, and the line shimmers like the current step in the progress view. A label that does not start with "Retry" gives a plain **Retrying**.
+While that repeat call is still running, the failure panel leads with **Retrying toSorted read**, built from your label. A label that does not start with "Retry" gives a plain **Retrying**.
 `<chat-tool-activity-group>` emits the same `(toolRetry)`, and takes a `context` input with every observed call so it can apply the same rule across messages.
 While a per-call retry is offered, the `<chat>` error banner drops its own **Retry response**, because that one re-sends the whole request.
 
@@ -270,7 +270,7 @@ The component is standalone, so add it to a component's `imports` array.
 | `grouping`          | `'auto' \| 'none'`                                       | `'auto'`     | With `'auto'`, consecutive built-in calls use the compact activity row. With `'none'`, every call renders on its own.                                                                                          |
 | `groupSummary`      | `((name: string, count: number) => string) \| undefined` | `undefined`  | Replaces the generic activity count.                                                                                                                                                                              |
 | `groupRelated`      | `boolean`                                                | `true`       | Groups adjacent built-in calls across tool names, including a single call. Set `false` for same-name grouping only. `grouping="none"` disables grouping. Custom templates and subagents stay separate.                                                             |
-| `toolLabel`         | `(name: string, args?: unknown) => string \| undefined` | `undefined`  | Supplies a readable label from the tool name and the call's arguments, so repeated calls to one tool can each say what they did (“Read toSorted”). Without a label, a row reads the tool name as words (`search_documents` becomes “Search documents”). The technical name stays in Details. |
+| `toolLabel`         | `(name: string, args?: unknown) => string \| undefined` | `undefined`  | Supplies a readable label from the tool name and the call's arguments, so repeated calls to one tool can each say what they did (“Read toSorted”). Without a label, a row reads the tool name as words (`search_documents` becomes “Search documents”). The technical name appears when you open the tool. |
 | `toolOutcome`       | `(activity: ToolActivityInfo) => ToolActivityOutcome \| undefined` | `undefined` | Supplies validated, app-authored previews and source links for default rows, and `status: 'failed'` to mark a completed call failed. Custom templates retain ownership. |
 | `excludeToolNames`  | `readonly string[]`                                      | `[]`         | Tool names to hide entirely. Compositions use it to keep internal orchestration tools out of the transcript.                                                                                                      |
 | `toolCallTemplates` | `readonly ChatToolCallTemplateDirective[]`               | `[]`         | Per-tool templates supplied by a parent composition, such as the ones `<chat>` collects from its own content. A template projected directly into `<chat-tool-calls>` wins over a supplied one with the same name. |
@@ -296,7 +296,9 @@ A non-assistant message falls back to the full list, so pass the message only wh
 
 With `grouping` at `'auto'` and `groupRelated` at its default `true`, adjacent built-in calls share one activity row across tool names. Custom templates and subagent cards keep their own boundaries. Grouping remains local to the message or calls supplied to this component.
 
-The borderless row starts collapsed, including for a single call. Opening it reveals individual calls and their technical Details. A row opened by the user remains open as calls arrive or settle. Confirmed results, source links and approval controls stay outside the collapsed technical subtree.
+The group starts collapsed. Open it to follow the thread and select a tool name to inspect its arguments and result. Your expansion choice persists as calls arrive or settle. Confirmed results, source links and approval controls stay visible when you close the group.
+
+When using `<chat-tool-activity-group>` directly, pass `[defaultExpanded]="true"` to show the thread on first render. Use `label="Trip research"` to name the group.
 
 Set `[groupRelated]="false"` to retain same-name adjacency grouping: `search_web`, `read_file`, `search_web` then produces three separate activities. Under that opt-out, a single call renders directly and consecutive calls of the same name still group. Set `grouping="none"` to disable grouping entirely.
 
@@ -304,7 +306,9 @@ Set `[groupRelated]="false"` to retain same-name adjacency grouping: `search_web
 
 ## Default group summaries
 
-While a tool is running, the collapsed row shows the current call's `toolLabel` with a subtle text shimmer, falling back to **Running tools…**, followed by the elapsed time and a **Stop** button that stops the run, like the composer's Stop. Expanded, the row reads **Working · 1 of 3 done**: finished calls show a tick, the running call carries the shimmer and pending calls are dimmed. When the agent declared a plan (`agent.plan()`), its pending steps follow the calls, dimmed, so the list shows what is still to come. Without a plan, the list holds only the calls that have started. The elapsed time is measured in the browser from when the group starts running. Screen readers hear the current step through the polite status region, not the animation. Explicitly completed calls settle to **Used 4 tools**, with the appropriate count; when some failed it reads **Used 4 tools · 1 failed**. There is no additional completion-count subline. A tool count does not establish a successful business operation or persisted write.
+While a tool runs, the collapsed group shows its `toolLabel` or **Running tools…**, the elapsed time and a **Stop** button. Open the group to see **Working · 1 of 3 done**. A check marks a completed call and a gold dot marks the running call. Pending steps from `agent.plan()` follow the calls. The browser measures elapsed time from when the group starts running.
+
+A settled group reads **Used 4 tools** or **Used 4 tools · 1 failed**. The count tells you how many tools ran. Use a confirmed outcome to communicate a successful business operation or persisted write.
 
 A browser client tool runs after the model message that requested it has finished. While `agent.status()` is `'running'`, such a call shows as running and its group gets the progress view. Once the agent settles, a call still marked running reads **Status unavailable**.
 
@@ -369,19 +373,21 @@ When `agent.subagents()` lists a child agent whose `toolCallId` matches a call, 
 
 ## The activity inside the row
 
-Calls without a custom template or subagent card use `ChatToolActivityComponent` inside the group's disclosure. Each activity retains its readable label, explicit phase, and technical **Details**. The outer row starts collapsed and preserves the user's expansion choice through running and settled states. An error explanation and application-owned rich results remain outside the collapsed group.
+Calls without a custom template or subagent card use `ChatToolActivityComponent`. Each activity retains its readable label and phase. Tab to the label and press Enter or Space to toggle the technical details. Error explanations and application-owned rich results remain outside the collapsed group.
 
 [ChatToolCallCard](/docs/angular/chat/components/chat-tool-call-card) remains available for applications that explicitly choose its separate card presentation.
 
 ## Styling
 
-The host is a block with a 20 pixel bottom margin. The default activity row has no border or card background and reads these properties from the chat theme:
+Reasoning, traces and tool activity share the chat theme. Set these custom properties on a parent element.
 
 | Variable                    | Applied to                                            |
 | --------------------------- | ----------------------------------------------------- |
-| `--tplane-chat-text-muted` | Quiet activity text and shimmer base                  |
-| `--tplane-chat-text`       | Activity text and shimmer highlight                   |
-| `--tplane-chat-primary`    | Keyboard focus indicator                              |
+| `--tplane-chat-text-muted` | Metadata and durations |
+| `--tplane-chat-text` | Expanded label and tool names |
+| `--tplane-chat-activity-signal` | Running indicator |
+| `--tplane-chat-separator` | Disclosure border and thread |
+| `--tplane-chat-focus-ring` | Keyboard focus indicator |
 
 Setting the variables is covered in the [theming guide](/docs/angular/chat/guides/theming).
 

@@ -16,6 +16,7 @@ const styles = `
   border-radius:var(--tplane-chat-radius-card);
   background:var(--tp-status-bg);
   color:var(--tplane-chat-text); font-size:13px; overflow-wrap:anywhere;
+  line-height:var(--tplane-chat-line-height-tight);
 }
 :host([data-tone='danger']) { --tp-status-tone: var(--tplane-chat-error-text); --tp-status-bg: var(--tplane-chat-error-bg); --tp-status-border: var(--tplane-chat-error-border); }
 :host([data-tone='warning']) { --tp-status-tone: var(--tplane-chat-warning-text); --tp-status-bg: var(--tplane-chat-warning-bg); --tp-status-border: var(--tplane-chat-warning-border); }

@@ -69,6 +69,7 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
     }
     .a2ui-btn--default:hover:not(:disabled) { background: var(--a2ui-outline); }
     .a2ui-btn--borderless {
+      padding-inline: var(--a2ui-spacing-2);
       background: transparent;
       color: var(--a2ui-on-surface);
       border: 1px solid transparent;

@@ -14,14 +14,13 @@ import { JsonPipe } from '@angular/common';
     `
     .debug-state-inspector {
       overflow: auto;
-      max-height: 256px;
     }
     .debug-state-inspector__pre {
       font-size: var(--tplane-chat-font-size-xs);
       font-family: var(--tplane-chat-font-mono);
       color: var(--tplane-chat-text);
       white-space: pre-wrap;
-      word-break: break-all;
+      overflow-wrap: anywhere;
       margin: 0;
     }
     `,

@@ -236,12 +236,18 @@ class NodeView {
       line-height: var(--a2ui-typography-body-line-height);
       overflow-wrap: anywhere;
     }
-    a2ui-v1-surface :is(a2ui-v1-markdown, a2ui-foundation-text) threadplane-markdown > p {
+    /* Use the same inherited face as adjacent plain Text nodes. */
+    a2ui-v1-surface :is(a2ui-v1-markdown, a2ui-foundation-text) threadplane-markdown {
+      --tplane-chat-font-family: initial;
+    }
+    a2ui-v1-surface :is(a2ui-v1-markdown, a2ui-foundation-text) threadplane-markdown > :is(p, h1, h2, h3, h4, h5, h6) {
       margin-block: 0;
+    }
+    a2ui-v1-surface :is(a2ui-v1-markdown, a2ui-foundation-text) threadplane-markdown > p {
       white-space: pre-line;
     }
-    a2ui-v1-surface :is(a2ui-v1-markdown, a2ui-foundation-text) threadplane-markdown > p + p {
-      margin-top: var(--a2ui-spacing-2);
+    a2ui-v1-surface :is(a2ui-v1-markdown, a2ui-foundation-text) threadplane-markdown > :is(p, h1, h2, h3, h4, h5, h6) + :is(p, h1, h2, h3, h4, h5, h6) {
+      margin-block-start: var(--a2ui-spacing-2);
     }
   }
   `,

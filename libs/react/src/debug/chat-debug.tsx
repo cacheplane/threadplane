@@ -415,44 +415,46 @@ function DebugContent(
                   {row.parentLabel && <p>Parent: {row.parentLabel}</p>}
                   {row.next && <p>Next: {row.next.join(', ')}</p>}
                 </div>
-                <button
-                  type="button"
-                  disabled={
-                    !row.inspectable || props.activity?.busy || !props.onInspect
-                  }
-                  onClick={() => {
-                    props.onInspect?.({
-                      contextKey: props.contextKey,
-                      pageGeneration: page.pageGeneration,
-                      rowKey: row.rowKey,
-                    });
-                  }}
-                >
-                  Inspect <span className="tp-debug__context">{row.label}</span>
-                </button>
-                {(
-                  [
-                    ['Replay', props.onReplay],
-                    ['Fork', props.onFork],
-                  ] as const
-                ).map(([name, request]) =>
-                  request === undefined ? null : (
-                    <button
-                      key={name}
-                      type="button"
-                      disabled={!row.inspectable || props.activity?.busy}
-                      onClick={() => {
-                        request({
-                          contextKey: props.contextKey,
-                          pageGeneration: page.pageGeneration,
-                          rowKey: row.rowKey,
-                        });
-                      }}
-                    >
-                      {name} <span className="tp-debug__context">{row.label}</span>
-                    </button>
-                  )
-                )}
+                <span className="tp-debug__checkpoint-actions">
+                  <button
+                    type="button"
+                    disabled={
+                      !row.inspectable || props.activity?.busy || !props.onInspect
+                    }
+                    onClick={() => {
+                      props.onInspect?.({
+                        contextKey: props.contextKey,
+                        pageGeneration: page.pageGeneration,
+                        rowKey: row.rowKey,
+                      });
+                    }}
+                  >
+                    Inspect <span className="tp-debug__context">{row.label}</span>
+                  </button>
+                  {(
+                    [
+                      ['Replay', props.onReplay],
+                      ['Fork', props.onFork],
+                    ] as const
+                  ).map(([name, request]) =>
+                    request === undefined ? null : (
+                      <button
+                        key={name}
+                        type="button"
+                        disabled={!row.inspectable || props.activity?.busy}
+                        onClick={() => {
+                          request({
+                            contextKey: props.contextKey,
+                            pageGeneration: page.pageGeneration,
+                            rowKey: row.rowKey,
+                          });
+                        }}
+                      >
+                        {name} <span className="tp-debug__context">{row.label}</span>
+                      </button>
+                    )
+                  )}
+                </span>
               </li>
             ))}
           </ol>
@@ -481,6 +483,7 @@ function DebugContent(
       )}
       {row && (
         <section
+          className="tp-debug__selection"
           key={JSON.stringify(selection)}
           aria-label="Selected checkpoint"
         >

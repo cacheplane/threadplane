@@ -1,10 +1,17 @@
 import {
   completeDelivery,
+  streamingDelivery,
+  type ToolCallStatus,
   type Message,
   type ThreadDirectory,
   type Citation,
   type AgentError,
 } from '@threadplane/core';
+import type {
+  ToolActivityInfo,
+  ToolActivityPhase,
+  TraceState,
+} from '@threadplane/react/chat';
 import type { FakeAgentSessionInit } from '@threadplane/core/testing';
 import { basicCatalogId, type Inbound } from '@threadplane/a2ui';
 import {
@@ -251,7 +258,8 @@ export const versions = [
 export const approval = 'Save this itinerary?';
 export const details = 'Lisbon · 3 days · 2 travelers';
 export const reasoning =
-  'The train arrives before lunch, leaving the afternoon free for a walk along the river.';
+  'A direct train before 10 am leaves the afternoon free in Porto. I’ll check departures first, then look for two seats together.';
+export const tripRequest = 'Find a morning train from Lisbon to Porto for two.';
 export const activity = {
   id: 'route',
   name: 'find_trains',
@@ -262,37 +270,140 @@ export const activity = {
   resultText: '09:30 departure · 2 h 50 min',
   outcome: { text: 'Found a direct train at 09:30.' },
 } as const;
-export const toolCall = {
+export const trainCall = {
   id: activity.id,
   name: activity.name,
-  label: activity.label,
+  status: 'complete',
   args: { from: 'Lisbon', to: 'Porto' },
   result: activity.resultText,
+} as const;
+const seat = {
+  id: 'seats',
+  name: 'check_seats',
+  args: { train: 'IC 621', seats: 2 },
 };
-export const activities = [
-  activity,
-  {
-    id: 'seats',
-    name: 'check_seats',
-    label: 'Check seat availability',
-    phase: 'complete',
-    resultText: 'Two window seats available.',
-  },
-] as const;
-export const toolCalls = [
-  { ...toolCall, status: 'complete' },
-  {
-    id: 'seats',
-    name: 'check_seats',
-    args: { train: '09:30' },
-    status: 'complete',
-    result: activities[1].resultText,
-  },
-] as const;
 export const toolLabel = (name: string) =>
-  activities.find((activity) => activity.name === name)?.label;
+  name === seat.name
+    ? 'Check seat availability'
+    : name === activity.name
+    ? activity.label
+    : undefined;
 export const toolOutcome = ({ id }: { id: string }) =>
   id === activity.id ? activity.outcome : undefined;
+
+const callStates = ['complete', 'pending', 'running', 'error'] as const;
+const activityStates = [
+  ...callStates,
+  'waiting',
+  'stopped',
+  'unknown',
+  'receipt',
+] as const;
+export type PreviewState =
+  | ToolActivityPhase
+  | TraceState
+  | 'streaming'
+  | 'receipt';
+export const previewStates: Partial<Record<Name, readonly PreviewState[]>> = {
+  Reasoning: ['complete', 'streaming'],
+  Trace: ['done', 'pending', 'running', 'error'],
+  ToolCallCard: callStates,
+  ToolCalls: callStates,
+  ToolActivity: activityStates,
+  ToolActivityGroup: activityStates,
+};
+const traces = {
+  done: {
+    meta: '2 steps',
+    detail: 'The direct train to Porto takes 2 hours and 50 minutes.',
+  },
+  pending: { meta: 'Pending', detail: 'Waiting to check morning departures.' },
+  running: {
+    meta: '1 of 2 steps',
+    detail: 'Checking the seat map for the 09:30 train…',
+  },
+  error: {
+    meta: '1 failed',
+    detail: 'The seat map didn’t load. Availability is unconfirmed.',
+  },
+};
+const seatResult = 'Two adjacent seats available.';
+const seatError = 'Seat lookup timed out.';
+function seatCall(status: ToolCallStatus) {
+  if (status === 'complete')
+    return { ...seat, status, result: seatResult } as const;
+  if (status === 'error') return { ...seat, status, error: seatError } as const;
+  return { ...seat, status } as const;
+}
+
+// The compact examples mirror the agent's evidence. The activity examples
+// also supply application-owned timing, retry actions and confirmed outcomes.
+export function previewFor(state: PreviewState) {
+  const trace: TraceState =
+    state === 'pending' || state === 'running' || state === 'error'
+      ? state
+      : 'done';
+  const call = seatCall(trace === 'done' ? 'complete' : trace);
+  const phase =
+    state === 'receipt' || state === 'streaming' || state === 'done'
+      ? 'complete'
+      : state;
+  const compact: ToolActivityInfo = {
+    id: seat.id,
+    name: seat.name,
+    label: toolLabel(seat.name),
+    phase: call.status,
+    argumentsText: JSON.stringify(seat.args, null, 2),
+    resultText: call.status === 'complete' ? call.result : undefined,
+    errorText: call.status === 'error' ? call.error : undefined,
+  };
+  const failure = 'Couldn’t confirm two seats together.';
+  const item: ToolActivityInfo = {
+    id: seat.id,
+    name: seat.name,
+    label: phase === 'running' ? 'Checking seats' : compact.label,
+    argumentsText: JSON.stringify(seat.args),
+    phase,
+    ...(phase === 'complete' && { durationMs: 410, resultText: seatResult }),
+    ...(phase === 'error' && {
+      errorText: seatError,
+      errorSummary: failure,
+      outcome: { status: 'failed', text: failure, retry: { label: 'Retry' } },
+    }),
+    ...(state === 'receipt' && {
+      name: 'hold_seats',
+      label: 'Hold two seats',
+      resultText: 'Seat hold IC-621-B15-B16 confirmed.',
+      outcome: {
+        status: 'receipt',
+        lead: 'Two seats held.',
+        text: 'Carriage B, seats 15 and 16.',
+      },
+    }),
+  };
+  return {
+    delivery:
+      state === 'streaming'
+        ? streamingDelivery('trip')
+        : completeDelivery('trip', 'success'),
+    trace: { state: trace, ...traces[trace] },
+    card: { ...call, label: compact.label },
+    calls: [trainCall, call],
+    compact,
+    compactGroup: [
+      {
+        ...activity,
+        durationMs: undefined,
+        argumentsText: JSON.stringify(trainCall.args, null, 2),
+      },
+      compact,
+    ],
+    item,
+    group: [{ ...activity, outcome: undefined }, item],
+  };
+}
+export type Preview = ReturnType<typeof previewFor>;
+export type PreviewAction = 'complete' | 'stopped';
 
 export const markdown = [
   '### Lisbon to Porto',
@@ -400,8 +511,7 @@ export const activeChildren = [
     messages: [],
   },
 ] as const;
-export const childReply =
-  'The direct train to Porto takes 2 hours and 50 minutes.';
+export const childReply = traces.done.detail;
 export const chatSession: FakeAgentSessionInit = {
   messages,
   async onSubmit(_input, fake) {

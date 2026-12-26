@@ -2,6 +2,7 @@
 import { useId, useState } from 'react';
 import type { MarkdownSnapshot } from '@threadplane/content/markdown';
 import { Markdown } from '../markdown/markdown.js';
+import { ActivityChevron } from './activity-chevron.js';
 
 /** Presentation options for an application-owned reasoning document. */
 export interface ReasoningProps {
@@ -65,23 +66,14 @@ export function Reasoning({
       <button
         id={`${id}-toggle`}
         type="button"
-        className="tp-reasoning__toggle"
+        className="tp-reasoning__toggle tp-activity-toggle"
         aria-expanded={expanded}
         aria-controls={`${id}-body`}
         onClick={() => setChoice({ ...current, expanded: !expanded })}
       >
-        <svg
-          width="10"
-          height="10"
-          viewBox="0 0 12 12"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          aria-hidden="true"
-        >
-          <path d="M4 2l4 4-4 4" />
-        </svg>
-        {text}
+        <ActivityChevron />
+        {streaming && <span className="tp-activity-dot" aria-hidden="true" />}
+        <span>{text}</span>
       </button>
       <div
         id={`${id}-body`}

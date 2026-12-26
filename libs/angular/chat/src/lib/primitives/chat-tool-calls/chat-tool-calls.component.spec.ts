@@ -310,13 +310,13 @@ describe('ChatToolCallsComponent — excludeToolNames filter', () => {
 });
 
 describe('ChatToolCallsComponent — breathing room before downstream content', () => {
-  it('uses the spacing token with a 20px fallback and leaves no gap when empty', () => {
+  it('uses the 16px activity gap and leaves no gap when empty', () => {
     TestBed.configureTestingModule({ imports: [FilterHost] });
     const fx = TestBed.createComponent(FilterHost);
     fx.detectChanges();
     const host = fx.nativeElement.querySelector('chat-tool-calls') as HTMLElement;
     // jsdom preserves custom properties in computed styles instead of resolving lengths.
-    expect(getComputedStyle(host).marginBottom).toBe('var(--tplane-chat-space-5, 20px)');
+    expect(getComputedStyle(host).marginBlockEnd).toBe('var(--tplane-chat-space-4, 16px)');
     expect(getComputedStyle(host).display).toBe('block');
     const empty = TestBed.createComponent(FilterHost);
     empty.componentInstance.agent = mockAgent();
@@ -556,9 +556,9 @@ describe('ChatToolCallsComponent — group header disclosure semantics', () => {
       .map((style) => style.textContent ?? '')
       .join('\n');
     expect(css).toMatch(
-      /\.ctc__group-header(\[[^\]]*\])?:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--tplane-chat-focus-ring\)/,
+      /\.tp-fold(\[[^\]]*\])?:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--tplane-chat-focus-ring\)/,
     );
-    expect(css).toMatch(/\.ctc__group-header(\[[^\]]*\])?\s*\{[^}]*min-height:\s*32px/);
+    expect(css).toMatch(/\.tp-fold(\[[^\]]*\])?\s*\{[^}]*min-height:\s*26px/);
   });
 });
 
@@ -620,6 +620,22 @@ describe('ChatToolCallsComponent — [toolCallTemplates] input', () => {
 });
 
 describe('ChatToolCallsComponent — readable activity evidence', () => {
+  it('lets groupSummary replace both the running label and the settled tool count', () => {
+    const fixture = TestBed.createComponent(ChatToolCallsComponent);
+    const call = { id: 'a', name: 'read', args: {} };
+    const agent = mockAgent({ toolCalls: [{ ...call, status: 'running' }] });
+    fixture.componentRef.setInput('agent', agent);
+    fixture.componentRef.setInput('toolLabel', () => 'Checking references');
+    fixture.componentRef.setInput('groupSummary', (_name: string, count: number) => `${count} reference`);
+    fixture.detectChanges();
+    const header: HTMLElement = fixture.nativeElement.querySelector('.ctc__group-header');
+    expect(header.textContent?.trim()).toBe('1 reference');
+    agent.toolCalls.set([{ ...call, status: 'complete', result: 'ok' }]);
+    fixture.detectChanges();
+    expect(header.textContent?.trim()).toBe('1 reference');
+    expect(fixture.nativeElement.querySelector('[role="status"]').textContent).toContain('1 complete');
+  });
+
   it('defaults to one collapsed cross-name group and preserves label overrides and mixed active cues', () => {
     TestBed.configureTestingModule({ imports: [ChatToolCallsComponent] });
     const fixture = TestBed.createComponent(ChatToolCallsComponent);
@@ -770,7 +786,7 @@ describe('ChatToolCallsComponent — readable activity evidence', () => {
     expect(alerts[0].classList.contains('tp-tool-activity__error')).toBe(true);
     expect(
       Array.from(alerts[0].querySelectorAll('p')).map((p) => p.textContent!.trim())
-    ).toEqual(['Some tools could not finish. Check Details before retrying.']);
+    ).toEqual(['Some tools could not finish.']);
     expect(root.querySelector('.ctc__group-header')!.textContent).toContain(
       'Used 2 tools · 1 failed'
     );
@@ -978,7 +994,7 @@ describe('ChatToolCallsComponent — app-declared tool failures and result slot'
       [...root.querySelectorAll('.tp-tool-activity')].map((el) => el.getAttribute('data-phase'))
     ).toEqual(['complete', 'complete', 'complete', 'complete', 'complete']);
     expect(
-      [...root.querySelectorAll('.tp-tool-activity details pre:nth-of-type(2)')].map((el) => el.textContent)
+      [...root.querySelectorAll('.tp-tool-activity details dd:last-of-type pre')].map((el) => el.textContent)
     ).toEqual(['false', '0', '', '[]', 'null']);
   });
 
@@ -1100,7 +1116,7 @@ describe('ChatToolCallsComponent — call-specific labels', () => {
     fixture.detectChanges();
     expect(toolLabel).toHaveBeenCalledWith('read', { ref: 'toSorted' });
     const headings = Array.from(
-      fixture.nativeElement.querySelectorAll('.tp-tool-activity__heading > span:first-child') as NodeListOf<HTMLElement>
+      fixture.nativeElement.querySelectorAll('.tp-tool-activity__heading > .tp-tool-activity__label') as NodeListOf<HTMLElement>
     ).map((el) => el.textContent);
     expect(headings).toEqual(['Read toSorted', 'Read toReversed']);
   });
@@ -1156,7 +1172,7 @@ describe('ChatToolCallsComponent — progress view', () => {
   }
   afterEach(() => vi.useRealTimers());
 
-  it('collapsed: names the current step with the shimmer, then elapsed time and Stop', () => {
+  it('collapsed: names the current step with the activity indicator, then elapsed time and Stop', () => {
     vi.useFakeTimers();
     const { fixture, agent, root } = render(running());
     const label = root.querySelector('.ctc__group-header .tp-tool-activity__label')!;
@@ -1173,7 +1189,7 @@ describe('ChatToolCallsComponent — progress view', () => {
     expect(agent.stopCount).toBe(1);
   });
 
-  it('expanded: a static count heading and the shimmer on the current row only', () => {
+  it('expanded: a static count heading and the activity indicator on the current row only', () => {
     const { fixture, root } = render(running());
     root.querySelector<HTMLButtonElement>('.ctc__group-header')!.click();
     fixture.detectChanges();
@@ -1245,7 +1261,9 @@ describe('ChatToolCallsComponent — sources under their call', () => {
   it('moves each source under the row that produced it once the group is open', () => {
     const { root, expand } = render();
     expand();
-    expect(linksIn(root.querySelector('chat-tool-activity[data-tool-id="c0"], [data-tool-id="c0"]'))).toEqual(['https://angular.dev/guide/c0']);
+    const first = root.querySelector('[data-tool-id="c0"] .tp-step-body')!;
+    expect(linksIn(first)).toEqual(['https://angular.dev/guide/c0']);
+    expect(getComputedStyle(first).marginInlineStart).toBe('28px');
     expect(linksIn(root.querySelector('[data-tool-id="c1"]'))).toEqual(['https://angular.dev/guide/c1']);
     // The result text stays below the group; its sources do not repeat there.
     const below = belowGroup(root);

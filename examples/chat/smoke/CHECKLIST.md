@@ -238,12 +238,12 @@ renders correctly both during streaming and after completion.
 ## Tool calls
 
 - [ ] Click "What are Angular signals? (search + cite sources)" welcome suggestion
-- [ ] During streaming: a tool-call card appears for `search_documents` with a running pill
-- [ ] After tool completes: card collapses to "complete" pill
-- [ ] Click the card — args + result panels expand
+- [ ] During streaming, the collapsed activity shows a gold dot beside the current step. With reduced motion enabled the indicator stays still.
+- [ ] Open the group. The thread connects the related calls and the active marker moves to the running tool.
+- [ ] When work finishes, the group stays open and the completed call shows a check.
+- [ ] Tab to the tool name. Enter reveals the arguments and result. Space closes them.
 - [ ] AI response references documents inline (e.g. "Signals are... [1]")
-- [ ] Tool call card name (`.tcc__name`) is rendered in `--tplane-chat-text-muted` color and `font-size-sm` (NOT full-brightness text)
-- [ ] Tool call status pill (`.tcc__pill`) uses muted monochrome (`--tplane-chat-text-muted`) regardless of status — NO saturated green/red for complete/error states
+- [ ] Close the group and verify confirmed outcomes and any retry controls remain available.
 - [ ] `<chat-tool-calls>` host has `margin-bottom >= 16px` so the next sibling (A2UI surface or markdown) has clear breathing room
 
 ## Interrupts / human-in-the-loop

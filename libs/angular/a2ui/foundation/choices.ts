@@ -45,8 +45,13 @@ abstract class Options extends FoundationView {
     @layer tplane-a2ui {
       label {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        color: var(--a2ui-label);
         font-weight: var(--a2ui-typography-label-weight);
         gap: var(--a2ui-spacing-1);
+      }
+      label:focus-within {
+        color: var(--accent);
       }
       select {
         min-height: var(--a2ui-control-height, 40px);
@@ -130,7 +135,8 @@ export class OptionSelector extends Options {
         margin: 0;
       }
       legend {
-        font-weight: 600;
+        color: var(--a2ui-label);
+        font-weight: var(--a2ui-typography-label-weight);
       }
       label {
         display: flex;
@@ -209,7 +215,7 @@ export class RadioButton extends Options {
 const pillStyles = `
 @layer tplane-a2ui {
  [role=group] {display:flex; flex-wrap:wrap; gap:var(--a2ui-spacing-2)}
- button {display:inline-flex;align-items:center;justify-content:center;gap:var(--a2ui-spacing-2);min-height:34px;font-weight:600;color:var(--accent);border:1px solid var(--a2ui-control-border,var(--a2ui-outline));padding:var(--a2ui-spacing-1) var(--a2ui-spacing-4);border-radius:var(--a2ui-button-radius,999px)}
+ button {display:inline-flex;align-items:center;justify-content:center;gap:var(--a2ui-spacing-2);min-height:34px;font-weight:600;color:var(--accent);border:1px solid var(--a2ui-control-border,var(--a2ui-outline));padding:var(--a2ui-spacing-1) clamp(var(--a2ui-spacing-2),4%,var(--a2ui-spacing-4));border-radius:var(--a2ui-button-radius,999px)}
  button[aria-pressed=true] {background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
  button[aria-pressed=true]:hover {background:color-mix(in srgb,var(--accent) 80%,black)}
 }
@@ -227,6 +233,9 @@ const pillStyles = `
     @layer tplane-a2ui {
       [role='group'] {
         gap: 2px;
+      }
+      button:focus-visible {
+        z-index: 1;
       }
       button {
         border-radius: var(--a2ui-shape-extra-small);
@@ -489,7 +498,7 @@ interface ListItem {
           >
           @if(item.badge){<b>{{ item.badge }}</b
           >}
-          <small>{{ item.trailingSupportingText }}</small>
+          @if(item.trailingSupportingText){<small>{{ item.trailingSupportingText }}</small>}
           <a2ui-foundation-glyph [name]="item.trailingIcon" />
         </ng-template>
         @if(item.disabled || interactive($index)){

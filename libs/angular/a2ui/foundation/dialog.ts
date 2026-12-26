@@ -20,6 +20,7 @@ import { commonStyles, FoundationView, Glyph } from './shared';
         box-sizing: border-box;
         margin: auto;
         width: min(26rem, 100% - 32px);
+        max-width: none;
         max-height: calc(100dvh - 32px);
         padding: var(--a2ui-spacing-5);
         border: 1px solid var(--a2ui-outline);
@@ -45,6 +46,9 @@ import { commonStyles, FoundationView, Glyph } from './shared';
         margin-top: var(--a2ui-spacing-4);
         padding-top: var(--a2ui-spacing-4);
         border-top: 1px solid var(--a2ui-outline);
+      }
+      .a2ui-foundation-actions:empty {
+        display: none;
       }
       .a2ui-foundation-actions > button {
         font: inherit;

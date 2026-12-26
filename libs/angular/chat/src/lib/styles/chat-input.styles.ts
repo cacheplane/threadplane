@@ -20,10 +20,14 @@ export const CHAT_INPUT_STYLES = `
   background: var(--tplane-chat-surface);
   border: 1px solid var(--tplane-chat-separator);
   border-radius: var(--tplane-chat-radius-launcher);
-  padding: 8px 8px 8px 16px;
+  padding-block: 8px;
+  padding-inline: 16px 8px;
   min-height: 56px;
   box-sizing: border-box;
   transition: border-color var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease);
+}
+.chat-input__pill:has(.chat-input__textarea[data-multiline]) {
+  border-radius: var(--tplane-chat-radius-input);
 }
 /* The textarea draws no outline of its own; the pill carries the focus ring. */
 .chat-input__pill:focus-within {
@@ -68,8 +72,7 @@ export const CHAT_INPUT_STYLES = `
   flex: none;
 }
 
-.chat-input__send,
-.chat-input__send--stop {
+.chat-input__send {
   width: 36px;
   height: 36px;
   border-radius: 50%;
@@ -80,8 +83,6 @@ export const CHAT_INPUT_STYLES = `
   cursor: pointer;
   transition: opacity var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease), transform var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease), background var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease);
   padding: 0;
-}
-.chat-input__send {
   background: var(--tplane-chat-text);
   color: var(--tplane-chat-bg);
 }
@@ -91,19 +92,16 @@ export const CHAT_INPUT_STYLES = `
   background: var(--tplane-chat-text-muted);
 }
 .chat-input__send:not(:disabled):hover { transform: scale(1.05); }
+.chat-input__send:focus-visible {
+  outline: 2px solid var(--tplane-chat-focus-ring);
+  outline-offset: 3px;
+}
 .chat-input__send svg { width: 16px; height: 16px; }
 
-/* Stop is the live action while a reply runs, so it takes the enabled Send
-   fill rather than the muted tone that reads as unavailable. */
-.chat-input__send--stop {
-  background: var(--tplane-chat-text);
-  color: var(--tplane-chat-bg);
-}
-.chat-input__send--stop:hover { transform: scale(1.05); }
 /* Forced colours drop the circular fills, leaving a bare glyph; a system-colour
    border keeps both controls recognisable as buttons. */
 @media (forced-colors: active) {
-  .chat-input__send, .chat-input__send--stop { border: 1px solid ButtonText; }
+  .chat-input__send { border: 1px solid ButtonText; }
   .chat-input__send:disabled { border-color: GrayText; }
 }
 .chat-input__send--stop svg { width: 14px; height: 14px; }

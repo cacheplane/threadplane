@@ -1,4 +1,5 @@
 // libs/angular/chat/shared/src/chat-tokens.ts
+import { CHAT_DISCLOSURE_STYLES, CHAT_TOOL_DATA_STYLES } from './chat-disclosure.styles';
 
 // Every chat app loads this stylesheet up front, so a block writes its tokens
 // without the prefix they share: `bg:` declares `--tplane-chat-bg:`. A name
@@ -174,11 +175,13 @@ const GEOMETRY_TOKENS = /* @__PURE__ */ declare(`
   radius-launcher: 9999px;
   launcher-offset-x: 1rem;
   launcher-offset-y: 1rem;
+  popup-height: 600px;
   max-width: 48rem;
   citation-radius: 6px;
 `);
 
 const MOTION_TOKENS = /* @__PURE__ */ declare(`
+  activity-signal: #ffaf00;
   motion-duration: 150ms;
   motion-duration-slow: 250ms;
   motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -302,7 +305,7 @@ export const CHAT_HOST_TOKENS = `
 /**
  * Elements that loop an animation indefinitely. Under reduced motion each
  * one gets `animation: none` plus a static, fully visible state, because
- * the universal `iteration-count: 1` rule alone would freeze it mid-loop,
+ * the shared `iteration-count: 1` rule alone would freeze it mid-loop,
  * which reads as a bug.
  *
  * Every entry must target a class that a chat component actually renders
@@ -311,13 +314,10 @@ export const CHAT_HOST_TOKENS = `
  * longer exists.
  */
 export const REDUCED_MOTION_LOOP_SELECTORS: readonly string[] = [
-  '.tcc__pill[data-status="running"] svg',
+  '.tp-activity-dot',
   '.chat-typing__dot',
   '.chat-scroll-bubble__dot',
   '.chat-message__caret',
-  '.chat-reasoning__pulse',
-  '.chat-trace__label',
-  ".tp-tool-activity__label[data-active='true']",
   '.chat-genui-skeleton__row',
   '.chat-sidenav__debug-dot--streaming',
   '.chat-welcome__beacon',
@@ -326,8 +326,8 @@ export const REDUCED_MOTION_LOOP_SELECTORS: readonly string[] = [
 
 /**
  * WCAG 2.3.3 — honor the OS-level "Reduce Motion" preference. Collapses
- * every transition/animation in the chat lib (and the a2ui catalog,
- * which renders in the same document) to instant. The `!important`
+ * transitions and animations inside chat and A2UI surfaces without
+ * changing motion elsewhere in the host application. The `!important`
  * flag intentionally overrides any inline `style="transition: ..."`
  * applied by future code — accessibility wins.
  *
@@ -339,11 +339,22 @@ export const REDUCED_MOTION_LOOP_SELECTORS: readonly string[] = [
 const REDUCED_MOTION_STYLES = /* @__PURE__ */ (() =>
   `
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  :where(
+    chat, chat-window, chat-popup, chat-sidebar, chat-sidenav, chat-thread-sidebar,
+    chat-launcher-button, chat-thread-list, chat-project-list, chat-debug, chat-debug-panel,
+    chat-timeline-slider, chat-message, chat-message-actions, chat-message-versions,
+    chat-message-editor, chat-input, chat-suggestions, chat-welcome, chat-error,
+    chat-scroll-bubble, chat-select, chat-typing-indicator, chat-genui-skeleton,
+    chat-approval-card, chat-citations, chat-citations-card, chat-citation-preview,
+    chat-streaming-md, chat-reasoning, chat-trace, chat-tool-activity,
+    chat-tool-activity-group, chat-tool-calls, a2ui-surface, a2ui-v1-surface
+  ) {
+    &, &::before, &::after, *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 
   ${REDUCED_MOTION_LOOP_SELECTORS.join(',\n  ')} {
@@ -351,9 +362,6 @@ const REDUCED_MOTION_STYLES = /* @__PURE__ */ (() =>
     opacity: 1 !important;
   }
 
-  .tcc__pill[data-status="running"] svg {
-    transform: none !important;
-  }
 }
 `)();
 
@@ -457,6 +465,10 @@ export const ROOT_TOKEN_STYLES = /* @__PURE__ */ (() =>
   }
 }
 ${KEYFRAMES}
+@layer tplane-chat {
+  ${CHAT_DISCLOSURE_STYLES}
+  ${CHAT_TOOL_DATA_STYLES}
+}
 ${REDUCED_MOTION_STYLES}
 `)();
 

@@ -16,6 +16,7 @@ import {
   workingLabel,
 } from './activity-summary.js';
 import { StatusPanel } from './status-panel.js';
+import { ActivityChevron } from './activity-chevron.js';
 export type {
   ToolActivityOutcome,
   ToolActivityRetry,
@@ -91,10 +92,44 @@ const labels: Record<ToolActivityPhase, string> = {
   waiting: 'Waiting',
   unknown: 'Status unavailable',
 };
+const phasePaths = {
+  complete: 'M2.8 8.2 6.4 12 13.4 4.4',
+  error: 'M8 4v5M8 12h.01',
+  stopped: 'M5 5h6v6H5z',
+  waiting: 'M6 4v8M10 4v8',
+  pending: 'M8 2a6 6 0 1 0 0 12 6 6 0 1 0 0-12M8 4v4l3 1',
+  unknown: 'M5 6a3 3 0 1 1 4 3l-1 1M8 13h.01',
+};
+
+function PhaseIcon({ phase }: { phase: ToolActivityPhase }) {
+  return (
+    <span className="tp-tool-activity__indicator" aria-hidden="true">
+      {phase === 'running' ? (
+        <span className="tp-activity-dot" />
+      ) : (
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d={phasePaths[phase]} />
+        </svg>
+      )}
+    </span>
+  );
+}
+
 /** Presentation evidence and an independently mounted rich-result/action slot. */
 export interface ToolActivityProps {
   readonly activity: ToolActivityInfo;
-  /** Compact calls use the heading as the disclosure. Outcomes, failures and actions stay visible. */
+  /** Initially reveal technical details. Streaming updates preserve the reader's choice. */
+  readonly defaultExpanded?: boolean;
+  /** Compact calls use tighter spacing. Outcomes, failures and actions stay visible. */
   readonly presentation?: 'default' | 'compact';
   readonly className?: string;
   /** Rich results and approval actions stay mounted outside technical Details. */
@@ -117,6 +152,7 @@ export type ToolSourcePlacement = 'links' | 'panel';
 /** Human-readable activity with opt-in literal inspection and a persistent rich-result slot. */
 export function ToolActivity({
   activity: input,
+  defaultExpanded = false,
   presentation,
   className,
   children,
@@ -127,28 +163,11 @@ export function ToolActivity({
 }: ToolActivityProps) {
   // Direct primitive use gets the same failed-outcome display as projected rows.
   const activity = resolveToolOutcome(input, input.outcome);
+  // Native details owns later toggles. Feed React a stable initial value.
+  const [initiallyOpen] = useState(defaultExpanded);
   const phase = activity.phase ?? 'unknown';
   const retry =
     onRetry && !grouped ? activityFailures([activity])[0]?.retry : undefined;
-  const compact = presentation === 'compact';
-  const heading = (
-    <span className="tp-tool-activity__heading">
-      <span
-        className={grouped ? 'tp-tool-activity__label' : undefined}
-        data-active={grouped ? phase === 'running' : undefined}
-      >
-        {toolActivityHeading(activity)}
-      </span>
-      <span className="tp-tool-activity__phase">{labels[phase]}</span>
-      {activity.durationMs !== undefined &&
-        Number.isFinite(activity.durationMs) &&
-        activity.durationMs >= 0 && (
-          <span className="tp-tool-activity__duration">
-            {activity.durationMs}ms
-          </span>
-        )}
-    </span>
-  );
   return (
     <section
       className={['tp-tool-activity', className].filter(Boolean).join(' ')}
@@ -156,34 +175,27 @@ export function ToolActivity({
       data-tool-id={activity.id}
       data-presentation={presentation}
     >
-      {!compact && heading}
-      {phase === 'error' && !grouped && retrying && (
-        <p
-          className="tp-tool-activity__label tp-tool-activity__retrying"
-          data-active="true"
-        >
-          {retrying}
-        </p>
-      )}
-      {phase === 'error' && !grouped && (
-        <p className="tp-tool-activity__error" role="alert">
-          {activity.errorSummary ??
-            (compact
-              ? 'This tool could not finish. Expand the tool call before retrying.'
-              : 'This tool could not finish. Check Details before retrying.')}
-        </p>
-      )}
-      {retry && onRetry && (
-        <button
-          type="button"
-          className="tp-tool-activity__retry"
-          onClick={() => onRetry(retry.activity)}
-        >
-          {retry.label}
-        </button>
-      )}
-      <details className="tp-tool-activity__details">
-        <summary>{compact ? heading : 'Details'}</summary>
+      <details className="tp-tool-activity__details" open={initiallyOpen}>
+        <summary className="tp-activity-toggle">
+          <ActivityChevron />
+          <PhaseIcon phase={phase} />
+          <span className="tp-tool-activity__heading">
+            <span
+              className="tp-tool-activity__label"
+              data-active={phase === 'running'}
+            >
+              {toolActivityHeading(activity)}
+            </span>
+            <span className="tp-tool-activity__phase">{labels[phase]}</span>
+            {activity.durationMs !== undefined &&
+              Number.isFinite(activity.durationMs) &&
+              activity.durationMs >= 0 && (
+                <span className="tp-tool-activity__duration">
+                  {activity.durationMs} ms
+                </span>
+              )}
+          </span>
+        </summary>
         <dl>
           <dt>Tool</dt>
           <dd>
@@ -193,29 +205,60 @@ export function ToolActivity({
           <dd>
             <code>{activity.id}</code>
           </dd>
+          {activity.argumentsText !== undefined && (
+            <>
+              <dt>Arguments</dt>
+              <dd>
+                <pre>{activity.argumentsText}</pre>
+              </dd>
+            </>
+          )}
+          {activity.resultText !== undefined && (
+            <>
+              <dt>Result</dt>
+              <dd>
+                <pre>{activity.resultText}</pre>
+              </dd>
+            </>
+          )}
+          {activity.errorText !== undefined && (
+            <>
+              <dt>Error</dt>
+              <dd>
+                <pre>{activity.errorText}</pre>
+              </dd>
+            </>
+          )}
         </dl>
-        {activity.argumentsText !== undefined && (
-          <>
-            <p>Arguments</p>
-            <pre>{activity.argumentsText}</pre>
-          </>
-        )}
-        {activity.resultText !== undefined && (
-          <>
-            <p>Result</p>
-            <pre>{activity.resultText}</pre>
-          </>
-        )}
-        {activity.errorText !== undefined && (
-          <>
-            <p>Error</p>
-            <pre>{activity.errorText}</pre>
-          </>
-        )}
       </details>
-      <ToolOutcomes activities={[activity]} placement={sources} />
-      <ToolReceipts activities={[activity]} />
-      {children}
+      <div className="tp-tool-activity__body">
+        {phase === 'error' && !grouped && retrying && (
+          <p
+            className="tp-tool-activity__label tp-tool-activity__retrying"
+            data-active="true"
+          >
+            <span className="tp-activity-dot" aria-hidden="true" />
+            {retrying}
+          </p>
+        )}
+        {phase === 'error' && !grouped && (
+          <p className="tp-tool-activity__error" role="alert">
+            {activity.errorSummary ?? 'This tool could not finish.'}
+          </p>
+        )}
+        {retry && onRetry && (
+          <button
+            type="button"
+            className="tp-tool-activity__retry"
+            onClick={() => onRetry(retry.activity)}
+          >
+            {retry.label}
+          </button>
+        )}
+        <ToolOutcomes activities={[activity]} placement={sources} />
+        <ToolReceipts activities={[activity]} />
+        {children}
+      </div>
     </section>
   );
 }
@@ -300,6 +343,8 @@ function ToolReceipts({
 /** Explicit opt-in grouping for related display activities, with no execution ownership. */
 export interface ToolActivityGroupProps {
   readonly activities: readonly ToolActivityInfo[];
+  /** Initially reveal the individual calls. Later updates preserve the reader's choice. */
+  readonly defaultExpanded?: boolean;
   /** Presentation for each disclosure in the expanded group. */
   readonly presentation?: ToolActivityProps['presentation'];
   readonly className?: string;
@@ -340,6 +385,7 @@ function useElapsed(active: boolean): string | undefined {
 /** Opt-in message/turn group. Individual disclosure state follows call IDs. */
 export function ToolActivityGroup({
   activities: input,
+  defaultExpanded = false,
   presentation,
   className,
   label,
@@ -358,7 +404,7 @@ export function ToolActivityGroup({
   );
   const summary = activitySummary(activities, label);
   // Sources move under their row while the group is open.
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultExpanded);
   const elapsed = useElapsed(summary.active);
   const upcoming = summary.active
     ? plan?.filter((step) => step.status === 'pending') ?? []
@@ -389,10 +435,14 @@ export function ToolActivityGroup({
       {activities.length > 0 && (
         <details
           className="tp-tool-activity-group__details"
+          open={open}
           onToggle={(event) => setOpen(event.currentTarget.open)}
         >
-          <summary>
-            {/* Open while running: a static count; the current step shimmers in its row. */}
+          <summary className="tp-activity-toggle">
+            <ActivityChevron />
+            {summary.active && !open && (
+              <span className="tp-activity-dot" aria-hidden="true" />
+            )}
             <span
               className="tp-tool-activity__label"
               data-active={summary.active && !open}
@@ -402,7 +452,10 @@ export function ToolActivityGroup({
                 : summary.label}
             </span>
             {summary.cue && (
-              <span className="tp-tool-activity__cue">{summary.cue}</span>
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="tp-tool-activity__cue">{summary.cue}</span>
+              </>
             )}
           </summary>
           <div className="tp-tool-activity-group__items">
@@ -473,6 +526,7 @@ export function ToolActivityGroup({
               className="tp-tool-activity__label tp-tool-activity__retrying"
               data-active="true"
             >
+              <span className="tp-activity-dot" aria-hidden="true" />
               {retrying}
             </p>
           )}
@@ -491,11 +545,7 @@ export function ToolActivityGroup({
               ),
             ])
           ) : (
-            <p>
-              {presentation === 'compact'
-                ? 'Some tools could not finish. Expand the tool calls before retrying.'
-                : 'Some tools could not finish. Check Details before retrying.'}
-            </p>
+            <p>Some tools could not finish.</p>
           )}
         </StatusPanel>
       )}

@@ -52,9 +52,9 @@ function hasHistory(
         background: var(--tplane-chat-debug-bg);
         color: var(--tplane-chat-debug-text);
         border: 1px solid var(--tplane-chat-debug-border);
+        overflow: clip;
         z-index: var(--tplane-chat-z-debug-panel, 991);
-        display: flex;
-        flex-direction: column;
+        container-type: inline-size;
         box-shadow: var(--tplane-chat-debug-shadow-panel);
         animation: chat-debug-panel-enter 120ms ease;
       }
@@ -110,7 +110,16 @@ function hasHistory(
       @media (prefers-reduced-motion: reduce) {
         .panel { animation: none; transition: none; }
       }
+      /* The resize handle stays fixed when a short bottom dock needs to scroll. */
+      .panel__scroll {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: auto;
+        overscroll-behavior: contain;
+      }
       .panel__header {
+        flex: none;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -183,13 +192,27 @@ function hasHistory(
         justify-content: center;
         transition: background var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease), color var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease);
       }
-      .panel__dock-btn:focus-visible, .panel__close:focus-visible {
+      .panel__dock-btn:focus-visible, .panel__close:focus-visible,
+      .panel__tab:focus-visible, .panel__body:focus-visible {
         outline: 2px solid var(--tplane-chat-focus-ring);
         outline-offset: -2px;
       }
       @media (pointer: coarse) {
         .panel__actions { flex-wrap: wrap; }
         .panel__dock-btn, .panel__close { width: 44px; height: 44px; }
+        .panel__tab { min-height: 44px; }
+      }
+      @container (max-width: 300px) {
+        .panel__header {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          gap: 4px;
+          padding: 8px;
+        }
+        .panel__actions { display: contents; }
+        .panel__close { grid-area: 1 / 2; margin: 0; }
+        .panel__dock-group { grid-column: 1 / -1; }
+        .panel__dock-btn { flex: 1; }
       }
       .panel__close:hover {
         background: var(--tplane-chat-debug-surface);
@@ -207,6 +230,7 @@ function hasHistory(
       }
 
       .panel__tabs {
+        flex: none;
         display: flex;
         overflow-x: auto;
         gap: 4px;
@@ -215,6 +239,8 @@ function hasHistory(
         background: var(--tplane-chat-debug-bg);
       }
       .panel__tab {
+        flex: none;
+        white-space: nowrap;
         appearance: none;
         background: transparent;
         border: 0;
@@ -266,8 +292,7 @@ function hasHistory(
       .panel__resize:hover::before, .panel__resize:focus-visible::before { opacity: 0.8; }
       .panel__resize:focus-visible { outline: 2px solid var(--tplane-chat-focus-ring); outline-offset: -2px; }
       .panel__body {
-        flex: 1;
-        min-height: 0;
+        flex: 1 0 136px;
         overflow: hidden;
         display: flex;
         flex-direction: column;
@@ -296,21 +321,87 @@ function hasHistory(
         (pointermove)="moveResize($event)"
         (keydown)="resizeKey($event)"
       ></div>
-      <div class="panel__header">
-        <h3 class="panel__title">Chat Devtools</h3>
-        <div class="panel__actions">
-          <div
-            class="panel__dock-group"
-            role="group"
-            aria-label="Dock position"
-          >
+      <div class="panel__scroll">
+        <div class="panel__header">
+          <h3 class="panel__title">Chat Devtools</h3>
+          <div class="panel__actions">
+            <div
+              class="panel__dock-group"
+              role="group"
+              aria-label="Dock position"
+            >
+              <button
+                type="button"
+                class="panel__dock-btn"
+                [class.is-active]="dockState() === 'left'"
+                [attr.aria-pressed]="dockState() === 'left'"
+                (click)="dockRequested.emit('left')"
+                aria-label="Dock left"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 14 14"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="1.5" y="2.5" width="11" height="9" rx="1.2" />
+                  <line x1="5.5" y1="2.5" x2="5.5" y2="11.5" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="panel__dock-btn"
+                [class.is-active]="dockState() === 'bottom'"
+                [attr.aria-pressed]="dockState() === 'bottom'"
+                (click)="dockRequested.emit('bottom')"
+                aria-label="Dock bottom"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 14 14"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="1.5" y="2.5" width="11" height="9" rx="1.2" />
+                  <line x1="1.5" y1="8.5" x2="12.5" y2="8.5" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="panel__dock-btn"
+                [class.is-active]="dockState() === 'right'"
+                [attr.aria-pressed]="dockState() === 'right'"
+                (click)="dockRequested.emit('right')"
+                aria-label="Dock right"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 14 14"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="1.5" y="2.5" width="11" height="9" rx="1.2" />
+                  <line x1="8.5" y1="2.5" x2="8.5" y2="11.5" />
+                </svg>
+              </button>
+            </div>
             <button
               type="button"
-              class="panel__dock-btn"
-              [class.is-active]="dockState() === 'left'"
-              [attr.aria-pressed]="dockState() === 'left'"
-              (click)="dockRequested.emit('left')"
-              aria-label="Dock left"
+              class="panel__close"
+              (click)="closed.emit()"
+              aria-label="Close"
             >
               <svg
                 width="14"
@@ -318,132 +409,68 @@ function hasHistory(
                 viewBox="0 0 14 14"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="1.5"
+                stroke-width="1.75"
                 stroke-linecap="round"
                 stroke-linejoin="round"
               >
-                <rect x="1.5" y="2.5" width="11" height="9" rx="1.2" />
-                <line x1="5.5" y1="2.5" x2="5.5" y2="11.5" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              class="panel__dock-btn"
-              [class.is-active]="dockState() === 'bottom'"
-              [attr.aria-pressed]="dockState() === 'bottom'"
-              (click)="dockRequested.emit('bottom')"
-              aria-label="Dock bottom"
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 14 14"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <rect x="1.5" y="2.5" width="11" height="9" rx="1.2" />
-                <line x1="1.5" y1="8.5" x2="12.5" y2="8.5" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              class="panel__dock-btn"
-              [class.is-active]="dockState() === 'right'"
-              [attr.aria-pressed]="dockState() === 'right'"
-              (click)="dockRequested.emit('right')"
-              aria-label="Dock right"
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 14 14"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <rect x="1.5" y="2.5" width="11" height="9" rx="1.2" />
-                <line x1="8.5" y1="2.5" x2="8.5" y2="11.5" />
+                <line x1="3" y1="3" x2="11" y2="11" />
+                <line x1="11" y1="3" x2="3" y2="11" />
               </svg>
             </button>
           </div>
+        </div>
+
+        @if (tabs().length > 1) {
+        <div class="panel__tabs" role="tablist" aria-label="Debug views">
+          @for (tab of tabs(); track tab.id) {
           <button
             type="button"
-            class="panel__close"
-            (click)="closed.emit()"
-            aria-label="Close"
+            role="tab"
+            class="panel__tab"
+            [id]="prefix + tab.id"
+            [attr.aria-controls]="prefix + 'content'"
+            [tabIndex]="tab.id === activeTab().id ? 0 : -1"
+            (keydown)="moveTab($event, $index)"
+            [class.is-active]="tab.id === activeTab().id"
+            [attr.aria-selected]="tab.id === activeTab().id"
+            (click)="activeTabId.set(tab.id)"
           >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 14 14"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.75"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <line x1="3" y1="3" x2="11" y2="11" />
-              <line x1="11" y1="3" x2="3" y2="11" />
-            </svg>
+            {{ tab.label }}
           </button>
+          }
         </div>
-      </div>
+        }
 
-      @if (tabs().length > 1) {
-      <div class="panel__tabs" role="tablist" aria-label="Debug views">
-        @for (tab of tabs(); track tab.id) {
-        <button
-          type="button"
-          role="tab"
-          class="panel__tab"
-          [id]="prefix + tab.id"
-          [attr.aria-controls]="prefix + 'content'"
-          [tabIndex]="tab.id === activeTab().id ? 0 : -1"
-          (keydown)="moveTab($event, $index)"
-          [class.is-active]="tab.id === activeTab().id"
-          [attr.aria-selected]="tab.id === activeTab().id"
-          (click)="activeTabId.set(tab.id)"
+        <div
+          class="panel__body"
+          [id]="prefix + 'content'"
+          [attr.role]="tabs().length > 1 ? 'tabpanel' : null"
+          [attr.aria-labelledby]="tabs().length > 1 ? prefix + activeTab().id : null"
+          tabindex="0"
         >
-          {{ tab.label }}
-        </button>
-        }
-      </div>
-      }
-
-      <div
-        class="panel__body"
-        [id]="prefix + 'content'"
-        [attr.role]="tabs().length > 1 ? 'tabpanel' : null"
-        [attr.aria-labelledby]="tabs().length > 1 ? prefix + activeTab().id : null"
-        tabindex="0"
-      >
-        @switch (activeTab().kind) {
-          @case ('builtin-timeline') {
-            @if (historyAgent(); as history) {
-              <chat-debug-timeline-inspector
-                [agent]="history"
-                (replayRequested)="replayRequested.emit($event)"
-                (forkRequested)="forkRequested.emit($event)"
-              />
+          @switch (activeTab().kind) {
+            @case ('builtin-timeline') {
+              @if (historyAgent(); as history) {
+                <chat-debug-timeline-inspector
+                  [agent]="history"
+                  (replayRequested)="replayRequested.emit($event)"
+                  (forkRequested)="forkRequested.emit($event)"
+                />
+              }
+            }
+            @case ('builtin-state') {
+              <chat-debug-state-tab [agent]="agent()" />
+            }
+            @case ('builtin-decisions') {
+              @if (decisionRecords(); as records) {
+                <chat-debug-decisions-tab [decisions]="records" />
+              }
+            }
+            @case ('builtin-a2ui') {
+              <chat-debug-a2ui-tab [reports]="a2uiReports()" />
             }
           }
-          @case ('builtin-state') {
-            <chat-debug-state-tab [agent]="agent()" />
-          }
-          @case ('builtin-decisions') {
-            @if (decisionRecords(); as records) {
-              <chat-debug-decisions-tab [decisions]="records" />
-            }
-          }
-          @case ('builtin-a2ui') {
-            <chat-debug-a2ui-tab [reports]="a2uiReports()" />
-          }
-        }
+        </div>
       </div>
     </div>
   `,

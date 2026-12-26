@@ -38,9 +38,9 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
     }
     .timeline-slider__list {
       list-style: none;
-      padding-left: 12px;
+      padding-inline-start: 12px;
       margin: 0;
-      border-left: 1px solid var(--tplane-chat-separator);
+      border-inline-start: 1px solid var(--tplane-chat-separator);
       display: flex;
       flex-direction: column;
       gap: 2px;
@@ -51,8 +51,8 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
       gap: 8px;
       flex-wrap: wrap;
       padding: 6px 8px;
-      margin-left: -1px;
-      border-left: 2px solid transparent;
+      margin-inline-start: -1px;
+      border-inline-start: 2px solid transparent;
       border-radius: var(--tplane-chat-radius-button);
       cursor: default;
       color: var(--tplane-chat-text-muted);
@@ -61,7 +61,7 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
     }
     .timeline-slider__entry:hover { background: color-mix(in srgb, var(--tplane-chat-text) 5%, transparent); }
     .timeline-slider__entry[data-active="true"] {
-      border-left-color: var(--tplane-chat-primary);
+      border-inline-start-color: var(--tplane-chat-primary);
       color: var(--tplane-chat-text);
     }
     .timeline-slider__index {
