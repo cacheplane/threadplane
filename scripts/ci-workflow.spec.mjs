@@ -263,6 +263,32 @@ it('requires reusable consumer isolation checks and owns preparation for the com
   assert.match(step, /npx nx run website:e2e-\$\{\{ matrix.suite \}\} --skip-nx-cache/);
 });
 
+it('isolates React consumer preparation per shard and cleans it up even on failure', async () => {
+  const { jobs } = parseYaml(await readFile('.github/workflows/ci.yml', 'utf8'));
+  for (const [job, name, args] of [
+    ['cockpit-e2e', "Run the shard's e2e suites", 'nx run-many -t e2e --projects=a,b --parallel=3 --skip-nx-cache --skipInstall'],
+    ['website-preview-build', 'Build preview example shard', 'tsx scripts/build-example-shard.ts 3'],
+  ]) {
+    const script = jobs[job].steps.find(step => step.name === name).run
+      .replace('${{ matrix.shard.caps }}', 'a,b').replace('${{ matrix.shard }}', '3');
+    for (const status of [0, 1]) {
+      const result = spawnSync('bash', ['-ec', `
+        npx() {
+          test -d "$WEBSITE_RUNTIME_PREPARATION"
+          echo "$WEBSITE_RUNTIME_PREPARATION"
+          echo "$*"
+          return ${status}
+        }
+        ${script}
+      `], { encoding: 'utf8', env: { ...process.env, WEBSITE_RUNTIME_PREPARATION: '' } });
+      assert.equal(result.status, status, result.stderr);
+      const [directory, command] = result.stdout.trim().split('\n');
+      assert.equal(command, args);
+      await assert.rejects(readdir(directory), { code: 'ENOENT' });
+    }
+  }
+});
+
 it('samples Website runner resources during the local suite and always reports them', async () => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
   const job = readJobBlock(workflow, 'website-e2e');
