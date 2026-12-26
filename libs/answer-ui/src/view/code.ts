@@ -18,7 +18,7 @@ export interface CodeItem {
   readonly skip?: readonly number[];
   /** Whether the lines are numbered. Left out, the page decides. */
   readonly numbers?: boolean;
-  /** The number of the first line, 1 if left out. A line that is new is counted by itself: see `numbersOf`. */
+  /** The number of the first line, 1 if left out. A line that is new has no number: see `numbersOf`. */
   readonly start?: number;
 }
 
@@ -79,24 +79,23 @@ function unified(lines: readonly string[]): (readonly [Change, string, head?: tr
 }
 
 /**
- * The number of each line, as a difference has them. One that stays or goes
- * has its number in the old version, which is the one the reader has, so a
- * line keeps its number whatever was added above it. A new line has its
- * number in the new version. A listing without a change counts on.
+ * The number of each line, as the reader has them. In a difference, one that
+ * stays or goes has its number in the old version, whatever was added above
+ * it. A new line is in no file of the reader yet and has its plus sign alone,
+ * so no number is there twice or out of order. A listing without a change
+ * counts on.
  */
 function numbersOf(p: CodeItem, change: (i: number) => Change, signs?: ReturnType<typeof unified>) {
-  let [before, after] = [p.start ?? 1, p.start ?? 1];
+  let next = p.start ?? 1;
   return p.lines.map((line, i): number | undefined => {
     const how = change(i);
     if (!how && signs?.[i][2]) {
       // The head of a piece says where in the file it is.
-      const [, from, to] = /^@@+ -(\d{1,7})(?:,\d+)? \+(\d{1,7})(?!\d)/.exec(line) ?? [];
-      if (from) [before, after] = [Number(from), Number(to)];
+      const [, from] = /^@@+ -(\d{1,7})(?:,\d+)? \+\d{1,7}(?!\d)/.exec(line) ?? [];
+      if (from) next = Number(from);
       return undefined;
     }
-    if (how === 'add') return after++;
-    if (how !== 'remove') after++;
-    return before++;
+    return how === 'add' ? undefined : next++;
   });
 }
 
@@ -129,11 +128,12 @@ function read(p: CodeItem) {
 }
 const leftOut = (count: number) => (count === 1 ? '1 line' : count + ' lines') + ' not shown';
 
-const words: Record<Change, string> = { '': '', add: 'added', remove: 'removed' };
-/** "Line 4, added, marked", or nothing for a line like any other. */
+const words: Record<Change, string> = { '': '', add: 'Added', remove: 'Removed' };
+/** "Line 4, removed, marked", "Added line", or nothing for a line like any other. */
 function state(number: number | undefined, change: Change, marked: boolean) {
-  const all = [words[change], marked ? 'marked' : ''].filter(Boolean);
-  return all.length ? [number === undefined ? 'Line' : 'Line ' + number, ...all].join(', ') : '';
+  if (!change && !marked) return '';
+  const line = number !== undefined ? 'Line ' + number : change ? words[change] + ' line' : 'Line';
+  return [line, number === undefined ? '' : words[change].toLowerCase(), marked ? 'marked' : ''].filter(Boolean).join(', ');
 }
 
 /** "main.py, Python code", for a reader who cannot see it. */
@@ -197,7 +197,7 @@ export function drawCode(el: HTMLElement, p: CodeItem): void {
   const language = languageOf(p.language).name;
   const terminal = look === 'terminal';
   // One line, or what a command printed, is not found by its number.
-  const numbered = p.numbers ?? (!terminal && (shown.length > 1 || p.start !== undefined));
+  const numbered = (p.numbers ?? (!terminal && (shown.length > 1 || p.start !== undefined))) && numbers.some((n) => n !== undefined);
   const diff = shown.some((_, i) => change(i));
 
   if (terminal) el.setAttribute('data-look', 'terminal');
@@ -281,7 +281,19 @@ export function drawCode(el: HTMLElement, p: CodeItem): void {
 export function describeCode(p: CodeItem): string {
   const { shown, numbers, marked, change, gap } = read(p);
   const count = shown.length === 1 ? '1 line' : shown.length + ' lines';
-  const notes = shown.map((_, i) => state(numbers[i], change(i), marked(i))).filter(Boolean);
+  let last: number | undefined;
+  // New lines have no number, so a run of them is said by the line it comes after.
+  const notes = shown.flatMap((_, i) => {
+    last = numbers[i] ?? last;
+    if (change(i) !== 'add') return state(numbers[i], change(i), marked(i)) || [];
+    const alike = (k: number) => change(k) === 'add' && marked(k) === marked(i);
+    if (i && alike(i - 1)) return [];
+    let end = i;
+    while (end < shown.length && alike(end)) end++;
+    const next = numbers.find((n) => n !== undefined);
+    const where = last !== undefined ? ' after line ' + last : next !== undefined ? ' before line ' + next : '';
+    return (end - i === 1 ? '1 line' : end - i + ' lines') + ' added' + where + (marked(i) ? ', marked' : '');
+  });
   const listed = shown.flatMap((line, i) => {
     const skipped = gap(i);
     return skipped ? [`(${leftOut(skipped)})`] : skipped === 0 ? [line] : [];
