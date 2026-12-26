@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { expect, test } from 'vitest';
 import { drawChart, valueWriter, type ChartData } from './chart';
+import { chartStyles } from './chart-styles';
 
 const written = (...values: number[]) => values.map(valueWriter([['', values]]));
 
@@ -53,6 +54,16 @@ test('money has its sign before the number, and cents only below a thousand', ()
   expect(line.texts('td')).toEqual(['-€4.50', '€9,360', '€12.50']);
   expect(line.host.querySelector<HTMLElement>('.dot')?.title).toBe('Input · -€4.50/day');
   expect(line.texts('figcaption span')).toEqual(['€/day']);
+});
+test('the amounts of all bars have room for the longest of them on one line', () => {
+  const { host } = draw({ ...costs, unit: 'US$', series: [['', [171972000, 9360, 12.5]]] });
+  expect(host.querySelector<HTMLElement>('.bars')?.style.getPropertyValue('--amount')).toBe('14ch');
+  // It is the same wherever the hand moves a value.
+  const edit = { min: 0, max: 20000, step: 0.5, disabled: false, change: () => undefined };
+  for (const value of [0, 12000, 12000.5])
+    expect(draw({ ...costs, series: [['', [value, 1, 2]]], edit }).host.querySelector<HTMLElement>('.bars')?.style.getPropertyValue('--amount')).toBe('10ch');
+  expect(chartStyles).toMatch(/\.bar-row \{[^}]*max\(23%, var\(--amount, 0ch\)\)/);
+  expect(chartStyles).toMatch(/\.bar-row b \{[^}]*white-space: nowrap/);
 });
 test('money the reader moves keeps its cents', () => {
   const edit = { min: 0, max: 20000, step: 0.05, disabled: false, change: () => undefined };

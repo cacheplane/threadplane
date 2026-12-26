@@ -45,15 +45,17 @@ const fine = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 4 });
 const large = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 /** Four digits say enough about a small number. A large one keeps its thousands apart. */
 const written = (value: number) => vast(value) ?? (Math.abs(value) >= 1000 ? large : fine).format(value);
+/** For two amounts that are written the same and are not. */
+const finest = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 6 });
 /**
  * How a meter writes its amounts, and what follows one that has its unit. A
  * sign such as % or ° stands against its number, and that of a currency
  * before it: there every number has one.
  */
-function unitOf({ unit }: MeterItem): { say(value: number): string; unit: string } {
+function unitOf({ unit }: MeterItem): { say(value: number): string; exact(value: number): string; unit: string } {
   const money = moneyIn(unit, written);
-  if (money) return { say: (value) => money.write(value), unit: money.after };
-  return { say: written, unit: !unit ? '' : /^[%°′″'"]/.test(unit) ? unit : ' ' + unit };
+  if (money) return { say: (value) => money.write(value), exact: (value) => money.write(value, true), unit: money.after };
+  return { say: written, exact: (value) => finest.format(value), unit: !unit ? '' : /^[%°′″'"]/.test(unit) ? unit : ' ' + unit };
 }
 
 const meanings = ['good', 'warn', 'bad', 'info'];
@@ -75,17 +77,21 @@ function reading(p: MeterItem) {
   const max = stack ? Math.max(p.max ?? sum, sum) || 1 : p.max ?? min + 100;
   const span = max - min || 1;
   const percent = (at: number) => ((Math.min(max, Math.max(min, at)) - min) / span) * 100;
-  const over = stack && p.max !== undefined && sum > p.max * (1 + 1e-9);
+  const { say, exact, unit } = unitOf(p);
+  // The sum and what there is room for, with more digits where they differ and would be written the same.
+  const most = stack ? p.max : undefined;
+  const past = most !== undefined && sum > most * (1 + 1e-9);
+  const tell = most !== undefined && past && say(sum) === say(most) ? exact : say;
+  const over = most !== undefined && past && tell(sum) !== tell(most);
   const beyond = stack ? '' : value > max ? 'high' : value < min ? 'low' : '';
   const here = Math.min(max, Math.max(min, value));
   // A color says how good a value is only where the answer gave it that meaning.
   const zone = over
     ? 'bad'
     : zones.find(([from, to, paint]) => here >= from && here <= to && meanings.includes(paint))?.[2];
-  const { say, unit } = unitOf(p);
-  const number = say(value);
+  const number = tell(value);
   // Parts that fill all there is say the total once: "87 of 87" reads as an amount of its own.
-  const against = stack && p.max !== undefined && (over || say(p.max) !== number) ? ` of ${say(p.max)}` : '';
+  const against = most !== undefined && tell(most) !== number ? ` of ${tell(most)}` : '';
   const shown = p.display ?? number + against + unit;
   return { value, sum, max, percent, over, beyond, zone, say, unit, number, shown };
 }
@@ -297,7 +303,12 @@ function dial(el: HTMLElement, p: MeterItem) {
     nameMark(names[i], mark, say);
   });
   find<SVGGElement>(el, 'needle').style.transform = `rotate(${angle(value)}deg)`;
+  // A long amount is set smaller, to stay inside the arc.
+  const figure = shown.children[0] as HTMLElement;
   fitTo(box, (room) => {
+    figure.style.fontSize = '';
+    const long = widthOf(figure, 28);
+    if (long > 136) figure.style.fontSize = Math.max(1, Math.floor((190 * 136) / long) / 100) + 'em';
     const holder = find(el, 'marks');
     if (holder.parentElement !== box) box.append(holder);
     listMarks(holder, names, false);

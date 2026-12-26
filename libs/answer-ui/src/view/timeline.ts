@@ -156,7 +156,11 @@ const titleOf = (p: TimelineItem) =>
  * its year, and a time of day its zone, also one that is counted in numbers.
  */
 function counts(p: TimelineItem, keyed: readonly number[]) {
-  const zone = /^(?:(?:utc|gmt|zulu|z|local)\b.*|.*\btime)$/i.test(p.unit ?? '') || /^[A-Z]{2,4}T$/.test(p.unit ?? '');
+  const unit = p.unit ?? '';
+  // "min UTC" and "ET" name a zone. "min after 1800 UTC" counts from a time.
+  const zone =
+    !/\b(?:after|before|since|from|until|to|past|elapsed)\b/i.test(unit) &&
+    (/\b(?:utc|gmt|zulu|local|time)\b|^z$/i.test(unit) || /\b(?:[ECMP]T|[A-Z]{2,4}T)$/.test(unit));
   if (!p.ticks?.length || p.format === 'clock' || p.format === 'date' || zone) return true;
   const { say, tick } = sayer(p);
   const number = sayer({ ...p, ticks: undefined }).say;

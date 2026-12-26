@@ -649,6 +649,11 @@ test('the unit is in sight where the drawing has numbers in it', () => {
   expect(captioned({ ...forecast, spans: [['Leg', 10, 20, 'ink', long], ['Leg', 20, 30, 'ink', long]] })[1]).toBe(true);
   // A zone, and how a clock or a duration writes the numbers that are there.
   expect(captioned({ ...forecast, unit: 'EDT', ticks: [[0, '18:00'], [180, '21:00']] })[1]).toBe(true);
+  for (const unit of ['ET', 'min UTC', 'local time', 'minutes, Pacific time', 'Z'])
+    expect(captioned({ ...forecast, unit, ticks: [[0, '18:00'], [180, '21:00']] })[1], unit).toBe(true);
+  // These count from a time and name no zone of the ticks.
+  for (const unit of ['min after 1800 UTC', 'elapsed time', 'ft'])
+    expect(captioned({ ...forecast, unit, ticks: [[0, '18:00'], [180, '21:00']] })[1], unit).toBe(false);
   expect(captioned({ ...forecast, unit: 'UTC', format: 'clock' })[1]).toBe(true);
   expect(captioned({ ...forecast, unit: 'min', format: 'duration', ticks: [[0, 'Takeoff'], [180, 'Landing']] })[1]).toBe(true);
 });

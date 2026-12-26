@@ -52,13 +52,13 @@ export function moneyIn(unit: string | undefined, plain: (size: number) => strin
   const [, early, scale = '', rest = ''] = late ? ['', late, scaled, more] : leading.exec(text) ?? [];
   // `$000` counts thousands in digits, which would run into the amount.
   if (!early || /^\s*\d/.test(rest)) return undefined;
-  const left = rest.trim();
+  const left = rest.trim().replace(/^\/\s+/, '/');
   return {
     write(value, exact = false) {
       const size = Math.abs(value);
       const figure = scale || (size >= most && !exact) ? plain(size) : vast(size) ?? fixed(size, digitsOf(size, exact));
       return (value < 0 && figure !== '0' ? '-' : '') + early + figure + scale;
     },
-    after: left && !left.startsWith('/') ? ' ' + left : left,
+    after: left && !/^[/,]/.test(left) ? ' ' + left : left,
   };
 }

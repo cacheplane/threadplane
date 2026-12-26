@@ -23,8 +23,8 @@ const others = [
   ['#9457cf', [0.581, 0.1815, 304.8], [[blueish, [0.5832, 0.2055, 14]]]],
 ] as const;
 /** The part of the default style sheet that charts use. It is placed inside `answerUiStyles`. */
-export const chartStyles = `.tp-answer-ui-view .bars { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; container-type: inline-size; }
-.tp-answer-ui-view .bar-row { display: grid; grid-column: 1 / -1; grid-template-columns: 26% minmax(0, 1fr) 23%; align-items: center; gap: 10px; font-size: max(13px, 0.8125em); }
+export const chartStyles = `.tp-answer-ui-view .bars { display: grid; grid-template-columns: minmax(0, 1fr) minmax(calc(var(--held, 0ch) * 0.87), auto); gap: 10px; container-type: inline-size; }
+.tp-answer-ui-view .bar-row { display: grid; grid-column: 1 / -1; grid-template-columns: 26% minmax(0, 1fr) max(23%, var(--amount, 0ch)); align-items: center; gap: 10px; font-size: max(13px, 0.8125em); }
 /* On a small screen the names go above the bars, where words have room. The
    rows share their columns, so that every bar is drawn to one scale. */
 @container (max-width: 380px) {
@@ -32,7 +32,7 @@ export const chartStyles = `.tp-answer-ui-view .bars { display: grid; grid-templ
   .tp-answer-ui-view .bar-row > span { grid-column: 1 / -1; }
 }
 .tp-answer-ui-view .bar-row > span { overflow-wrap: break-word; }
-.tp-answer-ui-view .bar-row b { text-align: right; font-weight: 600; }
+.tp-answer-ui-view .bar-row b { text-align: right; font-weight: 600; white-space: nowrap; }
 .tp-answer-ui-view .track { height: 12px; position: relative; border-radius: 3px; background: var(--tp-answer-ui-tint-used); }
 .tp-answer-ui-view .track::before { content: ''; position: absolute; left: var(--zero); top: -2px; bottom: -2px; width: 1px; background: var(--tp-answer-ui-muted-used); }
 .tp-answer-ui-view .track span { position: absolute; top: 0; height: 100%; border-radius: 3px; background: var(--tp-answer-ui-mark-used); }

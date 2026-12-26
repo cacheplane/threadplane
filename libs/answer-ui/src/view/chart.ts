@@ -328,6 +328,12 @@ function bars(host: HTMLElement, chart: ChartData) {
     });
   });
   const rows = list;
+  // Every row has room for the longest amount on one line, also one the hand can
+  // get to, so that the bars keep their length while it moves.
+  const reach = edit ? [edit.min, edit.min + edit.step, edit.max, edit.max - edit.step] : [];
+  const longest = Math.max(0, ...[...series.flatMap(([, values]) => values), ...reach].map((value) => say(value).length));
+  rows.style.setProperty('--amount', longest + 'ch');
+  if (edit) rows.style.setProperty('--held', longest + 'ch');
   if (slide)
     slider(rows, chart, slide, (e) => {
       const boxes = [rows.children[0], rows.children[labels.length - 1]].map((row) =>

@@ -1740,6 +1740,20 @@ describe('the unit of an axis', () => {
     expect(describePlot(point)).toContain('A handle to move: Budget -$1,000.50, Cost $2,500,000.');
     expect(describePlot({ ...point, drag: undefined })).toContain('A handle: Budget -$1,001, Cost $2.5M.');
   });
+  test('the difference of two amounts of money agrees with them as they are written', () => {
+    const tax = (at: number): PlotItem => ({
+      label: 'Tax', yTitle: 'Tax ($)', lines: [['Old', [[0, 0], [1, 2875.6]]], ['New', [[0, 0], [1, 2177.08]]]],
+      gap: [1, 0, 'saved'], mark: at, xMin: 0, xMax: 1, yMin: 0, yMax: 3000,
+    });
+    expect(describePlot(tax(1))).toContain('Old $2,876, New $2,177, saved $699 from New to Old.');
+    expect(describePlot(tax(0.01))).toContain('Old $28.76, New $21.77, saved $6.99 from New to Old.');
+    expect(describePlot({ ...tax(1), yTitle: 'Tax ($M)', lines: [['Old', [[0, 0], [1, 3.5]]], ['New', [[0, 0], [1, 1.25]]]] })).toContain('saved $2.25M from');
+  });
+  test('a currency alone is the unit of an axis without a name', () => {
+    const cost: PlotItem = { label: 'Cost', xTitle: 'Month', yTitle: '$', lines: [['Total', [[0, 0], [10, 26557.2]]]], mark: 10, xMin: 0, xMax: 10, yMin: 0, yMax: 30000 };
+    expect(draw(cost).texts('.xy-read b')).toEqual(['10', '$26,557']);
+    expect(describePlot(cost)).toContain('Up from $0 to $30,000.');
+  });
   test('what is no unit stays in the name', () => {
     expect(describePlot({ label: 'A', xTitle: 'Seconds (typical)', dots: [['', 1, 1]], xMin: 0, xMax: 2, yMin: 0, yMax: 2 })).toContain('Seconds (typical) from 0 to 2.');
   });

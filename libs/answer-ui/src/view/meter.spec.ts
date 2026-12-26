@@ -364,9 +364,32 @@ test('parts that fill all there is say the total once', () => {
   expect(texts(el, '.meter-sum > *')).toEqual(['87', ' gal']);
   drawMeter(el, { ...full, parts: [['Needed', 39.43], ['Remaining', 47]] });
   expect(texts(el, '.meter-sum > *')).toEqual(['86.43', ' of 87 gal']);
-  // Red says that they are more than there is, so what that is stays.
-  drawMeter(el, { ...full, parts: [['Needed', 40.001], ['Remaining', 47]] });
-  expect(texts(el, '.meter-sum > *')).toEqual(['87', ' of 87 gal']);
+  // Red says that they are more than there is, so there are as many digits as show it.
+  const over: MeterItem = { ...full, parts: [['Needed', 40.001], ['Remaining', 47]] };
+  drawMeter(el, over);
+  expect(texts(el, '.meter-sum > *')).toEqual(['87.001', ' of 87 gal']);
+  expect(describeMeter(over)).toMatch(/^Fuel: 87\.001 of 87 gal\./);
+  const spent: MeterItem = { ...over, unit: '$', max: 29212.92, parts: [['Input', 17197.2], ['Output', 12016]] };
+  drawMeter(el, spent);
+  expect(texts(el, '.meter-sum > *')).toEqual(['$29,213.20', ' of $29,212.92']);
+  // So little that no digits show it is no fault.
+  drawMeter(el, { ...full, parts: [['Needed', 40.00004], ['Remaining', 47]] });
+  expect(texts(el, '.meter-sum > *')).toEqual(['87', ' gal']);
+  expect(one(el, '.meter-sum').hasAttribute('data-over')).toBe(false);
+});
+
+test('an amount too long for the inside of a dial is set smaller, and one that is not has its size', () => {
+  const el = mount({ label: 'Balance', kind: 'dial', min: 0, max: 3e7, value: 26557200, unit: 'US$' });
+  const figure = one(el, '.meter-value b');
+  expect(parseFloat(figure.style.fontSize)).toBeLessThan(1.9);
+  expect(figure.style.fontSize).toMatch(/em$/);
+  drawMeter(el, { label: 'Balance', kind: 'dial', min: 0, max: 100, value: 12, unit: 'US$' });
+  expect(figure.style.fontSize).toBe('');
+});
+
+test('the name in a head keeps its words where the amount is long', () => {
+  expect(meterStyles).toMatch(/\.meter-head \{ display: flex; flex-wrap: wrap;/);
+  expect(meterStyles).toMatch(/\.meter-head > :first-child \{ flex: 1 1 min-content;/);
 });
 
 test('money has its sign before every number, and cents only below a thousand', () => {

@@ -345,6 +345,8 @@ interface Axis {
   readonly low: number;
   readonly high: number;
   readonly log: boolean;
+  /** Its amounts are money. */
+  readonly money?: boolean;
   /** Its amounts are years. */
   readonly years: boolean;
   /**
@@ -386,12 +388,14 @@ function axisOf(p: PlotItem, side: 'x' | 'y'): Axis {
   const [low, high, log] =
     side === 'x' ? [p.xMin, p.xMax, !!p.logX] : [p.yMin, p.yMax, !!p.logY];
   // The unit is in brackets at the end, unless what is there is something else.
-  const found = /\s\(([^()]+)\)\s*$/.exec(title)?.[1].trim() ?? '';
+  // A currency alone is a unit without a name.
+  const alone = /^\S+$/.test(title.trim()) && moneyIn(title, String);
+  const found = alone ? title.trim() : /\s\(([^()]+)\)\s*$/.exec(title)?.[1].trim() ?? '';
   const years = holdsYears(p, side);
   const measured = measures(found);
   // 2005 is a year, and not 2005 years.
   const unit = measured && !(years && /^y(?:ea)?rs?$/i.test(found)) ? found : '';
-  const name = measured ? title.replace(/\s*\([^()]+\)\s*$/, '').trim() : title.trim();
+  const name = alone ? '' : measured ? title.replace(/\s*\([^()]+\)\s*$/, '').trim() : title.trim();
   const { step } = plotTicks(low, high, log);
   // A unit that is a word stands apart: 57 kt, but 45° and 30%.
   const tail = (unit && /^\p{L}/u.test(unit) ? ' ' : '') + unit;
@@ -400,11 +404,12 @@ function axisOf(p: PlotItem, side: 'x' | 'y'): Axis {
   if (money) {
     const cost = (value: number, own?: boolean) => money.write(value, own) + money.after;
     return {
-      name, unit, low, high, log, years,
+      name, unit, low, high, log, years, money: true,
       given: cost,
       full: (value, _, own) => cost(value, own),
       onLine: (value) => cost(value),
-      apart: (value) => cost(value),
+      // Beside whole amounts the difference is one too.
+      apart: (value, fine) => cost(fine ? value : Math.round(value)),
     };
   }
   const full = (value: number, grain = 0) => {
@@ -513,7 +518,7 @@ function gapAt(p: PlotItem, y: Axis) {
     if (value === undefined) return undefined;
     const text = line ? y.onLine(value, line[1], mark) : y.given(value);
     // The decimals it is written with. A large amount is cut to a few figures.
-    const fine = /^-?[\d,]+\.(\d+)(?![\d.]*[kMBT])/.exec(text)?.[1].length ?? 0;
+    const fine = y.money ? (text.includes('.') ? 2 : 0) : /^-?[\d,]+\.(\d+)(?![\d.]*[kMBT])/.exec(text)?.[1].length ?? 0;
     return { value, fine, name: (line ?? rule)[0] };
   });
   const [from, to] = ends;
