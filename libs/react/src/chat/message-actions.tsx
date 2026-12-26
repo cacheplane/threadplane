@@ -78,7 +78,7 @@ export type BuiltInMessageActions =
   | {
       /**
        * Called with the copied text after the clipboard accepted it. That is
-       * the message content, except for an answer whose Intelligent UI blocks
+       * the message content, except for an answer whose Answer UI blocks
        * are rendered: there it is the prose without the blocks' source.
        */
       readonly onCopy?: (content: string, messageId: string) => void;

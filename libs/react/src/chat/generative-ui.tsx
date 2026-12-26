@@ -1,8 +1,6 @@
 'use client';
 import {
-  Component,
   Suspense,
-  useCallback,
   useMemo,
   useRef,
   useState,
@@ -10,19 +8,18 @@ import {
   type ReactNode,
 } from 'react';
 import { createJson, type Json, type JsonNode } from '@threadplane/content/json';
-import { createRenderState } from '@threadplane/content/render-state';
 import type { Message } from '@threadplane/core';
 import {
   presentMessage,
   renderableSpec,
-  type InteractivePart,
+  type AnswerUiPart,
   type MessageParts,
   type MessagePresentation,
   type MessageRow,
 } from '@threadplane/content/messages';
 // A relative import would bypass the package's browser condition and break synchronous SSR or code splitting.
 // eslint-disable-next-line @nx/enforce-module-boundaries
-import { RenderSpec } from '#chat-renderer';
+import { SpecSurface } from '#chat-renderer';
 import type {
   ReactRenderFunctions,
   ReactRenderHandlers,
@@ -35,6 +32,7 @@ import type {
   RenderViewProps,
 } from '../render/index.js';
 import { GenerativeUiSkeleton } from './genui-skeleton.js';
+import { Rendered, SourceDetails, SurfaceBoundary } from './surface.js';
 
 /** A2UI content carried by one assistant message, handed to `MessageGenerativeUi.renderA2ui`. */
 export interface MessageA2uiContent {
@@ -66,57 +64,84 @@ export interface MessageSourceLabels {
   readonly spec?: string;
   /** Heading over A2UI source. Defaults to "Response source". */
   readonly a2ui?: string;
-  /** Heading over an Intelligent UI block's source. Defaults to "Block source". */
-  readonly intelligentUi?: string;
+  /** Heading over an Answer UI block's source. Defaults to "Block source". */
+  readonly answerUi?: string;
 }
 
 /**
- * Text chat shows in place of an Intelligent UI block, and hands to
- * `MessageIntelligentUi.render` for the states the renderer owns.
+ * Text chat shows in place of an Answer UI block, and hands to
+ * `MessageAnswerUi.render` for the states the renderer owns.
  *
  * @experimental
  */
-export interface InteractivePartLabels {
-  /** Shown, with `role="status"`, for a block that never finished: unclosed, past a limit, or on a run that failed. */
+export interface AnswerUiPartLabels {
+  /**
+   * Shown, with `role="status"`, for a block that never finished: its closing
+   * fence did not arrive, or it is past a limit.
+   */
   readonly incomplete: string;
   /** Shown, with `role="status"`, when rendering a block throws. */
   readonly unavailable: string;
   /** Names the renderer's own Retry control. Chat does not render one. */
   readonly retry: string;
+  /**
+   * Beside a block that waits for a click, since its message was there before
+   * this page saw it. Chat's own text is "This interactive block has not run
+   * yet."
+   */
+  readonly waiting?: string;
+  /**
+   * The control that runs such a block. Chat's own text is "Run". Its name
+   * ends in a number when the message has several blocks.
+   */
+  readonly run?: string;
 }
 
 /**
- * What `MessageIntelligentUi.render` receives for one interactive block.
+ * What `MessageAnswerUi.render` receives for one interactive block.
  *
  * @experimental
  */
-export interface InteractivePartProps {
+export interface AnswerUiPartProps {
   /**
    * The block: its untrusted `source`, its `phase`, and the `key`, `index`
    * and `epoch` that identify it within the message. The same object is
    * passed again while none of its fields changed.
    */
-  readonly part: InteractivePart;
+  readonly part: AnswerUiPart;
   /** The assistant message that carries the block. */
   readonly message: Message;
   /** Localizable; defaults in English. */
-  readonly labels: InteractivePartLabels;
+  readonly labels: AnswerUiPartLabels;
 }
 
 /**
- * Renders the `threadplane-ui-v1` blocks of authorized assistant messages in
- * place, between the Markdown around them. See `MessageGenerativeUi.intelligentUi`.
+ * How `answer-ui-v1` blocks inside Markdown answers are run and shown. Every
+ * member is optional. See `MessageGenerativeUi.answerUi`.
  *
  * @experimental
  */
-export interface MessageIntelligentUi {
+export interface MessageAnswerUi {
   /**
-   * Authorizes a message by trusted provenance, for example an ID the
-   * application's own session produced. Never decide from the message text.
+   * Replaces chat's own rule for which messages may run blocks. Its answer
+   * decides alone: the blocks of an accepted message run at once, and a
+   * refused message shows its fences as code. Authorize by trusted
+   * provenance, for example an ID the application's own session produced.
+   * Never decide from the message text.
+   *
+   * Leave it out for chat's rule. A block runs by itself when its message is
+   * a new reply: this page saw it arrive, or joined the run that is writing
+   * it. In any other message, such as one of a reopened conversation, a block
+   * shows a Run button, and nothing of it is compiled or run before the
+   * person presses it. Both answers last as long as the session object, and a
+   * program that ran is not asked about again when the server gives its
+   * message another id.
+   *
    * `Chat` asks on every projection through its default projector, so an
    * inline function is fine and the answer may change for the same message.
    * `MessageList` alone, and `Chat` with its own `content` projector, do not
-   * call it: authorize there with `createMessageContent({ interactive })`.
+   * call it and never ask to run: authorize there with
+   * `createMessageContent({ answerUi })`, and an authorized block runs.
    *
    * A projector made that way loads the block tracker on first use, so its
    * first projection of an authorized message has the block's fence withheld
@@ -127,7 +152,7 @@ export interface MessageIntelligentUi {
    * `parts: createMessageParts` from `@threadplane/content/message-parts`,
    * which makes every projection complete.
    */
-  readonly accepts: (message: Message) => boolean;
+  readonly accepts?: (message: Message) => boolean;
   /**
    * Makes the block tracker of one message: `createMessageParts` from
    * `@threadplane/content/message-parts`. Leave it out and `Chat` loads the
@@ -147,30 +172,33 @@ export interface MessageIntelligentUi {
    * <Chat
    *   session={session}
    *   generativeUi={{
-   *     intelligentUi: { accepts, render, parts: createMessageParts },
+   *     answerUi: { parts: createMessageParts },
    *   }}
    * />
    * ```
    */
   readonly parts?: () => MessageParts;
   /**
-   * Renders one block. Called for every block whose phase is `streaming`,
+   * Renders one block in place of the built-in renderer, which loads with the
+   * first block that runs. Called for every block whose phase is `streaming`,
    * `closed` or `complete`, never for an `incomplete` one: chat removes the
-   * block and shows the `incomplete` label itself. A throw is contained: that
-   * block shows the `unavailable` label, the rest of the message stays, and
-   * the block is rendered again only when its phase changes or its source is
-   * replaced. A render that suspends, such as a `React.lazy` renderer, shows
-   * the transcript's placeholder in the block's place until it is ready.
+   * block and shows the `incomplete` label itself. A finished block stays when
+   * its run is stopped or fails. A throw is contained: that block shows the
+   * `unavailable` label, the rest of the message stays, and the block is
+   * rendered again only when its phase changes or its source is replaced. A
+   * render that suspends, such as a `React.lazy` renderer, shows the
+   * transcript's placeholder in the block's place until it is ready.
    */
-  readonly render: (props: InteractivePartProps) => ReactNode;
-  /** Replaces any of the three English labels. */
-  readonly labels?: Partial<InteractivePartLabels>;
+  readonly render?: (props: AnswerUiPartProps) => ReactNode;
+  /** Replaces any of the English labels. */
+  readonly labels?: Partial<AnswerUiPartLabels>;
 }
 
 /**
- * Turns on generated UI inside the transcript. Each part is separate: an
- * assistant message is rendered as a surface only for the kinds configured
- * here, and every other message keeps its Markdown.
+ * Generated UI inside the transcript. Each part is separate: an assistant
+ * message is rendered as a surface only for the kinds configured here, and
+ * every other message keeps its Markdown. Answer UI blocks inside that
+ * Markdown need no configuration; see `answerUi`.
  */
 export interface MessageGenerativeUi {
   /**
@@ -224,18 +252,22 @@ export interface MessageGenerativeUi {
    */
   readonly renderA2ui?: (content: MessageA2uiContent) => ReactNode;
   /**
-   * Renders Intelligent UI blocks inside Markdown answers. An authorized
-   * assistant message shows its Markdown and its blocks in order; such a
-   * message is still prose, so it keeps its built-in actions and Copy copies
-   * the text without the blocks' source. Without this, or for a message that
-   * is not authorized, a block's fence shows as an ordinary code block.
+   * Answer UI blocks inside Markdown answers, which are on unless this is
+   * `false`. An assistant message shows its Markdown and its blocks in order;
+   * such a message is still prose, so it keeps its built-in actions and Copy
+   * copies the text without the blocks' source. The renderer, the compiler
+   * and the runtime load with the first block that runs. With `false`, or
+   * for a message that is refused, a block's fence shows as an ordinary code
+   * block and nothing is loaded. Pass an object to choose the labels, the
+   * renderer or the messages; setting the other options here changes nothing
+   * about blocks.
    *
    * @experimental
    */
-  readonly intelligentUi?: MessageIntelligentUi;
+  readonly answerUi?: false | MessageAnswerUi;
   /**
    * Adds a closed "Details" disclosure under each surface, and under each
-   * Intelligent UI block, that shows the source it was built from. Pass
+   * Answer UI block, that shows the source it was built from. Pass
    * labels to replace its text. Off unless set.
    */
   readonly sourceDetails?: boolean | MessageSourceLabels;
@@ -247,18 +279,24 @@ type SpecState = NonNullable<RenderSpecProps['state']>;
 const record = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** The same keys, with each value read by `read`. */
+const mapValues = <T, R>(
+  value: Readonly<Record<string, T>>,
+  read: (entry: T) => R
+): Record<string, R> =>
+  Object.fromEntries(
+    Object.entries(value).map(([name, entry]) => [name, read(entry)])
+  );
+
 /** A prop the example schemas write as `{ statePath }` is a state binding. */
 function props(value: unknown): Record<string, unknown> {
   if (!record(value)) return {};
-  return Object.fromEntries(
-    Object.entries(value).map(([name, prop]) => [
-      name,
-      record(prop) &&
-      typeof prop['statePath'] === 'string' &&
-      Object.keys(prop).length === 1
-        ? { $bindState: prop['statePath'] }
-        : prop,
-    ])
+  return mapValues(value, (prop) =>
+    record(prop) &&
+    typeof prop['statePath'] === 'string' &&
+    Object.keys(prop).length === 1
+      ? { $bindState: prop['statePath'] }
+      : prop
   );
 }
 
@@ -302,12 +340,7 @@ function partialElement(
     children: partialChildren(children),
     slots:
       slots?.kind === 'object'
-        ? Object.fromEntries(
-            Object.entries(slots.children).map(([name, group]) => [
-              name,
-              partialChildren(group),
-            ])
-          )
+        ? mapValues(slots.children, partialChildren)
         : undefined,
     ...(visible ? { visible: visible.value } : {}),
     ...(repeat ? { repeat: repeat.value } : {}),
@@ -367,11 +400,7 @@ function renderable(
       type,
       props: props(value['props']),
       children: childIds(children),
-      slots: record(slots)
-        ? Object.fromEntries(
-            Object.entries(slots).map(([name, group]) => [name, childIds(group)])
-          )
-        : undefined,
+      slots: record(slots) ? mapValues(slots, childIds) : undefined,
       ...(visible === undefined ? {} : { visible }),
       ...(typeof path === 'string' ||
       (record(path) && typeof path['$item'] === 'string')
@@ -392,67 +421,8 @@ function renderable(
   };
 }
 
-/** The message content a surface was built from, closed until the reader opens it. */
-function SourceDetails({
-  kind,
-  content,
-  options,
-}: {
-  readonly kind: 'spec' | 'a2ui' | 'intelligent-ui';
-  readonly content: string;
-  readonly options: MessageGenerativeUi;
-}) {
-  const { sourceDetails } = options;
-  if (sourceDetails === undefined || sourceDetails === false) return null;
-  const labels = sourceDetails === true ? {} : sourceDetails;
-  return (
-    <details className="tp-chat-generative-ui__source" data-kind={kind}>
-      <summary>{labels.summary ?? 'Details'}</summary>
-      <p>
-        {kind === 'spec'
-          ? labels.spec ?? 'Layout source'
-          : kind === 'a2ui'
-          ? labels.a2ui ?? 'Response source'
-          : labels.intelligentUi ?? 'Block source'}
-      </p>
-      <pre>{content}</pre>
-    </details>
-  );
-}
-
-/** Content from the agent must not take the transcript down: a surface that throws gives way to `fallback`. */
-class SurfaceBoundary extends Component<
-  {
-    readonly source: string;
-    readonly fallback: ReactNode;
-    /** Told once per failure, with the source that failed. */
-    readonly onError?: (source: string) => void;
-    readonly children: ReactNode;
-  },
-  { readonly failed: boolean; readonly source: string }
-> {
-  override state = { failed: false, source: this.props.source };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  /** New content gets a new attempt. */
-  static getDerivedStateFromProps(
-    next: { readonly source: string },
-    state: { readonly source: string }
-  ) {
-    return next.source === state.source
-      ? null
-      : { failed: false, source: next.source };
-  }
-  override componentDidCatch() {
-    this.props.onError?.(this.props.source);
-  }
-  override render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
-  }
-}
-
-type SpecTree = NonNullable<ReturnType<typeof renderable>>;
+/** @internal */
+export type SpecTree = NonNullable<ReturnType<typeof renderable>>;
 
 /** @internal What one row's body is, decided once for its content, fallback and actions. */
 export type GenerativeUiView =
@@ -578,12 +548,12 @@ export function useRowPresentation(
     else if (presentation.format === 'pending' && content.trim() !== '')
       view = PENDING;
   }
-  const interactive = presentation.parts.some(
-    (each) => each.type === 'interactive'
+  const answerUi = presentation.parts.some(
+    (each) => each.type === 'answer-ui'
   );
   const inline =
     assistant &&
-    options?.intelligentUi !== undefined &&
+    options?.answerUi !== false &&
     presentation.format === 'markdown';
   return {
     presentation,
@@ -591,179 +561,9 @@ export function useRowPresentation(
     surface: view.kind === 'spec' || view.kind === 'a2ui',
     inline,
     // A block that is shown as code is copied as code.
-    copyText: interactive && !inline ? content : presentation.copyText,
+    copyText: answerUi && !inline ? content : presentation.copyText,
     onSurfaceError: setFailed,
   };
-}
-
-function SpecSurface({
-  row,
-  options,
-  skeleton,
-  tree,
-}: {
-  readonly row: MessageRow;
-  readonly options: MessageGenerativeUi & {
-    readonly registry: ReactRenderRegistry;
-  };
-  readonly skeleton: ReactNode;
-  readonly tree: SpecTree | null;
-}) {
-  const { content, delivery } = row.message;
-  const streaming = delivery.phase === 'streaming';
-  const progressive = options.progressive === true;
-  const { handlers, onRenderEvent } = options;
-  const interactive =
-    handlers !== undefined ||
-    options.store !== undefined ||
-    onRenderEvent !== undefined;
-  // A spec's own state arrives once, when its `state` object finishes, or,
-  // when progressive, one top-level path at a time.
-  const seed = tree?.state;
-  const seeded = progressive
-    ? Object.keys(seed ?? {}).join('/')
-    : String(seed !== undefined);
-  const own = useRef<{ readonly seeded: string; readonly store: RenderStore }>(
-    undefined
-  );
-  let store = options.store;
-  if (interactive && store === undefined) {
-    if (own.current?.seeded !== seeded)
-      own.current = {
-        seeded,
-        // A new store, not writes to the old one, so seeding reports no
-        // state change; what a view already wrote wins over a later seed.
-        store: createRenderState(
-          progressive ? { ...seed, ...own.current?.store.getSnapshot() } : seed
-        ),
-      };
-    store = own.current.store;
-  }
-  const messageId = row.message.id;
-  const onEvent = useCallback(
-    (event: RenderEvent) => onRenderEvent?.({ messageId, event }),
-    [onRenderEvent, messageId]
-  );
-  if (tree === null) return skeleton;
-  const shared = {
-    spec: tree.spec,
-    registry: options.registry,
-    functions: options.functions,
-    fallback: options.fallback,
-    pendingFallback: options.pendingFallback,
-    loading: streaming,
-  };
-  return (
-    <Suspense fallback={skeleton}>
-      <div
-        className="tp-chat-generative-ui"
-        data-kind="spec"
-        data-streaming={String(streaming)}
-      >
-        {store === undefined ? (
-          <RenderSpec {...shared} state={tree.state} />
-        ) : (
-          <RenderSpec
-            {...shared}
-            store={store}
-            handlers={handlers}
-            onEvent={onRenderEvent === undefined ? undefined : onEvent}
-          />
-        )}
-      </div>
-      <SourceDetails kind="spec" content={content} options={options} />
-    </Suspense>
-  );
-}
-
-function A2uiContent({
-  content,
-  render,
-}: {
-  readonly content: MessageA2uiContent;
-  readonly render: NonNullable<MessageGenerativeUi['renderA2ui']>;
-}) {
-  return <>{render(content)}</>;
-}
-
-const LABELS: InteractivePartLabels = Object.freeze({
-  incomplete: 'This interactive block did not finish.',
-  unavailable: 'This interactive block is unavailable.',
-  retry: 'Retry',
-});
-
-function InteractiveContent({
-  render,
-  ...props
-}: InteractivePartProps & {
-  readonly render: MessageIntelligentUi['render'];
-}) {
-  return <>{render(props)}</>;
-}
-
-/**
- * @internal One interactive block of an authorized message. An incomplete
- * block is a labelled status and is never rendered; a block that throws gives
- * way to its own status and leaves the message around it alone.
- */
-export function InteractiveBlock({
-  part,
-  message,
-  options,
-}: {
-  readonly part: InteractivePart;
-  readonly message: Message;
-  readonly options: MessageGenerativeUi & {
-    readonly intelligentUi: MessageIntelligentUi;
-  };
-}) {
-  const { render, labels: custom } = options.intelligentUi;
-  // One object per set of labels, so a memoized renderer keeps its props.
-  const labels = useMemo(() => ({ ...LABELS, ...custom }), [custom]);
-  const status = (text: string) => (
-    <p
-      className="tp-chat-generative-ui__status"
-      role="status"
-      data-kind="intelligent-ui"
-      data-phase={part.phase}
-      data-reason={part.reason}
-    >
-      {text}
-    </p>
-  );
-  if (part.phase === 'incomplete') return status(labels.incomplete);
-  return (
-    <>
-      {/* A new epoch is a new key and so a new boundary. Within one, a block
-          that threw is tried again when its phase changes, not for every
-          token: each attempt can cost the renderer a compile and a worker. */}
-      <SurfaceBoundary source={part.phase} fallback={status(labels.unavailable)}>
-        <div
-          className="tp-chat-generative-ui"
-          data-kind="intelligent-ui"
-          data-phase={part.phase}
-        >
-          {/* A renderer that loads on its first block must not suspend the transcript. */}
-          <Suspense
-            fallback={<GenerativeUiSkeleton label={options.skeletonLabel} />}
-          >
-            <InteractiveContent
-              render={render}
-              part={part}
-              message={message}
-              labels={labels}
-            />
-          </Suspense>
-        </div>
-      </SurfaceBoundary>
-      {/* Outside the boundary, so the source stays readable when the block fails. */}
-      <SourceDetails
-        kind="intelligent-ui"
-        content={part.source}
-        options={options}
-      />
-    </>
-  );
 }
 
 /**
@@ -801,12 +601,15 @@ export function GenerativeUiContent({
         fallback={fallback}
         onError={onSurfaceError}
       >
-        <SpecSurface
-          row={row}
-          options={{ ...options, registry: options.registry }}
-          skeleton={skeleton}
-          tree={view.tree}
-        />
+        {/* A renderer that loads on its first spec must not suspend the transcript. */}
+        <Suspense fallback={skeleton}>
+          <SpecSurface
+            row={row}
+            options={{ ...options, registry: options.registry }}
+            skeleton={skeleton}
+            tree={view.tree}
+          />
+        </Suspense>
       </SurfaceBoundary>
     );
   // Half a marker is not text to show; it settles within a few characters.
@@ -833,9 +636,9 @@ export function GenerativeUiContent({
         }
         data-streaming={String(streaming)}
       >
-        <A2uiContent
+        <Rendered
           render={options.renderA2ui}
-          content={{
+          value={{
             messageId: row.message.id,
             source: view.source,
             streaming,
