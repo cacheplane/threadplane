@@ -462,6 +462,57 @@ describe('metrics beside each other', () => {
     // Nothing of the measuring stays.
     expect(all('[data-measured]')).toHaveLength(0);
   });
+  /** A metric by itself: 16 px letters, a headline of 30 px, or 20 for more than 14 letters. */
+  function single(room: () => number) {
+    const size = (el: HTMLElement) =>
+      el.tagName !== 'B' ? 16 : el.style.fontSize ? 16 * parseFloat(el.style.fontSize) : el.hasAttribute('data-long') ? 20 : 30;
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(room);
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return (this.textContent ?? '').length * 0.6 * size(this);
+    });
+    vi.spyOn(window, 'getComputedStyle').mockImplementation(
+      (el) => ({ display: 'flex', columnGap: '12px', fontSize: size(el as HTMLElement) + 'px' }) as CSSStyleDeclaration
+    );
+    const { one, draw } = mount();
+    return (text: string, label = 'Ways to cut it') => {
+      draw([{ tag: 'metric', depth: 0, label, text }]);
+      const value = one<HTMLElement>('.metric b');
+      return [one('.metric').hasAttribute('data-under'), value.style.fontSize, value.style.getPropertyValue('--was')];
+    };
+  }
+  test('a value that gets longer stays beside its name, in a line as high as before', () => {
+    // The name takes 134 px and leaves 246.
+    const say = single(() => 392);
+    expect(say('524,288')).toEqual([false, '', '']);
+    // 13 letters take 234 px. 16 of them are set smaller by the style sheet.
+    expect(say('1,073,741,824')).toEqual([false, '', '']);
+    expect(say('1,099,511,627,776')).toEqual([false, '', '1.5']);
+    expect(say('1,125,899,906,842,624')).toEqual([false, '1.2em', '1.56']);
+    expect(say('524,288')).toEqual([false, '', '']);
+    expect(document.querySelectorAll('[data-measured], [data-long]')).toHaveLength(0);
+    // The line of a headline, whatever the size of the words in it.
+    expect(answerUiStyles).toMatch(/b\[style\*='--was'\]::before \{[^}]*font-size: calc\(var\(--was\) \* 1em\)/);
+  });
+  test('a value without room beside its name goes under it, and does not come back while it changes', () => {
+    let room = 300;
+    const say = single(() => room);
+    expect(say('8')[0]).toBe(false);
+    // 154 px are left. At the least size its 13 letters take 137, and 21 take 222.
+    expect(say('1,073,741,824')).toEqual([false, '1.2em', '1.56']);
+    expect(say('1,125,899,906,842,624')).toEqual([true, '', '1.5']);
+    expect(say('8')[0]).toBe(true);
+    expect(say('9')[0]).toBe(true);
+    // Another name, or another width of the page, and it is worked out again.
+    expect(say('9', 'Ways')[0]).toBe(false);
+    expect(say('1,125,899,906,842,624')[0]).toBe(true);
+    room = 400;
+    expect(say('8')[0]).toBe(false);
+  });
+  test('a value as wide as its room has a smaller size, since a page rounds both', () => {
+    // 13 letters at 30 px take 234 px, and the name and the space between them 146.
+    expect(single(() => 381)('1,073,741,824')).toEqual([false, '1.6em', '1.17']);
+    expect(single(() => 383)('1,073,741,824')).toEqual([false, '', '']);
+  });
   test('a metric with room for its value has no size of its own', () => {
     laid(() => 408);
     const { one, draw } = mount();

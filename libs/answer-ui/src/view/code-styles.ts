@@ -54,6 +54,8 @@ export const codeStyles = `/* A host often has a style for every pre and code in
 /* A long word breaks where the line ends. Set below whole, it would leave its indent alone on the line. */
 .tp-answer-ui-view .listing-text[data-split] { word-break: break-all; }
 .tp-answer-ui-view .listing [data-whole] { white-space: nowrap; }
+/* Lines left out: a quiet row between two edges, which a selection passes over. */
+.tp-answer-ui-view .listing-line[data-gap] { margin-block: 3px; border-block: 1px dashed var(--listing-edge); color: var(--listing-dim); user-select: none; -webkit-user-select: none; }
 .tp-answer-ui-view .listing-line[data-change='add'] { --row: ${band(good, 18)}; }
 .tp-answer-ui-view .listing-line[data-change='remove'] { --row: ${band(bad, 16)}; }
 .tp-answer-ui-view [data-change='add'] .listing-sign { color: color-mix(in srgb, ${good} 70%, var(--listing-ink)); }

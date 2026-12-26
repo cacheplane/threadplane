@@ -303,6 +303,46 @@ test('a part too narrow for its name is named below, beside its color', () => {
   expect(all(el, '.meter-name').map((name) => name.hasAttribute('data-off'))).toEqual([false, false]);
 });
 
+test('narrow parts of one color have a number, over the part and beside the name', () => {
+  const sprint: MeterItem = {
+    label: 'Points',
+    kind: 'stack',
+    min: 0,
+    parts: [['AUTH-12', 8, 'signal'], ['PAY-7', 5, 'signal'], ['UI-33', 3, 'signal'], ['OPS-4', 6, 'signal'], ['API-21', 6, 'signal'], ['DOC-2', 2, 'signal'], ['SEARCH-9', 7, 'signal']],
+  };
+  const el = mount(sprint);
+  const over = () => all(el, '.meter-tags > *').map((tag) => tag.textContent);
+  const entries = () => all(el, '.meter-entry').map((entry) => texts(entry, 'em, span, b').join(' '));
+  expect(entries()).toEqual(['1 UI-33 3', '2 DOC-2 2']);
+  expect(over()).toEqual(['1', '2']);
+  // Each stands over the middle of its part: 14.5 and 29 of 37, on 320 px.
+  expect(all(el, '.meter-tags > *').map((tag) => Math.round(parseFloat(tag.style.left)))).toEqual([117, 243]);
+  // They are for the eye: the meter says all of its parts by itself.
+  expect(one(el, '.meter-tags').getAttribute('aria-hidden')).toBe('true');
+  expect(all(el, '.meter-entry em').every((tag) => tag.getAttribute('aria-hidden') === 'true')).toBe(true);
+
+  // Parts that are next to each other and very narrow: the numbers are in their order, and none covers another.
+  drawMeter(el, { ...sprint, parts: [['Large', 95, 'good'], ...['a', 'b', 'c', 'd'].map((name) => [name.repeat(9), 1, 'bad'] as const), ['Large too', 95, 'good']] });
+  const lefts = all(el, '.meter-tags > *').map((tag) => parseFloat(tag.style.left));
+  expect(over()).toEqual(['1', '2', '3', '4']);
+  expect(lefts.slice(1).every((left, i) => left - lefts[i] >= 16)).toBe(true);
+
+  // A narrow part alike with a wide one could be taken for it.
+  drawMeter(el, { ...sprint, parts: [['Trip', 95, 'info'], ['Reserve', 5, 'info'], ['Alternate', 95, 'good']] });
+  expect([over(), entries()]).toEqual([['1'], ['1 Reserve 5']]);
+  // The color is enough where no other part has it.
+  drawMeter(el, { ...sprint, parts: [['Trip', 95, 'info'], ['Reserve', 5, 'warn'], ['Alternate', 95, 'info']] });
+  expect([over(), entries()]).toEqual([[], [' Reserve 5']]);
+  // A part of nothing is not on the bar. A number for it would stand over another part.
+  drawMeter(el, { ...sprint, parts: [['None', 0, 'bad'], ['Late', 1, 'bad'], ['Large', 95, 'good'], ['Later', 1, 'bad'], ['Large too', 95, 'good']] });
+  expect([over(), entries()]).toEqual([['1', '2'], [' None 0', '1 Late 1', '2 Later 1']]);
+  drawMeter(el, { ...sprint, parts: [['None', 0, 'bad'], ['Failed', 95, 'bad'], ['Large', 95, 'good']] });
+  expect([over(), entries()]).toEqual([[], [' None 0']]);
+  // Parts without a paint have a color of their own each.
+  expect(all(mount(fuel), '.meter-tags > *')).toEqual([]);
+  expect(meterStyles).toMatch(/\.meter-tags:empty[^{]*\{ display: none; \}/);
+});
+
 test('parts past what there is room for show how far, in the color of a fault', () => {
   const el = mount({ ...fuel, max: 40 });
   expect(one(el, '.meter-sum').hasAttribute('data-over')).toBe(true);

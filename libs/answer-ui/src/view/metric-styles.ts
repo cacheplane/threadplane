@@ -2,8 +2,8 @@ const view = '.tp-answer-ui-view';
 const row = `[data-primitive='row']`;
 // A grid of one column is as wide as the answer.
 const grid = `[data-primitive='grid']:not([style*='repeat(1,'])`;
-/** A metric that shares its line with something else, by itself or inside of a card. */
-const beside = `.metric:is(${row} > :not(:only-child), ${row} > :not(:only-child) *, ${grid} > *, ${grid} > * *)`;
+/** A metric that shares its line with something else, by itself or inside of a card, or whose value has no room beside its name. */
+const beside = `.metric:is([data-under], ${row} > :not(:only-child), ${row} > :not(:only-child) *, ${grid} > *, ${grid} > * *)`;
 /** A row or a grid of nothing but metrics. */
 const alike = `:has(> .metric + .metric):not(:has(> :not(.metric)))`;
 
@@ -20,11 +20,14 @@ export const metricStyles = `/* The sign of a tone, before the words in its colo
 .tp-answer-ui-view .metric b[data-long], .tp-answer-ui-view > [data-node]:has(.metric[data-primitive]) ~ [data-node] .metric[data-primitive] b[data-long] { font-size: 1.3em; letter-spacing: -0.015em; }
 .tp-answer-ui-view .metric b[data-long] { margin-inline-start: auto; text-align: end; text-wrap: balance; }
 .tp-answer-ui-view .metric b[data-long='more'], .tp-answer-ui-view > [data-node]:has(.metric[data-primitive]) ~ [data-node] .metric[data-primitive] b[data-long='more'] { font-size: 1.05em; font-weight: 600; letter-spacing: 0; line-height: 1.3; }
-.tp-answer-ui-view .metric > b[data-measured] { width: max-content; max-width: none; white-space: nowrap; }
+/* A value that is set smaller keeps the line of a headline, so that nothing below it moves, and stands in the middle of it as its name does. */
+.tp-answer-ui-view .metric > b[style*='--was']::before { content: '\\2060'; font-size: calc(var(--was) * 1em); letter-spacing: 0; vertical-align: middle; }
+.tp-answer-ui-view .metric > [data-measured] { width: max-content; max-width: none; white-space: nowrap; }
 /* Beside something else there is no room for a name and its value on one line: the value is under its name, and both start at one edge. */
 ${view} ${beside} { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-content: stretch; align-items: baseline; justify-items: start; gap: 2px; min-width: 0; }
 ${view} ${beside} > b { margin-inline-start: 0; text-align: start; }
 ${view} ${beside} > b:not([data-long]) { font-size: 1.5em; }
+${view} ${beside} > b[style*='--was']::before { vertical-align: baseline; }
 ${view} ${beside} > small { margin-top: 0; text-align: start; }
 /* The words of a tile are centered. A tile that holds a metric is read across to the next one, so it starts at its corner as a card does. */
 ${view} :is(${row}, ${grid}) > button[data-primitive='box']:has(> .metric) { align-items: stretch; justify-content: flex-start; padding-inline: 14px; text-align: start; }

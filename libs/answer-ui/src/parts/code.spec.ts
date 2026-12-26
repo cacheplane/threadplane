@@ -107,7 +107,26 @@ test('new lines and lines that are gone, and never both', () => {
   expect(shaped({ lines, add: [2], remove: [2] })).toEqual({ lines, add: [2] });
 });
 
-test('a first number, and marks by the numbers the reader sees', () => {
+test('lines to leave out are named as the others are, and none that says something is among them', () => {
+  const lines = ['a', 'b', 'c', 'd', 'e', 'f'];
+  expect(shaped({ lines, skip: '2-5' })).toEqual({ lines, skip: [2, 3, 4, 5] });
+  expect(shaped({ lines, start: 10, skip: '11-12' }).skip).toEqual([2, 3]);
+  expect(shaped({ lines, skip: '1-6', mark: 2, add: 4, remove: 3 }).skip).toEqual([1, 5, 6]);
+  for (const key of ['skipped', 'skipLines', 'hide', 'collapse'])
+    expect(shaped({ lines, [key]: [2] })).toEqual({ lines, skip: [2] });
+  for (const skip of [9, true, false, null, 'all']) expect(shaped({ lines, skip })).toEqual({ lines });
+  expect(refused({ lines, skip: [2, 3] })).toBeUndefined();
+  expect(refused({ lines, skip: [7] })).toMatch(/^code skip must name lines/);
+});
+
+test('a line is named by its place among those that were written, whatever number a difference shows', () => {
+  const lines = ['a', 'b', 'c', 'd', 'e'];
+  // Line 3 became line 4 here. The page writes 3 beside both, and 4 beside `d`.
+  expect(shaped({ lines, remove: 3, add: 4, mark: 5 })).toEqual({ lines, remove: [3], add: [4], mark: [5] });
+  expect(shaped({ lines, start: 10, remove: 12, add: 13, mark: 14 })).toEqual({ lines, start: 10, remove: [3], add: [4], mark: [5] });
+});
+
+test('a first number, and marks by the numbers that go on from it', () => {
   const lines = ['a', 'b', 'c'];
   expect(shaped({ lines, start: 40 })).toEqual({ lines, start: 40 });
   expect(shaped({ lines, start: 40, mark: [41, 39, 43], add: 42 })).toEqual({ lines, start: 40, mark: [2], add: [3] });

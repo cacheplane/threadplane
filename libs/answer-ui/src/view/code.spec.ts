@@ -74,7 +74,7 @@ test('code is text: nothing in it becomes markup, an attribute or a style', () =
   expect(lines(el).map((line) => must(line.querySelector('.listing-text')).textContent)).toEqual([evil + '\n', '</code></pre><b>\n']);
   for (const node of all(el, '*'))
     for (const { name, value } of [...node.attributes]) {
-      expect(name).toMatch(/^(class|dir|type|role|aria-label|aria-hidden|hidden|style|data-(numbers|diff|look|mark|change|token|split|whole))$/);
+      expect(name).toMatch(/^(class|dir|type|role|aria-label|aria-hidden|hidden|style|data-(numbers|diff|look|mark|change|gap|token|split|whole))$/);
       if (name === 'style') expect(value).toMatch(/^--(digits: ?\d|hang: ?\d+ch);?$/);
       if (name !== 'class') expect(value).not.toContain('onerror');
     }
@@ -86,13 +86,13 @@ test('code is text: nothing in it becomes markup, an attribute or a style', () =
 
 test('lines that stand out say so in the margin and in words, not by color alone', () => {
   const el = mounted({ language: 'ts', lines: ['a', 'b', 'c', 'd'], mark: [2, 4], add: [3, 4], remove: [1] });
-  expect(seen(el)).toEqual(['|1|\u2212|a\n', '*|2||b\n', '|3|+|c\n', '*|4|+|d\n']);
+  expect(seen(el)).toEqual(['|1|\u2212|a\n', '*|2||b\n', '|2|+|c\n', '*|3|+|d\n']);
   expect(lines(el).map((line) => line.getAttribute('data-change'))).toEqual(['remove', null, 'add', 'add']);
   expect(lines(el).map((line) => must(line.querySelector('.listing-said')).textContent)).toEqual([
     'Line 1, removed: ',
     'Line 2, marked: ',
-    'Line 3, added: ',
-    'Line 4, added, marked: ',
+    'Line 2, added: ',
+    'Line 3, added, marked: ',
   ]);
   expect(el.hasAttribute('data-diff')).toBe(true);
   // The style sheet draws a bar and a bold number for a mark, and keeps both in forced colors.
@@ -123,6 +123,76 @@ test('numbers begin where the answer says, and are off for one line and for a te
   expect(must(lines(el)[1].querySelector('.listing-said')).textContent).toBe('Line 41, marked: ');
 });
 
+test('in a difference the lines of the reader keep their numbers, and new ones have those of the new version', () => {
+  const numbers = (p: CodeItem) => seen(mounted(p)).map((line) => line.split('|').slice(1, 3).join(''));
+  const lines = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+  // Line 3 was put right: what was line 4 is still line 4.
+  expect(numbers({ lines, remove: [3], add: [4] })).toEqual(['1', '2', '3\u2212', '3+', '4', '5', '6']);
+  expect(numbers({ lines, start: 40, remove: [2, 3], add: [4, 7] })).toEqual(['40', '41\u2212', '42\u2212', '41+', '43', '44', '44+']);
+  expect(numbers({ lines, add: [1, 2] })).toEqual(['1+', '2+', '1', '2', '3', '4', '5']);
+  expect(numbers({ lines, remove: [1, 2] })).toEqual(['1\u2212', '2\u2212', '3', '4', '5', '6', '7']);
+  // What is said of a line, on the page and in words, has the number that is shown.
+  const fixed: CodeItem = { lines, remove: [3], add: [4], mark: [6] };
+  expect(all(mounted(fixed), '.listing-line .listing-said').map((said) => said.textContent).filter(Boolean)).toEqual([
+    'Line 3, removed: ',
+    'Line 3, added: ',
+    'Line 5, marked: ',
+  ]);
+  expect(describeCode(fixed)).toMatch(/^Code\. 7 lines\. Line 3, removed\. Line 3, added\. Line 5, marked\.\n/);
+  // The margin is as wide as the widest number there is.
+  expect(must(mounted({ lines: Array(12).fill('a'), add: [9, 10, 11] }).querySelector<HTMLElement>('code')).style.getPropertyValue('--digits')).toBe('2');
+});
+
+test('the head of each piece of a unified difference says where its lines are', () => {
+  const given = ['diff --git a/x b/x', '--- a/x', '+++ b/x', '@@ -3,2 +3,3 @@', ' a', '-b', '+B', '+C', '@@ -40 +41,2 @@ f()', ' d', '+e', '\\ No newline at end of file'];
+  expect(seen(mounted({ language: 'diff', lines: given })).map((line) => line.split('|').slice(1, 3).join(''))).toEqual([
+    '', '', '', '', '3', '4\u2212', '4+', '5+', '', '40', '42+', '',
+  ]);
+  // A line of code that begins with such a word is a line.
+  expect(seen(mounted({ language: 'diff', lines: ['index = 0', '+b'] }))[0]).toBe('|1||index = 0\n');
+});
+
+test('only what a difference writes around a file is without a number', () => {
+  const numbers = (lines: string[]) => seen(mounted({ language: 'diff', lines })).map((line) => line.split('|').slice(1).join('|').trimEnd());
+  // A comment of SQL and an option that are gone begin as the name of a file does.
+  expect(numbers(['--- a/q', '+++ b/q', '@@ -10,4 +10,3 @@', ' a', '--- old way', '---flag', '+++i;', ' b'])).toEqual([
+    '||--- a/q', '||+++ b/q', '||@@ -10,4 +10,3 @@', '10||a', '11|\u2212|-- old way', '12|\u2212|--flag', '11|+|++i;', '13||b',
+  ]);
+  // All that git says of a file, and the lines after it lose their space as ever.
+  const said = ['diff --git a/x b/y', 'old mode 100644', 'new mode 100755', 'similarity index 90%', 'rename from x', 'rename to y', 'index 3f2a1bc..0000000'];
+  expect(numbers([...said, '@@ -5 +5 @@', ' a'])).toEqual([...said.map((line) => '||' + line), '||@@ -5 +5 @@', '5||a']);
+  expect(numbers(['new file mode 100644', '@@ -0,0 +1 @@', '+a'])).toEqual(['||new file mode 100644', '||@@ -0,0 +1 @@', '1|+|a']);
+  // Lines of a file that look alike: a class variable, and what is between two documents of YAML.
+  expect(numbers(['@@count = 0', '-b', '---', 'c'])).toEqual(['1||@@count = 0', '2|\u2212|b', '3||---', '4||c']);
+  // No file has so many lines, and the margin has no room for the number.
+  expect(numbers(['@@ -99999999999999999999 +1 @@', ' a'])[1]).toBe('1||a');
+});
+
+test('lines left out are one gap that says how many, and every other line keeps its number', () => {
+  const lines = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+  const p: CodeItem = { lines, remove: [1], add: [2, 8], skip: [3, 4, 5, 6] };
+  const el = mounted(p);
+  const there = () => all(el, '.listing-line').filter((line) => !line.hidden).map((line) => must(line.textContent));
+  const rows = [...must(el.querySelector('code')).children];
+  expect(there()).toEqual(['1\u2212Line 1, removed: a\n', '1+Line 1, added: b\n', '\u22ee4 lines not shown', '6g\n', '7+Line 7, added: h\n']);
+  expect(all(el, '[data-gap]')).toEqual([rows[2]]);
+  // It is no line of the code: a selection passes over it. Copy has all lines.
+  expect(codeStyles).toMatch(/\.listing-line\[data-gap\] \{[^}]*user-select: none/);
+  expect(describeCode(p).split('\n').slice(1)).toEqual(['a', 'b', '(4 lines not shown)', 'g', 'h']);
+  // Two gaps, and one of a single line. A line that is marked or changed is there all the same.
+  drawCode(el, { lines, skip: [1, 3, 4, 5, 8], mark: [4] });
+  expect(there()).toEqual(['\u22ee1 line not shown', '2b\n', '\u22ee1 line not shown', '4Line 4, marked: d\n', '\u22ee1 line not shown', '6f\n', '7g\n', '\u22ee1 line not shown']);
+  // Without them every line is back in the element it had.
+  drawCode(el, { lines });
+  expect(there()).toEqual(lines.map((line, i) => i + 1 + line + '\n'));
+  expect([...must(el.querySelector('code')).children]).toEqual(rows);
+  expect(el.querySelector('[data-gap]')).toBeNull();
+  // The signs of a unified difference count as well.
+  expect(all(mounted({ language: 'diff', lines: [' a', ' b', '-c', '+d', ' e'], skip: [1, 2, 3, 4, 5] }), '.listing-line:not([hidden]) .listing-text').map((text) => text.textContent)).toEqual([
+    '2 lines not shown', 'c\n', 'd\n', '1 line not shown',
+  ]);
+});
+
 test('a terminal, a difference and no language at all', () => {
   const shell = mounted({ language: 'console', lines: ['$ npm test', 'ok'] });
   expect(shell.getAttribute('data-look')).toBe('terminal');
@@ -133,10 +203,10 @@ test('a terminal, a difference and no language at all', () => {
 
   // The signs go to the margin, and with them the space of the other lines.
   const diff = mounted({ language: 'diff', lines: ['@@ -1,2 +1,2 @@', ' keep', '-old', '+new', ''] });
-  expect(seen(diff)).toEqual(['|1||@@ -1,2 +1,2 @@\n', '|2||keep\n', '|3|\u2212|old\n', '|4|+|new\n', '|5||\n']);
+  expect(seen(diff)).toEqual(['|||@@ -1,2 +1,2 @@\n', '|1||keep\n', '|2|\u2212|old\n', '|2|+|new\n', '|3||\n']);
   expect(diff.hasAttribute('data-diff')).toBe(true);
   // Many answers leave that space out. Then no line loses a character.
-  expect(seen(mounted({ language: 'diff', lines: ['keep', '-old', '+new'] }))).toEqual(['|1||keep\n', '|2|\u2212|old\n', '|3|+|new\n']);
+  expect(seen(mounted({ language: 'diff', lines: ['keep', '-old', '+new'] }))).toEqual(['|1||keep\n', '|2|\u2212|old\n', '|2|+|new\n']);
   // Lines the answer named count as well.
   expect(seen(mounted({ language: 'diff', lines: [' a', ' b'], add: [2] }))).toEqual(['|1||a\n', '|2|+|b\n']);
 
@@ -198,8 +268,8 @@ test('a new frame changes the lines in place and keeps every element it can', ()
   drawCode(el, { ...first, mark: [3], add: [2] });
   expect([el.children[0], el.children[1], must(el.querySelector('code')), ...lines(el)]).toEqual(kept);
   all(el, '.listing-text').forEach((text, i) => expect([...text.childNodes]).toEqual(texts[i]));
-  expect(seen(el)).toEqual(['|1||let a = 1\n', '|2|+|let b = 2\n', '*|3||let c = 3\n']);
-  expect(lines(el).map((line) => must(line.querySelector('.listing-said')).textContent)).toEqual(['', 'Line 2, added: ', 'Line 3, marked: ']);
+  expect(seen(el)).toEqual(['|1||let a = 1\n', '|2|+|let b = 2\n', '*|2||let c = 3\n']);
+  expect(lines(el).map((line) => must(line.querySelector('.listing-said')).textContent)).toEqual(['', 'Line 2, added: ', 'Line 2, marked: ']);
 
   // A changed line gets new pieces. Its neighbors keep theirs.
   drawCode(el, { ...first, lines: ['let a = 1', 'const b = "two"', 'let c = 3', 'let d'], label: 'b.ts', mark: undefined });
@@ -266,10 +336,10 @@ test('says in words what it is, which lines stand out, and the lines', () => {
   expect(describeCode({ language: 'console', lines: ['$ ls'] })).toBe('Terminal. 1 line.\n$ ls');
   expect(describeCode({ language: 'COBOL', lines: ['MOVE A TO B.'] })).toBe('COBOL code. 1 line.\nMOVE A TO B.');
   expect(describeCode({ language: 'ts', lines: ['a', 'b', 'c'], start: 10, add: [2], remove: [1], mark: [2] })).toBe(
-    'TypeScript code. 3 lines. Line 10, removed. Line 11, added, marked.\na\nb\nc'
+    'TypeScript code. 3 lines. Line 10, removed. Line 10, added, marked.\na\nb\nc'
   );
   expect(describeCode({ language: 'diff', lines: [' keep', '-old', '+new'] })).toBe(
-    'Diff. 3 lines. Line 2, removed. Line 3, added.\nkeep\nold\nnew'
+    'Diff. 3 lines. Line 2, removed. Line 2, added.\nkeep\nold\nnew'
   );
 });
 

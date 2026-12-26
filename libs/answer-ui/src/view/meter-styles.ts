@@ -126,6 +126,12 @@ ${m}-name { position: absolute; top: 0; display: grid; padding-left: 1px; white-
 ${m}-name[data-off] { visibility: hidden; }
 ${m}-name span { color: ${used('muted')}; }
 ${m}-name b, ${m}-entry b { font-weight: 600; }
+/* The number of a part, over it and in the key. */
+${m}-tags { position: relative; height: 16px; margin-bottom: 3px; }
+${m}-tags:empty, ${m}-tag:empty { display: none; }
+${m}-tag { display: inline-block; width: 16px; height: 16px; box-sizing: border-box; border: 1px solid ${used('muted')}; border-radius: 8px; font-size: 11px; font-style: normal; font-weight: 600; line-height: 14px; letter-spacing: -0.03em; text-align: center; color: ${used('ink')}; }
+${m}-tags > .meter-tag { position: absolute; top: 0; }
+${m}-entry .meter-tag { margin-inline-end: 5px; }
 ${m}-key { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 6px; ${small}; }
 ${m}-key:empty { display: none; }
 ${m}-entry i { display: inline-block; width: 10px; height: 10px; margin-inline-end: 6px; border-radius: 3px; }

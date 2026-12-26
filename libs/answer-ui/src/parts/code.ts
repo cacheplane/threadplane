@@ -20,6 +20,7 @@ export const codeAttributes: readonly string[] = [
   'mark',
   'add',
   'remove',
+  'skip',
   'numbers',
   'start',
   // Habits.
@@ -40,6 +41,10 @@ export const codeAttributes: readonly string[] = [
   'additions',
   'removed',
   'deletions',
+  'skipped',
+  'skipLines',
+  'hide',
+  'collapse',
   'lineNumbers',
   'showLineNumbers',
   'startLine',
@@ -57,13 +62,14 @@ export const codeFields = {
   mark: places,
   add: places,
   remove: places,
+  skip: places,
   numbers: z.boolean().optional(),
   start: z.int().min(0).max(999_999).optional(),
 };
 
 /** What the shape cannot say: lines that are there, each named once. */
 export function checkCode(p: CodeItem): string | undefined {
-  for (const key of ['mark', 'add', 'remove'] as const) {
+  for (const key of ['mark', 'add', 'remove', 'skip'] as const) {
     const list = p[key];
     if (list?.some((n, i) => n > p.lines.length || (i > 0 && n <= list[i - 1])))
       return `code ${key} must name lines from 1 to ${p.lines.length}, each once and in order`;
@@ -146,8 +152,10 @@ export const codeGuest = String.raw`(rest,children)=>{
       }
     };
     walk(take(...names));
-    // Numbers as the reader sees them. Where none of those is a line, they
-    // were counted from one.
+    // Every line that was written counts, from the first number on, also one
+    // that is new or left out: the lines as the answer has them, and not the
+    // numbers a difference shows. Where none of those is a line, they were
+    // counted from one.
     const there=n=>n>=1&&n<=lines.length;
     let list=all.map(n=>n-start+1).filter(there);
     if(!list.length)list=all.filter(there);
@@ -160,4 +168,7 @@ export const codeGuest = String.raw`(rest,children)=>{
   if(mark.length)rest.mark=mark;
   if(add.length)rest.add=add;
   if(remove.length)rest.remove=remove;
+  // A line that says something is not left out.
+  const skip=places("skip","skipped","skipLines","hide","collapse").filter(n=>!mark.includes(n)&&!add.includes(n)&&!remove.includes(n));
+  if(skip.length)rest.skip=skip;
 }`;
