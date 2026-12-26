@@ -213,6 +213,8 @@ ${guestDates}
   });
   if(!drawn.length)throw Error("timeline: spans are empty");
   if(drawn.length>24)throw Error("timeline: at most 24 spans");
+  // The answer gets a time back as it writes the mark, or its spans where it has none yet.
+  let telling=times>0;
   rest.spans=drawn;
   let min=Math.min(...drawn.map(s=>s[1])),max=Math.max(...drawn.map(s=>s[2]));
   // A time of day on the axis is on the day that puts it among the spans.
@@ -245,8 +247,6 @@ ${guestDates}
     ends.push(end);
   }
   const move=handlers.onMark??handlers.onChange;
-  // The answer gets a time back as it writes the mark, or its spans where it has none yet.
-  let telling=times>0;
   // A time of day is on the day that puts it among the spans, or else on the rest of the axis.
   const reaches=[[min,max],[Math.min(min,...ends),Math.max(max,...ends)]];
   const onAxis=v=>{

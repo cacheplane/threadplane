@@ -542,6 +542,16 @@ test('a view box that begins elsewhere than 0 0 draws what is in it, where it is
   expect(shape('<path d="M0 0l5 5" stroke="ink" />')).toEqual([{ tag: 'g', depth: 1, x: 50, y: 20 }, { tag: 'path', depth: 2, d: 'M0 0l5 5', stroke: 'ink' }]);
   expect(shape('<g rotate={90} cx={5}><circle cx={5} cy={0} r={3} fill="ink" /></g>')).toMatchObject([{ tag: 'g', x: 50, y: 20, rotate: 90, cx: 5 }, { cx: 5, cy: 0 }]);
   expect(inside('<g x={5} y={5}><circle cx={0} cy={0} r={3} fill="ink" /></g>', '5 5 10 10')[1]).toEqual({ tag: 'g', depth: 1 });
+  // Paths one after the other share a group, so they take no more room than before.
+  expect(shape('<path d="M0 0l5 5" stroke="ink" /><path d="M0 0l6 6" stroke="ink" /><circle cx={0} cy={0} r={3} fill="ink" /><path d="M0 0l7 7" stroke="ink" />').map(({ tag, depth }) => [tag, depth])).toEqual([
+    ['g', 1], ['path', 2], ['path', 2], ['circle', 1], ['g', 1], ['path', 2],
+  ]);
+  // Four numbers in a list say the same. A box that cannot be read is refused, as its drawing would be cut off.
+  const written = (box: string) => view(`<svg viewBox=${box} width={9} height={9} label="In"><circle cx={0} cy={0} r={3} fill="ink" /></svg>`);
+  expect(written('{[-50, -20, 100, 100]}')).toMatchObject([{ width: 100, height: 100 }, { cx: 50, cy: 20 }]);
+  for (const wrong of ['"-50 -50 100"', '"NaN 0 100 100"', '"-5 -5 0 0"', '{{ x: -50, y: -50, width: 100, height: 100 }}'])
+    expect(() => written(wrong), wrong).toThrow(/svg viewBox needs four numbers, such as "0 0 320 200"/);
+  for (const none of ['"0 0 30"', '"none"', '""', '{null}']) expect(written(none)).toMatchObject([{ width: 9, height: 9 }, { cx: 0, cy: 0 }]);
   // The next drawing begins at 0 0 again.
   expect(view('<><svg viewBox="-5 -5 10 10" label="a"><circle cx={0} cy={0} r={1} fill="ink" /></svg><svg width={9} height={9} label="b"><circle cx={0} cy={0} r={1} fill="ink" /></svg></>').at(-1)).toMatchObject({ cx: 0, cy: 0 });
 });

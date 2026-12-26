@@ -140,6 +140,14 @@ describe('what a model writes', () => {
       ['VOR', 0, 0, 'vor'], ['X', 5, 0, 'vor'], ['Y', 0, 0, 'fix'],
     ]);
     expect(item({ label: 'Kinds', places: [['Fix', 90, 5], ['X', 'fix']] }).places?.[1]).toEqual(['X', 0, 0, 'fix']);
+    // From a place it is one, also in small letters, and its own name is a kind and not where it is.
+    expect(item({ label: 'Kinds', places: [['Tower', 90, 10], ['B', 'tower', 0, 5], ['House', 'house'], ['Camp', 'camp', 90, 5]] }).places).toEqual([
+      ['Tower', 10, 0, 'airport'], ['B', 10, 5, 'tower'], ['House', 0, 0, 'point'], ['Camp', 5, 0, 'point'],
+    ]);
+    // A name can be a number, as those of turning points are.
+    expect(item({ label: 'Turns', places: [['1', 90, 10], ['You', '1', 'aircraft', 270], ['2', '1', 0, 5], ['90', '90', 5]] }).places).toEqual([
+      ['1', 10, 0, 'airport'], ['You', 10, 0, 'aircraft', 270], ['2', 10, 5, 'airport'], ['90', 5, 0, 'airport'],
+    ]);
     // One that is no place is said to be none, and never drawn at the center.
     expect(refused({ ...base, places: [abc, ['B', 'KILO', 'fix']] })).toBe(
       'map places: the position of "B" is "KILO", which is neither one of places nor a kind of place: a position is [bearing, range] from the center, the name of a place, or [name, bearing, range] from that place'

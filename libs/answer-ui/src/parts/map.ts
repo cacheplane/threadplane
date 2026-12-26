@@ -290,18 +290,21 @@ export const mapGuest = `(rest,children,handlers)=>{${guestRunways}
     }
     if(!Array.isArray(e))return [[0,0],[]];
     let r=e.slice(1);
+    const other=v=>typeof v==="string"&&(named(v)>=0&&named(v)!==i||middle(v));
     // A word that is a kind is one, unless another place has that very name. It may come before the position.
-    const symbol=v=>typeof v==="string"&&kinds.has(text(v).toLowerCase())&&!names.some((n,k)=>k!==i&&n===text(v));
-    if(symbol(r[0]))r=[...r.slice(1),r[0]];
-    if(typeof r[0]==="string"&&(named(r[0])>=0||middle(r[0]))&&numeric(r[1])&&numeric(r[2]))return [at(r.slice(0,3),"places"),r.slice(3)];
+    // So is the place's own name, as in ["House", "house"], which cannot say where it is.
+    const symbol=v=>typeof v==="string"&&!numeric(v)&&(named(v)===i||kinds.has(text(v).toLowerCase())&&!names.some((n,k)=>k!==i&&n===text(v)));
+    const off=()=>other(r[0])&&numeric(r[1])&&numeric(r[2]);
+    if(symbol(r[0])&&!off())r=[...r.slice(1),r[0]];
+    if(off())return [at(r.slice(0,3),"places"),[...r.slice(3),symbol(r[0])?r[0]:null]];
     if(numeric(r[0])&&numeric(r[1])){
       const n=typeof r[2]==="string"&&/^(xy|x,y|en)$/i.test(text(r[2]))?3:2;
       return [at(r.slice(0,n),"places"),r.slice(n)];
     }
     if(Array.isArray(r[0])||record(r[0]))return [at(r[0],"places"),r.slice(1)];
-    // The name of another place alone is that place.
-    if(typeof r[0]==="string"&&text(r[0])&&!numeric(r[0])&&!symbol(r[0])){
-      if(named(r[0])<0&&!middle(r[0]))fail("places","the position of "+quoted(names[i])+" is "+quoted(text(r[0]))+", which is neither one of places nor a kind of place: "+how);
+    // The name of another place alone is that place, also where the name is a number, such as "3".
+    if(typeof r[0]==="string"&&text(r[0])&&!symbol(r[0])&&(other(r[0])||!numeric(r[0]))){
+      if(!other(r[0]))fail("places","the position of "+quoted(names[i])+" is "+quoted(text(r[0]))+", which is neither one of places nor a kind of place: "+how);
       return [at(r[0],"places"),r.slice(1)];
     }
     // No position: the place is the center of the map.

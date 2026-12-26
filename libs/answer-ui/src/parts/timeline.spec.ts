@@ -278,6 +278,8 @@ test('a mark on a clock comes back as the answer writes it: a time where that or
   // A mark written as a number of minutes stays one, and so do places that all are.
   expect(told({ spans: day, mark: 570 }, 10)).toBe(550);
   expect(told({ format: 'clock', spans: [['Work', 540, 600]] }, 10)).toBe(550);
+  // The spans say which it is, and not a tick or an end of the axis.
+  expect(told({ format: 'clock', spans: [['Work', 540, 600]], ticks: [['09:30', 'Break']], min: '09:00' }, 10)).toBe(550);
   // Past midnight it is a time of the next day.
   const night = [['Night', '22:00', '06:00']];
   expect(told({ spans: night, step: 30 }, 7)).toBe('01:30');

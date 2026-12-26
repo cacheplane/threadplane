@@ -302,6 +302,19 @@ test('with rows, a place of mark, dim or hatch counts on through them, or names 
   for (const second of [[[1, 1, 1]], [[1, 'r2']], [1, 'r2'], [1, 1, 'R2'], { $r2: 1 }, { $r2: [1] }, [record({ at: 1, row: 'r2' })], record({ from: 1, to: 1, row: 1 })]) expect(at(second), JSON.stringify(second)).toEqual([4]);
   expect(at([[2, 9, 0]])).toEqual([2]);
   expect(at(record({ r1: 0, r2: [0, [2, 3]] }))).toEqual([0, 3, 5, 6]);
+  // The row comes first where people write it as in rows, and alone it is all of it.
+  for (const second of [[['r2', 1]], ['r2', 1], [['R2', 1, 1]], [['r2', [1]]]]) expect(at(second), JSON.stringify(second)).toEqual([4]);
+  expect(at([['r2', 1, 2]])).toEqual([4, 5]);
+  expect(at([['r2', [0, [2, 3]]]])).toEqual([3, 5, 6]);
+  for (const all of ['r2', ['r2'], [['r2']]]) expect(at(all)).toEqual([3, 4, 5, 6]);
+  // A place that is not known yet is nowhere in its row.
+  for (const none of [[['r2', null]], [[null, 'r2']], [[undefined, undefined, 1]]]) expect(at(none)).toBeUndefined();
+  // The names of rows are often numbers, also past the last place of a row.
+  const numbered = (mark: unknown, first = 7) => sound({ rows: [[String(first), 'abc'], [String(first + 1), 'defg']], mark }).mark;
+  for (const second of [[[1, '8']], [['8', 1]], [[1, 1, '8']], [[1, 1, 8]], { $8: 1 }]) expect(numbered(second), JSON.stringify(second)).toEqual([4]);
+  expect(numbered([[1, '1']], 0)).toEqual([4]);
+  expect(numbered([[1, 1]], 0)).toEqual([1]);
+  expect(numbered([['0', '1']], 0)).toEqual([0, 1]);
   // A word that is no place and no row says so.
   const broken = (props: Props) => {
     try {

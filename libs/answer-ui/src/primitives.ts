@@ -890,7 +890,7 @@ export const jsxRuntime = `${totalRuntime}
    return ops;
  };
  // Where the view box of the drawing begins, and a shape right in it as if that were 0 0.
- let corner=[0,0];
+ let corner=[0,0],joined=0;
  const moved=(rest,tag)=>{
    const [x,y]=corner,by={x,cx:x,x1:x,x2:x,y,cy:y,y1:y,y2:y};
    // A group is at 0 0 where it does not say, and turns about a point of its own.
@@ -930,12 +930,14 @@ export const jsxRuntime = `${totalRuntime}
    // how large the page would show it. What it holds moves to begin at 0 0.
    svg(rest){
      const box=take(rest,"viewBox");
-     corner=[0,0];
-     if(typeof box!=="string")return;
-     const [x,y,wide,high]=read(box).split(/[\\s,]+/).filter(Boolean).map(Number);
-     if(!Number.isFinite(x)||!Number.isFinite(y)||!(wide>0&&high>0))return;
-     rest.width=wide;rest.height=high;
-     corner=[x,y];
+     corner=[0,0];joined=0;
+     if(box===null||typeof box==="string"&&!/\\d/.test(read(box))||!["string","object"].includes(typeof box))return;
+     const [x,y,wide,high]=(typeof box==="string"?box.split(/[\\s,]+/).filter(Boolean):Array.isArray(box)?box:[]).map(Number);
+     if(Number.isFinite(x)&&Number.isFinite(y)&&wide>0&&high>0){
+       rest.width=wide;rest.height=high;
+       corner=[x,y];
+     // One that begins at 0 0 cuts nothing off, and leaves the size to the width and the height.
+     }else if(x!==0||y!==0)throw Error('svg viewBox needs four numbers, such as "0 0 320 200"');
    },
    // A group is a place, then a turn about a point, then a size. A transform
    // in that order is the same thing. Any other comes to one without the point.
@@ -1201,13 +1203,16 @@ export const jsxRuntime = `${totalRuntime}
      if(drawing){
        look(rest,tag);
        if(parent==="svg"&&(corner[0]||corner[1])){
-         // The steps of a path stay as they are, in a group that moves them.
+         // The steps of a path stay as they are, in a group that moves them and the paths right after it.
          if(tag==="path"){
-           const group={tag:"g",depth};
-           moved(group,"g");
-           items.push(group);
-           if(items.length>=${itemsMost})throw full();
+           if(joined!==items.length){
+             const group={tag:"g",depth};
+             moved(group,"g");
+             items.push(group);
+             if(items.length>=${itemsMost})throw full();
+           }
            depth++;
+           joined=items.length+1;
          }else moved(rest,tag);
        }
        // To the thousandth, as in a path. More digits show nothing and fill the frame.
