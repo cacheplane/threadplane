@@ -235,7 +235,7 @@ Chat remembers its answers and what the reader ran for as long as the agent keep
 
 **Turn it off.** With `[answerUi]="false"` the fences are ordinary code blocks, and an Angular CLI build downloads nothing extra.
 
-If a second bundler joins that build into one script, such as a widget for other sites, the script carries the compiler and the engine from the start: about 740 kB more with gzip, also with `[answerUi]="false"`. To leave them out, set `[answerUi]="false"` on every chat, add `"externalDependencies": ["@threadplane/answer-ui/angular/chat"]` to the build options in `angular.json`, and mark the same name as external in the second bundler. The import then stays in the script and never runs.
+If a second bundler joins that build into one script, such as a widget for other sites, the script carries the compiler and the engine from the start: about 940 kB more with gzip, also with `[answerUi]="false"`. To leave them out, set `[answerUi]="false"` on every chat, add `"externalDependencies": ["@threadplane/answer-ui/angular/chat"]` to the build options in `angular.json`, and mark the same name as external in the second bundler. The import then stays in the script and never runs.
 
 **Configure it.** `answerUi()` from `@threadplane/answer-ui/angular/chat` makes a registration with settings of your own: `answerUi({ accepts?, components?, labels?, notices?, options?, settings? })`. The package comes with this one, at the same version. Add it to your own dependencies when you import from it.
 

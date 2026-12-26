@@ -114,7 +114,7 @@ Set `answerUi` to `false` to show blocks as ordinary code. A build that splits c
 <Chat generativeUi={{ answerUi: false }} />
 ```
 
-**A build that is one script**, such as a widget for other sites, has no later download. It carries the compiler and the engine from the start, about 740 kB more with gzip, also with `answerUi: false`. To leave them out, set `answerUi` to `false` and let the bundler replace `@threadplane/answer-ui/react/chat` with a module of one line. In Vite that is `resolve.alias`, in esbuild `alias`:
+**A build that is one script**, such as a widget for other sites, has no later download. It carries the compiler and the engine from the start, about 940 kB more with gzip, also with `answerUi: false`. To leave them out, set `answerUi` to `false` and let the bundler replace `@threadplane/answer-ui/react/chat` with a module of one line. In Vite that is `resolve.alias`, in esbuild `alias`:
 
 ```js
 // no-answer-ui.js
