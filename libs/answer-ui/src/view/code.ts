@@ -14,9 +14,11 @@ export interface CodeItem {
   readonly add?: readonly number[];
   /** The places of the lines that are gone. */
   readonly remove?: readonly number[];
+  /** The places of the lines to leave out. A gap says how many there are. One that changed or is marked is shown. */
+  readonly skip?: readonly number[];
   /** Whether the lines are numbered. Left out, the page decides. */
   readonly numbers?: boolean;
-  /** The number of the first line, 1 if left out. */
+  /** The number of the first line, 1 if left out. A line that is new is counted by itself: see `numbersOf`. */
   readonly start?: number;
 }
 
@@ -65,26 +67,64 @@ function unified(lines: readonly string[]): (readonly [Change, string])[] {
   );
 }
 
+/** What `diff` and `git` write around the lines of a file. None of it is a line of the file. */
+const around = /^(?:\+\+\+|---|diff -|index [\da-f]+\.\.|@@|\\ )/;
+/**
+ * The number of each line, as a difference has them. One that stays or goes
+ * has its number in the old version, which is the one the reader has, so a
+ * line keeps its number whatever was added above it. A new line has its
+ * number in the new version. A listing without a change counts on.
+ */
+function numbersOf(p: CodeItem, change: (i: number) => Change, signs: boolean) {
+  let [before, after] = [p.start ?? 1, p.start ?? 1];
+  return p.lines.map((line, i): number | undefined => {
+    const how = change(i);
+    if (signs && !how && around.test(line)) {
+      // The head of a piece says where in the file it is.
+      const [, from, to] = /^@@+ -(\d+)(?:,\d+)? \+(\d+)/.exec(line) ?? [];
+      if (from) [before, after] = [Number(from), Number(to)];
+      return undefined;
+    }
+    if (how === 'add') return after++;
+    if (how !== 'remove') after++;
+    return before++;
+  });
+}
+
 /** What each line is, and what is shown of it. */
 function read(p: CodeItem) {
   const { look } = languageOf(p.language);
   const signs = look === 'diff' ? unified(p.lines) : undefined;
   const places = (list: readonly number[] = []) => new Set(list);
-  const [mark, add, remove] = [places(p.mark), places(p.add), places(p.remove)];
+  const [mark, add, remove, skip] = [places(p.mark), places(p.add), places(p.remove), places(p.skip)];
+  const marked = (i: number) => mark.has(i + 1);
+  const change = (i: number): Change =>
+    add.has(i + 1) ? 'add' : remove.has(i + 1) ? 'remove' : signs?.[i][0] ?? '';
+  const left = (i: number) => skip.has(i + 1) && !change(i) && !marked(i);
+  /** How many lines are left out from here on: 0 for a line that is shown, and nothing for one a gap before it counts. */
+  const gap = (i: number) => {
+    if (!left(i)) return 0;
+    if (i && left(i - 1)) return undefined;
+    let end = i;
+    while (end < p.lines.length && left(end)) end++;
+    return end - i;
+  };
   return {
     look,
     shown: signs ? signs.map(([, text]) => text) : p.lines,
-    marked: (i: number) => mark.has(i + 1),
-    change: (i: number): Change =>
-      add.has(i + 1) ? 'add' : remove.has(i + 1) ? 'remove' : signs?.[i][0] ?? '',
+    numbers: numbersOf(p, change, !!signs),
+    marked,
+    change,
+    gap,
   };
 }
+const leftOut = (count: number) => (count === 1 ? '1 line' : count + ' lines') + ' not shown';
 
 const words: Record<Change, string> = { '': '', add: 'added', remove: 'removed' };
 /** "Line 4, added, marked", or nothing for a line like any other. */
-function state(number: number, change: Change, marked: boolean) {
+function state(number: number | undefined, change: Change, marked: boolean) {
   const all = [words[change], marked ? 'marked' : ''].filter(Boolean);
-  return all.length ? ['Line ' + number, ...all].join(', ') : '';
+  return all.length ? [number === undefined ? 'Line' : 'Line ' + number, ...all].join(', ') : '';
 }
 
 /** "main.py, Python code", for a reader who cannot see it. */
@@ -144,8 +184,7 @@ export function drawCode(el: HTMLElement, p: CodeItem): void {
   if (!at || at.pre.parentElement !== el) drawn.set(el, (at = build(el)));
   const here = at;
   const { head, name, kind, copy, code } = here;
-  const { look, shown, marked, change } = read(p);
-  const start = p.start ?? 1;
+  const { look, shown, numbers, marked, change, gap } = read(p);
   const language = languageOf(p.language).name;
   const terminal = look === 'terminal';
   // One line, or what a command printed, is not found by its number.
@@ -182,21 +221,31 @@ export function drawCode(el: HTMLElement, p: CodeItem): void {
     here.lines.length !== shown.length ||
     shown.some((line, i) => line !== here.lines[i]);
   const tokens = again ? highlight(shown, p.language) : here.tokens;
-  code.style.setProperty('--digits', String(String(start + Math.max(0, shown.length - 1)).length));
+  code.style.setProperty('--digits', String(String(Math.max(0, ...numbers.map((n) => n ?? 0))).length));
   while (code.children.length > shown.length) code.lastElementChild?.remove();
   shown.forEach((_, i) => {
     const line = code.children[i] ?? code.appendChild(row());
     const [gutter, said, text] = Array.from(line.children);
     const [number, sign] = Array.from(gutter.children);
     const how = change(i);
+    const skipped = gap(i);
+    const wasGap = line.hasAttribute('data-gap');
+    line.toggleAttribute('data-gap', !!skipped);
+    line.toggleAttribute('hidden', skipped === undefined);
     line.toggleAttribute('data-mark', marked(i));
     if (how) line.setAttribute('data-change', how);
     else line.removeAttribute('data-change');
-    number.textContent = String(start + i);
+    if (skipped) {
+      number.textContent = '\u22ee';
+      sign.textContent = said.textContent = '';
+      text.removeAttribute('data-split');
+      return text.replaceChildren(leftOut(skipped));
+    }
+    number.textContent = String(numbers[i] ?? '');
     sign.textContent = how === 'add' ? '+' : how === 'remove' ? '\u2212' : '';
-    const words = state(start + i, how, marked(i));
+    const words = state(numbers[i], how, marked(i));
     said.textContent = words && words + ': ';
-    if (text.firstChild && same(here.tokens[i], tokens[i])) return;
+    if (!wasGap && text.firstChild && same(here.tokens[i], tokens[i])) return;
     // A line too long for the page goes on below, further in than it starts.
     const [, indent, word] = /^( *)(\S*)/.exec(shown[i]) as RegExpExecArray;
     (text as HTMLElement).style.setProperty('--hang', Math.min(indent.length + further, furthest) + 'ch');
@@ -221,9 +270,12 @@ export function drawCode(el: HTMLElement, p: CodeItem): void {
 
 /** A listing in words: what it is, which lines stand out, and the lines. */
 export function describeCode(p: CodeItem): string {
-  const { shown, marked, change } = read(p);
-  const start = p.start ?? 1;
+  const { shown, numbers, marked, change, gap } = read(p);
   const count = shown.length === 1 ? '1 line' : shown.length + ' lines';
-  const notes = shown.map((_, i) => state(start + i, change(i), marked(i))).filter(Boolean);
-  return [[title(p), count, ...notes].join('. ') + '.', ...shown].join('\n');
+  const notes = shown.map((_, i) => state(numbers[i], change(i), marked(i))).filter(Boolean);
+  const listed = shown.flatMap((line, i) => {
+    const skipped = gap(i);
+    return skipped ? [`(${leftOut(skipped)})`] : skipped === 0 ? [line] : [];
+  });
+  return [[title(p), count, ...notes].join('. ') + '.', ...listed].join('\n');
 }
