@@ -8,7 +8,7 @@ export const rangeStyles = `.tp-answer-ui-view output { font-size: 1.35em; }
 .tp-answer-ui-view label.amount { display: flex; flex-wrap: wrap; align-content: space-between; }
 .tp-answer-ui-view label.amount > span { flex: 0 1 auto; min-width: 0; }
 .tp-answer-ui-view .amount output { font-size: 1em; container-type: inline-size; flex: 1 1 7em; min-height: 1.9em; display: grid; align-items: center; text-align: end; }
-.tp-answer-ui-view .amount output span { font-size: clamp(max(12px, 0.857em), 100cqi / var(--length, 1) / 0.65, 1.35em); line-height: 1.1; }
+.tp-answer-ui-view .amount output span { font-size: clamp(max(12px, 0.857em), 100cqi / var(--length, 1) / 0.72, 1.35em); line-height: 1.1; }
 .tp-answer-ui-view .amount > input[type='range'] { flex: none; }
 /* Side by side their tracks are on one line, also when one name is longer. */
 .tp-answer-ui-view [data-primitive='row'] > label.amount { align-self: stretch; }

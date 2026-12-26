@@ -600,9 +600,15 @@ async function names(page: Page, framework: 'react' | 'angular') {
 /** A range stays where it is and as high as it is, whatever its value is and the words beside it are. */
 async function values(page: Page, framework: 'react' | 'angular') {
   const root = page.locator('[data-case="' + framework + '-ranges"]');
-  for (const width of [310, 760]) {
-    const at = framework + ' ranges of ' + width;
-    await root.evaluate((node, width) => (node.style.width = width + 'px'), width);
+  // The wide letters are about those of a default Linux desktop, on any computer.
+  for (const [width, font] of [310, 760].flatMap((width) =>
+    ['system-ui, sans-serif', 'Verdana, "DejaVu Sans", sans-serif'].map((font) => [width, font] as const)
+  )) {
+    const at = framework + ' ranges of ' + width + ' in ' + font.split(',')[0];
+    await root.evaluate(
+      (node, [width, font]) => Object.assign(node.style, { width: width + 'px', fontFamily: font }),
+      [width, font] as const
+    );
     let first: number[][] | undefined;
     for (const value of ['0', '9 h/week', '10 h/week', '123456789 USD', '1,250 kcal a day', '12 weeks of 40 euros', '一百二十公里']) {
       await page.evaluate(
