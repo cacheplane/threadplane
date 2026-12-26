@@ -5,7 +5,7 @@ const raised = '⁰¹²³⁴⁵⁶⁷⁸⁹';
  */
 export function vast(value: number, figures = 4): string | undefined {
   const size = Math.abs(value);
-  if (!Number.isFinite(value) || size === 0 || (size < 1e15 && size >= 1e-6)) return;
+  if (!Number.isFinite(value) || size === 0 || (size < 1e15 && size >= 1e-6)) return undefined;
   const [digits, tens] = value.toExponential(figures - 1).split('e');
   const power = tens.replace('+', '').replace('-', '⁻').replace(/\d/g, (d) => raised[Number(d)]);
   const front = String(Number(digits));

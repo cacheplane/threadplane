@@ -256,7 +256,7 @@ function fit(box: HTMLElement) {
   /** The share of its size at which the widest piece of a line ends where the line does. */
   const share = (line: Element) => {
     let least = 1;
-    for (const piece of line.querySelectorAll('math')) {
+    for (const piece of Array.from(line.querySelectorAll('math'))) {
       const { left, right, width } = piece.getBoundingClientRect();
       if (width > 0 && right > end + 0.5) least = Math.min(least, Math.max(0, end - left) / width);
     }
