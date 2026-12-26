@@ -1013,7 +1013,11 @@ jobs:
       - name: Run the shard's e2e suites
         # One Nx invocation builds the shared libraries once for every cap.
         # Each Playwright run gets its own transform cache; see the preload.
-        run: npx nx run-many -t e2e --projects="${{ matrix.shard.caps }}" --parallel=3 --skip-nx-cache --skipInstall
+        run: |
+          preparation=$(mktemp -d)
+          trap 'rm -rf "$preparation"' EXIT
+          export WEBSITE_RUNTIME_PREPARATION="$preparation"
+          npx nx run-many -t e2e --projects="${{ matrix.shard.caps }}" --parallel=3 --skip-nx-cache --skipInstall
         env:
           NODE_OPTIONS: --require=${{ github.workspace }}/scripts/playwright-cache-dir.cjs
       - name: Retain native A2UI installed application attempts
@@ -1213,7 +1217,11 @@ jobs:
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           VERCEL_EXAMPLES_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_EXAMPLES_AUTOMATION_BYPASS_SECRET }}
       - name: Build preview example shard
-        run: npx tsx scripts/build-example-shard.ts ${{ matrix.shard }}
+        run: |
+          preparation=$(mktemp -d)
+          trap 'rm -rf "$preparation"' EXIT
+          export WEBSITE_RUNTIME_PREPARATION="$preparation"
+          npx tsx scripts/build-example-shard.ts ${{ matrix.shard }}
         env:
           RUNTIME_PARENT_PREVIEW_ORIGINS: https://${{ steps.aliases.outputs.website }}
       - name: Upload preview example shard
