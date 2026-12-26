@@ -96,7 +96,7 @@ function installationSnapshot(temporary: string, consumer: string) {
   const tarballs = readdirSync(temporary)
     .filter((name) => name.endsWith('.tgz'))
     .sort();
-  expect(tarballs).toHaveLength(5);
+  expect(tarballs).toHaveLength(6);
   const packages = [
     'typescript',
     'vite',
@@ -104,6 +104,7 @@ function installationSnapshot(temporary: string, consumer: string) {
     'react-dom',
     '@threadplane/core',
     '@threadplane/a2ui',
+    '@threadplane/answer-ui',
     '@threadplane/content',
     '@threadplane/react',
     '@threadplane/langgraph',
