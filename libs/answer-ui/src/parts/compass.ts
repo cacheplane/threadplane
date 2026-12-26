@@ -102,7 +102,7 @@ export function acceptsCompassTurn(p: CompassItem, n: number): boolean {
  * position as a chart code has it. The answer gets the bearing of that step.
  * It uses the guest's `color` and `read`.
  */
-export const compassGuest = `(rest,children,handlers)=>{${guestHabits}
+export const compassGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestHabits}
   const fail=(prop,why)=>{throw Error("compass "+prop+": "+why)};
   const text=(v,most)=>plain(v)?String(read(v)).replace(/\\s+/g," ").trim().slice(0,most):"";
   const said=v=>plain(v)?JSON.stringify(String(v).slice(0,40)):"that";
@@ -400,4 +400,4 @@ export const compassGuest = `(rest,children,handlers)=>{${guestHabits}
     const n=Number(b===undefined?a:b);
     if(Number.isInteger(n)&&n>=0&&n<count)return turn(Number((n*step).toFixed(3)));
   };
-}`;
+}`)();

@@ -5,9 +5,10 @@ import type { InputValue } from './api';
 import { snapshot } from './protocol';
 
 // A trusted adapter around compiler-generated QuickJS factories. The guest
-// retains closures and object identity. Only numeric binding IDs reach track.
+// retains closures and object identity. Only numeric binding IDs reach track,
+// and only the name of a tag with a file of its own reaches load.
 // Positive IDs address hook exports, negative IDs address deferred formulas.
-export const atomBootstrap = `(initial, first, track, local, given) => {
+export const atomBootstrap = /* @__PURE__ */ (() => `(initial, first, track, local, given, load) => {
   "use strict";
   const state=initial, s={}, components=[], formulas=[];
   let slot=0,epoch=0,kept;
@@ -107,7 +108,7 @@ export const atomBootstrap = `(initial, first, track, local, given) => {
     event(index,value,true);
     return changed?JSON.stringify(state):"";
   };
-}`;
+}`)();
 
 /** A string is the source of the next component, an object an edit of a text. */
 type Invoke = (index: number, value: InputValue | string) => string;

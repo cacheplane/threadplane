@@ -77,7 +77,7 @@ function staticGraph(entry: string, deferred: readonly string[] = []) {
     bare: [...bare].sort(),
   };
 }
-const heavy = /(^|\/)(compiler|compiler-api|index|runtime|worker|jsx|lowering)\.ts$/;
+const heavy = /(^|\/)(compiler|compiler-api|page-compiler|index|runtime|worker|jsx|lowering)\.ts$/;
 const heavyPackage = /@babel|quickjs|@jitl|^effect$|^openai|^zod/;
 
 test.each([
@@ -163,14 +163,30 @@ test('what the registrations say without the renderer are the default strings', 
 });
 
 test('the walk sees a static compiler import and ignores a dynamic one', () => {
-  expect(staticGraph('compiler-api.ts').files).toContain('compiler.ts');
+  expect(staticGraph('page-compiler.ts').files).toContain('compiler.ts');
   expect(staticGraph('compiler.ts').bare).toContain('@babel/parser');
-  expect(staticGraph('compiler-api.ts').bare).toContain(
+  expect(staticGraph('page-compiler.ts').bare).toContain(
     '@threadplane/content/message-parts'
   );
-  // `import('./compiler-api')` in the feed is the one way in.
-  expect(readFileSync(resolve(import.meta.dirname, 'part-feed.ts'), 'utf8')).toMatch(
-    /import\('\.\/compiler-api'\)/
+  // `import('./page-compiler')` in the feed and in the message sources is the
+  // one way in.
+  for (const file of ['part-feed.ts', 'messages.ts'])
+    expect(
+      readFileSync(resolve(import.meta.dirname, file), 'utf8').match(
+        /import\('\.\/[\w-]*compiler[\w-]*'\)/g
+      ),
+      file
+    ).toEqual(["import('./page-compiler')"]);
+});
+
+// The instructions for a model are tens of kilobytes, and a page never reads
+// them. The public compiler entry has them, for a server.
+test('what a page loads to compile a block has no instructions for a model', () => {
+  const server = (entry: string) =>
+    staticGraph(entry).files.filter((file) => /server|correction/.test(file));
+  expect(server('page-compiler.ts')).toEqual([]);
+  expect(server('compiler-api.ts').join()).toMatch(
+    /server\/contract\.ts.*server\/profile\.ts.*correction\.ts/
   );
 });
 

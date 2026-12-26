@@ -8,7 +8,7 @@ export const maxTotals = { charts: 16, parts: 1024 };
  * person drags is the value they get, and the others make room for it. It
  * works in thousandths, as the values travel, so nothing gets lost.
  */
-export const totalRuntime = `
+export const totalRuntime = /* @__PURE__ */ (() => `
  // What the person did to each chart, the latest last: the part they hold, the
  // values before they took it, the parts they set earlier and the result. The
  // host keeps it beside the state. A program can neither read nor change it.
@@ -117,4 +117,4 @@ export const totalRuntime = `
    asked={node,title,nth,at,set,base,last};
    return last.slice();
  };
-`;
+`)();

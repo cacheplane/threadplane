@@ -120,7 +120,7 @@ const own = (errors: string[]) =>
 const slow = { timeout: 60_000 };
 const count = (page: Page) => page.getByRole('slider', { name: 'Count' });
 const cases: Record<string, (browser: Browser) => Promise<void>> = {
-  'the compiler is missing once': (b) => missing(b, chunk('src/compiler-api.ts')),
+  'the compiler is missing once': (b) => missing(b, chunk('src/page-compiler.ts')),
   'the runtime is missing once': (b) => missing(b, chunk('src/index.ts')),
   'the renderer is missing once': (b) => missing(b, chunk('src/view/react.ts')),
   'the engine is missing once': (b) => missing(b, engineFile),

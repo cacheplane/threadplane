@@ -1,6 +1,5 @@
 import * as z from 'zod';
 import { handleBase } from '../view/codes';
-import type { PlotItem } from '../view/plot';
 
 // A plot: lines, regions and points on two numeric axes. This file is its
 // language side: the props a model may write, the fixed item the host
@@ -194,9 +193,6 @@ export function checkPlot(p: PlotFields): string | undefined {
     }
   return undefined;
 }
-/** A checked item is one the renderer takes. */
-export const plotItem = (p: PlotFields): PlotItem | undefined =>
-  checkPlot(p) === undefined ? (p as PlotItem) : undefined;
 
 /**
  * Guest code: `(rest, children, handlers) => handler | undefined`. It turns
@@ -208,7 +204,7 @@ export const plotItem = (p: PlotFields): PlotItem | undefined =>
  *
  * It uses `word`, `color` and `read` of the JSX runtime.
  */
-export const plotGuest = `(rest,children,handlers)=>{
+export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
   const fail=(prop,why)=>{throw Error("plot "+prop+": "+why)};
   // What the model wrote under one of these names. The first one counts.
   const take=(...names)=>{
@@ -551,4 +547,4 @@ export const plotGuest = `(rest,children,handlers)=>{
     if(at===1&&grid)return onDrag(place(grid[0],grid[1],grid[2],value%${plotBase},logX),place(grid[3],grid[4],grid[5],Math.floor(value/${plotBase}),logY));
     if(at===0&&slide)return onMark(place(slide[0],slide[1],slide[2],value,logX));
   };
-}`;
+}`)();

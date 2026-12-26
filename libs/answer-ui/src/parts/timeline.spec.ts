@@ -1,7 +1,10 @@
 import { expect, test, vi } from 'vitest';
 import * as z from 'zod';
+import type { ViewItem } from '../api';
+import { stepPlace, viewChart, viewMark } from '../view/codes';
 import type { TimelineItem } from '../view/timeline';
-import { acceptsTimelineMark, checkTimeline, timelineAttributes, timelineFields, timelineGuest } from './timeline';
+import { acceptsPartInput } from '.';
+import { checkTimeline, timelineAttributes, timelineFields, timelineGuest } from './timeline';
 
 // The guest's own helpers, as `jsxRuntime` has them.
 const word = (v: unknown) => {
@@ -438,13 +441,18 @@ test('fields that are each right can still make no timeline', () => {
 
 test('a mark a person sends is taken only on a step of an axis they may move', () => {
   const moving: TimelineItem = { ...plain, mark: 3, scrub: true, step: 0.5 };
-  for (const at of [0, 0.5, 3, 9.5, 10]) expect(acceptsTimelineMark(moving, at)).toBe(true);
-  for (const at of [-0.5, 10.5, 0.25, 3.3, NaN, Infinity]) expect(acceptsTimelineMark(moving, at)).toBe(false);
-  // The end of the axis, where the steps do not come out even.
-  expect(acceptsTimelineMark({ ...moving, step: 3 }, 10)).toBe(true);
-  expect(acceptsTimelineMark({ ...moving, step: 3 }, 8)).toBe(false);
-  // What travels in thousandths comes back a little off.
-  expect(acceptsTimelineMark({ ...moving, step: 0.002 }, 0.0020000001)).toBe(true);
-  expect(acceptsTimelineMark({ ...plain, mark: 3 }, 3)).toBe(false);
-  expect(acceptsTimelineMark({ ...plain, mark: 3, scrub: true }, 3)).toBe(false);
+  // It travels as the number of its step.
+  const takes = (p: TimelineItem, code: number) =>
+    acceptsPartInput({ tag: 'timeline', depth: 0, ...p } as unknown as ViewItem, code);
+  const steps = (p: TimelineItem) =>
+    [0, 1, 3, 4, 5, 19, 20, 21, 1000].filter((n) => takes(p, viewMark(0, n)));
+  expect(steps(moving)).toEqual([0, 1, 3, 4, 5, 19, 20]);
+  for (const n of [-1, 0.5, 2.25]) expect(takes(moving, viewMark(0, n))).toBe(false);
+  // The end of the axis is the last step, also where the steps do not come out even.
+  expect(steps({ ...moving, step: 3 })).toEqual([0, 1, 3, 4]);
+  expect(stepPlace(0, 10, 3, 4)).toBe(10);
+  // A mark is at place 0. Nothing else of it can be moved, and no key or press is one.
+  expect(takes(moving, viewChart(0, 1, 3))).toBe(false);
+  expect(takes(moving, 1)).toBe(false);
+  expect(steps({ ...plain, mark: 3, step: 0.5 })).toEqual([]);
 });

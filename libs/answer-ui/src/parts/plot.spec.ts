@@ -10,7 +10,6 @@ import {
   plotBase,
   plotFields,
   plotGuest,
-  plotItem,
   plotSteps,
   type PlotFields,
 } from './plot';
@@ -734,11 +733,10 @@ describe('the item the host takes', () => {
     const item = { ...good, ...change };
     expect(parses(item)).toBe(true);
     expect(checkPlot(item)).toBe(message);
-    expect(plotItem(item)).toBeUndefined();
   });
 
-  test('a checked item is one the renderer takes', () => {
-    expect(plotItem(good)).toBe(good);
+  test('an item that holds together passes', () => {
+    expect(checkPlot(good)).toBeUndefined();
     expect(checkPlot({ ...good, logY: true })).toBeUndefined();
     expect(checkPlot({ label: 'A', dots: [['Here', 1, 2]], xMin: 0, xMax: 2, yMin: 0, yMax: 4 })).toBeUndefined();
     expect(checkPlot({ ...good, scrub: true, slide: [5, 5, 0], mark: 5 })).toBeUndefined();

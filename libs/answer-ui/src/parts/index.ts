@@ -172,25 +172,26 @@ export function acceptsPartInput(p: ViewItem, code: InputValue): boolean {
 }
 
 /**
- * The guest side, as the text of one record: for each tag, what turns the
- * props a model wrote into the fields of its item. Each is called with the
- * props, the children and the handlers, and gives back what the host calls
- * when a person uses the item, or nothing.
+ * The guest side, as text: for each tag, what turns the props a model wrote
+ * into the fields of its item. Each is called with the props, the children
+ * and the handlers, and gives back what the host calls when a person uses the
+ * item, or nothing. Only the worker evaluates it. The texts are marked as
+ * pure where they are written, so that a bundler leaves them out of the page.
  */
-export const partGuests = `{
-code:${codeGuest},
-tokens:${tokensGuest},
-plot:${plotGuest},
-graph:${graphGuest},
-sequence:${sequenceGuest},
-meter:${meterGuest},
-timeline:${timelineGuest},
-formula:${formulaGuest},
-steps:${stepsGuest},
-map:${mapGuest},
-cells:${cellsGuest},
-compass:${compassGuest},
-vectors:${vectorsGuest},
-runway:${runwayGuest},
-player:${playerGuest}
-}`;
+export const partGuests: Readonly<Record<PartTag, string>> = {
+  code: codeGuest,
+  tokens: tokensGuest,
+  plot: plotGuest,
+  graph: graphGuest,
+  sequence: sequenceGuest,
+  meter: meterGuest,
+  timeline: timelineGuest,
+  formula: formulaGuest,
+  steps: stepsGuest,
+  map: mapGuest,
+  cells: cellsGuest,
+  compass: compassGuest,
+  vectors: vectorsGuest,
+  runway: runwayGuest,
+  player: playerGuest,
+};

@@ -82,7 +82,7 @@ export function checkCode(p: CodeItem): string | undefined {
  * Runs in the guest, as `shape.code`. It leaves in `rest` the fields above
  * and takes the children, which are the code where no prop holds it.
  */
-export const codeGuest = String.raw`(rest,children)=>{
+export const codeGuest = /* @__PURE__ */ (() => String.raw`(rest,children)=>{
   // The first of these names that was written. The others are habits and go.
   const take=(...names)=>{
     let found;
@@ -171,4 +171,4 @@ export const codeGuest = String.raw`(rest,children)=>{
   // A line that says something is not left out.
   const skip=places("skip","skipped","skipLines","hide","collapse").filter(n=>!mark.includes(n)&&!add.includes(n)&&!remove.includes(n));
   if(skip.length)rest.skip=skip;
-}`;
+}`)();

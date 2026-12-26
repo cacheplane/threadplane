@@ -94,7 +94,7 @@ const paints = {
  * number an edge writes is one of them, as in a search tree, the numbers are
  * names. A line to a node that is not there is refused, and names the edge.
  */
-export const graphGuest = `(rest,children,handlers)=>{${guestHabits}
+export const graphGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestHabits}
   title();
   const raw=take("nodes","vertices");
   if(!Array.isArray(raw)||!raw.length)throw Error('graph nodes: expected a list of 1 to 40 texts, like nodes={["A","B"]}');
@@ -162,4 +162,4 @@ export const graphGuest = `(rest,children,handlers)=>{${guestHabits}
   rest.press=true;
   // The handler gets the position of the node.
   return node=>press(node);
-}`;
+}`)();

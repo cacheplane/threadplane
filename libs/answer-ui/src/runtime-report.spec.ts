@@ -8,7 +8,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(log);
 });
 afterEach(() => {
-  vi.doUnmock('./compiler-api');
+  vi.doUnmock('./page-compiler');
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -169,7 +169,7 @@ async function mount(first: AnswerUiPart, next?: AnswerUiPart) {
 }
 
 test('a compiler that does not load is named once, and not as a part of the runtime', async () => {
-  vi.doMock('./compiler-api', () => {
+  vi.doMock('./page-compiler', () => {
     throw TypeError('Failed to fetch dynamically imported module');
   });
   for (let i = 0; i < 2; i++) {
@@ -179,7 +179,7 @@ test('a compiler that does not load is named once, and not as a part of the runt
   }
   expect(log).toHaveBeenCalledOnce();
   const [said, cause] = log.mock.calls[0];
-  expect(said).toContain('the compiler (compiler.js) did not load');
+  expect(said).toContain('the compiler (page-compiler.js) did not load');
   expect(said).not.toContain('loadRuntime');
   expect(cause).toBeInstanceOf(Error);
 });

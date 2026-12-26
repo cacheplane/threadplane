@@ -5,12 +5,12 @@ import {
   type RawUpdate,
   type SettleMemory,
 } from './settle';
-import { selectiveBootstrap, hookBootstrap } from './selective';
-import { atomBootstrap, createAtomGraph } from './atom-runtime';
+import { createAtomGraph } from './atom-runtime';
 import { clock, limits } from './clock';
-import { guestWork } from './guest-work';
+import { guest } from './guest-text';
 import { inlineVariant } from './inline';
 import { jsLiteral } from './js-literal';
+import type { PartTag } from './parts';
 import type { InputValue } from './api';
 import external from '@jitl/quickjs-wasmfile-release-sync';
 import {
@@ -93,9 +93,9 @@ function stage(
   const graph = next.atoms ? createAtomGraph() : undefined;
   function startAtoms() {
     const factory = context.evalCode(
-      `(track,local)=>(${atomBootstrap})(${jsLiteral(state)},(${
+      `(track,local,load)=>(${guest.atoms})(${jsLiteral(state)},(${
         next.source
-      }),track,local,${jsLiteral(given)})`
+      }),track,local,${jsLiteral(given)},load)`
     );
     if (factory.error) return factory;
     const read = context.newFunction('track', (id) => {
@@ -116,27 +116,36 @@ function stage(
         );
       }
     );
+    // The code of a tag with a file of its own, when the program first draws
+    // one. A guest that replaces this one asks again for what it draws.
+    const load = context.newFunction('load', (name) => {
+      const tag = context.getString(name);
+      if (!Object.hasOwn(guest.parts, tag)) throw Error('Unknown part');
+      return context.evalCode(guest.parts[tag as PartTag]);
+    });
     try {
       return context.callFunction(
         factory.value,
         context.undefined,
         read,
-        local
+        local,
+        load
       );
     } finally {
+      load.dispose();
       local.dispose();
       read.dispose();
       factory.value.dispose();
     }
   }
   function start() {
-    const ready = context.evalCode(guestWork);
+    const ready = context.evalCode(guest.work);
     if (ready.error) return ready;
     ready.value.dispose();
     if (graph) return startAtoms();
     return context.evalCode(
       next.selective
-        ? `(${next.hooks ? hookBootstrap : selectiveBootstrap})(${jsLiteral(
+        ? `(${next.hooks ? guest.hooks : guest.selective})(${jsLiteral(
             state
           )},(${next.source}))`
         : `(${next.source})(${jsLiteral(state)})`

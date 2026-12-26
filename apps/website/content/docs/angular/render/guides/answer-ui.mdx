@@ -167,7 +167,7 @@ A user message, a tool result or fetched text that contains the same fence stays
 The fence then shows as an ordinary code block, and the Angular CLI build downloads nothing extra.
 
 If a second bundler joins that build into one script, such as a widget for other sites, the script carries the compiler and the engine from the start.
-That is about 740 kB more with gzip, whether blocks are on or off.
+That is about 940 kB more with gzip, whether blocks are on or off.
 To leave them out, turn blocks off on every chat and name the registration as external in the build options of `angular.json`:
 
 ```json
@@ -209,7 +209,7 @@ export class ConversationComponent {
 ```
 
 Import it from the `/angular/chat` entry.
-The `/angular` entry also exports the renderer itself, and the Angular CLI then puts the renderer in the initial download: about 74 kB, or 24 kB compressed.
+The `/angular` entry also exports the renderer itself, and the Angular CLI then puts the renderer in the initial download: about 500 kB, or 150 kB compressed.
 `<chat-popup>` and `<chat-sidebar>` take the same `[answerUi]` input.
 You can also pass a `ChatAnswerUiRenderer` of your own from `@threadplane/angular/chat`: a standalone component with the inputs `part`, `message`, `options` and `labels`.
 

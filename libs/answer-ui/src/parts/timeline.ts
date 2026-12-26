@@ -89,20 +89,13 @@ export function checkTimeline(p: TimelineItem): string | undefined {
   return undefined;
 }
 
-/** A position a person may move the mark to: on the axis, and on a step from its start. */
-export function acceptsTimelineMark(p: TimelineItem, at: number): boolean {
-  if (!p.scrub || p.step === undefined || !(at >= p.min && at <= p.max)) return false;
-  const steps = (at - p.min) / p.step;
-  return at === p.max || Math.abs(steps - Math.round(steps)) * p.step <= 1e-3;
-}
-
 /**
  * Guest source: `(rest, children, handlers) => handler | undefined`. It turns
  * the props a model wrote into the fields above, and returns what the host
  * calls with the position a person moved the mark to. It uses the guest's
  * `word`, `list`, `color` and `read`.
  */
-export const timelineGuest = `(rest,children,handlers)=>{
+export const timelineGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
   // The first name is ours. The others are what people also call it.
   const take=(...names)=>{
     let found;
@@ -280,4 +273,4 @@ ${guestDates}
   // The answer gets a date as it would write one.
   const told=v=>format==="date"?dated(v,timed):v;
   return n=>{n=Math.round(n);return move(told(!(n>0)?min:n>=count?max:Number((min+n*pace).toPrecision(12))))};
-}`;
+}`)();

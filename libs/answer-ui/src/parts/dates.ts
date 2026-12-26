@@ -46,7 +46,7 @@ export const guestDates = `
   };`;
 
 /** `addDays` and `daysBetween` of the language, on the `s` of the JSX runtime. */
-export const dateRuntime = `{${guestDates}
+export const dateRuntime = /* @__PURE__ */ (() => `{${guestDates}
   // What came in place of a date or a count, short.
   const got=v=>typeof v==="string"?JSON.stringify(v.slice(0,40)):v!==null&&["object","function"].includes(typeof v)?"a "+(Array.isArray(v)?"list":typeof v==="object"?"record":"function"):String(v);
   const day=(name,v)=>{
@@ -66,4 +66,4 @@ export const dateRuntime = `{${guestDates}
     return dated(to,date.includes(":"));
   };
   s.daysBetween=(from,to)=>Math.round((day("daysBetween",to)-day("daysBetween",from))*1440)/1440;
- }`;
+ }`)();

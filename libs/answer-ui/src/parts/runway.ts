@@ -116,7 +116,7 @@ export function acceptsRunwayMark(p: RunwayItem, n: number): boolean {
  * model writes them from the displaced threshold, and gets them back so. It
  * uses the guest's `color` and `read`.
  */
-export const runwayGuest = `(rest,children,handlers)=>{${guestHabits}
+export const runwayGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestHabits}
   const tones=new Map(Object.entries({success:"good",ok:"good",positive:"good",green:"good",warning:"warn",caution:"warn",amber:"warn",yellow:"warn",orange:"warn",danger:"bad",error:"bad",negative:"bad",red:"bad",critical:"bad",note:"info",blue:"info",neutral:"info",white:"paper",black:"ink",gray:"muted",grey:"muted",accent:"signal",primary:"signal",magenta:"signal"}));
   // A paint by any of its names, or nothing for a word that is none.
   const paint=v=>{
@@ -304,4 +304,4 @@ export const runwayGuest = `(rest,children,handlers)=>{${guestHabits}
     const at=!(n>0)?0:n>=count?most:Number((base+n*pace).toPrecision(12));
     return move(Math.round((at-zero)*1000)/1000);
   };
-}`;
+}`)();

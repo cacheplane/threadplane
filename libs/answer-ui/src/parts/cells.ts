@@ -124,7 +124,7 @@ export function acceptsCellsPress(p: CellsItem, place: number): boolean {
  * answer's own handler gets the place in the row, the row and what the cell
  * holds. It uses the guest's `word`, `list`, `color` and `read`.
  */
-export const cellsGuest = String.raw`(rest,children,handlers)=>{${guestHabits}
+export const cellsGuest = /* @__PURE__ */ (() => String.raw`(rest,children,handlers)=>{${guestHabits}
   const fail=said=>{throw Error("cells: "+said)};
   // One line of words. What is longer than there is room for is cut.
   const say=(v,most)=>{
@@ -318,4 +318,4 @@ export const cellsGuest = String.raw`(rest,children,handlers)=>{${guestHabits}
     while(row<rows.length-1&&place>=starts[row+1])row++;
     return press(place-starts[row],row,rows[row][1][place-starts[row]][0]);
   };
-}`;
+}`)();

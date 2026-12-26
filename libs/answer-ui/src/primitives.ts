@@ -27,8 +27,8 @@ import {
   acceptsPartInput,
   partAttributes,
   partChecks,
-  partGuests,
   partItems,
+  partTags,
 } from './parts';
 import { dateRuntime } from './parts/dates';
 export {
@@ -175,8 +175,9 @@ const travels = z
   .refine(([low, high]) => low <= high);
 // A theme color by name, or the real color of a thing.
 const tones = ['good', 'warn', 'bad', 'info'] as const;
+const themed = ['ink', 'muted', 'signal', 'tint', 'paper', ...tones] as const;
 const paint = z.union([
-  z.enum(['ink', 'muted', 'signal', 'tint', 'paper', ...tones]),
+  z.enum(themed),
   z.templateLiteral(['#', z.string().regex(/^[0-9a-f]{6}$/)]),
 ]);
 const coord = z.number().min(-4096).max(4096);
@@ -685,7 +686,7 @@ export function fitRange(p: {
 
 // The numbered press callbacks stay in the same QuickJS context as state.
 // `read` charges for a text, here as in the code the compiler writes.
-export const jsxRuntime = `${totalRuntime}
+export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
  // Read one entry of a list, a string or a record. A record's fields carry a
  // dollar sign, so no name written by the model is a built-in property.
  const place=key=>typeof key==="string"&&/^(0|[1-9]\\d*)$/.test(read(key))?Number(key):key;
@@ -801,8 +802,9 @@ export const jsxRuntime = `${totalRuntime}
  const cut=(v,most)=>typeof v==="string"&&v.length>most?v.slice(0,most-1).replace(/[\\ud800-\\udbff]$/,"")+"\\u2026":v;
  // Colors as people write them, in the one form the host takes.
  const meant=new Map([["success","good"],["ok","good"],["positive","good"],["green","good"],["warning","warn"],["caution","warn"],["amber","warn"],["yellow","warn"],["orange","warn"],["danger","bad"],["error","bad"],["negative","bad"],["red","bad"],["critical","bad"],["note","info"],["blue","info"],["neutral","info"]]);
+ const themed=new Set(${JSON.stringify(themed)});
  const color=v=>{
-   if(typeof v!=="string")return v;
+   if(typeof v!=="string"||themed.has(v))return v;
    // What a color says has four names here, and many elsewhere.
    if(!/^#[0-9a-f]+$/i.test(read(v)))return meant.get(v.toLowerCase())??v;
    const hex=v.toLowerCase();
@@ -911,6 +913,13 @@ export const jsxRuntime = `${totalRuntime}
    const cap=take(rest,"cap"),written=take(rest,"strokeLinecap");
    if((cap===undefined?written:cap)==="round")rest.cap="round";
  };
+ // The props of a shape that look() reads, and those that say where it is. A
+ // drawing of hundreds of shapes is redrawn while a control moves, and most of
+ // them have a few of these: a visit goes through the props that are there.
+ const drawn=new Map([
+   ...["opacity","fillOpacity","strokeOpacity","dash","strokeDasharray","arrow","markerEnd","markerStart","cap","strokeLinecap"].map(key=>[key,"look"]),
+   ...["x","y","x1","y1","x2","y2","cx","cy","r","rx","ry","width","height"].map(key=>[key,"place"]),
+ ]);
  // Turn the props a model writes into the fixed shape the host validates.
  const shape={
    // A view box alone says the size. Its first two numbers are not used.
@@ -1146,8 +1155,15 @@ export const jsxRuntime = `${totalRuntime}
  shape.choice=shape.select;
  // The tags with a file of their own. Each turns its props into its item and
  // holds nothing else: what is between its tags is its own to read.
- const part=${partGuests};
- const isPart=tag=>Object.prototype.hasOwnProperty.call(part,tag);
+ // The host gives the code of one when the program first draws it, so that an
+ // answer does not pay for those it lacks.
+ const partTags=new Set(${JSON.stringify(partTags)}),parts=new Map();
+ const isPart=tag=>partTags.has(tag);
+ const part=tag=>{
+   let made=parts.get(tag);
+   if(!made)parts.set(tag,made=load(tag)(word,list,color));
+   return made;
+ };
  s.view=root=>{
    const items=[],actions=[],pointers=[],keys=[],enters=[];
    let visits=0;
@@ -1171,7 +1187,7 @@ export const jsxRuntime = `${totalRuntime}
      if(isPart(tag)){
        if(parent==="svg"||parent==="g")throw Error(tag+" cannot be inside a drawing: put it beside the svg");
        // What it gives back is called with what a person did: a place, or a place and a value.
-       const act=part[tag](rest,children,{onPress,onChange,onDrag,onMark});
+       const act=part(tag)(rest,children,{onPress,onChange,onDrag,onMark});
        items.push({tag,depth,...rest});
        if(act){early();actions[items.length]=act}
        return;
@@ -1183,9 +1199,14 @@ export const jsxRuntime = `${totalRuntime}
      const drawing=parent==="svg"||parent==="g";
      if(shape[tag])change=shape[tag](rest,children,onChange,drawing)??onChange;
      if(drawing){
-       look(rest,tag);
-       // To the thousandth, as in a path. More digits show nothing and fill the frame.
-       for(const key of ["x","y","x1","y1","x2","y2","cx","cy","r","rx","ry","width","height"])if(typeof rest[key]==="number")rest[key]=Math.round(rest[key]*1000)/1000;
+       let styled=false;
+       for(const key in rest){
+         const kind=drawn.get(key);
+         if(kind==="look")styled=true;
+         // To the thousandth, as in a path. More digits show nothing and fill the frame.
+         else if(kind&&typeof rest[key]==="number")rest[key]=Math.round(rest[key]*1000)/1000;
+       }
+       if(styled)look(rest,tag);
        if(Array.isArray(rest.points)&&rest.points.length>128)throw Error(tag+" has "+rest.points.length+" points, and takes at most 128: draw it as a path");
        if(Array.isArray(rest.points))rest.points=rest.points.map(at=>Array.isArray(at)?at.map(n=>typeof n==="number"?Math.round(n*1000)/1000:n):at);
      }
@@ -1284,4 +1305,4 @@ export const jsxRuntime = `${totalRuntime}
      actions[index+1](items[index].type==="checkbox"?!!value:value);
    }};
  };
-`;
+`)();

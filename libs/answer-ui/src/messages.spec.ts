@@ -33,8 +33,8 @@ const seen = vi.hoisted(() => ({
   pushes: [] as string[][],
   finished: [] as boolean[],
 }));
-vi.mock('./compiler-api', async (original) => {
-  const real = await original<typeof import('./compiler-api')>();
+vi.mock('./page-compiler', async (original) => {
+  const real = await original<typeof import('./page-compiler')>();
   return {
     ...real,
     createCompiler(publish: (program: Program, end: number) => void) {

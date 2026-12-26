@@ -38,13 +38,14 @@ function reachedFrom(entry: string, types: boolean) {
 }
 
 // The view is in the package one file per module, from a list. A module that
-// is not in the list is missing for everyone who installs it.
+// is not in the list is missing for everyone who installs it. The modules of
+// the style sheet are not in it: the package has the sheet as one text.
 it('has every module that the view imports in the package', () => {
   const build = readFileSync(resolve(import.meta.dirname, '../build-package.mts'), 'utf8');
   const listed = build.slice(build.indexOf('const adapters = ['), build.indexOf('bundle: false'));
   const missing = [...reachedFrom('view/dom.ts', false)]
     .map((file) => file.slice(import.meta.dirname.length + 1).replace(/\.ts$/, ''))
-    .filter((name) => !listed.includes(`'${name}'`) && !listed.includes(`'${name.replace(/^view\/|-styles$/g, '')}'`));
+    .filter((name) => !listed.includes(`'${name}'`) && !listed.includes(`'${name.replace(/^view\//, '')}'`));
   expect(missing).toEqual([]);
 });
 

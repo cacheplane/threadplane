@@ -13,7 +13,7 @@ export {
 
 // The compiler carries the parser. Load it when a source is first read, so
 // importing this entry costs nothing until then.
-const loadCompiler = () => import('./compiler-api');
+const loadCompiler = () => import('./page-compiler');
 
 type Session = {
   getSnapshot(): { readonly messages: readonly Message[] };

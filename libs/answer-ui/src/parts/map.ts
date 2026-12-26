@@ -156,7 +156,7 @@ export function acceptsMapMove(p: MapItem, value: number): boolean {
  *
  * It uses the guest's `word`, `color` and `read`.
  */
-export const mapGuest = `(rest,children,handlers)=>{
+export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
   const fail=(prop,why)=>{throw Error("map"+(prop?" "+prop:"")+": "+why)};
   // The first name is ours. The others are what people also call it.
   const take=(...names)=>{
@@ -583,4 +583,4 @@ export const mapGuest = `(rest,children,handlers)=>{
     if(!(value>=0&&value%${mapBase}<360))return;
     return on(value%${mapBase},tidy(Math.floor(value/${mapBase})*size));
   };
-}`;
+}`)();

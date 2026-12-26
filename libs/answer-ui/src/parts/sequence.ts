@@ -68,7 +68,7 @@ const kinds = {
  * refused, and names the message. With `onMark` the mark is always a message,
  * and the handler gets the position of the next one.
  */
-export const sequenceGuest = `(rest,children,handlers)=>{${guestHabits}
+export const sequenceGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestHabits}
   title();
   const raw=take("messages","steps","events","calls")??[];
   if(!Array.isArray(raw))throw Error('sequence messages: expected a list of [from, to, text], like messages={[["Client","Server","Hello"]]}');
@@ -126,4 +126,4 @@ export const sequenceGuest = `(rest,children,handlers)=>{${guestHabits}
   rest.mark=Math.min(steps-1,Math.max(0,at||0));
   rest.scrub=true;
   return step=>move(step);
-}`;
+}`)();
