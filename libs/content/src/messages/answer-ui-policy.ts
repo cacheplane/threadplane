@@ -7,7 +7,7 @@ import type { MarkdownSnapshot } from '../markdown/types.js';
 // first use, so nothing here may import them.
 
 const LIMITS = Object.freeze({
-  language: 'threadplane-ui-v1',
+  language: 'answer-ui-v1',
   blocks: 4,
   messageUnits: 65536,
 } as const);
@@ -19,8 +19,8 @@ const LIMITS = Object.freeze({
  *
  * @experimental
  */
-export function interactiveLimits(): {
-  readonly language: 'threadplane-ui-v1';
+export function answerUiLimits(): {
+  readonly language: 'answer-ui-v1';
   readonly blocks: 4;
   readonly messageUnits: 65536;
 } {
@@ -35,8 +35,26 @@ export function interactiveLimits(): {
  *
  * @experimental
  */
-export function interactiveEligible(message: Message): boolean {
+export function answerUiEligible(message: Message): boolean {
   return message.role === 'assistant';
+}
+
+// Saved replies may name the language as it was called before 0.5.0.
+const NAMES = /(?:answer|threadplane)-ui-v1/;
+
+/**
+ * Whether the text names the block language. With `whole`, the text has to be
+ * the name and nothing else, as the language of a fence is. Replies saved
+ * under the language's former name, `threadplane-ui-v1`, count too.
+ *
+ * @experimental
+ */
+export function namesAnswerUi(
+  text: string | null | undefined,
+  whole?: boolean
+): boolean {
+  const name = text?.match(NAMES)?.[0];
+  return !!name && (!whole || name === text);
 }
 
 /** The fields of a Markdown node the fence checks read. */
@@ -65,7 +83,7 @@ const BARE = /^(?:```|~~~)[ \t]*$/;
  *
  * @internal
  */
-export function opensInteractiveFence(content: string): boolean {
+export function opensAnswerUiFence(content: string): boolean {
   const line = lastLine(content);
   const marks = line.slice(0, 3);
   if (marks !== '```' && marks !== '~~~') return false;
@@ -103,7 +121,7 @@ export function arrivingFence(node: FenceNode, content: string): boolean {
  *
  * @internal
  */
-export function withholdInteractive(markdown: MarkdownSnapshot): MarkdownSnapshot {
+export function withholdAnswerUi(markdown: MarkdownSnapshot): MarkdownSnapshot {
   const { root, document } = markdown;
   if (!root) return markdown;
   const last = root.children.length - 1;
@@ -112,7 +130,7 @@ export function withholdInteractive(markdown: MarkdownSnapshot): MarkdownSnapsho
     return !(
       (node.type === 'code-block' &&
         node.variant === 'fenced' &&
-        node.language === LIMITS.language &&
+        namesAnswerUi(node.language, true) &&
         !node.meta) ||
       (index === last && arrivingFence(node, document.content))
     );

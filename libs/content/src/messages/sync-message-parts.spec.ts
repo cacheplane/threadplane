@@ -10,7 +10,7 @@ import { createMessageParts } from '../message-parts/index.js';
 import { createMessageContent } from './index.js';
 
 const text =
-  'Before\n\n```threadplane-ui-v1\nreturn 1;\n```\n\nAfter';
+  'Before\n\n```answer-ui-v1\nreturn 1;\n```\n\nAfter';
 const message = (id: string, content: string): Message =>
   Object.freeze({
     id,
@@ -28,7 +28,7 @@ const snapshot = (messages: readonly Message[]): AgentSnapshot =>
 describe('a projector that is handed the parts tracker', () => {
   it('projects the blocks of an authorized message in one synchronous call', async () => {
     const content = createMessageContent({
-      interactive: () => true,
+      answerUi: () => true,
       parts: createMessageParts,
     });
     const changed = vi.fn();
@@ -52,7 +52,7 @@ describe('a projector that is handed the parts tracker', () => {
 
   it('still asks the application: a refused message keeps its code block', () => {
     const content = createMessageContent({
-      interactive: () => false,
+      answerUi: () => false,
       parts: createMessageParts,
     });
     const [row] = content.project(snapshot([message('a', text)]));

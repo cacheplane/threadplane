@@ -5,19 +5,22 @@ export {
   type ContentClassification,
 } from './classify-message-content.js';
 export {
-  interactiveEligible,
-  interactiveLimits,
-} from './interactive-policy.js';
+  answerUiEligible,
+  answerUiLimits,
+  namesAnswerUi,
+} from './answer-ui-policy.js';
 export { loadMessageParts } from './load-message-parts.js';
+/** @internal */
+export { createNewReplies, type NewReplies } from './new-replies.js';
 // Types only. The tracker and the locator are values of
 // `@threadplane/content/message-parts`; a value re-exported here would put
 // them in the initial JavaScript of every application that imports this entry.
 export type {
-  InteractivePart,
+  AnswerUiPart,
   MessagePart,
   MessageParts,
 } from './create-message-parts.js';
-export type { InteractiveAnswerPart } from './interactive.js';
+export type { AnswerUiBlockPart } from './answer-ui.js';
 export {
   presentMessage,
   type MessagePresentation,

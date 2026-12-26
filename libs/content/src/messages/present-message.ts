@@ -2,11 +2,11 @@ import type { Message } from '@threadplane/core';
 import type { MarkdownSnapshot } from '../markdown/types.js';
 import { classifyMessageContent } from './classify-message-content.js';
 import type {
-  InteractivePart,
+  AnswerUiPart,
   MessagePart,
   MessageParts,
 } from './create-message-parts.js';
-import { interactiveEligible } from './interactive-policy.js';
+import { answerUiEligible } from './answer-ui-policy.js';
 
 /**
  * How one message is shown: its format, whether one surface owns it, its
@@ -101,12 +101,12 @@ export function presentMessage(
       copyText: content,
     });
   const list: readonly MessagePart[] = parts
-    ? parts.update(markdown, message, interactiveEligible(message))
+    ? parts.update(markdown, message, answerUiEligible(message))
     : Object.freeze([
         Object.freeze({ type: 'markdown', key: 'md:0', markdown }),
       ]);
   const blocks = list.filter(
-    (part): part is InteractivePart => part.type === 'interactive'
+    (part): part is AnswerUiPart => part.type === 'answer-ui'
   );
   return Object.freeze({
     format: 'markdown',

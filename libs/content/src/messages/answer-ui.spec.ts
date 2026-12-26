@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { completeDelivery, type Message } from '@threadplane/core';
 import { createMarkdown } from '../markdown/index.js';
-import { interactiveAnswerBlocks } from '../message-parts/index.js';
-import { interactiveEligible, interactiveLimits } from './index.js';
-import { scanFences } from './interactive.js';
+import { answerUiBlocks } from '../message-parts/index.js';
+import { answerUiEligible, answerUiLimits, namesAnswerUi } from './index.js';
+import { scanFences } from './answer-ui.js';
 
 // This project has no Node types.
 declare const process: {
@@ -11,34 +11,54 @@ declare const process: {
 };
 
 const fence = (source: string, close = true) =>
-  '```threadplane-ui-v1\n' + source + (close ? '\n```' : '');
+  '```answer-ui-v1\n' + source + (close ? '\n```' : '');
 
 function locate(content: string, phase: 'streaming' | 'complete') {
   const owner = createMarkdown({ generation: 'g', phase, content });
   const { document, root } = owner.getSnapshot();
-  const blocks = interactiveAnswerBlocks(document, root?.children ?? []);
+  const blocks = answerUiBlocks(document, root?.children ?? []);
   owner.dispose();
   return blocks;
 }
 
-describe('interactiveLimits', () => {
+describe('answerUiLimits', () => {
   it('is the one source of the language and the limits', () => {
-    expect(interactiveLimits()).toEqual({
-      language: 'threadplane-ui-v1',
+    expect(answerUiLimits()).toEqual({
+      language: 'answer-ui-v1',
       blocks: 4,
       messageUnits: 65536,
     });
-    expect(interactiveLimits()).toBe(interactiveLimits());
-    expect(Object.isFrozen(interactiveLimits())).toBe(true);
+    expect(answerUiLimits()).toBe(answerUiLimits());
+    expect(Object.isFrozen(answerUiLimits())).toBe(true);
   });
 });
 
-describe('interactiveEligible', () => {
+describe('the former block language', () => {
+  const old = (text: string) => text.replaceAll('answer-ui-v1', 'threadplane-ui-v1');
+
+  it('still locates the blocks of a saved reply, also next to a current one', () => {
+    const saved = `A\n\n${old(fence('a'))}\n\nB\n\n${fence('b')}`;
+    expect([...locate(saved, 'complete').values()].map(({ index, source }) => [index, source])).toEqual([
+      [0, 'a'],
+      [1, 'b'],
+    ]);
+  });
+
+  it('is told apart from other languages', () => {
+    expect(namesAnswerUi(old(fence('a')))).toBe(true);
+    expect(namesAnswerUi('answer-ui-v1', true)).toBe(true);
+    expect(namesAnswerUi('threadplane-ui-v1', true)).toBe(true);
+    for (const other of ['answer-ui-v2', 'xanswer-ui-v1', 'answer-ui-v10', 'threadplane-ui', '', undefined])
+      expect(namesAnswerUi(other, true)).toBe(false);
+  });
+});
+
+describe('answerUiEligible', () => {
   const base = { id: 'm', content: '', delivery: completeDelivery('m', 'error') };
   it('accepts every assistant message', () => {
-    expect(interactiveEligible({ ...base, role: 'assistant' })).toBe(true);
+    expect(answerUiEligible({ ...base, role: 'assistant' })).toBe(true);
     expect(
-      interactiveEligible({
+      answerUiEligible({
         ...base,
         role: 'assistant',
         toolCallIds: ['t1'],
@@ -47,22 +67,22 @@ describe('interactiveEligible', () => {
     ).toBe(true);
   });
   it.each(['user', 'system', 'tool'] as const)('refuses %s', (role) => {
-    expect(interactiveEligible({ ...base, role })).toBe(false);
+    expect(answerUiEligible({ ...base, role })).toBe(false);
   });
 });
 
-describe('interactiveAnswerBlocks', () => {
+describe('answerUiBlocks', () => {
   it('locates root fences by child position with phases and reasons', () => {
     const streaming = locate(`A\n\n${fence('a')}\n\nB\n\n${fence('b', false)}`, 'streaming');
     expect([...streaming]).toEqual([
-      [1, { type: 'interactive', index: 0, position: 1, source: 'a', phase: 'closed' }],
-      [3, { type: 'interactive', index: 1, position: 3, source: 'b', phase: 'streaming' }],
+      [1, { type: 'answer-ui', index: 0, position: 1, source: 'a', phase: 'closed' }],
+      [3, { type: 'answer-ui', index: 1, position: 3, source: 'b', phase: 'streaming' }],
     ]);
     const complete = locate(`A\n\n${fence('a')}\n\nB\n\n${fence('b', false)}`, 'complete');
     expect([...complete.values()]).toEqual([
-      { type: 'interactive', index: 0, position: 1, source: 'a', phase: 'complete' },
+      { type: 'answer-ui', index: 0, position: 1, source: 'a', phase: 'complete' },
       {
-        type: 'interactive',
+        type: 'answer-ui',
         index: 1,
         position: 3,
         source: 'b',
@@ -79,18 +99,18 @@ describe('interactiveAnswerBlocks', () => {
 
   it('ignores titled, quoted, indented, list-nested and ordinary fences', () => {
     const inert = [
-      '```threadplane-ui-v1 title="x"\na\n```',
+      '```answer-ui-v1 title="x"\na\n```',
       // Indented by one to three spaces, at the root and after a list item.
-      ' ```threadplane-ui-v1\n a\n ```',
-      '   ```threadplane-ui-v1\n   a\n   ```',
-      '- item\n\n  ```threadplane-ui-v1\n  a\n  ```',
-      '- item\n\n   ```threadplane-ui-v1\n   a\n   ```',
-      '1. item\n   ```threadplane-ui-v1\n   a\n   ```',
-      '- item\n\n    ```threadplane-ui-v1\n    a\n    ```',
-      '\t```threadplane-ui-v1\na\n```\n```',
-      '> ```threadplane-ui-v1\n> a\n> ```',
-      '```tsx\nconst a = "threadplane-ui-v1";\n```',
-      '~~~md\n```threadplane-ui-v1\na\n```\n~~~',
+      ' ```answer-ui-v1\n a\n ```',
+      '   ```answer-ui-v1\n   a\n   ```',
+      '- item\n\n  ```answer-ui-v1\n  a\n  ```',
+      '- item\n\n   ```answer-ui-v1\n   a\n   ```',
+      '1. item\n   ```answer-ui-v1\n   a\n   ```',
+      '- item\n\n    ```answer-ui-v1\n    a\n    ```',
+      '\t```answer-ui-v1\na\n```\n```',
+      '> ```answer-ui-v1\n> a\n> ```',
+      '```tsx\nconst a = "answer-ui-v1";\n```',
+      '~~~md\n```answer-ui-v1\na\n```\n~~~',
     ];
     for (const content of inert)
       for (const phase of ['streaming', 'complete'] as const)
@@ -101,9 +121,9 @@ describe('interactiveAnswerBlocks', () => {
   it('accepts only an opening line at column 0, with either mark', () => {
     for (const content of [
       fence('a'),
-      '~~~threadplane-ui-v1\na\n~~~',
-      '``` threadplane-ui-v1  \na\n```',
-      'Text\n```threadplane-ui-v1\na\n   ```',
+      '~~~answer-ui-v1\na\n~~~',
+      '``` answer-ui-v1  \na\n```',
+      'Text\n```answer-ui-v1\na\n   ```',
     ])
       expect([...locate(content, 'complete').values()].map((b) => b.source)).toEqual(['a']);
   });
@@ -111,7 +131,7 @@ describe('interactiveAnswerBlocks', () => {
   it('keeps a real block after an indented one with the same source', () => {
     const content = `- item\n\n  ${fence('a').replace(/\n/g, '\n  ')}\n\nText\n\n${fence('  a')}`;
     expect([...locate(content, 'complete')]).toEqual([
-      [3, { type: 'interactive', index: 0, position: 3, source: '  a', phase: 'complete' }],
+      [3, { type: 'answer-ui', index: 0, position: 3, source: '  a', phase: 'complete' }],
     ]);
   });
 
@@ -119,16 +139,16 @@ describe('interactiveAnswerBlocks', () => {
   // of four or more backticks, so it reads the outer fence as prose and the
   // quoted block as a root block. Pinned here, not fixed.
   it('still detects a block quoted inside a four-backtick fence', () => {
-    const blocks = locate('````md\n```threadplane-ui-v1\na\n```\n````', 'complete');
+    const blocks = locate('````md\n```answer-ui-v1\na\n```\n````', 'complete');
     expect([...blocks.values()].map((b) => [b.source, b.phase])).toEqual([['a', 'complete']]);
   });
 
   // The raw line scan sees a fence inside an HTML block and the parser does
   // not, so the two cannot be paired. Nothing in such a message is a block.
   it.each([
-    '<div>\n  ```threadplane-ui-v1\na\n  ```\n</div>\n\n```threadplane-ui-v1\na\n```',
-    '<div>\n```threadplane-ui-v1\na\n```\n</div>\n\n ```threadplane-ui-v1\na\n ```',
-    '<div>\n```threadplane-ui-v1\nP1\n```\n</div>\n\n ```threadplane-ui-v1\nP1\n ```\n\nafter',
+    '<div>\n  ```answer-ui-v1\na\n  ```\n</div>\n\n```answer-ui-v1\na\n```',
+    '<div>\n```answer-ui-v1\na\n```\n</div>\n\n ```answer-ui-v1\na\n ```',
+    '<div>\n```answer-ui-v1\nP1\n```\n</div>\n\n ```answer-ui-v1\nP1\n ```\n\nafter',
   ])('finds no block when the scan and the parser count differently: %j', (content) => {
     for (const phase of ['streaming', 'complete'] as const)
       expect([phase, locate(content, phase).size]).toEqual([phase, 0]);
@@ -149,8 +169,8 @@ describe('interactiveAnswerBlocks', () => {
       () => '> quoted',
       () => 'Line one\nline `two`',
       () => '```ts\nconst a = `x`;\n```',
-      () => '~~~md\n```threadplane-ui-v1\nquoted\n```\n~~~',
-      () => '```threadplane-ui-v1 title\nnot a block\n```',
+      () => '~~~md\n```answer-ui-v1\nquoted\n```\n~~~',
+      () => '```answer-ui-v1 title\nnot a block\n```',
       () => '~~~js\u2028title\ncode\n~~~',
       () => '| a | b |\n| - | - |\n| 1 | 2 |',
     ];
@@ -165,9 +185,9 @@ describe('interactiveAnswerBlocks', () => {
       const mark = pick(['```', '~~~']);
       const body = pick(sources);
       const open = pick([
-        `${mark}threadplane-ui-v1`,
-        `${mark} threadplane-ui-v1  `,
-        `${mark}\u2029threadplane-ui-v1\u2028`,
+        `${mark}answer-ui-v1`,
+        `${mark} answer-ui-v1  `,
+        `${mark}\u2029answer-ui-v1\u2028`,
       ]);
       return `${open}\n${body}\n${pick([mark, `${mark}  `, ` ${mark}`, `${mark}${mark[0]}`])}`;
     };
@@ -190,14 +210,14 @@ describe('interactiveAnswerBlocks', () => {
       for (let end = 1; end <= content.length; end++) {
         owner.update({ generation: 'g', phase: 'streaming', content: content.slice(0, end) });
         const { document, root } = owner.getSnapshot();
-        const found = interactiveAnswerBlocks(document, root?.children ?? []).size;
+        const found = answerUiBlocks(document, root?.children ?? []).size;
         // The count check itself: the scan and the parser agree at every prefix.
         expect(
           (root?.children ?? []).filter(
             (node) =>
               node.type === 'code-block' &&
               node.variant === 'fenced' &&
-              node.language === 'threadplane-ui-v1' &&
+              node.language === 'answer-ui-v1' &&
               !node.meta
           ).length,
           `${JSON.stringify(content)} at ${end}`
@@ -209,7 +229,7 @@ describe('interactiveAnswerBlocks', () => {
       owner.update({ generation: 'g', phase: 'complete', content });
       const { document, root } = owner.getSnapshot();
       expect(
-        interactiveAnswerBlocks(document, root?.children ?? []).size,
+        answerUiBlocks(document, root?.children ?? []).size,
         JSON.stringify(content)
       ).toBe(wanted);
       owner.dispose();
@@ -217,7 +237,7 @@ describe('interactiveAnswerBlocks', () => {
   }, 30_000);
 
   it('skips a fence that has opened without source', () => {
-    expect(locate('A\n\n```threadplane-ui-v1\n', 'streaming').size).toBe(0);
+    expect(locate('A\n\n```answer-ui-v1\n', 'streaming').size).toBe(0);
   });
 
   it('is quick on a line that once took a time cubic in its length', () => {
@@ -257,7 +277,7 @@ describe('interactiveAnswerBlocks', () => {
           { source: 'a', phase: 'complete' },
         ]);
         // A second word after the language is a title: never interactive.
-        const titled = `${mark}threadplane-ui-v1${separator}title\na\n${mark}`;
+        const titled = `${mark}answer-ui-v1${separator}title\na\n${mark}`;
         expect([...locate(titled, 'complete')]).toEqual([]);
       }
   });
@@ -286,12 +306,12 @@ describe('interactiveAnswerBlocks', () => {
   });
 
   it('marks every block of an over-long message', () => {
-    const content = `${fence('a')}\n\n${'x'.repeat(interactiveLimits().messageUnits)}`;
+    const content = `${fence('a')}\n\n${'x'.repeat(answerUiLimits().messageUnits)}`;
     expect([...locate(content, 'complete').values()]).toEqual([
-      { type: 'interactive', index: 0, position: 0, source: 'a', phase: 'incomplete', reason: 'limit' },
+      { type: 'answer-ui', index: 0, position: 0, source: 'a', phase: 'incomplete', reason: 'limit' },
     ]);
     const exact = `${fence('a')}\n\n`;
-    const padded = exact + 'x'.repeat(interactiveLimits().messageUnits - exact.length);
+    const padded = exact + 'x'.repeat(answerUiLimits().messageUnits - exact.length);
     expect(padded.length).toBe(65536);
     expect([...locate(padded, 'complete').values()][0].phase).toBe('complete');
   });

@@ -1,7 +1,7 @@
 import type { PartialMarkdownParser } from '@cacheplane/partial-markdown';
 import { createParserText } from '../markdown/parser-text.js';
 import type { MarkdownDocument } from '../markdown/types.js';
-import { interactiveLimits } from './interactive-policy.js';
+import { answerUiLimits, namesAnswerUi } from './answer-ui-policy.js';
 
 /**
  * A root-level, versioned UI region as the block locator reports it, before a
@@ -10,16 +10,16 @@ import { interactiveLimits } from './interactive-policy.js';
  *
  * @experimental
  */
-export interface InteractiveAnswerPart {
-  readonly type: 'interactive';
+export interface AnswerUiBlockPart {
+  readonly type: 'answer-ui';
   /** Ordinal among interactive blocks in the message. */
   readonly index: number;
   /** The block's child index in the root of the Markdown document. */
   readonly position: number;
   readonly source: string;
   readonly phase: 'streaming' | 'closed' | 'complete' | 'incomplete';
-  /** Present only when phase is 'incomplete'. The locator never reports 'delivery'. */
-  readonly reason?: 'unclosed' | 'limit' | 'delivery';
+  /** Present only when phase is 'incomplete'. */
+  readonly reason?: 'unclosed' | 'limit';
 }
 
 /**
@@ -69,7 +69,7 @@ export function scanFences(content: string): readonly Fence[] {
           mark: (found[2] ?? found[4])[0],
           start: at,
           flush: !found[1],
-          ...((found[3] ?? found[5]).trim() === interactiveLimits().language && {
+          ...(namesAnswerUi((found[3] ?? found[5]).trim(), true) && {
             lines: [],
           }),
         };
@@ -158,7 +158,7 @@ export function readGrowing(): (content: string) => string {
 }
 
 /**
- * The locator behind `interactiveAnswerBlocks`, which documents it.
+ * The locator behind `answerUiBlocks`, which documents it.
  *
  * @internal
  */
@@ -174,10 +174,10 @@ export function locateBlocks(
     readonly status: string;
   }[],
   read = readGrowing()
-): ReadonlyMap<number, InteractiveAnswerPart> {
-  const limits = interactiveLimits();
-  const blocks = new Map<number, InteractiveAnswerPart>();
-  if (!document.content.includes(limits.language)) return blocks;
+): ReadonlyMap<number, AnswerUiBlockPart> {
+  const limits = answerUiLimits();
+  const blocks = new Map<number, AnswerUiBlockPart>();
+  if (!namesAnswerUi(document.content)) return blocks;
   const overlong = document.content.length > limits.messageUnits;
   // The size limit applies to the original message, including both code units
   // of each CRLF.
@@ -185,6 +185,8 @@ export function locateBlocks(
   let index = 0;
   // A Markdown parser implicitly closes open fences at EOF. A UI must have an
   // explicit closing line, including when the last line has no trailing LF.
+  // That holds for a reply that was cut off too: from the third mark on the
+  // source is whole, whatever was still to come of a longer fence or its line.
   const check =
     document.phase === 'complete' ? createParser() : undefined;
   check?.push(content + '\n');
@@ -199,7 +201,7 @@ export function locateBlocks(
     if (
       node.type === 'code-block' &&
       node.variant === 'fenced' &&
-      node.language === limits.language &&
+      namesAnswerUi(node.language, true) &&
       !node.meta
     )
       parsed++;
@@ -209,7 +211,7 @@ export function locateBlocks(
     if (
       node.type !== 'code-block' ||
       node.variant !== 'fenced' ||
-      node.language !== limits.language ||
+      !namesAnswerUi(node.language, true) ||
       node.meta ||
       typeof node.text !== 'string' ||
       (node.status === 'streaming' && !node.text)
@@ -220,8 +222,8 @@ export function locateBlocks(
     cursor = at + 1;
     if (!fences[at].flush) continue;
     const explicit = check?.root?.children[position];
-    let phase: InteractiveAnswerPart['phase'];
-    let reason: InteractiveAnswerPart['reason'];
+    let phase: AnswerUiBlockPart['phase'];
+    let reason: AnswerUiBlockPart['reason'];
     if (overlong || index >= limits.blocks) {
       phase = 'incomplete';
       reason = 'limit';
@@ -240,7 +242,7 @@ export function locateBlocks(
     blocks.set(
       position,
       Object.freeze({
-        type: 'interactive',
+        type: 'answer-ui',
         index,
         position,
         source: node.text,
