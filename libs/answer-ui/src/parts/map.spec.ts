@@ -1,0 +1,821 @@
+import variant from '@jitl/quickjs-wasmfile-release-sync';
+import { newQuickJSWASMModuleFromVariant } from 'quickjs-emscripten-core';
+import { describe, expect, test, vi } from 'vitest';
+import * as z from 'zod';
+import type { MapItem } from '../view/map';
+import { acceptsMapMove, checkMap, mapAttributes, mapFields, mapGuest, mapSteps, mapTurn } from './map';
+import { guest, record } from './try-guest';
+
+type Props = Record<string, unknown>;
+type Act = (at: number, value?: number) => unknown;
+const made = guest(mapGuest);
+const shape = z.strictObject(mapFields);
+
+/** What the guest makes of the props a model wrote, as the host checks it. */
+function run(props: Props, handlers?: unknown) {
+  const { onMove, onDrag, onChange, ...rest } = props;
+  const { rest: fields, handler } = made(rest, (handlers ?? { onMove, onDrag, onChange }) as never);
+  const item = shape.parse(fields) as unknown as MapItem;
+  expect(checkMap(item)).toBeUndefined();
+  return { item, act: handler as Act | undefined };
+}
+const item = (props: Props) => run(props).item;
+const refused = (props: Props) => {
+  try {
+    run(props);
+  } catch (error) {
+    return (error as Error).message;
+  }
+  return undefined;
+};
+/** Numbers to six places, so that what trigonometry gives can be written down. */
+const near = <T>(value: T): T =>
+  JSON.parse(JSON.stringify(value, (_, v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v)));
+const xy = (x: number, y: number) => [x, y, 'xy'];
+const abc = ['ABC', 0, 0, 'vor'];
+const base = { label: 'Around ABC', places: [abc] };
+const fn = () => undefined;
+
+describe('what a model writes', () => {
+  test('the example of the brief becomes places east and north of the origin', () => {
+    const made = item({
+      label: 'Holding at ABC',
+      unit: 'NM',
+      places: [abc, ['You', 250, 8, 'aircraft', 70]],
+      tracks: [['Inbound 090', [[270, 4], [0, 0]]]],
+      rings: [['ABC', 5]],
+      arcs: [['ABC', 12, 180, 270, '12 DME arc']],
+      rays: [['ABC', 183, 14, 'R-183 lead']],
+      sectors: [['ABC', 4, 200, 270, 'Teardrop', 'info']],
+      runways: [['ABC', 270, 0.9, '27']],
+      wind: [310, 15],
+    });
+    expect(near(made)).toEqual({
+      label: 'Holding at ABC',
+      unit: 'NM',
+      places: [
+        ['ABC', 0, 0, 'vor'],
+        ['You', -7.517541, -2.736161, 'aircraft', 70],
+      ],
+      tracks: [['Inbound 090', [[-4, 0], [0, 0]], 'solid']],
+      rings: [[0, 0, 5, '5 NM']],
+      arcs: [[0, 0, 12, 180, 270, '12 DME arc']],
+      rays: [[0, 0, 183, 14, 'R-183 lead']],
+      sectors: [[0, 0, 4, 200, 270, 'Teardrop', 'info']],
+      runways: [[0, 0, 270, 0.9, '27']],
+      wind: [310, 15, 'kt'],
+    });
+    // Due west is straight to the left: no stray digits from the sine of a quarter turn.
+    expect(made.tracks?.[0][1]).toEqual([[-4, 0], [0, 0]]);
+  });
+
+  test('a position is a bearing and a range, a name, a name with both, east and north, or a record', () => {
+    const { places } = item({
+      label: 'Positions',
+      places: [
+        abc,
+        ['XYZ', 90, 30, 'vor'],
+        ['South', 'XYZ', 180, 10],
+        ['Grid', 3, 4, 'xy', 'fix'],
+        ['Nested', [0, 2]],
+        ['By name', ['xyz']],
+        record({ name: 'Record', x: 1, y: 2, kind: 'tower' }),
+        record({ name: 'From', bearing: 0, range: 7, from: 'XYZ' }),
+        record({ name: 'East', east: '5', north: -5 }),
+        record({ name: 'Radial', radial: 270, dme: 6, of: 'ABC', type: 'fix' }),
+        ['Text', '090', '2'],
+      ],
+    });
+    expect(places).toEqual([
+      ['ABC', 0, 0, 'vor'],
+      ['XYZ', 30, 0, 'vor'],
+      ['South', 30, -10, 'airport'],
+      ['Grid', 3, 4, 'fix'],
+      ['Nested', 0, 2, 'airport'],
+      ['By name', 30, 0, 'airport'],
+      ['Record', 1, 2, 'tower'],
+      ['From', 30, 7, 'airport'],
+      ['East', 5, -5, 'airport'],
+      ['Radial', -6, 0, 'fix'],
+      ['Text', 2, 0, 'airport'],
+    ]);
+  });
+
+  test('a place without a position is the center, and one can be given from a place that comes later', () => {
+    expect(item({ label: 'One', places: [['KXYZ']] }).places).toEqual([['KXYZ', 0, 0, 'airport']]);
+    // One place written without a list around it.
+    expect(item({ label: 'One', places: ['KXYZ', 90, 5] }).places).toEqual([['KXYZ', 5, 0, 'airport']]);
+    expect(item({ label: 'Two', places: [['B', 'A', 90, 1], ['A', 0, 2]] }).places).toEqual([
+      ['B', 1, 2, 'airport'],
+      ['A', 0, 2, 'airport'],
+    ]);
+    expect(item({ label: 'Center', places: [['A', 'center', 180, 3], ['B', 'Origin', 0, 1]] }).places).toEqual([
+      ['A', 0, -3, 'airport'],
+      ['B', 0, 1, 'airport'],
+    ]);
+  });
+
+  test('the kinds have the names people use, and only an aircraft keeps a heading', () => {
+    const kinds = (words: (string | undefined)[]) =>
+      item({ label: 'Kinds', places: words.map((kind, i) => ['P' + i, i * 20, 5, kind]) }).places?.map((p) => p[3]);
+    expect(kinds(['airport', 'airfield', 'VOR', 'vortac', 'VOR/DME', 'navaid', 'fix', 'Waypoint', 'intersection'])).toEqual([
+      'airport', 'airport', 'vor', 'vor', 'vor', 'vor', 'fix', 'fix', 'fix',
+    ]);
+    expect(kinds(['aircraft', 'plane', 'ownship', 'point', 'city', 'tower', 'obstacle', undefined, 'mountain'])).toEqual([
+      'aircraft', 'aircraft', 'aircraft', 'point', 'point', 'tower', 'tower', 'airport', 'point',
+    ]);
+    expect(
+      item({
+        label: 'Headings',
+        places: [
+          ['You', 250, 8, 'aircraft', 430],
+          ['Field', 0, 1, 'airport', 90],
+          ['Other', 0, 2, 270, 'plane'],
+          record({ name: 'Third', bearing: 0, range: 3, kind: 'aircraft', heading: -90 }),
+          ['Still', 0, 4, 'aircraft'],
+        ],
+      }).places?.map((p) => p.slice(3))
+    ).toEqual([['aircraft', 70], ['airport'], ['aircraft', 270], ['aircraft', 270], ['aircraft']]);
+  });
+
+  test('a track goes through positions, with a style and a paint by any of their names', () => {
+    const places = [abc, ['XYZ', 90, 30, 'vor']];
+    const { tracks } = item({
+      label: 'Tracks',
+      places,
+      tracks: [
+        ['Route', ['ABC', 'XYZ']],
+        ['Planned', [['ABC'], [90, 10], ['XYZ', 0, 5]], 'dashed'],
+        ['Was', [xy(0, 0), xy(1, 1)], 'faint', 'red'],
+        ['Tone first', ['ABC', 'XYZ'], 'green', 'planned'],
+        record({ label: 'Record', points: ['XYZ', 'ABC'], style: 'ghost', color: 'warning' }),
+        ['ABC', 'XYZ'],
+        [[0, 1], [0, 2]],
+        ['Same twice', ['ABC', 'ABC', 'XYZ', record({ x: 30, y: 0 })]],
+      ],
+    });
+    expect(tracks).toEqual([
+      ['Route', [[0, 0], [30, 0]], 'solid'],
+      ['Planned', [[0, 0], [10, 0], [30, 5]], 'dash'],
+      ['Was', [[0, 0], [1, 1]], 'ghost', 'bad'],
+      ['Tone first', [[0, 0], [30, 0]], 'dash', 'good'],
+      ['Record', [[30, 0], [0, 0]], 'ghost', 'warn'],
+      ['', [[0, 0], [30, 0]], 'solid'],
+      ['', [[0, 1], [0, 2]], 'solid'],
+      ['Same twice', [[0, 0], [30, 0]], 'solid'],
+    ]);
+    // One track written without a list around it.
+    expect(item({ label: 'One', places, tracks: ['Leg', ['ABC', 'XYZ'], 'dash'] }).tracks).toEqual([
+      ['Leg', [[0, 0], [30, 0]], 'dash'],
+    ]);
+  });
+
+  test('a turn is an arc that leaves the leg before it and points at the position after it', () => {
+    const turn = (...positions: unknown[]) => near(item({ label: 'Turn', tracks: [['T', positions]] }).tracks?.[0][1]);
+    expect(turn(xy(0, 0), xy(0, 2), ['turn', 'right', 1], xy(3, 3))).toEqual([[0, 0], [0, 2], [1, 3, 90], [3, 3]]);
+    expect(turn(xy(0, 0), xy(0, 2), ['turn', 'left', 1], xy(-3, 3))).toEqual([[0, 0], [0, 2], [-1, 3, -90], [-3, 3]]);
+    // Without a side it turns the short way.
+    expect(turn(xy(0, 0), xy(0, 2), ['turn', 1], xy(-3, 3))).toEqual([[0, 0], [0, 2], [-1, 3, -90], [-3, 3]]);
+    expect(turn(xy(0, 0), xy(0, 2), ['arc', 'R', '1'], xy(3, 3))).toEqual([[0, 0], [0, 2], [1, 3, 90], [3, 3]]);
+    expect(turn(xy(0, 0), xy(0, 2), record({ turn: 'right', radius: 1 }), xy(3, 3))).toEqual([
+      [0, 0], [0, 2], [1, 3, 90], [3, 3],
+    ]);
+    // A position straight ahead needs no turn.
+    expect(turn(xy(0, 0), xy(0, 2), ['turn', 'right', 1], xy(0, 5))).toEqual([[0, 0], [0, 2], [0, 5]]);
+    // More than half a turn is two arcs.
+    const long = turn(xy(0, 0), xy(0, 2), ['turn', 'right', 1], xy(-1, 0));
+    expect(long).toHaveLength(5);
+    expect(long?.[2][2]).toBeCloseTo(122.853, 2);
+    expect(long?.[3][2]).toBe(long?.[2][2]);
+    // An aircraft with a heading is a leg to turn from.
+    expect(
+      near(
+        item({
+          label: 'From the aircraft',
+          places: [['You', 0, 0, 'aircraft', 90]],
+          tracks: [['T', ['You', ['turn', 'left', 2], xy(2, 5)]]],
+        }).tracks?.[0][1]
+      )
+    ).toEqual([[0, 0], [2, 2, -90], [2, 5]]);
+  });
+
+  test('a hold is a racetrack from the fix round to the fix, with the arrow on the inbound leg', () => {
+    const hold = (...written: unknown[]) =>
+      near(item({ ...base, tracks: [['Hold', ['hold', 'ABC', ...written]]] }).tracks?.[0][1]);
+    const r = Math.round((4 / Math.PI) * 2e6) / 1e6;
+    expect(hold(90, 'right', 4)).toEqual([[0, 0], [0, -r, 180], [-4, -r], [-4, 0, 180], [0, 0]]);
+    expect(hold(90, 'left', 4)).toEqual([[0, 0], [0, r, -180], [-4, r], [-4, 0, -180], [0, 0]]);
+    // Right turns are the standard, and a radius can be given.
+    expect(hold(90, 4)).toEqual(hold(90, 'right', 4));
+    expect(hold(360, 'L', 6, 1)).toEqual([[0, 0], [-2, 0, -180], [-2, -6], [0, -6, -180], [0, 0]]);
+    // Written as the track itself, with no label.
+    expect(near(item({ ...base, tracks: [['hold', 'ABC', 90, 'right', 4]] }).tracks)).toEqual([
+      ['', [[0, 0], [0, -r, 180], [-4, -r], [-4, 0, 180], [0, 0]], 'solid'],
+    ]);
+    expect(near(item({ ...base, tracks: [['In', [['hold', 'ABC', 90, 'right', 4]], 'dash']] }).tracks?.[0])).toEqual([
+      'In', [[0, 0], [0, -r, 180], [-4, -r], [-4, 0, 180], [0, 0]], 'dash',
+    ]);
+  });
+
+  test('an aircraft with no heading has that of the straight leg it is on', () => {
+    const heading = (you: unknown[], positions: unknown[]) =>
+      item({ label: 'On track', places: [abc, ['You', ...you, 'aircraft']], tracks: [['T', positions]] }).places?.[1][4];
+    expect(heading([270, 2], [[270, 4], 'ABC'])).toBe(90);
+    expect(heading([270, 4], [[270, 4], 'ABC'])).toBe(90);
+    // Where a track ends, it has the heading it arrived with.
+    expect(heading([0, 3], [[180, 4], 'ABC', [0, 3]])).toBe(0);
+    // Beside the track it has none.
+    expect(heading([0, 3], [[270, 4], 'ABC'])).toBeUndefined();
+  });
+
+  test('a ring says how far out it is, unless it has a label', () => {
+    expect(item({ ...base, unit: 'NM', rings: [['ABC', 5], ['ABC', 7.4, 'Glide', 'green'], [10], 2.5] }).rings).toEqual([
+      [0, 0, 5, '5 NM'],
+      [0, 0, 7.4, 'Glide', 'good'],
+      [0, 0, 10, '10 NM'],
+      [0, 0, 2.5, '2.5 NM'],
+    ]);
+    expect(item({ ...base, rings: ['ABC', 5] }).rings).toEqual([[0, 0, 5, '5']]);
+    expect(item({ ...base, rings: [['ABC', '5', '10']] }).rings).toEqual([[0, 0, 5, '10']]);
+    expect(
+      item({
+        ...base,
+        rings: [record({ around: 'ABC', radius: 3, label: 'Protected', color: 'warning' }), [[90, 4], 1, 'Edge', 'amber']],
+      }).rings
+    ).toEqual([
+      [0, 0, 3, 'Protected', 'warn'],
+      [4, 0, 1, 'Edge', 'warn'],
+    ]);
+  });
+
+  test('an arc takes the short way round, and a sector goes clockwise', () => {
+    const arcs = (...written: number[][]) => item({ ...base, arcs: written.map((a) => ['ABC', 12, ...a]) }).arcs?.map((a) => a.slice(3, 5));
+    expect(arcs([270, 180], [180, 270], [350, 10], [10, 350], [0, 360], [90, 270])).toEqual([
+      [270, 180], [180, 270], [350, 370], [10, -10], [0, 360], [90, 270],
+    ]);
+    const sectors = (...written: number[][]) =>
+      item({ ...base, sectors: written.map((a) => ['ABC', 4, ...a]) }).sectors?.map((a) => a.slice(3, 5));
+    expect(sectors([200, 270], [270, 20], [20, 200], [0, 360], [350, 10])).toEqual([
+      [200, 270], [270, 380], [20, 200], [0, 360], [350, 370],
+    ]);
+    expect(item({ ...base, arcs: ['ABC', 12, 270, 180, '12 DME arc', 'blue'] }).arcs).toEqual([
+      [0, 0, 12, 270, 180, '12 DME arc', 'info'],
+    ]);
+    expect(
+      item({ ...base, sectors: [record({ at: 'ABC', radius: 4, from: 20, to: 200, label: 'Direct', tone: 'good' })] }).sectors
+    ).toEqual([[0, 0, 4, 20, 200, 'Direct', 'good']]);
+  });
+
+  test('a ray says its bearing, and reaches as far as the rest of the map', () => {
+    expect(item({ ...base, rays: [['ABC', 183, 14, 'R-183 lead'], ['ABC', 60, 20], ['ABC', '090', 5, 'muted']] }).rays).toEqual([
+      [0, 0, 183, 14, 'R-183 lead'],
+      [0, 0, 60, 20, '060°'],
+      [0, 0, 90, 5, '090°', 'muted'],
+    ]);
+    expect(item({ label: 'Reach', places: [abc, ['Far', 90, 10]], rays: [['ABC', 360]] }).rays).toEqual([[0, 0, 0, 10, '360°']]);
+    expect(item({ label: 'Alone', rays: [[45]] }).rays).toEqual([[0, 0, 45, 5, '045°']]);
+    expect(item({ label: 'Span', span: 30, rays: [record({ bearing: 45, label: 'Course' })] }).rays).toEqual([
+      [0, 0, 45, 15, 'Course'],
+    ]);
+  });
+
+  test('a runway has its heading and its number from each other, and makes its airport', () => {
+    expect(item({ label: 'Runway', runways: [['KXYZ', 270, 0.9, '27']] })).toEqual({
+      label: 'Runway',
+      places: [['KXYZ', 0, 0, 'airport']],
+      runways: [[0, 0, 270, 0.9, '27']],
+    });
+    const runway = (...written: unknown[]) => item({ label: 'Runway', runway: ['KXYZ', ...written] }).runways?.[0].slice(2);
+    expect(runway(268)).toEqual([268, 0, '27']);
+    expect(runway(92, 1.2)).toEqual([92, 1.2, '09']);
+    expect(runway('09L')).toEqual([90, 0, '09L']);
+    expect(runway('RWY 9')).toEqual([90, 0, '09']);
+    // Beside a number, a figure that points elsewhere is the length.
+    expect(runway('runway 27r', 0.5)).toEqual([270, 0.5, '27R']);
+    expect(runway('27', 268, 0.9)).toEqual([268, 0.9, '27']);
+    expect(runway(0.9, '27')).toEqual([270, 0.9, '27']);
+    expect(runway(271, 1, 27)).toEqual([271, 1, '27']);
+    expect(runway(360)).toEqual([0, 0, '36']);
+    expect(runway(4)).toEqual([4, 0, '36']);
+    // At a place that is there already, and at the center without a name.
+    expect(item({ label: 'There', places: [['KXYZ', 90, 5]], runways: [['KXYZ', 130]] })).toEqual({
+      label: 'There',
+      places: [['KXYZ', 5, 0, 'airport']],
+      runways: [[5, 0, 130, 0, '13']],
+    });
+    expect(item({ label: 'Bare', runways: [[270, 1]] }).runways).toEqual([[0, 0, 270, 1, '27']]);
+    expect(
+      item({ label: 'Record', runways: [record({ airport: 'KXYZ', heading: 130, length: 1, number: '13C' })] }).runways
+    ).toEqual([[0, 0, 130, 1, '13C']]);
+    // The airport of a runway can be named by everything else.
+    expect(item({ label: 'Named', runways: [['KXYZ', 270, 1]], rings: [['KXYZ', 3]], tracks: [['Final', [[90, 3], 'KXYZ']]] }).rings).toEqual([
+      [0, 0, 3, '3'],
+    ]);
+  });
+
+  test('the wind is a list, a record, or what a station reports', () => {
+    const wind = (written: unknown) => item({ ...base, wind: written }).wind;
+    expect(wind([310, 15])).toEqual([310, 15, 'kt']);
+    expect(wind([360, 10, 'mph'])).toEqual([0, 10, 'mph']);
+    expect(wind(record({ from: 180, speed: 20 }))).toEqual([180, 20, 'kt']);
+    expect(wind(record({ direction: '270', kt: 8, unit: 'm/s' }))).toEqual([270, 8, 'm/s']);
+    expect(wind('31015KT')).toEqual([310, 15, 'kt']);
+    expect(wind('31015G25KT')).toEqual([310, 15, 'kt']);
+    expect(wind('00000KT')).toEqual([0, 0, 'kt']);
+    expect(wind('310 at 15')).toEqual([310, 15, 'kt']);
+    expect(wind('090° at 7.5 mph')).toEqual([90, 7.5, 'mph']);
+    // What says nothing is left out, and the map is drawn without it.
+    for (const none of ['calm', [310], [310, -5], [310, 1000], record({ speed: 5 }), 310, true]) expect(wind(none)).toBeUndefined();
+  });
+
+  test('span and center say what part is seen', () => {
+    expect(item({ ...base, span: 40, center: [90, 5] })).toEqual({ ...item(base), span: 40, center: [5, 0] });
+    expect(item({ ...base, across: '25', centre: 'ABC' })).toEqual({ ...item(base), span: 25, center: [0, 0] });
+    expect(item({ ...base, width: 0, middle: xy(1, 2) })).toEqual({ ...item(base), center: [1, 2] });
+    expect(item({ ...base, extent: 'wide' })).toEqual(item(base));
+  });
+
+  test('the other names people use for the props are read, and none is left over', () => {
+    expect(
+      item({
+        title: 'Habits',
+        units: 'NM',
+        waypoints: [abc, ['You', 180, 2, 'plane']],
+        routes: [['Leg', ['ABC', 'You']]],
+        circles: [['ABC', 5]],
+        radials: [['ABC', 90, 3]],
+        wedges: [['ABC', 4, 0, 90, 'NE']],
+        runway: ['ABC', 270],
+      })
+    ).toEqual({
+      label: 'Habits',
+      unit: 'NM',
+      places: [['ABC', 0, 0, 'vor'], ['You', 0, -2, 'aircraft', 180]],
+      tracks: [['Leg', [[0, 0], [0, -2]], 'solid']],
+      rings: [[0, 0, 5, '5 NM']],
+      rays: [[0, 0, 90, 3, '090°']],
+      sectors: [[0, 0, 4, 0, 90, 'NE']],
+      runways: [[0, 0, 270, 0, '27']],
+    });
+    for (const [habit, name] of [
+      ['name', 'label'], ['caption', 'label'], ['points', 'places'], ['fixes', 'places'], ['airports', 'places'],
+      ['markers', 'places'], ['paths', 'tracks'], ['legs', 'tracks'], ['lines', 'tracks'], ['bearings', 'rays'],
+      ['areas', 'sectors'],
+    ]) {
+      const full: Props = {
+        label: 'Habits',
+        places: [abc, ['XYZ', 90, 30]],
+        tracks: [['Leg', ['ABC', 'XYZ']]],
+        rays: [['ABC', 90, 3]],
+        sectors: [['ABC', 4, 0, 90, 'NE']],
+      };
+      const { [name]: value, ...others } = full;
+      expect(item({ ...others, [habit]: value }), habit).toEqual(item(full));
+    }
+    // The first name is ours: it wins over a habit beside it.
+    expect(item({ label: 'Ours', title: 'Theirs', places: [abc], points: [['Other']] })).toEqual(item({ label: 'Ours', places: [abc] }));
+    // Every name the tag takes is one the guest reads.
+    for (const name of mapAttributes)
+      expect(mapGuest.includes(`"${name}"`) || (name.startsWith('on') && mapGuest.includes('.' + name)), name).toBe(true);
+    expect(new Set(mapAttributes).size).toBe(mapAttributes.length);
+  });
+
+  test('long words are cut to what an item holds', () => {
+    const made = item({
+      label: 'L'.repeat(200),
+      unit: 'nautical miles and more',
+      places: [['N'.repeat(80), 0, 5]],
+      tracks: [['T'.repeat(100), [[0, 1], [0, 2]]]],
+      wind: [10, 5, 'kilometers per hour'],
+    });
+    expect(made.label).toHaveLength(120);
+    expect(made.unit).toBe('nautical miles a');
+    expect(made.places?.[0][0]).toHaveLength(60);
+    expect(made.tracks?.[0][0]).toHaveLength(80);
+    expect(made.wind?.[2]).toBe('kilometers p');
+  });
+});
+
+describe('an aircraft that a reader moves', () => {
+  const props = { label: 'Where are you?', unit: 'NM', places: [abc, ['You', 250, 8, 'aircraft', 70]] };
+
+  test('with a handler the aircraft can be moved, in steps that read well', () => {
+    const onMove = vi.fn(() => 'done');
+    const { item: made, act } = run({ ...props, onMove });
+    expect(made.move).toBe(1);
+    expect(made.step).toBe(0.05);
+    // The host sends the bearing and the range in steps as one number.
+    expect(act?.(1, 250 + mapTurn * 160)).toBe('done');
+    expect(onMove).toHaveBeenLastCalledWith(250, 8);
+    act?.(1, 0);
+    expect(onMove).toHaveBeenLastCalledWith(0, 0);
+    act?.(359 + mapTurn * 3);
+    expect(onMove).toHaveBeenLastCalledWith(359, 0.15);
+    act?.(1, 12 + mapTurn * mapSteps);
+    expect(onMove).toHaveBeenLastCalledWith(12, 499.95);
+    expect(onMove).toHaveBeenCalledTimes(4);
+    act?.(1, -1);
+    act?.(1, Number.NaN);
+    expect(onMove).toHaveBeenCalledTimes(4);
+  });
+
+  test('without a handler nothing moves, whatever else is written', () => {
+    const { item: made, act } = run({ ...props, move: 'You', step: 1 });
+    expect(act).toBeUndefined();
+    expect(made.move).toBeUndefined();
+    expect(made.step).toBeUndefined();
+  });
+
+  test('the step is the one given, or a hundredth of the way across', () => {
+    const step = (more: Props) => run({ ...props, onMove: fn, ...more }).item.step;
+    expect(step({ step: 0.5 })).toBe(0.5);
+    expect(step({ step: '2' })).toBe(2);
+    expect(step({ span: 40 })).toBe(0.2);
+    expect(step({ span: 1000 })).toBe(10);
+    expect(step({ rings: [['ABC', 100]] })).toBe(2);
+    // No step is so small that the range would not fit in what a move carries.
+    const small = step({ step: 1e-9 }) ?? 0;
+    expect(small).toBeGreaterThan(0.001);
+    expect(8 / small).toBeLessThanOrEqual(mapSteps);
+    // One place alone has no size: ten units are across.
+    expect(run({ label: 'Alone', places: [['You', 0, 0, 'aircraft']], onMove: fn }).item.step).toBe(0.1);
+  });
+
+  test('move names the place, and the first aircraft is the one without it', () => {
+    const places = [abc, ['Other', 90, 5, 'aircraft'], ['You', 250, 8, 'aircraft']];
+    expect(run({ label: 'Two', places, onMove: fn }).item.move).toBe(1);
+    expect(run({ label: 'Two', places, onMove: fn, move: 'You' }).item.move).toBe(2);
+    expect(run({ label: 'Two', places, onMove: fn, mark: 'abc' }).item.move).toBe(0);
+    expect(run({ label: 'Two', places, onMove: fn, movable: true }).item.move).toBe(1);
+  });
+
+  test('the handler is heard under the names people use, and as the runtime hands it over', () => {
+    for (const name of ['onMove', 'onDrag', 'onChange']) {
+      const heard = vi.fn();
+      const { act } = run({ ...props, [name]: heard });
+      act?.(1, 90 + mapTurn * 20);
+      expect(heard, name).toHaveBeenCalledExactlyOnceWith(90, 1);
+    }
+    // A prop the runtime does not know as a handler stays among the props.
+    const left = vi.fn();
+    const { rest, handler } = made({ ...props, onMove: left }, {});
+    expect(rest).not.toHaveProperty('onMove');
+    (handler as Act)(1, 180 + mapTurn * 40);
+    expect(left).toHaveBeenCalledExactlyOnceWith(180, 2);
+    // And one handler alone is the one.
+    const alone = vi.fn();
+    run(props, alone).act?.(1, 45);
+    expect(alone).toHaveBeenCalledExactlyOnceWith(45, 0);
+  });
+});
+
+describe('what cannot be drawn truthfully is refused', () => {
+  const places = [abc, ['XYZ', 90, 30, 'vor']];
+
+  test('a map needs a label and something to draw', () => {
+    expect(refused({ places })).toBe('map: label is missing');
+    expect(refused({ label: '  ', places })).toBe('map: label is missing');
+    expect(refused({ label: 'Empty' })).toBe(
+      'map: there is nothing to draw. Give places, tracks, rings, arcs, rays, sectors or runways'
+    );
+    expect(refused({ label: 'Empty', wind: [310, 15], span: 10 })).toBe(
+      'map: there is nothing to draw. Give places, tracks, rings, arcs, rays, sectors or runways'
+    );
+  });
+
+  test('there is a most of everything', () => {
+    const many = (count: number, one: (i: number) => unknown) => Array.from({ length: count }, (_, i) => one(i));
+    expect(refused({ label: 'Many', places: many(17, (i) => ['P' + i, i, 5]) })).toBe('map: at most 16 places');
+    expect(refused({ ...base, tracks: many(9, (i) => ['T' + i, [[0, 1], [i, 2]]]) })).toBe('map: at most 8 tracks');
+    expect(refused({ ...base, rings: many(9, (i) => ['ABC', i + 1]) })).toBe('map: at most 8 rings');
+    expect(refused({ ...base, arcs: many(9, (i) => ['ABC', i + 1, 0, 90]) })).toBe('map: at most 8 arcs');
+    expect(refused({ ...base, rays: many(9, (i) => ['ABC', i * 10, 5]) })).toBe('map: at most 8 rays');
+    expect(refused({ ...base, sectors: many(9, (i) => ['ABC', i + 1, 0, 90]) })).toBe('map: at most 8 sectors');
+    expect(refused({ ...base, runways: many(9, (i) => ['ABC', i * 10 + 10]) })).toBe('map: at most 8 runways');
+    expect(refused({ ...base, tracks: [['Long', many(33, (i) => [i, 5])]] })).toBe('map tracks: at most 32 positions in a track');
+    expect(item({ label: 'Many', places: many(16, (i) => ['P' + i, i, 5]) }).places).toHaveLength(16);
+    // The airport of a runway is a place too.
+    expect(refused({ label: 'Many', places: many(16, (i) => ['P' + i, i, 5]), runways: [['KXYZ', 270]] })).toBe(
+      'map: at most 16 places'
+    );
+  });
+
+  test('a list is a list, and a place has a name', () => {
+    expect(refused({ label: 'A', places: 5 })).toBe('map places: expected a list');
+    expect(refused({ ...base, tracks: 'ABC' })).toBe('map tracks: expected a list');
+    expect(refused({ ...base, rings: true })).toBe('map rings: expected a list');
+    expect(refused({ label: 'A', places: [[null, 0, 5]] })).toBe('map places: a place is [name, bearing, range, kind?, heading?]');
+    expect(refused({ label: 'A', places: [abc, ['', 0, 5]] })).toBe('map places: a place is [name, bearing, range, kind?, heading?]');
+  });
+
+  test('a position says where, from the center or a named place', () => {
+    const how =
+      'a position is [bearing, range] from the center, the name of a place, or [name, bearing, range] from that place';
+    const flat = 'never latitude and longitude. Give bearing and range from a named place';
+    expect(refused({ ...base, rings: [['KXYZ', 5]] })).toBe(`map rings: "KXYZ" is not one of places: ${how}`);
+    expect(refused({ ...base, tracks: [['T', ['ABC', 'Nowhere']]] })).toBe(`map tracks: "Nowhere" is not one of places: ${how}`);
+    expect(refused({ ...base, tracks: [['T', ['ABC', [5]]]] })).toBe(`map tracks: ${how}`);
+    expect(refused({ ...base, tracks: [['T', ['ABC', true]]] })).toBe(`map tracks: ${how}`);
+    expect(refused({ ...base, center: 'Nowhere' })).toBe(`map center: "Nowhere" is not one of places: ${how}`);
+    expect(refused({ label: 'A', places: [record({ name: 'KSFO', lat: 37.62, lon: -122.38 })] })).toBe(`map places: ${flat}`);
+    expect(refused({ ...base, rings: [[record({ latitude: 37.62, longitude: -122.38 }), 5]] })).toBe(`map rings: ${flat}`);
+    expect(refused({ label: 'A', places: [['P', 90, -5]] })).toBe(
+      `map places: a range cannot be below zero. A position is [bearing, range]: ${flat}`
+    );
+    expect(refused({ label: 'A', places: [['P', 90, 2e6]] })).toBe(
+      'map places: a position is too far from the center. Use a larger unit'
+    );
+    expect(refused({ label: 'A', places: [['A', 'B', 0, 1], ['B', 'A', 0, 1]] })).toBe(
+      'map places: places are given from each other in a circle. Give one of them from the center'
+    );
+  });
+
+  test('a track has positions, and a turn or a hold all it needs', () => {
+    const turn = 'a turn is ["turn", "left" or "right", radius], between two positions';
+    const track = (...positions: unknown[]) => refused({ ...base, tracks: [['T', positions]] });
+    expect(refused({ ...base, tracks: [['T']] })).toBe('map tracks: a track is [label, positions, style?]');
+    expect(refused({ ...base, tracks: [['T', 'ABC']] })).toBe('map tracks: a track is [label, positions, style?]');
+    expect(refused({ ...base, tracks: ['hold', 'ABC', 90, 'right', 4] })).toBe('map tracks: a track is [label, positions, style?]');
+    expect(track('ABC')).toBe('map tracks: "T" needs two positions or more');
+    expect(track('ABC', 'abc', [0, 0])).toBe('map tracks: "T" needs two positions or more');
+    expect(track(['turn', 'left', 1], 'ABC', [0, 5])).toBe(
+      `map tracks: the turn in "T" needs a position before it and one after it: ${turn}`
+    );
+    expect(track('ABC', [0, 5], ['turn', 'left', 1])).toBe(
+      `map tracks: the turn in "T" needs a position before it and one after it: ${turn}`
+    );
+    expect(track('ABC', [0, 5], ['turn', 'left', 1], ['turn', 'left', 1], [90, 5])).toBe(
+      `map tracks: the turn in "T" needs a position before it and one after it: ${turn}`
+    );
+    expect(track('ABC', ['turn', 'left', 1], [0, 5])).toBe(
+      'map tracks: the turn in "T" has no leg before it to turn from. Start the track one position earlier'
+    );
+    expect(track('ABC', [0, 5], ['turn', 'left'], [90, 5])).toBe(`map tracks: ${turn}`);
+    expect(track('ABC', [0, 5], ['turn', 'right', 3], xy(2, 5))).toBe(
+      'map tracks: the turn of radius 3 in "T" cannot reach the next position, which lies inside the turn. Make the radius smaller, or move the position away'
+    );
+    const hold = 'map tracks: a hold is ["hold", fix, inboundCourse, "left" or "right", legLength]';
+    expect(track('hold', 'ABC', 'right')).toBe(hold);
+    expect(track('hold', 'ABC', 90, 'right')).toBe(hold);
+    expect(track('hold', 'ABC', 90, 'right', 0)).toBe(hold);
+    expect(track('hold', 'Nowhere', 90, 'right', 4)).toMatch(/^map tracks: "Nowhere" is not one of places: /);
+  });
+
+  test('a ring, an arc, a sector, a ray and a runway each have their numbers', () => {
+    expect(refused({ ...base, rings: [['ABC']] })).toBe('map rings: a ring is [place, radius, label?]');
+    expect(refused({ ...base, rings: [['ABC', 0]] })).toBe('map rings: a ring is [place, radius, label?]');
+    expect(refused({ ...base, rings: [[null, 5]] })).toBe('map rings: a ring is [place, radius, label?]');
+    expect(refused({ ...base, rings: ['ABC'] })).toBe('map rings: a ring is [place, radius, label?]');
+    expect(refused({ ...base, rings: [['ABC', 2e6]] })).toBe('map rings: a length is too large. Use a larger unit');
+    const arc = 'map arcs: an arc is [place, radius, fromBearing, toBearing, label?]';
+    expect(refused({ ...base, arcs: [['ABC', 12, 180]] })).toBe(arc);
+    expect(refused({ ...base, arcs: [['ABC', -12, 180, 270]] })).toBe(arc);
+    expect(refused({ ...base, arcs: [['ABC', 12, 90, 90]] })).toBe('map arcs: an arc needs two different bearings');
+    const sector = 'map sectors: a sector is [place, radius, fromBearing, toBearing, label?], clockwise';
+    expect(refused({ ...base, sectors: [['ABC', 4]] })).toBe(sector);
+    expect(refused({ ...base, sectors: [['ABC', 4, 90, 90]] })).toBe(
+      'map sectors: a sector needs two different bearings, clockwise from the first to the second'
+    );
+    expect(refused({ ...base, rays: [['ABC']] })).toBe('map rays: a ray is [place, bearing, length, label?]');
+    expect(refused({ ...base, rays: [['ABC', 'R-183']] })).toBe('map rays: a ray is [place, bearing, length, label?]');
+    expect(refused({ ...base, rays: [['ABC', 90, 2e6]] })).toBe('map rays: a length is too large. Use a larger unit');
+    const runway = 'map runways: a runway is [place, heading, length?, number?]';
+    expect(refused({ ...base, runways: [['ABC']] })).toBe(runway);
+    expect(refused({ ...base, runways: ['ABC'] })).toBe(runway);
+    expect(refused({ ...base, runways: 'ABC' })).toBe('map runways: expected a list');
+    expect(refused({ ...base, runways: [['ABC', 'grass']] })).toBe(runway);
+    expect(refused({ ...base, runways: [['KXYZ', 270]] })).toBe(
+      'map runways: "KXYZ" is not one of places, and "ABC" is at the center already. Add ["KXYZ", bearing, range] to places'
+    );
+    expect(refused({ ...base, span: 2e6 })).toBe('map span: a length is too large. Use a larger unit');
+  });
+
+  test('a handler needs an aircraft to move, or a place that is named', () => {
+    expect(refused({ label: 'A', places, onMove: fn })).toBe(
+      'map onMove: there is no aircraft in places to move. Add ["You", bearing, range, "aircraft"], or name a place with move'
+    );
+    expect(refused({ label: 'A', places, onMove: fn, move: 'You' })).toBe('map move: "You" is not one of places');
+    expect(refused({ label: 'A', rings: [5], onMove: fn })).toMatch(/^map onMove: there is no aircraft in places to move/);
+  });
+});
+
+describe('what the host accepts as a map', () => {
+  const good: MapItem = {
+    label: 'Holding at ABC',
+    unit: 'NM',
+    span: 30,
+    center: [0, 0],
+    places: [['ABC', 0, 0, 'vor'], ['You', -7.5, -2.7, 'aircraft', 70]],
+    tracks: [['Inbound 090', [[-4, 0], [0, 0]], 'solid'], ['Entry', [[0, 0], [1, 1, 90], [3, 1]], 'dash', 'info']],
+    rings: [[0, 0, 5, '5 NM']],
+    arcs: [[0, 0, 12, 180, 270, '12 DME arc']],
+    rays: [[0, 0, 183, 14, 'R-183 lead', 'muted']],
+    sectors: [[0, 0, 4, 270, 380, 'Parallel', 'warn']],
+    runways: [[0, 0, 270, 0.9, '27'], [5, 5, 130, 0, '13L']],
+    wind: [310, 15, 'kt'],
+    move: 1,
+    step: 0.2,
+  };
+  const ok = (p: unknown) => shape.safeParse(p).success;
+
+  test('an item of the guest passes, whole or with one thing in it', () => {
+    expect(ok(good)).toBe(true);
+    expect(checkMap(good)).toBeUndefined();
+    for (const one of [
+      { places: good.places },
+      { tracks: good.tracks },
+      { rings: good.rings },
+      { arcs: good.arcs },
+      { rays: good.rays },
+      { sectors: good.sectors },
+      { runways: good.runways },
+    ]) {
+      expect(ok({ label: 'One', ...one })).toBe(true);
+      expect(checkMap({ label: 'One', ...one })).toBeUndefined();
+    }
+  });
+
+  test.each([
+    ['a field it does not know', { ...good, html: '<b>x</b>' }],
+    ['no label', { ...good, label: ' ' }],
+    ['a label too long', { ...good, label: 'L'.repeat(121) }],
+    ['a unit too long', { ...good, unit: 'u'.repeat(17) }],
+    ['a span of nothing', { ...good, span: 0 }],
+    ['a span that is no number', { ...good, span: Number.POSITIVE_INFINITY }],
+    ['a center of three', { ...good, center: [0, 0, 0] }],
+    ['no places in the list', { ...good, places: [] }],
+    ['17 places', { ...good, places: Array.from({ length: 17 }, (_, i) => ['P' + i, i, 0, 'fix']) }],
+    ['a kind it does not know', { ...good, places: [['ABC', 0, 0, 'castle']] }],
+    ['a place without a kind', { ...good, places: [['ABC', 0, 0]] }],
+    ['a place too far away', { ...good, places: [['ABC', 5e6, 0, 'vor']] }],
+    ['a place nowhere', { ...good, places: [['ABC', Number.NaN, 0, 'vor']] }],
+    ['a heading of a full turn', { ...good, places: [['You', 0, 0, 'aircraft', 360]] }],
+    ['a name that is markup too long to be a name', { ...good, places: [['<'.repeat(61), 0, 0, 'vor']] }],
+    ['a track of one position', { ...good, tracks: [['T', [[0, 0]], 'solid']] }],
+    ['a track of 65 positions', { ...good, tracks: [['T', Array.from({ length: 65 }, (_, i) => [i, 0]), 'solid']] }],
+    ['a track without a style', { ...good, tracks: [['T', [[0, 0], [1, 1]]]] }],
+    ['a style it does not know', { ...good, tracks: [['T', [[0, 0], [1, 1]], 'wavy']] }],
+    ['a turn of a full turn', { ...good, tracks: [['T', [[0, 0], [1, 1, 360]], 'solid']] }],
+    ['a color written out', { ...good, tracks: [['T', [[0, 0], [1, 1]], 'solid', '#ff0000']] }],
+    ['a style string as paint', { ...good, rings: [[0, 0, 5, 'x', 'red; background: url(x)']] }],
+    ['9 rings', { ...good, rings: Array.from({ length: 9 }, (_, i) => [0, 0, i + 1, '']) }],
+    ['a ring of no size', { ...good, rings: [[0, 0, 0, '']] }],
+    ['a ring without a label field', { ...good, rings: [[0, 0, 5]] }],
+    ['an arc from a bearing past the turn', { ...good, arcs: [[0, 0, 5, 360, 370, '']] }],
+    ['an arc to far past the turn', { ...good, arcs: [[0, 0, 5, 10, 720, '']] }],
+    ['a ray of no length', { ...good, rays: [[0, 0, 90, 0, '']] }],
+    ['a ray with a label too long', { ...good, rays: [[0, 0, 90, 5, 'x'.repeat(81)]] }],
+    ['a runway 37', { ...good, runways: [[0, 0, 10, 1, '37']] }],
+    ['a runway 9', { ...good, runways: [[0, 0, 90, 1, '9']] }],
+    ['a runway of a length below zero', { ...good, runways: [[0, 0, 90, -1, '09']] }],
+    ['a wind from 360', { ...good, wind: [360, 5, 'kt'] }],
+    ['a wind without a unit', { ...good, wind: [310, 15] }],
+    ['a wind of a thousand', { ...good, wind: [310, 1000, 'kt'] }],
+    ['a move that is no place number', { ...good, move: 16 }],
+    ['half a move', { ...good, move: 0.5 }],
+    ['a step of nothing', { ...good, step: 0 }],
+    ['a function', { ...good, onMove: () => undefined }],
+  ])('it has no place for %s', (_, p) => {
+    expect(ok(p)).toBe(false);
+  });
+
+  test('what its fields cannot say alone is checked after them', () => {
+    expect(checkMap({ label: 'Empty' })).toBe('map: there is nothing to draw');
+    expect(checkMap({ label: 'Empty', wind: [310, 15, 'kt'], span: 10 })).toBe('map: there is nothing to draw');
+    expect(checkMap({ label: 'T', tracks: [['T', [[0, 0, 90], [1, 1]], 'solid']] })).toBe(
+      'map: a track starts at a position, not in a turn'
+    );
+    expect(checkMap({ label: 'T', tracks: [['T', [[0, 0], [1, 1, 0]], 'solid']] })).toBe(
+      'map: a turn in a track must turn, and end somewhere else than it starts'
+    );
+    expect(checkMap({ label: 'T', tracks: [['T', [[0, 0], [1, 1], [1, 1, 90]], 'solid']] })).toBe(
+      'map: a turn in a track must turn, and end somewhere else than it starts'
+    );
+    const arc = 'map: an arc runs from one bearing to another, a full turn at most';
+    expect(checkMap({ label: 'A', arcs: [[0, 0, 5, 90, 90, '']] })).toBe(arc);
+    expect(checkMap({ label: 'A', arcs: [[0, 0, 5, 90, 451, '']] })).toBe(arc);
+    expect(checkMap({ label: 'A', sectors: [[0, 0, 5, 300, -100, '']] })).toBe(arc);
+    expect(checkMap({ label: 'A', sectors: [[0, 0, 5, 0, 360, '']] })).toBeUndefined();
+    const move = 'map: a place to move needs its place and its step';
+    expect(checkMap({ ...good, step: undefined })).toBe(move);
+    expect(checkMap({ ...good, move: undefined })).toBe(move);
+    expect(checkMap({ ...good, move: 2 })).toBe(move);
+    expect(checkMap({ ...good, move: undefined, step: undefined })).toBeUndefined();
+  });
+
+  test('a move is a bearing in whole degrees and a range in steps, as one number', () => {
+    expect(acceptsMapMove(good, 0)).toBe(true);
+    expect(acceptsMapMove(good, 250 + mapTurn * 40)).toBe(true);
+    expect(acceptsMapMove(good, 359 + mapTurn * mapSteps)).toBe(true);
+    expect(acceptsMapMove(good, mapTurn * (mapSteps + 1))).toBe(false);
+    expect(acceptsMapMove(good, -1)).toBe(false);
+    expect(acceptsMapMove(good, 1.5)).toBe(false);
+    expect(acceptsMapMove(good, Number.NaN)).toBe(false);
+    expect(acceptsMapMove({ ...good, move: undefined, step: undefined }, 5)).toBe(false);
+    // It fits in what a chart code carries.
+    expect(mapTurn * (mapSteps + 1)).toBeLessThan(1e8);
+  });
+});
+
+describe('in the engine that runs an answer', () => {
+  const helpers = `
+    const read=v=>v;
+    const word=v=>{
+      if(typeof v!=="string"&&typeof v!=="number"&&typeof v!=="boolean")throw Error("Expected text");
+      return String(v);
+    };
+    const guest=${mapGuest};`;
+  const props = {
+    title: 'Left traffic, runway 27',
+    units: 'NM',
+    runway: ['KXYZ', 270, 0.9, '27'],
+    waypoints: [
+      ['You', 0.2, -0.8, 'xy', 'plane'],
+      { $name: 'VOR', $radial: 40, $dme: 6, $kind: 'navaid' },
+      ['Tower', 'VOR', 180, 2, 'obstacle'],
+    ],
+    routes: [
+      ['Left traffic', [[0.45, 0, 'xy'], [-1.1, 0, 'xy'], ['turn', 'left', 0.2], [-1.3, -0.6, 'xy'], ['turn', 0.2], [1.1, -0.8, 'xy']]],
+      ['Hold', ['hold', 'VOR', 90, 'right', 4], 'planned', 'blue'],
+      { $label: 'Was', $points: ['You', 'KXYZ'], $style: 'faint' },
+    ],
+    circles: [['KXYZ', 2.8, 'Protected', 'warning'], 5],
+    arcs: [['VOR', 12, 350, 10, 'Arc']],
+    radials: [['VOR', 183, 'R-183 lead'], ['KXYZ', '090']],
+    wedges: [['VOR', 4, 270, 20, 'Parallel', 'amber']],
+    wind: '30012KT',
+    across: 30,
+    centre: 'KXYZ',
+    step: 0.25,
+  };
+
+  test('the guest code is one function, and gives what it gives here', async () => {
+    const engine = await newQuickJSWASMModuleFromVariant(variant);
+    const there = engine.evalCode(
+      '(()=>{' +
+        helpers +
+        'const rest=' +
+        JSON.stringify(props) +
+        ';const heard=[];' +
+        'const act=guest(rest,[],{onMove:(b,r)=>heard.push([b,r])});' +
+        'act(1,250+360*32);act(1,0);act(1,-5);act(90+360*3);' +
+        'return JSON.stringify([rest,heard])})()'
+    );
+    const heard: unknown[] = [];
+    const { item: here, act } = run({
+      ...structuredClone(props),
+      onMove: (bearing: number, range: number) => heard.push([bearing, range]),
+    });
+    act?.(1, 250 + 360 * 32);
+    act?.(1, 0);
+    act?.(1, -5);
+    act?.(90 + 360 * 3);
+    expect(JSON.parse(String(there))).toEqual([JSON.parse(JSON.stringify(here)), heard]);
+    expect(heard).toEqual([[250, 8], [0, 0], [90, 0.75]]);
+    expect(here).toMatchObject({
+      label: 'Left traffic, runway 27',
+      unit: 'NM',
+      span: 30,
+      center: [0, 0],
+      move: 0,
+      step: 0.25,
+      wind: [300, 12, 'kt'],
+      runways: [[0, 0, 270, 0.9, '27']],
+    });
+    expect(here.places?.map((p) => [p[0], p[3]])).toEqual([
+      ['You', 'aircraft'], ['VOR', 'vor'], ['Tower', 'tower'], ['KXYZ', 'airport'],
+    ]);
+    expect(here.tracks?.map((t) => [t[0], t[1].length, ...t.slice(2)])).toEqual([
+      ['Left traffic', 6, 'solid'],
+      ['Hold', 5, 'dash', 'info'],
+      ['Was', 2, 'ghost'],
+    ]);
+    expect(here.arcs?.[0].slice(3)).toEqual([350, 370, 'Arc']);
+    expect(here.sectors?.[0].slice(3)).toEqual([270, 380, 'Parallel', 'warn']);
+    expect(here.rays?.map((r) => r[4])).toEqual(['R-183 lead', '090°']);
+  });
+
+  test('a refusal is an error with the tag and the prop, there as here', async () => {
+    const engine = await newQuickJSWASMModuleFromVariant(variant);
+    const there = (rest: Props) =>
+      engine.evalCode(
+        '(()=>{' + helpers + 'try{guest(' + JSON.stringify(rest) + ',[],{})}catch(e){return e.message}})()'
+      );
+    for (const rest of [
+      { label: 'A', places: [{ $name: 'KSFO', $lat: 37.62, $lon: -122.38 }] },
+      { label: 'A', places: [['ABC']], rings: [['KXYZ', 5]] },
+      { label: 'A', places: [['ABC']], tracks: [['T', ['ABC', ['turn', 'left', 1], [0, 5]]]] },
+      { places: [['ABC']] },
+    ]) {
+      const here = refused(structuredClone(rest));
+      expect(here).toMatch(/^map/);
+      expect(there(rest)).toBe(here);
+    }
+  });
+
+  test('it is written for an engine of 2020', () => {
+    // No syntax later than optional chaining and `??`, and nothing of the page.
+    expect(mapGuest).not.toMatch(/\?\?=|\|\|=|&&=|\.at\(|Object\.hasOwn|structuredClone|\bdocument\b|\bwindow\b|\bglobalThis\b|\bFunction\b|\beval\b/);
+    expect(mapGuest.trimStart().startsWith('(rest,children,handlers)=>')).toBe(true);
+  });
+});
