@@ -135,6 +135,8 @@ const adapters = [
   // How amounts with many zeros are written, and the dates of a timeline.
   'view/vast',
   'view/timeline-dates',
+  // What a word in a drawing lies on, so that it reads there.
+  'view/ground',
   'view/formula-math',
   // What a compass and arrows share: bearings, and room for their names.
   'view/bearing',
