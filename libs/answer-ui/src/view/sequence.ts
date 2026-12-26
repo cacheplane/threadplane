@@ -146,8 +146,10 @@ export function drawSequence(
     li.style.setProperty('--a', String(a));
     li.style.setProperty('--b', String(b));
     set(li, 'data-kind', kind || undefined);
-    // An actor sends to itself in a loop beside its line, on the side with room.
-    const way = from < to ? 'right' : from > to ? 'left' : from === count - 1 && count > 1 ? 'self-left' : 'self';
+    // Many words between two close lanes take more of the picture, and fewer lines.
+    set(li, 'data-long', !note && text.length > 44 && '');
+    // An actor sends to itself in a loop beside its line, on the side with more room.
+    const way = from < to ? 'right' : from > to ? 'left' : from > (count - 1) / 2 ? 'self-left' : 'self';
     set(li, 'data-way', !note && way);
     set(li, 'data-at', mark !== undefined && (i < mark ? 'past' : i === mark ? 'now' : 'next'));
     set(li, 'aria-current', i === mark && 'step');

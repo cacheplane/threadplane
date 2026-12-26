@@ -91,6 +91,27 @@ test('the last actor loops on the side with room, and a note over one actor is c
   expect((el.querySelector('.sequence-name') as HTMLElement).hidden).toBe(true);
 });
 
+test('an actor sends to itself on the side of its line with more room', () => {
+  const ways = (count: number) => {
+    drawSequence(el, { actors: Array.from({ length: count }, (_, i) => 'Actor ' + i), messages: Array.from({ length: count }, (_, i): SequenceItem['messages'][number] => [i, i, 'waits', '']) });
+    return rows().map((li) => li.getAttribute('data-way'));
+  };
+  expect(ways(1)).toEqual(['self']);
+  expect(ways(2)).toEqual(['self', 'self-left']);
+  expect(ways(4)).toEqual(['self', 'self', 'self-left', 'self-left']);
+});
+
+test('a long message is shown whole, on a plate that no lane runs through', () => {
+  const long = 'Please hold the door until every one of the visitors has signed the book by the stairs';
+  drawSequence(el, { actors: ['A', 'B', 'C'], messages: [[0, 1, long, ''], [1, 0, 'Fine', 'reply'], [0, 2, long, 'note']], mark: 1 });
+  expect(rows().map((li) => li.hasAttribute('data-long'))).toEqual([true, false, false]);
+  expect(rows()[0].querySelector('.words')?.textContent).toBe(long);
+  // Nothing cuts it, whatever its row is: past, now or next.
+  const words = sequenceStyles.split('\n').filter((line) => line.includes('.words') || line.trimStart().startsWith('--w:') || line.includes('text-align: center'));
+  expect(words.join('\n')).not.toMatch(/line-clamp|ellipsis|overflow: hidden/);
+  expect(sequenceStyles).toMatch(/\.words > span \{ display: inline-block;[^}]*background: var\(--tp-answer-ui-paper-used\)/);
+});
+
 test('words are text and never markup', () => {
   drawSequence(el, { label: '<b>x</b>', actors: ['<i>A</i>', 'B'], messages: [[0, 1, '<img src=x onerror=alert(1)>', '']] });
   expect(el.querySelector('b, i, img')).toBeNull();
@@ -296,7 +317,7 @@ test('says in words who the actors are, every message in order and where it is n
 
 test('only numbers the host worked out, and names it knows, are attributes', () => {
   drawSequence(el, stepped(1), { mark: () => undefined });
-  const allowed = /^(class|style|dir|role|aria-label|aria-hidden|aria-current|aria-disabled|tabindex|type|data-lanes|data-kind|data-way|data-at|data-press|hidden)$/;
+  const allowed = /^(class|style|dir|role|aria-label|aria-hidden|aria-current|aria-disabled|tabindex|type|data-lanes|data-kind|data-long|data-way|data-at|data-press|hidden)$/;
   for (const node of [el, ...Array.from(el.querySelectorAll('*'))])
     for (const { name } of Array.from(node.attributes)) expect(name).toMatch(allowed);
   for (const li of rows()) expect(li.getAttribute('style')).toMatch(/^--a: [\d.]+; --b: [\d.]+;$/);
