@@ -299,6 +299,7 @@ test('manifest serves built apps with default or original deadlines, and fails c
       '--configuration=cockpit',
       '--projects=cockpit-chat-angular,cockpit-chat-threads-angular',
       '--parallel=2',
+      '--sourceMap=false',
     ]
   );
   for (const change of [

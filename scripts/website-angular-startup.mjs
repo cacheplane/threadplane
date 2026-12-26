@@ -205,6 +205,9 @@ export function buildArgs(entries) {
     '--configuration=cockpit',
     `--projects=${entries.map((entry) => entry.project).join(',')}`,
     '--parallel=2',
+    // Static previews only. Keep each app's cockpit entry and compiler checks,
+    // without writing external debug maps for every shared lazy chunk.
+    '--sourceMap=false',
   ];
 }
 
