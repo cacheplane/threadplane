@@ -69,4 +69,8 @@ Give the transcript a constrained height and import `@threadplane/react/chat/sty
 New content follows the bottom while the list is pinned.
 Scroll up and it releases the pin.
 Return within 32 pixels of the bottom to follow again.
+A new user message, or a run on the last one, pins the list again.
+
+Pressing or focusing a control in a message, or selecting text there, also releases the pin when more content arrives.
+A slider or field then stays where it is, also when a run starts by itself.
 Try [ScrollBubble](/docs/react/chat/components/scroll-bubble) to give keyboard users the same choice.

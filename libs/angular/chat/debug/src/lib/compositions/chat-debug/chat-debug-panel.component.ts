@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, computed, effect, ElementRef, input, model, output, signal, viewChild,
+  ChangeDetectionStrategy, Component, computed, CSP_NONCE, effect, ElementRef, inject, input, model, output, signal, viewChild,
   type Signal,
 } from '@angular/core';
 import type { AgentDecision } from '@threadplane/core';
@@ -626,7 +626,7 @@ export class ChatDebugPanelComponent {
     // Inject chat lib root CSS custom properties so the theme-attribute
     // mappings + edge-claim primitive are in the document, even when
     // chat-debug is mounted without a sibling chat composition.
-    ensureChatDebugRootStyles();
+    ensureChatDebugRootStyles(inject(CSP_NONCE));
 
     // Publish the actual border box, including CSS overrides and viewport caps.
     effect((onCleanup) => {

@@ -2,6 +2,7 @@ import { signal, type Signal } from '@angular/core';
 import type { Spec } from '@json-render/core';
 import type { PartialJsonParser, JsonObjectNode } from '@cacheplane/partial-json';
 import { materialize } from '@cacheplane/partial-json';
+import { createJsonDepthGuard } from '@threadplane/content/json';
 
 /** Tracks which element fields have arrived and whether its JSON object is still streaming. */
 export interface ElementAccumulationState {
@@ -24,6 +25,9 @@ export interface ParseTreeStore {
  * per-element accumulation state as signals, so a generative-UI surface can
  * render while the spec is still arriving.
  *
+ * The parser is given text up to 128 levels of nesting. The bracket that opens
+ * another ends the spec there, as a syntax error would.
+ *
  * @param parser - The partial-JSON parser used to incrementally materialize chunks.
  * @returns A {@link ParseTreeStore}; call `push(chunk)` as bytes stream in.
  * @example
@@ -36,6 +40,8 @@ export interface ParseTreeStore {
 export function createParseTreeStore(parser: PartialJsonParser): ParseTreeStore {
   const specSignal = signal<Spec | null>(null);
   const elementStatesSignal = signal<Map<string, ElementAccumulationState>>(new Map());
+
+  const guard = createJsonDepthGuard();
 
   function computeElementStates(materialized: any): Map<string, ElementAccumulationState> {
     const states = new Map<string, ElementAccumulationState>();
@@ -70,7 +76,10 @@ export function createParseTreeStore(parser: PartialJsonParser): ParseTreeStore 
   }
 
   function push(chunk: string): void {
-    parser.push(chunk);
+    // Before the parser, whose tree is read by recursion.
+    const safe = guard(chunk);
+    if (!safe) return;
+    parser.push(chunk.slice(0, safe));
     if (parser.root) {
       const materialized = materialize(parser.root);
       specSignal.set(materialized as Spec);

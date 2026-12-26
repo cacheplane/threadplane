@@ -59,6 +59,41 @@ test('mount issues no physical request and offers six example prompts', async ({
   await expect(page.getByRole('group', {name:'Example prompts'}).getByRole('button')).toHaveCount(6);
   expect(await records(request)).toEqual([]);
 });
+// The example's styles take the gap out of Chat's column, so nothing there may make up for one.
+test('"Scroll to latest" stays put and takes no height while a control in the transcript is in use', async ({page}) => {
+  await page.goto(base);
+  const conversation = page.getByRole('region', {name:'Conversation'});
+  const latest = page.getByRole('button', {name:/^Scroll to latest/});
+  const grow = (height: number) => conversation.evaluate((region, height) => {
+    const block = document.createElement('div');
+    block.style.height = `${height}px`;
+    region.firstElementChild?.append(block);
+  }, height);
+  await conversation.evaluate(region => {
+    const control = document.createElement('button');
+    control.textContent = 'In use';
+    region.firstElementChild?.append(control);
+  });
+  await grow(2000);
+  await expect.poll(() => conversation.evaluate(region => region.scrollHeight - region.clientHeight - region.scrollTop)).toBeLessThan(1);
+  await conversation.getByRole('button', {name:'In use'}).evaluate((control: HTMLElement) => control.focus({preventScroll:true}));
+  const box = await conversation.boundingBox();
+  const changes = page.evaluate(() => new Promise<number>(done => {
+    let count = 0;
+    new MutationObserver(records => {
+      for (const record of records) for (const node of [...record.addedNodes, ...record.removedNodes])
+        if (node instanceof Element && (node.matches('.tp-scroll-bubble') || node.querySelector('.tp-scroll-bubble'))) count++;
+    }).observe(document.body, {childList:true, subtree:true});
+    setTimeout(() => done(count), 1000);
+  }));
+  await grow(40);
+  expect(await changes).toBe(1);
+  await expect(latest).toBeVisible();
+  expect(await conversation.boundingBox()).toEqual(box);
+  await latest.click();
+  await expect(latest).toHaveCount(0);
+  await expect(conversation).toBeFocused();
+});
 test('a planned trip shows Chat progress with plan steps, waits for the booking, records it and returns focus', async ({page,request}) => {
   await page.goto(base);
   await page.getByRole('button', {name:'Plan a trip', exact:true}).click();

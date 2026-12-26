@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useId, useRef, useState } from 'react';
+import { classNames } from './internal/class-names.js';
 
 /** The text to edit, an optional notice, and where Send and Cancel go. */
 export interface MessageEditorProps {
@@ -47,7 +48,7 @@ export function MessageEditor({
     if (canSend) onSend(draft);
   };
   return (
-    <div className={['tp-message-editor', className].filter(Boolean).join(' ')}>
+    <div className={classNames('tp-message-editor', className)}>
       <textarea
         ref={field}
         className="tp-message-editor__field"

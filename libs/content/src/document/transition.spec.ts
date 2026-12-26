@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { classify } from './transition.js';
-import type { MarkdownDocument } from './types.js';
+import { classify, type OwnedDocument } from './transition.js';
 
 const document = (
   content: string,
-  phase: MarkdownDocument['phase'] = 'streaming',
+  phase: OwnedDocument['phase'] = 'streaming',
   generation = 'a'
-): MarkdownDocument => ({ content, phase, generation });
-describe('Markdown transitions', () => {
+): OwnedDocument => ({ content, phase, generation });
+describe('document transitions', () => {
   it.each([
     [document('hello'), document('hello'), { kind: 'noop' }],
     [

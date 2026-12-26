@@ -19,6 +19,20 @@ export function ɵrecordMessageHistory(
   history.set(next, key);
 }
 
+/** Internal to renderers. True when a message that so far only reasoned goes
+ * on as `next`, which can have another ID: an AG-UI answer is its own record.
+ * Ask only for two messages at the same place, the first of them now gone. */
+export function ɵcontinuesReasoning(
+  previous: Message | undefined,
+  next: Message | undefined
+): boolean {
+  return (
+    !!previous?.reasoning &&
+    !previous.content &&
+    previous.delivery.generation === next?.delivery.generation
+  );
+}
+
 /** Internal to renderers. Unmarked snapshots (including mutable adapters)
  * always need full reconciliation, even if the array reference is stable. */
 export function ɵsameMessageHistory(

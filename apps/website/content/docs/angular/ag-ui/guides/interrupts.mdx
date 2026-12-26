@@ -442,7 +442,7 @@ import type {
 // ReconcileAnswer is:
 //   | { status: 'unknown' }
 //   | { status: 'pending' | 'acknowledged' | 'completed';
-//       messages; state?; subagents?; pause? }
+//       messages; state?; subagents?; pause?; replyOutcomes? }
 
 export function persistenceForApplication(
   namespace: string,
@@ -455,7 +455,7 @@ export function persistenceForApplication(
 
 Your backend's durable execution/checkpoint records must establish the outcome and supply enough information for your application to report the thread as it now stands. Do not manufacture `pending` from a failed fetch or simply return the stored client record as proof. Return `unknown` when the outcome cannot be established; recovery remains blocked. Threadplane supplies no reconciliation HTTP endpoint.
 
-`pending` means the pause still waits and no answer arrived: its `pause` has no `attempt`. `acknowledged` means the answer arrived and its run started, and how it ended is not known: its `pause` keeps the `attempt`. `completed` means the answer's run ended: `pause` is absent, or is a new pause from another run. An answer that does not fit its status is rejected and nothing is written. A completed old action must never be resubmitted to answer a new pause.
+`pending` means the pause still waits and no answer arrived: its `pause` has no `attempt`. `acknowledged` means the answer arrived and its run started, and how it ended is not known: its `pause` keeps the `attempt`. `completed` means the answer's run ended: `pause` is absent, or is a new pause from another run. An answer that does not fit its status is rejected and nothing is written. Without `replyOutcomes`, a stopped or failed reply keeps its saved outcome when it comes back unchanged; a changed reply, and the last reply of a `completed` answer, count as finished. A completed old action must never be resubmitted to answer a new pause.
 
 ### Recovery controls
 

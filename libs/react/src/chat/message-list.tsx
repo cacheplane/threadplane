@@ -13,6 +13,7 @@ import {
 import type { MessageRow } from '@threadplane/content/messages';
 import {
   isStoppedToolCall,
+  ɵcontinuesReasoning,
   type AgentMessageVersions,
   type AgentPlanStep,
   type Message,
@@ -33,6 +34,9 @@ import {
 } from './tool-outcome.js';
 import { Reasoning } from './reasoning.js';
 import { a2uiActionLabel } from './internal/a2ui-action-label.js';
+import { focusLost } from './internal/focus-lost.js';
+import { literal } from './internal/literal.js';
+import { trackTranscriptUse } from './internal/transcript-use.js';
 import { isTyping, TypingIndicator } from './typing-indicator.js';
 import {
   BuiltInActions,
@@ -57,6 +61,7 @@ import {
   useRowPresentation,
   type MessageGenerativeUi,
 } from './generative-ui.js';
+import { classNames } from './internal/class-names.js';
 
 type RenderRow<TRow extends MessageRow> = [TRow] extends [never]
   ? MessageRow
@@ -73,12 +78,14 @@ export interface MessageListRowContext {
 function createRowContexts(
   current: boolean
 ): Readonly<Record<ChatMessageRole | 'first', MessageListRowContext>> {
+  const context = (prevRole?: ChatMessageRole) =>
+    Object.freeze({ current, prevRole });
   return {
-    first: Object.freeze({ current, prevRole: undefined }),
-    user: Object.freeze({ current, prevRole: 'user' }),
-    assistant: Object.freeze({ current, prevRole: 'assistant' }),
-    system: Object.freeze({ current, prevRole: 'system' }),
-    tool: Object.freeze({ current, prevRole: 'tool' }),
+    first: context(),
+    user: context('user'),
+    assistant: context('assistant'),
+    system: context('system'),
+    tool: context('tool'),
   };
 }
 
@@ -380,69 +387,54 @@ function subagentsByRow(
     return own.length ? own : NO_SUBAGENTS;
   });
 }
+type Call = MessageRow['toolCalls'][number];
+/** Calls with the same key repeat each other: same tool and arguments. */
+const callKey = (call: Call) => call.name + '\0' + literal(call.args);
+const isWorking = (row: MessageRow, call: Call) =>
+  ['pending', 'running'].includes(
+    toolActivityPhase(call.status, row.message.delivery)
+  );
+/** Per row, the IDs of the calls `match` picks. Joined IDs keep the row memo stable. */
+const idsByRow = (
+  rows: readonly MessageRow[],
+  match: (call: Call) => boolean
+): readonly string[] =>
+  rows.map((row) =>
+    row.toolCalls
+      .filter(match)
+      .map((call) => call.id)
+      .join('\n')
+  );
 /** Per-row retry staleness across the whole transcript: every call while work is active, else calls a later one repeats. */
 function staleRetriesByRow(rows: readonly MessageRow[]): readonly string[] {
   const busy =
     rows.at(-1)?.message.delivery.phase === 'streaming' ||
-    rows.some((row) =>
-      row.toolCalls.some((call) => {
-        const phase = toolActivityPhase(call.status, row.message.delivery);
-        return phase === 'pending' || phase === 'running';
-      })
-    );
+    rows.some((row) => row.toolCalls.some((call) => isWorking(row, call)));
   if (busy) return rows.map((row) => (row.toolCalls.length ? '*' : ''));
-  const key = (call: MessageRow['toolCalls'][number]) =>
-    call.name + '\0' + literal(call.args);
   const last = new Map<string, string>();
   for (const row of rows)
-    for (const call of row.toolCalls) last.set(key(call), call.id);
-  return rows.map((row) =>
-    row.toolCalls
-      .filter((call) => last.get(key(call)) !== call.id)
-      .map((call) => call.id)
-      .join('\n')
-  );
+    for (const call of row.toolCalls) last.set(callKey(call), call.id);
+  return idsByRow(rows, (call) => last.get(callKey(call)) !== call.id);
 }
-/**
- * Per row, the failed calls a later call is repeating right now: same tool and
- * arguments, still pending or running. Joined IDs keep the row memo stable.
- */
+/** Per row, the finished calls a later call is repeating right now, still pending or running. */
 function retryingByRow(rows: readonly MessageRow[]): readonly string[] {
-  const key = (call: MessageRow['toolCalls'][number]) =>
-    call.name + '\0' + literal(call.args);
-  const calls = rows.flatMap((row) =>
-    row.toolCalls.map((call) => ({
-      call,
-      running: ['pending', 'running'].includes(
-        toolActivityPhase(call.status, row.message.delivery)
-      ),
-    }))
-  );
+  // From the end, so what is working already is what comes later.
+  const working = new Set<string>();
   const repeating = new Set<string>();
-  calls.forEach(({ call }, i) => {
-    if (
-      call.status === 'error' || call.status === 'complete'
-        ? calls
-            .slice(i + 1)
-            .some((later) => later.running && key(later.call) === key(call))
-        : false
-    )
-      repeating.add(call.id);
-  });
-  return rows.map((row) =>
-    row.toolCalls
-      .filter((call) => repeating.has(call.id))
-      .map((call) => call.id)
-      .join('\n')
-  );
+  for (const row of [...rows].reverse())
+    for (const call of [...row.toolCalls].reverse()) {
+      const key = callKey(call);
+      if (call.status !== 'error' && call.status !== 'complete') {
+        if (isWorking(row, call)) working.add(key);
+      } else if (working.has(key)) repeating.add(call.id);
+    }
+  return idsByRow(rows, (call) => repeating.has(call.id));
 }
 /** "Retrying toSorted read" from a declared label such as "Retry toSorted read". */
 function retryingText(label: string): string {
   const rest = /^retry\b\s*(.*)$/i.exec(label.trim())?.[1];
   return rest ? `Retrying ${rest}` : 'Retrying';
 }
-const literal = (value: unknown): string =>
-  typeof value === 'string' ? value : JSON.stringify(value, null, 2) ?? '';
 
 function RowView<TRow extends MessageRow>({
   row,
@@ -548,7 +540,7 @@ function RowView<TRow extends MessageRow>({
     const contexts = current ? CURRENT_ROW_CONTEXTS : HISTORICAL_ROW_CONTEXTS;
     return <>{renderMessage(row, contexts[prevRole ?? 'first'])}</>;
   }
-  const stale = new Set(staleRetries ? staleRetries.split('\n') : []);
+  const stale = new Set(staleRetries?.split('\n'));
   // A call that started a child is shown as that child's card, not as a tool row.
   const delegated = new Set(subagents.map((subagent) => subagent.toolCallId));
   // A dispatcher call is shown as the generated surface it produces, not as a tool row.
@@ -558,7 +550,7 @@ function RowView<TRow extends MessageRow>({
           (call) => !delegated.has(call.id) && !genuiToolNames.has(call.name)
         )
       : row.toolCalls;
-  const repeating = new Set(retrying ? retrying.split('\n') : []);
+  const repeating = new Set(retrying?.split('\n'));
   // Read the declared label before a running retry withdraws it.
   const retryingLeads = new Map<string, string>();
   const activities: ToolActivityInfo[] = calls.map((call) => {
@@ -709,6 +701,12 @@ function RowView<TRow extends MessageRow>({
         components={markdownComponents}
       />
     );
+  const reasoning = mergeReasoning
+    ? row.reasoningRun
+    : row.reasoning && {
+        snapshot: row.reasoning,
+        durationMs: row.message.reasoningDurationMs,
+      };
   const message = (
     <ChatMessage
       role={row.role}
@@ -718,21 +716,7 @@ function RowView<TRow extends MessageRow>({
       beforeContent={
         ownActivity !== undefined
           ? ownActivity
-          : row.role === 'assistant' &&
-        (mergeReasoning
-          ? row.reasoningRun && (
-              <Reasoning
-                snapshot={row.reasoningRun.snapshot}
-                durationMs={row.reasoningRun.durationMs}
-                steps={row.reasoningRun.steps}
-              />
-            )
-          : row.reasoning && (
-              <Reasoning
-                snapshot={row.reasoning}
-                durationMs={row.message.reasoningDurationMs}
-              />
-            ))
+          : assistant && reasoning && <Reasoning {...reasoning} />
       }
       afterContent={
         <>
@@ -740,9 +724,7 @@ function RowView<TRow extends MessageRow>({
             <Citations
               citations={citationsWithToolSources(
                 row.message.citations ?? NO_CITATIONS,
-                childActivities.length
-                  ? [...activities, ...childActivities]
-                  : activities,
+                [...activities, ...childActivities],
                 row.markdown
               )}
               snapshot={row.markdown}
@@ -780,7 +762,7 @@ function RowView<TRow extends MessageRow>({
                   sources={sourcePlacement}
                   retrying={run.activities
                     .map((activity) => retryingLeads.get(activity.id))
-                    .find((lead) => lead !== undefined)}
+                    .find(Boolean)}
                 />
               ) : (
                 run.activities.map((activity) => (
@@ -807,10 +789,9 @@ function RowView<TRow extends MessageRow>({
               </div>
             ))}
           {assistant &&
-            messageActions !== undefined &&
-            messageActions !== false &&
+            messageActions &&
             row.message.delivery.phase === 'complete' &&
-            row.message.content.trim().length > 0 &&
+            row.message.content.trim() &&
             !shown.surface && (
               <BuiltInActions
                 messageId={row.message.id}
@@ -824,7 +805,7 @@ function RowView<TRow extends MessageRow>({
     >
       {row.role === 'tool' ? (
         <pre className="tp-chat-message__literal">{row.message.content}</pre>
-      ) : generativeUi !== undefined && assistant ? (
+      ) : generativeUi && assistant ? (
         <GenerativeUiContent
           row={row}
           options={generativeUi}
@@ -892,9 +873,22 @@ function userRowAt(
   rows: HTMLElement | null,
   position: number
 ): HTMLElement | undefined {
-  return Array.from(rows?.children ?? []).filter((element) =>
-    element.classList.contains('tp-chat-message--user')
-  )[position] as HTMLElement | undefined;
+  return rows?.querySelectorAll<HTMLElement>(
+    ':scope > .tp-chat-message--user'
+  )[position];
+}
+
+/** A control under one user message. */
+function userControl(
+  rows: HTMLElement | null,
+  messageId: string,
+  selector: string
+): HTMLElement | null | undefined {
+  return Array.from(
+    rows?.querySelectorAll<HTMLElement>('.tp-chat-message-controls--user') ?? []
+  )
+    .find((element) => element.dataset['messageId'] === messageId)
+    ?.querySelector<HTMLElement>(selector);
 }
 
 /** Which version of which user message a position shows, to tell when a switch lands. */
@@ -916,11 +910,7 @@ const LATER_MESSAGES_REMOVED = 'Later messages will be removed';
 
 /** True for a value with a `then` method, such as the promise an `onEdit` returns. */
 function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    typeof (value as { then?: unknown }).then === 'function'
-  );
+  return typeof (value as { then?: unknown } | null)?.then === 'function';
 }
 
 // memo erases generic component signatures; restore the unchanged row contract.
@@ -1006,23 +996,43 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
   const content = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
   const [isPinned, setIsPinned] = useState(true);
-  const active = useRef(false);
   const lastScrollTop = useRef(0);
+  const use = useRef<ReturnType<typeof trackTranscriptUse> | null>(null);
   const setPinned = useCallback((value: boolean) => {
     if (pinned.current !== value) {
       pinned.current = value;
       setIsPinned(value);
     }
   }, []);
-  const scrollToLatest = useCallback(() => {
-    const el = container.current;
-    if (!active.current || !el) return;
+  /** The person asked for the latest content: follow it, whatever they were using. */
+  const pin = useCallback(() => {
+    use.current?.end();
     setPinned(true);
+  }, [setPinned]);
+  /**
+   * Goes to the latest content while pinned. A control in use stays where it
+   * is, and the pin then says whether anything worth a scroll is left below.
+   */
+  const follow = useCallback(() => {
+    const el = container.current;
+    if (!el) return;
+    const below = el.scrollHeight - el.clientHeight - el.scrollTop;
+    if (use.current?.active()) {
+      if (el.clientHeight) setPinned(below <= PIN_THRESHOLD);
+      return;
+    }
+    // Content that got shorter can leave nothing to scroll, and no scroll says so.
+    if (el.clientHeight && below < 1) setPinned(true);
+    if (!pinned.current) return;
     el.scrollTop = el.scrollHeight;
     lastScrollTop.current = el.scrollTop;
   }, [setPinned]);
+  const scrollToLatest = useCallback(() => {
+    pin();
+    follow();
+  }, [pin, follow]);
   const focus = useCallback(() => {
-    if (active.current) container.current?.focus({ preventScroll: true });
+    container.current?.focus({ preventScroll: true });
   }, []);
   const controls = useMemo<MessageListScrollControls>(
     () => ({ pinned: isPinned, scrollToLatest, focus }),
@@ -1069,16 +1079,7 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
     readonly direction: 'previous' | 'next';
     readonly button: Element | null;
   } | null>(null);
-  const latest = useRef({
-    editing: editingShown,
-    userIds,
-    onEdit,
-    locked,
-    host,
-    focus,
-    versions,
-  });
-  latest.current = {
+  const state = {
     editing: editingShown,
     userIds,
     onEdit,
@@ -1087,6 +1088,8 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
     focus,
     versions,
   };
+  const latest = useRef(state);
+  latest.current = state;
   const pendingFocus = useRef<(() => void) | null>(null);
   const userControls = useMemo<UserRowControls | undefined>(() => {
     if (!onEdit && !onSelectVersion) return undefined;
@@ -1102,13 +1105,11 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
         // Back to the Edit button the editor was opened from.
         pendingFocus.current = () =>
           focusElement(
-            Array.from(
-              content.current?.querySelectorAll<HTMLElement>(
-                '.tp-chat-message-controls--user'
-              ) ?? []
+            userControl(
+              content.current,
+              messageId,
+              'button[aria-label="Edit message"]'
             )
-              .find((element) => element.dataset['messageId'] === messageId)
-              ?.querySelector<HTMLElement>('button[aria-label="Edit message"]')
           );
       },
       send: (messageId, text) => {
@@ -1120,7 +1121,7 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
         const position = userIds.indexOf(messageId);
         setEditing(null);
         setDraft(null);
-        setPinned(true);
+        pin();
         pendingFocus.current = () =>
           focusElement(userRowAt(content.current, position));
         const result = onEdit(messageId, text);
@@ -1162,7 +1163,7 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
           }
         : undefined,
     };
-  }, [onEdit, onSelectVersion, setPinned]);
+  }, [onEdit, onSelectVersion, pin]);
   useEffect(() => {
     const target = pendingFocus.current;
     if (!target) return;
@@ -1177,20 +1178,14 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
     if (id === undefined || id === follow.rowId) return;
     follow.rowId = id;
     // Focus the person moved elsewhere stays there.
-    const active = document.activeElement;
-    if (active && active !== document.body && active.isConnected) return;
-    focusElement(userRowAt(content.current, follow.position));
+    if (focusLost()) focusElement(userRowAt(content.current, follow.position));
   });
   useEffect(() => {
     const follow = versionFollow.current;
     if (!follow) return;
     const id = userIds[follow.position];
     const active = document.activeElement;
-    const lost =
-      !active ||
-      active === document.body ||
-      !active.isConnected ||
-      (active as HTMLButtonElement).disabled === true;
+    const lost = focusLost() || (active as HTMLButtonElement).disabled;
     if (versionKey(id, versions) === follow.key) {
       // Still waiting for the switch, unless the person moved focus elsewhere.
       if (!lost && active !== follow.button) versionFollow.current = null;
@@ -1198,25 +1193,19 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
     }
     versionFollow.current = null;
     if (!lost || id === undefined) return;
-    const group = Array.from(
-      content.current?.querySelectorAll<HTMLElement>(
-        '.tp-chat-message-controls--user'
-      ) ?? []
-    )
-      .find((element) => element.dataset['messageId'] === id)
-      ?.querySelector<HTMLElement>('.tp-message-versions');
-    if (!group) {
-      focusElement(userRowAt(content.current, follow.position));
-      return;
-    }
-    const button = (name: string) =>
-      group.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
-    const [first, second] =
-      follow.direction === 'previous'
-        ? [button('Previous version'), button('Next version')]
-        : [button('Next version'), button('Previous version')];
+    const group = userControl(content.current, id, '.tp-message-versions');
+    const names = ['Previous version', 'Next version'];
+    if (follow.direction === 'next') names.reverse();
     focusElement(
-      first && !first.disabled ? first : second && !second.disabled ? second : group
+      names
+        .map((name) =>
+          group?.querySelector<HTMLElement>(
+            `button[aria-label="${name}"]:enabled`
+          )
+        )
+        .find(Boolean) ??
+        group ??
+        userRowAt(content.current, follow.position)
     );
   });
   // An open editor closes when its message leaves the transcript (another
@@ -1225,46 +1214,43 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
     if (editing === null || editingShown !== null) return;
     setEditing(null);
     // Focus inside the removed editor fell to the page; continue in the composer.
-    const active = document.activeElement;
-    if (active && active !== document.body && active.isConnected) return;
+    if (!focusLost()) return;
     const { host, focus } = latest.current;
     if (host) host.focusComposer();
     else focus();
   }, [editing, editingShown]);
-  useIsomorphicLayoutEffect(() => {
-    active.current = true;
-    return () => {
-      active.current = false;
-    };
-  }, []);
   useEffect(() => {
     const el = container.current;
     if (!el) return;
-    let listening = true;
+    const tracked = (use.current = trackTranscriptUse(el));
     const onScroll = () => {
-      if (!listening || !active.current) return;
       const max = Math.max(0, el.scrollHeight - el.clientHeight);
-      if (el.scrollTop < Math.min(lastScrollTop.current, max) - 1)
+      if (el.scrollTop < Math.min(lastScrollTop.current, max) - 1) {
+        // While pinned the last position is the end. When the end is far below
+        // it, content changed: it got shorter, which moved the reader up, and
+        // then longer. That is no scroll.
+        if (pinned.current && max - lastScrollTop.current > PIN_THRESHOLD)
+          return follow();
         setPinned(false);
-      else if (max - el.scrollTop <= PIN_THRESHOLD) setPinned(true);
+      } else if (max - el.scrollTop <= PIN_THRESHOLD) {
+        tracked.atEnd();
+        setPinned(true);
+      }
       lastScrollTop.current = el.scrollTop;
     };
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      listening = false;
+      tracked.stop();
       el.removeEventListener('scroll', onScroll);
     };
-  }, [setPinned]);
+  }, [setPinned, follow]);
   useIsomorphicLayoutEffect(() => {
     const el = container.current;
     const body = content.current;
     if (!el || !body || typeof ResizeObserver === 'undefined') return;
     let active = true;
     const observer = new ResizeObserver(() => {
-      if (active && pinned.current) {
-        el.scrollTop = el.scrollHeight;
-        lastScrollTop.current = el.scrollTop;
-      }
+      if (active) follow();
     });
     observer.observe(body);
     observer.observe(el);
@@ -1272,14 +1258,52 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
       active = false;
       observer.disconnect();
     };
-  }, []);
+  }, [follow]);
+  const seen = useRef({ rows, userIds, running });
+  // A reply that so far only reasoned keeps its row, and what the reader did to
+  // it, when its answer arrives under another id.
+  const rowKeys = useRef(new Map<string, string>());
+  const shown = seen.current.rows;
+  const tail = shown.at(-1);
+  if (tail && !rows.some((row) => row.id === tail.id)) {
+    const next = rows[shown.length - 1];
+    if (ɵcontinuesReasoning(tail.message, next?.message))
+      rowKeys.current.set(next.id, rowKeys.current.get(tail.id) ?? tail.id);
+  }
   useIsomorphicLayoutEffect(() => {
-    const el = container.current;
-    if (el && pinned.current) {
-      el.scrollTop = el.scrollHeight;
-      lastScrollTop.current = el.scrollTop;
-    }
-  }, [rows, children, approvalRecords, typing]);
+    const before = seen.current;
+    seen.current = { rows, userIds, running };
+    const starts = running && !before.running;
+    if (starts) use.current?.runStarts();
+    // The run took the control in use with it, as a failed answer does its blocks.
+    if (before.running && !running && use.current?.left() && focusLost())
+      latest.current.host?.focusComposer();
+    // The person's own turn comes into view: one more prompt, or a last answer
+    // that gave way to its prompt (Regenerate, Retry). So does a loaded thread.
+    // Older history, another version, or a new id for the prompt already here
+    // is no new turn.
+    if (
+      (userIds.length > before.userIds.length &&
+        userIds.at(-1) !== before.userIds.at(-1) &&
+        (running || !before.userIds.length)) ||
+      (last?.role === 'user' &&
+        (starts ||
+          (rows.length !== before.rows.length &&
+            last.id !== before.rows.at(-1)?.id)))
+    )
+      pin();
+    follow();
+  }, [
+    rows,
+    last,
+    userIds,
+    children,
+    approvalRecords,
+    typing,
+    running,
+    pin,
+    follow,
+  ]);
   const scrollControl = renderScrollControl?.(controls);
   return (
     <>
@@ -1288,7 +1312,7 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
         role="region"
         tabIndex={0}
         aria-label={label}
-        className={['tp-chat-list', className].filter(Boolean).join(' ')}
+        className={classNames('tp-chat-list', className)}
       >
         <div ref={content}>
           {rows.map((row, index) => {
@@ -1300,8 +1324,10 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
               );
             const prevRole = prevShownRole;
             prevShownRole = row.role;
+            const { id } = row.message;
+            const editing = id === editingShown;
             return (
-              <Fragment key={row.id}>
+              <Fragment key={rowKeys.current.get(row.id) ?? row.id}>
                 <Row
                   row={row}
                   current={index === lastShown}
@@ -1340,24 +1366,23 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
                   {...(row.role === 'user' &&
                     userControls && {
                       userControls,
-                      editing: row.message.id === editingShown,
+                      editing,
                       editDraft:
-                        row.message.id === editingShown &&
-                        draft?.messageId === row.message.id
+                        editing && draft?.messageId === id
                           ? draft.content
                           : undefined,
                       pendingText:
-                        pendingEdit?.messageId === row.message.id
+                        pendingEdit?.messageId === id
                           ? pendingEdit.content
                           : undefined,
                       editNotice:
-                        row.message.id === editingShown &&
+                        editing &&
                         onEdit &&
                         !onSelectVersion &&
-                        userIds.indexOf(row.message.id) < userIds.length - 1
+                        userIds.indexOf(id) < userIds.length - 1
                           ? LATER_MESSAGES_REMOVED
                           : undefined,
-                      versions: versions?.[row.message.id],
+                      versions: versions?.[id],
                       locked,
                     })}
                 />

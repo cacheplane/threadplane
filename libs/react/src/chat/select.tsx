@@ -2,6 +2,7 @@
 import { useRef, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useAnchoredMenu } from './internal/use-anchored-menu.js';
+import { classNames } from './internal/class-names.js';
 
 /** A selectable value and literal label with an optional description and disabled state. Values are unique within one select. */
 export interface SelectOption {
@@ -78,7 +79,7 @@ export function Select({
       <button
         ref={trigger}
         type="button"
-        className={['tp-select__trigger', className].filter(Boolean).join(' ')}
+        className={classNames('tp-select__trigger', className)}
         disabled={disabled === true}
         aria-haspopup="listbox"
         aria-description={label}
@@ -124,9 +125,7 @@ export function Select({
             aria-label={label}
             tabIndex={-1}
             dir={portal.style.direction === 'rtl' ? 'rtl' : 'ltr'}
-            className={['tp-select__menu', menuClassName]
-              .filter(Boolean)
-              .join(' ')}
+            className={classNames('tp-select__menu', menuClassName)}
             style={{ ...portal.style, ...placement }}
             {...handlers.menuProps}
           >

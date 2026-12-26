@@ -1,6 +1,6 @@
 import type { AGUIEvent } from '@ag-ui/client';
 import type { ToolContract } from '@threadplane/core';
-import { copyData } from './copy-data.js';
+import { copyData, tooDeep, withinDepth } from './copy-data.js';
 import type { ClientToolBlocker, ClientToolCall } from './client-tools.js';
 import { assertTranscriptIdentity } from './session-observation.js';
 import { ownTranscript, type Transcript } from './transcript.js';
@@ -69,7 +69,9 @@ function invocations(transcript: Transcript): Invocation[] {
       let args: unknown;
       let error: string | undefined;
       try {
-        args = copyData(JSON.parse(raw), true);
+        args = JSON.parse(raw);
+        if (withinDepth(args)) args = copyData(args, true);
+        else error = tooDeep;
       } catch {
         error = 'Invalid JSON arguments';
       }

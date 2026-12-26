@@ -1,4 +1,5 @@
 import type { PartialMarkdownParser } from '@cacheplane/partial-markdown';
+import { createParserText } from '../markdown/parser-text.js';
 import type { MarkdownDocument } from '../markdown/types.js';
 import { interactiveLimits } from './interactive-policy.js';
 
@@ -40,9 +41,11 @@ export interface Fence {
 
 // The fence rules of the Markdown parser: an opening line is exactly three
 // marks after at most three spaces (a tab is not indentation), and a closing
-// line is three or more of the same mark with any space around it.
-const OPENING =
-  /^( {0,3})(?:(```)(?!`)[ \t]*([^`]*?)|(~~~)(?!~)[ \t]*(.*?))[ \t]*$/;
+// line is three or more of the same mark with any space around it. Everything
+// after the marks is one repeat that takes a Unicode line separator too:
+// repeats side by side that all match a space take a time cubic in the length
+// of the line.
+const OPENING = /^( {0,3})(?:(```)(?!`)([^`]*)|(~~~)(?!~)([^]*))$/;
 
 /**
  * Scans raw lines for fenced regions. It knows fences only, not the blocks
@@ -66,7 +69,9 @@ export function scanFences(content: string): readonly Fence[] {
           mark: (found[2] ?? found[4])[0],
           start: at,
           flush: !found[1],
-          ...((found[3] ?? found[5]) === interactiveLimits().language && { lines: [] }),
+          ...((found[3] ?? found[5]).trim() === interactiveLimits().language && {
+            lines: [],
+          }),
         };
     } else {
       const trimmed = line.trim();
@@ -132,6 +137,27 @@ export type ParserFactory = () => Pick<
 >;
 
 /**
+ * Reads the content of a message that usually grows: only what was added since
+ * the last call is read. It gives the text the Markdown tree was read from.
+ *
+ * @internal
+ */
+export function readGrowing(): (content: string) => string {
+  let read = createParserText(),
+    from = '',
+    text = '';
+  return (content) => {
+    if (!content.startsWith(from)) {
+      read = createParserText();
+      from = text = '';
+    }
+    text += read(content.slice(from.length));
+    from = content;
+    return text;
+  };
+}
+
+/**
  * The locator behind `interactiveAnswerBlocks`, which documents it.
  *
  * @internal
@@ -146,15 +172,16 @@ export function locateBlocks(
     readonly meta?: string | null;
     readonly text?: string;
     readonly status: string;
-  }[]
+  }[],
+  read = readGrowing()
 ): ReadonlyMap<number, InteractiveAnswerPart> {
   const limits = interactiveLimits();
   const blocks = new Map<number, InteractiveAnswerPart>();
   if (!document.content.includes(limits.language)) return blocks;
   const overlong = document.content.length > limits.messageUnits;
-  // Match the Markdown tree's line endings. The size limit still applies
-  // to the original message, including both code units of each CRLF.
-  const content = document.content.replace(/\r\n?/g, '\n');
+  // The size limit applies to the original message, including both code units
+  // of each CRLF.
+  const content = read(document.content);
   let index = 0;
   // A Markdown parser implicitly closes open fences at EOF. A UI must have an
   // explicit closing line, including when the last line has no trailing LF.

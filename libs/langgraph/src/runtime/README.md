@@ -386,6 +386,17 @@ failed queue request rejects with a safe error and leaves the active run
 alone. With nothing running, an `enqueue` submission starts at once and passes
 the strategy to the backend.
 
+## A question sent before the history is on screen
+
+A command does not wait for `load()`. When a run then brings stored messages
+the transcript does not hold, they are placed where the thread has them, above
+the question, and are published as finished: they are not part of the run, and
+none of their tool calls is executed. This also covers a message another client
+saved after the page read the thread. Messages already in the transcript never
+move. The backend must keep the id of the user message, and its messages need
+ids. Without them the session cannot tell what came before the question, and
+adds the messages below it.
+
 ## Joining a run by id
 
 `session.joinStream(runId, lastEventId?, { signal }?)` projects a run of this

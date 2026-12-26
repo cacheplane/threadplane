@@ -2,6 +2,7 @@
 import { useRef, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useAnchoredMenu } from './internal/use-anchored-menu.js';
+import { classNames } from './internal/class-names.js';
 
 /** Menu option identified on selection, with a display label, optional disabled state, and visual tone. */
 export interface OverflowMenuItem {
@@ -62,9 +63,7 @@ export function OverflowMenu({
       <button
         ref={trigger}
         type="button"
-        className={['tp-overflow-menu__trigger', className]
-          .filter(Boolean)
-          .join(' ')}
+        className={classNames('tp-overflow-menu__trigger', className)}
         aria-label={label}
         title={label}
         disabled={disabled === true}

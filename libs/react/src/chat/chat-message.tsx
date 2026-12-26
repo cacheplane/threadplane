@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Role } from '@threadplane/core';
+import { classNames } from './internal/class-names.js';
 
 /** The existing provider message roles, shared with core. */
 export type ChatMessageRole = Role;
@@ -36,9 +37,11 @@ export function ChatMessage({
 }: ChatMessageProps) {
   return (
     <article
-      className={['tp-chat-message', `tp-chat-message--${role}`, className]
-        .filter(Boolean)
-        .join(' ')}
+      className={classNames(
+        'tp-chat-message',
+        `tp-chat-message--${role}`,
+        className
+      )}
       aria-label={label}
       data-prev-role={prevRole}
       data-current={String(current)}

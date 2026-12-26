@@ -3,13 +3,19 @@ import {
   staticDelivery,
   streamingDelivery,
   type Citation,
+  type CompleteOutcome,
   type ContentBlock,
   type Message,
   type PlainValue,
   type StreamingToolCall,
   type ToolCall,
 } from '@threadplane/core';
-import { copyData } from './copy-data.js';
+import {
+  copyData,
+  maxArgumentDepth,
+  tooDeep,
+  withinDepth,
+} from './copy-data.js';
 import type { Observation } from './session-observation.js';
 
 /**
@@ -18,7 +24,7 @@ import type { Observation } from './session-observation.js';
  */
 export type Projectable = Pick<
   Observation,
-  'status' | 'transcript' | 'reasoningDurations' | 'run'
+  'status' | 'transcript' | 'reasoningDurations' | 'replyOutcomes' | 'run'
 > & { readonly state?: unknown };
 import type { Transcript } from './transcript.js';
 
@@ -35,8 +41,8 @@ interface SelectedCall {
   /** The first root tool record that answers the call. */
   readonly result?: ToolRecord;
   readonly args: unknown;
-  /** The arguments are final and are not JSON. */
-  readonly invalid: boolean;
+  /** Why final arguments cannot be read. */
+  readonly invalid?: string;
 }
 
 const textOf = (content: unknown): string =>
@@ -87,14 +93,15 @@ function selectCalls(snapshot: Projectable) {
       const raw = call.function.arguments;
       const result = results.get(call.id);
       let args: unknown;
-      let invalid = false;
+      let invalid: string | undefined;
       if (raw !== '')
         try {
           args = JSON.parse(raw);
         } catch {
-          invalid = true;
+          invalid = 'Invalid JSON arguments';
         }
       const closed = typeof args === 'object' && args !== null;
+      if (closed && !withinDepth(args)) invalid = tooDeep;
       if (
         running &&
         !result &&
@@ -134,6 +141,7 @@ function readPartialArguments(text: string): PlainValue | undefined {
     if (char === '"') inString = true;
     else if (char === '{' || char === '[') {
       closers.push(char === '{' ? '}' : ']');
+      if (closers.length > maxArgumentDepth) return undefined;
       cuts.push({ at: index + 1, close: [...closers].reverse().join('') });
     } else if (char === '}' || char === ']') closers.pop();
     else if (char === ',')
@@ -270,7 +278,7 @@ export function projectToolCalls(
           : result
           ? { ...base, status: 'complete', result: value, ...parts }
           : invalid
-          ? { ...base, status: 'error', error: 'Invalid JSON arguments' }
+          ? { ...base, status: 'error', error: invalid }
           : { ...base, status: running ? 'running' : 'pending' }
       ) as ToolCall;
       sources.set(projected, { call, ...(result && { result }), running });
@@ -415,6 +423,33 @@ const DEVELOPER_EXTRA = Object.freeze({
   'ag-ui': Object.freeze({ role: 'developer' }),
 });
 
+/**
+ * The reasoning to show in place of `next`, given what is on screen. A backend
+ * can stream reasoning as several records and save them as one, with other
+ * white space between the parts. The streamed text then stays, and only what
+ * follows it in `next` is added, so shown text grows and is never rewritten.
+ * Any other difference is a correction, and `next` is returned as it is.
+ */
+function continuedReasoning(shown: string, next: string): string {
+  if (next.startsWith(shown)) return next;
+  const space = /\s/;
+  let at = 0;
+  for (const char of shown) {
+    if (space.test(char)) continue;
+    while (at < next.length && space.test(next[at])) at++;
+    if (!next.startsWith(char, at)) return next;
+    at += char.length;
+  }
+  return shown + next.slice(at);
+}
+
+/**
+ * The reasoning a shown message was last read from, where the two differ. The
+ * saved text stays in the transcript, so without this every later projection
+ * would compare the two again.
+ */
+const savedReasoning = new WeakMap<Message, string>();
+
 interface Pending {
   readonly ids: string[];
   readonly text: string[];
@@ -446,6 +481,9 @@ interface Pending {
  *   assistant are joined by blank lines. Reasoning with no assistant record
  *   after it yet is shown as an assistant message under the reasoning record's
  *   identifier, so the row's identifier changes once the answer record arrives.
+ *   Its delivery generation does not while the reasoning is streaming in
+ *   `previous`: the answer keeps it, which tells a view that both are the same
+ *   reply. After a pause the answer starts its own.
  * - An assistant message carries the sources the application state lists for
  *   it under `state.citations[messageId]`, as core citations.
  * - `reasoningDurationMs` is the sum of the times the session measured for the
@@ -453,11 +491,15 @@ interface Pending {
  * - While the session runs, the message built from the transcript's last root
  *   record is streaming, unless `previous` already shows it complete: a run
  *   resumed without a new user message starts with a finished answer last.
- *   Every other message is complete: with the run's outcome for the last
- *   assistant message of the latest turn, otherwise with success.
+ *   Every other message is complete: with its own outcome when `replyOutcomes`
+ *   lists one, which it does for a reply the run only continued after, with
+ *   the run's outcome for the last assistant message of the latest turn,
+ *   otherwise with success.
  *
- * `previous` is an optional identity hint: unchanged messages, and an unchanged
- * list, are returned as the same references. Selection is O(N).
+ * `previous` is the list shown before, and optional: unchanged messages, and an
+ * unchanged list, are returned as the same references, and reasoning that a
+ * messages snapshot changed only in its white space stays as it was shown.
+ * Selection is O(N).
  */
 export function projectMessages(
   snapshot: Projectable,
@@ -472,6 +514,8 @@ export function projectMessages(
     extra?: Readonly<Record<string, PlainValue>>;
     reasoning?: string;
     reasoningDurationMs?: number;
+    /** The first reasoning record, whose ID the message had before its answer. */
+    reasoningId?: string;
     toolCallId?: string;
     toolCallIds?: readonly string[];
     citations?: readonly Citation[];
@@ -486,6 +530,7 @@ export function projectMessages(
   const { owners } = selectCalls(snapshot);
   const sources = plain(plain(snapshot.state)?.['citations']);
   const reasoned = (waiting: Pending) => ({
+    reasoningId: waiting.ids[0],
     reasoning: waiting.text.join('\n\n'),
     ...(waiting.durationMs !== undefined && {
       reasoningDurationMs: waiting.durationMs,
@@ -510,7 +555,11 @@ export function projectMessages(
       continue;
     lastRoot = position;
     if (role === 'reasoning') {
-      if (typeof content !== 'string' || content === '') continue;
+      if (typeof content !== 'string' || content === '') {
+        // It has started: the reasoning before it is still arriving.
+        if (pending) pendingLast = position;
+        continue;
+      }
       pending ??= { ids: [], text: [] };
       pending.ids.push(id);
       pending.text.push(content);
@@ -576,28 +625,49 @@ export function projectMessages(
   const prior = new Map(previous.map((message) => [message.id, message]));
   const running = snapshot.status === 'running';
   const outcome = snapshot.run?.outcome ?? 'success';
-  const messages = drafts.map(({ last, ...draft }, index): Message => {
+  const ended = snapshot.replyOutcomes;
+  const messages = drafts.map((entry, index): Message => {
+    const { last, reasoningId = '', ...draft } = entry;
     const old = prior.get(draft.id);
-    // A run resumed without a new user message starts with a finished answer
-    // still last. A delivery never returns from complete to streaming.
+    const before = (old ?? prior.get(reasoningId))?.delivery;
+    // A delivery never returns from complete to streaming: an answer goes on
+    // with the generation of its reasoning only while that is streaming, not
+    // after a pause. And a run resumed without a new user message starts with
+    // a finished answer still last.
+    const generation =
+      before && (old || before.phase === 'streaming')
+        ? before.generation
+        : draft.id;
     const finished = old?.delivery.phase === 'complete';
     const delivery =
-      draft.role === 'assistant' && running && last === lastRoot && !finished
-        ? streamingDelivery(draft.id)
+      draft.role === 'assistant' && ended && Object.hasOwn(ended, draft.id)
+        ? completeDelivery(generation, ended[draft.id])
+        : draft.role === 'assistant' &&
+          running &&
+          last === lastRoot &&
+          !finished
+        ? streamingDelivery(generation)
         : draft.role === 'assistant' &&
           !running &&
           index === lastAssistant &&
           index > lastUser &&
           outcome !== 'success'
-        ? completeDelivery(draft.id, outcome)
-        : staticDelivery(draft.id);
+        ? completeDelivery(generation, outcome)
+        : staticDelivery(generation);
     if (old && sameIds(old.toolCallIds, draft.toolCallIds) && draft.toolCallIds)
       draft.toolCallIds = old.toolCallIds;
     else if (draft.toolCallIds) Object.freeze(draft.toolCallIds);
+    const saved = draft.reasoning;
+    if (old?.reasoning && saved)
+      draft.reasoning =
+        savedReasoning.get(old) === saved
+          ? old.reasoning
+          : continuedReasoning(old.reasoning, saved);
     // A state snapshot can replace the list with an equal one.
     if (old && draft.citations && sameCitations(old.citations, draft.citations))
       draft.citations = old.citations;
-    return old &&
+    const message =
+      old &&
       old.role === draft.role &&
       old.content === draft.content &&
       old.blocks === draft.blocks &&
@@ -611,11 +681,68 @@ export function projectMessages(
       (old.delivery.phase !== 'complete' ||
         (delivery.phase === 'complete' &&
           old.delivery.outcome === delivery.outcome))
-      ? old
-      : Object.freeze({ ...draft, delivery });
+        ? old
+        : Object.freeze({ ...draft, delivery });
+    if (saved !== undefined && saved !== message.reasoning)
+      savedReasoning.set(message, saved);
+    return message;
   });
   return messages.length === previous.length &&
     messages.every((message, index) => message === previous[index])
     ? previous
     : Object.freeze(messages);
 }
+
+/**
+ * The `replyOutcomes` of the run that starts now with `transcript`:
+ *
+ * - how the run of each reply still there ended, when it was stopped or
+ *   failed. Later runs have their own outcome, so this is the only record;
+ * - `success` for a finished reply the new run continues after, with no user
+ *   message between them (a client tool result, an answer to a pause, a run
+ *   without a message). It keeps that reply apart from what the new run
+ *   writes, whose outcome would otherwise be taken for the reply's.
+ *
+ * `ending` is the observation the new run replaces. A run that is still going
+ * is cut off, which is a stop. While a decision waits for its answer, the reply
+ * came as far as its question, so it did not fail. Once an answer was sent, the
+ * run that ended is the one that answers, and can fail like any other.
+ */
+export function nextReplyOutcomes(
+  ending: Observation,
+  transcript: Transcript
+): Observation['replyOutcomes'] {
+  /** The records after the last user message. */
+  const turn = new Set<string>();
+  for (let at = transcript.length - 1; at >= 0; at--) {
+    const { id, role, subagentRunId } = transcript[at];
+    if (typeof subagentRunId === 'string') continue;
+    if (role === 'user') break;
+    turn.add(id);
+  }
+  const outcome =
+    ending.run?.outcome ??
+    (ending.status === 'running' ? 'aborted' : undefined);
+  const { decision } = ending;
+  const asked = decision && !(decision.kind === 'native' && decision.attempt);
+  const failed = !asked && isFailure(outcome);
+  if (!failed && !ending.replyOutcomes && !turn.size) return undefined;
+  const kept = new Set(transcript.map((record) => record.id));
+  const outcomes: Record<string, CompleteOutcome> = Object.create(null);
+  let continued: string | undefined;
+  for (const { id, role, delivery } of projectMessages({
+    ...ending,
+    status: 'idle',
+    run: failed ? { id: '', outcome } : undefined,
+  })) {
+    if (role !== 'assistant' || !kept.has(id) || delivery.phase !== 'complete')
+      continue;
+    if (turn.has(id)) continued = id;
+    if (isFailure(delivery.outcome)) outcomes[id] = delivery.outcome;
+  }
+  if (continued !== undefined) outcomes[continued] ??= 'success';
+  return Object.keys(outcomes).length ? Object.freeze(outcomes) : undefined;
+}
+
+export const isFailure = (outcome: CompleteOutcome | undefined): boolean =>
+  outcome === 'error' || outcome === 'aborted' || outcome === 'interrupted';

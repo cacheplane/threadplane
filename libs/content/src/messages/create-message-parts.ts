@@ -2,6 +2,7 @@ import type { Message } from '@threadplane/core';
 import type { MarkdownSnapshot } from '../markdown/types.js';
 import {
   locateBlocks,
+  readGrowing,
   type InteractiveAnswerPart,
   type ParserFactory,
 } from './interactive.js';
@@ -118,6 +119,7 @@ interface Block {
  */
 export function trackParts(createParser: ParserFactory): MessageParts {
   const blocks: Block[] = [];
+  const read = readGrowing();
   const slices = new Map<string, { from?: MarkdownSnapshot; part: MarkdownPart }>();
   let last: readonly MessagePart[] = Object.freeze([]);
 
@@ -245,7 +247,7 @@ export function trackParts(createParser: ParserFactory): MessageParts {
       const next: MessagePart[] = [];
       const found =
         authorized && root && interactiveEligible(message)
-          ? locateBlocks(createParser, document, root.children)
+          ? locateBlocks(createParser, document, root.children, read)
           : undefined;
       let end = root?.children.length ?? 0;
       const tail = found && end ? root?.children[end - 1] : undefined;

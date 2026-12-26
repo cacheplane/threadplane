@@ -216,12 +216,14 @@ owner and immutable transcript reference without advancing a mutable render cach
 `Reasoning` borrows a required owned `MarkdownSnapshot`, typically
 `row.reasoning` from `@threadplane/content/messages`. It renders the existing
 Markdown view inside an accessible disclosure. Streaming defaults open with
-“Thinking…”; completed content defaults collapsed with “Show reasoning”. Empty
-documents hide the disclosure. Optional `label`, `defaultExpanded`, `className`
-and app-supplied `durationMs` customize presentation; no timing is inferred.
+“Thinking…”, unless `steps` is more than one; completed content defaults
+collapsed with “Show reasoning”. Empty documents hide the disclosure. Optional
+`label`, `defaultExpanded`, `className` and app-supplied `durationMs` customize
+presentation; no timing is inferred.
 
 Manual expansion choices persist through updates and completion within a
-generation. A new generation or completed document reopening resets the choice.
+generation. A new generation resets the choice. When a completed document streams
+again, a panel the reader closed is reset and one they opened stays open.
 The view never parses, subscribes, runs commands or disposes its snapshot. Default
 `MessageList` shows reasoning before assistant answers; custom renderers select
 their own presentation. Styles remain opt-in through `/chat/styles.css`.
@@ -622,7 +624,12 @@ composer, scrollable tables and native task-checkbox semantics. Override
 Without one, a `data-theme="light|dark"` or `data-threadplane-chat-theme="light|dark"`
 attribute on the chat or any ancestor forces that scheme, as in Angular chat (the
 nearest attribute wins); otherwise the system `prefers-color-scheme` applies. The A2UI
-surface stylesheet follows the same attributes.
+surface stylesheet follows the same attributes. Vite 8 and Turbopack replace
+`light-dark()` in production builds, and what they write cannot follow a scheme that
+comes from `var()`. So `chat/styles.css` names each default color once inside
+`@supports (color: light-dark(#000, #fff))`, which these tools leave alone, and uses
+`var(--tp-auto-name, #light)`, where older browsers get the light color. A test checks
+that no color is without a name.
 User bubbles use the neutral inverted palette; override `--tp-chat-user-bg` and
 `--tp-chat-user-text` on the composed part to supply a different color pair.
 Custom message renderers retain their own layout and need their own integration.
@@ -753,8 +760,9 @@ When a backend sends reasoning, each assistant message shows it in a collapsed
 disclosure above its text. A turn that reasons, calls a tool and reasons again
 produces several assistant messages; `Chat` and `MessageList` show that
 reasoning once, on the first step, instead of one disclosure per step. The
-label reads **Thinking…** while any step streams, then **Thought for 4s · 3
-steps** when it is done.
+label reads **Thinking…** until the last step writes text or calls a tool, then
+**Thought for 4s · 3 steps**. The disclosure opens by itself for the first step
+only: from the second on, a tool view that may be in use is below it.
 
 - A step's duration comes from `reasoningDurationMs` on the message, in
   milliseconds. The framework-neutral LangGraph session measures it while a
@@ -762,8 +770,9 @@ steps** when it is done.
   added up. When no step reports one, the label leaves the time out
   (**Thought in 3 steps**, or **Show reasoning** for a single step) and never
   shows a guessed time.
-- Steps belong to one turn when only tool messages sit between them. A user
-  message, or an assistant message without reasoning, ends the turn.
+- Steps are joined when only tool messages sit between them. Answer text, a user
+  message, or an assistant message without reasoning ends the group, and later
+  reasoning gets a disclosure of its own.
 - Pass `mergeReasoning={false}` to show each step's reasoning on its own
   message.
 

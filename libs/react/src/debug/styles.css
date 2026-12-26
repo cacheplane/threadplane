@@ -1,4 +1,11 @@
 @layer tplane-chat {
+/* As in chat/styles.css, which an app may not import beside this one. */
+@supports (color: light-dark(#000, #fff)) {
+  :where(:root, :host) {
+    --tp-auto-danger: light-dark(#b42318, #ff8a80);
+    --tp-auto-warning-soft: light-dark(#b45309, #fcd34d);
+  }
+}
 .tp-debug {
   font-family: var(--tplane-chat-font-family, inherit);
   color: var(--tp-chat-text, var(--tplane-chat-text, var(--ds-text-primary, CanvasText)));
@@ -380,10 +387,10 @@
 }
 .tp-debug__a2ui-severity {
   font-weight: 600;
-  color: var(--tplane-chat-warning-text, light-dark(#b45309, #fcd34d));
+  color: var(--tplane-chat-warning-text, var(--tp-auto-warning-soft, #b45309));
 }
 .tp-debug__a2ui-severity--error {
-  color: var(--tp-chat-danger, var(--tplane-chat-error-text, light-dark(#b42318, #ff8a80)));
+  color: var(--tp-chat-danger, var(--tplane-chat-error-text, var(--tp-auto-danger, #b42318)));
 }
 .tp-debug__a2ui-detail,
 .tp-debug__a2ui-path {

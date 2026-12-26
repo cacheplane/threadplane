@@ -51,9 +51,9 @@ export const CHAT_MARKDOWN_STYLES = `
   /* Paragraphs and inline emphasis */
   chat-streaming-md p { margin: 0 0 0.75rem; line-height: var(--tplane-chat-line-height); font-size: var(--tplane-chat-font-size); }
   chat-streaming-md chat-md-paragraph:last-child > p { margin-bottom: 0; }
-  chat-streaming-md strong, chat-streaming-md b { font-weight: 700; }
-  chat-streaming-md em, chat-streaming-md i { font-style: italic; }
-  chat-streaming-md del, chat-streaming-md s { text-decoration: line-through; color: var(--tplane-chat-text-muted); }
+  chat-streaming-md :is(strong, b) { font-weight: 700; }
+  chat-streaming-md :is(em, i) { font-style: italic; }
+  chat-streaming-md :is(del, s) { text-decoration: line-through; color: var(--tplane-chat-text-muted); }
   chat-streaming-md mark { background: var(--tplane-chat-surface-alt); padding: 0 2px; border-radius: var(--tplane-chat-radius-sm); }
   chat-streaming-md sub { font-size: 0.75em; vertical-align: sub; }
   chat-streaming-md sup { font-size: 0.75em; vertical-align: super; }
@@ -64,7 +64,7 @@ export const CHAT_MARKDOWN_STYLES = `
   chat-streaming-md a:hover { text-decoration-thickness: 2px; }
 
   /* Lists (CommonMark + GFM task lists) */
-  chat-streaming-md ul, chat-streaming-md ol { margin: 0 0 0.75rem; padding-inline-start: 1.5rem; }
+  chat-streaming-md :is(ul, ol) { margin: 0 0 0.75rem; padding-inline-start: 1.5rem; }
   chat-streaming-md ul { list-style: disc outside; }
   chat-streaming-md ol { list-style: decimal outside; }
   chat-streaming-md ul ul { list-style: circle outside; }
@@ -176,8 +176,7 @@ export const CHAT_MARKDOWN_STYLES = `
     transition: opacity var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease);
   }
   chat-streaming-md .chat-md-code:hover .chat-md-code__copy,
-  chat-streaming-md .chat-md-code__copy:focus-visible,
-  chat-streaming-md .chat-md-code__copy[data-copied] { opacity: 1; }
+  chat-streaming-md .chat-md-code__copy:is(:focus-visible, [data-copied]) { opacity: 1; }
   chat-streaming-md .chat-md-code__copy:hover { color: var(--tplane-chat-text); }
   chat-streaming-md .chat-md-code__copy:focus-visible { outline: 2px solid var(--tplane-chat-focus-ring); outline-offset: 2px; }
   @media (hover: none) { chat-streaming-md .chat-md-code__copy { opacity: 1; } }
@@ -210,7 +209,7 @@ export const CHAT_MARKDOWN_STYLES = `
   /* A relative size would compound inside the smaller table text (13.68px). */
   chat-streaming-md table code { font-size: var(--tplane-chat-font-size-xs); }
   chat-streaming-md thead { background: var(--tplane-chat-surface-alt); }
-  chat-streaming-md th, chat-streaming-md td {
+  chat-streaming-md :is(th, td) {
     border: 1px solid var(--tplane-chat-separator);
     padding: 6px 10px;
     text-align: start;
@@ -239,8 +238,7 @@ export const CHAT_MARKDOWN_STYLES = `
     outline: 2px solid var(--tplane-chat-focus-ring);
     outline-offset: -2px;
   }
-  chat-streaming-md chat-md-table-row { display: contents; }
-  chat-streaming-md chat-md-table-cell { display: contents; }
+  chat-streaming-md :is(chat-md-table-row, chat-md-table-cell) { display: contents; }
   chat-streaming-md chat-md-table > table { margin: 0; }
   /* Task-list items: checkbox + first paragraph render inline; subsequent
      blocks (sub-lists, multi-paragraph items) flow normally below. */
@@ -250,8 +248,8 @@ export const CHAT_MARKDOWN_STYLES = `
     display: flex;
     align-items: flex-start;
     gap: 0.5rem;
+    position: relative;
   }
-  chat-streaming-md li.chat-md-list-item--task { position: relative; }
   /* The disabled input stays as the accessible checkbox; the box below draws
      its state from the tokens (native disabled styling is too faint). */
   chat-streaming-md li.chat-md-list-item--task > input.chat-md-task-input {

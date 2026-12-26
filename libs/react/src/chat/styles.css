@@ -1,4 +1,35 @@
 @layer tplane-chat {
+/* The default colors, light and dark. Vite 8, Turbopack and other tools that use
+   Lightning CSS replace light-dark() for older browsers, and what they write
+   cannot follow the color-scheme of a chat, which comes from var(). They leave
+   it alone in here. So a browser that knows light-dark() takes its colors from
+   these names, in a build as in development. Older browsers get the light color
+   after each name. These are private: override the tokens below. */
+@supports (color: light-dark(#000, #fff)) {
+  :where(:root, :host) {
+    --tp-auto-text: light-dark(#1c1c1c, #f5f5f5);
+    --tp-auto-muted: light-dark(#737373, #a0a0a0);
+    --tp-auto-border: light-dark(#e5e5e5, #2d2d2d);
+    --tp-auto-bg: light-dark(#ffffff, #111111);
+    --tp-auto-surface: light-dark(#ffffff, #1c1c1c);
+    --tp-auto-surface-alt: light-dark(#fbfbfb, #2c2c2c);
+    --tp-auto-user-bg: light-dark(#1c1c1c, #ffffff);
+    --tp-auto-danger: light-dark(#b42318, #ff8a80);
+    --tp-auto-shadow-near: light-dark(#0000000a, #0006);
+    --tp-auto-shadow-far: light-dark(#00000014, #00000080);
+    --tp-auto-scrim: light-dark(#00000052, #0009);
+    --tp-auto-success: light-dark(#15803d, #4ade80);
+    --tp-auto-success-dot: light-dark(#16a34a, #4ade80);
+    --tp-auto-warning-soft: light-dark(#b45309, #fcd34d);
+    --tp-auto-success-soft: light-dark(#15803d, #86efac);
+    --tp-auto-status: light-dark(#5f6368, #b0b0b0);
+    --tp-auto-warning: light-dark(#b45309, #fbbf24);
+    --tp-auto-citation-web: light-dark(#1d4ed8, #6ea8ff);
+    --tp-auto-citation-memory: light-dark(#67508f, #c4b5fd);
+    --tp-auto-citation-app: light-dark(#7a4d12, #f2c36f);
+    --tp-auto-citation-file: light-dark(#2f684c, #8bd3a9);
+  }
+}
 /* Theme attribute. Same selectors and meaning as Angular chat: data-theme or
    data-threadplane-chat-theme on any ancestor (or the chat itself) forces that
    scheme over prefers-color-scheme. The nearest attribute wins because the
@@ -36,24 +67,24 @@
      on a chat root still wins, and the last fallback is the React default. */
   --tp-chat-text: var(
     --tplane-chat-text,
-    var(--ds-text-primary, light-dark(#1c1c1c, #f5f5f5))
+    var(--ds-text-primary, var(--tp-auto-text, #1c1c1c))
   );
   --tp-chat-muted: var(
     --tplane-chat-text-muted,
-    var(--ds-text-muted, var(--ds-text-secondary, light-dark(#737373, #a0a0a0)))
+    var(--ds-text-muted, var(--ds-text-secondary, var(--tp-auto-muted, #737373)))
   );
   --tp-chat-border: var(
     --tplane-chat-separator,
-    var(--ds-border, light-dark(#e5e5e5, #2d2d2d))
+    var(--ds-border, var(--tp-auto-border, #e5e5e5))
   );
-  --tp-chat-bg: var(--tplane-chat-bg, var(--ds-bg, light-dark(#ffffff, #111111)));
+  --tp-chat-bg: var(--tplane-chat-bg, var(--ds-bg, var(--tp-auto-bg, #ffffff)));
   --tp-chat-surface: var(
     --tplane-chat-surface,
-    var(--ds-surface, light-dark(#ffffff, #1c1c1c))
+    var(--ds-surface, var(--tp-auto-surface, #ffffff))
   );
   --tp-chat-surface-alt: var(
     --tplane-chat-surface-alt,
-    var(--ds-surface-tinted, light-dark(#fbfbfb, #2c2c2c))
+    var(--ds-surface-tinted, var(--tp-auto-surface-alt, #fbfbfb))
   );
   --tp-chat-accent: var(--tplane-chat-primary, var(--ds-accent, CanvasText));
   --tp-chat-on-accent: var(--tplane-chat-on-primary, var(--ds-surface, Canvas));
@@ -61,15 +92,15 @@
      Design-system palettes and explicit --tp-chat-user-* overrides still win. */
   --tp-chat-user-bg: var(
     --tplane-chat-primary,
-    var(--ds-text-primary, light-dark(#1c1c1c, #ffffff))
+    var(--ds-text-primary, var(--tp-auto-user-bg, #1c1c1c))
   );
   --tp-chat-user-text: var(
     --tplane-chat-on-primary,
-    var(--ds-surface, light-dark(#ffffff, #1c1c1c))
+    var(--ds-surface, var(--tp-auto-surface, #ffffff))
   );
   /* No danger token exists in design-tokens; override --tp-chat-danger or
      --tplane-chat-error-text to theme. */
-  --tp-chat-danger: var(--tplane-chat-error-text, light-dark(#b42318, #ff8a80));
+  --tp-chat-danger: var(--tplane-chat-error-text, var(--tp-auto-danger, #b42318));
   --tp-chat-font-family: var(
     --tplane-chat-font-family,
     ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
@@ -286,7 +317,7 @@
   background: var(--tplane-chat-surface-alt, color-mix(in srgb, currentColor 7%, transparent));
 }
 .tp-overflow-menu__item--destructive {
-  color: var(--tp-chat-danger, var(--tplane-chat-error-text, light-dark(#b42318, #ff8a80)));
+  color: var(--tp-chat-danger, var(--tplane-chat-error-text, var(--tp-auto-danger, #b42318)));
 }
 .tp-overflow-menu__item:focus-visible {
   outline: 2px solid var(--tplane-chat-focus-ring, var(--tp-chat-accent, var(--tplane-chat-primary, var(--ds-accent, CanvasText))));
@@ -655,13 +686,13 @@
   /* A destructive fill reads --tplane-chat-destructive first, as Angular does. */
   border-color: var(
     --tplane-chat-destructive,
-    var(--tp-chat-danger, var(--tplane-chat-error-text, light-dark(#b42318, #ff8a80)))
+    var(--tp-chat-danger, var(--tplane-chat-error-text, var(--tp-auto-danger, #b42318)))
   );
   background: var(
     --tplane-chat-destructive,
-    var(--tp-chat-danger, var(--tplane-chat-error-text, light-dark(#b42318, #ff8a80)))
+    var(--tp-chat-danger, var(--tplane-chat-error-text, var(--tp-auto-danger, #b42318)))
   );
-  color: var(--tplane-chat-on-destructive, light-dark(#ffffff, #1c1c1c));
+  color: var(--tplane-chat-on-destructive, var(--tp-auto-surface, #ffffff));
 }
 /* The dialog uses a neutral sheet. Its icon and warning communicate intent. */
 .tp-approval-card.tp-approval-card--dialog {
@@ -1410,7 +1441,7 @@
   border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
   border-radius: var(--tp-chat-radius-sm, var(--tplane-chat-radius-sm, 0.25rem));
   background: var(--tp-chat-surface, var(--tplane-chat-surface, var(--ds-surface, Canvas)));
-  color: var(--tp-chat-muted, var(--tplane-chat-text-muted, var(--ds-text-muted, var(--ds-text-secondary, light-dark(#737373, #a0a0a0)))));
+  color: var(--tp-chat-muted, var(--tplane-chat-text-muted, var(--ds-text-muted, var(--ds-text-secondary, var(--tp-auto-muted, #737373)))));
   cursor: pointer;
   opacity: 0;
   transition: opacity var(--tplane-chat-motion-duration, 120ms) var(--tplane-chat-motion-ease, ease);
@@ -1694,7 +1725,7 @@
 .tp-trace__content[hidden] { display: none; }
 .tp-chat__error {
   margin: 0;
-  color: var(--tp-chat-danger, var(--tplane-chat-error-text, light-dark(#b42318, #ff8a80)));
+  color: var(--tp-chat-danger, var(--tplane-chat-error-text, var(--tp-auto-danger, #b42318)));
 }
 .tp-chat-error {
   display: flex;
@@ -1711,8 +1742,14 @@
   border-radius: var(--tp-chat-radius-card);
   border: 1px solid var(--tplane-chat-error-border, color-mix(in srgb, currentColor 30%, transparent));
   background: var(--tplane-chat-error-bg, color-mix(in srgb, currentColor 8%, transparent));
-  color: var(--tp-chat-danger, var(--tplane-chat-error-text, light-dark(#b42318, #ff8a80)));
+  color: var(--tp-chat-danger, var(--tplane-chat-error-text, var(--tp-auto-danger, #b42318)));
   overflow-wrap: anywhere;
+}
+/* Below the transcript, in line with its messages. */
+.tp-chat-error.tp-chat__error {
+  inline-size: calc(100% - 3rem);
+  max-inline-size: calc(var(--tp-chat-reading-width) - 3rem);
+  margin-inline: auto;
 }
 .tp-chat-error p {
   margin: 0;
@@ -1858,7 +1895,7 @@
 .tp-citation-card__badge--file {
   color: var(
     --tp-chat-citation-file,
-    var(--tplane-chat-citation-type-file-fg, light-dark(#2f684c, #8bd3a9))
+    var(--tplane-chat-citation-type-file-fg, var(--tp-auto-citation-file, #2f684c))
   );
 }
 .tp-citations__marker--app,
@@ -1866,7 +1903,7 @@
 .tp-citation-card__badge--app {
   color: var(
     --tp-chat-citation-app,
-    var(--tplane-chat-citation-type-app-fg, light-dark(#7a4d12, #f2c36f))
+    var(--tplane-chat-citation-type-app-fg, var(--tp-auto-citation-app, #7a4d12))
   );
 }
 .tp-citations__marker--memory,
@@ -1874,7 +1911,7 @@
 .tp-citation-card__badge--memory {
   color: var(
     --tp-chat-citation-memory,
-    var(--tplane-chat-citation-type-memory-fg, light-dark(#67508f, #c4b5fd))
+    var(--tplane-chat-citation-type-memory-fg, var(--tp-auto-citation-memory, #67508f))
   );
 }
 .tp-citations__marker--generic,
@@ -1929,7 +1966,7 @@
   border-radius: 999px;
 }
 .tp-citation-card__badge--web {
-  color: var(--tplane-chat-citation-type-web-fg, var(--tplane-chat-citation-accent, light-dark(#1d4ed8, #6ea8ff)));
+  color: var(--tplane-chat-citation-type-web-fg, var(--tplane-chat-citation-accent, var(--tp-auto-citation-web, #1d4ed8)));
   background: var(--tplane-chat-citation-type-web-bg, color-mix(in srgb, currentColor 8%, transparent));
   border-color: var(--tplane-chat-citation-type-web-border, color-mix(in srgb, currentColor 20%, transparent));
 }
@@ -2474,7 +2511,7 @@
   font-weight: 400;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-  color: var(--tp-chat-muted, var(--ds-text-muted, var(--ds-text-secondary, light-dark(#737373, #a0a0a0))));
+  color: var(--tp-chat-muted, var(--ds-text-muted, var(--ds-text-secondary, var(--tp-auto-muted, #737373))));
 }
 .tp-chat-sidenav-sections__archived-heading {
   margin: 0;
@@ -2553,7 +2590,7 @@
   margin: 0;
   padding: 0.5rem 0.75rem;
   font-size: var(--tp-chat-font-size-sm, 0.875rem);
-  color: var(--tp-chat-muted, var(--ds-text-muted, var(--ds-text-secondary, light-dark(#737373, #a0a0a0))));
+  color: var(--tp-chat-muted, var(--ds-text-muted, var(--ds-text-secondary, var(--tp-auto-muted, #737373))));
 }
 @media (prefers-reduced-motion: reduce) {
   .tp-chat-sidenav-sections__chevron {
@@ -2687,7 +2724,7 @@
   inline-size: 8px;
   block-size: 8px;
   border-radius: 50%;
-  background: var(--tplane-chat-success, light-dark(#16a34a, #4ade80));
+  background: var(--tplane-chat-success, var(--tp-auto-success-dot, #16a34a));
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .tp-chat-sidenav .tp-chat-sidenav__devtools-dot[data-streaming='true'] {
@@ -2792,9 +2829,9 @@
 .tp-confirm-dialog .tp-confirm-dialog__confirm--destructive {
   background: var(
     --tplane-chat-destructive,
-    var(--tp-chat-danger, var(--tplane-chat-error-text, light-dark(#b42318, #ff8a80)))
+    var(--tp-chat-danger, var(--tplane-chat-error-text, var(--tp-auto-danger, #b42318)))
   );
-  color: var(--tplane-chat-on-destructive, light-dark(#ffffff, #1c1c1c));
+  color: var(--tplane-chat-on-destructive, var(--tp-auto-surface, #ffffff));
   border-color: transparent;
 }
 .tp-confirm-dialog button:disabled {
@@ -2908,12 +2945,12 @@
   border: 1px solid var(--search-edge);
   border-radius: var(--tplane-chat-radius-sheet, 16px);
   box-shadow: var(--tplane-chat-elevation-float,
-    0 1px 2px light-dark(#0000000a, #0006),
-    0 6px 16px light-dark(#00000014, #00000080));
+    0 1px 2px var(--tp-auto-shadow-near, #0000000a),
+    0 6px 16px var(--tp-auto-shadow-far, #00000014));
   font: inherit;
 }
 .tp-history-search-palette::backdrop {
-  background: var(--tplane-chat-scrim, light-dark(#00000052, #0009));
+  background: var(--tplane-chat-scrim, var(--tp-auto-scrim, #00000052));
 }
 .tp-history-search-palette__panel {
   /* Keep relative leading inside the portal even when the host resolves it in pixels. */
@@ -3291,6 +3328,7 @@
 }
 .tp-chat--welcome > .tp-chat__welcome-title,
 .tp-chat--welcome > .tp-chat__welcome-suggestions,
+.tp-chat--welcome > .tp-chat__error,
 .tp-chat--welcome > .tp-chat-input {
   box-sizing: border-box;
   inline-size: 100%;
@@ -3848,7 +3886,7 @@
   overflow-wrap: anywhere;
   color: var(--tp-chat-text, var(--tplane-chat-text, CanvasText));
   background: var(--tp-chat-surface, var(--tplane-chat-surface, Canvas));
-  border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, light-dark(#e5e5e5, #2d2d2d)));
+  border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--tp-auto-border, #e5e5e5)));
   border-radius: var(--tplane-chat-radius-bubble, 1rem);
   font: inherit;
 }
@@ -3873,7 +3911,7 @@
   border-radius: var(--tplane-chat-radius-bubble, 1rem);
 }
 .tp-subagent-card__details > summary:hover {
-  background: var(--tp-chat-surface-alt, var(--tplane-chat-surface-alt, light-dark(#fbfbfb, #2c2c2c)));
+  background: var(--tp-chat-surface-alt, var(--tplane-chat-surface-alt, var(--tp-auto-surface-alt, #fbfbfb)));
 }
 .tp-subagent-card__details > summary::-webkit-details-marker { display: none; }
 .tp-subagent-card__details > summary > .tp-activity-chevron {
@@ -3889,7 +3927,7 @@
   box-sizing: border-box;
   padding: 9px;
   border-radius: var(--tplane-chat-radius-button, 0.5rem);
-  background: var(--tp-chat-surface-alt, var(--tplane-chat-surface-alt, light-dark(#fbfbfb, #2c2c2c)));
+  background: var(--tp-chat-surface-alt, var(--tplane-chat-surface-alt, var(--tp-auto-surface-alt, #fbfbfb)));
 }
 .tp-subagent-card__heading {
   font-size: var(--tp-chat-font-size-sm, var(--tplane-chat-font-size-sm, 0.875rem));
@@ -3911,13 +3949,13 @@
 .tp-subagent-card__status { display: inline-flex; align-items: center; gap: 5px; font-weight: 500; }
 .tp-subagent-card__status svg { flex: none; }
 .tp-subagent-card[data-status='running'] .tp-subagent-card__status svg {
-  color: var(--tplane-chat-warning-text, light-dark(#b45309, #fcd34d));
+  color: var(--tplane-chat-warning-text, var(--tp-auto-warning-soft, #b45309));
 }
 .tp-subagent-card[data-status='complete'] .tp-subagent-card__status {
-  color: var(--tplane-chat-success-text, light-dark(#15803d, #86efac));
+  color: var(--tplane-chat-success-text, var(--tp-auto-success-soft, #15803d));
 }
 .tp-subagent-card[data-status='error'] .tp-subagent-card__status {
-  color: var(--tp-chat-danger, var(--tplane-chat-error-text, light-dark(#b42318, #ff8a80)));
+  color: var(--tp-chat-danger, var(--tplane-chat-error-text, var(--tp-auto-danger, #b42318)));
 }
 @container (max-width: 25rem) {
   .tp-subagent-card__details > summary { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 8px; }
@@ -3930,7 +3968,7 @@
 .tp-subagent-card__body {
   margin: 0 16px;
   padding: 10px 0;
-  border-top: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, light-dark(#e5e5e5, #2d2d2d)));
+  border-top: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--tp-auto-border, #e5e5e5)));
 }
 .tp-subagent-card__reasoning {
   margin: 0 0 4px;
@@ -3944,7 +3982,7 @@
   padding: 6px 0;
 }
 .tp-subagent-card__message + .tp-subagent-card__message {
-  border-top: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, light-dark(#e5e5e5, #2d2d2d)));
+  border-top: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--tp-auto-border, #e5e5e5)));
 }
 .tp-subagent-card__text {
   margin: 0;
@@ -3955,7 +3993,7 @@
 }
 .tp-subagent-card__error {
   margin: 0 16px 14px;
-  color: var(--tp-chat-danger, var(--tplane-chat-error-text, light-dark(#b42318, #ff8a80)));
+  color: var(--tp-chat-danger, var(--tplane-chat-error-text, var(--tp-auto-danger, #b42318)));
 }
 @media (forced-colors: active) {
   .tp-subagent-card__status {
@@ -4002,13 +4040,13 @@
   .tp-tool-activity__details dd + dt { margin-block-start: 5px; }
 }
 .tp-tool-activity__error {
-  color: var(--tp-chat-danger, var(--tplane-chat-error-text, light-dark(#b42318, #ff8a80)));
+  color: var(--tp-chat-danger, var(--tplane-chat-error-text, var(--tp-auto-danger, #b42318)));
   font-size: 13px;
   margin: 8px 0;
 }
 .tp-status-panel {
   line-height: var(--tp-chat-line-height-tight, 1.5);
-  --tp-status-tone: var(--tp-chat-muted, var(--tplane-chat-text-muted, light-dark(#5f6368, #b0b0b0)));
+  --tp-status-tone: var(--tp-chat-muted, var(--tplane-chat-text-muted, var(--tp-auto-status, #5f6368)));
   /* Tones that have an Angular -bg/-border pair set these; otherwise the
      panel mixes its tint from the tone, as before. */
   --tp-status-bg: initial;
@@ -4028,17 +4066,17 @@
   overflow-wrap: anywhere;
 }
 .tp-status-panel[data-tone='danger'] {
-  --tp-status-tone: var(--tp-chat-danger, var(--tplane-chat-error-text, light-dark(#b42318, #ff8a80)));
+  --tp-status-tone: var(--tp-chat-danger, var(--tplane-chat-error-text, var(--tp-auto-danger, #b42318)));
   --tp-status-bg: var(--tplane-chat-error-bg);
   --tp-status-border: var(--tplane-chat-error-border);
 }
 .tp-status-panel[data-tone='warning'] {
-  --tp-status-tone: var(--tplane-chat-warning-text, light-dark(#b45309, #fbbf24));
+  --tp-status-tone: var(--tplane-chat-warning-text, var(--tp-auto-warning, #b45309));
   --tp-status-bg: var(--tplane-chat-warning-bg);
   --tp-status-border: var(--tplane-chat-warning-border);
 }
 .tp-status-panel[data-tone='success'] {
-  --tp-status-tone: var(--tplane-chat-success-text, light-dark(#15803d, #4ade80));
+  --tp-status-tone: var(--tplane-chat-success-text, var(--tp-auto-success, #15803d));
   --tp-status-bg: var(--tplane-chat-success-bg);
   --tp-status-border: var(--tplane-chat-success-border);
 }

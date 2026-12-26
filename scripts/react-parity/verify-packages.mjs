@@ -554,7 +554,8 @@ const SUPPORTED_EXPORTS = {
   // content/messages would load with every chat. Unexpected exports fail below.
   'content/messages': ['createMessageContent', 'classifyMessageContent', 'renderableSpec', 'a2uiMarker', 'interactiveLimits', 'interactiveEligible', 'loadMessageParts', 'presentMessage', 'deriveDomain', 'deriveSourceType', 'deriveMonogram', 'monogramHue', 'formatPublished', 'monogramColor', 'citationTypeMeta', 'citationTypeLabel', 'citationSourceVisual'],
   'content/message-parts': ['createMessageParts', 'interactiveAnswerBlocks'],
-  'content/json': ['createJson'],
+  // The depth checks are what the chats ask before JSON reaches a parser or a recursive reader.
+  'content/json': ['createJson', 'createJsonDepthGuard', 'withinJsonDepth'],
   'content/a2ui': ['createA2uiSurfaces', 'createA2uiMessageReader', 'replayA2uiSurface'],
   'content/render-state': ['createRenderState'],
 };

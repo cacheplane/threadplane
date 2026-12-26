@@ -407,6 +407,43 @@ export function createMessageBatch(state: MessageState, size: number) {
   };
 }
 
+/**
+ * A batch adds new messages at the end. Moves the `added` ones to where the
+ * thread has them: each above the first message after it in `order` that was
+ * there before. No other message moves. One pass, whatever the thread's length.
+ */
+export function placeAdded(
+  state: MessageState,
+  order: readonly string[],
+  added: ReadonlySet<string>
+): MessageState {
+  const rows = new Map(state.messages.map((m) => [m.id, m]));
+  const above = new Map<string, Message[]>();
+  let next: Message[] = [];
+  for (const id of order) {
+    const row = rows.get(id);
+    if (!row) continue;
+    // The thread may name an id twice. Its first place counts.
+    rows.delete(id);
+    if (added.has(id)) next.push(row);
+    else if (next.length) {
+      above.set(id, next);
+      next = [];
+    }
+  }
+  if (!above.size) return state;
+  const moved = new Set([...above.values()].flat());
+  const messages = state.messages.flatMap((m) =>
+    moved.has(m) ? [] : [...(above.get(m.id) ?? []), m]
+  );
+  return Object.freeze({
+    ...state,
+    messages: uniqueTranscripts.has(state.messages)
+      ? freezeUniqueMessages(messages)
+      : Object.freeze(messages),
+  });
+}
+
 /** Matching a unique live prefix proves each candidate needs exactly one new
  * lock. A changed row still goes through the normal canonical merge at EOF. */
 export function replayCanonical(

@@ -2,13 +2,18 @@
 import { useId, useState } from 'react';
 import type { MarkdownSnapshot } from '@threadplane/content/markdown';
 import { Markdown } from '../markdown/markdown.js';
+import { classNames } from './internal/class-names.js';
 import { ActivityChevron } from './activity-chevron.js';
 
 /** Presentation options for an application-owned reasoning document. */
 export interface ReasoningProps {
   readonly snapshot: MarkdownSnapshot;
   readonly durationMs?: number;
-  /** How many reasoning steps the document joins; more than one is named in the label. */
+  /**
+   * How many reasoning steps the document joins; more than one is named in the
+   * label. From the second step on, the panel does not open by itself: what the
+   * earlier steps showed is below it, and would move.
+   */
   readonly steps?: number;
   readonly label?: string;
   readonly defaultExpanded?: boolean;
@@ -38,17 +43,21 @@ export function Reasoning({
       generation,
       phase,
       expanded:
-        choice.generation !== generation || streaming ? null : choice.expanded,
+        choice.generation !== generation || (streaming && !choice.expanded)
+          ? null
+          : choice.expanded,
     };
-    // Reset before committing a replacement response; completion preserves choice.
+    // Reset before committing a replacement response; completion preserves
+    // choice, and a reader who opened it keeps it open through later steps.
     setChoice(current);
   }
   if (content.length === 0) return null;
-  const expanded = current.expanded ?? (streaming || defaultExpanded);
   const several =
     steps !== undefined && Number.isFinite(steps) && steps > 1
       ? `${Math.floor(steps)} steps`
       : undefined;
+  const expanded =
+    current.expanded ?? ((streaming && !several) || defaultExpanded);
   // An unknown duration is left out: "<1s" would read as fast, not unknown.
   const text =
     label ||
@@ -62,7 +71,7 @@ export function Reasoning({
           several ? ` · ${several}` : ''
         }`);
   return (
-    <div className={['tp-reasoning', className].filter(Boolean).join(' ')}>
+    <div className={classNames('tp-reasoning', className)}>
       <button
         id={`${id}-toggle`}
         type="button"

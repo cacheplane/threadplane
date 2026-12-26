@@ -148,6 +148,107 @@ describe('persistence', () => {
     }
   });
 
+  it('restores how each reply ended, as it was shown before', async () => {
+    const { persistence, saved } = durable();
+    const first = bindingFixture({ persistence });
+    const outcomes = (fixture: Fixture) =>
+      fixture.session
+        .getSnapshot()
+        .messages.flatMap(({ id, role, delivery }) =>
+          role === 'assistant'
+            ? [`${id} ${delivery.phase === 'complete' && delivery.outcome}`]
+            : []
+        );
+    const say = (exchange: Exchange, messageId: string) => {
+      exchange.emit({ type: 'TEXT_MESSAGE_START', messageId, role: 'assistant' });
+      exchange.emit({ type: 'TEXT_MESSAGE_CONTENT', messageId, delta: 'Part' });
+      return first.changed((snapshot) =>
+        snapshot.messages.some((message) => message.id === messageId)
+      );
+    };
+    await first.session.ready;
+    const stopped = first.session.submit('One');
+    await say(await first.started(), 'a1');
+    await first.session.stop();
+    expect(await stopped).toBe('aborted');
+    const answered = first.session.submit('Two');
+    const second = await first.started(1);
+    await say(second, 'a2');
+    second.emit({ type: 'TEXT_MESSAGE_END', messageId: 'a2' });
+    finish(second);
+    expect(await answered).toBe('success');
+    const failed = first.session.submit('Three');
+    const third = await first.started(2);
+    await say(third, 'a3');
+    third.emit({ type: 'RUN_ERROR', message: 'Failed' });
+    expect(await failed).toBe('error');
+    await settle();
+    const shown = outcomes(first);
+    expect(shown).toEqual(['a1 aborted', 'a2 success', 'a3 error']);
+    await first.cleanup();
+
+    const restored = bindingFixture({ persistence });
+    try {
+      await restored.session.ready;
+      expect(outcomes(restored)).toEqual(shown);
+      // The next turn keeps them.
+      const next = restored.session.submit('Four');
+      finish(await restored.started());
+      expect(await next).toBe('success');
+      expect(outcomes(restored)).toEqual(shown);
+    } finally {
+      await restored.cleanup();
+    }
+    // A record saved without them still loads, and its replies are finished.
+    const record = saved();
+    if (!record) throw new Error('nothing was saved');
+    const { replyOutcomes: _none, ...old } = record;
+    const plain = bindingFixture({
+      persistence: {
+        namespace: 'app',
+        store: { ...persistence.store, load: async () => old },
+      },
+    });
+    try {
+      await plain.session.ready;
+      expect(outcomes(plain)).toEqual(['a1 success', 'a2 success', 'a3 success']);
+    } finally {
+      await plain.cleanup();
+    }
+  });
+
+  it.each([
+    ['interrupted', (run: Exchange) => run.end()],
+    ['error', (run: Exchange) => run.emit({ type: 'RUN_ERROR', message: 'Failed' })],
+    ['aborted', (_run: Exchange, session: Fixture['session']) => session.stop()],
+  ] as const)(
+    'restores a reply to an approval that was cut off as %s',
+    async (outcome, cutOff) => {
+      const { persistence } = durable();
+      const { fixture: first } = await paused(persistence);
+      const answered = first.session.resume(yes);
+      const run = await first.started(1);
+      run.emit({ type: 'TEXT_MESSAGE_START', messageId: 'a2', role: 'assistant' });
+      run.emit({ type: 'TEXT_MESSAGE_CONTENT', messageId: 'a2', delta: 'Part' });
+      await first.changed((snapshot) => snapshot.messages.length === 3);
+      await cutOff(run, first.session);
+      expect(await answered).toBe(outcome);
+      await settle();
+      const deliveries = (fixture: Fixture) =>
+        fixture.session.getSnapshot().messages.slice(1).map(({ delivery }) => delivery);
+      const shown = deliveries(first);
+      expect(shown).toMatchObject([{ outcome: 'success' }, { outcome }]);
+      await first.cleanup();
+      const restored = bindingFixture({ persistence });
+      try {
+        await restored.session.ready;
+        expect(deliveries(restored)).toEqual(shown);
+      } finally {
+        await restored.cleanup();
+      }
+    }
+  );
+
   it('restores a sent answer as uncertain: only reconciliation continues', async () => {
     const { persistence, saved } = durable();
     const first = await truncated(persistence);
@@ -302,6 +403,42 @@ describe('reconcileInterrupt and checkStatus', () => {
       const next = fixture.session.submit('Thanks');
       finish(await fixture.started(2));
       expect(await next).toBe('success');
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+
+  it('shows a cut-off reply as finished once the backend reports the whole of it', async () => {
+    const { persistence } = answering(({ messages }) => ({
+      status: 'completed',
+      messages: messages.map((message) =>
+        message.id === 'a2'
+          ? { id: 'a2', role: 'assistant', content: 'Whole answer' }
+          : message
+      ),
+    }));
+    const fixture = bindingFixture({ persistence });
+    try {
+      await fixture.session.ready;
+      const replies = () =>
+        fixture.session
+          .getSnapshot()
+          .messages.filter(({ role }) => role === 'assistant');
+      for (const [index, messageId] of ['a1', 'a2'].entries()) {
+        const run = fixture.session.submit('Ask');
+        const exchange = await fixture.started(index);
+        exchange.emit({ type: 'TEXT_MESSAGE_START', messageId, role: 'assistant' });
+        exchange.emit({ type: 'TEXT_MESSAGE_CONTENT', messageId, delta: 'Part' });
+        exchange.end();
+        expect(await run).toBe('interrupted');
+        await settle();
+      }
+      await fixture.session.reconcileInterrupt?.();
+      // The first reply came back as it was, so it was still cut off.
+      expect(replies()).toMatchObject([
+        { content: 'Part', delivery: { outcome: 'interrupted' } },
+        { content: 'Whole answer', delivery: { outcome: 'success' } },
+      ]);
     } finally {
       await fixture.cleanup();
     }

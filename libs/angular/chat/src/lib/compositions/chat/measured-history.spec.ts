@@ -233,6 +233,31 @@ describe('measured history window', () => {
       .toEqual(['200px', '1650px']);
   });
 
+  it('keeps the live row when an answer takes over from its reasoning under another ID', () => {
+    vi.stubGlobal('ResizeObserver', class {
+      observe() { /* no simulated size changes */ }
+      unobserve() { /* no subscriptions */ }
+      disconnect() { /* no subscriptions */ }
+    });
+    TestBed.configureTestingModule({ providers: [ɵprovideMeasuredHistory()] });
+    const question: Message = { id: 'u', role: 'user', content: 'Ask', delivery: staticDelivery('u') };
+    const thinking: Message = {
+      id: 'r', role: 'assistant', content: '', reasoning: 'Plan', delivery: streamingDelivery('g'),
+    };
+    const agent = rawMessagesAgent({ messages: [question, thinking], status: 'running' });
+    const fixture = TestBed.createComponent(ChatComponent);
+    fixture.componentRef.setInput('agent', agent);
+    fixture.detectChanges();
+    const panel = () => (fixture.nativeElement as HTMLElement).querySelector('chat-reasoning');
+    const before = panel();
+    expect(before).not.toBeNull();
+    agent.messages.set([question, { ...thinking, id: 'a', content: 'Answer' }]);
+    fixture.detectChanges();
+    expect(panel()).toBe(before);
+    expect(before?.closest('chat-message')?.getAttribute('data-message-id')).toBe('a');
+    fixture.destroy();
+  });
+
   // Each boundary includes all preceding margins and fractional row heights.
   const offsets = [0, 50.25, 250, 310.75, 430, 995, 1200.5, 2250, 2400];
   it('keeps a viewport of overscan and both partial rows', () => {

@@ -2,7 +2,7 @@ import {
   DestroyRef, ElementRef, inject, InjectionToken, Injector, signal,
   type EmbeddedViewRef, type Provider, type TemplateRef, type ViewContainerRef,
 } from '@angular/core';
-import { ɵsameMessageHistory } from '@threadplane/core';
+import { ɵcontinuesReasoning, ɵsameMessageHistory } from '@threadplane/core';
 import type { Agent, Message } from '../../agent';
 import type { ChatTranscriptComponent } from './chat-transcript.component';
 
@@ -283,7 +283,8 @@ export class HistoryWindow {
     // A first answer can be appended without changing a single history row.
     const same = !this.reset && count === this.count && (ɵsameMessageHistory(this.messages, messages) ||
       messages.every((m, i) => i === count || m === this.messages[i]));
-    const answerChanged = this.answer?.context.$implicit.id !== answer?.id;
+    const shown = this.answer?.context.$implicit;
+    const answerChanged = shown?.id !== answer?.id && !(count === this.count && ɵcontinuesReasoning(shown, answer));
     if (this.reset) {
       if (this.list.contains(this.list.ownerDocument.activeElement)) {
         this.scroller?.focus({ preventScroll: true });

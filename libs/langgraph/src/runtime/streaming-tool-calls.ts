@@ -1,5 +1,5 @@
 import type { PlainValue, StreamingToolCall } from '@threadplane/core';
-import { ownValue } from './ownership.js';
+import { maxArgumentDepth, ownValue } from './ownership.js';
 import type { StreamEvent } from './transport.types.js';
 import { record } from './wire-message.js';
 
@@ -111,7 +111,9 @@ export function parsePartialJson(text: string): PlainValue | undefined {
       }
     }
   };
-  const readValue = (): PlainValue | typeof absent => {
+  const readValue = (depth = 0): PlainValue | typeof absent => {
+    // Deeper text is read as if it had not arrived.
+    if (depth > maxArgumentDepth) at = end;
     skip();
     if (at >= end) return absent;
     const char = text[at];
@@ -130,7 +132,7 @@ export function parsePartialJson(text: string): PlainValue | undefined {
           at += 1;
           continue;
         }
-        const item = readValue();
+        const item = readValue(depth + 1);
         if (item === absent) return items;
         items.push(item);
       }
@@ -160,7 +162,7 @@ export function parsePartialJson(text: string): PlainValue | undefined {
           return entries;
         }
         at += 1;
-        const item = readValue();
+        const item = readValue(depth + 1);
         if (item === absent) return entries;
         entries[key.text] = item;
       }

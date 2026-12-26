@@ -1,4 +1,4 @@
-import type { PlainValue } from '@threadplane/core';
+import type { CompleteOutcome, PlainValue } from '@threadplane/core';
 import { copyData } from './copy-data.js';
 import type {
   CommandProps,
@@ -8,6 +8,7 @@ import type {
   PauseId,
 } from './decision.js';
 import type { InterruptTransport } from './interrupt-mode.js';
+import { isFailure, nextReplyOutcomes } from './message-projection.js';
 import {
   assertTranscriptIdentity,
   initialObservation,
@@ -50,6 +51,13 @@ export interface ThreadContent {
   readonly subagents?: Subagents;
   /** The pause that is waiting, if any. */
   readonly pause?: SavedPause;
+  /**
+   * How replies ended, by message ID, where it was not a success: stopped,
+   * failed or cut off. `success` marks a reply that a later run continued
+   * after. Absent when every reply finished, and from records saved before
+   * sessions kept it, whose replies all read as a success.
+   */
+  readonly replyOutcomes?: Readonly<Record<string, CompleteOutcome>>;
 }
 
 /** One saved thread, scoped by namespace and thread, with a revision for compare-and-swap writes. */
@@ -155,6 +163,23 @@ function ownPause(value: unknown): SavedPause | undefined {
   return pause;
 }
 
+const OUTCOMES: readonly unknown[] = [
+  'success',
+  'error',
+  'aborted',
+  'interrupted',
+  'paused',
+] satisfies CompleteOutcome[];
+function ownReplyOutcomes(value: unknown): ThreadContent['replyOutcomes'] {
+  if (value === undefined) return undefined;
+  if (
+    !isRecord(value) ||
+    !Object.values(value).every((outcome) => OUTCOMES.includes(outcome))
+  )
+    throw new TypeError('Invalid saved reply outcomes');
+  return copyData(value, true) as ThreadContent['replyOutcomes'];
+}
+
 /** Owns and checks the content of a record or of a reconciler's answer. */
 export function ownContent(value: unknown): ThreadContent {
   if (!isRecord(value) || !Array.isArray(value['messages']))
@@ -164,6 +189,7 @@ export function ownContent(value: unknown): ThreadContent {
   const state = value['state'];
   const subagents = value['subagents'];
   const pause = ownPause(value['pause']);
+  const replyOutcomes = ownReplyOutcomes(value['replyOutcomes']);
   return Object.freeze({
     messages,
     ...(state !== undefined && { state: copyData(state, true) as PlainValue }),
@@ -171,6 +197,7 @@ export function ownContent(value: unknown): ThreadContent {
       subagents: copyData(subagents, true) as Subagents,
     }),
     ...(pause && { pause }),
+    ...(replyOutcomes && { replyOutcomes }),
   });
 }
 
@@ -181,6 +208,13 @@ export function contentOf(observation: Observation): ThreadContent {
     observation.earlierSubagents,
     observation.subagents
   );
+  // As the next run would record them, so the last run's own outcome is kept.
+  const outcomes = nextReplyOutcomes(observation, observation.transcript);
+  const replyOutcomes =
+    outcomes &&
+    (observation.replyOutcomes || Object.values(outcomes).some(isFailure))
+      ? outcomes
+      : undefined;
   return Object.freeze({
     messages: observation.transcript,
     ...(observation.state !== NO_STATE && { state: observation.state }),
@@ -193,7 +227,43 @@ export function contentOf(observation: Observation): ThreadContent {
         ...(decision.attempt && { attempt: decision.attempt }),
       }),
     }),
+    ...(replyOutcomes && { replyOutcomes }),
   });
+}
+
+/** A reply's own words and tool calls, to tell whether the backend changed them. */
+const said = (record: Transcript[number]): string =>
+  JSON.stringify([
+    record.content || '',
+    record.role === 'assistant'
+      ? record.toolCalls?.map((call) => [call.id, call.function.arguments])
+      : undefined,
+  ]);
+/**
+ * The saved outcomes that still hold for a thread the backend reports without
+ * its own. Leaving them out does not say that a stopped reply succeeded, so a
+ * reply that came back as it was keeps its outcome. The backend took a changed
+ * one further, and `answered` says that the last reply's run has ended there.
+ */
+function remainingOutcomes(
+  { messages, replyOutcomes }: ThreadContent,
+  reported: Transcript,
+  answered: boolean
+): ThreadContent['replyOutcomes'] {
+  if (!replyOutcomes) return undefined;
+  const now = new Map(reported.map((record) => [record.id, said(record)]));
+  const kept: Record<string, CompleteOutcome> = Object.create(null);
+  let latest = answered;
+  for (const record of [...messages].reverse()) {
+    if (typeof record.subagentRunId === 'string') continue;
+    if (record.role === 'user') latest = false;
+    if (!Object.hasOwn(replyOutcomes, record.id)) continue;
+    const outcome = replyOutcomes[record.id];
+    if (!isFailure(outcome) || (!latest && now.get(record.id) === said(record)))
+      kept[record.id] = outcome;
+    latest = false;
+  }
+  return Object.keys(kept).length ? kept : undefined;
 }
 
 /**
@@ -202,12 +272,11 @@ export function contentOf(observation: Observation): ThreadContent {
  * cannot say how the answering run ended.
  */
 export function observationOf(content: ThreadContent): Observation {
-  const initial = initialObservation(
-    content.messages,
-    content.state,
-    content.subagents
-  );
-  const pause = content.pause;
+  const { pause, replyOutcomes } = content;
+  const initial = Object.freeze({
+    ...initialObservation(content.messages, content.state, content.subagents),
+    ...(replyOutcomes && { replyOutcomes }),
+  });
   if (!pause) return initial;
   const decision: NativeDecision = Object.freeze({
     kind: 'native',
@@ -349,7 +418,12 @@ export function createThreadStore(
             (pause.attempt || pause.sourceRunId === before.pause?.sourceRunId))
         )
           throw new Error('Invalid authoritative recovery answer');
-        await write(content);
+        const replyOutcomes = remainingOutcomes(
+          before,
+          content.messages,
+          status === 'completed' && !!before.pause?.attempt
+        );
+        await write({ ...(replyOutcomes && { replyOutcomes }), ...content });
         return record;
       }),
     /** Resolves when every operation queued so far has ended. */

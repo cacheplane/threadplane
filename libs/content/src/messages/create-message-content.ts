@@ -60,7 +60,8 @@ export interface MessageRow<
   /**
    * Present on the first reasoning row of a turn only. Later reasoning rows of
    * the same turn, separated from it by nothing but tool messages, are counted
-   * here and carry no run of their own.
+   * here and carry no run of their own. Text ends a run: a later step after it
+   * starts another.
    */
   readonly reasoningRun?: ReasoningRun;
   readonly toolCalls: readonly ToolCall<TTools>[];
@@ -144,6 +145,11 @@ export interface MessageContentOptions {
   readonly markdownFactory?: typeof createMarkdown;
 }
 
+/** Thinking is over once the step writes text or calls a tool, not when its answer ends. */
+const thinkingPhase = (step: Message): MarkdownDocument['phase'] =>
+  step.content.trim() || step.toolCallIds?.length
+    ? 'complete'
+    : step.delivery.phase;
 /** Creates a transcript projector that preserves unchanged row identities and releases parsers for removed messages. */
 export function createMessageContent<
   TTools extends { [K in keyof TTools]: ToolContract } = Record<
@@ -262,6 +268,7 @@ export function createMessageContent<
       const previous = new Map(rows.map((row) => [row.id, row]));
       // A run starts at a reasoning step that does not continue an earlier one
       // and takes every later reasoning step reached through tool messages only.
+      // Text ends it: a later step thinks after that text, and shows there.
       const runs = new Map<string, Message[]>();
       let open: Message[] | undefined;
       for (const message of next.messages) {
@@ -269,6 +276,7 @@ export function createMessageContent<
         if (message.role === 'assistant' && message.reasoning) {
           if (open) open.push(message);
           else runs.set(message.id, (open = [message]));
+          if (message.content.trim()) open = undefined;
         } else open = undefined;
       }
       for (const [id, owner] of runOwners) {
@@ -287,7 +295,7 @@ export function createMessageContent<
         if (message.reasoning !== undefined && message.reasoning.length > 0) {
           reasoning = projectMarkdown(reasoningOwners, message.id, {
             generation: `${message.delivery.generation}:reasoning`,
-            phase: message.delivery.phase,
+            phase: thinkingPhase(message),
             content: message.reasoning,
           });
         } else {
@@ -312,9 +320,9 @@ export function createMessageContent<
               ? reasoning
               : projectMarkdown(runOwners, message.id, {
                   // The first step names the document, so steps joining later
-                  // extend it instead of replacing it.
-                  generation: `${message.delivery.generation}:reasoning-run`,
-                  phase: last.delivery.phase,
+                  // extend it instead of replacing it, the second one too.
+                  generation: reasoning.document.generation,
+                  phase: thinkingPhase(last),
                   content: steps.map((step) => step.reasoning).join('\n\n'),
                 });
           const before = previous.get(message.id)?.reasoningRun;

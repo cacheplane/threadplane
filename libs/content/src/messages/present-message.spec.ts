@@ -175,6 +175,13 @@ describe('presentMessage', () => {
     expect(present(content).presentation.copyText).toBe(content);
   });
 
+  it('copies prose around a block that holds a line with a long run of spaces', () => {
+    const content = `Before\n\n${fence(`<p>\n# a${' '.repeat(5_000)}b\n</p>`)}\n\nAfter`;
+    const { presentation } = present(content, done, { tracked: true });
+    expect(presentation.parts.map((part) => part.type)).toEqual(['markdown', 'interactive', 'markdown']);
+    expect(presentation.copyText).toBe('Before\n\nAfter');
+  });
+
   it('copies prose around a leading, trailing or lone block', () => {
     expect(present(`${fence('a')}\n\nAfter`, done, { tracked: true }).presentation.copyText).toBe('After');
     expect(present(`Before\n\n${fence('a')}`, done, { tracked: true }).presentation.copyText).toBe('Before');

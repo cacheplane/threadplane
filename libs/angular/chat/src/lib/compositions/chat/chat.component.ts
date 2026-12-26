@@ -28,6 +28,7 @@ import { createClientToolsCoordinator } from '../../client-tools/client-tools-co
 import { ChatWindowComponent } from '../../primitives/chat-window/chat-window.component';
 import { getMessageType } from '../../primitives/chat-message-list/chat-message-list.component';
 import { ChatTranscriptComponent } from './chat-transcript.component';
+import { trackTranscriptUse } from './transcript-use';
 import { type ChatMessageRole } from '../../primitives/chat-message/chat-message.component';
 import { type OwnedMarkdownContext } from '../../primitives/chat-message/owned-markdown-context';
 import { ChatInputComponent } from '../../primitives/chat-input/chat-input.component';
@@ -53,7 +54,6 @@ import { a2uiActionLabel } from '../../utils/a2ui-action-label';
 import type { ChatA2uiRenderer } from './chat-a2ui';
 import type { ChatIntelligentUiInputs, ChatIntelligentUiRenderer } from './chat-intelligent-ui';
 import { messageContent } from '../shared/message-utils';
-import { formatDuration } from '../../utils/format-duration';
 import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
 import type { ChatRenderEvent } from './chat-render-event';
 import { ChatActivityTemplateDirective, type ChatActivityTemplateContext } from './chat-activity-template.directive';
@@ -134,6 +134,16 @@ function onFocusMovedAway(event: FocusEvent, moved: () => void): void {
   if (event.relatedTarget) { moved(); return; }
   const target = event.target as Node | null;
   setTimeout(() => { if (target?.isConnected) moved(); }, 0);
+}
+
+/** True when focus fell to the page: its element left, and nothing else has it. */
+function focusLost({ activeElement, body }: Document): boolean {
+  return !activeElement || activeElement === body || !activeElement.isConnected;
+}
+
+/** Runs work in the next frame; a server has no frames, so nothing runs there. */
+function nextFrame(work: () => void): void {
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(work);
 }
 
 function userMessages(messages: readonly Message[]): Message[] {
@@ -228,8 +238,8 @@ export function isPinned(
       line-height: var(--tplane-chat-line-height-tight);
     }
     .chat-stopped-notice svg { width: 12px; height: 12px; flex: none; }
-    /* Keep notices and approvals aligned with the transcript column. */
-    .chat-interrupt-region, .chat-stopped-notice, .chat-approval-record--floor {
+    /* Keep notices, errors and approvals aligned with the transcript column. */
+    .chat-interrupt-region, .chat-stopped-notice, chat-error, .chat-approval-record--floor {
       box-sizing: border-box;
       width: 100%;
       max-width: var(--tplane-chat-max-width);
@@ -531,10 +541,10 @@ export class ChatComponent {
    */
   protected readonly pendingEdit = signal<{ messageId: string; content: string; position: number } | null>(null);
   /** The id of the user message at the pending edit's position when focus last went there. */
-  private pendingEditRowId: string | undefined;
+  #pendingEditRowId: string | undefined;
   // Like measured history, retain the conversation when its first server ID
   // arrives. A replacement session can reuse both thread and message IDs.
-  private readonly conversation = linkedSignal<{ agent: Agent; epoch: number; thread: string | null }, number>({
+  readonly #conversation = linkedSignal<{ agent: Agent; epoch: number; thread: string | null }, number>({
     source: () => {
       const agent = this.agent();
       return { agent, epoch: agent.sessionEpoch(), thread: agent.threadId() };
@@ -546,8 +556,8 @@ export class ChatComponent {
         ? previous.value + 1 : previous.value;
     },
   });
-  private readonly internalStore = computed(() => {
-    this.conversation();
+  readonly #internalStore = computed(() => {
+    this.#conversation();
     return signalStateStore({});
   });
   readonly resolvedStore = computed(() => {
@@ -555,7 +565,7 @@ export class ChatComponent {
     if (explicit) return explicit;
     // A render store is needed whenever there's any view registry to render
     // through — user-supplied `views()` OR client-tool view/ask components.
-    if (this.effectiveViews()) return this.internalStore();
+    if (this.effectiveViews()) return this.#internalStore();
     return undefined;
   });
 
@@ -565,7 +575,7 @@ export class ChatComponent {
    * coordinator owns the catalog/executor wiring and the view/ask render
    * registry; the composition merges and connects it below.
    */
-  private readonly coordinator = computed(() => {
+  readonly #coordinator = computed(() => {
     const reg = this.clientTools();
     if (!reg) return undefined;
     // A replacement agent may reuse call IDs and user-turn IDs.
@@ -592,14 +602,14 @@ export class ChatComponent {
    */
   protected readonly effectiveViews = computed(() => {
     const base = this.views();
-    const coord = this.coordinator();
+    const coord = this.#coordinator();
     if (!coord) return base;
     return base ? withViews(base, coord.viewRegistry) : coord.viewRegistry;
   });
 
   // Only the spec branch of the transcript reads this computed. Share one
   // request across messages, including while the first spec is streaming.
-  private readonly loadedCatalog = computed(() => {
+  readonly #loadedCatalog = computed(() => {
     const load = this.loadRender();
     if (!load) return undefined;
     // Each loader owns its result. A slow previous request cannot overwrite
@@ -614,7 +624,7 @@ export class ChatComponent {
 
   /** @internal */
   readonly renderCatalog = computed(() => {
-    const loaded = this.loadedCatalog()?.();
+    const loaded = this.#loadedCatalog()?.();
     if (!loaded || typeof loaded === 'string') return loaded;
     const base = this.views();
     return {
@@ -720,7 +730,7 @@ export class ChatComponent {
     return repeatsToolFailure(error.message, agent.toolCalls(), this.toolOutcome());
   });
 
-  private readonly activityContexts = new Map<string, ChatActivityTemplateContext>();
+  readonly #activityContexts = new Map<string, ChatActivityTemplateContext>();
 
   /**
    * Optional turn-level run renderer projected as
@@ -741,7 +751,7 @@ export class ChatComponent {
    * The current run's messages: every message after the last user message,
    * or every message when there is none.
    */
-  private readonly currentRunMessages = computed<readonly Message[]>(
+  readonly #currentRunMessages = computed<readonly Message[]>(
     () => {
       const msgs = this.agent().messages();
       let start = msgs.length;
@@ -761,7 +771,7 @@ export class ChatComponent {
       if (!this.runActivityTemplate()) return undefined;
       const agent = this.agent();
       if (!isAgentRunning(agent)) return undefined;
-      const messages = this.currentRunMessages();
+      const messages = this.#currentRunMessages();
       if (messages.some((m) => m.role === 'assistant')) return undefined;
       return { $implicit: agent, running: true, hasAssistantMessage: false, messages };
     },
@@ -793,7 +803,7 @@ export class ChatComponent {
 
   private readonly approvalRecords = inject(CHAT_APPROVAL_RECORDS, { optional: true });
   /** Answered inline approvals, keyed by the assistant message they followed. */
-  private readonly approvalRecordsByMessage = computed(() => {
+  readonly #approvalRecordsByMessage = computed(() => {
     const byMessage = new Map<string | undefined, ChatApprovalRecord[]>();
     const records = this.approvalRecords?.records() ?? [];
     // Most chats never answer an inline approval: skip the message read entirely.
@@ -811,18 +821,18 @@ export class ChatComponent {
   protected readonly hasApprovalRecords = computed(() => (this.approvalRecords?.records().length ?? 0) > 0);
   private static readonly NO_RECORDS: readonly ChatApprovalRecord[] = [];
   protected approvalRecordsAfter(messageId: string | undefined): readonly ChatApprovalRecord[] {
-    return this.approvalRecordsByMessage().get(messageId) ?? ChatComponent.NO_RECORDS;
+    return this.#approvalRecordsByMessage().get(messageId) ?? ChatComponent.NO_RECORDS;
   }
 
   private readonly runActivityRegion = viewChild<ElementRef<HTMLElement>>('runActivityRegion');
   private readonly interruptRegion = viewChild<ElementRef<HTMLElement>>('interruptRegion');
   /** A pending interrupt, or an inline approval card that waits on an app-supplied request. */
-  private readonly awaitingApproval = computed(
+  readonly #awaitingApproval = computed(
     () => !!this.interruptContext() || !!this.approvalRecords?.waiting()
   );
   /** While an approval waits in the transcript, the composer says what unblocks the run. */
   protected readonly composerPlaceholder = computed(() =>
-    this.awaitingApproval() ? 'Answer the approval to continue' : this.placeholder()
+    this.#awaitingApproval() ? 'Answer the approval to continue' : this.placeholder()
   );
 
   /**
@@ -845,7 +855,7 @@ export class ChatComponent {
       const sa = byCallId.get(tc.id);
       if (sa) subagents.push(sa);
     }
-    const prior = this.activityContexts.get(message.id);
+    const prior = this.#activityContexts.get(message.id);
     if (
       prior &&
       prior.$implicit === message &&
@@ -857,7 +867,7 @@ export class ChatComponent {
       return prior;
     }
     const context: ChatActivityTemplateContext = { $implicit: message, index, toolCalls, subagents, agent };
-    this.activityContexts.set(message.id, context);
+    this.#activityContexts.set(message.id, context);
     return context;
   }
 
@@ -882,7 +892,7 @@ export class ChatComponent {
   }
 
   /** The nearest preceding assistant message (skipping hidden tool messages), or undefined. */
-  private prevAssistant(msgs: readonly Message[], index: number): Message | undefined {
+  #prevAssistant(msgs: readonly Message[], index: number): Message | undefined {
     for (let j = index - 1; j >= 0; j--) {
       if (msgs[j].role === 'tool') continue;
       return msgs[j].role === 'assistant' ? msgs[j] : undefined;
@@ -893,34 +903,38 @@ export class ChatComponent {
   /**
    * True when message[index] starts a reasoning RUN — a maximal sequence of
    * consecutive assistant reasoning steps separated only by (hidden) tool
-   * messages. The merged reasoning pill renders once, here.
+   * messages. Text ends a run: a later step thinks after that text, and shows
+   * there. The merged reasoning pill renders once, here.
    */
   protected reasoningRunStart(index: number): boolean {
     const msgs = this.agent().messages();
     if (!msgs[index]?.reasoning) return false;
-    return !this.prevAssistant(msgs, index)?.reasoning;
+    const before = this.#prevAssistant(msgs, index);
+    return !before?.reasoning || !!messageContent(before).trim();
   }
 
   /**
    * Aggregate the reasoning RUN starting at `index`: joins each step's
    * reasoning, sums durations, counts steps, and returns the last step's
-   * delivery because that step owns the current aggregate snapshot. Also
-   * computes the merged label when `N > 1` (`Thought for {total} · {N} steps`,
-   * or just `{N} steps` when no step reported timing).
+   * delivery because that step owns the current aggregate snapshot, with
+   * whether that step has gone on to its text or a tool call.
    */
   protected reasoningRun(index: number): {
     content: string;
     durationMs: number | undefined;
     delivery: MessageDelivery;
-    label: string | undefined;
+    answered: boolean;
+    steps: number;
   } {
     const msgs = this.agent().messages();
     const steps: Message[] = [];
+    let text = '';
     for (let j = index; j < msgs.length; j++) {
       const m = msgs[j];
       if (m.role === 'tool') continue;            // skip hidden tool messages
-      if (m.role === 'assistant' && m.reasoning) { steps.push(m); continue; }
-      break;                                      // any other message ends the run
+      if (text || m.role !== 'assistant' || !m.reasoning) break; // text or any other message ends the run
+      steps.push(m);
+      text = messageContent(m).trim();
     }
     const content = steps.map((step) => step.reasoning ?? '').filter(Boolean).join('\n\n');
     const durations = steps
@@ -929,23 +943,15 @@ export class ChatComponent {
     const durationMs = durations.length ? durations.reduce((a, b) => a + b, 0) : undefined;
     const last = steps[steps.length - 1];
     const delivery = last?.delivery ?? msgs[index].delivery;
-    // Only claim a duration when at least one step reported timing. Otherwise
-    // "Thought for <1s" would read as "fast" when it really means "unknown", so
-    // drop the duration phrase and label by step count alone.
-    const label =
-      steps.length > 1
-        ? durationMs !== undefined
-          ? `Thought for ${formatDuration(durationMs)} · ${steps.length} steps`
-          : `${steps.length} steps`
-        : undefined;
-    return { content, durationMs, delivery, label };
+    const answered = !!(text || last?.toolCallIds?.length);
+    return { content, durationMs, delivery, answered, steps: steps.length };
   }
 
   private readonly classifiers = new Map<
     string,
     { generation: string; plain: boolean; classifier: ContentClassifier; content?: string; phase?: MessageDelivery['phase'] }
   >();
-  private readonly markdownDocuments = new Map<string, StreamingMarkdownDocument>();
+  readonly #markdownDocuments = new Map<string, StreamingMarkdownDocument>();
   private readonly ownedMarkdownBodies = new Map<string, {
     context: OwnedMarkdownRowContext;
     classifier: ReturnType<typeof signal<ContentClassifier>>;
@@ -958,11 +964,11 @@ export class ChatComponent {
     classifiedRole: Message['role'];
     bridge?: EffectRef;
   }>();
-  private ownedMarkdownAgent?: Agent;
-  private readonly destroyRef = inject(DestroyRef);
+  #ownedMarkdownAgent?: Agent;
+  readonly #destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
-  private readonly changeDetector = inject(ChangeDetectorRef, { optional: true });
-  private readonly composerDocument = inject(DOCUMENT);
+  readonly #changeDetector = inject(ChangeDetectorRef, { optional: true });
+  readonly #composerDocument = inject(DOCUMENT);
   // Resolved against the component's own `providers` in normal use. The fallback
   // is for tests that construct ChatComponent via `new` inside a bare injection
   // context (no element injector, so component-level providers are skipped).
@@ -989,7 +995,7 @@ export class ChatComponent {
    * and text survive the history refresh that can re-key message ids after a
    * stop). Cleared when the next run starts.
    */
-  private readonly stoppedTurn = signal<{ userCount: number; prompt: string } | null>(null);
+  readonly #stoppedTurn = signal<{ userCount: number; prompt: string } | null>(null);
 
   /** True while the latest turn ended because the person (or adapter) stopped it. */
   protected readonly showStoppedNotice = computed(() => {
@@ -999,7 +1005,7 @@ export class ChatComponent {
     const last = msgs[msgs.length - 1];
     const delivery = last?.role === 'assistant' ? last.delivery : undefined;
     if (delivery?.phase === 'complete' && delivery.outcome === 'aborted') return true;
-    const stopped = this.stoppedTurn();
+    const stopped = this.#stoppedTurn();
     // A reply that completed after the stop (an adapter that could not stop,
     // or another thread with the same last prompt) is not a stopped turn.
     if (!stopped || (delivery?.phase === 'complete' && delivery.outcome === 'success')) return false;
@@ -1010,13 +1016,12 @@ export class ChatComponent {
 
   /** Polite status text for the end of a run; emptied when a run starts so a repeat is re-announced. */
   protected readonly runAnnouncement = signal('');
-  private prevMessageCount = 0;
-  private wasLoading = false;
   protected readonly pinned = signal<boolean>(true);
-  private programmaticScrollCount = 0;
-  private programmaticScrollTop = 0;
-  private navigation = 0;
-  private upwardWheel: { events: WheelEvent[]; scrollTop: number; settled: boolean; supported: boolean; followDeferred: boolean } | undefined;
+  #programmaticScrollCount = 0;
+  #lastScrollTop = 0;
+  #navigation = 0;
+  #use: ReturnType<typeof trackTranscriptUse> | undefined;
+  #upwardWheel: { events: WheelEvent[]; scrollTop: number; settled: boolean; supported: boolean; followDeferred: boolean } | undefined;
 
   /**
    * True iff the current (last-index) assistant message owns an active
@@ -1043,12 +1048,12 @@ export class ChatComponent {
 
   /**
    * True once this chat has rendered in a browser; never on a server.
-   * Interactive blocks are placed only after it; see `ownedIntelligentUi`.
+   * Interactive blocks are placed only after it; see `#ownedIntelligentUi`.
    */
-  private readonly renderedOnce = signal(false);
+  readonly #renderedOnce = signal(false);
 
   constructor() {
-    afterNextRender(() => this.renderedOnce.set(true));
+    afterNextRender(() => this.#renderedOnce.set(true));
     // Answering an approval removes its panel and the focused button with it;
     // continue in the composer instead of dropping focus to <body>. The run that
     // follows the answer may keep the composer disabled, so focus stays owed
@@ -1056,17 +1061,17 @@ export class ChatComponent {
     let hadApproval = false;
     let focusOwed = false;
     effect(() => {
-      const pending = this.awaitingApproval();
+      const pending = this.#awaitingApproval();
       const agent = this.agent();
       const enabled = !isAgentRunning(agent) && !isAgentInputBlocked(agent);
       if (hadApproval && !pending) {
         focusOwed = true;
-        untracked(() => this.continueInComposer());
+        untracked(() => this.#continueInComposer());
       } else if (pending) {
         focusOwed = false;
       } else if (focusOwed && enabled) {
         focusOwed = false;
-        untracked(() => this.continueInComposer());
+        untracked(() => this.#continueInComposer());
       }
       hadApproval = pending;
     });
@@ -1079,7 +1084,7 @@ export class ChatComponent {
         untracked(() => {
           this.editingMessageId.set(null);
           // Focus inside the removed editor fell to <body>; continue in the composer.
-          this.continueInComposer();
+          this.#continueInComposer();
         });
       }
     });
@@ -1090,7 +1095,7 @@ export class ChatComponent {
       const pending = this.pendingEdit();
       if (!pending) return;
       this.agent().messages();
-      untracked(() => this.followEditedRow(pending.position));
+      untracked(() => this.#followEditedRow(pending.position));
     });
     // Each change of the selected branch after the first read, per agent.
     let branchAgent: Agent | undefined;
@@ -1104,10 +1109,10 @@ export class ChatComponent {
       branchAgent = agent;
       branch = next;
     });
-    this.destroyRef.onDestroy(() => this.clearClassifiers());
+    this.#destroyRef.onDestroy(() => this.clearClassifiers());
     let previousConversation: number | undefined;
     effect(() => {
-      const current = this.conversation();
+      const current = this.#conversation();
       if (previousConversation !== undefined && previousConversation !== current) this.approvalRecords?.clear();
       previousConversation = current;
     });
@@ -1162,7 +1167,7 @@ export class ChatComponent {
     effect(() => {
       if (!this.composer() || !this.welcomeHadFocus) return;
       this.welcomeHadFocus = false;
-      this.continueInComposer();
+      this.#continueInComposer();
     });
 
     effect(() => {
@@ -1170,7 +1175,7 @@ export class ChatComponent {
       try { error = this.agent().error(); } catch { return; }
       if (error || !this.errorHadFocus) return;
       this.errorHadFocus = false;
-      this.continueInComposer();
+      this.#continueInComposer();
     });
 
     // Run boundaries: a new run clears the stopped marker and the last
@@ -1183,20 +1188,29 @@ export class ChatComponent {
         const startsRun = !runActive;
         runActive = true;
         untracked(() => {
-          this.stoppedTurn.set(null);
+          if (startsRun) this.#use?.runStarts();
+          this.#stoppedTurn.set(null);
           this.runAnnouncement.set('');
           // A run on the person's own prompt (a send, or Retry re-sending it)
           // follows the reply, as a submit does.
           const msgs = this.agent().messages();
-          if (startsRun && msgs[msgs.length - 1]?.role === 'user' && !this.pinned()) {
-            this.repin();
-            this.followIfPinned();
+          if (startsRun && msgs[msgs.length - 1]?.role === 'user') {
+            this.#repin();
+            this.#followIfPinned();
           }
         });
         return;
       }
       if (!runActive) return;
       runActive = false;
+      // Final scroll: the message effect stops with the stream, and the action
+      // buttons (copy, regenerate) that render now can land below the fold.
+      // Deferred one frame so they have rendered. By then a failed answer has
+      // lost its blocks, and with them the control in use.
+      nextFrame(() => {
+        this.#followIfPinned();
+        if (this.#use?.left()) this.#continueInComposer();
+      });
       untracked(() => {
         // Errors announce through the alert; a pending interrupt through the
         // host's interrupt template.
@@ -1211,6 +1225,7 @@ export class ChatComponent {
     effect((onCleanup) => {
       const el = this.scrollContainer()?.nativeElement;
       if (!el) return;
+      const use = this.#use = trackTranscriptUse(el);
       const dispatchTasks = new Set<ReturnType<typeof setTimeout>>();
       const onWheel = (event: WheelEvent) => {
         if (event.deltaY >= 0 || event.ctrlKey || event.defaultPrevented) return;
@@ -1219,41 +1234,42 @@ export class ChatComponent {
           if (!(target instanceof HTMLElement) || target.scrollTop <= 0 || target.scrollHeight <= target.clientHeight) continue;
           if (/^(auto|scroll|overlay)$/.test(getComputedStyle(target).overflowY)) return;
         }
-        const previous = this.upwardWheel;
+        const previous = this.#upwardWheel;
         if (previous && !previous.settled) {
           previous.events.push(event);
           return;
         }
         const intent = {
-          events: [event], scrollTop: Math.max(this.programmaticScrollTop, el.scrollTop, previous?.scrollTop ?? 0),
+          events: [event], scrollTop: Math.max(this.#lastScrollTop, el.scrollTop, previous?.scrollTop ?? 0),
           settled: false, supported: previous?.supported ?? false, followDeferred: previous?.followDeferred ?? false,
         };
-        this.upwardWheel = intent;
+        this.#upwardWheel = intent;
         // A task observes cancellation after the whole native dispatch: browser
         // microtask checkpoints can run before later bubbling listeners. The
         // compositor may already have moved the transcript before wheel delivery.
         const task = setTimeout(() => {
           dispatchTasks.delete(task);
-          if (this.upwardWheel !== intent || this.scrollContainer()?.nativeElement !== el) return;
+          if (this.#upwardWheel !== intent || this.scrollContainer()?.nativeElement !== el) return;
           intent.settled = true;
           // Later cancelled events in the same burst cannot erase valid input.
           // Release dispatch references once only the confirmed support is needed.
           intent.supported ||= intent.events.some((wheel) => !wheel.defaultPrevented);
           intent.events = [];
-          if (!intent.supported) this.upwardWheel = undefined;
+          if (!intent.supported) this.#upwardWheel = undefined;
           else if (el.scrollTop < intent.scrollTop) this.onScroll();
           const followDeferred = intent.followDeferred;
           intent.followDeferred = false;
-          if (followDeferred) this.followIfPinned();
+          if (followDeferred) this.#followIfPinned();
         }, 0);
         dispatchTasks.add(task);
       };
       el.addEventListener('wheel', onWheel, { passive: true });
       onCleanup(() => {
+        use.stop();
         el.removeEventListener('wheel', onWheel);
         for (const task of dispatchTasks) clearTimeout(task);
         dispatchTasks.clear();
-        this.upwardWheel = undefined;
+        this.#upwardWheel = undefined;
       });
     });
 
@@ -1263,62 +1279,63 @@ export class ChatComponent {
     // token, which queues overlapping smooth-scroll animations (~12/sec)
     // and produces visibly jerky scroll. Direct `scrollTop = scrollHeight`
     // is instant, free, and only repaints when the value actually changes.
+    let previousCount = 0;
+    let prompts: Message[] = [];
     effect(() => {
       let msgs: ReturnType<ReturnType<typeof this.agent>['messages']>;
       try { msgs = this.agent().messages(); } catch { return; }
       if (!this.scrollContainer()) return;
       const count = msgs.length;
-      const previousCount = this.prevMessageCount;
       const isNewMessage = count !== previousCount;
-      this.prevMessageCount = count;
+      const users = userMessages(msgs);
+      const sent = users.length > prompts.length && users.at(-1)?.id !== prompts.at(-1)?.id;
+      prompts = users;
       // Re-pin for the person's own turn or a replaced transcript: a thread
       // switch or load empties the list first, a rollback shrinks it. A reply
       // arriving is not a reason to move a reader who scrolled up while it
-      // was pending. In a measured window, adding or removing older history
-      // can also change the count while leaving the latest turn in place.
+      // was pending, but it can come with the prompt it answers. In a measured
+      // window, adding or removing older history can also change the count
+      // while leaving the latest turn in place.
       const replaced = previousCount === 0 || count < previousCount;
-      if (isNewMessage && (replaced || msgs[count - 1]?.role === 'user') &&
+      previousCount = count;
+      if (isNewMessage && (replaced || msgs[count - 1]?.role === 'user' || (sent && untracked(this.running))) &&
           !this.transcript()?.history?.keepsTail(msgs)) {
-        untracked(() => this.repin());
+        untracked(() => this.#repin());
       }
-      if (isNewMessage || this.pinned()) this.followIfPinned();
-    });
-
-    // Final scroll when streaming completes. The content-mutation effect above
-    // fires on every token but stops when streaming ends; action buttons
-    // (reload, copy) render on idle and can land below the fold without this.
-    effect(() => {
-      let loading: boolean;
-      try { loading = isAgentRunning(this.agent()); } catch { return; }
-      if (loading) {
-        this.wasLoading = true;
-        return;
-      }
-      if (!this.wasLoading) return;
-      this.wasLoading = false;
-      if (this.pinned() && typeof requestAnimationFrame === 'function') {
-        // Defer one frame so message-actions have rendered.
-        requestAnimationFrame(() => this.followIfPinned());
-      }
+      if (isNewMessage || this.pinned()) this.#followIfPinned();
     });
 
     // The answer can grow after the message effect runs (Markdown layout,
     // images), as can the activity and interrupt regions below it. Observe
     // the full transcript once. Measured history already observes its list.
     effect((onCleanup) => {
+      const el = this.scrollContainer()?.nativeElement;
       const regions = [
         this.transcript()?.resizeTarget,
         this.runActivityRegion()?.nativeElement,
         this.interruptRegion()?.nativeElement,
-      ].filter((el): el is HTMLElement => !!el);
-      if (regions.length === 0 || typeof requestAnimationFrame !== 'function') return;
+      ];
+      if (!el) return;
       if (typeof ResizeObserver === 'undefined') {
-        requestAnimationFrame(() => this.followIfPinned());
+        nextFrame(() => this.#followIfPinned());
         return;
       }
-      const observer = new ResizeObserver(() => this.followIfPinned());
-      for (const el of regions) observer.observe(el);
-      onCleanup(() => observer.disconnect());
+      const observer = new ResizeObserver(() => this.#followIfPinned());
+      for (const region of regions) if (region) observer.observe(region);
+      // The visible area changes too, as when the composer takes another line.
+      // That moves only a reader who was at the end, but it can also leave
+      // nothing below.
+      let visible = 0;
+      const area = new ResizeObserver(() => {
+        const atEnd = isPinned(el.scrollHeight, el.scrollTop, visible, 2);
+        visible = el.clientHeight;
+        this.#followIfPinned(atEnd);
+      });
+      area.observe(el);
+      onCleanup(() => {
+        observer.disconnect();
+        area.disconnect();
+      });
     });
 
 
@@ -1326,7 +1343,7 @@ export class ChatComponent {
     // One child injector owns the effects, stop listeners and active handlers
     // until either input changes or this chat is destroyed.
     effect((onCleanup) => {
-      const coord = this.coordinator();
+      const coord = this.#coordinator();
       if (!coord) return;
       const agent = this.agent();
       const scope = Injector.create({ providers: [], parent: this.injector });
@@ -1336,7 +1353,7 @@ export class ChatComponent {
         scope.destroy();
       });
       queueMicrotask(() => {
-        if (!active || this.coordinator() !== coord) return;
+        if (!active || this.#coordinator() !== coord) return;
         runInInjectionContext(scope, () => coord.connect(agent));
       });
     });
@@ -1358,21 +1375,12 @@ export class ChatComponent {
         }
         lastCleaned = messages;
       } catch { return; }
-      for (const key of [...this.classifiers.keys()]) {
-        if (!liveIds.has(key)) {
-          this.removeOwnedMarkdownBody(key);
-          this.classifiers.get(key)?.classifier.dispose();
-          this.classifiers.delete(key);
-        }
-      }
-      for (const key of [...this.markdownDocuments.keys()]) {
-        if (!liveIds.has(key)) this.markdownDocuments.delete(key);
-      }
-      for (const key of [...this.ownedMarkdownBodies.keys()]) {
-        if (!liveIds.has(key)) this.removeOwnedMarkdownBody(key);
-      }
-      for (const key of [...this.activityContexts.keys()]) {
-        if (!liveIds.has(key)) this.activityContexts.delete(key);
+      const owned = [this.classifiers, this.#markdownDocuments, this.ownedMarkdownBodies, this.#activityContexts];
+      for (const key of owned.flatMap((map) => [...map.keys()])) {
+        if (liveIds.has(key)) continue;
+        this.#removeOwnedMarkdownBody(key);
+        this.classifiers.get(key)?.classifier.dispose();
+        for (const map of owned) map.delete(key);
       }
     });
   }
@@ -1390,20 +1398,35 @@ export class ChatComponent {
   protected onScroll(event?: Event): void {
     const el = this.scrollContainer()?.nativeElement;
     if (!el || (event && event.target !== el)) return;
-    const intent = this.upwardWheel;
+    const intent = this.#upwardWheel;
     if (intent && !intent.settled) return;
     const userScrolledUp = intent && intent.supported && el.scrollTop < intent.scrollTop;
-    if (intent && el.scrollTop !== intent.scrollTop) this.upwardWheel = undefined;
-    if (this.programmaticScrollCount > 0 && !userScrolledUp) return;
-    this.syncPin(el);
+    if (intent && el.scrollTop !== intent.scrollTop) this.#upwardWheel = undefined;
+    if (!userScrolledUp) {
+      if (this.#programmaticScrollCount > 0) return;
+      // Pinned, and the end is far below where the last follow left it: content
+      // got shorter, which moved the reader up, and then longer. No scroll.
+      if (this.pinned() && el.scrollTop < this.#lastScrollTop
+        && !isPinned(el.scrollHeight, this.#lastScrollTop, el.clientHeight)) {
+        this.#followIfPinned();
+        return;
+      }
+    }
+    this.#syncPin(el);
   }
 
-  private syncPin(el: HTMLElement): void {
-    this.pinned.set(isPinned(el.scrollHeight, el.scrollTop, el.clientHeight));
+  #syncPin(el: HTMLElement): void {
+    const atEnd = isPinned(el.scrollHeight, el.scrollTop, el.clientHeight);
+    if (atEnd) {
+      this.#use?.atEnd();
+      this.#lastScrollTop = Math.max(this.#lastScrollTop, el.scrollTop);
+    }
+    this.pinned.set(atEnd);
   }
 
-  private repin(): void {
-    this.upwardWheel = undefined;
+  #repin(): void {
+    this.#use?.end();
+    this.#upwardWheel = undefined;
     this.pinned.set(true);
   }
 
@@ -1411,12 +1434,12 @@ export class ChatComponent {
   ɵnavigation() {
     return {
       scroll: this.scrollContainer()?.nativeElement,
-      version: this.navigation,
+      version: this.#navigation,
       rowFor: (id: string) => this.transcript()?.rowFor(id),
       moved: (el: HTMLElement) => {
-        this.upwardWheel = undefined;
-        this.programmaticScrollTop = el.scrollTop;
-        this.syncPin(el);
+        this.#upwardWheel = undefined;
+        this.#lastScrollTop = el.scrollTop;
+        this.#syncPin(el);
       },
     };
   }
@@ -1431,19 +1454,30 @@ export class ChatComponent {
    * the scroll event it raises does not read as the user unpinning.
    */
   scrollToBottom(): void {
-    this.navigation++;
-    this.repin();
-    this.followIfPinned();
+    this.#navigation++;
+    this.#repin();
+    this.#followIfPinned();
   }
 
-  /** Scrolls to the newest content when the view is pinned to the bottom. */
-  private followIfPinned(): void {
+  /**
+   * Scrolls to the newest content while pinned. A control in use stays where it
+   * is, and the pin then says whether anything worth a scroll is left below.
+   * Without `scroll` only the pin changes.
+   */
+  #followIfPinned(scroll = true): void {
     // Prerendered history has a scroll container but no browser frame to
     // release the programmatic scroll guard.
-    if (typeof requestAnimationFrame !== 'function' || !untracked(() => this.pinned())) return;
     const el = this.scrollContainer()?.nativeElement;
-    if (!el) return;
-    const intent = this.upwardWheel;
+    if (typeof requestAnimationFrame !== 'function' || !el) return;
+    const below = el.scrollHeight - el.scrollTop - el.clientHeight;
+    if (this.#use?.active()) {
+      if (el.clientHeight) this.pinned.set(below < 33);
+      return;
+    }
+    // Content that got shorter can leave nothing to scroll, and no scroll says so.
+    if (el.clientHeight && below < 1) this.pinned.set(true);
+    if (!scroll || !untracked(this.pinned)) return;
+    const intent = this.#upwardWheel;
     if (intent && el.scrollTop < intent.scrollTop) {
       if (!intent.settled) {
         // A token, completion frame or ResizeObserver must not erase movement
@@ -1452,19 +1486,19 @@ export class ChatComponent {
         return;
       }
       this.onScroll();
-      if (!untracked(() => this.pinned())) return;
+      if (!untracked(this.pinned)) return;
     }
-    this.programmaticScrollCount++;
+    this.#programmaticScrollCount++;
     el.scrollTop = el.scrollHeight;
-    this.programmaticScrollTop = el.scrollTop;
-    if (intent && this.upwardWheel === intent) intent.scrollTop = this.programmaticScrollTop;
-    requestAnimationFrame(() => { this.programmaticScrollCount--; });
+    this.#lastScrollTop = el.scrollTop;
+    if (intent && this.#upwardWheel === intent) intent.scrollTop = this.#lastScrollTop;
+    nextFrame(() => { this.#programmaticScrollCount--; });
   }
 
   protected onUserStopped(): void {
     const users = userMessages(this.agent().messages());
     const prompt = users[users.length - 1];
-    this.stoppedTurn.set(prompt ? { userCount: users.length, prompt: messageContent(prompt) } : null);
+    this.#stoppedTurn.set(prompt ? { userCount: users.length, prompt: messageContent(prompt) } : null);
   }
 
   protected onWelcomeFocusOut(event: FocusEvent): void {
@@ -1481,11 +1515,9 @@ export class ChatComponent {
   }
 
   /** After the current render, focuses the composer if focus fell to <body>. */
-  private continueInComposer(): void {
-    if (typeof requestAnimationFrame !== 'function') return;
-    requestAnimationFrame(() => {
-      const active = this.composerDocument.activeElement;
-      if (!active || active === this.composerDocument.body) this.composer()?.focusTextarea();
+  #continueInComposer(): void {
+    nextFrame(() => {
+      if (focusLost(this.#composerDocument)) this.composer()?.focusTextarea();
     });
   }
 
@@ -1493,15 +1525,15 @@ export class ChatComponent {
     // Re-pinning removes the bubble. From the keyboard, the latest content is
     // where the composer is; a pointer press leaves focus alone (a touch
     // keyboard would cover what was just scrolled to).
-    const active = this.composerDocument.activeElement;
+    const active = this.#composerDocument.activeElement;
     const fromKeyboard = !!active?.closest('chat-scroll-bubble') && matchesFocusVisible(active);
     this.scrollToBottom();
-    if (fromKeyboard) this.continueInComposer();
+    if (fromKeyboard) this.#continueInComposer();
   }
 
   protected onUserSubmitted(): void {
-    this.repin();
-    this.recordSubmit();
+    this.#repin();
+    this.#recordSubmit();
   }
 
   /**
@@ -1513,7 +1545,7 @@ export class ChatComponent {
     if (!trimmed || isAgentInputBlocked(this.agent())) return;
     // A refused or failed submission is published as the agent's error.
     this.agent().submit({ message: trimmed }).catch(() => undefined);
-    this.recordSubmit();
+    this.#recordSubmit();
   }
 
   /**
@@ -1525,12 +1557,12 @@ export class ChatComponent {
    */
   clearThread(): void {
     this.clearClassifiers();
-    this.conversation.update(value => value + 1);
+    this.#conversation.update(value => value + 1);
     this.lifecycle._internal.messageCount.set(0);
     this.lifecycle._internal.inputSubmittedAt.set(null);
   }
 
-  private recordSubmit(): void {
+  #recordSubmit(): void {
     if (!this.lifecycle._internal.firstMessageSent()) {
       this.lifecycle._internal.firstMessageSent.set(true);
     }
@@ -1538,135 +1570,26 @@ export class ChatComponent {
     this.lifecycle._internal.inputSubmittedAt.set(Date.now());
   }
 
-  /**
-   * Look up the previous message in the agent's messages list.
-   * Returns undefined for the first message.
-   */
-  protected prevMessage(index: number): unknown {
-    if (index === 0) return undefined;
-    return this.agent().messages()[index - 1];
-  }
-
-  /**
-   * True when this assistant message is part of a GenUI render turn.
-   * Walks backward through messages from `index` until it finds either
-   * an assistant message with `tool_calls` referencing a GenUI tool
-   * (→ this turn produces a surface) or a human message (→ the
-   * preceding turn ended; this assistant message stands on its own).
-   *
-   * Also checks the message itself for:
-   *   - `extra.tool_calls[].name` matching a GenUI tool (post-streaming
-   *     state of the tool-call AI message), OR
-   *   - `extra.content[].type === 'function_call' && .name` matching
-   *     (live during the OpenAI Responses-API streaming chunks before
-   *     `tool_calls` populates).
-   *
-   * The walk-back approach is robust to LangGraph's in-place
-   * replacement of the ToolMessage (which strips the `name` field),
-   * unlike a single prev-message check.
-   */
-  protected isGenuiTurn(message: unknown, _prevMsg: unknown, index?: number): boolean {
-    const names = new Set(this.genuiToolNames());
-    const m = message as { extra?: Record<string, unknown> } | null | undefined;
-    if (!m) return false;
-
-    // Direct check on the message itself (covers the tool-call AI message).
-    const calls = (m.extra?.['tool_calls'] as Array<{ name?: string }> | undefined) ?? [];
-    if (calls.some(c => c.name != null && names.has(c.name))) return true;
-
-    const rawContent = m.extra?.['content'];
-    if (Array.isArray(rawContent)) {
-      for (const block of rawContent) {
-        if (block != null
-            && typeof block === 'object'
-            && (block as { type?: unknown }).type === 'function_call'
-            && typeof (block as { name?: unknown }).name === 'string'
-            && names.has((block as { name: string }).name)) {
-          return true;
-        }
-      }
-    }
-
-    // Content-shape detector: during streaming, LangGraph projects the
-    // sub-LLM's tool_call.arguments as the assistant message's content
-    // string (NOT as a structured array). The structured array form
-    // only materialises after streaming completes. So during streaming,
-    // we see the JSON envelopes flowing in as text — neither tool_calls
-    // nor content[].function_call are populated. Detect via stable
-    // A2UI/json-render markers in the content string.
-    const projectedContent = (m as { content?: unknown }).content;
-    if (typeof projectedContent === 'string' && projectedContent.length > 0) {
-      // A2UI 1.0 envelope keys (canonical Google shape).
-      if (projectedContent.includes('"createSurface"')
-          || projectedContent.includes('"updateComponents"')
-          || projectedContent.includes('"updateDataModel"')) {
-        return true;
-      }
-      // json-render spec shape — looks like `{ "root": "...", "elements": ... }`.
-      if (projectedContent.includes('"root"') && projectedContent.includes('"elements"')) {
-        return true;
-      }
-    }
-
-    // Direct prev-message check (fast path for the well-formed case
-    // where the immediately-preceding tool message still has its name).
-    const p = _prevMsg as { role?: string; name?: string; extra?: Record<string, unknown> } | null | undefined;
-    if (p && p.role === 'tool') {
-      const toolName = (p.extra?.['name'] as string | undefined) ?? p.name;
-      if (typeof toolName === 'string' && names.has(toolName)) return true;
-    }
-
-    // Walk backward through messages for the emit-phase assistant
-    // message whose own structure has no GenUI hint. Bounded by the
-    // most recent human message (= start of the current turn).
-    if (typeof index === 'number' && index > 0) {
-      const msgs = this.agent().messages();
-      for (let i = index - 1; i >= 0; i--) {
-        const prev = msgs[i] as { role?: string; extra?: Record<string, unknown> };
-        if (!prev) break;
-        if (prev.role === 'user') break;  // crossed the turn boundary
-
-        const prevCalls = (prev.extra?.['tool_calls'] as Array<{ name?: string }> | undefined) ?? [];
-        if (prevCalls.some(c => c.name != null && names.has(c.name))) return true;
-
-        const prevRaw = prev.extra?.['content'];
-        if (Array.isArray(prevRaw)) {
-          for (const block of prevRaw) {
-            if (block != null
-                && typeof block === 'object'
-                && (block as { type?: unknown }).type === 'function_call'
-                && typeof (block as { name?: unknown }).name === 'string'
-                && names.has((block as { name: string }).name)) {
-              return true;
-            }
-          }
-        }
-      }
-    }
-
-    return false;
-  }
-
   protected reconcileOwnedMarkdownBodies(agent: Agent, messages: ReturnType<Agent['messages']>): ReturnType<Agent['messages']> {
     // The root template invokes this before any row consumes its context.
     // Unlike ngDoCheck, this also runs when this view refreshes independently
     // of its parent's pre-order hooks. Do not subscribe that root template to
     // the individual classifier or delivery signals read during reconciliation.
-    untracked(() => this.reconcileOwnedMarkdownRows(agent, messages));
+    untracked(() => this.#reconcileOwnedMarkdownRows(agent, messages));
     return messages;
   }
 
   private readonly transcript = viewChild(ChatTranscriptComponent);
-  private markdownMessages?: readonly Message[];
+  #markdownMessages?: readonly Message[];
 
-  private reconcileOwnedMarkdownRows(agent: Agent, messages: readonly Message[]): void {
-    if (this.ownedMarkdownAgent !== agent) {
+  #reconcileOwnedMarkdownRows(agent: Agent, messages: readonly Message[]): void {
+    if (this.#ownedMarkdownAgent !== agent) {
       this.clearClassifiers();
-      this.ownedMarkdownAgent = agent;
+      this.#ownedMarkdownAgent = agent;
     }
     // Mutable adapters can re-notify same-object edits anywhere. Only an
     // owned, unchanged prefix lets us skip those reads and the removal pass.
-    const tailOnly = ɵsameMessageHistory(this.markdownMessages, messages);
+    const tailOnly = ɵsameMessageHistory(this.#markdownMessages, messages);
     const liveIds = tailOnly ? undefined : new Set<string>();
     for (let i = tailOnly ? messages.length - 1 : 0; i < messages.length; i++) {
       const message = messages[i];
@@ -1685,7 +1608,7 @@ export class ChatComponent {
         const delivery = signal<Pick<Message, 'id' | 'delivery'>>({ id, delivery: { ...message.delivery } });
         // A mutable adapter can publish the same object again.
         const current = signal(message, { equal: () => false });
-        const interactive = this.ownedIntelligentUi(current);
+        const interactive = this.#ownedIntelligentUi(current);
         const document = computed(() => {
           const markdown = classifier().markdown();
           return markdown ? this.markdownDocumentFor(markdown, delivery()) : null;
@@ -1693,7 +1616,7 @@ export class ChatComponent {
         entry = {
           context: {
             classifier, content: contentSignal, document, interactive,
-            presentation: this.ownedMarkdownPresentation(content, classifier(), interactive()),
+            presentation: this.#ownedMarkdownPresentation(content, classifier(), interactive()),
           },
           classifier, content: contentSignal, delivery, message: current, generation,
           classifiedContent: content, classifiedPhase: phase, classifiedRole: message.role,
@@ -1705,9 +1628,9 @@ export class ChatComponent {
         // per-row signal dependencies here instead of enrolling every row in
         // that consumer. The body component still tracks its own document.
         entry.bridge = effect(() => {
-          if (this.refreshOwnedMarkdownPresentation(row.context, row.content(), row.classifier())) {
+          if (this.#refreshOwnedMarkdownPresentation(row.context, row.content(), row.classifier())) {
             this.transcript()?.invalidate(id);
-            this.changeDetector?.markForCheck();
+            this.#changeDetector?.markForCheck();
           }
         }, { injector: this.injector, manualCleanup: true });
       } else {
@@ -1734,17 +1657,17 @@ export class ChatComponent {
         if (reclassify || delivered || untracked(entry.message) !== message) entry.message.set(message);
         // Normal message updates already check this template. Commit first so
         // the scheduled bridge does not mark it again for the same snapshot.
-        if (this.refreshOwnedMarkdownPresentation(entry.context, content, entry.classifier())) {
+        if (this.#refreshOwnedMarkdownPresentation(entry.context, content, entry.classifier())) {
           this.transcript()?.invalidate(id);
         }
       }
     }
     if (liveIds) {
       for (const key of this.ownedMarkdownBodies.keys()) {
-        if (!liveIds.has(key)) this.removeOwnedMarkdownBody(key);
+        if (!liveIds.has(key)) this.#removeOwnedMarkdownBody(key);
       }
     }
-    this.markdownMessages = messages;
+    this.#markdownMessages = messages;
   }
 
   /**
@@ -1763,7 +1686,7 @@ export class ChatComponent {
    * the page loaded before, so server markup and a browser's first render
    * agree. The blocks follow that render.
    */
-  private ownedIntelligentUi(message: () => Message): Signal<ɵOwnedIntelligentUi | undefined> {
+  #ownedIntelligentUi(message: () => Message): Signal<ɵOwnedIntelligentUi | undefined> {
     let row: ɵIntelligentUiRow | undefined;
     return computed(() => {
       const renderer = this.intelligentUi();
@@ -1774,7 +1697,7 @@ export class ChatComponent {
         row = undefined;
         return undefined;
       }
-      const rendered = this.renderedOnce();
+      const rendered = this.#renderedOnce();
       const runtime = rendered ? intelligentUiRuntime() : undefined;
       // The loaded code asks the application itself.
       if (runtime) return (row ??= runtime())(renderer, current, this.intelligentUiLabels());
@@ -1788,7 +1711,7 @@ export class ChatComponent {
     });
   }
 
-  private ownedMarkdownPresentation(
+  #ownedMarkdownPresentation(
     content: string, classifier: ContentClassifier, interactive: ɵOwnedIntelligentUi | undefined,
   ): OwnedMarkdownPresentation {
     const type = classifier.type();
@@ -1803,8 +1726,8 @@ export class ChatComponent {
     };
   }
 
-  private refreshOwnedMarkdownPresentation(context: OwnedMarkdownRowContext, content: string, classifier: ContentClassifier): boolean {
-    const next = this.ownedMarkdownPresentation(content, classifier, context.interactive?.());
+  #refreshOwnedMarkdownPresentation(context: OwnedMarkdownRowContext, content: string, classifier: ContentClassifier): boolean {
+    const next = this.#ownedMarkdownPresentation(content, classifier, context.interactive?.());
     const prior = context.presentation;
     if (prior.content === next.content && prior.type === next.type && prior.spec === next.spec
       && prior.a2uiSource === next.a2uiSource && prior.copyText === next.copyText) return false;
@@ -1812,7 +1735,7 @@ export class ChatComponent {
     return true;
   }
 
-  private removeOwnedMarkdownBody(id: string): void {
+  #removeOwnedMarkdownBody(id: string): void {
     this.ownedMarkdownBodies.get(id)?.bridge?.destroy();
     this.ownedMarkdownBodies.delete(id);
   }
@@ -1862,7 +1785,7 @@ export class ChatComponent {
     content: string,
     message: Pick<Message, 'id' | 'delivery'>,
   ): StreamingMarkdownDocument {
-    const prior = this.markdownDocuments.get(message.id);
+    const prior = this.#markdownDocuments.get(message.id);
     const delivery = message.delivery;
     if (
       prior?.generation === delivery.generation &&
@@ -1872,19 +1795,19 @@ export class ChatComponent {
       return prior;
     }
     const document = markdownDocument(content, delivery);
-    this.markdownDocuments.set(message.id, document);
+    this.#markdownDocuments.set(message.id, document);
     return document;
   }
 
   clearClassifiers(): void {
-    this.markdownMessages = undefined;
-    for (const key of this.ownedMarkdownBodies.keys()) this.removeOwnedMarkdownBody(key);
+    this.#markdownMessages = undefined;
+    for (const key of this.ownedMarkdownBodies.keys()) this.#removeOwnedMarkdownBody(key);
     for (const [, entry] of this.classifiers) {
       entry.classifier.dispose();
     }
     this.classifiers.clear();
-    this.markdownDocuments.clear();
-    this.activityContexts.clear();
+    this.#markdownDocuments.clear();
+    this.#activityContexts.clear();
   }
 
   onSpecEvent(event: RenderEvent, messageIndex: number): void {
@@ -1898,28 +1821,28 @@ export class ChatComponent {
    * when the event is a `result`. No-op when no client tools are wired.
    */
   protected onClientToolEvent(event: RenderEvent, toolCallId?: string): void {
-    const coord = this.coordinator();
+    const coord = this.#coordinator();
     if (!coord) return;
     let agentRef: ReturnType<typeof this.agent>;
     try { agentRef = this.agent(); } catch { return; }
     coord.handleRenderEvent(agentRef, event, toolCallId);
   }
 
-  private readonly pendingA2ui = signal<{ agent: Agent; threadId: string | null } | undefined>(undefined);
-  private readonly a2uiDisabled = computed(() => {
+  readonly #pendingA2ui = signal<{ agent: Agent; threadId: string | null } | undefined>(undefined);
+  readonly #a2uiDisabled = computed(() => {
     const agent = this.agent();
-    const pending = this.pendingA2ui();
+    const pending = this.#pendingA2ui();
     return isAgentRunning(agent) || isAgentInputBlocked(agent) ||
       (pending?.agent === agent && pending.threadId === agent.threadId());
   });
 
   onA2uiAction(message: object): void {
-    if (this.a2uiDisabled()) return;
+    if (this.#a2uiDisabled()) return;
     const agent = this.agent();
     // Acquire before submit. The agent may publish its running state later.
     const pending = { agent, threadId: agent.threadId() };
-    this.pendingA2ui.set(pending);
-    const release = () => this.pendingA2ui.update(current => current === pending ? undefined : current);
+    this.#pendingA2ui.set(pending);
+    const release = () => this.#pendingA2ui.update(current => current === pending ? undefined : current);
     try {
       void agent.submit({ message: JSON.stringify(message) }).then(release, release);
     } catch (error) {
@@ -1946,7 +1869,9 @@ export class ChatComponent {
     const agent = this.agent();
     const message = agent.messages()[messageIndex];
     if (!message || !agent.regenerate) return;
-    this.repin();
+    this.#repin();
+    // The button goes away with the answer. A pointer press leaves focus alone.
+    if (matchesFocusVisible(this.#composerDocument.activeElement)) this.composer()?.focusTextarea();
     // A rejected regeneration (during a run, say) is not an unhandled failure.
     agent.regenerate(message.id).catch(() => undefined);
     this.regenerate.emit();
@@ -1987,8 +1912,8 @@ export class ChatComponent {
     if (this.editingMessageId() !== messageId) return;
     this.editingMessageId.set(null);
     this.editDraft.set(null);
-    this.focusAfterRender(() =>
-      this.userRow(messageId)
+    this.#focusAfterRender(() =>
+      this.#userRow(messageId)
         ?.querySelector<HTMLElement>('button[aria-label="Edit message"]'),
     );
   }
@@ -2010,14 +1935,14 @@ export class ChatComponent {
     this.editingMessageId.set(null);
     this.editDraft.set(null);
     const wasPinned = this.pinned();
-    this.repin();
+    this.#repin();
     const pending = { messageId, content, position };
-    this.pendingEditRowId = messageId;
+    this.#pendingEditRowId = messageId;
     this.pendingEdit.set(pending);
     const settled = () => {
       if (this.pendingEdit() !== pending) return;
       // The run may end before the next render: follow a replaced row first.
-      this.followEditedRow(position);
+      this.#followEditedRow(position);
       this.pendingEdit.set(null);
     };
     agent.edit(messageId, content).then(() => {
@@ -2025,9 +1950,9 @@ export class ChatComponent {
       this.edit.emit({ messageId, content });
       // An edited turn kept as a version starts with a new user message, so a
       // new switcher mounts and announces nothing: the chat announces it.
-      const editedId = this.userId(position);
+      const editedId = this.#userId(position);
       const entry = editedId !== undefined && editedId !== messageId ? this.agent().versions()?.[editedId] : undefined;
-      if (entry) this.announce(`Showing version ${entry.index + 1} of ${entry.count}`);
+      if (entry) this.#announce(`Showing version ${entry.index + 1} of ${entry.count}`);
     }, () => {
       settled();
       // A refused edit is not an unhandled failure: the editor opens again
@@ -2038,7 +1963,7 @@ export class ChatComponent {
       this.editDraft.set(content);
       this.editingMessageId.set(messageId);
     });
-    this.focusAfterRender(() => this.userRow(this.userId(position)));
+    this.#focusAfterRender(() => this.#userRow(this.#userId(position)));
   }
 
   /**
@@ -2046,15 +1971,11 @@ export class ChatComponent {
    * session has put a new message there since focus last went to it, unless
    * the person has moved focus elsewhere.
    */
-  private followEditedRow(position: number): void {
-    const id = this.userId(position);
-    if (id === undefined || id === this.pendingEditRowId) return;
-    this.pendingEditRowId = id;
-    this.focusAfterRender(() => {
-      const active = this.composerDocument.activeElement;
-      if (active && active !== this.composerDocument.body && active.isConnected) return null;
-      return this.userRow(id);
-    });
+  #followEditedRow(position: number): void {
+    const id = this.#userId(position);
+    if (id === undefined || id === this.#pendingEditRowId) return;
+    this.#pendingEditRowId = id;
+    this.#focusAfterRender(() => focusLost(this.#composerDocument) ? this.#userRow(id) : null);
   }
 
   /** Shows another version of a turn through `agent.selectVersion(messageId, index)`. */
@@ -2066,16 +1987,16 @@ export class ChatComponent {
     const direction = index < current ? 'previous' : 'next';
     const position = userMessages(agent.messages()).findIndex(message => message.id === messageId);
     agent.selectVersion(messageId, index).then(() => {
-      this.followVersionSwitch(position, direction);
+      this.#followVersionSwitch(position, direction);
       // The switcher announces a change of version it sees itself. When the
       // version on screen begins with a user message of another id, a new
       // switcher takes its place and announces nothing, so the chat does.
       if (count !== undefined && !this.agent().versions()?.[messageId]) {
-        this.announce(`Showing version ${index + 1} of ${count}`);
+        this.#announce(`Showing version ${index + 1} of ${count}`);
       }
       // A refused selection is not an unhandled failure. The version on screen
       // stays, and the status region says so.
-    }, () => this.announce('That version cannot be shown.'));
+    }, () => this.#announce('That version cannot be shown.'));
   }
 
   /**
@@ -2086,20 +2007,18 @@ export class ChatComponent {
    * the same direction when it can be used, else the other one. Focus the
    * person moved elsewhere stays there.
    */
-  private followVersionSwitch(position: number, direction: 'previous' | 'next'): void {
-    this.focusAfterRender(() => {
-      const active = this.composerDocument.activeElement;
-      const lost = !active || active === this.composerDocument.body || !active.isConnected
-        || (active as HTMLButtonElement).disabled === true;
-      if (!lost) return null;
-      const row = this.userRow(this.userId(position));
+  #followVersionSwitch(position: number, direction: 'previous' | 'next'): void {
+    this.#focusAfterRender(() => {
+      const active = this.#composerDocument.activeElement as HTMLButtonElement;
+      if (!focusLost(this.#composerDocument) && !active.disabled) return null;
+      const row = this.#userRow(this.#userId(position));
       const group = row?.querySelector<HTMLElement>('chat-message-versions');
       if (!group) return row;
-      const button = (name: string) => group.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
-      const [first, second] = direction === 'previous'
-        ? [button('Previous version'), button('Next version')]
-        : [button('Next version'), button('Previous version')];
-      return first && !first.disabled ? first : second && !second.disabled ? second : row;
+      const names = ['Previous version', 'Next version'];
+      if (direction === 'next') names.reverse();
+      return names
+        .map((name) => group.querySelector<HTMLElement>(`button[aria-label="${name}"]:enabled`))
+        .find(Boolean) ?? row;
     });
   }
 
@@ -2107,22 +2026,22 @@ export class ChatComponent {
    * Puts text in the polite status region. Cleared first and set a task later,
    * so the same text announced twice in a row is read twice.
    */
-  private announce(text: string): void {
+  #announce(text: string): void {
     this.runAnnouncement.set('');
     setTimeout(() => this.runAnnouncement.set(text), 0);
   }
 
-  private userId(position: number): string | undefined {
+  #userId(position: number): string | undefined {
     return userMessages(this.agent().messages())[position]?.id;
   }
 
   /** Only a subset of the transcript may be mounted, and editors replace rows. */
-  private userRow(id: string | undefined): HTMLElement | undefined {
+  #userRow(id: string | undefined): HTMLElement | undefined {
     const rows = this.scrollContainer()?.nativeElement.querySelectorAll<HTMLElement>('chat-message[data-role="user"]');
     return Array.from(rows ?? []).find(row => row.dataset['messageId'] === id);
   }
 
-  private focusAfterRender(target: () => HTMLElement | null | undefined): void {
+  #focusAfterRender(target: () => HTMLElement | null | undefined): void {
     afterNextRender(() => target()?.focus(), { injector: this.injector });
   }
 
@@ -2143,13 +2062,14 @@ export class ChatComponent {
   // Keep the composition's protected helpers private to its own row template.
   protected readonly transcriptContext = {
     host: this as ChatComponent,
-    followIfPinned: () => this.followIfPinned(),
+    followIfPinned: () => this.#followIfPinned(),
+    inUse: (list: HTMLElement) => this.#use?.active() || list.contains(this.#composerDocument.activeElement ?? null),
     pinned: this.pinned,
     running: this.running,
     // Only the controls subscribe. A run transition must not refresh every row.
     actionsDisabled: computed(() => this.running() || this.inputBlocked()),
     trailingPlan: this.trailingPlan,
-    a2uiDisabled: this.a2uiDisabled,
+    a2uiDisabled: this.#a2uiDisabled,
     submitA2uiAction: this.submitA2uiAction,
     emitA2uiEvent: this.emitA2uiEvent,
     hasApprovalRecords: this.hasApprovalRecords,

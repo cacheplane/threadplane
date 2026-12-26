@@ -49,6 +49,12 @@ interface FenceNode {
   readonly status: string;
 }
 
+/** The text after the last line ending, which may be a CR alone. */
+const lastLine = (content: string): string =>
+  content.slice(
+    Math.max(content.lastIndexOf('\n'), content.lastIndexOf('\r')) + 1
+  );
+
 // The marks of an opening fence in column one, with no info string yet.
 const BARE = /^(?:```|~~~)[ \t]*$/;
 
@@ -60,7 +66,7 @@ const BARE = /^(?:```|~~~)[ \t]*$/;
  * @internal
  */
 export function opensInteractiveFence(content: string): boolean {
-  const line = content.slice(content.lastIndexOf('\n') + 1);
+  const line = lastLine(content);
   const marks = line.slice(0, 3);
   if (marks !== '```' && marks !== '~~~') return false;
   // The parser allows spaces and tabs between the marks and the language.
@@ -86,7 +92,7 @@ export function arrivingFence(node: FenceNode, content: string): boolean {
     return false;
   return node.language
     ? LIMITS.language.startsWith(node.language)
-    : BARE.test(content.slice(content.lastIndexOf('\n') + 1));
+    : BARE.test(lastLine(content));
 }
 
 /**

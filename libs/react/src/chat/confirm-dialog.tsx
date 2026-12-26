@@ -6,6 +6,7 @@ import {
   dialogPresentation as presentation,
   availableDialogTarget as available,
 } from './internal/dialog-presentation.js';
+import { classNames } from './internal/class-names.js';
 
 /** Controls confirmation visibility, intent callbacks, pending confirmation, labels, and the return-focus target. */
 export interface ConfirmDialogProps {
@@ -194,9 +195,7 @@ export function ConfirmDialog({
             aria-labelledby={`${id}-title`}
             aria-describedby={body ? `${id}-body` : undefined}
             dir={portal.style.direction === 'rtl' ? 'rtl' : 'ltr'}
-            className={['tp-confirm-dialog', className]
-              .filter(Boolean)
-              .join(' ')}
+            className={classNames('tp-confirm-dialog', className)}
             style={portal.style}
             onClick={(event) => {
               event.stopPropagation();

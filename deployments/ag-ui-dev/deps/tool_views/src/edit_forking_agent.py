@@ -1,4 +1,4 @@
-"""Makes an edit or a regenerate replace its turn on a LangGraph-backed AG-UI server.
+"""Makes an edit, a regenerate and a stop work on a LangGraph-backed AG-UI server.
 
 AG-UI has no edit or regenerate verb. Both arrive as a shorter history:
 
@@ -26,9 +26,21 @@ the server first stores it in the same step as that prompt. The checkpoint
 before the prompt lacks it. The forked run is therefore given every record the
 request carries before the prompt that the fork checkpoint lacks, then the
 prompt, and not the prompt alone.
+
+It also repairs two things the bridge does to a stopped answer:
+
+- Stop closes the stream and does not cancel the model call. The finished
+  answer then waits in the thread as a result that no checkpoint has, and the
+  next input discards it. The bridge counts it as stored and leaves out the
+  client's copy, so the answer would vanish from the thread and the page.
+- The bridge streams reasoning under an id of its own when the provider sent
+  none, as with the second part of an OpenAI summary. The client sends that
+  record back as history, and OpenAI refuses a reasoning item whose id it did
+  not send. The thread would keep it, so every later message would fail.
 """
 from __future__ import annotations
 
+import re
 from typing import Any, Optional
 
 from ag_ui.core import RunAgentInput
@@ -36,6 +48,25 @@ from ag_ui_langgraph import LangGraphAgent
 from ag_ui_langgraph.utils import agui_messages_to_langchain
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
+from langchain_core.runnables.config import merge_configs
+
+# The two forms of id the bridge gives a reasoning record that came without one:
+# a UUID while it streams, and `<message id>-reasoning-<n>` in a snapshot.
+_MADE_UP_ID = re.compile(
+    r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}|.+-reasoning-\d+"
+)
+
+
+def drop_made_up_reasoning(messages: list[Any]) -> list[Any]:
+    """Return AG-UI `messages` without the reasoning records whose id the bridge
+    made up. They name an item no provider knows. A record under any other id is
+    kept, because the provider may need it beside its answer.
+    """
+    return [
+        m
+        for m in messages
+        if m.role != "reasoning" or not _MADE_UP_ID.fullmatch(m.id)
+    ]
 
 
 def find_truncated_edit(
@@ -135,7 +166,7 @@ def find_history_the_fork_lacks(
 
 class EditForkingAgent(LangGraphAgent):
     """LangGraphAgent that forks the thread when a request is an edit or a
-    regenerate.
+    regenerate, and keeps a stopped answer usable.
 
     Keeps the bridge's ``__init__`` signature so ``clone()`` (called by the
     FastAPI endpoint per request) reconstructs this subclass.
@@ -150,6 +181,9 @@ class EditForkingAgent(LangGraphAgent):
     async def prepare_stream(
         self, input: RunAgentInput, agent_state: Any, config: RunnableConfig
     ):
+        input = input.model_copy(
+            update={"messages": drop_made_up_reasoning(input.messages or [])}
+        )
         resuming = bool(input.resume) or bool(
             ((input.forwarded_props or {}).get("command") or {}).get("resume")
             if isinstance((input.forwarded_props or {}).get("command"), dict)
@@ -159,6 +193,8 @@ class EditForkingAgent(LangGraphAgent):
         if resuming or waiting or self.active_run is None:
             return await super().prepare_stream(input, agent_state, config)
 
+        if self.active_run.get("mode") != "continue":
+            agent_state = await self._as_stored(agent_state, config)
         incoming = agui_messages_to_langchain(input.messages or [])
         checkpoint = agent_state.values.get("messages", [])
         edit = find_truncated_edit(incoming, checkpoint)
@@ -178,6 +214,14 @@ class EditForkingAgent(LangGraphAgent):
         return await self.prepare_regenerate_stream(
             input=input, message_checkpoint=new_message, config=config
         )
+
+    async def _as_stored(self, agent_state: Any, config: RunnableConfig) -> Any:
+        # `aget_state` shows the results of an unfinished step as if they were
+        # stored. A new input discards them, so read the checkpoint by its id,
+        # which leaves them out. A resume or a continue does use them.
+        if not any(task.result for task in agent_state.tasks or ()):
+            return agent_state
+        return await self.graph.aget_state(merge_configs(config, agent_state.config))
 
     def langgraph_default_merge_state(
         self, state: Any, messages: list[BaseMessage], input: RunAgentInput

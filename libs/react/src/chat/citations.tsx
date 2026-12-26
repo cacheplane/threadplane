@@ -8,6 +8,7 @@ import { CitationSourceMarker } from './internal/citation-source-marker.js';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { useIsomorphicLayoutEffect } from './internal/isomorphic-layout-effect.js';
 import { availableDialogTarget } from './internal/dialog-presentation.js';
+import { classNames } from './internal/class-names.js';
 
 /** Borrowed unique provider citations and optional accepted Markdown source definitions. */
 export interface CitationsProps {
@@ -65,7 +66,7 @@ export function Citations({
   return (
     <section
       aria-label={label}
-      className={['tp-citations', className].filter(Boolean).join(' ')}
+      className={classNames('tp-citations', className)}
     >
       <h3 className="tp-citations__heading">{label}</h3>
       <SourceList
@@ -146,7 +147,7 @@ function Disclosure({
   return (
     <section
       aria-label={label}
-      className={['tp-citations', className].filter(Boolean).join(' ')}
+      className={classNames('tp-citations', className)}
     >
       <h3 className="tp-citations__heading">
         <button

@@ -228,13 +228,16 @@ test('content messages never reaches the parts tracker through a static import',
   assert.deepEqual(lazy.filter((file) => !parts.includes(file)), []);
   // esbuild writes a chunk for a dynamic import even when it drops the code
   // that would load it, and moves whatever that chunk shares with the
-  // application into the initial JavaScript. So the lazy modules share one
-  // tiny module and no package: the Markdown parser is handed to them.
+  // application into the initial JavaScript. So the lazy modules share two
+  // small modules and no package: the Markdown parser is handed to them, and
+  // the reader before it imports nothing.
+  const reader = '../markdown/parser-text.js';
+  assert.doesNotMatch(readFileSync(join(messages, reader.replace('.js', '.ts')), 'utf8'), /^import /m);
   for (const file of lazy) {
     const source = readFileSync(join(messages, file), 'utf8');
     const imported = [...source.matchAll(/^(?:import|export)\s+(?!type\b)[^;]*?from\s+'([^']+)'/gm)].map(([, specifier]) => specifier);
     assert.deepEqual(
-      imported.filter((specifier) => !['./create-message-parts.js', './interactive.js', './message-prose.js', './interactive-policy.js'].includes(specifier)),
+      imported.filter((specifier) => !['./create-message-parts.js', './interactive.js', './message-prose.js', './interactive-policy.js', reader].includes(specifier)),
       [],
       `${file} imports a module an application may load up front`
     );
@@ -930,10 +933,16 @@ test('core testing entry exposes only the fake session factory and the session c
   }
 });
 
-test('JSON feature exposes only its owned factory', () => {
+test('JSON feature exposes only its owned factory and the two depth checks', () => {
+  const entry = { createJson: stubExport, createJsonDepthGuard: stubExport, withinJsonDepth: stubExport };
   assert.throws(() => packageVerifier.assertSupportedExports('content/json', {}), /createJson/);
-  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('content/json', { createJson: stubExport }));
-  assert.throws(() => packageVerifier.assertSupportedExports('content/json', { createJson: stubExport, createJsonOwner: stubExport }), /unexpected/);
+  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('content/json', entry));
+  for (const name of Object.keys(entry)) {
+    const missing = { ...entry };
+    delete missing[name];
+    assert.throws(() => packageVerifier.assertSupportedExports('content/json', missing), /missing supported contract/);
+  }
+  assert.throws(() => packageVerifier.assertSupportedExports('content/json', { ...entry, createJsonOwner: stubExport }), /unexpected/);
 });
 import * as packageVerifier from './verify-packages.mjs';
 test('render-state exposes exactly its owned factory', () => {
@@ -1412,7 +1421,10 @@ test('Debug CSS uses the established chat theme tokens and scopes every rule', (
   } else assert.ok(supported.has(token), `Unknown chat token: ${token}`);
  }
  for (const token of ['text', 'surface', 'border', 'accent', 'on-accent']) assert.ok(css.includes(`--tp-chat-${token},`), `Expected established ${token} token`);
- postcss.parse(css).walkRules((rule) => {
+ // One block names default colors for the whole page, and may hold nothing else.
+ const [names, body] = css.match(/@supports \(color: light-dark\(#000, #fff\)\) \{\s*:where\(:root, :host\) \{([^{}]*)\}\s*\}/) ?? [];
+ assert.match(body ?? '', /^(?:\s*--tp-auto-[a-z-]+: light-dark\(#\w+, #\w+\);)+\s*$/);
+ postcss.parse(css.replace(names, '')).walkRules((rule) => {
   for (const selector of rule.selectors) assert.ok(selector.startsWith('.tp-debug'), `Unscoped selector: ${selector}`);
  });
  assert.ok(!/\b(?:html|body)\s*[{,]/.test(css));

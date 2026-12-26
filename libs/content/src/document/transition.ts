@@ -1,7 +1,13 @@
-import type { JsonDocument } from './types.js';
+/** What a JSON and a Markdown document have in common: all of it. */
+export interface OwnedDocument {
+  readonly generation: string;
+  readonly phase: 'streaming' | 'complete';
+  readonly content: string;
+}
 
 export type Transition =
-  | { readonly kind: 'noop' | 'replace' }
+  | { readonly kind: 'noop' }
+  | { readonly kind: 'replace' }
   | {
       readonly kind: 'append';
       readonly suffix: string;
@@ -16,7 +22,10 @@ export type Transition =
         | 'content-divergence';
     };
 
-export function classify(prior: JsonDocument, next: JsonDocument): Transition {
+export function classify(
+  prior: OwnedDocument,
+  next: OwnedDocument
+): Transition {
   if (prior.generation !== next.generation) return { kind: 'replace' };
   if (prior.phase === next.phase && prior.content === next.content)
     return { kind: 'noop' };

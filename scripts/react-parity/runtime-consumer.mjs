@@ -1608,11 +1608,15 @@ export async function runReasoningRunScenarios(page, url) {
   await expect(toggles).toHaveText(/Thinking…$/);
   await expect(toggles).toHaveAttribute('aria-expanded', 'true');
   await expect(body).toHaveText('Plan the search.');
-  // A second step after a tool message joins the same disclosure instead of adding one.
+  // A second step after a tool message joins the same disclosure instead of adding one. It is closed, so what the first step showed stays where it is.
   await next.click();
   await expect(toggles).toHaveCount(1);
   await expect(toggles).toHaveText(/Thinking…$/);
+  await expect(toggles).toHaveAttribute('aria-expanded', 'false');
+  await expect(body).toBeHidden();
+  await toggles.click();
   await expect(body.locator('p')).toHaveText(['Plan the search.', 'Compare the']);
+  await toggles.click();
   // Finished: collapsed, with the total duration and the step count, above the first step.
   await next.click();
   await expect(frame.getByText('The answer is 42.')).toBeVisible();

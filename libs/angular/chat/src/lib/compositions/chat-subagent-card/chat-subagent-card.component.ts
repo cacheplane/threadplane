@@ -13,6 +13,7 @@ import type { ToolActivityInfo } from '../../primitives/chat-tool-activity/chat-
 import { outcomeSources, type ToolActivityOutcome, type ToolActivitySource } from '../../primitives/chat-tool-activity/tool-outcome';
 import { CitationsResolverService } from '@threadplane/angular/chat/shared';
 import { injectChatRuntime } from '../../styles/chat-runtime';
+import { literal } from '../../utils/literal';
 
 /**
  * Returns a CSS style string for a subagent's status badge.
@@ -188,14 +189,6 @@ export class ChatSubagentCardComponent {
   private readonly sources = computed<readonly ToolActivitySource[]>(() => {
     const decode = this.toolOutcome();
     if (!decode) return [];
-    const literal = (value: unknown): string => {
-      if (typeof value === 'string') return value;
-      try {
-        return JSON.stringify(value, null, 2) ?? '';
-      } catch {
-        return String(value);
-      }
-    };
     return outcomeSources(
       this.subagent().toolCalls.flatMap((tc) => {
         if (tc.status !== 'complete') return [];

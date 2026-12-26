@@ -46,7 +46,7 @@ export interface JsonDocument {
   readonly phase: 'streaming' | 'complete';
   readonly content: string;
 }
-/** JSON parse diagnostic with a syntax category and source index, line, and column. */
+/** JSON parse diagnostic with a syntax category and source index, line, and column. Nesting past 128 levels is `INVALID_SYNTAX`. */
 export interface JsonError {
   readonly code: 'INVALID_SYNTAX' | 'UNEXPECTED_END' | 'TRAILING_CONTENT';
   readonly message: string;

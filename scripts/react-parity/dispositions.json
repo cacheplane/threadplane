@@ -9947,6 +9947,16 @@
       "status": "planned"
     },
     {
+      "id": "source:libs/angular/chat/src/lib/utils/literal.ts",
+      "taskIds": [
+        "T19",
+        "T27"
+      ],
+      "treatment": "shared",
+      "status": "in-progress",
+      "reason": "Angular text of a tool call's arguments or result, which never throws for a value nested too deep to write. The other framework's twin is libs/react/src/chat/internal/literal.ts."
+    },
+    {
       "id": "source:libs/angular/a2ui/src/capabilities.ts",
       "taskIds": [
         "T19",
@@ -10430,6 +10440,34 @@
       ],
       "treatment": "react",
       "status": "planned"
+    },
+    {
+      "id": "source:libs/angular/chat/src/lib/compositions/chat/transcript-use.ts",
+      "taskIds": ["T23"],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Tells the built-in transcript when a control in it is in use. React has the same file."
+    },
+    {
+      "id": "source:libs/react/src/chat/internal/transcript-use.ts",
+      "taskIds": ["T23"],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Tells the native transcript when a control in it is in use. Angular has the same file."
+    },
+    {
+      "id": "source:libs/react/src/chat/internal/class-names.ts",
+      "taskIds": ["T23"],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Joins the class names of the native chat components."
+    },
+    {
+      "id": "source:libs/react/src/chat/internal/focus-lost.ts",
+      "taskIds": ["T23"],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Tells the native chat when focus fell to the page."
     },
     {
       "id": "source:libs/angular/chat/src/lib/compositions/chat/chat-render-event.ts",
@@ -15703,6 +15741,15 @@
       "reason": "Owned immutable Markdown preparation with fixed URL projection for private native views; rich rendering and legacy lifecycle extraction remain separate."
     },
     {
+      "id": "export:libs/content/src/markdown/index.ts#createParserText",
+      "taskIds": [
+        "T26"
+      ],
+      "treatment": "shared",
+      "status": "in-progress",
+      "reason": "The reader every Markdown source passes through: line feeds, and no run of spaces long enough to stop the parser. Public so that Angular chat, which owns its parser, reads the same text as React."
+    },
+    {
       "id": "export:libs/content/src/markdown/index.ts#createMarkdown",
       "taskIds": [
         "T26"
@@ -15740,6 +15787,15 @@
       "treatment": "shared",
       "status": "in-progress",
       "reason": "Private owned JSON snapshots with structured syntax diagnostics; automatic classification and React rendering remain separate."
+    },
+    {
+      "id": "source:libs/content/src/markdown/parser-text.ts",
+      "taskIds": [
+        "T26"
+      ],
+      "treatment": "shared",
+      "status": "in-progress",
+      "reason": "The reader every Markdown source passes through, shared by React, Angular chat, the block locator and Copy."
     },
     {
       "id": "source:libs/content/src/markdown/create-markdown.ts",
@@ -15789,13 +15845,13 @@
       "reason": "Owned immutable Markdown preparation with fixed URL projection for private native views; rich rendering and legacy lifecycle extraction remain separate."
     },
     {
-      "id": "source:libs/content/src/markdown/transition.ts",
+      "id": "source:libs/content/src/document/create-owner.ts",
       "taskIds": [
         "T26"
       ],
       "treatment": "shared",
       "status": "in-progress",
-      "reason": "Owned immutable Markdown preparation with fixed URL projection for private native views; rich rendering and legacy lifecycle extraction remain separate."
+      "reason": "Document lifecycle shared by the JSON and Markdown owners: accepted updates, rebuilds, observation and disposal."
     },
     {
       "id": "source:libs/content/src/markdown/types.ts",
@@ -16386,6 +16442,24 @@
       "reason": "Private incremental content factory on published json-stream 0.1.2; classification, rendering and SSR remain separate."
     },
     {
+      "id": "export:libs/content/src/json/index.ts#createJsonDepthGuard",
+      "taskIds": [
+        "T18"
+      ],
+      "treatment": "shared",
+      "status": "in-progress",
+      "reason": "Shared depth check for JSON text that arrives in pieces, in time proportional to the new text, asked before a parser reads it."
+    },
+    {
+      "id": "export:libs/content/src/json/index.ts#withinJsonDepth",
+      "taskIds": [
+        "T18"
+      ],
+      "treatment": "shared",
+      "status": "in-progress",
+      "reason": "Shared depth check for a value that is already parsed, such as tool arguments, asked before anything recurses through it."
+    },
+    {
       "id": "source:libs/content/src/json/create-json.ts",
       "taskIds": [
         "T18"
@@ -16404,13 +16478,22 @@
       "reason": "Recursive owned JSON graph with safe keys, immutable values and sharing across descendant completion."
     },
     {
-      "id": "source:libs/content/src/json/transition.ts",
+      "id": "source:libs/content/src/json/depth.ts",
       "taskIds": [
         "T18"
       ],
       "treatment": "shared",
       "status": "in-progress",
-      "reason": "JSON document generation/phase/content contract classification before parser work."
+      "reason": "The 128-level nesting limit both chats apply before JSON reaches a parser or a recursive reader: incremental for text, bounded for parsed values."
+    },
+    {
+      "id": "source:libs/content/src/document/transition.ts",
+      "taskIds": [
+        "T18"
+      ],
+      "treatment": "shared",
+      "status": "in-progress",
+      "reason": "Generation/phase/content contract classification before parser work, shared by the JSON and Markdown owners."
     },
     {
       "id": "source:libs/content/src/json/types.ts",
@@ -20596,6 +20679,17 @@
       "status": "in-progress",
       "reason": "Internal reader giving the words for a user message that is a serialized A2UI action: its stamped label, or the action name in plain words; not exported.",
       "note": "Verified through the MessageList and Chat DOM tests: default label, opt-out, name fallback, untouched non-action and assistant messages, and text-only rendering. Not part of the public surface."
+    },
+    {
+      "id": "source:libs/react/src/chat/internal/literal.ts",
+      "taskIds": [
+        "T22",
+        "T27"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "reason": "React text of a tool call's arguments or result, which never throws for a value nested too deep to write. The other framework's twin is libs/angular/chat/src/lib/utils/literal.ts.",
+      "note": "Verified through the Chat DOM tests in libs/react/src/chat/chat-deep-json.spec.tsx. Not part of the public surface."
     },
     {
       "id": "export:libs/react/src/chat/index.ts#ChatSidenavDevtools",

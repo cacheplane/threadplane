@@ -3,6 +3,7 @@ import {
   type AgentSubagent,
   type ToolCall,
 } from '@threadplane/core';
+import { literal } from './internal/literal.js';
 import type { SubagentInfo, SubagentMessageInfo } from './subagent-card.js';
 import { toolActivityPhase, type ToolActivityInfo } from './tool-activity.js';
 import {
@@ -17,10 +18,6 @@ export interface SessionSubagentOptions {
     activity: ToolActivityInfo
   ) => ToolActivityOutcome | undefined;
 }
-
-/** Argument and result text, as `MessageList` shows it for root calls. */
-const literal = (value: unknown): string =>
-  typeof value === 'string' ? value : JSON.stringify(value, null, 2) ?? '';
 
 function card(
   child: AgentSubagent,

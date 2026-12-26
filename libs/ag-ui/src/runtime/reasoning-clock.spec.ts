@@ -87,6 +87,36 @@ describe('carryReasoningDurations', () => {
     expect(carryReasoningDurations(streamed, none, durations)).toBeUndefined();
   });
 
+  it('gives no time to a record without text, which no message shows', () => {
+    const empty = (id: string): Records[number] => ({
+      id,
+      role: 'reasoning',
+      content: '',
+    });
+    const saved = transcript([
+      user,
+      empty('saved-0'),
+      reasoning('saved-a'),
+      empty('saved-1'),
+      answer('stream-1'),
+      { id: 'tool', role: 'tool', toolCallId: 'call', content: 'hit' },
+      // A step that saved no summary.
+      empty('saved-2'),
+      answer('silent'),
+      reasoning('saved-b'),
+      answer('stream-2'),
+    ]);
+    const carried = carryReasoningDurations(streamed, saved, durations);
+    expect(carried).toEqual({ 'saved-a': 1_500, 'saved-b': 2_000 });
+    expect(
+      projectMessages({
+        status: 'idle',
+        transcript: saved,
+        reasoningDurations: carried,
+      }).flatMap((message) => message.reasoningDurationMs ?? [])
+    ).toEqual([1_500, 2_000]);
+  });
+
   it('leaves an unmeasured run unmeasured and ignores child and activity records', () => {
     const before = transcript([
       user,

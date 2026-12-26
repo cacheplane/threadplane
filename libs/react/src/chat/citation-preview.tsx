@@ -10,6 +10,7 @@ import {
   dialogPresentation,
   availableDialogTarget,
 } from './internal/dialog-presentation.js';
+import { classNames } from './internal/class-names.js';
 
 /** Borrowed source metadata and an optional trigger or inline card class. */
 export interface CitationPreviewProps {
@@ -104,9 +105,7 @@ function SourcePreview({ citation, className }: CitationPreviewProps) {
       <button
         ref={trigger}
         type="button"
-        className={['tp-citation-preview__trigger', className]
-          .filter(Boolean)
-          .join(' ')}
+        className={classNames('tp-citation-preview__trigger', className)}
         aria-label={`Preview source ${citation.index}: ${title}`}
         aria-haspopup="dialog"
         onClick={(event) => {

@@ -6,6 +6,7 @@
  * `open`/`positions` on an `<ng-template>`. The internal property names stay
  * concise, so aliasing here is deliberate, not a rename to avoid. */
 import {
+  CSP_NONCE,
   DestroyRef,
   Directive,
   ElementRef,
@@ -66,6 +67,7 @@ export class ChatConnectedOverlayDirective {
   private readonly templateRef = inject(TemplateRef<unknown>);
   private readonly viewContainerRef = inject(ViewContainerRef);
   private readonly document = inject(DOCUMENT);
+  private readonly nonce = inject(CSP_NONCE);
 
   private pane: HTMLElement | null = null;
   private viewRef: EmbeddedViewRef<unknown> | null = null;
@@ -107,7 +109,7 @@ export class ChatConnectedOverlayDirective {
     pane.className = 'chat-overlay-pane';
     for (const c of this.normalizePanelClass()) pane.classList.add(c);
     const origin = this.origin().elementRef.nativeElement;
-    getOverlayContainer(this.document, origin).appendChild(pane);
+    getOverlayContainer(this.document, origin, this.nonce).appendChild(pane);
     // Keep scoped themes and custom token overrides when leaving the host subtree.
     const source = win.getComputedStyle(origin);
     const inherited = win.getComputedStyle(pane);
