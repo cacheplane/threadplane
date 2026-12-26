@@ -583,7 +583,7 @@ it('installs pinned Python before every local fixture prerequisite', async () =>
 
   for (const [jobName, setupName, command] of [
     ...websiteCallers,
-    ['cockpit-e2e', 'Install uv', 'npx nx run cockpit-chat-debug-python:test'],
+    ['cockpit-e2e', 'Install uv', 'npx nx run-many -t e2e'],
   ]) {
     const job = readJobBlock(workflow, jobName);
     if (jobName === 'website-preview-e2e') {

@@ -269,20 +269,22 @@ describe('Debug actual CI owners', () => {
     assert.equal(debugPreflight.length, 1, 'Exactly one filtered Debug static preflight');
     assert.doesNotMatch(scope, /setup-uv|chat-debug-fixture.spec.mjs/);
     const cockpit = workflow.split('  cockpit-e2e:')[1].split('\n  website-e2e:')[0];
-    const debug = cockpit.split("if: contains(matrix.shard.caps, 'cockpit-chat-debug-react')")[1]?.split('      - name:')[0];
-    assert.ok(debug, 'conditional Debug proof');
-    const commands = [
-      'npx nx run cockpit-chat-debug-python:test --skip-nx-cache',
-      'node --test --test-concurrency=1 scripts/react-cockpit/chat-debug-configuration.spec.mjs',
-      'npx nx build core --skip-nx-cache',
-      'node scripts/react-cockpit/chat-debug-native-session-probe.mjs',
-    ];
-    let previous = -1;
-    for (const command of commands) {
-      const position = debug.indexOf(command);
-      assert.ok(position > previous, `ordered Debug proof: ${command}`);
-      previous = position;
-    }
+    assert.match(cockpit, /^      COCKPIT_DEBUG_PROOF: 'true'$/m);
+    assert.match(cockpit, /npx nx run-many -t e2e --projects="\$\{\{ matrix.shard.caps \}\}".*--skip-nx-cache/);
+    assert.doesNotMatch(cockpit, /nx run cockpit-chat-debug-python:test|nx build core|--excludeTaskDependencies/);
+    const { targets } = JSON.parse(await readFile('cockpit/chat/debug/react/project.json', 'utf8'));
+    assert.ok(targets.e2e.dependsOn.includes('native-proof'));
+    const proof = targets['native-proof'];
+    assert.equal(proof.cache, false);
+    assert.deepEqual(proof.dependsOn, [
+      { target: 'test', projects: ['cockpit-chat-debug-python'] },
+      { target: 'build', projects: ['core'] },
+    ]);
+    assert.equal(proof.options.command, 'node cockpit/chat/debug/react/ci-proof.mjs');
+    const script = await readFile('cockpit/chat/debug/react/ci-proof.mjs', 'utf8');
+    assert.match(script, /if \(process.env.COCKPIT_DEBUG_PROOF === 'true'\)/);
+    assert.match(script, /'--test',\s+'--test-concurrency=1',\s+'scripts\/react-cockpit\/chat-debug-configuration.spec.mjs'/);
+    assert.ok(script.indexOf('chat-debug-native-session-probe.mjs') > script.indexOf('chat-debug-configuration.spec.mjs'));
     assert.match(cockpit, /python-version: '3.12'/);
     assert.match(cockpit, /output\/playwright\/chat-debug-react\//);
     const smoke = workflow.split('  cockpit-smoke:')[1].split('\n  cockpit-examples:')[0];

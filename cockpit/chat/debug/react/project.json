@@ -48,6 +48,18 @@
     "lint": {
       "executor": "@nx/eslint:lint"
     },
+    "native-proof": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": [
+        { "target": "test", "projects": ["cockpit-chat-debug-python"] },
+        { "target": "build", "projects": ["core"] }
+      ],
+      "options": {
+        "command": "node cockpit/chat/debug/react/ci-proof.mjs",
+        "forwardAllArgs": false
+      }
+    },
     "e2e": {
       "executor": "@nx/playwright:playwright",
       "cache": false,
@@ -58,6 +70,7 @@
       ],
       "dependsOn": [
         "build",
+        "native-proof",
         {
           "target": "test",
           "projects": [

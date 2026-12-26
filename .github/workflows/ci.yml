@@ -946,6 +946,9 @@ jobs:
     env:
       REACT_CAPS: ${{ matrix.shard.react }}
       PYTHON_CAPS: ${{ matrix.shard.python }}
+      # The Debug E2E dependency runs the packed probe after its Python tests
+      # and core build. Nx shares both tasks with the rest of this shard.
+      COCKPIT_DEBUG_PROOF: 'true'
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: ./.github/actions/setup-workspace
@@ -1003,13 +1006,6 @@ jobs:
           writeFileSync(join(retain, 'provenance.json'), JSON.stringify(provenance, null, 2) + '\n', { flag: 'wx' });
           NODE
           timeout 1200s node --test --test-concurrency=1 --test-timeout=120000 scripts/react-cockpit/ag-ui-a2ui-configuration.spec.mjs scripts/react-cockpit/ag-ui-a2ui-preparation.spec.mjs scripts/react-cockpit/ag-ui-a2ui-native-probe.spec.mjs
-      - name: Verify native Debug fixture and installed session ownership
-        if: contains(matrix.shard.caps, 'cockpit-chat-debug-react')
-        run: |
-          npx nx run cockpit-chat-debug-python:test --skip-nx-cache
-          node --test --test-concurrency=1 scripts/react-cockpit/chat-debug-configuration.spec.mjs
-          npx nx build core --skip-nx-cache
-          node scripts/react-cockpit/chat-debug-native-session-probe.mjs
       - name: Run the shard's e2e suites
         # One Nx invocation builds the shared libraries once for every cap.
         # Each Playwright run gets its own transform cache; see the preload.
