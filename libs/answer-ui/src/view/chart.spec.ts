@@ -34,3 +34,31 @@ test.each(['bar', 'line'] as const)('a %s chart writes them that way, in its lab
     expect(host.querySelector<HTMLElement>('.dot')?.title).toBe('North · 14.0 t');
   }
 });
+
+const costs: ChartData = { kind: 'bar', title: 'Cost', unit: '$', labels: ['Input', 'Output', 'Tools'], series: [['', [17197.2, 9360, 12.5]]] };
+const draw = (chart: ChartData) => {
+  const host = document.createElement('figure');
+  drawChart(host, chart);
+  const texts = (selector: string) => Array.from(host.querySelectorAll(selector), (el) => el.textContent);
+  return { host, texts };
+};
+test('money has its sign before the number, and cents only below a thousand', () => {
+  const bars = draw(costs);
+  expect(bars.texts('.bar-row b')).toEqual(['$17,197', '$9,360', '$12.50']);
+  expect(bars.host.querySelector<HTMLElement>('.bar-row b')?.title).toBe('$17,197');
+  // Each bar has the sign, so it does not stand alone beside the title.
+  expect(bars.texts('figcaption')).toEqual(['Cost']);
+  expect(draw({ ...costs, unit: '$ per month' }).texts('figcaption span')).toEqual(['$ per month']);
+  const line = draw({ ...costs, kind: 'line', unit: '€/day', series: [['', [-4.5, 9360, 12.5]]] });
+  expect(line.texts('td')).toEqual(['-€4.50', '€9,360', '€12.50']);
+  expect(line.host.querySelector<HTMLElement>('.dot')?.title).toBe('Input · -€4.50/day');
+  expect(line.texts('figcaption span')).toEqual(['€/day']);
+});
+test('money the reader moves keeps its cents', () => {
+  const edit = { min: 0, max: 20000, step: 0.05, disabled: false, change: () => undefined };
+  const { host, texts } = draw({ ...costs, total: 26569.7, edit });
+  expect(texts('.bar-row b')).toEqual(['$17,197.20', '$9,360', '$12.50']);
+  expect(host.querySelector('input')?.getAttribute('aria-valuetext')).toBe('$17,197.20');
+  expect(texts('figcaption span')).toEqual(['Total $26,569.70']);
+  expect(draw({ ...costs, total: 30000, edit }).texts('figcaption span')).toEqual(['$26,569.70 / $30,000']);
+});

@@ -354,6 +354,45 @@ test('parts past what there is room for show how far, in the color of a fault', 
   expect(describeMeter({ ...fuel, max: 40 })).toMatch(/^Fuel: 42\.3 of 40 gal\. Taxi 1\.1, /);
 });
 
+test('parts that fill all there is say the total once', () => {
+  const full: MeterItem = { ...fuel, max: 87, parts: [['Needed', 39.43], ['Remaining', 47.57]] };
+  const el = mount(full);
+  expect(texts(el, '.meter-sum > *')).toEqual(['87', ' gal']);
+  expect(told(el)).toEqual(['Fuel: 87 gal. Needed 39.43, Remaining 47.57.', '0', '87', '87', '87 gal']);
+  // Also where a sum that was worked out is a hair away from it.
+  drawMeter(el, { ...full, parts: [['Needed', 39.4286], ['Remaining', 47.571]] });
+  expect(texts(el, '.meter-sum > *')).toEqual(['87', ' gal']);
+  drawMeter(el, { ...full, parts: [['Needed', 39.43], ['Remaining', 47]] });
+  expect(texts(el, '.meter-sum > *')).toEqual(['86.43', ' of 87 gal']);
+  // Red says that they are more than there is, so what that is stays.
+  drawMeter(el, { ...full, parts: [['Needed', 40.001], ['Remaining', 47]] });
+  expect(texts(el, '.meter-sum > *')).toEqual(['87', ' of 87 gal']);
+});
+
+test('money has its sign before every number, and cents only below a thousand', () => {
+  const cost: MeterItem = { label: 'Cost', kind: 'stack', min: 0, max: 29212.92, unit: '$', parts: [['Input', 17197.2], ['Output', 9360], ['Tools', 12.5]] };
+  const el = mount(cost);
+  expect(texts(el, '.meter-sum > *')).toEqual(['$26,570', ' of $29,213']);
+  expect(texts(el, '.meter-name b')).toEqual(['$17,197', '$9,360', '$12.50']);
+  expect(texts(el, '.meter-entry b')).toContain('$12.50');
+  expect(describeMeter(cost)).toBe('Cost: $26,570 of $29,213. Input $17,197, Output $9,360, Tools $12.50.');
+  drawMeter(el, { ...cost, unit: '€ per month' });
+  expect(texts(el, '.meter-sum > *')).toEqual(['€26,570', ' of €29,213 per month']);
+
+  const spent: MeterItem = { label: 'Spent', kind: 'bar', min: -10, max: 50, value: -4.5, unit: 'US$', zones: [[-10, 30, 'good'], [30, 50, 'bad']], marks: [[30, 'Budget'], [45, '$45 cap']] };
+  for (const kind of ['bar', 'dial'] as const) {
+    const el = mount({ ...spent, kind });
+    expect(texts(el, '.meter-value > *')).toEqual(['-US$4.50', '']);
+    expect(texts(el, '.meter-end')).toEqual(['-US$10', 'US$50']);
+    // A name that says the amount says it once.
+    expect(texts(el, '.meter-mark b')).toEqual(['US$30', '']);
+    expect(told(el)[4]).toBe('-US$4.50');
+  }
+  expect(describeMeter(spent)).toBe(
+    'Spent: -US$4.50. Scale -US$10 to US$50. Bands: -US$10 to US$30 (good), US$30 to US$50 (bad). Marks: Budget at US$30, $45 cap at US$45.'
+  );
+});
+
 test('a stack without a capacity is its sum, and takes new parts in place', () => {
   const el = mount({ label: 'Disk', kind: 'stack', min: 0, unit: 'GB', parts: [['Apps', 96.5], ['Photos', 301.7]] });
   expect(texts(el, '.meter-sum > *')).toEqual(['398.2', ' GB']);

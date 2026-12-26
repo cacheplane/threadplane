@@ -1,4 +1,5 @@
 import { motionIn } from './motion.js';
+import { moneyIn } from './money.js';
 import { cell, sheet } from './sheet.js';
 import { vast } from './vast.js';
 
@@ -147,11 +148,20 @@ export function axisTicks(low: number, high: number) {
   const last = Math.ceil(high / step - 1e-9);
   return Array.from({ length: last - first + 1 }, (_, i) => (last - i) * step || 0);
 }
-const amount = (value: number, unit: string, write = written) =>
-  write(value) + (unit ? ' ' + unit : '');
+/**
+ * A value of a chart, alone and with the unit. Money has the sign of its
+ * currency before every number, and the decimals of money. Where the person
+ * moves the values each keeps its cents.
+ */
+function writerOf({ series, unit, edit }: ChartData, write = valueWriter(series)) {
+  const money = moneyIn(unit, write);
+  const say = (value: number) => (money ? money.write(value, !!edit) : write(value));
+  const amount = (value: number) => say(value) + (money ? money.after : unit && ' ' + unit);
+  return { say, amount, signed: !!money && !money.after };
+}
 
-const totalText = ({ total = 0, unit }: ChartData) =>
-  'Total ' + amount(total, unit);
+const totalText = (chart: ChartData) =>
+  'Total ' + writerOf(chart, written).amount(chart.total ?? 0);
 
 /** Names the series by color. One series needs no key: the title names it. */
 function legend({ series }: ChartData) {
@@ -192,7 +202,7 @@ function handle(
   range.value = String(value);
   range.disabled = edit.disabled;
   range.setAttribute('aria-label', chart.labels[at] + ', ' + chart.title);
-  range.setAttribute('aria-valuetext', amount(value, chart.unit, valueWriter(chart.series)));
+  range.setAttribute('aria-valuetext', writerOf(chart).amount(value));
   // The others change with it. Say what stays.
   if (chart.total === undefined) range.removeAttribute('aria-description');
   else range.setAttribute('aria-description', totalText(chart));
@@ -200,10 +210,10 @@ function handle(
   chartHandles.set(holder, { ...handled, edit, value });
 }
 
-function valuesAt({ series, unit }: ChartData, at: number) {
-  const write = valueWriter(series);
-  return series
-    .map(([name, values]) => (name ? name + ' ' : '') + amount(values[at], unit, write))
+function valuesAt(chart: ChartData, at: number) {
+  const { amount } = writerOf(chart);
+  return chart.series
+    .map(([name, values]) => (name ? name + ' ' : '') + amount(values[at]))
     .join(', ');
 }
 
@@ -257,7 +267,7 @@ function slider(
 function bars(host: HTMLElement, chart: ChartData) {
   const { labels, series, mark, edit, slide } = chart;
   const { percent, low, high } = scale(series, edit);
-  const write = valueWriter(series);
+  const { say, amount } = writerOf(chart);
   const zero = percent(0);
   let list = host.querySelector<HTMLElement>('.bars');
   if (
@@ -312,9 +322,9 @@ function bars(host: HTMLElement, chart: ChartData) {
       // The key is color. Say the name to a reader who cannot see it.
       number.replaceChildren(
         ...(series.length > 1 ? [element('span', name + ' ', 'series-name')] : []),
-        write(value)
+        say(value)
       );
-      number.title = (name ? name + ' · ' : '') + amount(value, chart.unit, write);
+      number.title = (name ? name + ' · ' : '') + amount(value);
     });
   });
   const rows = list;
@@ -334,7 +344,7 @@ const lines = new WeakMap<HTMLElement, object[]>();
 function line(host: HTMLElement, chart: ChartData, handles?: HTMLElement) {
   const { labels, series, mark, unit, edit, slide } = chart;
   const range = scale(series, edit);
-  const write = valueWriter(series);
+  const { say, amount } = writerOf(chart);
   const steps = axisTicks(range.low, range.high);
   const high = steps[0];
   const low = steps[steps.length - 1];
@@ -383,7 +393,7 @@ function line(host: HTMLElement, chart: ChartData, handles?: HTMLElement) {
       marker.style.left = across(i) + '%';
       dots.set(i, marker);
       marker.title =
-        labels[i] + ' · ' + (name ? name + ' ' : '') + amount(value, unit, write);
+        labels[i] + ' · ' + (name ? name + ' ' : '') + amount(value);
       field.append(marker);
     });
     motion.move(
@@ -409,7 +419,7 @@ function line(host: HTMLElement, chart: ChartData, handles?: HTMLElement) {
       point.style.setProperty('--room', 100 / labels.length + '%');
       // The axis names few points. Say which one this is while it is in use.
       point.style.setProperty('--across', String(across(i)));
-      point.setAttribute('data-tip', labels[i] + ' · ' + amount(value, unit, write));
+      point.setAttribute('data-tip', labels[i] + ' · ' + amount(value));
       handle(point, chart, edit, {
         at: i,
         upright: true,
@@ -441,7 +451,7 @@ function line(host: HTMLElement, chart: ChartData, handles?: HTMLElement) {
     tip.style.setProperty('--across', String(across(mark)));
     tip.setAttribute(
       'data-tip',
-      labels[mark] + (several ? '' : ' · ' + amount(series[0][1][mark], unit, write))
+      labels[mark] + (several ? '' : ' · ' + amount(series[0][1][mark]))
     );
   }
   const table = element('table');
@@ -461,7 +471,7 @@ function line(host: HTMLElement, chart: ChartData, handles?: HTMLElement) {
     heading.scope = 'row';
     row.append(
       heading,
-      ...series.map(([, values]) => cell('td', write(values[i])))
+      ...series.map(([, values]) => cell('td', say(values[i])))
     );
   });
   const axis = element('div', '', 'axis');
@@ -487,15 +497,17 @@ function line(host: HTMLElement, chart: ChartData, handles?: HTMLElement) {
 export function drawChart(host: HTMLElement, chart: ChartData) {
   const caption = element('figcaption', chart.title);
   const { unit, total } = chart;
+  const { say, amount, signed } = writerOf(chart, written);
   if (total !== undefined) {
     // Values the program gave may not add up to it yet, as far as one can read.
     const sum = chart.series[0][1].reduce((all, value) => all + value, 0);
     const whole =
       Math.abs(sum - total) <= 1e-6 * total || written(sum) === written(total);
     caption.append(
-      element('span', whole ? totalText(chart) : written(sum) + ' / ' + amount(total, unit))
+      element('span', whole ? totalText(chart) : say(sum) + ' / ' + amount(total))
     );
-  } else if (unit) caption.append(element('span', unit));
+    // The sign of a currency is at every bar already.
+  } else if (unit && !(signed && chart.kind === 'bar')) caption.append(element('span', unit));
   const key = chart.series.length > 1 ? [legend(chart)] : [];
   if (chart.kind === 'bar') {
     const list = bars(host, chart);
