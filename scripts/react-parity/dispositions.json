@@ -20015,6 +20015,14 @@
       "reason": "Internal compact activity summary presentation. Scoped tests verify truthful lifecycle labels, independent active and paused/error cues, and collapsed defaults; execution and approval ownership remain with the application. This does not certify whole-framework parity."
     },
     {
+      "id": "source:libs/angular/chat/src/lib/primitives/chat-tool-activity/phase-paths.ts",
+      "taskIds": ["T28"],
+      "treatment": "internal",
+      "status": "in-progress",
+      "target": "libs/react/src/chat/tool-activity.tsx",
+      "reason": "Angular tool activities and compact tool calls reuse one set of status icon paths matching React's PhaseIcon."
+    },
+    {
       "id": "source:libs/react/src/chat/activity-chevron.tsx",
       "taskIds": ["T28"],
       "treatment": "internal",
