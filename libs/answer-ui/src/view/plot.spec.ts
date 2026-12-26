@@ -1400,6 +1400,63 @@ describe('where names go', () => {
   });
 });
 
+describe('names with too little room', () => {
+  const inside = (page: ReturnType<typeof draw>) => {
+    const { left } = page.frame();
+    for (const { text, box } of names(page).boxes) {
+      expect(box[0], text).toBeGreaterThanOrEqual(left - 1);
+      expect(box[2], text).toBeLessThanOrEqual(360);
+    }
+  };
+  const axes = { xMin: 0, xMax: 10, yMin: 0, yMax: 10 };
+
+  test('a name with no room on either side of its dot or its rule is moved over, and none runs off the plot', () => {
+    const text = 'Never exceed speed in smooth air';
+    for (const x of [3, 5, 7]) {
+      const page = draw({ label: 'R', dots: [[text, x, 3]], rules: [[text, 'x', x]], ...axes });
+      expect(page.texts('.xy-name')).toEqual([text, text]);
+      inside(page);
+      page.el.remove();
+    }
+  });
+
+  test('a name longer than the plot is cut at its end, and is whole in words', () => {
+    const text = 'A name that goes on for far longer than any plot is wide to hold it';
+    const page = draw({ label: 'R', dots: [[text, 3, 7]], rules: [[text, 'x', 5], [text, 'y', 5]], ...axes });
+    for (const said of page.texts('.xy-name')) expect(said).toMatch(/^A name that goes on for far .*…$/);
+    inside(page);
+    expect(must(page.q('.xy-said').textContent).split(text)).toHaveLength(4);
+  });
+
+  test('a gap whose name has no room on either side of the mark has its difference alone', () => {
+    const page = draw(margin(30, { gap: [1, 0, 'Margin that is left over the stall'] }));
+    expect(page.texts(".xy-name[data-kind='gap']")).toEqual(['15.9 kt']);
+    inside(page);
+    expect(page.q('.xy-said').textContent).toContain('Margin that is left over the stall 15.9 kt from Stall to You.');
+    // At an end of the plot there is room.
+    page.again(margin(0, { gap: [1, 0, 'Margin that is left over the stall'] }));
+    expect(page.texts(".xy-name[data-kind='gap']")).toEqual(['Margin that is left over the stall 19.5 kt']);
+    inside(page);
+  });
+
+  test('the bracket of a gap does not run through the name of a rule', () => {
+    for (let mark = 5; mark < 9; mark += 0.1) {
+      const page = draw({
+        label: 'R',
+        lines: [['Low', [[0, 1], [10, 1]]], ['High', [[0, 9], [10, 9]]]],
+        rules: [['Limit for you', 'y', 7]],
+        gap: [0, 1, 'Room'],
+        mark,
+        ...axes,
+      });
+      const corners = must(page.q('.xy-gap').getAttribute('points')).split(' ').map((pair) => Number(pair.split(',')[0]));
+      const [from, , to] = names(page).of('Limit for you');
+      expect(Math.max(...corners) < from || Math.min(...corners) > to, String(mark)).toBe(true);
+      page.el.remove();
+    }
+  });
+});
+
 describe('names while the mark is moved', () => {
   /** Drag the mark there and back, and see how often each name leaps rather than moves along. */
   const drag = (item: (at: number) => PlotItem, from: number, to: number, step: number) => {
@@ -1451,6 +1508,28 @@ describe('names while the mark is moved', () => {
       return names(page).of('Margin')[0] > Number(page.q('.xy-pole').getAttribute('x1'));
     });
     expect(ways.filter((way, i) => i && way !== ways[i - 1]).length).toBeLessThanOrEqual(2);
+  });
+
+  test('a name keeps its place while the number in it changes', () => {
+    const item = (mark: number): PlotItem => ({
+      label: 'F',
+      yTitle: 'Speed (kt)',
+      lines: [['Low', [[0, 23], [50, 35], [100, 6]]], ['High', [[0, 46], [50, 23], [100, 11]]]],
+      gap: [0, 1, 'Margin'],
+      mark,
+      scrub: true,
+      slide: [0, 100, 100],
+      xMin: 0,
+      xMax: 100,
+      yMin: 0,
+      yMax: 50,
+    });
+    const page = draw(item(42));
+    const ways = [43, 42, 43, 42, 43].map((at) => {
+      page.again(item(at));
+      return page.q(".xy-name[data-kind='gap']").getAttribute('text-anchor');
+    });
+    expect(new Set(ways).size).toBe(1);
   });
 
   test('names of lines and rules that the mark passes move out of its way and stay', () => {

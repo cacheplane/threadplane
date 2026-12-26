@@ -472,8 +472,8 @@ function gapAt(p: PlotItem, y: Axis) {
   });
   const [from, to] = ends;
   if (!from || !to) return undefined;
-  const text = y.apart(to.value - from.value, Math.max(from.fine, to.fine));
-  return { from, to, text: said(gap[2], text) };
+  const amount = y.apart(to.value - from.value, Math.max(from.fine, to.fine));
+  return { from, to, amount, text: said(gap[2], amount) };
 }
 const markGrain = ({ slide, logX }: PlotItem) =>
   slide && slide[2] && !logX ? (slide[1] - slide[0]) / slide[2] : 0;
@@ -1193,6 +1193,22 @@ function paint(el: HTMLElement, s: State) {
     const from = name.anchor === 'start' ? name.x : name.anchor === 'end' ? name.x - wide : name.x - wide / 2;
     return [from - 2, name.y - 11, from + wide + 2, name.y + 4];
   };
+  // One longer than the plot is wide is cut short. The words for a screen reader have all of it.
+  const cut = (text: string) => {
+    const room = width - left - 5;
+    const wide = measure(text, 'xy-name');
+    if (wide <= room) return text;
+    const letters = [...text].slice(0, Math.floor((text.length * room) / wide));
+    const kept = () => letters.join('').trimEnd() + '…';
+    while (letters.length && measure(kept(), 'xy-name') > room) letters.pop();
+    return kept();
+  };
+  /** The same place, moved over as far as the whole name needs to be on the plot. */
+  const whole = (name: Name): Name => {
+    const [from] = box(name);
+    const most = width - 3 - measure(name.text, 'xy-name');
+    return { ...name, x: Math.max(left, Math.min(most, from + 2)), anchor: 'start' };
+  };
   const put = (name: Name) => {
     texts.push(name);
     boxes.push(box(name));
@@ -1221,7 +1237,8 @@ function paint(el: HTMLElement, s: State) {
    * stays in the one it is in for as long as none is better, and there it
    * needs a little less room, so that it does not go to and fro. Those from
    * `far` on are for a name that has no room near its thing. It comes back
-   * from there once there is room to spare.
+   * from there once there is room to spare. A name whose number changes as
+   * the reader moves something is the same name.
    */
   const taken = new Set<string>();
   const settle = (
@@ -1230,7 +1247,7 @@ function paint(el: HTMLElement, s: State) {
     far = places.length,
     more: (name: Name) => number = () => 0
   ) => {
-    let key = kind + ' ' + places[0].text;
+    let key = kind + ' ' + places[0].text.replace(/-?\d[\d.,]*/g, '0');
     while (taken.has(key)) key += ' ';
     taken.add(key);
     const cost = (k: number, slack = 0) => trouble(places[k], slack) + more(places[k]);
@@ -1262,7 +1279,7 @@ function paint(el: HTMLElement, s: State) {
     place(el, { x1, y1, x2, y2 });
     color(el, tone);
     if (!name) return;
-    const base = { text: name, kind: 'rule', paint: tone } as const;
+    const base = { text: cut(name), kind: 'rule', paint: tone } as const;
     const [end, start] = [left + across - 3, left + 3];
     const [over, under] = [y1 - 5, y1 + 14];
     const after = x1 + 5 + measure(name, 'xy-name') <= left + across;
@@ -1293,7 +1310,9 @@ function paint(el: HTMLElement, s: State) {
             y: top + 12 + Number(drop),
             anchor: after ? 'start' : 'end',
           }));
-    settle('rule', places, side === 'y' ? 4 : places.length, crowding);
+    // Then over the line itself, for one with too little room on either side.
+    places.push(...(side === 'y' ? [2, 3] : [0, 1, 2]).map((k) => whole(places[k])));
+    settle('rule', places, side === 'y' ? 4 : 16, crowding);
   });
 
   // The name of a line at its end, clear of the other names. Without room
@@ -1372,19 +1391,24 @@ function paint(el: HTMLElement, s: State) {
     const [high, low] = ends
       .map((value) => Math.min(floor, Math.max(top, Y(value))))
       .sort((a, b) => a - b);
-    const base = { text: gap.text, kind: 'gap' } as const;
+    // Without room for its name on either side, the difference stands alone.
+    const roomy = measure(gap.text, 'xy-name') + 22 <= Math.max(at - left, width - at);
+    const base = { text: roomy ? gap.text : gap.amount, kind: 'gap' } as const;
     const beside = (way: number, y: number): Name => ({ ...base, x: at + way * 18, y, anchor: way > 0 ? 'start' : 'end' });
     const middle = (high + low) / 2 + 4;
     const places = [middle, high - 7, low + 16, high + 13, low - 6].flatMap((y) => [beside(1, y), beside(-1, y)]);
-    settle('gap', places);
-    const way = texts[texts.length - 1].anchor === 'start' ? 1 : -1;
+    const bracket = (way: number): Box => [at + (way > 0 ? 7 : -12), high - 1, at + (way > 0 ? 12 : -7), low + 1];
+    const wayOf = (name: Name) => (name.anchor === 'start' ? 1 : -1);
+    // Nor does the bracket run through a name that is already there.
+    settle('gap', places, places.length, (name) => (hits(bracket(wayOf(name)), boxes) ? 50 : 0));
+    const way = wayOf(texts[texts.length - 1]);
     const [near, far] = [at + way * 7, at + way * 12];
     const open = ends.map((value) => shown(value, y));
     if (ends[0] < ends[1]) open.reverse();
     // An end that is outside has no arm.
     const corners = [[near, high], [far, high], [far, low], [near, low]].slice(open[0] ? 0 : 1, open[1] ? 4 : 3);
     parts.gap.setAttribute('points', corners.map(([cx, cy]) => px(cx) + ',' + px(cy)).join(' '));
-    boxes.push([Math.min(near, far), high - 1, Math.max(near, far), low + 1]);
+    boxes.push(bracket(way));
   }
 
   // Points, each with its name beside it where there is room.
@@ -1394,7 +1418,7 @@ function paint(el: HTMLElement, s: State) {
     place(el, { cx, cy, r: 4.5 });
     color(el, tone);
     if (!name) return;
-    const base = { text: name, kind: 'dot', paint: tone } as const;
+    const base = { text: cut(name), kind: 'dot', paint: tone } as const;
     const beside = (x: number, y: number): Name => ({
       ...base,
       x: cx + x,
@@ -1409,6 +1433,8 @@ function paint(el: HTMLElement, s: State) {
       beside(0, -15), beside(0, 24), beside(7, -15), beside(-7, -15), beside(7, 24), beside(-7, 24),
       beside(7, -24), beside(-7, -24), beside(7, 34), beside(-7, 34), beside(7, -34), beside(-7, -34),
       beside(24, -20), beside(-24, -20), beside(24, 28), beside(-24, 28), beside(42, -27), beside(-42, -27),
+      // One too long for all of these is over or under its dot, as far to a side as it needs.
+      ...[-9, 18, -15, 24].map((y) => whole(beside(0, y))),
     ];
     // On the other side of a limit it would say that the point is over it. A
     // point on the limit itself has no side.
