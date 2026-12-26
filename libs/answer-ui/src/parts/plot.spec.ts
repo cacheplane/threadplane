@@ -191,6 +191,56 @@ describe('what a model writes', () => {
     expect(item({ ...base, rules }).rules).toEqual([rule]);
   });
 
+  const two = { label: 'A', lines: [['Stall', curve], ['You', [[0, 65], [60, 65]]]], rules: [['Va', 'x', 50], ['Limit', 'y', 70]] };
+  test.each([
+    ['by name', ['Stall', 'You', 'Margin'], [0, 1, 'Margin']],
+    ['without a name of its own', ['Stall', 'You'], [0, 1, '']],
+    ['to a rule across', ['You', 'Limit', 'Left'], [1, 3, 'Left']],
+    ['in another case, and with spaces', [' stall ', 'YOU'], [0, 1, '']],
+    ['in a list', [['You', 'Stall', 'Margin']], [1, 0, 'Margin']],
+    ['as a record', { $from: 'Stall', $to: 'You', $label: 'Margin' }, [0, 1, 'Margin']],
+  ])('a gap %s', (_, gap, got) => {
+    expect(item({ ...two, gap, mark: 30 }).gap).toEqual(got);
+    expect(item({ ...two, gap, onMark: () => undefined }).gap).toEqual(got);
+  });
+
+  test('a gap that cannot be drawn says why', () => {
+    const why = (gap: unknown, more: Props = { mark: 30 }) => refused({ ...two, gap, ...more });
+    expect(why(['Stall', 'Me'])).toBe('plot gap: "Me" is not the name of a line or of a rule across the plot');
+    expect(why(['Stall', 'Va'])).toBe('plot gap: "Va" is not the name of a line or of a rule across the plot');
+    expect(why(['Stall', 'stall'])).toBe('plot gap: needs two lines, and has one twice');
+    expect(why('Margin')).toBe('plot gap: needs the names of two lines, as in [from, to, name]');
+    expect(why(['Stall'])).toBe('plot gap: needs the names of two lines, as in [from, to, name]');
+    expect(why(['Stall', 'You'], {})).toBe('plot gap: is drawn at the mark, so give the plot a mark');
+    // A mark that is off the axes is not drawn, and neither is its gap.
+    expect(item({ ...two, gap: ['Stall', 'You'], mark: 99 })).not.toHaveProperty('gap');
+    expect(item({ ...two, gap: null, mark: 30 })).not.toHaveProperty('gap');
+  });
+
+  test.each([
+    ['numbers', [5, 1, 3], [1, 3, 5]],
+    ['numbers as text, and one twice', ['1', 3, 3], [1, 3]],
+    ['with words', [[1, 'IFR'], ['MVFR', 3], 5], [[1, 'IFR'], [3, 'MVFR'], 5]],
+    ['records', [{ $value: 1, $label: 'IFR' }, { $at: 3 }], [[1, 'IFR'], 3]],
+    ['one without the list around it', [3, 'MVFR'], [[3, 'MVFR']]],
+    ['one with long words', [[3, 'a'.repeat(30)]], [[3, 'a'.repeat(24)]]],
+    ['those past an end the answer gave', [-1, 3, 8], [3]],
+  ])('ticks: %s', (_, ticks, got) => {
+    const axes = { xMin: 0, xMax: 7, yMin: 0, yMax: 7 };
+    const { xTicks, yTicks } = item({ label: 'A', dots: [['Now', 1, 1]], ...axes, xTicks: ticks, yTicks: ticks });
+    expect([xTicks, yTicks]).toEqual([got, got]);
+  });
+
+  test('ticks widen an axis that is free, a number of them is left to the page, and too many are thinned', () => {
+    expect(item({ ...base, yTicks: [0, 50] })).toMatchObject({ yMin: 0, yTicks: [0, 50] });
+    expect(item({ ...base, xTicks: 5, yTicks: [] })).not.toHaveProperty('xTicks');
+    expect(item({ ...base, xTicks: 5, yTicks: [] })).not.toHaveProperty('yTicks');
+    expect(item({ ...base, xTicks: Array.from({ length: 61 }, (_, i) => i) }).xTicks).toEqual(Array.from({ length: 21 }, (_, i) => i * 3));
+    expect(refused({ ...base, xTicks: [1, 2, 'late'] })).toBe('plot xTicks: each one is a number or [number, text], and number 3 is not');
+    expect(refused({ ...base, xTicks: 'all' })).toBe('plot xTicks: expected a list');
+    expect(refused({ ...base, logY: true, yTicks: [0, 10] })).toBe('plot logY: a tick has the value 0, and a log axis has no place for zero or less');
+  });
+
   test('what is not a field of a plot is left out', () => {
     const got = item({ ...base, className: 'big', style: 'color: red', kind: 'line', step: 5, width: 300 });
     expect(Object.keys(got).sort()).toEqual(['label', 'lines', 'xMax', 'xMin', 'yMax', 'yMin']);
@@ -433,6 +483,13 @@ describe('the mark', () => {
     });
   });
 
+  test('a line that goes straight up does not say where it slides', () => {
+    const onMark = () => undefined;
+    const up = ['Margin', [[90, 1], [90, 2]]];
+    expect(item({ label: 'A', lines: [[[10, 1], [20, 2]], up], onMark }).slide).toEqual([10, 20, 100]);
+    expect(item({ label: 'A', lines: [up], onMark }).slide).toEqual([90, 90, 0]);
+  });
+
   test('with no line it slides along the axis', () => {
     expect(
       item({ label: 'A', areas: [['R', [[0, 0], [40, 10], [40, 0]]]], onMark: () => undefined }).slide
@@ -601,6 +658,13 @@ describe('the item the host takes', () => {
     expect(parses({ ...good, rules: Array(9).fill(['a', 'x', 0]) })).toBe(false);
     expect(parses({ ...good, handle: [1, 2, 3] })).toBe(false);
     expect(parses({ ...good, logX: false })).toBe(false);
+    expect(parses({ ...good, gap: [0, 1] })).toBe(false);
+    expect(parses({ ...good, gap: [0, 14, ''] })).toBe(false);
+    expect(parses({ ...good, gap: [0, 0.5, ''] })).toBe(false);
+    expect(parses({ ...good, xTicks: [] })).toBe(false);
+    expect(parses({ ...good, xTicks: [[1, '']] })).toBe(false);
+    expect(parses({ ...good, xTicks: [[1, 'a'.repeat(25)]] })).toBe(false);
+    expect(parses({ ...good, xTicks: Array.from({ length: 25 }, (_, i) => i) })).toBe(false);
     expect(parses({ ...good, scrub: true, slide: [0, 60, 10000] })).toBe(false);
     expect(parses({ ...good, scrub: true, slide: [0, 60, 1.5] })).toBe(false);
   });
@@ -617,6 +681,12 @@ describe('the item the host takes', () => {
     [{ logY: true, handle: [5, 0] }, 'plot logY: a log axis has no place for zero or less'],
     [{ mark: 61 }, 'plot mark: the mark is outside the x axis'],
     [{ mark: -1 }, 'plot mark: the mark is outside the x axis'],
+    [{ gap: [0, 1, ''], rules: [['Max', 'y', 65]] }, 'plot gap: a gap is at the mark, and there is none'],
+    [{ gap: [0, 1, ''], mark: 5 }, 'plot gap: a gap is between two lines, or a line and a rule across the plot'],
+    [{ gap: [0, 0, ''], mark: 5 }, 'plot gap: a gap is between two lines, or a line and a rule across the plot'],
+    [{ gap: [0, 1, ''], mark: 5, rules: [['Va', 'x', 50]] }, 'plot gap: a gap is between two lines, or a line and a rule across the plot'],
+    [{ xTicks: [10, 61] }, 'plot xTicks: ticks must lie on the axis, each past the one before'],
+    [{ yTicks: [50, [50, 'a']] }, 'plot yTicks: ticks must lie on the axis, each past the one before'],
     [{ handle: [61, 50] }, 'plot handle: the handle is outside the axes'],
     [{ handle: [30, 39] }, 'plot handle: the handle is outside the axes'],
     [{ scrub: true }, 'plot onMark: a mark to slide needs its place and its steps'],
@@ -662,6 +732,8 @@ describe('in the engine that runs an answer', () => {
     limits: [['SLO', 500, 'danger']],
     handle: [500, 100],
     mark: 800,
+    gap: ['p99', 'SLO', 'Over by'],
+    yTicks: [500, [100, 'fast']],
     step: 50,
   };
 
@@ -695,6 +767,8 @@ describe('in the engine that runs an answer', () => {
       drag: true,
       slide: [100, 1000, 18],
       mark: 800,
+      gap: [1, 2, 'Over by'],
+      yTicks: [[100, 'fast'], 500],
     });
     expect(heard).toHaveLength(3);
   });
