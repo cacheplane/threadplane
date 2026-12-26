@@ -283,6 +283,7 @@
       "options": { "cwd": "libs/answer-ui", "command": "tsx e2e/view.ts" }
     },
     "e2e-browsers": {
+      "dependsOn": ["build-wasm"],
       "executor": "nx:run-commands",
       "cache": false,
       "options": { "cwd": "libs/answer-ui", "command": "tsx eval/browsers.mts" }
