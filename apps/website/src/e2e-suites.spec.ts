@@ -34,9 +34,24 @@ it('assigns every React preview spec and registered frontend to exactly one grou
 it('preserves all prerequisite proofs across the grouped targets', () => {
   const pairs = (dependencies: { target: string; projects: string[] }[]) =>
     dependencies.flatMap((d) => d.projects.map((p) => `${p}:${d.target}`));
-  const grouped = new Set(
-    websiteSuites.flatMap((s) => pairs(project.targets[`e2e-${s}`].dependsOn))
-  );
+  const grouped = new Set<string>();
+  for (const suite of websiteSuites) {
+    const browser = project.targets[`e2e-${suite}`];
+    const expected = ['website:generate-api-docs'];
+    if (suite === 'site' || suite === 'control-plane') {
+      expected.push('website:build-a2ui-gallery', 'website:build-chat-gallery', 'website:build-render-gallery');
+    }
+    if (suite !== 'site') expected.push(`website:prepare-${suite}`);
+    // CI restores the static outputs and runs the preparation target before
+    // Playwright. No local-only dependency may silently fall out of CI.
+    expect(pairs(browser.dependsOn).sort()).toEqual(expected.sort());
+    for (const proof of expected) grouped.add(proof);
+    if (suite !== 'site') {
+      const runtime = project.targets[`prepare-${suite}`];
+      expect(runtime.executor).toBe('nx:noop');
+      for (const proof of pairs(runtime.dependsOn)) grouped.add(proof);
+    }
+  }
   for (const proof of pairs(project.targets.e2e.dependsOn))
     expect(grouped.has(proof), proof).toBe(true);
   for (const suite of websiteSuites) {
@@ -46,7 +61,7 @@ it('preserves all prerequisite proofs across the grouped targets', () => {
       options: { skipInstall: true },
     });
     expect(
-      target.dependsOn
+      (project.targets[`prepare-${suite}`]?.dependsOn ?? [])
         .find((d: { target: string }) => d.target === 'build')
         ?.projects.sort() ?? []
     ).toEqual(
