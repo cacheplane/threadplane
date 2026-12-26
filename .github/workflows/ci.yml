@@ -1040,9 +1040,34 @@ jobs:
             test-results/
           retention-days: 7
 
+  website-e2e-assets:
+    name: Website — build local browser assets
+    needs: ci-scope
+    if: needs.ci-scope.outputs.queue_verified != 'true' && (github.event_name == 'push' || needs.ci-scope.outputs.website_e2e == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      digest: ${{ steps.bundle.outputs.digest }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: ./.github/actions/setup-workspace
+      - name: Build API docs and galleries once
+        id: bundle
+        run: |
+          npx nx run-many -t generate-api-docs build-a2ui-gallery build-chat-gallery build-render-gallery --projects=website --skip-nx-cache
+          tar -cf "$RUNNER_TEMP/website-assets.tar" -C apps/website content/api public/a2ui-gallery public/chat-gallery public/render-gallery
+          echo "digest=$(sha256sum "$RUNNER_TEMP/website-assets.tar" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: website-e2e-assets-${{ github.sha }}
+          path: ${{ runner.temp }}/website-assets.tar
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
   website-e2e:
     name: "Website — e2e (${{ matrix.suite }}${{ matrix.shard && format(' {0}/{1}', matrix.shard, matrix.shards) || '' }})"
-    needs: ci-scope
+    needs: [ci-scope, website-e2e-assets]
     if: needs.ci-scope.outputs.queue_verified != 'true' && (github.event_name == 'push' || needs.ci-scope.outputs.website_e2e == 'true')
     runs-on: ubuntu-24.04
     strategy:
@@ -1077,6 +1102,22 @@ jobs:
         uses: ./.github/actions/install-playwright-browser
         with:
           browser: chromium
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: website-e2e-assets-${{ github.sha }}
+          path: ${{ runner.temp }}
+      - name: Verify and restore local browser assets
+        env:
+          EXPECTED_DIGEST: ${{ needs.website-e2e-assets.outputs.digest }}
+          SUITE: ${{ matrix.suite }}
+        run: |
+          cd "$RUNNER_TEMP"
+          echo "$EXPECTED_DIGEST  website-assets.tar" | sha256sum -c -
+          paths=(content/api)
+          if [[ "$SUITE" == site || "$SUITE" == control-plane ]]; then
+            paths+=(public/a2ui-gallery public/chat-gallery public/render-gallery)
+          fi
+          tar -xf website-assets.tar -C "$GITHUB_WORKSPACE/apps/website" "${paths[@]}"
       - name: Run local Website suite
         run: |
           preparation=$(mktemp -d)
@@ -1086,7 +1127,12 @@ jobs:
           sampler=$!
           trap 'kill "$sampler" 2>/dev/null; rm -rf "$preparation"' EXIT
           export WEBSITE_RUNTIME_PREPARATION="$preparation"
-          npx nx run website:e2e-${{ matrix.suite }} --skip-nx-cache${{ matrix.shard && format(' -- --shard={0}/{1} --workers=3', matrix.shard, matrix.shards) || '' }}
+          # Only static outputs travel between jobs. Run the suite's full
+          # runtime graph here before invoking its Playwright executor.
+          if [[ "${{ matrix.suite }}" != site ]]; then
+            npx nx run website:prepare-${{ matrix.suite }} --skip-nx-cache
+          fi
+          npx nx run website:e2e-${{ matrix.suite }} --skip-nx-cache --excludeTaskDependencies${{ matrix.shard && format(' -- --shard={0}/{1} --workers=3', matrix.shard, matrix.shards) || '' }}
         timeout-minutes: 45
         env:
           # Delegate reviewed public surfaces only when the required preview
