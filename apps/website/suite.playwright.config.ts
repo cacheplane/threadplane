@@ -80,7 +80,7 @@ export function createWebsiteSuitePlaywrightConfig(
   const selected = servers.filter(
     (server, index) => index === 0 || ports.has(new URL(server.url ?? '').port)
   );
-  const startup = suite === 'control-plane' && environment['WEBSITE_ANGULAR_STARTUP'];
+  const startup = (suite === 'control-plane' || suite === 'ag-ui') && environment['WEBSITE_ANGULAR_STARTUP'];
   if (startup && (startup !== '2' || !environment['CI'])) {
     throw new Error('Website Angular startup requires CI and concurrency 2');
   }
@@ -105,6 +105,6 @@ export function createWebsiteSuitePlaywrightConfig(
         ? deployedSurfaceSpecs.map(file => `**/${file}`)
         : []),
     ],
-    webServer: startup ? poolAngularServers(selected) : agentsStartup ? poolAgentServers(selected) : selected,
+    webServer: startup ? poolAngularServers(selected, suite) : agentsStartup ? poolAgentServers(selected) : selected,
   });
 }
