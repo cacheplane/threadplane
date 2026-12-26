@@ -722,8 +722,8 @@ interface State {
   frame: { width: number; left: number; top: number; across: number; down: number };
   /** Which of its places each name is in. It keeps to it for as long as it is as good as any. */
   readonly sides: Map<string, number>;
-  /** Where each point was, and whether it stayed there when the mark moved. */
-  readonly points: Map<string, { x: number; mark?: number; stays?: boolean }>;
+  /** Where each point was, and whether it is the point of the mark. */
+  readonly points: Map<string, { x: number; mark?: number; own: boolean }>;
   /** The steps the reader last asked for. An answer may round them away. */
   sent: { mark?: number; x?: number; y?: number };
   /**
@@ -1272,10 +1272,12 @@ function paint(el: HTMLElement, s: State) {
     let sum = 0;
     // Not on the numbers of the axes.
     if (b[0] < left - 2 || b[2] > width - 1 || b[1] < 0 || b[3] > floor + 3) sum += 1000;
-    // Its own point is always near, so that one gets no slack.
+    // Past the column it would be cut off, or make the page wider.
+    if (b[0] < 0 || b[2] > width + 1) sum += 500;
+    // Its own point is always near, so that one needs no room to spare.
     const { of } = name;
     if (hits(words, of ? boxes.filter((o) => !holds(o, ...of)) : boxes) || hits(words, flags)) sum += 1000;
-    if (of && slack <= 0 && hits(b, boxes.filter((o) => holds(o, ...of)))) sum += 1000;
+    if (of && hits(slack > 0 ? words : b, boxes.filter((o) => holds(o, ...of)))) sum += 1000;
     if (sum > most) return sum;
     if (on(curves) || leads.some(({ line }) => crosses(words, line))) sum += 140;
     // A dashed line that goes on behind a name still reads.
@@ -1341,6 +1343,9 @@ function paint(el: HTMLElement, s: State) {
   // No name lies on a point or on the handle.
   const dotted = dots.filter(([, dx, dy]) => shown(dx, x) && shown(dy, y));
   for (const [, dx, dy] of dotted) boxes.push([X(dx) - 5, Y(dy) - 5, X(dx) + 5, Y(dy) + 5]);
+  // Nor on a line that is only one point.
+  for (const [, [[lx, ly], next]] of lines)
+    if (!next && shown(lx, x) && shown(ly, y)) boxes.push([X(lx) - 4, Y(ly) - 4, X(lx) + 4, Y(ly) + 4]);
   if (handle) boxes.push([X(handle[0]) - 12, Y(handle[1]) - 12, X(handle[0]) + 12, Y(handle[1]) + 12]);
 
   // A line across, with its name at its end. Of two ends as good, it takes the
@@ -1514,16 +1519,23 @@ function paint(el: HTMLElement, s: State) {
       const part = 6 / Math.max(6, long);
       return { long, line: [cx + (ex - cx) * part, cy + (ey - cy) * part, ex, ey] as [number, number, number, number] };
     };
-    // One that stayed where it was when the mark moved is not the point of the mark.
+    // The point of the mark is there when first drawn, or comes there with it.
+    // Its place may be rounded, so it is a little off at times and stays for a
+    // few steps. One that the mark leaves behind or passes is another point.
     const was = s.points.get(key);
-    const stays = was && was.mark !== mark ? was.x === dx : was?.stays;
-    s.points.set(key, { x: dx, mark, stays });
+    const apart = pole ? Math.abs(cx - pole[0]) : Infinity;
+    const own =
+      !was || (was.x !== dx && was.mark !== mark)
+        ? apart < (was ? 3 : 0.75)
+        : was.own && apart < (was.x === dx ? 6 : 3);
+    s.points.set(key, { x: dx, mark, own });
     // The values at the mark have those of its lines. A point there on one of them is told by its line.
     const told =
-      !stays &&
-      pole !== undefined &&
-      Math.abs(cx - pole[0]) < 0.75 &&
-      values.some((at) => (lines[at.i][0] || (lines.length < 2 && at.name)) && at.value !== undefined && Math.abs(Y(at.value) - cy) < 1);
+      own &&
+      values.some(({ i, name, value }) => {
+        const on = value === undefined ? undefined : valueAt(lines[i][1], dx, p);
+        return on !== undefined && (lines[i][0] || (lines.length < 2 && name)) && Math.abs(Y(on) - cy) < 1;
+      });
     // At its side, above and below it, by its corners, then a little further
     // up or down. Those further off have a line to the point.
     const near = [

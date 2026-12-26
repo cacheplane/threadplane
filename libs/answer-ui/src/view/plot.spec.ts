@@ -1673,6 +1673,74 @@ describe('the names of dots on a curve', () => {
     expect(pointed(page)).toEqual(['Your engine at this height']);
   });
 
+  test('one whose place is rounded does not blink while the mark is moved in finer steps', () => {
+    const item = (mark: number) => {
+      const near = Math.round(mark);
+      const { dots } = lowest(near);
+      return lowest(mark, { dots, rules: [], slide: [35, 140, 1050] });
+    };
+    const page = draw(item(45));
+    const seen = Array.from({ length: 200 }, (_, i) => {
+      const mark = 45 + i / 10;
+      page.again(item(mark));
+      expect(covered(page), String(mark)).toEqual([]);
+      return pointed(page).length;
+    });
+    expect(seen.filter((count, i) => i && count !== seen[i - 1]).length).toBeLessThanOrEqual(2);
+  });
+
+  test('make way for the handle when it is moved on to their point', () => {
+    const item = (at: number): PlotItem => ({
+      label: 'Drag',
+      dots: [['Best glide', 30, 40], ['Stall limit', 60, 60]],
+      handle: [60, at],
+      drag: true,
+      grid: [0, 100, 100, 0, 100, 100],
+      xMin: 0,
+      xMax: 100,
+      yMin: 0,
+      yMax: 100,
+    });
+    const page = draw(item(20));
+    for (let at = 20; at <= 95; at++) {
+      page.again(item(at));
+      const [x, y] = ['cx', 'cy'].map((key) => Number(page.q('.xy-grip').getAttribute(key)));
+      const [a, b, c, d] = names(page).of('Stall limit');
+      expect(x > a - 8 && x < c + 8 && y > b - 8 && y < d + 8, String(at)).toBe(false);
+    }
+  });
+
+  test('do not lie on a line that is only one point', () => {
+    const page = draw({
+      label: 'Two readings',
+      lines: [['', [[53, 50]]]],
+      dots: [['Second reading', 50, 50]],
+      xMin: 0,
+      xMax: 100,
+      yMin: 0,
+      yMax: 100,
+    });
+    const { left, top } = page.frame();
+    const [x, y] = ['cx', 'cy'].map((key) => Number(page.q('.xy-lines circle').getAttribute(key)));
+    const [a, b, c, d] = names(page).of('Second');
+    expect(left + x > a - 3 && left + x < c + 3 && top + y > b - 3 && top + y < d + 3).toBe(false);
+  });
+
+  test('stay within the column, however many there are in one place', () => {
+    const page = draw({
+      label: 'Twelve',
+      dots: Array.from({ length: 12 }, (_, i) => ['Point with a rather long name ' + i, 50 + 3 * Math.cos(i), 50 + 3 * Math.sin(i)] as const),
+      xMin: 0,
+      xMax: 100,
+      yMin: 0,
+      yMax: 100,
+    });
+    const width = Number(must(page.q('.xy-svg').getAttribute('viewBox')).split(' ')[2]);
+    const { boxes } = names(page);
+    expect(boxes).toHaveLength(12);
+    expect(boxes.filter(({ box: [from, , to] }) => from < 0 || to > width)).toEqual([]);
+  });
+
   test('stand clear of the edges of regions where there is room further off', () => {
     // Bands too narrow for a name, with a point on the edge between two of them.
     const page = draw({
