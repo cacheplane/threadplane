@@ -11,6 +11,15 @@ export const paint = z.union([
 ]);
 
 /**
+ * Guest helper. The ends of a runway as people name them: `27`, `"RWY 09L"`
+ * or `"09L/27R"`. Each is its digits and its letter, which is `""` for none.
+ * What is not written as one is left out, and whoever asks checks the number.
+ */
+export const guestRunways = `
+  const endsOf=v=>(typeof v==="string"?read(v):typeof v==="number"?String(v):"").split(/[\\/\\-\\u2013]|\\band\\b/i)
+    .map(end=>/^\\s*(?:runways?|rwys?|rw)?\\s*(\\d{1,2})\\s*([lcr])?\\s*$/i.exec(end)).filter(Boolean).map(m=>[m[1],(m[2]??"").toUpperCase()]);`;
+
+/**
  * Guest helpers. `take` reads a prop under its name or a habit and removes
  * them all, so only the fields of the item stay. A record's fields carry a
  * dollar sign, as the compiler writes them. `placeOf` finds what a position,

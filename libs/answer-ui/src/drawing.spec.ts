@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import { compileAnswerUi } from './compiler-api';
-import { validateFrame } from './protocol';
+import { mergeUpdate, validateFrame } from './protocol';
 import { createRuntime } from './runtime';
+import { viewPointer } from './view/codes';
 import { readPath, writePath } from './view/path';
 
 const engine = await createRuntime();
@@ -510,19 +511,68 @@ test('words outside a drawing are bold or code, and else set by the page, whatev
     ).toThrow();
 });
 
-test('a view box alone says how large a drawing is', () => {
+test('a view box says how large a drawing is', () => {
   const size = (props: string) => view(`<svg ${props} label="In"><circle cx={1} cy={1} r={1} fill="ink" /></svg>`)[0];
   expect(size('viewBox="0 0 30 40"')).toEqual({ tag: 'svg', depth: 0, label: 'In', width: 30, height: 40 });
   expect(size('viewBox="0,0,30,40"')).toMatchObject({ width: 30, height: 40 });
   expect(size('viewBox={`0 0 ${n} ${n * 2}`}')).toMatchObject({ width: 30, height: 60 });
-  // What the drawing says itself comes first, and where the box begins is not used.
-  expect(size('viewBox="5 5 30 40" width={60}')).toEqual({ tag: 'svg', depth: 0, label: 'In', width: 60, height: 40 });
-  expect(size('viewBox="0 0 30 40" width={60} height={80}')).toMatchObject({ width: 60, height: 80 });
+  // The numbers of the drawing are in it, so a size on the page beside it cuts nothing off.
+  for (const page of ['width={60}', 'width={60} height={80}', 'width={10} height={10}', 'width="100%"'])
+    expect(size(`viewBox="0 0 30 40" ${page}`)).toEqual({ tag: 'svg', depth: 0, label: 'In', width: 30, height: 40 });
+  expect(size('viewBox="none" width={60} height={80}')).toMatchObject({ width: 60, height: 80 });
   expect(size('width={60} height={80}')).toEqual({ tag: 'svg', depth: 0, label: 'In', width: 60, height: 80 });
   for (const none of ['', 'viewBox="0 0 30"', 'viewBox="none"', 'viewBox={5}', 'viewBox="0 0 -30 40"', 'viewBox="0 0 5000 40"'])
     expect(() => size(none)).toThrow();
   expect(() => view('<stack viewBox="0 0 3 4"><text>a</text></stack>')).toThrow(/Invalid stack prop viewBox/);
   expect(() => size('width={9} height={9} preserveAspectRatio="none"')).toThrow(/Invalid svg prop preserveAspectRatio/);
+});
+test('a view box that begins elsewhere than 0 0 draws what is in it, where it is in it', () => {
+  const inside = (shapes: string, box = '-50 -20 100 100') => view(`<svg viewBox="${box}" width={300} height={300} label="In">${shapes}</svg>`);
+  expect(inside('<circle cx={0} cy={0} r={3} fill="ink" />')).toEqual([
+    { tag: 'svg', depth: 0, label: 'In', width: 100, height: 100 },
+    { tag: 'circle', depth: 1, cx: 50, cy: 20, r: 3, fill: 'ink' },
+  ]);
+  const shape = (jsx: string) => inside(jsx).slice(1);
+  expect(shape('<rect x={-50} y={-20} width={9} height={8} fill="ink" />')).toMatchObject([{ x: 0, y: 0, width: 9, height: 8 }]);
+  expect(shape('<text x={1} y={2}>a</text>')).toMatchObject([{ x: 51, y: 22 }]);
+  expect(shape('<line x1={-1} y1={-2} x2={3} y2={4} stroke="ink" />')).toMatchObject([{ x1: 49, y1: 18, x2: 53, y2: 24 }]);
+  expect(shape('<polygon points={[[0, 0], [5, 5], [0, 5]]} fill="ink" />')).toMatchObject([{ points: [[50, 20], [55, 25], [50, 25]] }]);
+  expect(shape('<arc cx={0} cy={0} r={9} from={0} to={90} stroke="ink" />')).toMatchObject([{ cx: 50, cy: 20, r: 9 }]);
+  // A path keeps its steps, and a group its own place for what it holds.
+  expect(shape('<path d="M0 0l5 5" stroke="ink" />')).toEqual([{ tag: 'g', depth: 1, x: 50, y: 20 }, { tag: 'path', depth: 2, d: 'M0 0l5 5', stroke: 'ink' }]);
+  expect(shape('<g rotate={90} cx={5}><circle cx={5} cy={0} r={3} fill="ink" /></g>')).toMatchObject([{ tag: 'g', x: 50, y: 20, rotate: 90, cx: 5 }, { cx: 5, cy: 0 }]);
+  expect(inside('<g x={5} y={5}><circle cx={0} cy={0} r={3} fill="ink" /></g>', '5 5 10 10')[1]).toEqual({ tag: 'g', depth: 1 });
+  // Paths one after the other share a group, so they take no more room than before.
+  expect(shape('<path d="M0 0l5 5" stroke="ink" /><path d="M0 0l6 6" stroke="ink" /><circle cx={0} cy={0} r={3} fill="ink" /><path d="M0 0l7 7" stroke="ink" />').map(({ tag, depth }) => [tag, depth])).toEqual([
+    ['g', 1], ['path', 2], ['path', 2], ['circle', 1], ['g', 1], ['path', 2],
+  ]);
+  // Four numbers in a list say the same. A box that cannot be read is refused, as its drawing would be cut off.
+  const written = (box: string) => view(`<svg viewBox=${box} width={9} height={9} label="In"><circle cx={0} cy={0} r={3} fill="ink" /></svg>`);
+  expect(written('{[-50, -20, 100, 100]}')).toMatchObject([{ width: 100, height: 100 }, { cx: 50, cy: 20 }]);
+  for (const wrong of ['"-50 -50 100"', '"NaN 0 100 100"', '"-5 -5 0 0"', '{{ x: -50, y: -50, width: 100, height: 100 }}'])
+    expect(() => written(wrong), wrong).toThrow(/svg viewBox needs four numbers, such as "0 0 320 200"/);
+  for (const none of ['"0 0 30"', '"none"', '""', '{null}']) expect(written(none)).toMatchObject([{ width: 9, height: 9 }, { cx: 0, cy: 0 }]);
+  // The next drawing begins at 0 0 again.
+  expect(view('<><svg viewBox="-5 -5 10 10" label="a"><circle cx={0} cy={0} r={1} fill="ink" /></svg><svg width={9} height={9} label="b"><circle cx={0} cy={0} r={1} fill="ink" /></svg></>').at(-1)).toMatchObject({ cx: 0, cy: 0 });
+});
+test('a shape a person drags in such a view box gives places as the drawing has them', () => {
+  const guest = engine.open();
+  try {
+    const [program] = compileAnswerUi(
+      ':::jsx\nfunction Answer() {\nconst [at, setAt] = useState([0, 0])\nreturn <svg viewBox="-50 -50 100 100" label="In"><circle cx={at[0]} cy={at[1]} r={3} fill="ink" label="Dot" onDrag={(x, y) => setAt([x, y])} dragX={[-40, 40]} /><text x={0} y={0}>{at.join(" ")}</text></svg>\n}\n:::'
+    );
+    let frame = guest.install(program);
+    const items = () => (frame.nodes[0].type === 'view' ? frame.nodes[0].items : []);
+    expect(items()[1]).toMatchObject({ cx: 50, cy: 50, dragX: [10, 90] });
+    const reply = guest.inputMessage(frame.revision, 0, viewPointer(1, 'move', 20, 60));
+    if (!('indices' in reply)) throw Error('Expected an update');
+    frame = mergeUpdate(frame, reply);
+    // Its one limit lets it move across alone.
+    expect(items()[1]).toMatchObject({ cx: 20, cy: 50 });
+    expect(items()[2].text).toBe('-30 0');
+  } finally {
+    guest.dispose();
+  }
 });
 test('what a drawing cannot hold is still refused by name', () => {
   for (const [shape, said] of [

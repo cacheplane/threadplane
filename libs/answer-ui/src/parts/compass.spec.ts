@@ -223,6 +223,21 @@ test('a runway has the numbers of both its ends', () => {
   expect(refused({ strips: [[10], [50], [90], [130]] })).toBe('compass strips: at most 3 runways fit on one rose, not 4');
 });
 
+test('a runway named by both its ends keeps the letter of each', () => {
+  expect(strips([[90, '09L/27R'], [90, '09R/27L']])).toEqual([[90, '09L', '27R'], [90, '09R', '27L']]);
+  expect(strips(['RWY 9L-27R', '18C and 36C', [60, '06/24']])).toEqual([[90, '9L', '27R'], [180, '18C', '36C'], [60, '06', '24']]);
+  // Its heading may be that of the second end.
+  expect(strips([[270, '09L/27R']])).toEqual([[90, '09L', '27R']]);
+  const four = { strips: [[90, '09L/27R'], [90, '09R/27L']], winds: [[300, 15]], parts: true };
+  expect(['09L', '27R', '09R', '27L'].map((mark) => made({ ...four, mark }).mark)).toEqual([0, 1, 2, 3]);
+  expect((made(four).parts as Part[]).map(([end]) => end)).toEqual(['09L', '27R', '09R', '27L']);
+  // Two runways are not one.
+  expect(refused({ strips: [[90, '09L/09R']] })).toBe(
+    'compass strips: "09L/09R" is not one runway. Its ends are half a turn apart, such as "09/27". Write each runway as [heading, name] in strips'
+  );
+  expect(refused({ strips: ['09/45'] })).toBe('compass strips: there is no runway 45. Runways are numbered 01 to 36');
+});
+
 type Part = [end: string, head: number, cross: number];
 const parts = (from: number, speed: number, written: unknown, more: Props = {}) =>
   made({ winds: [[from, speed]], strips: written, parts: true, ...more }).parts as Part[];

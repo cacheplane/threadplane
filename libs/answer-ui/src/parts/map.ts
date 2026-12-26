@@ -1,6 +1,6 @@
 import * as z from 'zod';
 import type { MapItem } from '../view/map.js';
-import { paint } from './habits.js';
+import { guestRunways, paint } from './habits.js';
 
 // The language side of `map`: the props a model may write, how the guest
 // turns them into an item, and what the host accepts as one. The guest does
@@ -156,7 +156,7 @@ export function acceptsMapMove(p: MapItem, value: number): boolean {
  *
  * It uses the guest's `word`, `color` and `read`.
  */
-export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
+export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestRunways}
   const fail=(prop,why)=>{throw Error("map"+(prop?" "+prop:"")+": "+why)};
   // The first name is ours. The others are what people also call it.
   const take=(...names)=>{
@@ -269,14 +269,14 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
     }
     if(record(v)){
       if(field(v,"lat","latitude","lon","lng","long","longitude")!==undefined)fail(prop,flat);
-      const from=field(v,"from","of","place");
+      const from=field(v,"from","of","place","at","position");
       const base=from===undefined?[0,0]:at(from,prop);
       const x=field(v,"x","east"),y=field(v,"y","north");
       if(numeric(x)&&numeric(y))return xy(base[0]+num(x),base[1]+num(y),prop);
       const b=field(v,"bearing","radial","brg","direction"),r=field(v,"range","distance","dist","dme");
       if(numeric(b)&&numeric(r))return polar(base,b,r,prop);
       if(from!==undefined)return base;
-      const own=field(v,"name","at");
+      const own=field(v,"name");
       if(own!==undefined)return at(own,prop);
     }
     fail(prop,how);
@@ -285,17 +285,28 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
   const placed=i=>{
     const e=places[i];
     if(record(e)){
-      const there=field(e,"x","east","bearing","radial","brg","from","of","place","lat","latitude","lon","lng","longitude")!==undefined;
+      const there=field(e,"x","east","y","north","bearing","radial","brg","range","distance","dist","dme","from","of","place","at","position","lat","latitude","lon","lng","long","longitude")!==undefined;
       return [there?at(e,"places"):[0,0],[field(e,"kind","type","symbol"),field(e,"heading","hdg","track","course")]];
     }
     if(!Array.isArray(e))return [[0,0],[]];
-    const r=e.slice(1);
-    if(typeof r[0]==="string"&&(named(r[0])>=0||middle(r[0]))&&numeric(r[1])&&numeric(r[2]))return [at(r.slice(0,3),"places"),r.slice(3)];
+    let r=e.slice(1);
+    const other=v=>typeof v==="string"&&(named(v)>=0&&named(v)!==i||middle(v));
+    // A word that is a kind is one, unless another place has that very name. It may come before the position.
+    // So is the place's own name, as in ["House", "house"], which cannot say where it is.
+    const symbol=v=>typeof v==="string"&&!numeric(v)&&(named(v)===i||kinds.has(text(v).toLowerCase())&&!names.some((n,k)=>k!==i&&n===text(v)));
+    const off=()=>other(r[0])&&numeric(r[1])&&numeric(r[2]);
+    if(symbol(r[0])&&!off())r=[...r.slice(1),r[0]];
+    if(off())return [at(r.slice(0,3),"places"),[...r.slice(3),symbol(r[0])?r[0]:null]];
     if(numeric(r[0])&&numeric(r[1])){
       const n=typeof r[2]==="string"&&/^(xy|x,y|en)$/i.test(text(r[2]))?3:2;
       return [at(r.slice(0,n),"places"),r.slice(n)];
     }
     if(Array.isArray(r[0])||record(r[0]))return [at(r[0],"places"),r.slice(1)];
+    // The name of another place alone is that place, also where the name is a number, such as "3".
+    if(typeof r[0]==="string"&&text(r[0])&&!symbol(r[0])&&(other(r[0])||!numeric(r[0]))){
+      if(!other(r[0]))fail("places","the position of "+quoted(names[i])+" is "+quoted(text(r[0]))+", which is neither one of places nor a kind of place: "+how);
+      return [at(r[0],"places"),r.slice(1)];
+    }
     // No position: the place is the center of the map.
     return [[0,0],r];
   };
@@ -343,12 +354,14 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
       names.push(n);spots.push(p);drawn.push([n,0,0,"airport"]);
     }else if(where!=null)p=at(where,"runways");
     let nums=tail.filter(v=>typeof v==="number"&&Number.isFinite(v));
-    const sign=tail.map(v=>typeof v==="string"?/^(?:rwy?|runway)?\\s*(0?[1-9]|[12]\\d|3[0-6])\\s*([LRC]?)$/i.exec(text(v)):null).find(m=>m);
+    // Of a number for both ends, such as "09L/27R", the one the heading is of. Without a heading, the first.
+    const signs=tail.map(v=>typeof v==="string"?endsOf(v).filter(([n])=>Number(n)>=1&&Number(n)<=36):[]).find(ends=>ends.length)??[];
     let heading=nums[0];
+    const sign=signs.find(([n])=>heading!==undefined&&Math.abs(((heading-n*10)%360+540)%360-180)<=15)??signs[0];
     if(sign){
       // The number alone says which way the runway points, to ten degrees. A
       // first number that points elsewhere is no heading: it is the length.
-      const shown=Number(sign[1])*10;
+      const shown=Number(sign[0])*10;
       if(heading===undefined||Math.abs(((heading-shown)%360+540)%360-180)>15){heading=shown;nums=[shown,...nums]}
     }
     if(heading===undefined)fail("runways",form);
@@ -356,7 +369,7 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
     const long=nums[1]>0?length(nums[1],"runways",form):0;
     const third=Number.isInteger(nums[2])&&nums[2]>=1&&nums[2]<=36?String(nums[2]):undefined;
     // A number that is written stays as it is written: 9, or 09.
-    const number=sign?sign[1]+sign[2].toUpperCase():(third??String(Math.round(heading/10)%36||36)).padStart(2,"0");
+    const number=sign?sign[0]+sign[1]:(third??String(Math.round(heading/10)%36||36)).padStart(2,"0");
     all.push(off(p,heading,long/2),off(p,heading+180,long/2));
     return [p[0],p[1],heading,long,number];
   });

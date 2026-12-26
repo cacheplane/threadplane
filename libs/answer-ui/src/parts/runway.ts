@@ -1,7 +1,7 @@
 import * as z from 'zod';
 import type { RunwayItem } from '../view/runway.js';
 import { stepCount } from '../view/codes.js';
-import { guestHabits, paint } from './habits.js';
+import { guestHabits, guestRunways, paint } from './habits.js';
 
 // <runway label name length unit spans marks remaining margin displaced from
 //   stopway clearway thirds holdShort mark step onMark />
@@ -116,7 +116,7 @@ export function acceptsRunwayMark(p: RunwayItem, n: number): boolean {
  * model writes them from the displaced threshold, and gets them back so. It
  * uses the guest's `color` and `read`.
  */
-export const runwayGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestHabits}
+export const runwayGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestHabits}${guestRunways}
   const tones=new Map(Object.entries({success:"good",ok:"good",positive:"good",green:"good",warning:"warn",caution:"warn",amber:"warn",yellow:"warn",orange:"warn",danger:"bad",error:"bad",negative:"bad",red:"bad",critical:"bad",note:"info",blue:"info",neutral:"info",white:"paper",black:"ink",gray:"muted",grey:"muted",accent:"signal",primary:"signal",magenta:"signal"}));
   // A paint by any of its names, or nothing for a word that is none.
   const paint=v=>{
@@ -136,11 +136,7 @@ export const runwayGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${
   const heading=take("heading","runwayHeading","direction");
   take("wind","lights","width");
   // The number painted at an end: 1 to 36, and L, C or R beside a parallel runway.
-  const end=v=>{
-    const m=/^\\s*(?:rwy|runway)?\\s*(\\d{1,2})\\s*([lrc])?\\s*$/i.exec(plain(v)?String(v):"");
-    return m&&Number(m[1])>=1&&Number(m[1])<=36?[m[1],(m[2]??"").toUpperCase()]:undefined;
-  };
-  const parts=(Array.isArray(name)?name:plain(name)?String(name).split(/[\\/\\-\\u2013]|\\band\\b/i):[]).map(end).filter(Boolean);
+  const parts=(Array.isArray(name)?name:[name]).flatMap(endsOf).filter(([n])=>Number(n)>=1&&Number(n)<=36);
   if(!parts.length&&numeric(heading))parts.push([String(Math.round(num(heading)/10)%36||36).padStart(2,"0"),""]);
   if(parts.length){
     const [digits,letter]=parts[0];

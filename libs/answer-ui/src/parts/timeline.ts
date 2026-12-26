@@ -140,6 +140,8 @@ ${guestDates}
   const u=rest.unit===undefined?"":read(rest.unit).toLowerCase();
   const each=()=>format!=="duration"?60:/^(h|hr|hrs|hours?)$/.test(u)?3600:/^(m|min|mins|minutes?)$/.test(u)?60:1;
   let written=false;
+  // How many places are times written with colons.
+  let times=0;
   // A position is a number. People also write a time: 14:30 is minutes since
   // midnight on a clock, and a minute and a half is 1:30.
   const numeric=v=>typeof v==="number"||typeof v==="string"&&(/^\\s*\\d{1,3}:[0-5]\\d(:[0-5]\\d)?\\s*[zZ]?\\s*$/.test(read(v))||calendar(v)!==undefined||read(v).trim()!==""&&Number.isFinite(Number(v)));
@@ -152,6 +154,7 @@ ${guestDates}
       if(m){
         if(format===undefined)format="clock";
         written=true;
+        times++;
         const [a,b,c]=[Number(m[1]),Number(m[2]),Number(m[3]??0)];
         // On a clock, and for hours and minutes, the first number is hours.
         if(m[3]===undefined&&each()===1)return a*60+b;
@@ -203,11 +206,13 @@ ${guestDates}
   });
   if(!drawn.length)throw Error("timeline: spans are empty");
   if(drawn.length>24)throw Error("timeline: at most 24 spans");
+  // The answer gets a time back as it writes the mark, or its spans where it has none yet.
+  let telling=times>0;
   rest.spans=drawn;
   let min=Math.min(...drawn.map(s=>s[1])),max=Math.max(...drawn.map(s=>s[2]));
   // A time of day on the axis is on the day that puts it among the spans.
-  const near=v=>{
-    if(format==="clock"&&written)for(let d=v;d<=max;d+=1440)if(d>=min)return d;
+  const near=(v,low=min,high=max)=>{
+    if(format==="clock"&&written)for(let d=v;d<=high;d+=1440)if(d>=low)return d;
     return v;
   };
   const point=(v,what)=>{written=false;return near(at(v,what))};
@@ -235,7 +240,19 @@ ${guestDates}
     ends.push(end);
   }
   const move=handlers.onMark??handlers.onChange;
-  let here=!there(mark)?undefined:point(mark,"mark");
+  // A time of day is on the day that puts it among the spans, or else on the rest of the axis.
+  const reaches=[[min,max],[Math.min(min,...ends),Math.max(max,...ends)]];
+  const onAxis=v=>{
+    for(const [low,high] of reaches){const d=near(v,low,high);if(d>=low&&d<=high)return d}
+    return v;
+  };
+  let here;
+  if(there(mark)){
+    const before=times;
+    written=false;
+    here=onAxis(at(mark,"mark"));
+    telling=times>before;
+  }
   if(here===undefined&&typeof move==="function")here=min;
   if(here!==undefined)ends.push(here);
   // One axis counts one thing: days of the calendar, or numbers.
@@ -270,7 +287,15 @@ ${guestDates}
   // The mark travels as the number of its step from the start, so a place is
   // exact whatever the axis counts. The last step is the end of the axis.
   const count=Math.max(0,Math.ceil((max-min)/pace-1e-9));
-  // The answer gets a date as it would write one.
-  const told=v=>format==="date"?dated(v,timed):v;
+  // The answer gets a date or a time of day as it would write one. A time that would be read as that of
+  // another day of the axis has its hours counted on, as 25:30.
+  const clocked=v=>{
+    const all=Math.round(v*60);
+    const text=n=>two(Math.floor(n/3600))+":"+two(Math.floor(n/60)%60)+(n%60?":"+two(n%60):"");
+    if(all<0||all>=3600000)return v;
+    written=true;
+    return text(Math.abs(onAxis(all%86400/60)-all/60)<1e-6?all%86400:all);
+  };
+  const told=v=>format==="date"?dated(v,timed):format==="clock"&&telling?clocked(v):v;
   return n=>{n=Math.round(n);return move(told(!(n>0)?min:n>=count?max:Number((min+n*pace).toPrecision(12))))};
 }`)();

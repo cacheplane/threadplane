@@ -277,8 +277,20 @@ describe('what is not there yet', () => {
     expect(item({ ...two, lines: [two.lines[0], false], gap: ['Stall', 'You', 'Margin'] })).not.toHaveProperty('gap');
     expect(item({ ...two, rules: [two.rules[0], ['Limit', 'y', null]], gap: ['Stall', 'Limit'] })).not.toHaveProperty('gap');
     for (const gap of [[null, 'You', 'Margin'], ['Stall', undefined], { $from: 'Stall', $to: null }]) expect(item({ ...two, gap })).not.toHaveProperty('gap');
-    // The heights of a line are all of it: one that is missing is not bridged.
-    expect(refused({ label: 'A', lines: [1, null, 3] })).toMatch(/^plot lines: .* has a point that is not two finite numbers, at place 2$/);
+  });
+  test('a point of a line or an area without a value is left out, and the others keep their places', () => {
+    const line = (points: unknown) => item({ label: 'A', lines: [['l', points]] }).lines?.[0][1];
+    expect(line([[0, 0], [10, null], null, [20, undefined], false, [null, 4], { $x: 25, $y: null }, [30, 9]])).toEqual([[0, 0], [30, 9]]);
+    expect(line([1, null, 3])).toEqual([[0, 1], [2, 3]]);
+    // Also where the points are all there is.
+    expect(item({ label: 'A', lines: [1, null, 3] }).lines).toEqual([['', [[0, 1], [2, 3]]]]);
+    expect(item({ label: 'A', lines: [[0, null], [10, 2], [30, 9]] }).lines).toEqual([['', [[10, 2], [30, 9]]]]);
+    expect(item({ label: 'A', areas: [['a', [[0, 0], [1, 1], [2, null], [2, 0]]]] }).areas).toEqual([['a', [[0, 0], [1, 1], [2, 0]]]]);
+    expect(refused({ label: 'A', areas: [['a', [[0, 0], [1, 1], [2, null]]]] })).toBe('plot areas: "a" needs 3 points or more, and has 2');
+    // A line with no value yet is not there, and neither is a gap to it.
+    expect(item({ ...two, lines: [two.lines[0], ['You', [[0, null], [60, null]]]], gap: ['Stall', 'You'] })).toEqual(item({ ...two, lines: [two.lines[0]] }));
+    // What is no point at all is still a mistake.
+    for (const wrong of [[5], [5, NaN], 'here', { $x: 5 }]) expect(refused({ label: 'A', lines: [['l', [[0, 0], wrong]]] })).toMatch(/at place 2$/);
   });
   test('a point, a rule and a tick without a place are left out', () => {
     const dots = [['A', 5, 5], ['You', null, null], ['You', 5, undefined], [null, 5, 'You'], { $name: 'You', $x: null, $y: 5 }];

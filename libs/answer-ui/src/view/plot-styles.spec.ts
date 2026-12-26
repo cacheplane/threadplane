@@ -71,6 +71,14 @@ test('words in the picture are 11 px or more, and lines are 2 px', () => {
   expect(plotStyles).toMatch(/\.xy-areas polygon\[data-paint\] \{[^}]*fill-opacity: 0\.16;[^}]*stroke: var\(--paint\)/);
 });
 
+test('in the row of values a long amount goes below its name, and never presses it into one letter a line', () => {
+  const body = (selector: string) => rules().filter(({ selectors, media }) => !media && selectors.includes('.tp-answer-ui-view ' + selector)).map(({ body }) => body).join(' ');
+  // Words on a line, and not two boxes side by side of which one may not wrap.
+  expect(body('.xy-read > span')).not.toMatch(/flex/);
+  expect(body('.xy-read b')).toMatch(/display: inline-block; max-width: 100%/);
+  expect(body('.xy-read b')).not.toMatch(/nowrap/);
+});
+
 test('every class the sheet names is one that a plot has', () => {
   const el = document.body.appendChild(document.createElement('figure'));
   drawPlot(el, {

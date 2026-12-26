@@ -1,7 +1,7 @@
 import * as z from 'zod';
 import type { CompassItem } from '../view/compass.js';
 import { turnSteps } from '../view/codes.js';
-import { guestHabits, paint } from './habits.js';
+import { guestHabits, guestRunways, paint } from './habits.js';
 
 // The language side of `compass`: the props a model may write, how the guest
 // turns them into an item, and what the host accepts as one.
@@ -102,7 +102,7 @@ export function acceptsCompassTurn(p: CompassItem, n: number): boolean {
  * position as a chart code has it. The answer gets the bearing of that step.
  * It uses the guest's `color` and `read`.
  */
-export const compassGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestHabits}
+export const compassGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestHabits}${guestRunways}
   const fail=(prop,why)=>{throw Error("compass "+prop+": "+why)};
   const text=(v,most)=>plain(v)?String(read(v)).replace(/\\s+/g," ").trim().slice(0,most):"";
   const said=v=>plain(v)?JSON.stringify(String(v).slice(0,40)):"that";
@@ -301,23 +301,25 @@ export const compassGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{$
       if(all.length>1||typeof all[0]==="number")[heading,label]=all;
       else label=all[0];
     }
-    const m=/^\\s*(?:runway|rwy|rw)?\\s*(\\d{1,2})\\s*([LCR])?\\s*$/i.exec(plain(label)?String(read(label)):"");
-    if(heading==null&&!m){
+    // Its name is the number of one end, or of both: "27", "09L/27R".
+    const [near,far,more]=endsOf(label);
+    if(heading==null&&!near){
       if(!turned(label))fail("strips","a runway is [heading, name], such as [270, \\"27\\"]");
       heading=label;
     }
-    let at=heading==null?Number(m[1])%36*10:deg(heading,"strips");
-    if(!m)return [at,two(tens(at)),two(other(tens(at)))];
-    const n=Number(m[1]);
-    if(n<1||n>36)fail("strips","there is no runway "+m[1]+". Runways are numbered 01 to 36");
+    let at=heading==null?Number(near[0])%36*10:deg(heading,"strips");
+    if(!near)return [at,two(tens(at)),two(other(tens(at)))];
+    const n=Number(near[0]);
+    for(const [number] of far?[near,far]:[near])if(!(Number(number)>=1&&Number(number)<=36))fail("strips","there is no runway "+number+". Runways are numbered 01 to 36");
+    if(more||far&&Number(far[0])!==other(n))fail("strips",said(label)+" is not one runway. Its ends are half a turn apart, such as \\""+two(n)+"/"+two(other(n))+"\\". Write each runway as [heading, name] in strips");
     // How many tens of degrees a number is from the heading. The name may be that of the other end.
     const off=k=>{const d=Math.abs(k-tens(at))%36;return Math.min(d,36-d)};
     if(off(n)>3){
-      if(off(other(n))>3)fail("strips","runway "+m[1]+" does not lie on "+three(at)+". Write [heading, name] with the heading of that runway, such as ["+n%36*10+", \\""+m[1]+"\\"]");
+      if(off(other(n))>3)fail("strips","runway "+near[0]+" does not lie on "+three(at)+". Write [heading, name] with the heading of that runway, such as ["+n%36*10+", \\""+near[0]+"\\"]");
       at=(at+180)%360;
     }
-    const side=(m[2]??"").toUpperCase();
-    return [at,(m[1].length>1?two(n):String(n))+side,two(other(n))+({L:"R",R:"L"}[side]??side)];
+    const side=near[1];
+    return [at,(near[0].length>1?two(n):String(n))+side,two(other(n))+(far?far[1]:{L:"R",R:"L"}[side]??side)];
   });
   if(strips.length>${compassMost.strips})fail("strips","at most ${compassMost.strips} runways fit on one rose, not "+strips.length);
 

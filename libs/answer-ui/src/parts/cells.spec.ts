@@ -272,7 +272,7 @@ test('a ring lets a span run around the end', () => {
 
 test('mark, dim and hatch take a cell, cells, or [from, to] with a row', () => {
   const five = [1, 2, 3, 4, 5];
-  expect(sound({ items: five, mark: 2, dim: [0, [3, 4]], hatch: [[4, 3], 9, 'x', 1.4, '0'] })).toEqual({
+  expect(sound({ items: five, mark: 2, dim: [0, [3, 4]], hatch: [[4, 3], 9, '', 1.4, '0'] })).toEqual({
     rows: one(...five),
     mark: [2],
     dim: [0, 3, 4],
@@ -280,15 +280,51 @@ test('mark, dim and hatch take a cell, cells, or [from, to] with a row', () => {
   });
   // Places count through all rows in the item.
   const rows = [['A', [1, 2]], ['B', [3, 4]]];
-  expect(sound({ rows, mark: [[0, 1, 'B'], [1, 1, 0]], dim: [[0, 0, 1]], hatch: [[0, 0, 'nowhere']] })).toMatchObject({ mark: [1, 2, 3], dim: [2] });
-  expect(made({ rows, hatch: [[0, 0, 'nowhere']] }).hatch).toBeUndefined();
-  for (const none of [null, false, [], 9, 'x']) expect(made({ items: five, mark: none })).toEqual({ rows: one(...five) });
+  expect(sound({ rows, mark: [[0, 1, 'B'], [1, 1, 0]], dim: [[0, 0, 1]] })).toMatchObject({ mark: [1, 2, 3], dim: [2] });
+  // A count can run past the end, and what is not there yet is nowhere.
+  for (const none of [null, false, [], 9, -1, '', [[7, 9]], [undefined], [NaN], [[0, 0, 4]], [[0, 0, -1]]]) expect(made({ items: five, mark: none })).toEqual({ rows: one(...five) });
   const names: Record<string, string[]> = {
     mark: ['marks', 'marked', 'highlight', 'highlights', 'active', 'current', 'selected'],
     dim: ['dimmed', 'faded', 'faint', 'visited', 'discarded'],
     hatch: ['hatched', 'padding', 'unused', 'striped'],
   };
   for (const [field, keys] of Object.entries(names)) for (const key of keys) expect(made({ items: five, [key]: [1, 1] })).toEqual({ rows: one(...five), [field]: [1] });
+});
+
+test('with rows, a place of mark, dim or hatch counts on through them, or names its row', () => {
+  const rows = [['r1', 'abc'], ['r2', 'defg']];
+  const at = (mark: unknown) => sound({ rows, mark }).mark;
+  // The fourth is in the second row, and never dropped.
+  expect(at([0, 4])).toEqual([0, 4]);
+  expect(at(6)).toEqual([6]);
+  expect(at([[2, 4]])).toEqual([2, 3, 4]);
+  // With the row last, by its number or its name, places are those of the row.
+  for (const second of [[[1, 1, 1]], [[1, 'r2']], [1, 'r2'], [1, 1, 'R2'], { $r2: 1 }, { $r2: [1] }, [record({ at: 1, row: 'r2' })], record({ from: 1, to: 1, row: 1 })]) expect(at(second), JSON.stringify(second)).toEqual([4]);
+  expect(at([[2, 9, 0]])).toEqual([2]);
+  expect(at(record({ r1: 0, r2: [0, [2, 3]] }))).toEqual([0, 3, 5, 6]);
+  // The row comes first where people write it as in rows, and alone it is all of it.
+  for (const second of [[['r2', 1]], ['r2', 1], [['R2', 1, 1]], [['r2', [1]]]]) expect(at(second), JSON.stringify(second)).toEqual([4]);
+  expect(at([['r2', 1, 2]])).toEqual([4, 5]);
+  expect(at([['r2', [0, [2, 3]]]])).toEqual([3, 5, 6]);
+  for (const all of ['r2', ['r2'], [['r2']]]) expect(at(all)).toEqual([3, 4, 5, 6]);
+  // A place that is not known yet is nowhere in its row.
+  for (const none of [[['r2', null]], [[null, 'r2']], [[undefined, undefined, 1]]]) expect(at(none)).toBeUndefined();
+  // The names of rows are often numbers, also past the last place of a row.
+  const numbered = (mark: unknown, first = 7) => sound({ rows: [[String(first), 'abc'], [String(first + 1), 'defg']], mark }).mark;
+  for (const second of [[[1, '8']], [['8', 1]], [[1, 1, '8']], [[1, 1, 8]], { $8: 1 }]) expect(numbered(second), JSON.stringify(second)).toEqual([4]);
+  expect(numbered([[1, '1']], 0)).toEqual([4]);
+  expect(numbered([[1, 1]], 0)).toEqual([1]);
+  expect(numbered([['0', '1']], 0)).toEqual([0, 1]);
+  // A word that is no place and no row says so.
+  const broken = (props: Props) => {
+    try {
+      return String(shaped(props)[0]);
+    } catch (error) {
+      return (error as Error).message;
+    }
+  };
+  expect(broken({ rows, dim: [[1, 'r3']] })).toBe('cells: dim has "r3" for a row, and there is none of that name. The rows are "r1", "r2"');
+  expect(broken({ items: 'abc', mark: 'c' })).toBe('cells: mark takes places counted from 0, and "c" is not one. Write mark={[2]}, or mark={[[2, 2, 1]]} for a cell of the second row');
 });
 
 test('onPress makes buttons of the cells and gets the position, the row and the value', () => {

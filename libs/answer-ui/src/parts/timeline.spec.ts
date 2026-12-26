@@ -262,6 +262,41 @@ test('onMark makes the mark one a person can move, in steps that read well', () 
   expect(shaped({ label: 'a', spans: [['b', 0, 10]], mark: 3, step: 2 })).not.toHaveProperty('step');
 });
 
+test('a mark on a clock comes back as the answer writes it: a time where that or the spans are times', () => {
+  const told = (props: Record<string, unknown>, n: number) => {
+    const onMark = vi.fn();
+    const made = shaped({ label: 'a', ...props }, { onMark });
+    made.handler?.(n);
+    const [at] = onMark.mock.calls[0];
+    // What the answer keeps is the same place when it writes it back.
+    const again = shaped({ label: 'a', ...props, mark: at }, { onMark });
+    const { min, max, step } = made as { min: number; max: number; step: number };
+    expect(again.mark, String(at)).toBeCloseTo(Math.min(max, min + n * step), 6);
+    return at;
+  };
+  const day = [['Work', '09:00', '10:00']];
+  expect(told({ spans: day, mark: '09:30' }, 10)).toBe('09:10');
+  expect(told({ spans: day }, 0)).toBe('09:00');
+  expect(told({ spans: day, mark: null }, 999)).toBe('10:00');
+  // A mark written as a number of minutes stays one, and so do places that all are.
+  expect(told({ spans: day, mark: 570 }, 10)).toBe(550);
+  expect(told({ format: 'clock', spans: [['Work', 540, 600]] }, 10)).toBe(550);
+  // The spans say which it is, and not a tick or an end of the axis.
+  expect(told({ format: 'clock', spans: [['Work', 540, 600]], ticks: [['09:30', 'Break']], min: '09:00' }, 10)).toBe(550);
+  // Past midnight it is a time of the next day.
+  const night = [['Night', '22:00', '06:00']];
+  expect(told({ spans: night, step: 30 }, 7)).toBe('01:30');
+  expect(told({ spans: [['Night', '22:00', '02:00']], max: '06:00', step: 30 }, 14)).toBe('05:00');
+  // On an axis with that time twice, the hours count on.
+  expect(told({ spans: [['All day', '00:00', '30:00']], step: 30 }, 51)).toBe('25:30');
+  expect(told({ spans: [['All day', '00:00', '24:00']], step: 30 }, 48)).toBe('24:00');
+  expect(told({ spans: day, step: 0.5 }, 3)).toBe('09:01:30');
+  // Time that has passed stays a number.
+  const onMark = vi.fn();
+  shaped({ label: 'a', format: 'duration', spans: [['b', '0:00', '1:30']], step: 10 }, { onMark }).handler?.(3);
+  expect(onMark).toHaveBeenCalledWith(30);
+});
+
 /** The count of days from 1970-01-01 to a day, as the page's own calendar has it. */
 const day = (iso: string) => Date.parse(iso + 'T00:00Z') / 864e5;
 
