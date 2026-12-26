@@ -6,11 +6,11 @@ import {
 import { onAgentStateUpdate, ɵsameMessageHistory } from '@threadplane/core';
 import { DEVELOPMENT_COLLECTION_POLICY, isDevelopmentRuntimeEnabled } from '@threadplane/telemetry/browser/development';
 import { NgTemplateOutlet } from '@angular/common';
-import { renderableSpec } from '@threadplane/content/messages';
-import type { ɵIntelligentUiRow, ɵOwnedIntelligentUi } from '@threadplane/angular/chat/intelligent-ui';
+import { createNewReplies, renderableSpec, type NewReplies } from '@threadplane/content/messages';
+import type { ɵAnswerUiRow, ɵOwnedAnswerUi, ɵRanBlocks } from '@threadplane/angular/chat/answer-ui';
 import {
-  hostsIntelligentUi, intelligentUiRuntime, loadIntelligentUi, pendingIntelligentUi,
-} from '../../markdown/intelligent-ui-runtime';
+  hostsAnswerUi, answerUiRuntime, loadAnswerUi, pendingAnswerUi,
+} from '../../markdown/answer-ui-runtime';
 import {
   isAgentInputBlocked, isAgentRunning,
   type Agent, type AgentPlanStep, type AgentSubagent, type Message, type MessageDelivery,
@@ -52,7 +52,7 @@ import {
 } from '../../streaming/content-classifier';
 import { a2uiActionLabel } from '../../utils/a2ui-action-label';
 import type { ChatA2uiRenderer } from './chat-a2ui';
-import type { ChatIntelligentUiInputs, ChatIntelligentUiRenderer } from './chat-intelligent-ui';
+import type { ChatAnswerUiInputs, ChatAnswerUiRenderer } from './chat-answer-ui';
 import { messageContent } from '../shared/message-utils';
 import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
 import type { ChatRenderEvent } from './chat-render-event';
@@ -83,6 +83,29 @@ interface OwnedMarkdownPresentation {
 // The marks that open a fenced code block. A message without them has no
 // interactive block, and none arriving.
 const FENCE = /```|~~~/;
+
+/** Which interactive blocks of one session run without a click. */
+interface AnswerUiMemory {
+  readonly epoch: number;
+  readonly replies: NewReplies;
+  readonly ran: ɵRanBlocks;
+}
+// A chat that is shown again finds its agent's memory.
+const answerUiMemories = new WeakMap<Agent, AnswerUiMemory>();
+
+/**
+ * The memory of the session the agent is on. An agent keeps its identity when
+ * it switches threads, and message ids are unique only within a thread, so
+ * each session starts over. Read in a reactive context.
+ */
+function answerUiMemory(agent: Agent): AnswerUiMemory {
+  const epoch = agent.sessionEpoch();
+  let memory = answerUiMemories.get(agent);
+  if (memory?.epoch !== epoch) {
+    answerUiMemories.set(agent, memory = { epoch, replies: createNewReplies(), ran: new Map() });
+  }
+  return memory;
+}
 
 interface OwnedMarkdownRowContext extends OwnedMarkdownContext {
   presentation: OwnedMarkdownPresentation;
@@ -432,22 +455,27 @@ export class ChatComponent {
    */
   readonly a2ui = input<ChatA2uiRenderer | undefined>(undefined);
   /**
-   * Renders interactive blocks inside a Markdown answer: root-level fenced
-   * code blocks in the `threadplane-ui-v1` language, in assistant messages the
-   * renderer's `accepts` authorizes. Without it, or for any other message, the
-   * fence shows as a code block. For an answer with blocks, Copy copies the
-   * prose and leaves out the blocks' source.
+   * Interactive blocks inside a Markdown answer: root-level fenced code
+   * blocks in the `answer-ui-v1` language of an assistant message. They are on
+   * by default. A block runs by itself in a reply this page saw arrive; in any
+   * other message, such as those of a restored thread, it waits for a click.
+   * Pass `false` to show the fences as code blocks and load nothing, or a
+   * renderer to configure or replace the built-in one. A renderer with
+   * `accepts` decides which messages have blocks, and those run at once. For
+   * an answer with blocks, Copy copies the prose and leaves out the blocks'
+   * source.
    *
    * @experimental
    */
-  readonly intelligentUi = input<ChatIntelligentUiRenderer | undefined>(undefined);
+  readonly answerUi = input<ChatAnswerUiRenderer | false | undefined>(undefined);
   /**
    * Replaces the English strings shown for an interactive block that did not
-   * finish or could not be rendered, and the name of its retry control.
+   * finish, could not be rendered, is loading or waits for a click, and the
+   * names of its controls.
    *
    * @experimental
    */
-  readonly intelligentUiLabels = input<Partial<ChatIntelligentUiInputs['labels']> | undefined>(undefined);
+  readonly answerUiLabels = input<Partial<ChatAnswerUiInputs['labels']> | undefined>(undefined);
   /**
    * Client-declared tools (`view`/`ask`/`function`) the model may call. When
    * provided, a coordinator ships their catalog to the agent, runs `function`
@@ -1048,7 +1076,7 @@ export class ChatComponent {
 
   /**
    * True once this chat has rendered in a browser; never on a server.
-   * Interactive blocks are placed only after it; see `#ownedIntelligentUi`.
+   * Interactive blocks are placed only after it; see `#ownedAnswerUi`.
    */
   readonly #renderedOnce = signal(false);
 
@@ -1575,14 +1603,17 @@ export class ChatComponent {
     // Unlike ngDoCheck, this also runs when this view refreshes independently
     // of its parent's pre-order hooks. Do not subscribe that root template to
     // the individual classifier or delivery signals read during reconciliation.
-    untracked(() => this.#reconcileOwnedMarkdownRows(agent, messages));
+    // Whether the agent runs counts too: it says which replies are new.
+    const running = this.running();
+    untracked(() => this.#reconcileOwnedMarkdownRows(agent, messages, running));
     return messages;
   }
 
   private readonly transcript = viewChild(ChatTranscriptComponent);
   #markdownMessages?: readonly Message[];
+  #wasRunning = false;
 
-  #reconcileOwnedMarkdownRows(agent: Agent, messages: readonly Message[]): void {
+  #reconcileOwnedMarkdownRows(agent: Agent, messages: readonly Message[], running: boolean): void {
     if (this.#ownedMarkdownAgent !== agent) {
       this.clearClassifiers();
       this.#ownedMarkdownAgent = agent;
@@ -1590,6 +1621,10 @@ export class ChatComponent {
     // Mutable adapters can re-notify same-object edits anywhere. Only an
     // owned, unchanged prefix lets us skip those reads and the removal pass.
     const tailOnly = ɵsameMessageHistory(this.#markdownMessages, messages);
+    // Before any row asks whether its message is a new reply. More of the
+    // last message changes no answer.
+    if (!tailOnly || running !== this.#wasRunning) answerUiMemory(agent).replies.see(messages, running);
+    this.#wasRunning = running;
     const liveIds = tailOnly ? undefined : new Set<string>();
     for (let i = tailOnly ? messages.length - 1 : 0; i < messages.length; i++) {
       const message = messages[i];
@@ -1608,15 +1643,15 @@ export class ChatComponent {
         const delivery = signal<Pick<Message, 'id' | 'delivery'>>({ id, delivery: { ...message.delivery } });
         // A mutable adapter can publish the same object again.
         const current = signal(message, { equal: () => false });
-        const interactive = this.#ownedIntelligentUi(current);
+        const answerUi = this.#ownedAnswerUi(current);
         const document = computed(() => {
           const markdown = classifier().markdown();
           return markdown ? this.markdownDocumentFor(markdown, delivery()) : null;
         });
         entry = {
           context: {
-            classifier, content: contentSignal, document, interactive,
-            presentation: this.#ownedMarkdownPresentation(content, classifier(), interactive()),
+            classifier, content: contentSignal, document, answerUi,
+            presentation: this.#ownedMarkdownPresentation(content, classifier(), answerUi()),
           },
           classifier, content: contentSignal, delivery, message: current, generation,
           classifiedContent: content, classifiedPhase: phase, classifiedRole: message.role,
@@ -1671,48 +1706,54 @@ export class ChatComponent {
   }
 
   /**
-   * The interactive blocks of one row. A message is looked at only while a
-   * renderer is set and its content has a fenced code block. It hosts blocks
+   * The interactive blocks of one row. A message is looked at only while
+   * blocks are on and its content has a fenced code block. It hosts blocks
    * when it is an assistant message that names the block language (or, while
    * it streams, ends in a fence that may still name it) and the application
    * accepts it. Only then is anything withheld, and only those fences: any
    * other code block is code from the first paint. The code that finds and
    * hosts blocks loads the first time a message that names the language is
-   * accepted, so a chat with no renderer, and answers with ordinary code,
+   * accepted, so a chat with blocks off, and answers with ordinary code,
    * never load it.
+   *
+   * When the application does not decide itself, only the blocks of a new
+   * reply run, and any other waits for the reader, unless the same program
+   * ran before in the session.
    *
    * A chat's first render never places a block, and a server never loads the
    * code: what a row shows first depends on its message alone, not on what
    * the page loaded before, so server markup and a browser's first render
    * agree. The blocks follow that render.
    */
-  #ownedIntelligentUi(message: () => Message): Signal<ɵOwnedIntelligentUi | undefined> {
-    let row: ɵIntelligentUiRow | undefined;
+  #ownedAnswerUi(message: () => Message): Signal<ɵOwnedAnswerUi | undefined> {
+    let row: ɵAnswerUiRow | undefined;
     return computed(() => {
-      const renderer = this.intelligentUi();
+      const renderer = this.answerUi();
       const current = message();
       const content: unknown = current.content;
-      if (!renderer || typeof content !== 'string' || !FENCE.test(content)) {
+      if (renderer === false || typeof content !== 'string' || !FENCE.test(content)) {
         // A message looked at again starts over, as its renderers do.
         row = undefined;
         return undefined;
       }
       const rendered = this.#renderedOnce();
-      const runtime = rendered ? intelligentUiRuntime() : undefined;
+      const runtime = rendered ? answerUiRuntime() : undefined;
+      const { replies, ran } = answerUiMemory(this.agent());
+      const asks = !renderer?.accepts && !replies.has(current.id);
       // The loaded code asks the application itself.
-      if (runtime) return (row ??= runtime())(renderer, current, this.intelligentUiLabels());
+      if (runtime) return (row ??= runtime())(renderer, current, this.answerUiLabels(), ran, asks);
       row = undefined;
       // Without the code a fence stays ordinary code.
       if (runtime === null) return undefined;
-      const hosts = hostsIntelligentUi(current, content, renderer);
+      const hosts = hostsAnswerUi(current, content, renderer);
       if (!hosts) return undefined;
-      if (rendered && hosts === 'named') void loadIntelligentUi();
-      return pendingIntelligentUi(content);
+      if (rendered && hosts === 'named') void loadAnswerUi(!renderer && !asks);
+      return pendingAnswerUi(content);
     });
   }
 
   #ownedMarkdownPresentation(
-    content: string, classifier: ContentClassifier, interactive: ɵOwnedIntelligentUi | undefined,
+    content: string, classifier: ContentClassifier, answerUi: ɵOwnedAnswerUi | undefined,
   ): OwnedMarkdownPresentation {
     const type = classifier.type();
     const spec = classifier.spec();
@@ -1722,12 +1763,12 @@ export class ChatComponent {
       // JSON that is not a spec never asks for the renderer or the catalog.
       spec: renderableSpec(spec) ? spec : null,
       a2uiSource: classifier.a2uiSource(),
-      copyText: interactive ? interactive.copyText : content,
+      copyText: answerUi ? answerUi.copyText : content,
     };
   }
 
   #refreshOwnedMarkdownPresentation(context: OwnedMarkdownRowContext, content: string, classifier: ContentClassifier): boolean {
-    const next = this.#ownedMarkdownPresentation(content, classifier, context.interactive?.());
+    const next = this.#ownedMarkdownPresentation(content, classifier, context.answerUi?.());
     const prior = context.presentation;
     if (prior.content === next.content && prior.type === next.type && prior.spec === next.spec
       && prior.a2uiSource === next.a2uiSource && prior.copyText === next.copyText) return false;

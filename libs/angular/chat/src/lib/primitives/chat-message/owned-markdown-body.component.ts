@@ -11,7 +11,7 @@ import type { OwnedMarkdownContext } from './owned-markdown-context';
   template: `
     <ng-content select="[chatBeforeMarkdown]" />
     @if (context()?.document(); as document) {
-      <chat-streaming-md [document]="document" [interactive]="context()?.interactive?.()" />
+      <chat-streaming-md [document]="document" [answerUi]="context()?.answerUi?.()" />
     }
     <ng-content select="[chatAfterMarkdown]" />
     <ng-content />

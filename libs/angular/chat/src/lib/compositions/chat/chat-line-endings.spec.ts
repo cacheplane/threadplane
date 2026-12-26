@@ -1,8 +1,8 @@
 import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { InteractivePart } from '@threadplane/content/messages';
+import type { AnswerUiPart } from '@threadplane/content/messages';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { loadIntelligentUi } from '../../markdown/intelligent-ui-runtime';
+import { loadAnswerUi } from '../../markdown/answer-ui-runtime';
 import { rawMessagesAgent } from '../../../testing/raw-messages-agent';
 import { completeDelivery, streamingDelivery, type Message } from '../../agent';
 import { ChatComponent } from './chat.component';
@@ -48,7 +48,7 @@ describe.each([
   template: `<output [attr.data-block]="part().key" [attr.data-phase]="part().phase">{{ part().source }}</output>`,
 })
 class BlockComponent {
-  readonly part = input.required<InteractivePart>();
+  readonly part = input.required<AnswerUiPart>();
   readonly message = input<unknown>();
   readonly options = input<unknown>();
   readonly labels = input<unknown>();
@@ -62,7 +62,7 @@ const answer = [
   'second();',
   '```',
   '',
-  '```threadplane-ui-v1',
+  '```answer-ui-v1',
   'const a = 1;',
   '',
   '<A />',
@@ -75,7 +75,7 @@ async function stream(chunks: readonly string[], authorized: boolean, seen: (vie
   const agent = rawMessagesAgent({ messages: [], status: 'running' });
   const fixture = TestBed.createComponent(ChatComponent);
   fixture.componentRef.setInput('agent', agent);
-  fixture.componentRef.setInput('intelligentUi', { component: BlockComponent, accepts: () => authorized });
+  fixture.componentRef.setInput('answerUi', { component: BlockComponent, accepts: () => authorized });
   const element: HTMLElement = fixture.nativeElement;
   const publish = async (content: string, delivery: Message['delivery']) => {
     agent.messages.set([{ ...message('a', content), delivery }]);
@@ -98,7 +98,7 @@ describe.each([
   ['a lone CR', '\r'],
 ])('fences whose lines end in %s', (_name, eol) => {
   // What finds and hosts interactive blocks loads on first use.
-  beforeAll(async () => { await loadIntelligentUi(); });
+  beforeAll(async () => { await loadAnswerUi(); });
 
   const text = answer.replaceAll('\n', eol);
   // Every CR ends a chunk, so each LF of a CRLF starts the next one.

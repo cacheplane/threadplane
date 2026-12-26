@@ -3,14 +3,15 @@ import type { MarkdownNode, PartialMarkdownParser } from '@cacheplane/partial-ma
 import type { MarkdownSnapshot } from '@threadplane/content/markdown';
 import type {
   ContentClassification,
-  InteractivePart,
+  AnswerUiPart,
   MessageParts,
 } from '@threadplane/content/messages';
 import type { Message } from '@threadplane/core';
 import {
-  ChatIntelligentUiPartComponent,
-  type IntelligentUiLabels,
-  type IntelligentUiRenderer,
+  ChatAnswerUiPartComponent,
+  type AnswerUiPartLabels,
+  type AnswerUiRenderer,
+  type RanBlocks,
 } from './part.component';
 
 /**
@@ -19,7 +20,7 @@ import {
  * tracked by, so a renderer survives a streaming update and is replaced with
  * its epoch.
  */
-export interface PlacedIntelligentUi {
+export interface PlacedAnswerUi {
   readonly host: Type<unknown>;
   readonly inputs: Readonly<Record<string, unknown>>;
   readonly key: string;
@@ -30,12 +31,12 @@ export interface PlacedIntelligentUi {
  * block that replaces it, or null for a fence that is left out because it
  * is, or may still become, an interactive block.
  */
-export type IntelligentUiItem = MarkdownNode | PlacedIntelligentUi | null;
+export type AnswerUiItem = MarkdownNode | PlacedAnswerUi | null;
 
 /** What a chat row hands its Markdown body for an authorized message. */
-export interface OwnedIntelligentUi {
+export interface OwnedAnswerUi {
   /** The root's children with blocks placed and arriving fences left out. */
-  readonly place: (children: readonly MarkdownNode[]) => readonly IntelligentUiItem[];
+  readonly place: (children: readonly MarkdownNode[]) => readonly AnswerUiItem[];
   /** The message's prose, without the blocks' source. */
   readonly copyText: string;
 }
@@ -46,20 +47,25 @@ export interface OwnedIntelligentUi {
  * streams, ends in a fence that may still name it), or the application does
  * not accept it. Only a message that names the language pays for a second
  * Markdown document and a parts tracker.
+ *
+ * Without a renderer the blocks use the built-in one. `ran` remembers what ran
+ * in the session. With `asks` a block that is not in it waits for the reader.
  */
-export type IntelligentUiRow = (
-  renderer: IntelligentUiRenderer,
+export type AnswerUiRow = (
+  renderer: AnswerUiRenderer | undefined,
   message: Message,
-  labels: Partial<IntelligentUiLabels> | undefined,
-) => OwnedIntelligentUi | undefined;
+  labels: Partial<AnswerUiPartLabels> | undefined,
+  ran: RanBlocks,
+  asks: boolean,
+) => OwnedAnswerUi | undefined;
 
-const LABELS: IntelligentUiLabels = {
+const LABELS: AnswerUiPartLabels = {
   incomplete: 'This interactive block did not finish.',
   unavailable: 'This interactive block is unavailable.',
   retry: 'Retry',
 };
 
-const NO_PARTS: ReadonlyMap<number, InteractivePart> = new Map();
+const NO_PARTS: ReadonlyMap<number, AnswerUiPart> = new Map();
 
 /**
  * What chat hands this entry point, which imports none of it: the Markdown
@@ -70,12 +76,14 @@ const NO_PARTS: ReadonlyMap<number, InteractivePart> = new Map();
  * whatever the chunk imports into that application's first download, so the
  * chunk imports Angular and nothing else.
  */
-export interface IntelligentUiParts {
+export interface AnswerUiParts {
   readonly createParser: () => PartialMarkdownParser;
   readonly createParts: () => MessageParts;
-  /** `interactiveLimits().language`. */
+  /** `answerUiLimits().language`. */
   readonly language: string;
-  /** `interactiveEligible`. */
+  /** `namesAnswerUi`: the content names that language, or its former name. */
+  readonly names: (content: string) => boolean;
+  /** `answerUiEligible`. */
   readonly eligible: (message: Message) => boolean;
   /** `classifyMessageContent`. */
   readonly classify: (content: string, phase: 'streaming' | 'complete') => ContentClassification;
@@ -89,6 +97,8 @@ export interface IntelligentUiParts {
    * may be about to name the language.
    */
   readonly arriving: (node: MarkdownNode, content: string, language: string) => boolean;
+  /** Loads the built-in renderer, for a chat that was given none. */
+  readonly load: () => Promise<AnswerUiRenderer>;
 }
 
 /**
@@ -122,39 +132,41 @@ function trackedMarkdown(
 }
 
 /** Makes the function that looks at one row's message, for as long as the row lasts. */
-export function intelligentUiRow(
-  { createParser, createParts, language, eligible, classify, opens, arriving }: IntelligentUiParts,
-): IntelligentUiRow {
+export function answerUiRow(
+  { createParser, createParts, language, names, eligible, classify, opens, arriving, load }: AnswerUiParts,
+): AnswerUiRow {
   let markdown: ReturnType<typeof trackedMarkdown> | undefined;
   let tracker: MessageParts | undefined;
-  let overrides: Partial<IntelligentUiLabels> | undefined;
+  let own: Partial<AnswerUiPartLabels> | undefined;
+  let overrides: Partial<AnswerUiPartLabels> | undefined;
   let labels = LABELS;
-  return (renderer, message, labelOverrides) => {
+  return (renderer, message, labelOverrides, ran, asks) => {
     const content: unknown = message.content;
     if (
       !eligible(message) || typeof content !== 'string' ||
-      !(content.includes(language) ||
+      !(names(content) ||
         (message.delivery.phase === 'streaming' && opens(content, language))) ||
-      renderer.accepts(message) !== true
+      (renderer?.accepts && renderer.accepts(message) !== true)
     ) {
       // A message authorized again starts over, as its renderers do.
       markdown = tracker = undefined;
       return undefined;
     }
-    if (labelOverrides !== overrides) {
+    if (renderer?.labels !== own || labelOverrides !== overrides) {
+      own = renderer?.labels;
       overrides = labelOverrides;
-      labels = { ...LABELS, ...labelOverrides };
+      labels = { ...LABELS, ...own, ...overrides };
     }
     let parts = NO_PARTS;
     let copyText = content;
     const { generation, phase } = message.delivery;
     // A JSON Render spec or an A2UI stream is one surface, with no blocks.
-    if (content.includes(language) && classify(content, phase).kind === 'markdown') {
+    if (names(content) && classify(content, phase).kind === 'markdown') {
       markdown ??= trackedMarkdown(createParser);
       tracker ??= createParts();
-      const blocks: InteractivePart[] = [];
+      const blocks: AnswerUiPart[] = [];
       for (const part of tracker.update(markdown({ generation, phase, content }), message, true)) {
-        if (part.type === 'interactive') blocks.push(part);
+        if (part.type === 'answer-ui') blocks.push(part);
       }
       if (blocks.length) {
         parts = new Map(blocks.map(part => [part.position, part]));
@@ -174,13 +186,13 @@ export function intelligentUiRow(
       // info string is arriving stays out of the Markdown.
       place: (children) => {
         const last = children.length - 1;
-        return children.map((child, index): IntelligentUiItem => {
+        return children.map((child, index): AnswerUiItem => {
           if (child.type !== 'code-block') return child;
           const part = parts.get(index);
           if (part) {
             return {
-              host: ChatIntelligentUiPartComponent,
-              inputs: { part, message, renderer, labels: rowLabels },
+              host: ChatAnswerUiPartComponent,
+              inputs: { part, message, renderer, load, labels: rowLabels, ran, asks, numbered: parts.size > 1 },
               key: part.key,
             };
           }
