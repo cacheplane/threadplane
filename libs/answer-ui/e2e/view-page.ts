@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { createApplication } from '@angular/platform-browser';
 import { createElement, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import type {
   AnswerUiError,
@@ -379,7 +380,9 @@ const track = (x: number, tick: number): Frame => ({
 });
 /**
  * An answer that puts the ball where it is told, a moment later. As from the
- * worker, no frame comes between an edit and its answer.
+ * worker, no frame comes between an edit and its answer. Commit each track
+ * frame before draw returns. Otherwise a framework can batch a clock tick
+ * marked as independent with the preceding pointer reply.
  */
 const tracks: Record<string, ReturnType<typeof createTrack>> = {};
 Object.assign(window, { tracks });
@@ -667,7 +670,9 @@ say['react'] = (display) =>
 say['react']('9 h');
 const trackRoot = createRoot(place('react-track'));
 const reactTrack = createTrack((frame) =>
-  trackRoot.render(createElement(AnswerUiView, { frame, input: reactTrack.input }))
+  flushSync(() =>
+    trackRoot.render(createElement(AnswerUiView, { frame, input: reactTrack.input }))
+  )
 );
 tracks['react'] = reactTrack;
 reactTrack.go(50);
@@ -813,7 +818,10 @@ const rangeView = angular(
   'width: 310px; font-family: system-ui, sans-serif'
 );
 say['angular'] = (display) => rangeView.setInput('frame', ranges(display));
-const angularTrack = createTrack((frame) => held.setInput('frame', frame));
+const angularTrack = createTrack((frame) => {
+  held.setInput('frame', frame);
+  held.changeDetectorRef.detectChanges();
+});
 const held = angular('track', AnswerUiViewComponent, {
   frame: track(50, 5),
   input: angularTrack.input,
