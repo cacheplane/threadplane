@@ -12,7 +12,7 @@ afterEach(() => el.remove());
 const tree: GraphItem = {
   label: 'Searching for 45',
   nodes: [['50', ''], ['30', ''], ['70', 'good'], ['20', ''], ['40', '#7a3fc4']],
-  edges: [[0, 1, ''], [0, 2, 'right'], [1, 3, ''], [1, 4, '']],
+  edges: [[0, 1, ''], [0, 2, 'larger'], [1, 3, ''], [1, 4, '']],
   layout: 'tree',
   marked: [0, 1, 4],
 };
@@ -38,7 +38,7 @@ test('draws a named picture with a node for every text and a line for every edge
   expect(edges().every((g) => g.querySelector('path')?.getAttribute('d')?.startsWith('M'))).toBe(true);
   // A directed graph has an arrowhead on every line.
   expect(edges().every((g) => g.querySelector('polygon'))).toBe(true);
-  expect(saids().map((g) => (g.getAttribute('display') === 'none' ? null : g.querySelector('text')?.textContent))).toEqual([null, 'right', null, null]);
+  expect(saids().map((g) => (g.getAttribute('display') === 'none' ? null : g.querySelector('text')?.textContent))).toEqual([null, 'larger', null, null]);
 });
 
 test('a graph without a label is still named, and shows no empty heading', () => {
@@ -263,7 +263,7 @@ test('a node without words is a dot that goes by its number', () => {
 
 test('says in words what it shows: the nodes, every line and what is marked', () => {
   expect(describeGraph(tree)).toBe(
-    ['Searching for 45', 'Nodes: 50, 30, 70 (good), 20, 40 (#7a3fc4)', '50 → 30', '50 → 70: right', '30 → 20', '30 → 40', 'Marked: 50, 30, 40'].join('\n')
+    ['Searching for 45', 'Nodes: 50, 30, 70 (good), 20, 40 (#7a3fc4)', '50 → 30', '50 → 70: larger', '30 → 20', '30 → 40', 'Marked: 50, 30, 40'].join('\n')
   );
   expect(describeGraph({ nodes: [['A', ''], ['B', '']], edges: [[0, 1, ''], [1, 1, 'again']], layout: 'ring', directed: false })).toBe(
     'Nodes: A, B\nA — B\nB — B: again'

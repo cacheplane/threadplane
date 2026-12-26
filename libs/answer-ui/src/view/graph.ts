@@ -1,4 +1,4 @@
-import { layoutGraph, least, type Picture } from './graph-layout.js';
+import { edgeLine, layoutGraph, least, type Picture } from './graph-layout.js';
 
 /** A color of the page's theme by name, or a color of its own as `#rrggbb`. */
 export type GraphPaint =
@@ -183,12 +183,15 @@ function paint(state: Drawn) {
     set(g, 'display', !label && 'none');
     if (!label) return;
     const [back, text] = Array.from(g.children);
-    for (const [key, value] of Object.entries({ x: label.x - label.w / 2, y: label.y - 9, width: label.w, height: 18, rx: 5, fill: plain.paper }))
+    for (const [key, value] of Object.entries({ x: label.x - label.w / 2, y: label.y - label.h / 2, width: label.w, height: label.h, rx: 5, fill: plain.paper }))
       set(back, key, value);
-    set(text, 'x', label.x);
-    set(text, 'y', label.y + 4);
     set(text, 'text-anchor', 'middle');
-    text.textContent = label.text;
+    const { lines } = label;
+    fill(text, lines.length, () => make('tspan')).forEach((line, k) => {
+      set(line, 'x', label.x);
+      set(line, 'y', label.y + 4 + (k - (lines.length - 1) / 2) * edgeLine);
+      line.textContent = lines[k];
+    });
   });
   const marks = new Set(p.marked);
   const nodes = fill(state.nodes, p.nodes.length, () => {

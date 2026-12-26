@@ -163,11 +163,123 @@ test('a line ends at the border of a box and not inside it', () => {
   expect(tip[0]).toBeLessThanOrEqual(nodes[1].x - nodes[1].w / 2 + 0.5);
 });
 
-test('what a line says sits on it, and long words are cut', () => {
-  const { wires } = layoutGraph(graph(['A', 'B'], [[0, 1, 'a very long line of words on an edge that is cut']]), 440);
-  expect(wires[0].label?.text.endsWith('…')).toBe(true);
-  expect(Array.from(wires[0].label?.text ?? '').length).toBeLessThanOrEqual(24);
+test('what a line says sits on it, on more lines where it is long, and is cut only at the end', () => {
+  const { wires } = layoutGraph(graph(['A', 'B'], [[0, 1, 'a line of words on an edge that is too long for one row']]), 440);
+  expect(wires[0].label?.lines.length).toBeGreaterThan(1);
+  expect(wires[0].label?.lines.join(' ')).toBe('a line of words on an edge that is too long for one row');
+  expect(wires[0].label?.lines.every((line) => Array.from(line).length <= 24)).toBe(true);
+  // Lines of about one length: no single word is left over on the last.
+  expect(layoutGraph(graph(['A', 'B'], [[0, 1, 'seven small words stand here in balance']], 'stack'), 440).wires[0].label?.lines).toEqual([
+    'seven small words',
+    'stand here in balance',
+  ]);
+  const cut = layoutGraph(graph(['A', 'B'], [[0, 1, 'many words '.repeat(20).trim()]]), 440).wires[0].label?.lines ?? [];
+  expect(cut).toHaveLength(4);
+  expect(cut[3].endsWith('…')).toBe(true);
   expect(layoutGraph(graph(['A', 'B'], [[0, 1]]), 440).wires[0].label).toBeUndefined();
+});
+
+/** What lines say that lies over a box or over what another line says. */
+const covered = ({ nodes, wires }: Picture) => {
+  const words = wires.flatMap(({ label }) => (label ? [label] : []));
+  type Block = { x: number; y: number; w: number; h: number };
+  const over = (a: Block, b: Block) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2;
+  return words.flatMap((word, i) => [...nodes, ...words.slice(i + 1)].filter((other) => over(word, other)).map(() => word.text));
+};
+
+test('what the lines of one node say does not lie on each other, on a box or on another line', () => {
+  const cases: GraphItem[] = [
+    graph(['Till', 'Bag', 'Shelf'], [[0, 1, 'packs it with care'], [0, 2, 'puts it back in its place']]),
+    graph(['Till', 'Bag', 'Shelf', 'Bin'], [[0, 1, 'packs it with care'], [0, 2, 'puts it back in place'], [0, 3, 'throws it away'], [1, 3, 'worn out']]),
+    graph(['Till', 'Bag', 'Shelf', 'Bin'], [[0, 3, 'sends along'], [1, 3, 'sends along too'], [2, 3, 'also sends along']]),
+    graph(['Till', 'Bag'], [[0, 1, 'hands it over'], [1, 0, 'hands it back again']]),
+  ];
+  for (const p of cases)
+    for (const layout of ['flow', 'tree', 'ring'] as const)
+      for (const space of [408, 320]) {
+        const picture = layoutGraph({ ...p, layout }, space);
+        const name = `${layout} ${space} ${JSON.stringify(p.edges)}`;
+        expect(covered(picture), name).toEqual([]);
+        expect(picture.width, name).toBeLessThanOrEqual(space / least);
+        expect(picture.crowded, name).toBe(0);
+        for (const { label } of picture.wires) expect(label?.lines.join(' '), name).toBe(label?.text);
+        sound(picture);
+      }
+});
+
+test('the words of a line are inside the picture, also beside it', () => {
+  const picture = layoutGraph(graph(['A', 'B', 'C'], [[0, 1, 'a long way to the left'], [0, 2, 'a long way to the right']], 'tree'), 408);
+  for (const { label } of picture.wires) {
+    if (!label) throw Error('expected words');
+    expect(label.x - label.w / 2).toBeGreaterThanOrEqual(0);
+    expect(label.x + label.w / 2).toBeLessThanOrEqual(picture.width);
+  }
+});
+
+const names = ({ wires }: Picture) => wires.map(({ label }) => label?.text);
+
+test('a child whose line is named left or right goes on that side of its parent', () => {
+  const lone = (side: string) => layoutGraph(graph(['12', '34'], [[0, 1, side]], 'tree'), 408);
+  for (const side of ['L', 'l', 'left', 'LEFT', ' Left ']) {
+    const { nodes } = lone(side);
+    expect(nodes[1].x, side).toBeLessThan(nodes[0].x - 10);
+    expect(nodes[1].y).toBeGreaterThan(nodes[0].y);
+    // Where the child is says it, so the name is not drawn.
+    expect(names(lone(side))).toEqual([undefined]);
+  }
+  for (const side of ['R', 'r', 'right', 'Right']) expect(lone(side).nodes[1].x, side).toBeGreaterThan(lone(side).nodes[0].x + 10);
+  // Both, in whatever order they were written, with the parent over the middle.
+  for (const [first, second] of [['L', 'R'], ['R', 'L']]) {
+    const { nodes } = layoutGraph(graph(['5', '6', '7'], [[0, 1, first], [0, 2, second]], 'tree'), 408);
+    expect(nodes[1].x < nodes[2].x).toBe(first === 'L');
+    expect(nodes[0].x).toBeCloseTo((nodes[1].x + nodes[2].x) / 2, 0);
+  }
+  // One that is not named takes the side that is left.
+  const mixed = layoutGraph(graph(['5', '6', '7'], [[0, 1], [0, 2, 'L']], 'tree'), 408).nodes;
+  expect(mixed[2].x).toBeLessThan(mixed[1].x);
+});
+
+test('an unbalanced tree keeps the places of the children that are missing', () => {
+  const sides = [[0, 1, 'L'], [0, 2, 'R'], [1, 3, 'R'], [3, 4, 'L'], [2, 5, 'R'], [5, 6, 'R'], [6, 7, 'L']] as const;
+  for (const space of [408, 320])
+    for (const directed of [undefined, false] as const) {
+      const picture = layoutGraph(graph(['8', '4', '12', '6', '5', '14', '16', '15'], sides, 'tree', { directed }), space);
+      const { nodes } = picture;
+      for (const [parent, child, side] of sides) {
+        expect(Math.sign(nodes[child].x - nodes[parent].x), `${parent} to ${child}`).toBe(side === 'L' ? -1 : 1);
+        expect(nodes[child].y).toBeGreaterThan(nodes[parent].y);
+      }
+      expect(overlaps(picture)).toEqual([]);
+      expect(names(picture).filter(Boolean)).toEqual([]);
+      expect(picture.width).toBeLessThanOrEqual(space / least);
+    }
+  // It never turns on its side, where left and right would be up and down: too wide, it scrolls.
+  const full = Array.from({ length: 31 }, (_, i) => 'node ' + i);
+  const wide = layoutGraph(graph(full, full.slice(1).map((_, i) => [Math.floor(i / 2), i + 1, i % 2 ? 'right' : 'left'] as const), 'tree'), 320);
+  expect(wide.nodes[1].y).toBeGreaterThan(wide.nodes[0].y);
+  expect(wide.nodes[1].x).toBeLessThan(wide.nodes[2].x);
+});
+
+test('a full binary tree of fifteen fits a narrow column', () => {
+  const full = Array.from({ length: 15 }, (_, i) => String(10 + i * 5));
+  const picture = layoutGraph(graph(full, full.slice(1).map((_, i) => [Math.floor(i / 2), i + 1, i % 2 ? 'R' : 'L'] as const), 'tree'), 320);
+  expect(picture.width).toBeLessThanOrEqual(320 / least);
+  expect(new Set(picture.nodes.map(({ y }) => y)).size).toBe(4);
+  expect(overlaps(picture)).toEqual([]);
+});
+
+test('other words on the lines of a tree are drawn, and a tree without sides is laid out as it was', () => {
+  const some = layoutGraph(graph(['5', '6', '7'], [[0, 1, 'left over'], [0, 2, 'R']], 'tree'), 408);
+  expect(names(some)).toEqual(['left over', undefined]);
+  // A lone child of no side is straight below its parent.
+  const chain = layoutGraph(graph(['5', '6', '7'], [[0, 1], [1, 2, 'next']], 'tree'), 408);
+  expect(new Set(chain.nodes.map(({ x }) => x)).size).toBe(1);
+  expect(names(chain)).toEqual([undefined, 'next']);
+  // Elsewhere the letters are words like any other.
+  for (const layout of ['flow', 'ring', 'line', 'stack'] as const)
+    expect(names(layoutGraph(graph(['5', '6'], [[0, 1, 'L']], layout), 408)), layout).toEqual(['L']);
+  // So they are on a line that is no branch of the tree.
+  expect(names(layoutGraph(graph(['5', '6', '7'], [[0, 1, 'L'], [0, 2, 'R'], [1, 2, 'R']], 'tree'), 408))).toEqual([undefined, undefined, 'R']);
 });
 
 test('a line wraps into rows that fit the column, and a stack is one column', () => {
