@@ -185,6 +185,8 @@ jobs:
         run: node --test --test-name-pattern='^debug ' scripts/react-cockpit/chat-debug-configuration.spec.mjs
       - name: Validate CI workflow guards
         run: node --test scripts/ci-workflow.spec.mjs
+      - name: Validate runner resource counters and lifecycle
+        run: node --test scripts/runner-resources.spec.mjs
       # These specs read event names and telemetry types from the website,
       # the cockpit and the libraries, so no path scope covers them: a change
       # in any of those can break them. They take under a second.
@@ -1720,6 +1722,7 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           fetch-depth: 0
+      - uses: ./.github/actions/runner-resources
       # Pushes to main do not cancel in-progress runs, so a slower older run can
       # reach this job after a newer commit has already been promoted. Building
       # --prod from this run's (older) checkout would then overwrite production
@@ -2321,6 +2324,7 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           fetch-depth: 0
+      - uses: ./.github/actions/runner-resources
       - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
           node-version: 22
