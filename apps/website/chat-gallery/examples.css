@@ -119,6 +119,10 @@
 :is(#ToolActivity, #ToolCallCard)
   .preview-frame
   .cells:not([data-preview-state='error'], [data-preview-state='receipt'])
-  details:not([open]) > summary {
+  :is(details:not([open]) > summary, chat-trace > button[aria-expanded='false']) {
   margin-inline: auto;
+}
+/* Match the message surface behind the citations disclosure. */
+#Citations .preview-frame .cell {
+  background: var(--ds-surface);
 }

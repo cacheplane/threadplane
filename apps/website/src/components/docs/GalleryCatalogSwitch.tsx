@@ -11,10 +11,11 @@ export function GalleryCatalogSwitch() {
   function choose(next: GalleryCatalog) {
     const examples = galleryCatalogs[next];
     const target = needsOptIn && next === 'foundation' ? requested : name;
-    selectGalleryEntry(
-      next,
-      examples.find((entry) => entry.name === target)?.name ?? examples[0].name
+    // Basic spells CheckBox differently from Foundation's Checkbox.
+    const match = examples.find(
+      (entry) => entry.name.toLowerCase() === target?.toLowerCase()
     );
+    selectGalleryEntry(next, match?.name ?? examples[0].name);
   }
   return (
     <div className="gallery-catalog" role="group" aria-label="A2UI catalog">

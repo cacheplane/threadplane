@@ -382,6 +382,54 @@ test('shared A2UI gallery supports search and shareable component URLs', async (
   await expect(page.locator('iframe.docs-component-gallery')).toBeVisible();
 });
 
+test('gallery tree labels stay aligned and the A2UI toggle preserves equivalent controls', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto(galleries.a2ui.path + '#Basic/CheckBox');
+  const frame = page.frameLocator(galleryBrowser);
+  await expect(frame.locator('#CheckBox .native')).toBeVisible();
+  const tree = page.getByRole('group', { name: 'Component galleries' });
+  const starts = await tree.locator('.docs-gallery-component').evaluateAll(links =>
+    links.map(link => {
+      const range = document.createRange();
+      range.selectNodeContents(link);
+      return range.getBoundingClientRect().left;
+    })
+  );
+  expect.soft(new Set(starts).size).toBe(1);
+  const catalog = page.getByRole('group', { name: 'A2UI catalog' });
+  await catalog.getByRole('button', { name: /Foundation/ }).click();
+  await expect(page).toHaveURL(/#Foundation\/Checkbox$/);
+  await expect(tree.locator('[aria-current="location"]')).toHaveText('Checkbox');
+  await expect(frame.locator('#Checkbox .native')).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 640 });
+  await catalog.getByRole('button', { name: 'Basic' }).click();
+  await expect(frame.locator('#CheckBox .native')).toBeVisible();
+  await expect(page).toHaveURL(/#Basic\/CheckBox$/);
+});
+
+test('gallery segments stay in place and the full menu fits a short phone', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto(galleries.chat.path + '#ToolActivity');
+  const frame = page.frameLocator(galleryBrowser);
+  const states = frame.getByRole('group', { name: 'Preview state' });
+  const running = states.getByRole('button', { name: 'Running' });
+  for (const width of [1366, 600, 360]) {
+    await page.setViewportSize({ width, height: 900 });
+    await running.click();
+    const start = await running.boundingBox();
+    await states.getByRole('button', { name: 'More' }).click();
+    await states.getByRole('button', { name: 'Unknown' }).click();
+    expect.soft(await running.boundingBox()).toEqual(start);
+  }
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(states.getByRole('button', { name: 'Pending' })).toHaveCount(0);
+  await states.getByRole('button', { name: 'Unknown' }).click();
+  const choices = states.getByRole('group', { name: 'Choose a state' });
+  await expect(choices.getByRole('button', { name: 'Receipt' })).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+  await expect(states.getByRole('button', { name: 'Unknown' })).toBeFocused();
+});
+
 test('gallery state, API link and snippet follow the docs framework without reloading the frame', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 900 });
   await page.goto(galleries.chat.path + '#ToolActivity');
@@ -431,6 +479,7 @@ test('the mobile gallery opens a component from a guide in the full browser wind
   await expect(browser.locator('#Slider')).toBeInViewport();
   await browser.getByRole('button', { name: 'Dark mode' }).click();
   await expect(browser.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(browser.locator('body')).toHaveCSS('background-color', 'rgb(17, 17, 17)');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     390
   );

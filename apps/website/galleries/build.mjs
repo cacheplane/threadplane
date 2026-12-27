@@ -87,11 +87,17 @@ export async function bundleGallery({ entry, outdir }) {
   });
 
   copyFileSync(dir + '/gallery.css', outdir + '/gallery.css');
-  for (const asset of ['tokens.css', 'tokens-dark.css'])
-    copyFileSync(
-      root + '/libs/design-tokens/src/lib/' + asset,
-      outdir + '/' + asset
-    );
+  // Keep both palettes in the initial stylesheet so the mode icon and
+  // preview colors change together, even on the first switch.
+  const tokens = root + '/libs/design-tokens/src/lib/';
+  const dark = postcss.parse(read(tokens + 'tokens-dark.css'));
+  dark.walkRules(':root', (rule) => {
+    rule.selector = ':root[data-theme="dark"]';
+  });
+  writeFileSync(
+    outdir + '/tokens.css',
+    read(tokens + 'tokens.css') + '\n' + dark.toString()
+  );
   for (const font of [
     'Archivo-Regular',
     'Archivo-SemiBold',
