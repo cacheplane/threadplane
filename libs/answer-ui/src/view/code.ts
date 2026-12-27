@@ -1,4 +1,5 @@
 import { highlight, languageOf, type Token } from './highlight.js';
+import { characters } from './text.js';
 
 /** A listing of code, a difference between two versions, or a command line. */
 export interface CodeItem {
@@ -6,7 +7,7 @@ export interface CodeItem {
   readonly label?: string;
   /** As the answer calls it: `py`, `TypeScript`, `bash`. */
   readonly language?: string;
-  /** No line has a line break or a tab in it. */
+  /** No line has a line break or a tab in it. A very long one is drawn as far as `lineMost`. */
   readonly lines: readonly string[];
   /** The places of the lines to point out, from 1, whatever `start` is. */
   readonly mark?: readonly number[];
@@ -23,6 +24,8 @@ export interface CodeItem {
 }
 
 type Change = '' | 'add' | 'remove';
+/** A piece of a line with its color, or the words for what is left out of the line. */
+type Piece = readonly [kind: Token[0] | 'more', text: string];
 interface Drawn {
   readonly head: HTMLElement;
   readonly name: HTMLElement;
@@ -34,7 +37,7 @@ interface Drawn {
   /** What the lines were colored from, and the pieces of each. */
   lines: readonly string[];
   language?: string;
-  tokens: Token[][];
+  tokens: Piece[][];
   /** Takes "Copied" away again. */
   timer?: ReturnType<typeof setTimeout>;
 }
@@ -126,6 +129,33 @@ function read(p: CodeItem) {
     gap,
   };
 }
+/**
+ * The most characters of one line on the page. The rest of a longer one, such
+ * as a key or a file in one line, is left out with a word on how much it is.
+ * What the reader copies with the button is the whole. A rest shorter than
+ * `lineSpare` is drawn, as the words for it would take the same room.
+ */
+export const lineMost = 600;
+const lineSpare = 40;
+/** The pieces of a line as they are drawn, and what is left out of it. */
+function drawnOf(tokens: Piece[]): Piece[] {
+  const line = tokens.map(([, text]) => text).join('');
+  if (line.length <= lineMost + lineSpare) return tokens;
+  let end = 0;
+  // Whole characters only, such as a family emoji.
+  for (const c of characters(line)) {
+    if (end + c.length > lineMost) break;
+    end += c.length;
+  }
+  const rest = Array.from(line.slice(end)).length.toLocaleString('en-US');
+  const shown: Piece[] = [];
+  let from = 0;
+  for (const [kind, text] of tokens) {
+    if (from < end) shown.push([kind, text.slice(0, end - from)]);
+    from += text.length;
+  }
+  return [...shown, ['more', `\u2026 ${rest} characters not shown`]];
+}
 const leftOut = (count: number) => (count === 1 ? '1 line' : count + ' lines') + ' not shown';
 
 const words: Record<Change, string> = { '': '', add: 'Added', remove: 'Removed' };
@@ -180,7 +210,7 @@ function row() {
   return line;
 }
 
-const same = (a: Token[] | undefined, b: Token[]) =>
+const same = (a: Piece[] | undefined, b: Piece[]) =>
   !!a && a.length === b.length && a.every(([kind, text], i) => kind === b[i][0] && text === b[i][1]);
 
 /**
@@ -229,7 +259,7 @@ export function drawCode(el: HTMLElement, p: CodeItem): void {
     here.language !== p.language ||
     here.lines.length !== shown.length ||
     shown.some((line, i) => line !== here.lines[i]);
-  const tokens = again ? highlight(shown, p.language) : here.tokens;
+  const tokens = again ? highlight(shown, p.language).map(drawnOf) : here.tokens;
   code.style.setProperty('--digits', String(String(Math.max(0, ...numbers.map((n) => n ?? 0))).length));
   while (code.children.length > shown.length) code.lastElementChild?.remove();
   shown.forEach((_, i) => {
@@ -296,7 +326,7 @@ export function describeCode(p: CodeItem): string {
   });
   const listed = shown.flatMap((line, i) => {
     const skipped = gap(i);
-    return skipped ? [`(${leftOut(skipped)})`] : skipped === 0 ? [line] : [];
+    return skipped ? [`(${leftOut(skipped)})`] : skipped === 0 ? [drawnOf([['', line]]).map(([, text]) => text).join(' ')] : [];
   });
   return [[title(p), count, ...notes].join('. ') + '.', ...listed].join('\n');
 }

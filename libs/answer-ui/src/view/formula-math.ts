@@ -296,14 +296,27 @@ const inside = (n: Mathy): readonly (Mathy | undefined)[] =>
     : n.k === 'apply'
     ? [n.f, n.a]
     : [];
-/** Whether a test holds for a part or for anything in it. */
-const some = (n: Mathy, test: (n: Mathy) => boolean): boolean =>
-  test(n) || inside(n).some((part) => !!part && some(part, test));
+/**
+ * What is worked out for a part from the parts in it, kept with it. A part
+ * never changes, and each division of a long line asks again about all of
+ * them before it.
+ */
+function kept<T>(of: (n: Mathy) => T): (n: Mathy) => T {
+  const known = new WeakMap<Mathy, T>();
+  return (n) => {
+    let value = known.get(n);
+    if (value === undefined) known.set(n, (value = of(n)));
+    return value;
+  };
+}
 /** How many fractions are stacked in a part. */
-export const stacked = (n: Mathy): number =>
-  (n.k === 'frac' ? 1 : 0) + Math.max(0, ...inside(n).map((part) => (part ? stacked(part) : 0)));
+export const stacked: (n: Mathy) => number = kept(
+  (n) => (n.k === 'frac' ? 1 : 0) + Math.max(0, ...inside(n).map((part) => (part ? stacked(part) : 0)))
+);
 /** A phrase, or a word too long to stand above or below a bar. */
-const wordy = (n: Mathy) => some(n, (part) => part.k === 'text' && (part.v.includes(' ') || part.v.length > 14));
+const wordy: (n: Mathy) => boolean = kept(
+  (n) => (n.k === 'text' && (n.v.includes(' ') || n.v.length > 14)) || inside(n).some((part) => !!part && wordy(part))
+);
 /** One number or letter, with what is raised or lowered on it. */
 const atom = (n: Mathy): boolean =>
   n.k === 'num' || n.k === 'id' || (n.k === 'script' && [n.a, n.sub, n.sup].every((part) => !part || atom(part)));

@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import type { MeterItem } from '../view/meter.js';
+import { guestCut } from './habits.js';
 
 // The language side of `meter`: the props a model may write, how the guest
 // turns them into an item, and what the host accepts as one.
@@ -102,7 +103,7 @@ export function checkMeter(p: MeterItem): string | undefined {
  * a model wrote into the fields above. A meter has no handlers. It uses the
  * guest's `word`, `list`, `color` and `read`.
  */
-export const meterGuest = /* @__PURE__ */ (() => `(rest)=>{
+export const meterGuest = /* @__PURE__ */ (() => `(rest)=>{${guestCut}
   // The first name is ours. The others are what people also call it.
   const take=(...names)=>{
     let found;
@@ -142,9 +143,9 @@ export const meterGuest = /* @__PURE__ */ (() => `(rest)=>{
   delete rest.min;
   // Without a name it says what it is.
   if(label==null||label===false||!word(label).trim())label=parts!==undefined?"Total":"Value";
-  rest.label=word(label).trim().slice(0,120);
-  if(unit!=null&&word(unit).trim())rest.unit=word(unit).trim().slice(0,64);
-  if(display!=null&&word(display))rest.display=word(display).slice(0,60);
+  rest.label=cut(word(label).trim(),120);
+  if(unit!=null&&word(unit).trim())rest.unit=cut(word(unit).trim(),64);
+  if(display!=null&&word(display))rest.display=cut(word(display),60);
   if(parts!==undefined){
     rest.kind="stack";
     rest.parts=list(parts,"parts").map(e=>{
@@ -154,8 +155,9 @@ export const meterGuest = /* @__PURE__ */ (() => `(rest)=>{
       const amount=num(b,"the amount of a part");
       if(amount<0)throw Error("meter: the amount of a part cannot be negative");
       const p=paint(c);
-      return p?[word(a).trim().slice(0,120),amount,p]:[word(a).trim().slice(0,120),amount];
+      return p?[word(a).trim(),amount,p]:[word(a).trim(),amount];
     });
+    cuts(rest.parts.map(part=>part[0]),120).forEach((name,i)=>{rest.parts[i][0]=name});
     if(!rest.parts.length)throw Error("meter: parts are empty");
     if(rest.parts.length>10)throw Error("meter: at most 10 parts");
     rest.min=0;
@@ -175,7 +177,7 @@ export const meterGuest = /* @__PURE__ */ (() => `(rest)=>{
   const named=marks===undefined?[]:list(marks,"marks").map(e=>{
     let [a,b,c]=entry(e,["at","value","position"],["text","label","name"],["paint","color","tone"]);
     if(!numeric(a)&&numeric(b))[a,b]=[b,a];
-    const text=b==null?"":word(b).trim().slice(0,80);
+    const text=b==null?"":cut(word(b).trim(),80);
     const p=paint(c);
     return p?[num(a,"the place of a mark"),text,p]:[num(a,"the place of a mark"),text];
   });

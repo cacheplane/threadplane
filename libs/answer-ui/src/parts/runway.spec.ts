@@ -120,7 +120,7 @@ test('spans in the orders people write them', () => {
     [0, 700, 'C', 'good'],
   ]);
   // A name is one line of at most so many characters. One that is missing is empty.
-  expect(spans([[0, 100, ' a \n b '], [0, 200], [0, 300, 'x'.repeat(200)]])).toEqual([[0, 100, 'a b', 'signal'], [0, 200, '', 'signal'], [0, 300, 'x'.repeat(runwayLongest), 'signal']]);
+  expect(spans([[0, 100, ' a \n b '], [0, 200], [0, 300, 'x'.repeat(200)]])).toEqual([[0, 100, 'a b', 'signal'], [0, 200, '', 'signal'], [0, 300, 'x'.repeat(runwayLongest - 1) + '\u2026', 'signal']]);
   // A word that is no paint is left out.
   expect(spans([[0, 100, 'a', 'sparkly'], [0, 100, 'b', 7]])).toEqual([[0, 100, 'a', 'signal'], [0, 100, 'b', 'signal']]);
   for (const habit of ['bars', 'distances', 'segments', 'sections']) expect(item({ length: 5000, [habit]: [[0, 100, 'a']] }).spans, habit).toEqual([[0, 100, 'a', 'signal']]);
@@ -146,7 +146,7 @@ test('marks in the orders people write them', () => {
   expect(marks(2500)).toEqual([[2500, '']]);
   // Two places are two marks.
   expect(marks([1000, 2000])).toEqual([[1000, ''], [2000, '']]);
-  expect(marks([[100, 'x'.repeat(200)]])).toEqual([[100, 'x'.repeat(runwayLongest)]]);
+  expect(marks([[100, 'x'.repeat(200)]])).toEqual([[100, 'x'.repeat(runwayLongest - 1) + '\u2026']]);
   for (const habit of ['markers', 'points', 'lines']) expect(item({ length: 5000, [habit]: [[100, 'a']] }).marks, habit).toEqual([[100, 'a']]);
   expect(marks([])).toBeUndefined();
   expect(marks(Array.from({ length: runwayMost }, (_, i) => [i, 'x']))).toHaveLength(runwayMost);

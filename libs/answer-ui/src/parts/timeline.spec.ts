@@ -117,6 +117,11 @@ test('a span is a name and where it lies, in the shapes people write it', () => 
   expect((spans([['n'.repeat(200), 1, 2, 'ink', 'd'.repeat(200)]]) as string[][])[0].map((v) => String(v).length)).toEqual([
     120, 1, 1, 3, 120,
   ]);
+  // Spans of one name share a row. Two long names that begin alike are two rows.
+  const [a, b, again] = (spans(['one', 'two', 'one'].map((end, i) => ['n'.repeat(130) + ' ' + end, i, i + 1])) as string[][]).map(([name]) => name);
+  expect(a).toMatch(/^n+\u2026n+ one$/);
+  expect(b).toMatch(/^n+\u2026n+ two$/);
+  expect(again).toBe(a);
 });
 
 test('every prop goes by the other names people use for it', () => {
@@ -169,7 +174,7 @@ test('ticks are a place and a name, a place alone, or a record', () => {
     [8, 'late'],
     [2, '5'],
   ]);
-  expect((ticks([[1, 't'.repeat(90)]]) as [number, string][])[0][1]).toHaveLength(40);
+  expect(ticks([[1, 't'.repeat(90)]])).toEqual([[1, 't'.repeat(39) + '\u2026']]);
 });
 
 test('times of day are minutes since midnight, and run on into the next day', () => {

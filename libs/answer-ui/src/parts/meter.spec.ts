@@ -150,7 +150,7 @@ test('marks are a place and a name, a number alone, or a record', () => {
   expect(shaped({ label: 'a', value: 1, mark: '15' }).marks).toEqual([[15, '']]);
   // A mark past the scale makes it longer.
   expect(shaped({ label: 'a', value: 1, max: 10, marks: [[25, 'Far'], [-5, 'Low']] })).toMatchObject({ min: -5, max: 25 });
-  expect((marks([[1, 'x'.repeat(200)]]) as [number, string][])[0][1]).toHaveLength(80);
+  expect(marks([[1, 'x'.repeat(200)]])).toEqual([[1, 'x'.repeat(79) + '\u2026']]);
 });
 
 test('parts make a stack from zero, and a capacity only where the answer gave one', () => {
@@ -182,7 +182,7 @@ test('parts make a stack from zero, and a capacity only where the answer gave on
 
 test('text is cut to what the host takes', () => {
   const made = shaped({ label: ' ' + 'L'.repeat(300), value: 1, unit: 'u'.repeat(100), display: 'd'.repeat(100) });
-  expect([made.label, made.unit, made.display].map((text) => (text as string).length)).toEqual([120, 64, 60]);
+  expect([made.label, made.unit, made.display]).toEqual(['L'.repeat(119) + '\u2026', 'u'.repeat(63) + '\u2026', 'd'.repeat(59) + '\u2026']);
   expect(shaped({ label: 'a', value: 1, unit: '  ', display: '' })).toEqual({ label: 'a', kind: 'bar', value: 1, min: 0, max: 100 });
   expect(shaped({ label: 42, value: 1 }).label).toBe('42');
 });

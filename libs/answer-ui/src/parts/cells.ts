@@ -127,11 +127,7 @@ export function acceptsCellsPress(p: CellsItem, place: number): boolean {
 export const cellsGuest = /* @__PURE__ */ (() => String.raw`(rest,children,handlers)=>{${guestHabits}
   const fail=said=>{throw Error("cells: "+said)};
   // One line of words. What is longer than there is room for is cut.
-  const say=(v,most)=>{
-    const said=String(read(v)).replace(/${unfit}+/gu," ").trim();
-    // A cut never leaves half of a character.
-    return said.length>most?said.slice(0,most-1).replace(/[\ud800-\udbff]$/,"")+"\u2026":said;
-  };
+  const say=(v,most)=>cut(String(read(v)).replace(/${unfit}+/gu," ").trim(),most);
   const numeric=v=>typeof v==="number"&&Number.isFinite(v)||typeof v==="string"&&/^\s*-?\d+(\.\d+)?\s*$/.test(read(v));
   // A whole number as people write one, or nothing.
   const whole=v=>numeric(v)?Math.round(Number(v)):undefined;
@@ -182,7 +178,12 @@ export const cellsGuest = /* @__PURE__ */ (() => String.raw`(rest,children,handl
   // A paint, or a word that says how to draw the cell.
   const kind=v=>paint(v)!==undefined||looks.has(low(v));
   let count=0;
-  const rows=given.map(([name],r)=>[plain(name)?say(name,${cellName}):"",lists[r].map(entry=>{
+  // What each cell holds, whole, which is what a press gives the answer.
+  const held=[];
+  // A pointer, a span or a mark finds its row by the whole name. Only what is drawn is cut.
+  const names=given.map(([name])=>plain(name)?say(name,Infinity):"");
+  const called=cuts(names,${cellName});
+  const rows=given.map((_,r)=>[called[r],lists[r].map(entry=>{
     let value=entry,tint,caption;
     if(Array.isArray(entry))[value,tint,caption]=entry;
     else if(record(entry)){
@@ -198,11 +199,11 @@ export const cellsGuest = /* @__PURE__ */ (() => String.raw`(rest,children,handl
     // Words where a paint goes say more about the cell.
     else if(paint(tint)===undefined&&caption==null&&plain(tint))caption=tint;
     count++;
+    held.push(value==null?"":say(value,Infinity));
     const said=value==null?"":say(value,${cellText}),below=plain(caption)?say(caption,${cellName}):"",p=paint(tint);
     return p?[said,below,p]:below?[said,below]:[said];
   })]);
   rest.rows=rows;
-  const names=rows.map(row=>row[0]);
   const starts=[];
   let sum=0;
   for(const [,cells] of rows){starts.push(sum);sum+=cells.length}
@@ -281,16 +282,16 @@ export const cellsGuest = /* @__PURE__ */ (() => String.raw`(rest,children,handl
     const add=e=>{
       let [from,to,row]=Array.isArray(e)?e:record(e)?[field(e,"at","from","start","position","index","place"),field(e,"to","end"),field(e,"row","lane")]:[e];
       // The name of a row can be a number too, as in [1, "7"] or ["7", 1].
-      const called=(name,at)=>typeof name==="string"&&typeof at==="number"&&row==null&&names.includes(read(name).trim());
-      if(words(from)&&placeOf(names,from)>=0&&!words(row)||called(from,to)){
+      const named=(name,at)=>typeof name==="string"&&typeof at==="number"&&row==null&&names.includes(read(name).trim());
+      if(words(from)&&placeOf(names,from)>=0&&!words(row)||named(from,to)){
         if(Array.isArray(to))return along(from,to);
         // A place that is not known yet is nowhere, and not the whole row.
         [from,to,row]=Array.isArray(e)&&e.length>1?[to,row,from]:[0,sum,from];
-      }else if(row==null&&words(to)||called(to,from))[to,row]=[undefined,to];
+      }else if(row==null&&words(to)||named(to,from))[to,row]=[undefined,to];
       if(words(from))fail(what+" takes places counted from 0, and "+quoted(from)+" is not one. Write "+what+"={[2]}, or "+what+"={[[2, 2, 1]]} for a cell of the second row");
       const at=row==null?0:rowOf(row);
       // A row counted past the last one is not there, as for a place. One that is named should be.
-      if(at<0&&words(row))fail(what+" has "+quoted(row)+" for a row, and there is none of that name. "+(names.some(Boolean)?"The rows are "+names.map(name=>JSON.stringify(name)).join(", "):"Write the number of the row, from 0"));
+      if(at<0&&words(row))fail(what+" has "+quoted(row)+" for a row, and there is none of that name. "+(names.some(Boolean)?"The rows are "+names.map(name=>JSON.stringify(cut(name,120))).join(", "):"Write the number of the row, from 0"));
       from=whole(from);
       to=whole(to??from);
       if(from===undefined||to===undefined||at<0)return;
@@ -342,6 +343,6 @@ export const cellsGuest = /* @__PURE__ */ (() => String.raw`(rest,children,handl
     if(!Number.isInteger(place)||place<0||place>=count)return;
     let row=0;
     while(row<rows.length-1&&place>=starts[row+1])row++;
-    return press(place-starts[row],row,rows[row][1][place-starts[row]][0]);
+    return press(place-starts[row],row,held[place]);
   };
 }`)();

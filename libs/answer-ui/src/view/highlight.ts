@@ -165,6 +165,8 @@ const yaml: Grammar = {
       hash,
       ['name', /[^\s#:'"{[&*!|>-][^#:]*?(?=:(?:\s|$))/y, undefined, 'value'],
       ...value.slice(2).map(([kind, at]): Rule => [kind, at, undefined, 'value']),
+      // Where no name begins at one of these, none does after it. Looked for again, it would read a long line once for each.
+      ['', /[\]},]/y, undefined, 'value'],
     ],
     value,
   },

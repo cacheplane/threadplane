@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test } from 'vitest';
 import type { ViewItem } from '../api';
+import { codeText } from '../parts/code';
+import { formulaLongest } from '../parts/formula';
 import { view } from '../primitives';
 import { readFormula, sayFormula } from './formula-math';
 import { renderItems } from './items';
@@ -75,7 +77,9 @@ function maker(seed: number, full: boolean) {
 
   const kinds: Record<string, () => object[]> = {
     code: () => {
-      const lines = list(80, () => text(600));
+      // Sometimes one line is all of it, as a file without line breaks is.
+      const alone = maybe(0.3);
+      const lines = alone ? [text(codeText)] : list(80, () => text(codeText / 80));
       const places = () => lines.flatMap((_, i) => (maybe() ? [i + 1] : [])).concat(lines.length).filter((n, i, all) => n !== all[i - 1]);
       return [{ tag: 'code', depth, lines, ...some({ language: () => pick(['js', 'python', 'json', 'yaml', 'sh', 'diff', 'css', 'html', 'sql', 'toml', 'c', 'dockerfile']), mark: places, skip: places, start: () => whole(0, 999999) }) }];
     },
@@ -148,9 +152,9 @@ function maker(seed: number, full: boolean) {
       const line = () => {
         const deep = pick(['ab cd(', 'a^(', '\\frac{ab cd(', '\\sqrt[', '√(ab cd(', '|ab cd(', '√', 'sin ', '-', 'f(', '(', '{', 'a/', 'ab ', '∑', '\\frac', 'x_', 'x^', '12 ft ', '|-', 'lim ', '2(ab ']);
         const shut = pick([')', '}', ']', ')}{2}', ']{y}', '|', '']);
-        const depths = whole(1, full ? 400 : 45);
+        const depths = whole(1, full ? formulaLongest : 45);
         const more = maybe(0.3) ? pick([' = ', ' + ', ' ', '*']) + text(60) : '';
-        return (deep.repeat(depths) + 'x' + shut.repeat(depths) + more).slice(0, 400);
+        return (deep.repeat(depths) + 'x' + shut.repeat(depths) + more).slice(0, formulaLongest);
       };
       return [{ tag: 'formula', depth, label, lines: list(12, line) }];
     },
@@ -364,6 +368,19 @@ describe('what once held the page still', () => {
   test('a runway with the smallest length there is', () => {
     expect(drawn({ tag: 'runway', unit: 'ft', length: 5e-324 }).textContent).toContain('One');
   });
+  // Each language looks for its pieces in a line that may be all of the listing.
+  test.each(['js', 'python', 'json', 'html', 'css', 'sql', 'sh', 'console', 'c', 'ruby', 'yaml', 'toml', 'dockerfile', 'diff'])('one long line of %s', (language) => {
+    for (const piece of ['}', '"', '${', 'a.', ' - ', '<a ', "'", '\\', 'a: ', ', ']) {
+      const start = process.cpuUsage();
+      drawn({ tag: 'code', language, lines: [piece.repeat(codeText / piece.length)] });
+      expect(process.cpuUsage(start).user / 1000, piece).toBeLessThan(most);
+    }
+  });
+  test('a formula of as many divisions as it may have, on each of its lines', () => {
+    const start = process.cpuUsage();
+    drawn({ tag: 'formula', lines: Array(12).fill('a/'.repeat(formulaLongest / 2 - 1) + 'b') });
+    expect(process.cpuUsage(start).user / 1000).toBeLessThan(most);
+  });
   // Each of them took twice as long for every bracket.
   test.each([
     ['brackets after words', 'ab cd(', 'x', ')'],
@@ -373,7 +390,7 @@ describe('what once held the page still', () => {
     ['roots in the degrees of roots', '\\sqrt[', 'x', ']{y}'],
   ])('a formula of %s, as deep as it may be', (_, open, middle, close) => {
     // Brackets deeper than 40 are read as text.
-    const most = Math.min(40, Math.floor(399 / (open + close).length));
+    const most = Math.min(40, Math.floor((formulaLongest - 1) / (open + close).length));
     for (const deep of [20, most - 1, most]) {
       const source = open.repeat(deep) + middle + close.repeat(deep);
       expect(within(stop, () => readFormula(source)).length).toBeGreaterThan(0);

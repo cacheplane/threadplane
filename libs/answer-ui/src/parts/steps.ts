@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import type { StepsItem } from '../view/steps.js';
+import { guestCut } from './habits.js';
 
 /**
  * The most steps in one list, and the most characters in a step or its second
@@ -53,15 +54,13 @@ export function checkSteps(p: Partial<StepsItem>): string | undefined {
  * the position and the new tick for `onChange`, which also gets the whole
  * new list. Its children are steps, so the guest must not visit them.
  */
-export const stepsGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
+export const stepsGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestCut}
   // The first name is the prop. The others are habits for it.
   const take=(...names)=>{let found;for(const name of names){if(found===undefined)found=rest[name];delete rest[name]}return found};
   const text=(v,what)=>{
     if(typeof v!=="string"&&typeof v!=="number")throw Error("steps: "+what+" must be text");
     return String(read(v)).replace(/\\s+/g," ").trim();
   };
-  // Words past the most that is drawn end in an ellipsis, and never in half a character.
-  const cut=(v,most)=>v.length>most?v.slice(0,most-1).replace(/[\\ud800-\\udbff]$/,"")+"\\u2026":v;
   // A record made by the answer has a dollar sign before each name.
   const field=(from,...names)=>{for(const name of names){const v=from["$"+name]??from[name];if(v!=null&&v!==false)return v}};
   const label=take("label","title","caption");

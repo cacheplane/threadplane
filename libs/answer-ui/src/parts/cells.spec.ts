@@ -340,6 +340,9 @@ test('onPress makes buttons of the cells and gets the position, the row and the 
   expect(call?.(0)).toBe('pressed');
   expect(call?.(2)).toBe('pressed');
   expect(calls).toEqual([[0, 0, '1'], [0, 1, 'x']]);
+  // A value that is cut where it is drawn is whole in the hands of the answer.
+  const long = 'key-' + 'x'.repeat(100);
+  expect(shaped({ items: [long] }, { onPress: (_: number, __: number, value: string) => value })[1]?.(0)).toBe(long);
   // What is no cell calls nothing.
   for (const none of [3, -1, 1.5, '1', undefined, null, NaN]) expect(call?.(none)).toBeUndefined();
   expect(calls).toHaveLength(2);
@@ -490,7 +493,7 @@ test('runs in the engine of the guest as it does here', async () => {
   const handle = context.unwrapResult(result);
   const [rest, call] = shaped(props, { onPress: (i: number, r: number, v: string) => [i, r, v] }, ['words']);
   expect(JSON.parse(context.dump(handle))).toEqual([rest, call?.(7), true]);
-  expect(call?.(7)).toEqual([1, 1, 'x'.repeat(59) + '\u2026']);
+  expect(call?.(7)).toEqual([1, 1, 'x'.repeat(70)]);
   expect(refused(rest)).toBeUndefined();
   handle.dispose();
   const failed = context.evalCode(`(()=>{${helpers}return (${cellsGuest})({items:{}},[],{})})()`);

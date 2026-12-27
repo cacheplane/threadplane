@@ -109,9 +109,8 @@ describe('code', () => {
     // A name too long for its line ends in an ellipsis.
     expect(open(`<code label="${'x'.repeat(130)}" value="a" />`).first[0].label).toBe('x'.repeat(119) + '\u2026');
     expect(refusal('<code lines={[{text:"a"}]} />')).toBe('code lines must be text');
-    expect(refusal(`<code value={"${'x'.repeat(601)}"} />`)).toBe(
-      'code line 1 is longer than 600 characters: break or shorten it'
-    );
+    // A line too long for the page is whole in the listing, so that Copy gives all of it.
+    expect(open(`<code value={"${'x'.repeat(5000)}"} />`).first[0].lines).toEqual(['x'.repeat(5000)]);
     expect(refusal('<code value={Array.from({length: 81}, (_, i) => "line " + i).join("\\n")} />')).toBe(
       'code holds up to 80 lines and this has 81: show the part that matters'
     );
@@ -161,9 +160,9 @@ describe('tokens', () => {
   });
   test('what cannot be shown is refused in words', () => {
     expect(refusal('<tokens label="a" />')).toBe('tokens needs parts, a list of [text, meaning]');
-    expect(refusal(`<tokens parts={[["${'x'.repeat(601)}","long"]]} />`)).toBe(
-      'tokens part 1 holds up to 600 characters and this has 601: shorten or split it'
-    );
+    expect(open(`<tokens parts={[["${'x'.repeat(601)}","${'y'.repeat(481)}"]]} />`).first[0].parts).toEqual([
+      ['x'.repeat(599) + '\u2026', 'y'.repeat(479) + '\u2026'],
+    ]);
     expect(refusal('<tokens parts={Array.from({length: 41}, (_, i) => ["p" + i, "part"])} />')).toBe(
       'tokens holds up to 40 parts and this has 41: join some or show fewer'
     );
@@ -532,7 +531,7 @@ describe('formula', () => {
     expect(refusal('<formula />')).toBe('formula: value needs a formula');
     expect(refusal('<formula lines="a = b" />')).toBe('formula: lines must be a list of formulas');
     expect(refusal('<formula lines={Array.from({length: 13}, (_, i) => "a = " + i)} />')).toBe('formula: lines holds at most 12 lines, not 13');
-    expect(refusal(`<formula value="${'x'.repeat(401)}" />`)).toBe('formula: line 1 is longer than 400 characters');
+    expect(refusal(`<formula value="${'x'.repeat(1001)}" />`)).toMatch(/^formula: line 1 is longer than 1000 characters and cannot be cut/);
     const { refuses } = open('<formula lines={["a = b", "b = c"]} mark={0} />');
     for (const code of [1, viewMark(0, 1), viewChange(0, 1)]) expect(refuses(code)).toBe(true);
   });

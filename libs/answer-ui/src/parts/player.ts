@@ -25,7 +25,7 @@ export const playerAttributes: readonly string[] = [
 
 /** The fields of a player item. Spread them into a strict object beside `tag` and `depth`. */
 export const playerFields = {
-  label: z.string().trim().min(1).max(60),
+  label: z.string().trim().min(1).max(120),
   step: z.number().int().min(0).max(playerMost - 1),
   count: z.number().int().min(1).max(playerMost),
   captions: z.array(z.string().max(playerLongest)).min(1).max(playerMost).optional(),
@@ -59,10 +59,10 @@ export const playerGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${
   const number=v=>typeof v==="number"?v:typeof v==="string"&&read(v).trim()!==""?Number(v):NaN;
   const text=v=>{
     if(record(v))v=field(v,"text","caption","label","title","description");
-    return plain(v)?String(read(v)).replace(/\\s+/g," ").trim().slice(0,${playerLongest}):"";
+    return plain(v)?cut(String(read(v)).replace(/\\s+/g," ").trim(),${playerLongest}):"";
   };
   const label=take("label","title","name");
-  rest.label=plain(label)&&String(label).trim()?String(label).trim().slice(0,60):"Step";
+  rest.label=plain(label)&&String(label).trim()?cut(String(label).trim(),120):"Step";
   const at=number(take("step","value","index","current","at","mark","position"));
   let count=take("count","total","steps","length","of","max");
   let captions=take("captions","caption","texts","labels","descriptions","notes");

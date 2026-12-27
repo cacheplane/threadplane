@@ -118,6 +118,10 @@ test('a mark is the place of a part, or its text', () => {
   expect(made({ parts, mark: 0.6 })).toEqual({ parts, mark: 1 });
   expect(made({ parts, mark: '121851Z' })).toEqual({ parts, mark: 1 });
   for (const key of ['current', 'active', 'selected']) expect(made({ parts, [key]: 0 })).toEqual({ parts, mark: 0 });
+  // A part that is a number is found by it, and one with spaces around it without them.
+  const url = [['GET ', 'verb'], ['/users', 'path'], [':', ''], ['443', 'port'], ['get', 'other']];
+  expect(['443', 'GET', 'get', '/Users', '1', 3].map((mark) => made({ parts: url, mark }).mark)).toEqual([3, 0, 4, 1, 1, 3]);
+  expect(made({ parts: url, mark: '443' }, { onMark }).mark).toBe(3);
   // A place outside the parts is none.
   for (const mark of [2, -1, 1.6, 'nothing', null, undefined, true, NaN, {}])
     expect(made({ parts, mark })).toEqual({ parts });
@@ -143,27 +147,34 @@ test('with onMark the mark can move, and is always on a part', () => {
   expect(shaped({ parts })).toEqual([{ parts }, undefined]);
 });
 
-test('refuses in words what cannot be drawn, and cuts nothing off', () => {
+test('a part, a meaning and a string that are too long end in an ellipsis, and are drawn all the same', () => {
+  const dots = '\u2026';
+  expect(made({ parts: [['a', 'A'], ['x'.repeat(tokenText + 1), 'y'.repeat(tokenMeaning + 1)]] }).parts).toEqual([
+    ['a', 'A'],
+    ['x'.repeat(tokenText - 1) + dots, 'y'.repeat(tokenMeaning - 1) + dots],
+  ]);
+  // The longest parts give way, and only as far as they have to.
+  const shown = (...sizes: number[]) =>
+    (made({ parts: sizes.map((n) => ['x'.repeat(n), 'A']) }).parts as [string, string][]).map(([text]) => text.length);
+  expect(shown(600, 600, 600, 600, 2)).toEqual([599, 599, 599, 599, 2]);
+  expect(shown(400, 300, 5000, 20, 580, 600)).toEqual([400, 300, 560, 20, 560, 560]);
+  const all = shown(...Array<number>(tokenParts).fill(3000));
+  expect(all).toEqual(Array(tokenParts).fill(tokenString / tokenParts));
+  expect(refused(made({ parts: Array(tokenParts).fill(['x'.repeat(3000), 'y'.repeat(3000)]) }))).toBeUndefined();
+});
+
+test('refuses in words what cannot be drawn', () => {
   const run = (props: Props, handlers: Props = {}) => () => guest({ ...props }, [], handlers);
   for (const props of [{}, { parts: 'KJFK 121851Z' }, { parts: { $a: 1 } }, { parts: null }])
     expect(run(props)).toThrow('tokens needs parts, a list of [text, meaning]');
   const many = Array.from({ length: tokenParts + 1 }, (_, i) => ['p' + i, '']);
   expect(run({ parts: many })).toThrow('tokens holds up to 40 parts and this has 41: join some or show fewer');
   expect(made({ parts: many.slice(1) }).parts).toHaveLength(tokenParts);
-  expect(run({ parts: [['a', 'A'], ['x'.repeat(tokenText + 1), '']] })).toThrow(
-    'tokens part 2 holds up to 600 characters and this has 601: shorten or split it'
-  );
-  expect(run({ parts: [['a', 'x'.repeat(tokenMeaning + 1)]] })).toThrow(
-    'tokens meaning 1 holds up to 480 characters and this has 481: shorten or split it'
-  );
   expect(made({ parts: [['x'.repeat(tokenText), 'y'.repeat(tokenMeaning)]] }).parts).toHaveLength(1);
-  // The filler of a line of a log is long. The whole string still has an end.
+  // The filler of a line of a log is long.
   const filler = [' ' + 'x'.repeat(398) + ' ', ''];
   expect(made({ parts: [['a', 'A'], filler, ['b', 'B'], filler] }).parts).toHaveLength(4);
   expect(made({ parts: Array(tokenString / 400).fill(filler) }).parts).toHaveLength(6);
-  expect(run({ parts: [...Array(tokenString / 400).fill(filler), ['b', 'B']] })).toThrow(
-    'tokens holds a string of up to 2400 characters and this has 2401: show the stretch that matters'
-  );
   expect(run({ parts: [[['a'], 'A']] })).toThrow('tokens part 1 must be text');
   expect(run({ parts: [['a', {}]] })).toThrow('tokens meaning 1 must be text');
   expect(run({ parts, label: [] })).toThrow('tokens label must be text');

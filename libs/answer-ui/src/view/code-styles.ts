@@ -70,6 +70,8 @@ export const codeStyles = `/* A host often has a style for every pre and code in
 .tp-answer-ui-view .listing [data-token='comment'] { font-style: italic; color: var(--listing-dim); }
 .tp-answer-ui-view .listing :is([data-token='prompt'], [data-token='output']) { color: var(--listing-dim); }
 .tp-answer-ui-view .listing [data-token='prompt'] { user-select: none; -webkit-user-select: none; }
+/* What is left out of a very long line, in the look of a gap. A selection takes it along, as it would be short without a word. */
+.tp-answer-ui-view .listing [data-token='more'] { margin-left: 1ch; border-bottom: 1px dashed var(--listing-edge); color: var(--listing-dim); }
 .tp-answer-ui-view .listing [data-token='command'] { font-weight: 700; }
 /* A command line is light on dark, on a light page as well. Without relative colors it is the page turned around. */
 .tp-answer-ui-view .listing[data-look='terminal'] {

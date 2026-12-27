@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import type { TokensItem } from '../view/tokens.js';
+import { guestCut } from './habits.js';
 
 // The language side of `tokens`: what a model may write, what its props
 // become, and what a frame may hold. Nothing here touches a page.
@@ -7,7 +8,8 @@ import type { TokensItem } from '../view/tokens.js';
 /**
  * The most parts, and the most characters of a part, of all the parts together
  * and of a meaning. The filler between the parts that matter is often long, as
- * in a line of a log, so a part has room for it. The strip wraps.
+ * in a line of a log, so a part has room for it. The strip wraps. What is
+ * longer ends in an ellipsis there, and the longest parts give way first.
  */
 export const tokenParts = 40;
 export const tokenText = 600;
@@ -80,7 +82,7 @@ export function checkTokens(p: TokensItem): string | undefined {
  * and gives back what the host calls with the place of the part a person
  * chose, or nothing where the mark cannot move.
  */
-export const tokensGuest = /* @__PURE__ */ (() => String.raw`(rest,children,handlers)=>{
+export const tokensGuest = /* @__PURE__ */ (() => String.raw`(rest,children,handlers)=>{${guestCut}
   // The first of these names that was written. The others are habits and go.
   const take=(...names)=>{
     let found;
@@ -91,18 +93,15 @@ export const tokensGuest = /* @__PURE__ */ (() => String.raw`(rest,children,hand
     return found;
   };
   // One line of text. A number is written out, and nothing is none.
-  const text=(v,what,most)=>{
+  const text=(v,what)=>{
     if(v==null)return "";
     if(typeof v!=="string"&&typeof v!=="number"&&typeof v!=="boolean")throw Error("tokens "+what+" must be text");
-    const said=read(String(v)).replace(/${unfit}+/gu," ");
-    if(said.length>most)throw Error("tokens "+what+" holds up to "+most+" characters and this has "+said.length+": shorten or split it");
-    return said;
+    return read(String(v)).replace(/${unfit}+/gu," ");
   };
   // Parts are a prop. Words between the tags have no meanings to show.
   children.length=0;
-  // A name too long ends in an ellipsis. The string is what matters.
-  const label=text(take("label","title","name","caption"),"label",Infinity).trim();
-  if(label)rest.label=label.length>120?label.slice(0,119).replace(/[\ud800-\udbff]$/,"")+"\u2026":label;
+  const label=text(take("label","title","name","caption"),"label").trim();
+  if(label)rest.label=cut(label,120);
   const given=take("parts","items","segments","pieces","tokens");
   if(!Array.isArray(given))throw Error("tokens needs parts, a list of [text, meaning]");
   if(given.length>${tokenParts})throw Error("tokens holds up to ${tokenParts} parts and this has "+given.length+": join some or show fewer");
@@ -128,19 +127,28 @@ export const tokensGuest = /* @__PURE__ */ (() => String.raw`(rest,children,hand
       means=part.$meaning??part.$means??part.$description??part.$label;
       tint=part.$paint??part.$tone??part.$color;
     }
-    said=text(said,"part "+(i+1),${tokenText});
-    means=text(means,"meaning "+(i+1),${tokenMeaning}).trim();
+    said=text(said,"part "+(i+1));
+    means=cut(text(means,"meaning "+(i+1)).trim(),${tokenMeaning});
     tint=paint(tint);
     return tint?[said,means,tint]:[said,means];
   });
-  const whole=parts.reduce((n,[said])=>n+said.length,0);
-  if(whole>${tokenString})throw Error("tokens holds a string of up to ${tokenString} characters and this has "+whole+": show the stretch that matters");
-  rest.parts=parts;
+  // What a part may take of the room for all of them, which the short ones leave to the long ones.
+  let most=${tokenText},room=${tokenString};
+  parts.map(([said])=>said.length).sort((a,b)=>a-b).forEach((size,i)=>{
+    const fair=Math.floor(room/(parts.length-i));
+    if(size>fair)most=Math.min(most,fair);
+    room-=Math.min(size,most);
+  });
+  rest.parts=parts.map(([said,...more])=>[cut(said,most),...more]);
   let mark=take("mark","current","active","selected");
   const move=handlers.onMark??handlers.onChange;
   if(move!==undefined&&typeof move!=="function")throw Error("tokens onMark must be a function");
-  // A part by its own text, as well as by its place.
-  if(typeof mark==="string"&&!/^\s*-?\d+(?:\.\d+)?\s*$/.test(read(mark)))mark=parts.findIndex(([said])=>said===mark);
+  // A part by its own text, which is whole here, as well as by its place. The
+  // spaces around it and its case count only where two parts differ in them.
+  const named=typeof mark!=="string"||!mark.trim()?-1:[v=>v,v=>v.trim(),v=>v.trim().toLowerCase()].map(as=>parts.findIndex(([said])=>as(said)===as(text(mark,"mark")))).find(at=>at>=0)??-1;
+  if(named>=0)mark=named;
+  // A word that is no part is no place either.
+  else if(typeof mark==="string"&&!/^\s*-?\d+(?:\.\d+)?\s*$/.test(read(mark)))mark=-1;
   // Where the mark can move it starts on the first part that has a meaning.
   else if(mark==null||typeof mark==="boolean")mark=move?Math.max(0,parts.findIndex(([,means])=>means)):-1;
   mark=Math.round(Number(mark));

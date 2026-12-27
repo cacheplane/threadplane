@@ -102,11 +102,13 @@ test('every prop goes by the other names people use for it', () => {
   for (const name of ['label', 'step', 'count', 'captions', 'play', 'loop', 'onChange']) expect(playerAttributes).toContain(name);
 });
 
-test('a label is a short name, and Step where there is none', () => {
+test('a label is a name, and Step where there is none', () => {
   expect(item({ count: 2, label: '  Frame ' }).label).toBe('Frame');
   expect(item({ count: 2, label: 7 }).label).toBe('7');
   expect([undefined, null, '', '   ', {}, []].map((label) => item({ count: 2, label }).label)).toEqual(Array(6).fill('Step'));
-  expect(String(item({ count: 2, label: 'x'.repeat(90) }).label)).toHaveLength(60);
+  // It holds as much as the label of any tag.
+  expect(item({ count: 2, label: 'x'.repeat(120) }).label).toBe('x'.repeat(120));
+  expect(item({ count: 2, label: 'x'.repeat(121) }).label).toBe('x'.repeat(119) + '\u2026');
 });
 
 test('captions are one text for each step, cut or filled to the count', () => {
@@ -118,7 +120,7 @@ test('captions are one text for each step, cut or filled to the count', () => {
   expect(
     item({ captions: [record({ text: 'a' }), record({ caption: 'b' }), record({ label: 'c' }), record({ title: 'd' }), record({ description: 'e' })] }).captions
   ).toEqual(['a', 'b', 'c', 'd', 'e']);
-  expect(String((item({ captions: ['x'.repeat(400)] }).captions as string[])[0])).toHaveLength(playerLongest);
+  expect(item({ captions: ['x'.repeat(400)] }).captions).toEqual(['x'.repeat(playerLongest - 1) + '\u2026']);
   // Captions that say nothing are none.
   expect('captions' in item({ count: 2, captions: ['', ' '] })).toBe(false);
   expect('captions' in item({ count: 2, captions: [] })).toBe(false);
@@ -174,7 +176,7 @@ test('the host takes the item and nothing else', () => {
   expect(whole.safeParse(good).success).toBe(true);
   const bad: unknown[] = [
     { ...good, label: '' },
-    { ...good, label: 'x'.repeat(61) },
+    { ...good, label: 'x'.repeat(121) },
     { ...good, step: -1 },
     { ...good, step: 1.5 },
     { ...good, step: 200 },

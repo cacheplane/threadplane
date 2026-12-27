@@ -129,7 +129,7 @@ export const runwayGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${
   const written=/^\\s*(-?(?:\\d[\\d,]*\\.?\\d*|\\.\\d+))\\s*([a-z]*)\\s*$/i;
   const numeric=v=>typeof v==="number"?Number.isFinite(v):typeof v==="string"&&written.test(read(v));
   const num=v=>typeof v==="number"?v:parseFloat(written.exec(v)[1].replace(/,/g,""));
-  const text=v=>plain(v)?String(read(v)).replace(/\\s+/g," ").trim().slice(0,${runwayLongest}):"";
+  const text=v=>plain(v)?cut(String(read(v)).replace(/\\s+/g," ").trim(),${runwayLongest}):"";
   const none=v=>v==null||v===false||v==="";
 
   const name=take("name","runway","number","id","designator","ends");
@@ -151,7 +151,7 @@ export const runwayGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${
   let long=take("length","runwayLength","tora","len");
   if(!plain(unit)||!String(unit).trim())unit=typeof long==="string"&&numeric(long)?written.exec(long)[2]:"";
   unit=String(unit).trim().toLowerCase();
-  unit=/^(feet|foot|ft\\.?)$/.test(unit)?"ft":/^(met(er|re)s?)$/.test(unit)?"m":String(unit).slice(0,12);
+  unit=/^(feet|foot|ft\\.?)$/.test(unit)?"ft":/^(met(er|re)s?)$/.test(unit)?"m":cut(unit,12);
   rest.unit=unit||"ft";
   if(!numeric(long))throw Error("runway length: expected the length of the runway in "+rest.unit+", like length={5850}");
   long=num(long);
