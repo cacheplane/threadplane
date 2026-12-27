@@ -123,7 +123,7 @@ test('a message from an actor that is not there is refused, and the message is n
 });
 
 test('one to six actors with names, and no more than thirty-two messages', () => {
-  expect(() => item({ actors: [], messages: [] })).toThrow('sequence actors: expected a list of 1 to 6 names');
+  expect(() => item({ actors: [], messages: [[0, 1, 'Hello']] })).toThrow('sequence actors: expected a list of 1 to 6 names');
   expect(() => item({ actors: 'Client, Server' })).toThrow('sequence actors:');
   expect(() => item({})).toThrow('sequence actors:');
   expect(() => item({ actors: ['A', 'B', 'C', 'D', 'E', 'F', 'G'] })).toThrow('sequence actors: 7 actors are too many to read side by side. Draw 6 or fewer');

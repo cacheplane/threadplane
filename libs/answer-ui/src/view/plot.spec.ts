@@ -1742,7 +1742,8 @@ describe('the names of dots on a curve', () => {
       }
       page.el.remove();
     }
-  });
+    // Some 400 drawings, each laid out by a browser: seconds alone, and more beside other work.
+  }, 60_000);
 
   test('one that does not move with the mark stands off with a line to its point, and keeps its name as the mark passes', () => {
     const at = (v: number) => must(lowest(v).dots)[0][2];

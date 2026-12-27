@@ -236,7 +236,7 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gu
   const rows=(v,prop)=>{if(!Array.isArray(v))fail(prop,"expected a list");return v};
   const record=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
   // {show && ["Limit", 65]} is nothing where it is not shown. Whether something was left out, the gap has to know.
-  let absent=false;
+  let absent=false,few;
   const there=e=>{if(e!=null&&e!==false&&e!==true)return true;absent=true;return false};
   // Whether an entry has a place in it for something that is not there yet, as in ["You", null, null].
   const unset=e=>(Array.isArray(e)?e:record(e)?Object.values(e):[]).some(v=>v==null);
@@ -333,10 +333,12 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gu
     if(typeof all[0]==="string"&&Array.isArray(all[1]))all=[all];
     else if(all.length&&!parts(first)&&spot(first))all=[["",all]];
     // One whose points are all blank is not there yet either.
-    all=all.filter(e=>{
+    all=all.filter((e,i)=>{
       if(!there(e))return false;
-      const pts=parts(e)?.[1];
-      if(!Array.isArray(pts)||!pts.length||!pts.every(blank))return true;
+      const [name,pts]=parts(e)??[];
+      if(!Array.isArray(pts)||pts.length>=least&&!pts.every(blank))return true;
+      // Nor is one with too few, as where a control has only begun to build it. Alone, it says so.
+      if(pts.length&&pts.length<least&&!few)few=[prop,quoted(title(name,prop),i)+" needs "+(least>1?least+" points":"a point")+" or more, and has "+pts.length];
       absent=true;
       return false;
     });
@@ -415,8 +417,10 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gu
   // Loose things with a name first are dots. Anything else under points is a line.
   let loose=take("points"),spots=take("dots","markers");
   if(spots===undefined&&Array.isArray(loose)&&(typeof loose[0]==="string"||Array.isArray(loose[0])&&typeof loose[0][0]==="string")){spots=loose;loose=undefined}
-  const lines=series(take("lines","series")??loose,"lines",1);
-  const areas=series(take("areas","regions"),"areas",3);
+  const traced=take("lines","series")??loose,filled=take("areas","regions");
+  const given=[traced,filled,spots].some(v=>v!==undefined);
+  const lines=series(traced,"lines",1);
+  const areas=series(filled,"areas",3);
   const dots=dotted(spots);
   const rules=ruled(take("rules","limits"));
   // The gap finds a line or a rule by its whole name. Only what is drawn is cut, and two that differ stay two.
@@ -446,7 +450,11 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gu
     if(!fin(x)||!fin(y))fail("handle","needs two finite numbers, [x, y]");
     handle=[x,y];
   }
-  if(!lines.length&&!areas.length&&!dots.length&&!handle)fail("lines","there is nothing to draw: give lines, areas or dots");
+  if(!lines.length&&!areas.length&&!dots.length&&!handle){
+    if(few)fail(...few);
+    if(given)return null;
+    fail("lines","there is nothing to draw: give lines, areas or dots");
+  }
 
   // Every amount along each axis. A log axis has no place for zero or less.
   const xs=[],ys=[];

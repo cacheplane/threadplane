@@ -200,7 +200,9 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gue
     return /^(r|right|rh|cw|clockwise|standard)$/.test(t)?1:/^(l|left|lh|ccw|counterclockwise|anticlockwise|nonstandard|non-standard)$/.test(t)?-1:0;
   };
   // A list of entries. One entry written without a list around it is a list of one.
+  let given=false;
   const rows=(v,prop,one)=>{
+    if(v!==undefined)given=true;
     if(v==null)return [];
     if(record(v))return [v];
     if(!Array.isArray(v))fail(prop,"expected a list");
@@ -395,6 +397,7 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gue
     const way=tail.map(side).find(s=>s)??1;
     const form='a hold is ["hold", fix, inboundCourse, "left" or "right", legLength]';
     if(e[1]==null||inbound===undefined||leg===undefined)fail("tracks",form);
+    if(leg<=0)return;
     const long=length(leg,"tracks",form);
     // A turn at standard rate is as wide as a minute's leg is long, over pi.
     const r=radius>0?length(radius,"tracks",form):tidy(long/Math.PI);
@@ -560,7 +563,9 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gue
       if(next&&now&&(next.r!==now.r||next.way!==now.way))fail("tracks","two turns in "+quoted(name)+" follow each other. Write the position between them, where the first one ends");
       next=now??next;
     }
-    if(spots.length<2)fail("tracks",quoted(name)+" needs two positions or more");
+    if(!spots.length&&written.length)fail("tracks",quoted(name)+" needs two positions or more");
+    // One that has not left, or where a control brings its ends together, is not there.
+    if(spots.length<2)return;
     const ways=[...turns,next].map(t=>t&&t.way);
     // A turn after every position, also the last: after that one it is back at the first.
     if(next&&spots.length>2&&turns.every(t=>t)&&ways.every(w=>w===ways[0])&&!same(spots[0],spots[spots.length-1])){spots.push(spots[0]);turns.push(next)}
@@ -619,11 +624,12 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gue
     if(!Array.isArray(written))fail("tracks","a track is [label, positions, style?]");
     const title=name==null?"":cut(word(name).trim(),80);
     const points=route(written,title);
+    if(!points)return;
     for(const p of points)all.push(p);
     const style=tail.map(v=>typeof v==="string"?styles.get(text(v).toLowerCase()):undefined).find(s=>s)??"solid";
     const p=tail.map(paint).find(v=>v);
     return p?[title,points,style,p]:[title,points,style];
-  });
+  }).filter(Boolean);
   // An aircraft with no heading has that of the track it is on.
   for(const place of drawn){
     if(place[3]!=="aircraft"||place.length>4)continue;
@@ -667,36 +673,41 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gue
   };
   const done=(row,p)=>p?[...row,p]:row;
   const amount=n=>String(tidy(n))+(u?" "+u:"");
+  // A control can take a radius to nothing, or two bearings together. What has no size then is not there,
+  // and the rest of the map is. A radius that is no number is a mistake.
+  const none=v=>numeric(v)&&num(v)<=0;
   const round=rings.map(e=>{
     const form="a ring is [place, radius, label?]";
     const {p,nums,label,paint}=part(e,"rings",form,1,["radius","r","range","distance"]);
+    if(none(nums[0]))return;
     const r=length(nums[0],"rings",form);
     all.push([p[0]-r,p[1]-r],[p[0]+r,p[1]+r]);
     // A ring says how far out it is.
     return done([p[0],p[1],r,label||amount(r)],paint);
-  });
+  }).filter(Boolean);
   const bent=(list,prop,form,clockwise)=>list.map(e=>{
     const {p,nums,label,paint}=part(e,prop,form,3,["radius","r","range","distance","dme"],["from","start","fromBearing"],["to","end","toBearing"]);
     if(nums.length<3)fail(prop,form);
-    const r=length(nums[0],prop,form),from=turn(nums[1]);
     let by=nums[2]-nums[1];
+    if(none(nums[0])||by===0)return;
+    const r=length(nums[0],prop,form),from=turn(nums[1]);
     if(clockwise){
       by=turn(by);
-      if(by===0&&nums[2]===nums[1])fail(prop,"a sector needs two different bearings, clockwise from the first to the second");
       if(by===0)by=360;
     }else{
-      if(by===0)fail(prop,"an arc needs two different bearings");
       // The short way round, as an arc from R-350 to R-010 is flown.
       if(by%360===0)by=360;
       else if(Math.abs(by)>180)by=((by%360)+540)%360-180;
     }
     all.push([p[0]-r,p[1]-r],[p[0]+r,p[1]+r]);
     return done([p[0],p[1],r,from,tidy(from+by),label],paint);
-  });
+  }).filter(Boolean);
   const curved=bent(arcs,"arcs","an arc is [place, radius, fromBearing, toBearing, label?]",false);
   const wedges=bent(sectors,"sectors","a sector is [place, radius, fromBearing, toBearing, label?], clockwise",true);
-  if(!drawn.length&&!paths.length&&!round.length&&!curved.length&&!wedges.length&&!strips.length&&!rays.length)
+  if(!drawn.length&&!paths.length&&!round.length&&!curved.length&&!wedges.length&&!strips.length&&!rays.length){
+    if(given)return null;
     fail("","there is nothing to draw. Give places, tracks, rings, arcs, rays, sectors or runways");
+  }
   const wide=(of=all)=>{
     const xs=of.map(p=>p[0]),ys=of.map(p=>p[1]);
     return of.length?Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)):0;

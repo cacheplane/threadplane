@@ -206,9 +206,9 @@ export const compassGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{$
     const start=deg(from,"sectors");
     let span=deg(to,"sectors")-start;
     if(span<0)span+=360;
-    // From 0 to 360 is all the way round. From 90 to 90 is nothing.
+    // From 0 to 360 is all the way round. From 90 to 90 is nothing, as where a control brings the two together.
     if(span===0){
-      if(raw(to)===raw(from))fail("sectors","a sector from "+three(start)+" to "+three(start)+" has no width. Write [from, to, label] with to clockwise of from");
+      if(raw(to)===raw(from))return;
       span=360;
     }
     return [start,start+span,text(more.label,60),more.paint??""];

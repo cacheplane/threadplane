@@ -160,9 +160,6 @@ test('loop is on only where it says so', () => {
 test('what cannot be walked is refused, with what to write', () => {
   expect(refused({})).toBe('player count: expected the number of steps, like count={7}, or captions with one text for each step');
   expect(refused({ count: 'many' })).toBe('player count: expected the number of steps, like count={7}, or captions with one text for each step');
-  expect(refused({ count: 0 })).toBe('player count: there is nothing to step through. Draw the player only when there is at least 1 step');
-  expect(refused({ captions: [] })).toBe('player count: there is nothing to step through. Draw the player only when there is at least 1 step');
-  expect(refused({ count: -3 })).toMatch(/^player count: there is nothing to step through/);
   expect(refused({ count: playerMost + 1 })).toBe('player count: 201 steps are too many to step through. Walk 200 or fewer');
   expect(refused({ captions: Array(300).fill('x') })).toBe('player count: 300 steps are too many to step through. Walk 200 or fewer');
   expect(refused({ count: 3 }, {})).toBe('player onChange: expected a function that keeps the step, like onChange={setStep}');
@@ -228,9 +225,9 @@ test('runs in the engine of the guest as it does here', async () => {
   expect(item(props)).toEqual({ label: 'Frame', step: 3, count: 4, captions: ['a b', 'c', '3', ''], play: 1500, loop: true, change: true });
   handle.dispose();
   // The helpers are still there.
-  const failed = context.evalCode(`(${playerGuest})({count:0},[],{onChange:()=>0})`);
+  const failed = context.evalCode(`(${playerGuest})({},[],{onChange:()=>0})`);
   expect(failed.error && context.dump(failed.error).message).toBe(
-    'player count: there is nothing to step through. Draw the player only when there is at least 1 step'
+    'player count: expected the number of steps, like count={7}, or captions with one text for each step'
   );
   failed.error?.dispose();
   context.dispose();

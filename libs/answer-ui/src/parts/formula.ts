@@ -53,6 +53,8 @@ export const formulaGuest = /* @__PURE__ */ (() => `(rest,children)=>{${guestCut
   let value=take("value","text","expression","expr","formula","math","latex","tex");
   let lines=take("lines","steps","rows");
   const mark=take("mark","highlight","current","active","step");
+  // Blank where one was given, as while a reader clears the field it is made from, is no formula yet.
+  const given=[lines,value].some(v=>v!==undefined)||children.length>0;
   if(lines===undefined||lines===null){
     // Without a value the children are the formula.
     if(value===undefined||value===null){const flat=[];const walk=n=>{if(Array.isArray(n))n.forEach(walk);else if(n!=null&&typeof n!=="boolean")flat.push(text(n,"its text"))};walk(children);value=flat.join("")}
@@ -63,6 +65,7 @@ export const formulaGuest = /* @__PURE__ */ (() => `(rest,children)=>{${guestCut
     lines=lines.filter(v=>v!=null&&v!==false&&v!==true).map((v,i)=>text(v,"line "+(i+1)));
   }
   lines=lines.map(line=>line.replace(/\\s+/g," ").trim()).filter(Boolean);
+  if(!lines.length&&given)return null;
   if(!lines.length)throw Error("formula: value needs a formula");
   if(lines.length>${formulaMost})throw Error("formula: lines holds at most ${formulaMost} lines, not "+lines.length);
   const signs=/(?:(?<!\\\\)[-+=*<>,;&\u00b1\u00b7\u00d7\u2192\u21d2\u2212\u2248\u2260\u2264\u2265]|\\\\(?:cdot|times|pm|leq?|geq?|neq?|approx|equiv|sim|to|implies|iff|(?:long)?(?:right|Right)arrow|q?quad))$/;

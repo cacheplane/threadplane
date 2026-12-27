@@ -70,7 +70,7 @@ const kinds = {
  */
 export const sequenceGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestHabits}
   title();
-  const raw=take("messages","steps","events","calls")??[];
+  const told=take("messages","steps","events","calls"),raw=told||[];
   if(!Array.isArray(raw))throw Error('sequence messages: expected a list of [from, to, text], like messages={[["Client","Server","Hello"]]}');
   if(raw.length>32)throw Error("sequence messages: "+raw.length+" messages are too many to read. Draw 32 or fewer");
   const parts=raw.map(message=>{
@@ -86,6 +86,7 @@ export const sequenceGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
     actors=[];
     for(const part of parts)for(const who of part.slice(0,2))if(typeof who==="string"&&who.trim()&&!actors.includes(who.trim()))actors.push(who.trim());
   }
+  if(told!==undefined&&!raw.length&&Array.isArray(actors)&&!actors.length)return null;
   if(!Array.isArray(actors)||!actors.length)throw Error('sequence actors: expected a list of 1 to 6 names, like actors={["Client","Server"]}');
   if(actors.length>6)throw Error("sequence actors: "+actors.length+" actors are too many to read side by side. Draw 6 or fewer");
   // Whole until all messages have found theirs. Only what is drawn is cut.

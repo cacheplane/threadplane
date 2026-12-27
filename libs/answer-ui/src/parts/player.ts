@@ -78,7 +78,8 @@ export const playerGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${
   const all=Array.isArray(captions)?captions.map(text):undefined;
   let n=count==null?(all?all.length:NaN):Math.round(number(count));
   if(n!==n)throw Error("player count: expected the number of steps, like count={7}, or captions with one text for each step");
-  if(n<1)throw Error("player count: there is nothing to step through. Draw the player only when there is at least 1 step");
+  // Where there is nothing to step through, as in an empty list, there is no player.
+  if(n<1)return null;
   if(n>${playerMost})throw Error("player count: "+n+" steps are too many to step through. Walk ${playerMost} or fewer");
   if(typeof move!=="function")throw Error("player onChange: expected a function that keeps the step, like onChange={setStep}");
   rest.count=n;

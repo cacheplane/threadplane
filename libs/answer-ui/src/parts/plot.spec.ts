@@ -300,6 +300,8 @@ describe('what is not there yet', () => {
     expect(item({ label: 'A', lines: [[0, null], [10, 2], [30, 9]] }).lines).toEqual([['', [[10, 2], [30, 9]]]]);
     expect(item({ label: 'A', areas: [['a', [[0, 0], [1, 1], [2, null], [2, 0]]]] }).areas).toEqual([['a', [[0, 0], [1, 1], [2, 0]]]]);
     expect(refused({ label: 'A', areas: [['a', [[0, 0], [1, 1], [2, null]]]] })).toBe('plot areas: "a" needs 3 points or more, and has 2');
+    // Neither a line nor an area that a control has only begun to build costs the others.
+    expect(item({ ...two, lines: [...two.lines, ['Path', []]], areas: [['Swept', [[0, 0], [1, 1]]]] })).toEqual(item(two));
     // A line with no value yet is not there, and neither is a gap to it.
     expect(item({ ...two, lines: [two.lines[0], ['You', [[0, null], [60, null]]]], gap: ['Stall', 'You'] })).toEqual(item({ ...two, lines: [two.lines[0]] }));
     // What is no point at all is still a mistake.
@@ -402,7 +404,6 @@ describe('what cannot be drawn', () => {
     [{ label: 'A' }, 'plot lines: there is nothing to draw: give lines, areas or dots'],
     [{ label: 'A', rules: [['Max', 'y', 5]] }, 'plot lines: there is nothing to draw: give lines, areas or dots'],
     [{ label: 'A', lines: 'up' }, 'plot lines: expected a list'],
-    [{ label: 'A', lines: [['Vs', []]] }, 'plot lines: "Vs" needs a point or more, and has 0'],
     [{ label: 'A', lines: [['Vs', 5]] }, 'plot lines: each one is [name, points], and number 1 is not'],
     [{ label: 'A', lines: [['Vs', [[0, 1], [1, 'high']]]] }, 'plot lines: "Vs" has a point that is not two finite numbers, at place 2. Write null for a value that is missing'],
     [{ label: 'A', lines: [['Vs', [[0, 1], [Infinity, 2]]]] }, 'plot lines: "Vs" has a point that is not two finite numbers, at place 2. Write null for a value that is missing'],

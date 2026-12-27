@@ -119,7 +119,6 @@ test('a line to a node that is not there is refused, and the message names the l
 
 test('nodes are needed, and no more than forty of them and eighty lines', () => {
   expect(() => item({})).toThrow('graph nodes: expected a list of 1 to 40 texts, like nodes={["A","B"]}');
-  expect(() => item({ nodes: [] })).toThrow('graph nodes:');
   expect(() => item({ nodes: 'A, B' })).toThrow('graph nodes:');
   const names = Array.from({ length: 41 }, (_, i) => 'n' + i);
   expect(() => item({ nodes: names })).toThrow('graph nodes: 41 nodes are too many to read. Draw 40 or fewer');

@@ -131,7 +131,6 @@ test('an arrow that has no bearing or length yet is left out where nothing goes 
 
 test('what cannot be drawn says what to write instead', () => {
   expect(refused({})).toBe('vectors arrows: there is nothing to draw. Write arrows={[[label, bearing, length]]}, such as [["Wind", 330, 30]]');
-  expect(refused({ arrows: [] })).toBe(refused({}));
   expect(refused({ arrows: [['Wind', 330]] })).toBe('vectors arrows: an arrow is [label, bearing, length], such as ["Wind", 330, 30]');
   expect(refused({ arrows: 'wind' })).toBe('vectors arrows: an arrow is [label, bearing, length], such as ["Wind", 330, 30]');
   expect(refused({ arrows: [record({ label: 'W', bearing: 'abeam', length: 3 })] })).toBe(

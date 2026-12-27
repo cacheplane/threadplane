@@ -97,7 +97,8 @@ const paints = {
 export const graphGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestHabits}
   title();
   const raw=take("nodes","vertices");
-  if(!Array.isArray(raw)||!raw.length)throw Error('graph nodes: expected a list of 1 to 40 texts, like nodes={["A","B"]}');
+  if(raw===null||raw===false||Array.isArray(raw)&&!raw.length)return null;
+  if(!Array.isArray(raw))throw Error('graph nodes: expected a list of 1 to 40 texts, like nodes={["A","B"]}');
   if(raw.length>40)throw Error("graph nodes: "+raw.length+" nodes are too many to read. Draw 40 or fewer");
   const known=${JSON.stringify(paints)};
   const ids=[];

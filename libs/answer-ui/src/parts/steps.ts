@@ -71,7 +71,9 @@ export const stepsGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${g
   if(onChange!==undefined&&typeof onChange!=="function")throw Error("steps: onChange must be a function");
   if(onMark!==undefined&&typeof onMark!=="function")throw Error("steps: onMark must be a function");
   // Without a list the children are the steps.
-  if(steps===undefined){steps=[];const walk=n=>{if(Array.isArray(n))n.forEach(walk);else steps.push(n)};walk(children)}
+  const given=steps!==undefined;
+  if(steps===null||steps===false)return null;
+  if(!given){steps=[];const walk=n=>{if(Array.isArray(n))n.forEach(walk);else steps.push(n)};walk(children)}
   if(!Array.isArray(steps))throw Error("steps: items must be a list of steps");
   const items=[];
   for(const entry of steps){
@@ -88,6 +90,7 @@ export const stepsGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${g
     items.push([cut(line,${stepsLongest}),cut(detail,${stepsLongest})]);
   }
   const n=items.length;
+  if(!n&&given)return null;
   if(!n)throw Error('steps: items needs at least one step, like items={["First", ["Second", "more about it"]]}');
   if(n>${stepsMost})throw Error("steps: items holds at most ${stepsMost} steps, not "+n);
   rest.items=items;

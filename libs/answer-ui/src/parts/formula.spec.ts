@@ -123,9 +123,6 @@ test('the limits are the most that is drawn', () => {
 });
 test.each([
   [{}, 'formula: value needs a formula'],
-  [{ value: '   ' }, 'formula: value needs a formula'],
-  [{ lines: [] }, 'formula: value needs a formula'],
-  [{ lines: ['', null] }, 'formula: value needs a formula'],
   [{ lines: 'a = b' }, 'formula: lines must be a list of formulas'],
   [{ lines: [['a = b']] }, 'formula: line 1 must be text'],
   [{ value: { a: 1 } }, 'formula: value must be text'],

@@ -979,9 +979,7 @@ describe('compass', () => {
     expect(refusal('<compass needles={[[1,"A"],[2,"A"],[3,"A"],[4,"A"],[5,"A"],[6,"A"],[7,"A"]]} />')).toBe(
       'compass needles: at most 6 needles fit on one rose, not 7'
     );
-    expect(refusal('<compass sectors={[[90,90,"A"]]} />')).toBe(
-      'compass sectors: a sector from 090° to 090° has no width. Write [from, to, label] with to clockwise of from'
-    );
+    expect(refusal('<compass sectors={[[90,"A"]]} />')).toBe('compass sectors: a sector is [from, to, label], such as [0, 179, "Eastbound"]');
     expect(refusal('<compass needles={[[1,"A"]]} onChange={5} />')).toBe(
       'compass onChange: expected a function, such as onChange={(degrees) => setCourse(degrees)}'
     );
@@ -1338,9 +1336,6 @@ describe('player', () => {
   test('what cannot be stepped through is refused in words', () => {
     expect(refusal('<player step={n} onChange={setN} />')).toBe(
       'player count: expected the number of steps, like count={7}, or captions with one text for each step'
-    );
-    expect(refusal('<player step={n} count={0} onChange={setN} />')).toBe(
-      'player count: there is nothing to step through. Draw the player only when there is at least 1 step'
     );
     expect(refusal('<player step={n} count={5000} onChange={setN} />')).toBe('player count: 5000 steps are too many to step through. Walk 200 or fewer');
     expect(refusal('<player step={n} count={5} onChange={setN} controls />')).toBe('Invalid player prop controls at line 4');

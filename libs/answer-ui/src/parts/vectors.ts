@@ -183,9 +183,11 @@ export const vectorsGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{$
   let written=take("arrows","arrow","vectors","vector");
   const forces=take("forces"),pushed=written==null&&forces!=null;
   if(pushed)written=forces;
+  const asked=written!==undefined;
   if(!Array.isArray(written))written=written==null||written===false?[]:[written];
   // {windy && [...]} is nothing where it is not windy.
   written=written.filter(e=>e!=null&&e!==false&&e!==true);
+  if(asked&&!written.length)return null;
   if(!written.some(e=>Array.isArray(e)||record(e)))written=written.length?[written]:[];
   // Where up is north an arrow says its bearing. Forces that are not split or added up have a north only by default, and none that means anything.
   const force=off===undefined&&(pushed||(unit?/^(?:[km]?N|lb[sf]?|kgf?|kips?|pounds?|(?:kilo)?newtons?|g|m\\/s(?:\\u00b2|\\^?2))$/i.test(unit)

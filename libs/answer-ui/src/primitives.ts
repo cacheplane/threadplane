@@ -1223,6 +1223,9 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
        if(parent==="svg"||parent==="g")throw Error(tag+" cannot be inside a drawing: put it beside the svg");
        // What it gives back is called with what a person did: a place, or a place and a value.
        const act=part(tag)(rest,children,{onPress,onChange,onDrag,onMark});
+       // It was given nothing to draw, as arrows={[]} says, or a control took all of it to nothing.
+       // It is not there then, and never stops the control. What it needs and was not given is refused.
+       if(act===null){if(!depth)items.push({tag:"stack",depth});return}
        items.push({tag,depth,...rest});
        if(act){early();actions[items.length]=act}
        return;

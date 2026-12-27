@@ -200,9 +200,7 @@ test('a detail is as long as a paragraph, and words past the most end in an elli
   expect(item.safeParse(cut).success).toBe(true);
 });
 test.each([
-  [{ items: [] }, 'steps: items needs at least one step'],
   [{}, 'steps: items needs at least one step'],
-  [{ items: ['', null] }, 'steps: items needs at least one step'],
   [{ items: 'Pitch, then pick a field' }, 'steps: items must be a list of steps'],
   [{ items: { a: 'Pitch' } }, 'steps: items must be a list of steps'],
   [{ items: [() => 'Pitch'] }, 'steps: step 1 must be text'],

@@ -797,10 +797,7 @@ describe('what cannot be drawn truthfully is refused', () => {
     expect(refused({ ...base, tracks: [['T']] })).toBe('map tracks: a track is [label, positions, style?]');
     expect(refused({ ...base, tracks: [['T', 'ABC']] })).toBe('map tracks: a track is [label, positions, style?]');
     expect(refused({ ...base, tracks: ['hold', 'ABC', 90, 'right', 4] })).toBe('map tracks: a track is [label, positions, style?]');
-    expect(track('ABC')).toBe('map tracks: "T" needs two positions or more');
-    expect(track('ABC', 'abc', [0, 0])).toBe('map tracks: "T" needs two positions or more');
-    expect(track('ABC', ['turn', 'left', 1])).toBe('map tracks: "T" needs two positions or more');
-    expect(track('ABC', ['turn', 'left', 1], 'ABC')).toBe('map tracks: "T" needs two positions or more');
+    expect(track(['turn', 'left', 1])).toBe('map tracks: "T" needs two positions or more');
     expect(track('ABC', [0, 5], ['turn', 'left', -1], [90, 5])).toBe(`map tracks: ${turn}`);
     expect(track('ABC', [0, 5], ['turn', 'left', 1], ['turn', 'right', 1], [90, 5])).toBe(
       'map tracks: two turns in "T" follow each other. Write the position between them, where the first one ends'
@@ -808,25 +805,37 @@ describe('what cannot be drawn truthfully is refused', () => {
     const hold = 'map tracks: a hold is ["hold", fix, inboundCourse, "left" or "right", legLength]';
     expect(track('hold', 'ABC', 'right')).toBe(hold);
     expect(track('hold', 'ABC', 90, 'right')).toBe(hold);
-    expect(track('hold', 'ABC', 90, 'right', 0)).toBe(hold);
     expect(track('hold', 'Nowhere', 90, 'right', 4)).toMatch(/^map tracks: "Nowhere" is not one of places: /);
+  });
+
+  test('what a control takes to nothing is not there, and the rest of the map is', () => {
+    const { places } = item(base);
+    for (const [prop, shapes] of Object.entries({
+      tracks: [
+        ['T', ['ABC']], ['T', []], ['T', ['ABC', 'abc', [0, 0]]], ['T', ['ABC', ['turn', 'left', 1], 'ABC']],
+        ['T', ['hold', 'ABC', 90, 'right', 0]],
+      ],
+      rings: [['ABC', 0], ['ABC', -2, 'Range']],
+      arcs: [['ABC', 0, 180, 270], ['ABC', -12, 180, 270], ['ABC', 12, 90, 90]],
+      sectors: [['ABC', 0, 180, 270], ['ABC', 4, 90, 90]],
+    })) {
+      const made = item({ ...base, [prop]: shapes });
+      expect(made, prop).not.toHaveProperty(prop);
+      expect(made.places, prop).toEqual(places);
+    }
+    // One of two goes, and the other stays.
+    expect(item({ ...base, rings: [['ABC', 0], ['ABC', 5]] }).rings).toHaveLength(1);
   });
 
   test('a ring, an arc, a sector, a ray and a runway each have their numbers', () => {
     expect(refused({ ...base, rings: [['ABC']] })).toBe('map rings: a ring is [place, radius, label?]');
-    expect(refused({ ...base, rings: [['ABC', 0]] })).toBe('map rings: a ring is [place, radius, label?]');
     expect(refused({ ...base, rings: [[null, 5]] })).toBe('map rings: a ring is [place, radius, label?]');
     expect(refused({ ...base, rings: ['ABC'] })).toBe('map rings: a ring is [place, radius, label?]');
     expect(refused({ ...base, rings: [['ABC', 2e6]] })).toBe('map rings: a length is too large. Use a larger unit');
     const arc = 'map arcs: an arc is [place, radius, fromBearing, toBearing, label?]';
     expect(refused({ ...base, arcs: [['ABC', 12, 180]] })).toBe(arc);
-    expect(refused({ ...base, arcs: [['ABC', -12, 180, 270]] })).toBe(arc);
-    expect(refused({ ...base, arcs: [['ABC', 12, 90, 90]] })).toBe('map arcs: an arc needs two different bearings');
     const sector = 'map sectors: a sector is [place, radius, fromBearing, toBearing, label?], clockwise';
     expect(refused({ ...base, sectors: [['ABC', 4]] })).toBe(sector);
-    expect(refused({ ...base, sectors: [['ABC', 4, 90, 90]] })).toBe(
-      'map sectors: a sector needs two different bearings, clockwise from the first to the second'
-    );
     expect(refused({ ...base, rays: [['ABC']] })).toBe('map rays: a ray is [place, bearing, length, label?]');
     expect(refused({ ...base, rays: [['ABC', 'R-183']] })).toBe('map rays: a ray is [place, bearing, length, label?]');
     expect(refused({ ...base, rays: [['ABC', 90, 2e6]] })).toBe('map rays: a length is too large. Use a larger unit');

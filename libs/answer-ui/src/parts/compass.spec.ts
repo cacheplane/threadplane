@@ -166,9 +166,9 @@ test('sectors run clockwise, through north as well', () => {
   expect(sectors([[90, 180]])).toEqual([[90, 180, '', '']]);
   expect(sectors([[0, 90, 'x'.repeat(80)]])).toEqual([[0, 90, 'x'.repeat(59) + '\u2026', '']]);
   for (const name of ['sector', 'wedges', 'zones', 'arcs', 'ranges']) expect(made({ [name]: [[0, 90, 'A']] }).sectors).toEqual([[0, 90, 'A', '']]);
-  expect(refused({ sectors: [[90, 90, 'Nothing']] })).toBe(
-    'compass sectors: a sector from 090° to 090° has no width. Write [from, to, label] with to clockwise of from'
-  );
+  // One that a control closes is not there, and the others are.
+  expect(made({ sectors: [[90, 90, 'Nothing'], [0, 45, 'Ahead']] }).sectors).toEqual([[0, 45, 'Ahead', '']]);
+  expect(made({ sectors: [[90, 90, 'Nothing']] })).not.toHaveProperty('sectors');
   expect(refused({ sectors: [[90, 'Half']] })).toBe('compass sectors: a sector is [from, to, label], such as [0, 179, "Eastbound"]');
   expect(refused({ sectors: 'east' })).toBe('compass sectors: a sector is [from, to, label], such as [0, 179, "Eastbound"]');
   expect(refused({ sectors: [[0, 'far', 'A']] })).toBe('compass sectors: a sector is [from, to, label], such as [0, 179, "Eastbound"]');
