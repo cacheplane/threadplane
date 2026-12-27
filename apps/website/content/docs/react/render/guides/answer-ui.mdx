@@ -270,13 +270,13 @@ It replaces every range input and every frame-level slider in the blocks it is r
 ```jsx
 import { answerUi } from '@threadplane/answer-ui/react/chat';
 
-function Stepper({ label, value, step, min, max, disabled, change }) {
+function Stepper({ label, value, display, step, min, max, disabled, change }) {
   return (
     <div role="group" aria-label={label}>
       <button type="button" disabled={disabled || value <= min} onClick={() => change(value - step)}>
         Less
       </button>
-      <output>{value}</output>
+      <output>{display ?? value}</output>
       <button type="button" disabled={disabled || value >= max} onClick={() => change(value + step)}>
         More
       </button>
@@ -287,7 +287,9 @@ function Stepper({ label, value, step, min, max, disabled, change }) {
 export const answers = answerUi({ components: { range: Stepper } });
 ```
 
-The component receives the `RangeControl` props (`label`, `min`, `max`, `step`, `value`, `disabled` and `change`) and nothing else.
+The component receives the `RangeControl` props (`label`, `min`, `max`, `step`, `value`, `display`, `disabled` and `change`) and nothing else.
+`display` is the amount in the words of the answer, such as `$6.40`, and is not always there.
+Show it in place of `value` when it is.
 An override cannot reach guest functions or application commands, and its `change` callback goes inert when its control is replaced.
 
 Theme the default renderer with six CSS custom properties on the block or any ancestor: `--tp-answer-ui-ink`, `--tp-answer-ui-paper`, `--tp-answer-ui-signal`, `--tp-answer-ui-on-signal` (text on the accent), `--tp-answer-ui-muted` and `--tp-answer-ui-tint`.

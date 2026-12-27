@@ -136,7 +136,7 @@ If the block says that part of the page did not load, see [when a block does not
 
 ### Instructions for the model
 
-To use a real agent, keep the chat and replace the fake session with a LangGraph or AG-UI one, as the README of `@threadplane/react` or `@threadplane/angular` shows. Then your server adds one text of about 12,000 characters to the model's instructions. On Node, call `messageInstructions()` from `@threadplane/answer-ui/compiler`. For any other server, write the same text to a file when you build. Run the command in the folder of your web app, so that the instructions and the engine are of one version:
+To use a real agent, keep the chat and replace the fake session with a LangGraph or AG-UI one, as the README of `@threadplane/react` or `@threadplane/angular` shows. Then your server adds one text of about 34,000 characters to the model's instructions. On Node, call `messageInstructions()` from `@threadplane/answer-ui/compiler`. For any other server, write the same text to a file when you build. Run the command in the folder of your web app, so that the instructions and the engine are of one version:
 
 ```sh
 npx @threadplane/answer-ui instructions --message > instructions.txt
