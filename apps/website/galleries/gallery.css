@@ -511,7 +511,7 @@ a.expand {
   max-width: 840px;
   padding: clamp(20px, 4vw, 36px) clamp(14px, 4vw, 40px) 52px;
 }
-[data-workspace] article:focus {
+[data-workspace] #app > main > article:focus {
   outline: none;
 }
 .component-meta,
@@ -537,7 +537,7 @@ a.expand {
   text-decoration: underline;
   color: var(--ds-text-primary);
 }
-[data-workspace] h1 {
+.component-meta + h1 {
   font: 600 clamp(28px, 5vw, 42px) / 1.12 var(--ds-font-sans);
   letter-spacing: -0.045em;
   overflow-wrap: anywhere;

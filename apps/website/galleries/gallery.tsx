@@ -177,11 +177,8 @@ export function Gallery<
     timer.current = window.setTimeout(() => announce(''), 3000);
   }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
-  useEffect(() => {
-    const theme = dark ? 'dark' : 'light';
-    document.documentElement.dataset.theme = theme;
-    const stylesheet = document.querySelector<HTMLLinkElement>('#dark');
-    if (stylesheet) stylesheet.media = dark ? 'all' : 'not all';
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   }, [dark]);
   useEffect(() => {
     if (!frame && !compare) {

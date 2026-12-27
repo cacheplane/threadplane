@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   Check,
   ChevronDown,
@@ -87,8 +87,9 @@ export function PreviewStateSwitcher({ states, state, onChange }: Props) {
       ?.focus({ preventScroll: true });
   }, [state, compact]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
+    popover.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     popover.current?.querySelector('button')?.focus({ preventScroll: true });
     function dismiss(event: Event) {
       if (

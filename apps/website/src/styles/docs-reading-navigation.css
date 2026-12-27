@@ -325,9 +325,14 @@ body:has([data-docs-reading]) {
 body:has([data-docs-reading]) .docs-gallery-tree a[aria-expanded][aria-current] {
   background: transparent;
 }
+.docs-gallery-tree .docs-gallery-component {
+  position: relative;
+  padding-inline-start: 20px;
+}
 .docs-gallery-component[aria-current]::before {
   content: '';
-  flex: none;
+  position: absolute;
+  inset-inline-start: 8px;
   width: 6px;
   height: 6px;
   border-radius: 50%;

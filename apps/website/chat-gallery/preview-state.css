@@ -31,7 +31,12 @@
   color: var(--ds-text-primary);
   background: var(--ds-surface);
   box-shadow: 0 1px 3px #09193524;
-  font-weight: 600;
+}
+/* Reserve space for the selected overflow label and its status icon. */
+@container preview (width >= 495px) {
+  .state-segments > button[aria-expanded] {
+    inline-size: 9.25em;
+  }
 }
 .state-mark {
   display: inline-grid;
@@ -67,6 +72,10 @@
   display: grid;
   gap: 3px;
   width: min(201px, 100%);
+  max-height: calc(100dvh - 72px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-margin-block: 8px;
   padding: 5px;
   border-radius: 12px;
   border: 1px solid var(--ds-border);
@@ -87,6 +96,13 @@
 .state-popover button > svg {
   margin-inline-start: auto;
 }
+/* In a short landscape frame, fit four choices below the trigger. */
+@media (max-height: 280px) {
+  .state-popover {
+    width: min(340px, 100%);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @container preview (max-width: 660px) {
   .state-segments > button {
     font-size: 12px;
@@ -104,8 +120,22 @@
   }
 }
 @container preview (width < 495px) {
+  .state-segments {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
   .state-segments > button .state-mark {
     display: none;
+  }
+  .state-popover {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .state-popover button {
+    gap: 5px;
+    font-size: 12px;
+    padding-inline: 7px;
   }
 }
 @media (pointer: coarse) {
