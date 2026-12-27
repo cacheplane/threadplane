@@ -96,14 +96,15 @@ export function acceptsVectorsMove(p: VectorsItem, value: number): boolean {
  */
 export const vectorsGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestHabits}
   const fail=(prop,why)=>{throw Error("vectors "+prop+": "+why)};
-  const text=(v,most)=>plain(v)?String(read(v)).replace(/\\s+/g," ").trim().slice(0,most):"";
+  const text=(v,most)=>plain(v)?cut(String(read(v)).replace(/\\s+/g," ").trim(),most):"";
   const said=v=>plain(v)?JSON.stringify(String(v).slice(0,40)):"that";
   const on=v=>v!=null&&v!==false&&v!==0&&v!==""&&v!=="false"&&v!=="none";
   // A bearing is degrees, also in a text such as "330°", or a point of the compass.
   const points=new Map(["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"].map((name,i)=>[name,i*22.5]));
-  [["NORTH",0],["EAST",90],["SOUTH",180],["WEST",270],["UP",0],["RIGHT",90],["DOWN",180],["LEFT",270]].forEach(([name,at])=>points.set(name,at));
+  ["NORTH","NORTHEAST","EAST","SOUTHEAST","SOUTH","SOUTHWEST","WEST","NORTHWEST"].forEach((name,i)=>points.set(name,i*45));
+  ["UP","RIGHT","DOWN","LEFT"].forEach((name,i)=>points.set(name,i*90));
   const numeric=v=>typeof v==="number"||typeof v==="string"&&/^\\s*-?(\\d+\\.?\\d*|\\.\\d+)(e[-+]?\\d+)?\\s*°?\\s*$/i.test(read(v));
-  const pointed=v=>typeof v==="string"?points.get(read(v).trim().toUpperCase()):undefined;
+  const pointed=v=>typeof v==="string"?points.get(read(v).trim().toUpperCase().replace(/^(NORTH|SOUTH)[ -](EAST|WEST)$/,"$1$2")):undefined;
   const num=v=>numeric(v)?parseFloat(v):NaN;
   const deg=(v,prop)=>{
     const at=pointed(v);
@@ -249,7 +250,7 @@ export const vectorsGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{$
     }
     // One that a person turns says where it points, also where up is only up, or where its name has the length.
     if(turned&&!way&&(far||!north))tail+=", "+(from?"from ":"")+(north?three(bearing):where(bearing));
-    words=words.slice(0,120-tail.length)+tail;
+    words=cut(words,120-tail.length)+tail;
     // An arrow in the color of the page could not be seen.
     const p=more.paint==="paper"||more.paint==="tint"?"muted":more.paint;
     return [words,bearing,length,p??"ink",more.sense??"to"];

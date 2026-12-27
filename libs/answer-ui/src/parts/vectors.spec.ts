@@ -79,7 +79,7 @@ test('an arrow is a name, a bearing and a length', () => {
   // {windy && [...]} is nothing where it is not windy.
   expect(arrows([['Wind', 330, 30], false, null])).toEqual([['Wind 30', 330, 30, 'ink', 'to']]);
   for (const name of ['arrow', 'vectors', 'vector']) expect(made({ [name]: [['Wind', 330, 30]] }).arrows).toEqual([['Wind 330°, 30', 330, 30, 'ink', 'to']]);
-  expect(arrows([['x'.repeat(100), 0, 5]])).toEqual([['x'.repeat(80) + ' 5', 0, 5, 'ink', 'to']]);
+  expect(arrows([['x'.repeat(100), 0, 5]])).toEqual([['x'.repeat(79) + '…' + ' 5', 0, 5, 'ink', 'to']]);
 });
 
 test('an arrow written as its parts across and up', () => {
@@ -266,7 +266,7 @@ test('forces are known by their unit, by the prop, or by their names where there
 test('a name with all it says is never too long for the page', () => {
   const [[text]] = made({ unit: 'nautical miles per hour!', arrows: [['x'.repeat(90), 179, 1e12, 'from']], north: false }, { onChange: () => undefined }).arrows as string[][];
   expect(text).toHaveLength(120);
-  expect(text).toMatch(/^x+ 1,000,000,000,000 nautical miles per hour!, from 179° right of up$/);
+  expect(text).toMatch(/^x+… 1,000,000,000,000 nautical miles per hour!, from 179° right of up$/);
 });
 
 test('the first arrow in two parts, along a bearing and across it', () => {
@@ -468,4 +468,17 @@ test('runs in the engine of the guest as it does here', async () => {
     failed.error?.dispose();
   }
   context.dispose();
+});
+test('a name that is too long ends in an ellipsis, at the end of a whole character, and its numbers stay', () => {
+  const name = (written: string, more: Props = {}, handlers = {}) => (made({ arrows: [[written, 30, 1234567]], ...more }, handlers).arrows as string[][])[0][0];
+  expect(name('x'.repeat(90))).toBe('x'.repeat(79) + '… 030°, 1,234,567');
+  expect(name('x'.repeat(78) + '\u{1f600}\u{1f600}')).toBe('x'.repeat(78) + '… 030°, 1,234,567');
+  // The unit and where it points take the room of the name.
+  const long = name('a' + '\u{1f600}'.repeat(39), { unit: 'u'.repeat(24), north: false }, { onChange: () => 0 });
+  expect(long).toMatch(/^a(?:\u{1f600})+… 1,234,567 u{24}, 30° right of up$/u);
+  expect(made({ arrows: [['A', 0, 1]], sum: 'x'.repeat(90), label: 'y'.repeat(130) })).toMatchObject({ sum: 'x'.repeat(79) + '… 360°, 1', label: 'y'.repeat(119) + '…' });
+});
+test('a point of the compass is read as a compass and a map read it', () => {
+  for (const [at, ...words] of [[315, 'northwest', 'North West', 'NW'], [225, 'south-west'], [45, 'Northeast'], [135, 'SOUTHEAST'], [180, 'down']] as const)
+    for (const word of words) expect((made({ arrows: [['Wind', word, 15]] }).arrows as unknown[][])[0][1]).toBe(at);
 });

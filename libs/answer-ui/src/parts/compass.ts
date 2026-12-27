@@ -272,7 +272,7 @@ export const compassGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{$
     if(speed!=null||gusts)words+=gusts+(its&&" "+its);
     if(low!==undefined)words+=", varying "+three(deg(low,"winds"))+" to "+three(deg(high,"winds"));
     // A name without a number gets the bearing and the speed after it, and so does one that is a gust and nothing else.
-    const fit=(name,more)=>name.slice(0,80-more.length)+more;
+    const fit=(name,more)=>cut(name,80-more.length)+more;
     const bare=words;
     let name=text(label,60);
     if(gusts&&/^g(?:ust(?:s|ing)?)?:?(?:\\s+up)?(?:\\s+(?:to|of))?\\s*[\\d.]+\\s*$/i.test(name.replace(paces," ")))name="";

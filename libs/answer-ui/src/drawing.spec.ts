@@ -310,7 +310,8 @@ test('a path is filled with ink unless it is given a line and no fill', () => {
   expect(path('fill="transparent" stroke="#f00" strokeWidth={2}')).toMatchObject({ stroke: '#ff0000', strokeWidth: 2 });
   expect(path('fill="signal" stroke="none"')).toEqual({ tag: 'path', depth: 1, d: 'M0 0L5 5', fill: 'signal' });
   expect(path('fill="tint" stroke="ink"')).toMatchObject({ fill: 'tint', stroke: 'ink' });
-  expect(path('fill="none" strokeLinejoin="round"')).not.toHaveProperty('fill');
+  // With nothing inside it is a line, in ink as a line is.
+  expect(path('fill="none" strokeLinejoin="round"')).toEqual({ tag: 'path', depth: 1, d: 'M0 0L5 5', stroke: 'ink' });
   expect(() => path('label="A"')).toThrow(/Invalid path prop label/);
   expect(() => path('points={[[0, 0]]}')).toThrow(/Invalid path prop points/);
 });
@@ -321,11 +322,17 @@ test('a shape is drawn without a color that is not there, and one that is not kn
   expect(late).toEqual({ tag: 'rect', depth: 1, x: 0, y: 0, width: 5, height: 5 });
   for (const none of ['"none"', '"transparent"', '{false}', '""'])
     expect(view(`<box fill=${none}><text>a</text></box>`)[0]).toEqual({ tag: 'box', depth: 0 });
+  // {list.length && "bad"} is 0 where there is none.
+  expect(draw('<circle cx={5} cy={5} r={3} fill={n - 30 && "bad"} stroke={n - 30 && "ink"} />')[0]).toEqual({
+    tag: 'circle', depth: 1, cx: 5, cy: 5, r: 3,
+  });
   // An open line has no inside, and in SVG it needs to say so.
   expect(draw('<polyline points={[[0, 0], [5, 5]]} fill="none" stroke="ink" />')[0]).toEqual({
     tag: 'polyline', depth: 1, points: [[0, 0], [5, 5]], stroke: 'ink',
   });
   expect(draw(`<${line.replace('x1', 'line x1')} fill="none" />`)[0]).not.toHaveProperty('fill');
+  // What it would lose is a region of the picture.
+  expect(() => draw('<polyline points={[[0, 0], [5, 5], [9, 0]]} fill="tint" stroke="ink" />')).toThrow(/polyline has nothing inside to fill: draw the region as a polygon/);
   // The refusal is what the model corrects its answer from.
   for (const [body, tag] of [
     ['<circle cx={5} cy={5} r={3} fill="purple" />', 'circle fill: "purple"'],
@@ -333,7 +340,18 @@ test('a shape is drawn without a color that is not there, and one that is not kn
     ['<circle cx={5} cy={5} r={3} fill="none" />', 'circle fill: "none"'],
     ['<polygon points={[[0, 0], [5, 0], [5, 5]]} fill={false} />', 'polygon fill: that'],
   ])
-    expect(() => draw(body)).toThrow(new RegExp(`${tag} is not a color here`));
+    expect(() => draw(body)).toThrow(new RegExp(`${tag} is not a color here.* such as "#7c3aed"`));
+});
+test.each([
+  ['line', 'x1={0} y1={0} x2={50} y2={50}'],
+  ['polyline', 'points={[[0, 0], [50, 0]]}'],
+  ['arc', 'cx={50} cy={50} r={40} from={0} to={90}'],
+  ['path', 'd="M 0 0 L 50 0" fill="none"'],
+])('a %s whose line has no color is not seen', (tag, props) => {
+  const drawn = (stroke: string) => draw(`<${tag} ${props} ${stroke} />`)[0];
+  for (const stroke of ['"none"', '"transparent"', '{n > 99 ? "signal" : "none"}'])
+    expect(drawn(`stroke=${stroke} opacity={0.5} arrow`)).toMatchObject({ tag, opacity: 0 });
+  expect(drawn('stroke={n > 9 ? "signal" : "none"}')).not.toHaveProperty('opacity');
 });
 
 test.each([

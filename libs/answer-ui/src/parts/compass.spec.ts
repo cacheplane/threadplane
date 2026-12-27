@@ -388,7 +388,7 @@ test('a gust is read wherever people write it, and the ends have its crosswind',
   expect(winds([[300, 15, 25, 'Tower: 300 at 15 G25']])).toEqual([[300, 'Tower: 300 at 15 G25']]);
   expect(winds([[300, 15, '25 kt gusts']])).toEqual([[300, '25 kt gusts']]);
   expect(winds([[300, 15, 25]], { unit: '' })).toEqual([[300, '300° at 15, gusts 25']]);
-  expect((winds([[300, 15, 25, 'x'.repeat(60)]], { unit: 'nautical mi/h' }) as [number, string][])[0][1]).toMatch(/^x+ 300° at 15, gusts 25 nautical mi\/h$/);
+  expect((winds([[300, 15, 25, 'x'.repeat(60)]], { unit: 'nautical mi/h' }) as [number, string][])[0][1]).toMatch(/^x+… 300° at 15, gusts 25 nautical mi\/h$/);
   // Along the runway there is no crosswind, and none in a gust.
   expect(made({ winds: [[330, 15, 25]], strips: ['33'], parts: true }).parts).toEqual([['33', 15, 0], ['15', -15, 0]]);
   // None is none, and neither is one no stronger than the wind, nor a number that is something else.
@@ -613,4 +613,9 @@ test('runs in the engine of the guest as it does here', async () => {
     failed.error?.dispose();
   }
   context.dispose();
+});
+test('a name with no room beside its wind ends in an ellipsis, at the end of a whole character', () => {
+  const report = '24015G25KT 210V270', said = ' 240° at 15, gusts 25 kt, varying 210° to 270°';
+  expect(winds([[report, 'Surface wind at the main field as the tower reports it']])).toEqual([[240, 'Surface wind at the main field as…' + said]]);
+  expect(winds([[report, 'a' + '\u{1f600}'.repeat(29)]])).toEqual([[240, 'a' + '\u{1f600}'.repeat(16) + '…' + said]]);
 });

@@ -39,6 +39,8 @@ const said: Record<string, readonly string[]> = {
   fontSize: ['text'],
   transform: ['g'],
   viewBox: ['svg'],
+  // To say that there is none, as SVG needs to hear.
+  fill: ['polyline'],
 };
 // How a field behaves on the page is the host's to decide as well.
 const habits = new Set([
@@ -157,13 +159,13 @@ export function jsxElement(
       attributes[tag].includes(name) ||
       (Object.hasOwn(said, name) && said[name].includes(tag));
     // Looks belong to the host. Leaving one out changes no meaning, so it is
-    // not worth the whole answer. Its value is never read. An open line has no fill
-    // to leave out.
+    // not worth the whole answer. Its value is never read. A line and an arc have
+    // no fill to leave out.
     if (
       !known &&
       (decoration.has(name) ||
         (tag === 'input' && habits.has(name)) ||
-        (['arc', 'polyline', 'line'].includes(tag) && name === 'fill'))
+        (['arc', 'line'].includes(tag) && name === 'fill'))
     )
       continue;
     if (seen.has(name) || name === 'children' || !known)

@@ -810,6 +810,8 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
    const hex=v.toLowerCase();
    return hex.length===4||hex.length===5?"#"+hex[1]+hex[1]+hex[2]+hex[2]+hex[3]+hex[3]:hex.length===9?hex.slice(0,7):hex;
  };
+ // SVG says so where there is no line, or nothing inside of one, and CSS where a card is as it was.
+ const unseen=v=>v==="none"||v==="transparent";
  // A callout and a pill say one of four things. Anything else is the first.
  const toned=rest=>{rest.tone=["good","warn","bad"].includes(rest.tone)?rest.tone:"info"};
  const four=["good","warn","bad","info"];
@@ -1225,13 +1227,20 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
        if(act){early();actions[items.length]=act}
        return;
      }
+     // A line without a color is not seen. A path with nothing inside is a line, which has ink if it does not say.
+     if(lines.includes(tag)&&(tag!=="path"||unseen(rest.fill))){
+       if(unseen(rest.stroke)){rest.stroke="ink";rest.opacity=0}
+       else if(tag==="path"&&!rest.stroke)rest.stroke="ink";
+     }
      for(const key of ["fill","stroke","tone"])if(rest[key]!==undefined){
        const said=rest[key]=color(rest[key]);
+       const bare=unseen(said)&&(key==="stroke"||tag==="box"||tag==="path"||tag==="polyline");
+       if(tag==="polyline"&&key==="fill"&&said&&!bare)throw Error("polyline has nothing inside to fill: draw the region as a polygon, and the line over it");
        if(typeof said==="string"&&(themed.has(said)||/^#[0-9a-f]{6}$/.test(said)))continue;
-       // {late && "bad"} is no color where it is not late. SVG says that there is no line, and CSS that a card is as it was.
-       if(!(key==="fill"?["polygon","sector"]:["polyline"]).includes(tag)&&(said===null||said===false||said===""||(said==="none"||said==="transparent")&&(key==="stroke"||tag==="box"||tag==="path")))delete rest[key];
+       // {late && "bad"} is no color where it is not late, and {late.length && "bad"} is 0 there.
+       if(!(key==="fill"?["polygon","sector"]:["polyline"]).includes(tag)&&(!said||bare))delete rest[key];
        // A callout, a pill and a number have a look without one.
-       else if(!["note","badge","metric"].includes(tag))throw Error(tag+" "+key+": "+(typeof said==="string"?JSON.stringify(said.slice(0,40)):"that")+' is not a color here. Write one of the page, such as "ink", "muted" or "good", or one of your own, such as "#7c3aed"');
+       else if(!["note","badge","metric"].includes(tag))throw Error(tag+" "+key+": "+(typeof said==="string"?JSON.stringify(said.slice(0,40)):"that")+' is not a color here. Write one of the page, such as "ink", "good" or "paper", its background, or one of your own, such as "#7c3aed"');
      }
      if(rest.label!==undefined)rest.label=cut(rest.label,120);
      let change=onChange;
