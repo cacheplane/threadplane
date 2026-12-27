@@ -161,15 +161,20 @@ it('runs every package proof in exactly one Library lane, after the builds it ne
   const position = (steps, text) => steps.findIndex(step => step.run?.includes(text) || step.with?.browser === text);
   // A tarball of React or Angular installs with its Answer UI dependency.
   const foundations = 'nx run-many -t build --projects=$FOUNDATIONS,answer-ui';
-  const libraries = 'nx run-many -t build --projects=$LIBS --configuration=production';
+  const libraries = foundations + ',$LIBS --configuration=production';
+  for (const { lane, steps } of lanes) {
+    const builds = steps.filter(step => step.run?.includes('nx run-many -t build '));
+    assert.equal(builds.length, ['quality', 'foundations'].includes(lane) ? 0 : 1, lane);
+    if (builds.length) assert.ok(builds[0].run.includes((lane === 'native' ? foundations : libraries) + ' --parallel=2 --skip-nx-cache'));
+  }
   const python = 'python 3.12';
   for (const [proof, ...needs] of [
     ['native-conversation-react:tooling-test'], ['native-conversation-react:copy-test'],
     ['scripts/react-parity/*.spec.mjs'], ['verify-boundaries.mjs\n'], ['-t lint --projects=$LIBS'], ['-t lint test type-tests build --projects=$FOUNDATIONS'],
-    ['langgraph:runtime-quality', foundations], ['ag-ui:runtime-type-tests', foundations], ['middleware:type-tests', foundations],
+    ['-t type-tests --projects=langgraph,ag-ui,middleware --parallel=1', foundations],
     ['native-conversation-react:provider-test', foundations, python], ['native-conversation-react:summary-provider-test', foundations, python],
     ['verify-native-mastra.ts', foundations], ['verify-tool-claims.ts', 'prepare-postgres-image.sh'],
-    ['nx test langgraph --coverage'], ['-t test --projects=ag-ui,a2ui,telemetry,middleware --coverage'],
+    ['nx test langgraph --coverage', foundations], ['-t test --projects=ag-ui,a2ui,telemetry,middleware --coverage', foundations],
     ['verify-release-versions.mjs --packed', foundations, libraries], ['angular:test-devtools-bundle', foundations],
     ['chat-a2ui-native-probe.spec.mjs', foundations, libraries, python], ['review-native-ag-ui.mjs --verify', foundations, 'chromium'],
     ['verify-langgraph-package.mjs', foundations, libraries, 'chromium'], ['verify-ag-ui-package.mjs', foundations, libraries, 'chromium', python],
@@ -1021,7 +1026,7 @@ describe('CI workflow', () => {
     assert.match(job, /run-many -t lint --projects=\$LIBS/);
     const tests = job.match(/run-many -t test --projects=([^\s]+)/)?.[1].split(',');
     assert.ok(tests?.includes('middleware'), 'middleware needs the separately enumerated test gate');
-    const build = job.indexOf('run-many -t build --projects=$LIBS');
+    const build = job.indexOf('run-many -t build --projects=$FOUNDATIONS,answer-ui,$LIBS --configuration=production');
     const verify = job.indexOf('node scripts/react-parity/verify-middleware-package.mjs');
     assert.ok(build >= 0 && verify > build, 'standalone middleware gate must run after build');
     const conformance = job.indexOf('node scripts/react-parity/verify-middleware-conformance.mjs');
@@ -1054,12 +1059,19 @@ describe('CI workflow', () => {
 
   it('runs the isolated Node runtime gates and installs Chromium before packed browser checks', async () => {
     const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'library');
-    assert.match(job, /npx nx run langgraph:runtime-quality/);
-    assert.match(job, /npx nx run langgraph:runtime-type-tests/);
-    assert.match(job, /npx nx run langgraph:type-tests/);
-    assert.match(job, /npx nx run ag-ui:runtime-quality/);
-    assert.match(job, /npx nx run ag-ui:runtime-type-tests/);
-    assert.match(job, /npx nx run ag-ui:type-tests/);
+    const { library } = parseYaml(await readFile('.github/workflows/ci.yml', 'utf8')).jobs;
+    const native = library.steps.filter(step => step.if === "matrix.lane == 'native'").map(step => step.run);
+    for (const project of ['langgraph', 'ag-ui']) {
+      const { targets } = JSON.parse(await readFile(`libs/${project}/project.json`, 'utf8'));
+      assert.deepEqual(targets['runtime-quality'], { executor: 'nx:noop', dependsOn: ['test'] });
+      assert.deepEqual(targets['runtime-type-tests'], { executor: 'nx:noop', dependsOn: ['type-tests'] });
+    }
+    assert.doesNotMatch(job, /:(?:runtime-quality|runtime-type-tests|type-tests)\b/);
+    for (const command of [
+      'npx nx run-many -t type-tests --projects=langgraph,ag-ui,middleware --parallel=1',
+      'npx nx test langgraph --coverage --maxWorkers=2 --reporter=default',
+      'npx nx run-many -t test --projects=ag-ui,a2ui,telemetry,middleware --coverage --parallel=1 --maxWorkers=2',
+    ]) assert.equal(native.filter(run => run === command).length, 1, command);
     const install = job.indexOf(CHROMIUM_INSTALL);
     assert.ok(install >= 0, 'library browser checks need Chromium and OS dependencies');
     for (const script of ['verify-packages.mjs', 'verify-angular-package.mjs']) {
@@ -1082,7 +1094,8 @@ describe('CI workflow', () => {
     assert.match(packages, /verify-packages\.mjs/);
     assert.match(packages, /verify-angular-package\.mjs/);
     assert.ok(job.indexOf(build) < job.indexOf(packages));
-    assert.ok(job.indexOf('run-many -t build --projects=$LIBS') < job.indexOf(packages));
+    const sdk = job.indexOf('run-many -t build --projects=$FOUNDATIONS,answer-ui,$LIBS --configuration=production');
+    assert.ok(sdk >= 0 && sdk < job.indexOf(packages));
   });
   it('verifies the redesigned homepage against the existing production build', async () => {
     const workflow = await readFile('.github/workflows/ci.yml', 'utf8');

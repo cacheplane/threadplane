@@ -508,7 +508,7 @@ describe('canonical A2UI native regression CI ownership', () => {
     assert.ok(foundations >= 0, 'foundation build prerequisite is present');
     assert.match(library, /FOUNDATIONS: core,content,angular,react/);
     assert.match(library, /LIBS: langgraph,ag-ui,a2ui,telemetry,middleware/);
-    const builds = library.indexOf('npx nx run-many -t build --projects=$LIBS --configuration=production');
+    const builds = library.indexOf('npx nx run-many -t build --projects=$FOUNDATIONS,answer-ui,$LIBS --configuration=production');
     assert.ok(builds >= 0, 'all-library production build prerequisite is present');
     const marker = '      - name: Verify canonical A2UI native graph';
     const position = library.indexOf(marker);
