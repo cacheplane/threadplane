@@ -658,14 +658,14 @@
     "variants": {
       "angular": {
         "source": "angular/render/guides/component-gallery.mdx",
-        "description": "Explore a sample json-render registry in Angular. Compare Angular and React views, change state and copy the JSON for each example.",
+        "description": "Explore a sample json-render registry in Angular, change state and copy the JSON for each example.",
         "apiEntrypointIds": [
           "angular/render"
         ]
       },
       "react": {
         "source": "react/render/guides/component-gallery.mdx",
-        "description": "Explore a sample json-render registry in React. Compare Angular and React views, change state and copy the JSON for each example.",
+        "description": "Explore a sample json-render registry in React, change state and copy the JSON for each example.",
         "apiEntrypointIds": [
           "react/render"
         ]
@@ -1082,7 +1082,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/guides/component-gallery.mdx",
-        "description": "Try native Angular Chat components alongside React with local streaming replies, editable messages, tool results and approvals.",
+        "description": "Try native Angular Chat components with local streaming replies, editable messages, tool results and approvals.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/chat/citations",
@@ -1092,7 +1092,7 @@
       },
       "react": {
         "source": "react/chat/guides/component-gallery.mdx",
-        "description": "Try native React Chat components alongside Angular with local streaming replies, editable messages, tool results and approvals.",
+        "description": "Try native React Chat components with local streaming replies, editable messages, tool results and approvals.",
         "apiEntrypointIds": [
           "react/chat"
         ]
@@ -2644,7 +2644,7 @@
     "variants": {
       "angular": {
         "source": "angular/a2ui/guides/component-gallery.mdx",
-        "description": "Try all 18 Basic components with the native Angular renderer, compare the React view and explore experimental Foundation on demand.",
+        "description": "Try all 18 Basic components with the native Angular renderer and explore experimental Foundation on demand.",
         "apiEntrypointIds": [
           "a2ui",
           "angular/a2ui",
@@ -2653,7 +2653,7 @@
       },
       "react": {
         "source": "react/a2ui/guides/component-gallery.mdx",
-        "description": "Try all 18 Basic components with the native React renderer, compare the Angular view and explore experimental Foundation on demand.",
+        "description": "Try all 18 Basic components with the native React renderer and explore experimental Foundation on demand.",
         "apiEntrypointIds": [
           "a2ui",
           "react/a2ui",

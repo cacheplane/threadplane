@@ -1,23 +1,23 @@
 ---
 title: Component Gallery
-description: Explore a sample json-render registry in Angular. Compare Angular and React views, change state and copy the JSON for each example.
+description: Explore a sample json-render registry in Angular, change state and copy the JSON for each example.
 ---
 
 # json-render component gallery
 
-Try the same JSON spec in Angular and React. Each column uses its own local state and the default Threadplane theme. [Open the full gallery](/docs/galleries/json-render) to search and share individual examples.
+Try JSON specs in Angular with the default Threadplane theme. Each example has its own local state. Select a component name to open its example in the [full gallery](/docs/galleries/json-render).
 
 <ComponentGallery library="render" />
 
 ## Try the examples
 
 - In **Card**, change the number of nights. The stepper writes to `/nights` and the [computed function](/docs/angular/render/guides/computed-functions) recalculates the total.
-- In **Task**, check one item. The spec puts [`repeat`](/docs/angular/render/guides/repeat-loops) on a stack around the task. Angular repeats that stack and React repeats its children. Both resolve `$bindItem` to the current task's `done` field.
-- In **Button**, save the trip. The local [action handler](/docs/angular/render/guides/events) runs and `onSuccess` updates the label. **Reset** restores both columns.
+- In **Task**, check one item. Angular uses [`repeat`](/docs/angular/render/guides/repeat-loops) to render a stack for each task. `$bindItem` points to the current task's `done` field.
+- In **Button**, save the trip. The local [action handler](/docs/angular/render/guides/events) runs and `onSuccess` updates the label. **Reset** restores all examples.
 
 ## Use a spec in Angular
 
-Choose **Code** on any row to copy the Angular template for your app. Open **Shared JSON** or the **JSON** tab on mobile to copy the original spec, including its initial state. Use the variable name shown in the snippet.
+Choose **Code** on any row to copy the Angular template for your app. Open **Shared JSON** to copy the original spec, including its initial state. Use the variable name shown in the snippet.
 
 The gallery defines its own sample components. To reuse a spec, register the types it names and provide any actions and computed functions it calls, such as `saveTrip` and `totalPrice`.
 

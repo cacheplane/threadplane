@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import { galleryDirectory } from '../../lib/docs-config';
 import galleries from '../../lib/docs-galleries.json';
 import { ANGULAR_SDK_RELEASE, INSTALL_COMMANDS } from '../../lib/installation';
 import { Container } from '../../components/ui/Container';
@@ -98,9 +100,15 @@ export default async function DocsLandingPage() {
         >
           <div className="docs-entry-section-heading">
             <h2 id="framework-heading">Choose your framework.</h2>
-            <Button href="/docs/galleries" variant="secondary" trailingIcon="↗">
-              Browse galleries
-            </Button>
+            <Link
+              href={galleryDirectory.href}
+              data-ui="button"
+              data-variant="secondary"
+              data-size="md"
+            >
+              <span>Browse galleries</span>
+              <span aria-hidden="true">→</span>
+            </Link>
           </div>
           <div className="docs-entry-grid docs-entry-frameworks">
             <article className="docs-entry-card">
@@ -204,7 +212,7 @@ export default async function DocsLandingPage() {
                 </div>
                 <p>
                   {surface.blurb}{' '}
-                  <a href={surface.gallery.path}>Browse the {surface.title} component gallery</a>
+                  <Link href={surface.gallery.path}>Browse the {surface.title} component gallery</Link>
                 </p>
                 <div className="docs-entry-actions">
                   <Button href={surface.href} variant="secondary">
@@ -229,7 +237,7 @@ export default async function DocsLandingPage() {
               <p>
                 Messages, streaming, tool calls, approvals, and generated UI.
                 Put the pieces together in your own design system.{' '}
-                <a href={galleries.chat.path}>Browse the Chat component gallery</a>
+                <Link href={galleries.chat.path}>Browse the Chat component gallery</Link>
               </p>
             </div>
             <div className="docs-entry-chat-links">

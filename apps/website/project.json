@@ -551,6 +551,8 @@
   },
   "namedInputs": {
     "galleryAssets": [
+      "{projectRoot}/src/lib/gallery-catalogs.ts",
+      "{projectRoot}/src/lib/docs-galleries.json",
       "{projectRoot}/galleries/**/*",
       "{workspaceRoot}/libs/design-tokens/src/lib/tokens*.css",
       "{workspaceRoot}/libs/design-tokens/src/lib/render.css",

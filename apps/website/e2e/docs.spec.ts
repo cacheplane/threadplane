@@ -1,5 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { galleryCatalogs, type GalleryLibrary } from '../src/lib/gallery-catalogs';
 import galleries from '../src/lib/docs-galleries.json';
+import { browseDocsTrigger } from './fixtures/workspace-controls';
+
+// Navigation exercises the public docs shell. Layout tests use the static entry
+// directly so the component viewport matches the exact widths under test.
+const galleryBrowser = '[data-workspace-shell] iframe.docs-gallery-browser';
 
 test.describe('Docs landing page', () => {
   test('renders the start-here funnel + search prompt', async ({ page }) => {
@@ -279,13 +285,19 @@ test.describe('a2ui docs', () => {
 });
 
 test('the docs gallery directory links to each default catalog and its framework guides', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   const assets: string[] = [];
+  const documents: string[] = [];
   page.on('request', request => {
     if (request.url().includes('-gallery/')) assets.push(request.url());
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+      documents.push(request.url());
+    }
   });
   await page.goto('/docs');
+  await expect(page.locator('[data-workspace-shell]')).toBeVisible();
   await page.getByRole('link', { name: 'Browse galleries' }).click();
-  await expect(page).toHaveURL(/\/docs\/galleries$/);
+  await expect(page).toHaveURL(/\/docs\/galleries$/, { timeout: 15000 });
   await expect(page.getByRole('heading', { level: 1, name: 'Component galleries', exact: true })).toBeVisible();
   await expect(page.locator('a[data-docs-navlink][aria-current="page"]', { hasText: 'Component galleries' })).toBeVisible();
   expect(assets).toEqual([]);
@@ -294,37 +306,45 @@ test('the docs gallery directory links to each default catalog and its framework
       name: gallery.title,
       exact: true,
     });
-    for (const framework of ['Angular', 'React']) {
-      await expect(
-        card.getByRole('link', { name: framework + ' guide' })
-      ).toHaveAttribute(
-        'href',
-        `/docs/${framework.toLowerCase()}/${library}/guides/component-gallery`
-      );
-    }
-    const destinations = await Promise.all(
-      gallery.featured.map((name) =>
-        card.getByRole('link', { name, exact: true }).getAttribute('href')
-      )
+    await expect(card.getByRole('link', { name: / guide$/ })).toHaveAttribute(
+      'href',
+      `/docs/angular/${library}/guides/component-gallery`
     );
+    const prefix = gallery.path + '#' + (gallery.catalog ? gallery.catalog + '/' : '');
+    for (const name of gallery.featured) {
+      await expect(card.getByRole('link', { name, exact: true })).toHaveAttribute('href', prefix + name);
+    }
     await expect(
       card.getByRole('link', { name: 'Open ' + gallery.title + ' gallery' })
     ).toHaveAttribute('href', gallery.path);
     await card
       .getByRole('link', { name: gallery.featured[0], exact: true })
       .click();
-    await expect(page.locator('#list > section')).toHaveCount(gallery.count);
-    await expect(page.locator('#' + gallery.featured[0])).toBeInViewport();
-    for (const [index, name] of gallery.featured.entries()) {
-      const link = page
-        .getByRole('navigation', { name: 'Components' })
-        .getByRole('link', { name, exact: true });
-      await expect(link).toHaveAttribute('href', destinations[index] ?? '');
+    await expect(page).toHaveURL(prefix + gallery.featured[0]);
+    await expect(page.getByRole('heading', {
+      level: 1, name: gallery.title + ' component gallery', exact: true,
+    })).toHaveCount(1);
+    await expect(page.locator(galleryBrowser)).toHaveAttribute('src', gallery.entry + '?workspace');
+    const frame = page.frameLocator(galleryBrowser);
+    await expect(frame.locator('main > article')).toHaveCount(1);
+    await expect(frame.locator('.native.angular')).toHaveCount(1);
+    await expect(frame.locator('.native.react, #gallery-navigation')).toHaveCount(0);
+    expect(assets.filter((url) => url.endsWith(gallery.entry + '?workspace'))).toHaveLength(1);
+    await expect(frame.locator('#' + gallery.featured[0])).toBeInViewport();
+    const components = page.locator('[data-workspace-desktop-navigation] .docs-gallery-branch');
+    for (const name of gallery.featured) {
+      const group = galleryCatalogs[library as GalleryLibrary].find(entry => entry.name === name)?.group;
+      if (!group) throw new Error(`Missing gallery group for ${name}`);
+      const toggle = page.locator('.docs-gallery-toggle').filter({hasText: group});
+      if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+      await expect(components.locator('a[href="' + prefix + name + '"]')).toHaveText(name);
     }
-    await page.getByRole('link', { name: 'Galleries', exact: true }).click();
+    await page.locator('[data-workspace-desktop-navigation] a[data-docs-navlink][href="/docs/galleries"]').click();
     await expect(page).toHaveURL(/\/docs\/galleries$/);
+    await expect(page.locator(galleryBrowser)).toHaveCount(0);
   }
   expect(assets.some((url) => /foundation/i.test(url))).toBe(false);
+  expect(documents).toEqual([new URL('/docs', page.url()).href]);
 });
 
 test('shared A2UI gallery supports search and shareable component URLs', async ({
@@ -335,17 +355,65 @@ test('shared A2UI gallery supports search and shareable component URLs', async (
     .getByRole('link', { name: 'Browse the A2UI component gallery' })
     .click();
   await expect(page).toHaveURL(/\/docs\/galleries\/a2ui$/);
-  await page.getByRole('searchbox').fill('slid');
-  await page.getByRole('link', { name: 'Slider' }).click();
+  const frame = page.frameLocator(galleryBrowser);
+  await expect(frame.locator('#Card')).toBeVisible();
+  await page.keyboard.press('/');
+  const search = page.getByRole('combobox', { name: /Search documentation/ });
+  await search.fill('slid');
+  await search.press('Enter');
   await expect(page).toHaveURL(/#Basic\/Slider$/);
   await page.reload();
-  await expect(page.locator('#Slider')).toBeInViewport();
-  await expect(page.locator('#Card')).not.toBeInViewport();
+  await expect(frame.locator('#Slider')).toBeInViewport();
+  await expect(frame.locator('#Card')).not.toBeInViewport();
   await page.goto('/docs/galleries/a2ui#Foundation/Slider');
-  await expect(page.getByText(/Select Foundation to open/)).toBeVisible();
-  await page.getByRole('button', { name: /Foundation.*Experimental/ }).click();
-  await expect(page.locator('[data-a2ui-id="root"]')).toHaveCount(52);
-  await expect(page.locator('#Slider')).toBeInViewport();
+  await expect(frame.getByText(/Select Foundation to open/)).toBeVisible();
+  const toolbar = page.locator('[data-workspace-toolbar]');
+  await toolbar.getByRole('button', { name: /Foundation.*Experimental/ }).click();
+  await expect(frame.locator('[data-a2ui-id="root"]')).toHaveCount(1);
+  await expect(frame.locator('pre')).toContainText('extension.catalogs');
+  await expect(frame.locator('#Slider')).toBeInViewport();
+  await expect(page).toHaveURL(/#Foundation\/Slider$/);
+  await toolbar.getByRole('button', { name: 'Basic' }).click();
+  await expect(page).toHaveURL(/#Basic\/Slider$/);
+  await page.locator('button[data-framework-control]').click();
+  await page.getByRole('menuitemradio', { name: 'React' }).click();
+  await frame.locator('.component-meta').getByRole('link', { name: /React/ }).click();
+  await expect(page).toHaveURL('/docs/react/a2ui/guides/component-gallery', { timeout: 15000 });
+  await expect(page.locator('iframe.docs-component-gallery')).toBeVisible();
+});
+
+test('gallery state, API link and snippet follow the docs framework without reloading the frame', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto(galleries.chat.path + '#ToolActivity');
+  const preview = page.frameLocator(galleryBrowser);
+  const states = preview.getByRole('group', { name: 'Preview state' });
+  const tree = page.getByRole('group', { name: 'Component galleries' });
+  await expect(tree.locator('[aria-current="location"]')).toHaveText('ToolActivity');
+  await states.getByRole('button', { name: 'Running' }).click();
+  await expect(preview.locator('.native.angular')).toBeVisible();
+  await expect(preview.getByRole('link', { name: 'Angular ToolActivity API' })).toBeVisible();
+  await expect(preview.locator('.usage pre')).toContainText('<chat-tool-activity');
+  await page.locator('button[data-framework-control]').click();
+  await page.getByRole('menuitemradio', { name: 'React' }).click();
+  await expect(preview.locator('.native.react')).toHaveCount(1);
+  await expect(preview.locator('.native.angular')).toHaveCount(0);
+  await expect(preview.getByRole('link', { name: 'React ToolActivity API' })).toBeVisible();
+  await expect(preview.locator('.usage pre')).toContainText('<ToolActivity');
+  await expect(states.getByRole('button', { name: 'Running', pressed: true })).toBeVisible();
+  await states.getByRole('button', { name: 'More' }).click();
+  await states.getByRole('button', { name: 'Receipt' }).click();
+  await page.setViewportSize({ width: 320, height: 800 });
+  const receipt = states.getByRole('button', { name: 'Receipt', pressed: true });
+  await expect(receipt).toBeVisible();
+  await receipt.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(receipt).toBeFocused();
+  await expect(states.getByRole('group', { name: 'Choose a state' })).toHaveCount(0);
+  await preview.locator('[rel="prev"]').click();
+  await expect(page).toHaveURL(galleries.chat.path + '#Trace');
+  await expect(preview.locator('#Trace .native.react')).toBeVisible();
+  await page.goBack();
+  await expect(preview.locator('#ToolActivity .native.react')).toBeVisible();
 });
 
 test('the mobile gallery opens a component from a guide in the full browser window', async ({
@@ -354,20 +422,15 @@ test('the mobile gallery opens a component from a guide in the full browser wind
   await page.setViewportSize({ width: 390, height: 812 });
   await page.goto('/docs/react/a2ui/guides/component-gallery');
   const frame = page.frameLocator(
-    'article iframe[title="Angular and React component gallery"]'
+    'article iframe[title="React A2UI component gallery"]'
   );
-  await frame.getByRole('button', { name: 'Browse components' }).click();
+  await expect(frame.getByRole('group', { name: 'React Slider' })).toHaveCount(1);
   await frame.getByRole('link', { name: 'Slider', exact: true }).click();
-  await expect(
-    frame.getByRole('group', { name: 'Angular Slider' })
-  ).toBeInViewport();
-  await frame
-    .getByRole('link', { name: 'Open this component in the full gallery' })
-    .click();
   await expect(page).toHaveURL(/\/docs\/galleries\/a2ui#Basic\/Slider$/);
-  await expect(page.locator('#Slider')).toBeInViewport();
-  await page.getByRole('button', { name: 'Dark mode' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  const browser = page.frameLocator(galleryBrowser);
+  await expect(browser.locator('#Slider')).toBeInViewport();
+  await browser.getByRole('button', { name: 'Dark mode' }).click();
+  await expect(browser.locator('html')).toHaveAttribute('data-theme', 'dark');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     390
   );
@@ -390,7 +453,7 @@ for (const [library, example, angular, react] of [
         },
       });
     });
-    await page.goto(galleries[library].path);
+    await page.goto(galleries[library].entry + '?compare');
     const row = page.locator('#' + example);
     const toggle = row.getByRole('button', {
       name: 'View ' + example + ' code',
@@ -450,7 +513,7 @@ test('keyboard users can select the snippet when clipboard access is blocked', a
     Object.defineProperty(navigator, 'clipboard', { value: undefined });
   });
   await page.setViewportSize({ width: 320, height: 810 });
-  await page.goto(galleries.chat.path);
+  await page.goto(galleries.chat.entry + '?compare');
   const row = page.locator('#GenerativeUiSkeleton');
   const toggle = row.getByRole('button', {
     name: 'View GenerativeUiSkeleton code',
@@ -510,7 +573,7 @@ test('the gallery mounts only once, after the workspace takes over the server ar
   const frame = page.frameLocator(
     '[data-workspace-shell] iframe.docs-component-gallery'
   );
-  await expect(frame.locator('[data-a2ui-id="root"]')).toHaveCount(36);
+  await expect(frame.locator('[data-a2ui-id="root"]')).toHaveCount(galleries.a2ui.count);
   expect(loads).toHaveLength(1);
 });
 
@@ -525,51 +588,52 @@ for (const framework of ['angular', 'react']) {
         extensionRequests.push(path);
     });
     await page.goto(`/docs/${framework}/a2ui/guides/component-gallery`);
+    const label = framework === 'angular' ? 'Angular' : 'React';
     const frame = page.frameLocator(
-      'article iframe[title="Angular and React component gallery"]'
+      `article iframe[title="${label} A2UI component gallery"]`
     );
     const roots = frame.locator('[data-a2ui-id="root"]');
-    await expect(roots).toHaveCount(36);
+    await expect(roots).toHaveCount(galleries.a2ui.count);
+    await expect(frame.locator('.native.' + framework)).toHaveCount(galleries.a2ui.count);
+    await expect(frame.getByRole('button', { name: 'Browse components' })).toHaveCount(0);
     expect(extensionRequests).toEqual([]);
-    const input = (name: string) =>
-      frame
-        .getByRole('group', { name: name + ' TextField' })
-        .getByRole('textbox');
-    await input('Angular').fill('Taylor');
-    await expect(input('React')).toHaveValue('Alex Morgan');
+    const input = frame
+      .getByRole('group', { name: label + ' TextField' })
+      .getByRole('textbox');
+    await input.fill('Taylor');
     const field = frame.locator('#TextField');
+    await expect(field.getByRole('link', { name: 'TextField' })).toHaveAttribute(
+      'href', galleries.a2ui.path + '#Basic/TextField'
+    );
     await field.getByRole('button', { name: 'View TextField code' }).click();
-    await field
-      .getByRole('button', { name: 'Shared JSON' })
-      .or(field.getByRole('tab', { name: 'JSON' }))
-      .click();
+    await expect(field.locator('pre')).toHaveCount(1);
+    await expect(field.getByRole('button', { name: 'Copy ' + label + ' snippet' })).toBeVisible();
+    await field.getByRole('button', { name: 'Shared JSON' }).click();
     await expect(field.locator('pre').last()).toContainText('"version": "1.0"');
     await expect(field.locator('pre').last()).toContainText('Alex Morgan');
-    await expect(input('Angular')).toHaveValue('Taylor');
+    await expect(input).toHaveValue('Taylor');
     expect(extensionRequests).toEqual([]);
     await page.keyboard.press('Escape');
     await frame.getByRole('button', { name: 'Reset examples' }).click();
-    await expect(input('Angular')).toHaveValue('Alex Morgan');
+    await expect(input).toHaveValue('Alex Morgan');
     await frame
       .getByRole('button', { name: /Foundation.*Experimental/ })
       .click();
-    await expect(roots).toHaveCount(52);
+    await expect(roots).toHaveCount(26);
     expect(extensionRequests.some((path) => path.endsWith('.js'))).toBe(true);
     expect(extensionRequests.some((path) => path.endsWith('.css'))).toBe(true);
     await frame.getByRole('button', { name: 'View Dialog code' }).click();
     await expect(frame.locator('#Dialog pre').first()).toContainText(
       'extension.catalogs'
     );
-    for (const name of ['React', 'Angular']) {
-      const group = frame.getByRole('group', { name: name + ' Dialog' });
-      await group.getByRole('button', { name: 'Review stay' }).click();
-      await expect(frame.getByRole('dialog')).toContainText('Lisbon');
-      await page.keyboard.press('Escape');
-      await expect(frame.getByRole('dialog')).toBeHidden();
-    }
+    const group = frame.getByRole('group', { name: label + ' Dialog' });
+    await group.getByRole('button', { name: 'Review stay' }).click();
+    await expect(frame.getByRole('dialog')).toContainText('Lisbon');
+    await page.keyboard.press('Escape');
+    await expect(frame.getByRole('dialog')).toBeHidden();
     await frame.getByRole('button', { name: /Basic 18/ }).click();
-    await expect(roots).toHaveCount(36);
-    await expect(input('Angular')).toHaveValue('Alex Morgan');
+    await expect(roots).toHaveCount(galleries.a2ui.count);
+    await expect(input).toHaveValue('Alex Morgan');
   });
 }
 
@@ -579,7 +643,7 @@ for (const [library, gallery] of Object.entries(galleries)) {
   }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(gallery.path);
+    await page.goto(gallery.entry + '?compare');
     for (const count of library === 'a2ui'
       ? [gallery.count, 26]
       : [gallery.count]) {
@@ -587,6 +651,9 @@ for (const [library, gallery] of Object.entries(galleries)) {
         await page.getByRole('button', { name: /Foundation/ }).click();
       const rows = page.locator('#list > section');
       await expect(rows).toHaveCount(count);
+      const catalog = count === gallery.count ? library as GalleryLibrary : 'foundation';
+      expect(await rows.evaluateAll(nodes => nodes.map(node => node.id)))
+        .toEqual(galleryCatalogs[catalog].map(entry => entry.name));
       for (const width of [1280, 320]) {
         await page.setViewportSize({ width, height: 800 });
         const theme = width === 320 ? 'dark' : 'light';
@@ -651,9 +718,9 @@ test('gallery native controls keep their touch height and single-line inputs can
     }
   };
 
-  await page.goto(galleries.render.path);
+  await page.goto(galleries.render.entry + '?compare');
   await checkSelect('Select', 44);
-  await page.goto(galleries.a2ui.path);
+  await page.goto(galleries.a2ui.entry + '?compare');
   await checkInputs('DateTimeInput');
   await checkInputs('TextField');
   await page.getByRole('button', { name: /Foundation/ }).click();
@@ -663,7 +730,7 @@ test('gallery native controls keep their touch height and single-line inputs can
 });
 
 test('A2UI gallery keeps paired text and connected controls aligned', async ({ page }) => {
-  await page.goto(galleries.a2ui.path);
+  await page.goto(galleries.a2ui.entry + '?compare');
   for (const catalog of ['Basic', 'Foundation']) {
     if (catalog === 'Foundation') {
       await page.getByRole('button', { name: /Foundation/ }).click();
@@ -703,7 +770,7 @@ test('A2UI gallery keeps paired text and connected controls aligned', async ({ p
 
 test('Chat gallery matches welcome motion and suggestion feedback', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto(galleries.chat.path + '#Welcome');
+  await page.goto(galleries.chat.entry + '?compare#Welcome');
   const welcome = page.locator('#Welcome .tp-welcome');
   const beacon = () => welcome.locator('h2').evaluate((title) => {
     const style = getComputedStyle(title, '::before');
@@ -749,10 +816,12 @@ test('Chat gallery matches welcome motion and suggestion feedback', async ({ pag
 
 test('Chat gallery aligns expanded trace text, errors and receipts', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto(galleries.chat.path + '#Trace');
-  await page.getByLabel('Trace state', { exact: true }).selectOption('running');
-  await page.getByLabel('ToolCallCard state').selectOption('error');
-  await page.getByLabel('ToolCalls state').selectOption('error');
+  await page.goto(galleries.chat.entry + '?compare#Trace');
+  const picker = (name: string) =>
+    page.locator('#' + name).getByRole('group', { name: 'Preview state' });
+  await picker('Trace').getByRole('button', { name: 'Running' }).click();
+  await picker('ToolCallCard').getByRole('button', { name: 'Error' }).click();
+  await picker('ToolCalls').getByRole('button', { name: 'Error' }).click();
   const cards = page.locator('#SubagentCard .native');
   const toggles = cards.locator('button[aria-expanded], summary');
   await expect(toggles).toHaveCount(2);
@@ -778,8 +847,12 @@ test('Chat gallery aligns expanded trace text, errors and receipts', async ({ pa
     await page.setViewportSize({ width, height: 800 });
     for (const id of ['Trace', 'SubagentCard', 'ToolCallCard', 'ToolCalls'])
       await expectPair(id);
-    for (const state of ['error', 'receipt']) {
-      await page.getByLabel('ToolActivity state', { exact: true }).selectOption(state);
+    const activity = picker('ToolActivity');
+    for (const state of ['Error', 'Receipt']) {
+      if (width === 320 || state === 'Receipt')
+        await activity.getByRole('button', { expanded: false }).click();
+      await activity.getByRole('button', { name: state }).click();
+      await expect(activity.getByRole('button', { name: state, pressed: true })).toBeVisible();
       const summaries = page.locator('#ToolActivity .native summary');
       await expect(summaries).toHaveCount(2);
       for (const summary of await summaries.all()) await summary.press('Enter');
@@ -791,8 +864,8 @@ test('Chat gallery aligns expanded trace text, errors and receipts', async ({ pa
 
 test('Chat gallery matches expanded subagent chevrons and pending tool clocks', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto(galleries.chat.path + '#ToolCallCard');
-  await page.getByLabel('ToolCallCard state').selectOption('pending');
+  await page.goto(galleries.chat.entry + '?compare#ToolCallCard');
+  await page.locator('#ToolCallCard').getByRole('button', { name: 'Pending' }).click();
   await page.mouse.move(0, 0);
   for (const [id, selector] of [
     ['ToolCallCard', '.tcc__pill svg, .tp-tool-activity__indicator svg'],
@@ -822,8 +895,8 @@ test('Chat gallery matches expanded subagent chevrons and pending tool clocks', 
 
 test('Chat gallery aligns the tool label, phase and activity marker', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto(galleries.chat.path + '#ToolActivity');
-  await page.getByLabel('ToolActivity state', { exact: true }).selectOption('running');
+  await page.goto(galleries.chat.entry + '?compare#ToolActivity');
+  await page.locator('#ToolActivity').getByRole('button', { name: 'Running' }).click();
   await page.evaluate(() => document.fonts.ready);
   // Loading either library must leave the host page's motion policy intact.
   await page.addStyleTag({ content: 'body { transition-duration: 1s }' });
@@ -868,22 +941,30 @@ test('Chat gallery aligns the tool label, phase and activity marker', async ({ p
   }
 });
 
-test('JSON Render gallery keeps its breadcrumb on one line at the column breakpoint', async ({ page }) => {
+test('the mobile docs shell switches galleries without carrying over the component hash', async ({ page }) => {
   await page.setViewportSize({ width: 551, height: 800 });
-  await page.goto(galleries.render.path);
-  const context = page.locator('header .context');
-  await expect(context).toHaveText('json-render');
-  await page.evaluate(() => document.fonts.ready);
-  await expect(context.locator('svg')).toHaveCSS('width', '14px');
-  const lines = await context.evaluate(
-    (node) => node.clientHeight / parseFloat(getComputedStyle(node).lineHeight)
-  );
-  expect(lines).toBeCloseTo(1, 1);
+  await page.goto(galleries.render.path + '#BarChart');
+  const frame = page.frameLocator(galleryBrowser);
+  await expect(frame.locator('#BarChart')).toBeInViewport();
+  await expect(frame.locator('header .logo, header .context')).toHaveCount(0);
+  await expect(frame.getByRole('button', { name: 'Browse components' })).toHaveCount(0);
+  await expect(frame.getByRole('searchbox', { name: 'Find a component' })).toBeHidden();
+  await browseDocsTrigger(page).click();
+  const links = page.getByRole('group', { name: 'Component galleries' });
+  await expect(links.locator('[aria-current="location"]')).toHaveText('BarChart');
+  await expect(links.getByRole('link', { name: 'json-render' })).toHaveAttribute('aria-current', 'page');
+  await links.getByRole('link', { name: 'Chat', exact: true }).click();
+  await expect(page).toHaveURL(galleries.chat.path);
+  await expect(frame.locator('#Chat')).toBeInViewport();
+  await expect(frame.locator('#BarChart')).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(galleries.render.path + '#BarChart');
+  await expect(frame.locator('#BarChart')).toBeInViewport();
 });
 
 test('Chat gallery aligns list actions and selected option marks', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto(galleries.chat.path);
+  await page.goto(galleries.chat.entry + '?compare');
   await page.evaluate(() => document.fonts.ready);
   const size = await page.evaluate(() =>
     matchMedia('(hover: hover) and (pointer: fine)').matches ? 32 : 44
@@ -922,7 +1003,7 @@ test('Chat gallery aligns list actions and selected option marks', async ({ page
 
 test('Chat gallery aligns assistant content and archive toggles in RTL', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto(galleries.chat.path + '#ToolActivityGroup');
+  await page.goto(galleries.chat.entry + '?compare#ToolActivityGroup');
   await page.locator('html').evaluate((node) => node.setAttribute('dir', 'rtl'));
   const answers = page.locator('#ToolActivityGroup .trip-answer');
   await expect(answers).toHaveCount(2);
@@ -946,7 +1027,7 @@ test('Chat gallery aligns assistant content and archive toggles in RTL', async (
 });
 
 test('Chat gallery aligns wrapped timeline actions and the source count', async ({ page }) => {
-  await page.goto(galleries.chat.path);
+  await page.goto(galleries.chat.entry + '?compare');
   await page.evaluate(() => document.fonts.ready);
   for (const width of [1280, 1131, 390, 320]) {
     await page.setViewportSize({ width, height: 800 });
@@ -975,7 +1056,7 @@ test('Chat gallery aligns wrapped timeline actions and the source count', async 
 
 test('Chat gallery keeps the React popup above its launcher at small root sizes', async ({ page }) => {
   await page.setViewportSize({ width: 960, height: 640 });
-  await page.goto(galleries.chat.path + '#ChatPopup');
+  await page.goto(galleries.chat.entry + '?compare#ChatPopup');
   await page.addStyleTag({ content: 'html { font-size: 10px }' });
   const row = page.locator('#ChatPopup .react');
   await row.getByRole('button', { name: 'Open popup' }).click();
@@ -991,7 +1072,7 @@ test('Chat gallery keeps the React popup above its launcher at small root sizes'
 test('Chat gallery keeps links and citation initials legible in both themes', async ({
   page,
 }) => {
-  await page.goto(galleries.chat.path);
+  await page.goto(galleries.chat.entry + '?compare');
   const monograms = page.locator(
     '#Citations .chat-citations__fav--mono, #Citations .tp-citations__marker--web'
   );
@@ -1020,15 +1101,23 @@ test('gallery keyboard navigation returns focus and reaches the chosen example',
 }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto(galleries.chat.path);
-  const menu = page.getByRole('button', { name: 'Browse components' });
-  await menu.click();
-  await expect(page.getByRole('searchbox')).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(menu).toBeFocused();
+  const frame = page.frameLocator(galleryBrowser);
+  const search = page.getByRole('combobox', { name: /Search documentation/ });
+  await expect(frame.locator('#Chat')).toBeVisible();
   await page.keyboard.press('/');
-  await page.getByRole('searchbox').fill('timeline');
+  await expect(search).toBeFocused();
+  await search.fill('timeline');
+  await search.press('Enter');
+  await expect(page).toHaveURL(galleries.chat.path + '#Timeline');
+  await expect(frame.locator('#Timeline')).toBeVisible();
+  await frame.locator('pre').focus();
+  await page.keyboard.press('Control+k');
+  const docsSearch = page.getByRole('combobox', { name: /Search documentation/ });
+  await expect(docsSearch).toBeFocused();
+  await docsSearch.fill('json-render gallery');
   await page.keyboard.press('Enter');
-  await expect(page.locator('#Timeline')).toBeFocused();
+  await expect(page).toHaveURL(galleries.render.path);
+  await expect(frame.locator('#Card')).toBeAttached();
 });
 
 test('Chat gallery opens at the conversation and supports keyboard search and deep links', async ({
@@ -1039,33 +1128,37 @@ test('Chat gallery opens at the conversation and supports keyboard search and de
     .getByRole('link', { name: 'Browse the Chat component gallery' })
     .click();
   await expect(page).toHaveURL(/\/docs\/galleries\/chat$/);
-  await expect(page.locator('#list > section')).toHaveCount(
-    galleries.chat.count
-  );
-  await expect(page.locator('#Chat')).toBeInViewport();
-  await expect(page.locator('.references a')).toHaveCount(
-    galleries.chat.count * 2
-  );
+  const frame = page.frameLocator(galleryBrowser);
+  await expect(frame.locator('#Chat')).toBeInViewport();
+  await expect(frame.locator('.references a')).toHaveCount(1);
+  await page.evaluate(() => { location.hash = 'Timeline'; });
+  await expect(frame.locator('#Timeline')).toBeInViewport();
+  await page.goBack();
+  await expect(page).toHaveURL(galleries.chat.path);
+  await expect(frame.locator('#Chat')).toBeInViewport();
+  // The docs shell still owns keyboard focus before the first frame interaction.
   await page.keyboard.press('/');
-  await expect(page.getByRole('searchbox')).toBeFocused();
+  await expect(page.getByRole('combobox', { name: /Search documentation/ })).toBeFocused();
   await page.keyboard.type('message versions');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#MessageVersions$/);
   await page.reload();
-  await expect(page.locator('#MessageVersions')).toBeInViewport();
-  const versions = page.locator('#MessageVersions');
+  const versions = frame.locator('#MessageVersions');
+  await expect(versions).toBeInViewport();
   await versions
     .locator('.angular')
     .getByRole('button', { name: 'Next version' })
     .click();
   await expect(versions.locator('.angular')).toContainText('walking tour');
-  await expect(versions.locator('.react')).toContainText('Plan a day');
-  await page.getByRole('button', { name: 'Dark mode' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(versions.locator('.react')).toHaveCount(0);
+  await frame.getByRole('button', { name: 'Dark mode' }).click();
+  await expect(frame.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.setViewportSize({ width: 390, height: 810 });
-  await page.getByRole('button', { name: 'Browse components' }).click();
+  await browseDocsTrigger(page).click();
+  await page.getByRole('button', { name: 'Featured', exact: true }).click();
   await page.getByRole('link', { name: 'ApprovalCard', exact: true }).click();
-  await expect(page.locator('#ApprovalCard')).toBeInViewport();
+  await expect(page).toHaveURL(galleries.chat.path + '#ApprovalCard');
+  await expect(frame.locator('#ApprovalCard')).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     390
   );
@@ -1077,9 +1170,9 @@ for (const framework of ['angular', 'react']) {
   }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto(galleries.chat.path + '#ToolActivityGroup');
+    await page.goto(galleries.chat.entry + '?compare#ToolActivityGroup');
     const group = page.locator('#ToolActivityGroup .' + framework);
-    const picker = page.getByLabel('ToolActivityGroup state');
+    const picker = page.locator('#ToolActivityGroup').getByRole('group', { name: 'Preview state' });
     const header = group
       .locator('summary')
       .filter({ hasText: 'Trip research' });
@@ -1096,7 +1189,7 @@ for (const framework of ['angular', 'react']) {
     for (const theme of ['light', 'dark']) {
       if ((await page.locator('html').getAttribute('data-theme')) !== theme)
         await page.locator('#mode').click();
-      await picker.selectOption('running');
+      await picker.getByRole('button', { name: 'Running' }).click();
       const dot = group.locator('.tp-activity-dot:visible');
       await expect(dot).toHaveCount(1);
       await expect(dot).toHaveCSS('width', '14px');
@@ -1105,14 +1198,21 @@ for (const framework of ['angular', 'react']) {
       await expect(tool).toBeHidden();
       await expect(header.locator('.tp-activity-dot')).toBeVisible();
       await group.getByRole('button', { name: 'Stop' }).click();
-      await expect(picker).toHaveValue('stopped');
-      await picker.selectOption('error');
+      const stopped = picker.getByRole('button', { name: 'Stopped', pressed: true, expanded: false });
+      await expect(stopped).toBeFocused();
+      await stopped.press('Enter');
+      const pending = picker.getByRole('button', { name: 'Pending' });
+      await expect(pending).toBeFocused();
+      await pending.press('Escape');
+      await expect(stopped).toBeFocused();
+      await stopped.click();
+      await picker.getByRole('button', { name: 'Error' }).click();
       await header.press('Space');
       await expect(tool).toBeHidden();
       await group.getByRole('button', { name: 'Retry' }).click();
-      await expect(picker).toHaveValue('complete');
-      await expect(picker).toBeFocused();
-      await picker.selectOption('receipt');
+      await expect(picker.getByRole('button', { name: 'Complete', pressed: true })).toBeFocused();
+      await picker.getByRole('button', { name: 'More' }).click();
+      await picker.getByRole('button', { name: 'Receipt' }).click();
       await header.press('Enter');
       await expect(
         group.getByText('Two seats held.', { exact: true })
@@ -1126,11 +1226,10 @@ for (const framework of ['angular', 'react']) {
   test(`Chat gallery renames conversations and projects in ${framework}`, async ({
     page,
   }) => {
-    await page.goto(galleries.chat.path);
+    await page.goto(galleries.chat.entry + '?compare');
     for (const name of ['ThreadList', 'ProjectList']) {
-      await page.getByRole('link', { name, exact: true }).click();
-      await expect(page.locator('#' + name)).toBeFocused();
       const list = page.locator('#' + name + ' .' + framework);
+      await list.scrollIntoViewIfNeeded();
       const start = async () => {
         const trigger = list
           .getByRole('button', { name: /More actions/ })
@@ -1163,7 +1262,7 @@ for (const framework of ['angular', 'react']) {
   test(`Chat gallery inspects a conversation with the keyboard in ${framework}`, async ({
     page,
   }) => {
-    await page.goto('/docs/galleries/chat#ChatDebug');
+    await page.goto(galleries.chat.entry + '?compare#ChatDebug');
     const trigger = page
       .locator('#ChatDebug .' + framework)
       .getByRole('button', { name: 'Inspect conversation' });
@@ -1188,7 +1287,7 @@ for (const framework of ['angular', 'react']) {
   test(`Chat gallery restores focus after closing panels in ${framework}`, async ({
     page,
   }) => {
-    await page.goto(galleries.chat.path);
+    await page.goto(galleries.chat.entry + '?compare');
     for (const name of ['ChatPopup', 'ChatSidebar', 'LauncherButton']) {
       const row = page.locator('#' + name + ' .' + framework);
       const trigger = row.getByRole('button').first();
@@ -1204,7 +1303,7 @@ for (const framework of ['angular', 'react']) {
   test(`gallery controls work independently in ${framework}`, async ({
     page,
   }) => {
-    await page.goto(galleries.chat.path);
+    await page.goto(galleries.chat.entry + '?compare');
     const view = (name: string) => page.locator('#' + name + ' .' + framework);
     await expect(
       view('Chat').getByRole('region', {
@@ -1247,7 +1346,7 @@ for (const framework of ['angular', 'react']) {
     });
     await checkpoint.click();
     await expect(checkpoint).toHaveAttribute('aria-current', 'true');
-    await page.goto(galleries.a2ui.path);
+    await page.goto(galleries.a2ui.entry + '?compare');
     await page.getByRole('button', { name: /Foundation/ }).click();
     const favorite = view('IconButton').getByRole('button');
     await favorite.click();
@@ -1259,7 +1358,7 @@ for (const framework of ['angular', 'react']) {
   test(`Chat gallery reviews interrupts and opens dialogs in ${framework}`, async ({
     page,
   }) => {
-    await page.goto('/docs/galleries/chat#InterruptPanel');
+    await page.goto(galleries.chat.entry + '?compare#InterruptPanel');
     const panel = page.locator('#InterruptPanel .' + framework);
     await expect(panel).toContainText('Agent paused');
     const reference =
@@ -1318,7 +1417,7 @@ for (const framework of ['angular', 'react']) {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 810 });
-    await page.goto('/docs/galleries/chat#ThreadSidebar');
+    await page.goto(galleries.chat.entry + '?compare#ThreadSidebar');
     const sidebar = page.locator('#ThreadSidebar .' + framework);
     const pinned = sidebar.getByRole('button', { name: 'A weekend in Lisbon', exact: true });
     const gap = await pinned.evaluate((button) => {
@@ -1352,28 +1451,27 @@ for (const framework of ['angular', 'react']) {
     ).toBeHidden();
   });
 
-  test(`Chat gallery in the ${framework} guide streams replies and resets independent examples`, async ({
+  test(`Chat gallery in the ${framework} guide streams replies and resets examples`, async ({
     page,
   }) => {
     await page.goto(`/docs/${framework}/chat/guides/component-gallery`);
+    const label = framework === 'angular' ? 'Angular' : 'React';
     const frame = page.frameLocator(
-      'article iframe[title="Angular and React Chat component gallery"]'
+      `article iframe[title="${label} Chat component gallery"]`
     );
     const chat = frame.locator('#Chat .' + framework);
-    const other = frame.locator(
-      '#Chat .' + (framework === 'angular' ? 'react' : 'angular')
-    );
     await expect(frame.locator('#MessageList .' + framework)).toContainText(
       'Alfama'
     );
     await expect(frame.locator('#list > section .' + framework)).toHaveCount(
       galleries.chat.count
     );
+    await expect(frame.locator('.native')).toHaveCount(galleries.chat.count);
+    await expect(frame.locator('#Chat .references a')).toHaveAccessibleName(label + ' Chat API');
     const box = chat.getByRole('textbox');
     await box.fill('What about the afternoon?');
     await box.press('Enter');
     await expect(chat).toContainText('pastel de nata');
-    await expect(other).not.toContainText('What about the afternoon?');
     const approval = frame.locator('#ApprovalCard .' + framework);
     await approval.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(approval).toContainText('Saved in this preview');
@@ -1396,49 +1494,48 @@ for (const framework of ['angular', 'react']) {
 }
 
 test('json-render opens a shared spec from the docs and links to individual examples on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/docs');
   await page.getByRole('link', { name: 'Browse the json-render component gallery' }).click();
   await expect(page).toHaveURL(/\/docs\/galleries\/json-render$/);
-  await expect(page.locator('#list > section')).toHaveCount(galleries.render.count);
-  await expect(page.locator('.native')).toHaveCount(galleries.render.count * 2);
-  await expect(page.locator('#PendingFallback [role="status"]')).toHaveCount(2);
-  await expect(page.locator('#list > section:not(#PendingFallback)').getByText('Building UI…')).toHaveCount(0);
-  await page.getByRole('button', { name: 'View Card code' }).click();
-  await page.getByRole('button', { name: 'Shared JSON' }).click();
-  expect(JSON.parse(await page.locator('#Card pre').last().innerText())).toMatchObject({
+  const frame = page.frameLocator(galleryBrowser);
+  await expect(frame.locator('.native')).toHaveCount(1);
+  await expect(frame.locator('#Card pre')).toHaveCount(1);
+  await frame.getByRole('button', { name: 'Shared JSON' }).click();
+  expect(JSON.parse(await frame.locator('#Card pre').last().innerText())).toMatchObject({
     root: 'stay',
     elements: { price: { props: { value: { $computed: 'totalPrice' } } } },
     state: { nights: 3 },
   });
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 360, height: 810 });
-  await page.getByRole('button', { name: 'Browse components' }).click();
-  await page.getByRole('searchbox').fill('bar chart');
-  await page.getByRole('link', { name: 'BarChart' }).click();
+  await browseDocsTrigger(page).click();
+  await page.getByRole('link', { name: 'BarChart', exact: true }).click();
   await expect(page).toHaveURL(/#BarChart$/);
   await page.reload();
-  await expect(page.locator('#BarChart')).toBeInViewport();
-  await page.getByRole('button', { name: 'Dark mode' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(frame.locator('#BarChart')).toBeInViewport();
+  await frame.getByRole('button', { name: 'Dark mode' }).click();
+  await expect(frame.locator('html')).toHaveAttribute('data-theme', 'dark');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 
 for (const framework of ['angular', 'react']) {
-  test(`json-render in the ${framework} guide binds values, repeats tasks and runs local actions independently`, async ({ page }) => {
+  test(`json-render in the ${framework} guide binds values, repeats tasks and runs local actions`, async ({ page }) => {
     await page.goto(`/docs/${framework}/render/guides/component-gallery`);
-    const frame = page.frameLocator('article iframe[title="Angular and React json-render component gallery"]');
-    const other = framework === 'angular' ? 'react' : 'angular';
-    const view = (name: string, side = framework) => frame.locator('#' + name + ' .' + side);
+    const label = framework === 'angular' ? 'Angular' : 'React';
+    const frame = page.frameLocator(`article iframe[title="${label} json-render component gallery"]`);
+    const view = (name: string) => frame.locator('#' + name + ' .' + framework);
+    await expect(frame.locator('.native')).toHaveCount(galleries.render.count, { timeout: 15000 });
+    await expect(frame.locator('#PendingFallback [role="status"]')).toHaveCount(1);
+    await expect(frame.locator('#list > section:not(#PendingFallback)').getByText('Building UI…')).toHaveCount(0);
     await expect(view('Card')).toContainText('€540');
     await view('Card').getByRole('button', { name: 'Increase Nights' }).click();
     await expect(view('Card')).toContainText('€720');
-    await expect(view('Card', other)).toContainText('€540');
     await view('BarChart').getByRole('button', { name: 'Wed €48' }).click();
     await expect(view('BarChart')).toContainText('Wed · €48');
     const task = view('Task').getByRole('checkbox', { name: 'Check in online' });
     await task.check();
     await expect(view('Task').getByRole('checkbox', { checked: true })).toHaveCount(2);
-    await expect(view('Task', other).getByRole('checkbox', { checked: true })).toHaveCount(1);
     await view('TextField').getByRole('textbox').fill('Sam');
     await expect(view('TextField')).toContainText('Welcome, Sam!');
     await view('Checkbox').getByRole('checkbox').uncheck();
@@ -1447,7 +1544,6 @@ for (const framework of ['angular', 'react']) {
     await expect(view('Button').getByRole('button', { name: 'Trip saved' })).toBeDisabled();
     await view('PendingFallback').getByRole('button', { name: 'Load fare' }).click();
     await expect(view('PendingFallback')).toContainText('€32');
-    await expect(view('PendingFallback', other).getByRole('status')).toBeVisible();
     await frame.getByRole('button', { name: 'Reset examples' }).click();
     await expect(view('PendingFallback').getByRole('status')).toBeVisible();
     await expect(view('Card')).toContainText('€540');

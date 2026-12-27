@@ -259,6 +259,92 @@ body:has([data-docs-reading]) {
   from { opacity: 0; transform: translateX(-18px); }
   to { opacity: 1; transform: translateX(0); }
 }
+.docs-gallery-tree {
+  margin-block: 0 20px;
+  font-family: var(--font-sans);
+}
+.docs-gallery-tree h2 {
+  margin: 0;
+}
+.docs-gallery-tree :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: 400 13px/1.35 var(--font-sans);
+  text-align: start;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.docs-gallery-tree svg {
+  flex: none;
+}
+.docs-gallery-tree .docs-gallery-caption {
+  margin: 10px 0 3px;
+  padding: 5px 9px;
+  color: var(--color-text-primary);
+  font: 600 12px/1.4 var(--font-sans);
+}
+.docs-gallery-tree .docs-gallery-count {
+  margin-inline-start: auto;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.docs-gallery-branch {
+  margin: 1px 0 3px;
+  margin-inline-start: 12px;
+  padding-inline-start: 5px;
+  border-inline-start: 1px solid var(--color-border);
+}
+.docs-gallery-tree .docs-gallery-toggle {
+  font-weight: 600;
+}
+.docs-gallery-tree :is(a, button):hover {
+  background: var(--color-surface-dim);
+  color: var(--color-text-primary);
+}
+.docs-gallery-tree :is(a, button):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.docs-gallery-tree [data-docs-navlink][data-active] {
+  background: var(--color-accent-surface);
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+/* Only the selected component gets a filled row inside a gallery. */
+body:has([data-docs-reading]) .docs-gallery-tree a[aria-expanded][aria-current] {
+  background: transparent;
+}
+.docs-gallery-component[aria-current]::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-signal);
+}
+.docs-mobile-level .docs-gallery-tree {
+  margin: 0 8px;
+}
+.docs-mobile-level .docs-gallery-tree :is(a, button) {
+  font-size: 15px;
+  min-height: 44px;
+}
+@media (pointer: coarse), (max-width: 1023px) {
+  .docs-gallery-tree :is(a, button) {
+    min-height: 44px;
+  }
+}
 .docs-mobile-row,
 .docs-mobile-menu [data-mobile] .api-navigation-items :is(a, button) {
   display: flex;
@@ -523,6 +609,7 @@ body:has([data-docs-reading]) {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
+  .docs-gallery-component[aria-current]::before,
   .docs-mobile-row[aria-current='page']::before,
   .docs-mobile-menu [data-mobile] .api-navigation-items [aria-current='page']::before {
     forced-color-adjust: none;

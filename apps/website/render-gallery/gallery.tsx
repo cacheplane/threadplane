@@ -1,10 +1,10 @@
 import { createComponent, type ApplicationRef } from '@angular/core';
 import { RenderSpecComponent } from '@threadplane/angular/render';
 import { RenderSpec } from '@threadplane/react/render';
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Gallery } from '../galleries/gallery';
-import { catalog, symbols, functions, type Example } from './examples';
+import { Gallery, PreviewHeader } from '../galleries/gallery';
+import { catalog, functions, type Example } from './examples';
 import { registry as angular } from './angular';
 import { registry as react } from './react';
 
@@ -12,10 +12,14 @@ function Pair({
   app,
   example: { spec, name },
   onAction,
+  framework,
+  controls,
 }: {
   app: ApplicationRef;
   example: Example;
   onAction: (message: string) => void;
+  framework?: 'angular' | 'react';
+  controls?: ReactNode;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const handlers = useMemo(
@@ -42,24 +46,31 @@ function Pair({
       app.detachView(ref.hostView);
       ref.destroy();
     };
-  }, [app, spec, handlers]);
+  }, [app, spec, handlers, framework]);
 
   return (
-    <div className="pair cells">
-      <div className="cell" role="group" aria-label={'Angular ' + name}>
-        <div className="native angular" ref={host} />
+    <>
+      <PreviewHeader controls={controls} />
+      <div className="pair cells">
+        {framework !== 'react' && (
+          <div className="cell" role="group" aria-label={'Angular ' + name}>
+            <div className="native angular" ref={host} />
+          </div>
+        )}
+        {framework !== 'angular' && (
+          <div className="cell" role="group" aria-label={'React ' + name}>
+            <div className="native react">
+              <RenderSpec
+                spec={spec}
+                registry={react}
+                functions={functions}
+                handlers={handlers}
+              />
+            </div>
+          </div>
+        )}
       </div>
-      <div className="cell" role="group" aria-label={'React ' + name}>
-        <div className="native react">
-          <RenderSpec
-            spec={spec}
-            registry={react}
-            functions={functions}
-            handlers={handlers}
-          />
-        </div>
-      </div>
-    </div>
+    </>
   );
 }
 
@@ -99,9 +110,7 @@ if (mount)
   createRoot(mount).render(
     <Gallery<Example, typeof catalog>
       library="render"
-      brand="json-render"
       initial={catalog}
-      symbols={symbols}
       Pair={Pair}
       usage={usage}
     />

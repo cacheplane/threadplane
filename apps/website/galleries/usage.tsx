@@ -14,6 +14,7 @@ export interface Usage {
   react: string;
   json?: { value: object; hint: string };
 }
+type Framework = 'angular' | 'react';
 
 const languages = {
   Angular: { icon: AngularMark, format: 'HTML' },
@@ -130,54 +131,68 @@ function Snippet({
   );
 }
 
+function SharedJson({ value, hint }: NonNullable<Usage['json']>) {
+  const [expanded, expand] = useState(false);
+  const id = useId();
+  return (
+    <>
+      <div className="shared-json">
+        <button
+          aria-expanded={expanded}
+          aria-controls={id}
+          onClick={() => expand(!expanded)}
+        >
+          <Braces size={15} /> Shared JSON <ChevronDown size={14} />
+        </button>
+        <span>{hint}</span>
+      </div>
+      <div id={id} hidden={!expanded}>
+        {expanded && (
+          <Snippet language="JSON" source={JSON.stringify(value, null, 2)} />
+        )}
+      </div>
+    </>
+  );
+}
+
+export function GalleryCode({
+  framework,
+  usage,
+}: {
+  framework: Framework;
+  usage: Usage;
+}) {
+  return (
+    <>
+      <Snippet
+        language={framework === 'angular' ? 'Angular' : 'React'}
+        source={usage[framework]}
+      />
+      {usage.json && <SharedJson {...usage.json} />}
+    </>
+  );
+}
+
 const narrow = window.matchMedia('(max-width: 740px)');
 function subscribe(listener: () => void) {
   narrow.addEventListener('change', listener);
   return () => narrow.removeEventListener('change', listener);
 }
 
-function Examples({ angular, react, json, focus }: Usage & { focus: boolean }) {
+function ComparisonCode({ angular, react, json }: Usage) {
   const mobile = useSyncExternalStore(subscribe, () => narrow.matches);
   const [selected, select] = useState<Language>('Angular');
-  const [expanded, expand] = useState(false);
   const id = useId();
-  const panel = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (focus)
-      panel.current?.querySelector('button')?.focus({ preventScroll: true });
-    panel.current?.scrollIntoView({ block: 'nearest' });
-  }, [focus]);
 
   if (!mobile) {
     return (
-      <div ref={panel}>
+      <>
         <div className="pair">
           <Snippet language="Angular" source={angular} />
           <Snippet language="React" source={react} />
         </div>
-        {json && (
-          <>
-            <div className="shared-json">
-              <button
-                aria-expanded={expanded}
-                aria-controls={id}
-                onClick={() => expand(!expanded)}
-              >
-                <Braces size={15} /> Shared JSON <ChevronDown size={14} />
-              </button>
-              <span>{json.hint}</span>
-            </div>
-            <div id={id} hidden={!expanded}>
-              {expanded && (
-                <Snippet
-                  language="JSON"
-                  source={JSON.stringify(json.value, null, 2)}
-                />
-              )}
-            </div>
-          </>
-        )}
-      </div>
+        {json && <SharedJson {...json} />}
+      </>
     );
   }
 
@@ -224,7 +239,7 @@ function Examples({ angular, react, json, focus }: Usage & { focus: boolean }) {
     </div>
   );
   return (
-    <div ref={panel}>
+    <>
       <Snippet language={selected} source={source} tabs={tabs} panelId={id} />
       {json && (
         <div className="snippet-note">
@@ -232,19 +247,21 @@ function Examples({ angular, react, json, focus }: Usage & { focus: boolean }) {
           {json.hint}
         </div>
       )}
-    </div>
+    </>
   );
 }
 
 export function ExampleRow({
   name,
-  hidden,
+  framework,
+  href,
   actions,
   usage,
   children,
 }: {
   name: string;
-  hidden: boolean;
+  framework?: Framework;
+  href?: string;
   actions?: ReactNode;
   usage: () => Usage;
   children: ReactNode;
@@ -252,17 +269,31 @@ export function ExampleRow({
   const [openedBy, setOpenedBy] = useState<'keyboard' | 'pointer' | null>(null);
   const open = openedBy !== null;
   const toggle = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const id = useId();
+  useEffect(() => {
+    if (!openedBy) return;
+    if (openedBy === 'keyboard')
+      panel.current?.querySelector('button')?.focus({ preventScroll: true });
+    panel.current?.scrollIntoView({ block: 'nearest' });
+  }, [openedBy]);
   return (
     <section
       id={name}
       data-name={name}
-      hidden={hidden}
       tabIndex={-1}
       aria-labelledby={id + '-name'}
     >
       <div className="rowtitle">
-        <h2 id={id + '-name'}>{name}</h2>
+        <h2 id={id + '-name'}>
+          {href ? (
+            <a href={href} target="_top">
+              {name}
+            </a>
+          ) : (
+            name
+          )}
+        </h2>
         <div className="row-actions">
           {actions}
           <button
@@ -283,6 +314,7 @@ export function ExampleRow({
       </div>
       {children}
       <div
+        ref={panel}
         id={id}
         className="usage"
         hidden={!open}
@@ -293,7 +325,12 @@ export function ExampleRow({
           }
         }}
       >
-        {open && <Examples {...usage()} focus={openedBy === 'keyboard'} />}
+        {open &&
+          (framework ? (
+            <GalleryCode framework={framework} usage={usage()} />
+          ) : (
+            <ComparisonCode {...usage()} />
+          ))}
       </div>
     </section>
   );

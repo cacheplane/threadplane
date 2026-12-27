@@ -25,5 +25,5 @@ copyFileSync(
   root + '/dist/libs/react/src/chat/themes/threadplane.css',
   outdir + '/threadplane.css'
 );
-for (const file of ['index.html', 'examples.css'])
+for (const file of ['index.html', 'examples.css', 'preview-state.css'])
   copyFileSync(dir + '/' + file, outdir + '/' + file);

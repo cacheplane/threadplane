@@ -2,73 +2,6 @@ import { createRoot } from 'react-dom/client';
 import { Gallery } from '../galleries/gallery';
 import { basic, Pair, type Catalog } from './renderers';
 import type { Example } from './examples';
-import {
-  Search,
-  PanelTop,
-  MousePointerClick,
-  TextCursorInput,
-  SlidersHorizontal,
-  SquareCheck,
-  Calendar,
-  PanelsTopLeft,
-  AppWindow,
-  List,
-  Columns2,
-  Rows2,
-  Minus,
-  Type,
-  Star,
-  Image,
-  AudioLines,
-  Video,
-  ToggleRight,
-  Tags,
-  RectangleEllipsis,
-  CircleDot,
-  ChevronDown,
-  Clock,
-  PanelLeft,
-  Heart,
-  MessageSquare,
-  Info,
-  Bell,
-  LoaderCircle,
-} from 'lucide-react';
-const symbols: Record<string, typeof Search> = {
-  Search,
-  Card: PanelTop,
-  Button: MousePointerClick,
-  TextField: TextCursorInput,
-  Slider: SlidersHorizontal,
-  CheckBox: SquareCheck,
-  Checkbox: SquareCheck,
-  ChoicePicker: CircleDot,
-  DateTimeInput: Calendar,
-  Tabs: PanelsTopLeft,
-  Modal: AppWindow,
-  List,
-  Row: Columns2,
-  Column: Rows2,
-  Divider: Minus,
-  Text: Type,
-  Icon: Star,
-  Image,
-  AudioPlayer: AudioLines,
-  Video,
-  Switch: ToggleRight,
-  Chips: Tags,
-  SegmentedButton: RectangleEllipsis,
-  RadioButton: CircleDot,
-  OptionSelector: ChevronDown,
-  Datepicker: Calendar,
-  Timepicker: Clock,
-  ButtonGroup: PanelLeft,
-  IconButton: Heart,
-  Dialog: MessageSquare,
-  Banner: Info,
-  Badge: Bell,
-  ProgressIndicator: LoaderCircle,
-};
 
 let foundationStyles: Promise<void> | undefined;
 async function loadCatalog(name: Catalog['name']) {
@@ -91,7 +24,11 @@ async function loadCatalog(name: Catalog['name']) {
   return foundation;
 }
 
-function usage({ frame }: Example, catalog: Catalog['name']) {
+function usage(
+  { frame }: Example,
+  catalog: Catalog['name'],
+  framework?: 'angular' | 'react'
+) {
   const id = frame.createSurface.surfaceId;
   const experimental = catalog === 'Foundation';
   const customIcons = frame.createSurface.components?.flatMap((component) =>
@@ -103,8 +40,15 @@ function usage({ frame }: Example, catalog: Catalog['name']) {
     ? 'Enable experimentalFoundation() and apply this message to its configured runtime.'
     : 'Apply this message to your runtime before rendering the surface.';
   if (experimental && customIcons?.length) {
-    const names = customIcons.join(', ');
-    hint += ` Map ${names} to SVG paths with FOUNDATION_ICONS in Angular or to React elements with FoundationIcons.Provider in React.`;
+    const angular = 'SVG paths with FOUNDATION_ICONS in Angular';
+    const react = 'React elements with FoundationIcons.Provider in React';
+    const target =
+      framework === 'angular'
+        ? angular
+        : framework === 'react'
+        ? react
+        : angular + ' or to ' + react;
+    hint += ` Map ${customIcons.join(', ')} to ${target}.`;
   }
   return {
     angular: `<a2ui-surface
@@ -124,12 +68,6 @@ if (mount)
   createRoot(mount).render(
     <Gallery<Example, Catalog>
       library="a2ui"
-      brand={
-        <>
-          A2UI <b>1.0</b>
-        </>
-      }
-      symbols={symbols}
       initial={basic}
       loadCatalog={loadCatalog}
       Pair={Pair}

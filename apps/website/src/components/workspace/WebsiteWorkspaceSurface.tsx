@@ -33,6 +33,8 @@ import {
   type WorkspaceContextPaneRenderer,
   type WorkspaceCrumb,
 } from '@threadplane/workspace-react';
+import { GalleryCatalogSwitch } from '../docs/GalleryCatalogSwitch';
+import galleries from '../../lib/docs-galleries.json';
 import { ThemeProvider } from '@threadplane/ui-react';
 import { useRouter } from 'next/navigation';
 import { track } from '../../lib/analytics/client';
@@ -557,6 +559,11 @@ export function WebsiteWorkspaceSurface({
               isFrameworkDocsRoute(routePath)
                 ? contextTrail?.slice(2, -1)
                 : contextTrail
+            }
+            headerActions={
+              routePath === galleries.a2ui.path && (!routeMode || routeMode === 'docs')
+                ? <GalleryCatalogSwitch />
+                : undefined
             }
             pageActions={pageActions}
             ariaLabel="Documentation workspace"

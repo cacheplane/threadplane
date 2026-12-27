@@ -66,7 +66,7 @@ export interface SpecialDocsPage {
 export const galleryDirectory = {
   href: '/docs/galleries',
   title: 'Component galleries',
-  description: 'Try native Angular and React components side by side in the default Threadplane theme.',
+  description: 'Choose Angular or React in the docs menu to explore live components and copy examples for your framework.',
 };
 
 export const specialDocsPages: SpecialDocsPage[] = [

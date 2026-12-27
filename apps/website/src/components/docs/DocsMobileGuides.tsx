@@ -5,13 +5,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
-  galleryDirectory,
   getFrameworkDocsConfig,
-  specialDocsPages,
   type DocsSection,
   type LibraryId,
 } from '../../lib/docs-config';
-import { preferredDocsHref } from '../../lib/framework-preference';
+import { DocsGalleryTree } from './DocsGalleryTree';
 import type { DocsNavigationProps } from './DocsSidebar';
 
 type Level = { kind: 'libraries' } | { kind: 'library'; id: LibraryId };
@@ -103,10 +101,10 @@ export function DocsMobileGuides({
       }
       return;
     }
+    // The gallery tree already reveals the selected component.
+    if (container.querySelector('[aria-current="location"]')) return;
     const current = container.querySelector<HTMLElement>('[aria-current="page"]');
-    if (typeof current?.scrollIntoView === 'function') {
-      current.scrollIntoView({ block: 'nearest' });
-    }
+    current?.scrollIntoView?.({ block: 'nearest' });
   }, [levelKey]);
 
   const drill = (id: LibraryId) => {
@@ -173,18 +171,14 @@ export function DocsMobileGuides({
     );
   }
 
-  const quickstart = preferredDocsHref(framework);
-  const more = [
-    { href: quickstart, title: 'Quickstart' },
-    {
-      href: `/docs/${framework}/getting-started/workbench`,
-      title: 'Learning workbench',
-    },
-    galleryDirectory,
-    ...specialDocsPages.map((page) => ({ href: page.path, title: page.title })),
-  ];
   return (
     <div ref={root} className="docs-mobile-level" data-direction={direction} data-docs-mobile-level="libraries">
+      <DocsGalleryTree
+        framework={framework}
+        pathname={pathname}
+        resolveHref={resolveHref}
+        onNavigate={onNavigate}
+      />
       <h2 className="docs-mobile-group docs-mobile-heading" data-docs-mobile-heading tabIndex={-1}>
         {framework === 'react' ? 'React' : 'Angular'}
       </h2>
@@ -201,26 +195,6 @@ export function DocsMobileGuides({
           <ChevronRight size={16} aria-hidden="true" />
         </button>
       ))}
-      <nav aria-label="More documentation">
-        <p className="docs-mobile-group" aria-hidden="true">More</p>
-        {more.map((item) => {
-          const current = pathname === item.href;
-          return (
-            <Link
-              key={item.href}
-              href={resolveHref(item.href)}
-              className="docs-mobile-row"
-              data-docs-navlink
-              data-workspace-navigation-link
-              data-current={current || undefined}
-              aria-current={current ? 'page' : undefined}
-              onClick={onNavigate}
-            >
-              {item.title}
-            </Link>
-          );
-        })}
-      </nav>
     </div>
   );
 }

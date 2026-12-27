@@ -2,8 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { DocsSearch } from './DocsSearch';
+import galleries from '../../lib/docs-galleries.json';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const push = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('../../lib/analytics/client', () => ({ track: vi.fn() }));
 
 const HIT = {
@@ -21,6 +23,7 @@ function openSearch() {
 }
 
 beforeEach(() => {
+  push.mockClear();
   vi.useFakeTimers({ shouldAdvanceTime: true });
   // jsdom does not implement scrollIntoView; the "scroll the selected
   // option into view" effect calls it unconditionally.
@@ -29,6 +32,23 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+describe('DocsSearch galleries', () => {
+  it.each(['angular', 'react'] as const)('finds the shared galleries in %s docs', framework => {
+    render(<DocsSearch framework={framework} />);
+    fireEvent.keyDown(document, { key: 'k', metaKey: true });
+    const input = screen.getByRole('combobox');
+    expect(screen.queryByText('Chat component gallery')).toBeNull();
+    fireEvent.change(input, { target: { value: 'component galleries' } });
+    expect(screen.getByRole('option', { name: /^Component galleries/, selected: true })).toBeTruthy();
+    for (const gallery of Object.values(galleries)) {
+      expect(screen.getByText(gallery.title + ' component gallery')).toBeTruthy();
+    }
+    fireEvent.change(input, { target: { value: 'json-render gallery' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(push).toHaveBeenCalledWith(galleries.render.path);
+  });
 });
 
 describe('DocsSearch content results', () => {
@@ -89,10 +109,6 @@ describe('DocsSearch content results', () => {
   });
 
   it('navigates to the content hit href (including the anchor) on Enter', async () => {
-    const push = vi.fn();
-    const navModule = await import('next/navigation');
-    vi.spyOn(navModule, 'useRouter').mockReturnValue({ push } as unknown as ReturnType<typeof navModule.useRouter>);
-
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({ ok: true, json: async () => ({ results: [HIT] }) })

@@ -1,11 +1,11 @@
-import { ArrowUp, ArrowUpRight, Blocks } from 'lucide-react';
+import { ArrowUp, ArrowRight, Blocks } from 'lucide-react';
+import Link from 'next/link';
 import { Container } from '../../../components/ui/Container';
-import { AngularMark, ReactMark } from '../../../components/ui/FrameworkMarks';
-import { WebsiteWorkspace } from '../../../components/workspace/WebsiteWorkspace';
+import { GalleryGuideLink } from './GalleryGuideLink';
 import galleries from '../../../lib/docs-galleries.json';
 import { galleryDirectory } from '../../../lib/docs-config';
 import { createPageMetadata } from '../../../lib/site-metadata';
-import { getWebsiteWorkspacePage } from '../../../lib/workspace-page';
+import { GalleryWorkspace } from './GalleryWorkspace';
 import '../../../styles/docs-entry.css';
 import styles from './page.module.css';
 
@@ -90,7 +90,7 @@ function GalleryDirectory() {
               className={styles.card}
               aria-labelledby={library}
             >
-              <a
+              <Link
                 className={styles.open}
                 href={gallery.path}
                 aria-label={`Open ${gallery.title} gallery`}
@@ -107,29 +107,24 @@ function GalleryDirectory() {
                   <span>
                     {gallery.count} {gallery.catalog} components
                   </span>
-                  <ArrowUpRight size={22} aria-hidden="true" />
+                  <ArrowRight size={22} aria-hidden="true" />
                 </div>
-              </a>
+              </Link>
               <p>{gallery.description}</p>
               <div className={styles.featured}>
                 {gallery.featured.map((name) => (
-                  <a
+                  <Link
                     key={name}
                     href={`${gallery.path}#${
                       gallery.catalog && gallery.catalog + '/'
                     }${name}`}
                   >
                     {name}
-                  </a>
+                  </Link>
                 ))}
               </div>
               <footer>
-                <a href={`/docs/angular/${library}/guides/component-gallery`}>
-                  <AngularMark /> Angular guide
-                </a>
-                <a href={`/docs/react/${library}/guides/component-gallery`}>
-                  <ReactMark /> React guide
-                </a>
+                <GalleryGuideLink library={library} />
               </footer>
             </article>
           ))}
@@ -139,24 +134,10 @@ function GalleryDirectory() {
   );
 }
 
-export default async function GalleriesPage() {
-  const workspace = await getWebsiteWorkspacePage({
-    docsPath: pathname,
-    title,
-  });
+export default function GalleriesPage() {
   return (
-    <WebsiteWorkspace
-      {...workspace}
-      routePath={pathname}
-      docsSlot={<GalleryDirectory />}
-      contextTrail={[{ label: 'Docs', href: '/docs' }, { label: title }]}
-      docsContext={{
-        scope: 'shared',
-        currentPath: pathname,
-        activeLibrary: null,
-        activeSection: '',
-        activeSlug: '',
-      }}
-    />
+    <GalleryWorkspace>
+      <GalleryDirectory />
+    </GalleryWorkspace>
   );
 }

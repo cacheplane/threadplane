@@ -32,32 +32,6 @@
 .trip-answer {
   margin: 1rem 0 0;
 }
-.preview-state {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-block-end: 10px;
-  font: 500 13px var(--ds-font-sans);
-  color: var(--ds-text-secondary);
-}
-.preview-state select {
-  font: inherit;
-  color: var(--ds-text-primary);
-  border: 1px solid var(--ds-border);
-  border-radius: var(--ds-radius-md);
-  background: var(--ds-surface);
-  padding: 6px 8px;
-  cursor: pointer;
-}
-.preview-state select:focus-visible {
-  outline: 2px solid var(--ds-accent);
-  outline-offset: 2px;
-}
-@media (pointer: coarse) {
-  .preview-state select {
-    min-height: 44px;
-  }
-}
 .demo-button {
   min-height: 44px;
   border: 1px solid var(--ds-border);
@@ -86,7 +60,7 @@
 }
 
 @media (max-width: 550px) {
-  #Chat .cell {
+  :root:not([data-single]) #Chat .cell {
     padding-top: 12px;
   }
   #Chat .cell:before {
@@ -135,4 +109,16 @@
 }
 #ChatWindow .native {
   height: 280px;
+}
+:is(#Reasoning, #Trace) .preview-frame .native {
+  width: fit-content;
+  max-width: 100%;
+}
+/* A tool is an inline-size container. Center the standalone pill while
+   leaving the full preview width available to details, errors and receipts. */
+:is(#ToolActivity, #ToolCallCard)
+  .preview-frame
+  .cells:not([data-preview-state='error'], [data-preview-state='receipt'])
+  details:not([open]) > summary {
+  margin-inline: auto;
 }
