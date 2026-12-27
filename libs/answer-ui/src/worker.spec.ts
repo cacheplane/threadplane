@@ -26,6 +26,7 @@ beforeEach(() => {
   runtime.run.mockReset().mockReturnValue('frame');
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -51,6 +52,39 @@ test('a worker that may run Wasm says nothing', async () => {
   await send({ type: 'install' });
   expect(postMessage).toHaveBeenCalledWith('frame');
   expect(said).not.toHaveBeenCalled();
+});
+
+test('a worker that sleeps through the end of a WebAssembly call wakes by itself', async () => {
+  // As WebKit does: what another thread finished is seen only once something
+  // else happens in the worker. Nothing else does, unless it is a timer.
+  vi.useFakeTimers();
+  const slept: (() => void)[] = [];
+  const asleep = () =>
+    new Promise<never>((done) => slept.push(() => done({} as never)));
+  const { setInterval: every } = globalThis;
+  vi.stubGlobal('setInterval', (run: () => void, ms: number) =>
+    every(() => {
+      run();
+      for (const wake of slept.splice(0)) wake();
+    }, ms)
+  );
+  vi.spyOn(WebAssembly, 'instantiate').mockImplementation(asleep);
+  runtime.created.mockImplementation(asleep);
+  const { postMessage, send } = await start();
+  void send({ type: 'install' });
+  await vi.advanceTimersByTimeAsync(200);
+  expect(postMessage).toHaveBeenCalledExactlyOnceWith('frame');
+  // An open worker does not keep waking.
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+test('a worker that could not start does not keep waking', async () => {
+  vi.useFakeTimers();
+  runtime.created.mockRejectedValue(Error('No memory'));
+  const { postMessage, send } = await start();
+  await send({ type: 'install' });
+  expect(postMessage).toHaveBeenCalledExactlyOnceWith(null);
+  expect(vi.getTimerCount()).toBe(0);
 });
 
 test('an engine sent as bytes is compiled in the worker', async () => {
