@@ -419,6 +419,7 @@ test('gallery segments stay in place and the full menu fits a short phone', asyn
     const start = await running.boundingBox();
     await states.getByRole('button', { name: 'More' }).click();
     await states.getByRole('button', { name: 'Unknown' }).click();
+    await expect(states.getByRole('button', { name: 'Unknown', pressed: true })).toBeFocused();
     expect.soft(await running.boundingBox()).toEqual(start);
   }
   await page.setViewportSize({ width: 320, height: 568 });
@@ -428,6 +429,9 @@ test('gallery segments stay in place and the full menu fits a short phone', asyn
   await expect(choices.getByRole('button', { name: 'Receipt' })).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Escape');
   await expect(states.getByRole('button', { name: 'Unknown' })).toBeFocused();
+  await states.getByRole('button', { name: 'Unknown' }).click();
+  await choices.getByRole('button', { name: 'Receipt' }).click();
+  await expect(states.getByRole('button', { name: 'Receipt', pressed: true })).toBeFocused();
 });
 
 test('gallery state, API link and snippet follow the docs framework without reloading the frame', async ({ page }) => {
