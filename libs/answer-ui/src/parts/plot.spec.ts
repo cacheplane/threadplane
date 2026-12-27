@@ -11,6 +11,7 @@ import {
   plotBase,
   plotFields,
   plotGuest,
+  plotSlides,
   plotSteps,
   type PlotFields,
 } from './plot';
@@ -30,6 +31,10 @@ const color = (v: unknown) => {
     ? hex.slice(0, 7)
     : hex;
 };
+function must<T>(value: T | null | undefined): T {
+  if (value == null) throw Error('Missing value');
+  return value;
+}
 type Props = Record<string, unknown>;
 type Act = (at: number, value: number) => unknown;
 const guest = new Function('word', 'color', 'read', 'return ' + plotGuest)(
@@ -278,19 +283,35 @@ describe('what is not there yet', () => {
     expect(item({ ...two, rules: [two.rules[0], ['Limit', 'y', null]], gap: ['Stall', 'Limit'] })).not.toHaveProperty('gap');
     for (const gap of [[null, 'You', 'Margin'], ['Stall', undefined], { $from: 'Stall', $to: null }]) expect(item({ ...two, gap })).not.toHaveProperty('gap');
   });
-  test('a point of a line or an area without a value is left out, and the others keep their places', () => {
+  test('a place where a line has no value is a gap in it, and one without a place is left out', () => {
     const line = (points: unknown) => item({ label: 'A', lines: [['l', points]] }).lines?.[0][1];
-    expect(line([[0, 0], [10, null], null, [20, undefined], false, [null, 4], { $x: 25, $y: null }, [30, 9]])).toEqual([[0, 0], [30, 9]]);
-    expect(line([1, null, 3])).toEqual([[0, 1], [2, 3]]);
+    // Several that are missing in a row are one gap.
+    expect(line([[0, 0], [10, null], null, [20, undefined], false, [null, 4], { $x: 25, $y: null }, [30, 9]])).toEqual([[0, 0], [10, null], [30, 9]]);
+    expect(line([[0, 0], ['10', null], [20, 3], { $x: 25, $y: null }, [30, 9]])).toEqual([[0, 0], [10, null], [20, 3], [25, null], [30, 9]]);
+    // Among heights alone the place is the one in the list. Among pairs a null has none.
+    expect(line([1, null, 3])).toEqual([[0, 1], [1, null], [2, 3]]);
+    expect(line([[0, 0], null, [30, 9]])).toEqual([[0, 0], [30, 9]]);
+    expect(line([[0, 0], [null, null], [null, 4], [30, 9]])).toEqual([[0, 0], [30, 9]]);
+    // A line begins and ends at a value.
+    expect(line([null, [0, null], [10, 2], [20, 3], [30, null], [40, null]])).toEqual([[10, 2], [20, 3]]);
+    expect(line([[0, null], [10, 2], [20, null]])).toEqual([[10, 2]]);
     // Also where the points are all there is.
-    expect(item({ label: 'A', lines: [1, null, 3] }).lines).toEqual([['', [[0, 1], [2, 3]]]]);
+    expect(item({ label: 'A', lines: [1, null, 3] }).lines).toEqual([['', [[0, 1], [1, null], [2, 3]]]]);
     expect(item({ label: 'A', lines: [[0, null], [10, 2], [30, 9]] }).lines).toEqual([['', [[10, 2], [30, 9]]]]);
     expect(item({ label: 'A', areas: [['a', [[0, 0], [1, 1], [2, null], [2, 0]]]] }).areas).toEqual([['a', [[0, 0], [1, 1], [2, 0]]]]);
     expect(refused({ label: 'A', areas: [['a', [[0, 0], [1, 1], [2, null]]]] })).toBe('plot areas: "a" needs 3 points or more, and has 2');
     // A line with no value yet is not there, and neither is a gap to it.
     expect(item({ ...two, lines: [two.lines[0], ['You', [[0, null], [60, null]]]], gap: ['Stall', 'You'] })).toEqual(item({ ...two, lines: [two.lines[0]] }));
     // What is no point at all is still a mistake.
-    for (const wrong of [[5], [5, NaN], 'here', { $x: 5 }]) expect(refused({ label: 'A', lines: [['l', [[0, 0], wrong]]] })).toMatch(/at place 2$/);
+    for (const wrong of [[5], [5, NaN], 'here', { $x: 5 }]) expect(refused({ label: 'A', lines: [['l', [[0, 0], wrong]]] })).toMatch(/at place 2\. Write null for a value that is missing$/);
+  });
+  test('the axes and the mark go by the values, not by the gaps', () => {
+    const onMark = vi.fn();
+    const { item: got } = run({ label: 'A', logX: true, logY: true, lines: [['l', [[1, 10], [0, null], [100, 1000]]]], onMark });
+    expect(got).toMatchObject({ xMin: 1, xMax: 100, yMin: 10, yMax: 1000, slide: [1, 100, 100] });
+    // Each line is one of the six, however many gaps it has.
+    const holed = Array.from({ length: 40 }, (_, i) => [i, i % 2 ? null : i]);
+    expect(item({ label: 'A', lines: Array(6).fill(['l', holed]) }).lines).toHaveLength(6);
   });
   test('a point, a rule and a tick without a place are left out', () => {
     const dots = [['A', 5, 5], ['You', null, null], ['You', 5, undefined], [null, 5, 'You'], { $name: 'You', $x: null, $y: 5 }];
@@ -334,6 +355,22 @@ describe('limits', () => {
     expect(item({ label: 'A', lines: [['L', points.slice(0, 256)]] }).lines?.[0][1]).toHaveLength(256);
   });
 
+  test('so does one with gaps, and no two points are joined over one of them', () => {
+    const size = 2000;
+    for (const missing of [(i: number) => i === 700, (i: number) => i % 2 === 1, (i: number) => i % 9 === 4 || (i > 300 && i < 900)]) {
+      const points = Array.from({ length: size }, (_, i) => [i, missing(i) ? null : Math.sin(i / 50) * (i === 1000 ? 9 : 1)]);
+      const [[, kept]] = must(item({ label: 'A', lines: [['l', points]] }).lines);
+      expect(kept.length).toBeLessThanOrEqual(256);
+      expect(kept.length).toBeGreaterThan(80);
+      expect(kept[0][0]).toBe(0);
+      expect(kept.some(([x]) => x === 1000)).toBe(true);
+      kept.forEach(([x, y], i) => {
+        const next = kept[i + 1];
+        if (y === null || !next || next[1] === null) return;
+        for (let at = x; at <= next[0]; at++) expect(missing(at), `${x} to ${next[0]}`).toBe(false);
+      });
+    }
+  });
   test('a region of more than 256 corners keeps every so many', () => {
     const ring = Array.from({ length: 400 }, (_, i) => [Math.cos(i / 63.7), Math.sin(i / 63.7)]);
     const [[, kept]] = item({ label: 'A', areas: [['Ring', ring]] }).areas ?? [];
@@ -355,10 +392,9 @@ describe('what cannot be drawn', () => {
     [{ label: 'A', lines: 'up' }, 'plot lines: expected a list'],
     [{ label: 'A', lines: [['Vs', []]] }, 'plot lines: "Vs" needs a point or more, and has 0'],
     [{ label: 'A', lines: [['Vs', 5]] }, 'plot lines: each one is [name, points], and number 1 is not'],
-    [{ label: 'A', lines: [['Vs', [[0, 1], [1, NaN]]]] }, 'plot lines: "Vs" has a point that is not two finite numbers, at place 2'],
-    [{ label: 'A', lines: [['Vs', [[0, 1], [Infinity, 2]]]] }, 'plot lines: "Vs" has a point that is not two finite numbers, at place 2'],
-    [{ label: 'A', lines: [['Vs', [[0, 1]]], ['', [[0, 'high']]]] }, 'plot lines: number 2 has a point that is not two finite numbers, at place 1'],
-    [{ label: 'A', lines: [['Vs', [[0, 1e101]]]] }, 'plot lines: "Vs" has a point that is not two finite numbers, at place 1'],
+    [{ label: 'A', lines: [['Vs', [[0, 1], [1, NaN]]]] }, 'plot lines: "Vs" has a point that is not two finite numbers, at place 2. Write null for a value that is missing'],
+    [{ label: 'A', lines: [['Vs', [[0, 1], [Infinity, 2]]]] }, 'plot lines: "Vs" has a point that is not two finite numbers, at place 2. Write null for a value that is missing'],
+    [{ label: 'A', lines: [['Vs', [[0, 1]]], ['', [[0, 'high']]]] }, 'plot lines: number 2 has a point that is not two finite numbers, at place 1. Write null for a value that is missing'],
     [{ label: [1, 2], lines: [curve] }, 'plot label: a name is text'],
     [{ ...base, dots: [[{ $no: 1 }, 1, 2]] }, 'plot dots: a name is text'],
     [{ label: 'A', areas: [['Envelope', [[0, 0], [1, 1]]]] }, 'plot areas: "Envelope" needs 3 points or more, and has 2'],
@@ -371,6 +407,18 @@ describe('what cannot be drawn', () => {
     [{ ...base, handle: [1, 50], onDrag: 'move' }, 'plot onDrag: expected a function'],
   ])('%j is refused', (props, message) => {
     expect(refused(props)).toBe(message);
+  });
+
+  test('a number too far off to draw is as far off as a place can be', () => {
+    const far = 1e100;
+    expect(item({ label: 'A', lines: [['e', [[0, 1], [1, Math.exp(231)], [2, -1e300], [3, '1e200']]]], yMin: 0, yMax: 10 })).toMatchObject({
+      lines: [['e', [[0, 1], [1, far], [2, -far], [3, far]]]], yMin: 0, yMax: 10,
+    });
+    // Everything with a place, and an axis that has to fit it.
+    const all = item({ ...base, dots: [['Far', 1e101, -1e300]], rules: [['Top', 'y', 1e200]], areas: [['a', [[0, 0], [1e250, 1], [0, 1]]]] });
+    expect(all).toMatchObject({ dots: [['Far', far, -far]], rules: [['Top', 'y', far]], areas: [['a', [[0, 0], [far, 1], [0, 1]]]] });
+    expect(item({ label: 'A', handle: [1e200, 5], onDrag: () => undefined }).handle).toEqual([far, 5]);
+    expect(item({ ...base, mark: 1e200, onMark: () => undefined }).mark).toBe(60);
   });
 
   test.each([
@@ -509,20 +557,43 @@ describe('the mark', () => {
     [[[0, 1], [100, 2]], undefined, [0, 100, 100]],
     [[[0, 1], [47, 2]], undefined, [0, 47, 188]],
     [[[20, 1], [1000, 2]], 20, [20, 1000, 49]],
-    // On multiples of the step, where the lines hold two of them.
-    [[[3.7, 1], [57.2, 2]], undefined, [4, 57, 106]],
-    [[[3, 1], [57, 2]], 10, [10, 50, 4]],
+    // On whole numbers of the step, and at both ends.
+    [[[3.7, 1], [57.2, 2]], undefined, [3.7, 57.2, 108, 0.5]],
+    [[[3, 1], [57, 2]], 10, [3, 57, 6, 10]],
     [[[0.2, 1], [0.9, 2]], 1, [0.2, 0.9, 1]],
-    [[[0, 1], [1, 2]], 0.3, [0, 0.9, 3]],
-    // No more steps than a code carries.
-    [[[0, 1], [100000, 2]], 1, [0, 99990, 9090]],
+    [[[0, 1], [1, 2]], 0.3, [0, 1, 4, 0.3]],
+    // As fine as asked for up to as many places as a slider has. Past that so many steps at a time.
+    [[[0, 1], [20000, 2]], 1, [0, 20000, 20000]],
+    [[[0, 1], [100000, 2]], 1, [0, 100000, 100000]],
+    [[[0, 1], [250000, 2]], 1, [0, 250000, 83334, 3]],
+    [[[0.5, 1], [100000.5, 2]], 1, [0.5, 100000.5, 50001, 2]],
     [[[0, 1], [0.05, 2]], undefined, [0, 0.05, 100]],
     [[[5, 1]], undefined, [5, 5, 0]],
     [[[0, 1], [10, 2]], -1, [0, 10, 100]],
   ])('the steps of %j with step %j are %j', (points, step, slide) => {
     const got = item({ label: 'A', lines: [points], step, onMark: () => undefined });
     expect(got.slide).toEqual(slide);
-    expect(got.slide?.[2]).toBeLessThanOrEqual(plotSteps);
+    expect(got.slide?.[2]).toBeLessThanOrEqual(plotSlides);
+  });
+
+  test('every place the steps give is one the answer hears, up to the end of the line', () => {
+    const onMark = vi.fn();
+    const heard = (props: Props, steps: number[]) => {
+      onMark.mockClear();
+      const { act } = run({ label: 'A', ...props, onMark });
+      for (const n of steps) act?.(0, n);
+      return onMark.mock.calls.map(([x]) => x as number);
+    };
+    expect(heard({ lines: [[[0, 0], [20000, 4]]], step: 1 }, [100, 101, 19999, 20000])).toEqual([100, 101, 19999, 20000]);
+    expect(heard({ lines: [[[3, 1], [57, 2]]], step: 10 }, [0, 1, 2, 5, 6, 9])).toEqual([3, 10, 20, 50, 57, 57]);
+    expect(heard({ lines: [[[-7, 1], [7, 2]]], step: 5 }, [0, 1, 2, 3, 4])).toEqual([-7, -5, 0, 5, 7]);
+  });
+
+  test('with onMark there is always one to take hold of', () => {
+    const onMark = () => undefined;
+    for (const mark of [null, undefined, false, NaN, 'here']) expect(item({ label: 'A', lines: [[[1, 5], [4, 4]]], mark, onMark })).toMatchObject({ mark: 1, scrub: true });
+    // Without a handler, none is none.
+    for (const none of [undefined, null, false]) expect(item({ label: 'A', lines: [[[1, 5], [4, 4]]], mark: null, onMark: none })).not.toHaveProperty('mark');
   });
 
   test('it starts at the first step, and stays within them', () => {
@@ -610,17 +681,26 @@ describe('the handle', () => {
 
   test.each([
     [{}, [35, 47.5, 125, 1500, 2750, 125]],
-    [{ step: 1 }, [35, 47, 12, 1500, 2750, 1250]],
-    [{ step: 1, stepY: 50 }, [35, 47, 12, 1500, 2750, 25]],
-    [{ stepX: 4 }, [36, 44, 2, 1500, 2750, 125]],
+    [{ step: 1 }, [35, 47.5, 13, 1500, 2750, 1250, 1, 0]],
+    [{ step: 1, stepY: 50 }, [35, 47.5, 13, 1500, 2750, 25, 1, 0]],
+    [{ stepX: 4 }, [35, 47.5, 4, 1500, 2750, 125, 4, 0]],
     [{ stepX: 0.001 }, [35, 47.5, 6250, 1500, 2750, 125]],
+    // Two numbers travel as one here, so there are fewer steps than a mark has.
+    [{ stepX: 0.0005, stepY: 400 }, [35, 47.5, 8334, 1500, 2750, 4, 0.0015, 400]],
   ])('its steps with %j are %j', (steps, grid) => {
     expect(item({ ...envelope, handle: [41, 2300], onDrag: () => undefined, ...steps }).grid).toEqual(grid);
   });
 
+  test('it reaches both ends of both axes, and the answer hears whole steps between', () => {
+    const onDrag = vi.fn();
+    const { act } = run({ ...envelope, handle: [41, 2300], onDrag, stepX: 4, stepY: 400 });
+    for (const [nx, ny] of [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4]]) act?.(1, nx + plotBase * ny);
+    expect(onDrag.mock.calls).toEqual([[35, 1500], [36, 1600], [40, 2000], [44, 2400], [47.5, 2750]]);
+  });
+
   test('the codes of a chart carry every step of a mark and of a handle', () => {
     expect(plotSteps + plotBase * plotSteps).toBeLessThan(1e8);
-    for (const n of [0, 1, 4567, plotSteps]) expect(chartValue(viewMark(127, n))).toEqual([0, n]);
+    for (const n of [0, 1, 4567, plotSlides]) expect(chartValue(viewMark(127, n))).toEqual([0, n]);
     const onDrag = vi.fn();
     const { act } = run({
       label: 'Fine', dots: [['Here', 0, 0]], handle: [0, 0], onDrag, step: 1, xMin: 0, xMax: plotSteps, yMin: 0, yMax: plotSteps,
@@ -672,6 +752,8 @@ describe('the page and the guest count steps alike', () => {
   test.each<[Props]>([
     [base],
     [{ ...base, step: 0.3 }],
+    [{ ...base, step: 7 }],
+    [{ label: 'A', lines: [[[-3.3, 1], [8.1, 2]]], step: 0.7 }],
     [{ label: 'A', lines: [[[3.7, 1], [57.2, 2]]] }],
     [{ label: 'A', logX: true, lines: [[[2, 1], [70000, 2]]] }],
     [{ label: 'A', lines: [[[0.001, 1], [0.004, 2]]] }],
@@ -679,10 +761,10 @@ describe('the page and the guest count steps alike', () => {
   ])('%j', (props) => {
     const seen: number[] = [];
     const { item: got, act } = run({ ...props, onMark: (x: number) => seen.push(x) });
-    const [from, to, count] = got.slide ?? [0, 0, 0];
+    const [from, to, count, step] = got.slide ?? [0, 0, 0];
     for (let n = 0; n <= count; n++) act?.(0, n);
     expect(seen).toEqual(
-      Array.from({ length: count + 1 }, (_, n) => plotPlace(from, to, count, n, got.logX))
+      Array.from({ length: count + 1 }, (_, n) => plotPlace(from, to, count, n, got.logX, step))
     );
     expect(seen[0]).toBe(from);
     expect(seen[count]).toBe(to);
@@ -719,13 +801,27 @@ describe('the item the host takes', () => {
     expect(parses({ ...good, xTicks: [[1, '']] })).toBe(false);
     expect(parses({ ...good, xTicks: [[1, 'a'.repeat(25)]] })).toBe(false);
     expect(parses({ ...good, xTicks: Array.from({ length: 25 }, (_, i) => i) })).toBe(false);
-    expect(parses({ ...good, scrub: true, slide: [0, 60, 10000] })).toBe(false);
+    expect(parses({ ...good, scrub: true, slide: [0, 60, plotSlides] })).toBe(true);
+    expect(parses({ ...good, scrub: true, slide: [0, 60, plotSlides + 1] })).toBe(false);
+    expect(parses({ ...good, scrub: true, slide: [0, 60, 4, 0] })).toBe(false);
+    expect(parses({ ...good, scrub: true, slide: [0, 60, 4, 17, 1] })).toBe(false);
+    expect(parses({ ...good, grid: [0, 60, 10000, 40, 70, 10] })).toBe(false);
+    expect(parses({ ...good, grid: [0, 60, 10, 40, 70, 10, 6] })).toBe(false);
+    expect(parses({ ...good, grid: [0, 60, 10, 40, 70, 10, -6, 0] })).toBe(false);
+    // Only a line has gaps, and only up.
+    expect(parses({ ...good, lines: [['a', [[0, 1], [1, null], [2, 1]]]] })).toBe(true);
+    expect(parses({ ...good, lines: [['a', [[0, 1], [null, 1], [2, 1]]]] })).toBe(false);
+    expect(parses({ ...good, lines: [['a', [[0, 1], null, [2, 1]]]] })).toBe(false);
+    expect(parses({ ...good, areas: [['a', [[0, 1], [1, null], [2, 1], [3, 1]]]] })).toBe(false);
     expect(parses({ ...good, scrub: true, slide: [0, 60, 1.5] })).toBe(false);
   });
 
   test.each<[Partial<PlotFields>, string]>([
     [{ label: undefined }, 'plot label: a plot needs a name'],
     [{ lines: undefined }, 'plot lines: there is nothing to draw'],
+    ...[[[0, null]], [[0, null], [1, 5]], [[0, 5], [1, null]], [[0, 5], [1, null], [2, null], [3, 5]]].map(
+      (points): [Partial<PlotFields>, string] => [{ lines: [['a', points as [number, number | null][]]] }, 'plot lines: a gap in a line is one entry between two values']
+    ),
     [{ xMin: undefined }, 'plot xMin: the x axis needs a start below its end'],
     [{ xMin: 60 }, 'plot xMin: the x axis needs a start below its end'],
     [{ yMax: 30 }, 'plot yMin: the y axis needs a start below its end'],
@@ -748,6 +844,9 @@ describe('the item the host takes', () => {
     [{ scrub: true, slide: [0, 60, 10] }, 'plot onMark: a mark to slide needs its place and its steps'],
     [{ scrub: true, slide: [60, 0, 10], mark: 5 }, 'plot onMark: the steps of the mark do not fit its range'],
     [{ scrub: true, slide: [0, 60, 0], mark: 5 }, 'plot onMark: the steps of the mark do not fit its range'],
+    // The page and the guest count alike.
+    [{ scrub: true, slide: [0, 60, 5, 17], mark: 5 }, 'plot onMark: the steps of the mark do not fit its range'],
+    [{ drag: true, grid: [0, 60, 10, 40, 70, 10, 0, 7], handle: [1, 50] }, 'plot onDrag: the steps of the handle do not fit its axes'],
     [{ scrub: true, slide: [10, 50, 10], mark: 55 }, 'plot mark: the mark is outside the range it slides in'],
     [{ drag: true }, 'plot onDrag: a handle to drag needs its place and its steps'],
     [{ drag: true, grid: [0, 60, 10, 40, 70, 10] }, 'plot onDrag: a handle to drag needs its place and its steps'],
@@ -764,6 +863,10 @@ describe('the item the host takes', () => {
     expect(checkPlot({ ...good, logY: true })).toBeUndefined();
     expect(checkPlot({ label: 'A', dots: [['Here', 1, 2]], xMin: 0, xMax: 2, yMin: 0, yMax: 4 })).toBeUndefined();
     expect(checkPlot({ ...good, scrub: true, slide: [5, 5, 0], mark: 5 })).toBeUndefined();
+    expect(checkPlot({ ...good, scrub: true, slide: [3, 60, 4, 17], mark: 5 })).toBeUndefined();
+    expect(checkPlot({ ...good, drag: true, grid: [0, 60, 10, 40, 70, 5, 0, 7], handle: [1, 50] })).toBeUndefined();
+    // A gap needs no place on a log axis.
+    expect(checkPlot({ ...good, logX: true, logY: true, xMin: 1, lines: [['a', [[1, 50], [0, null], [2, 60]]]] })).toBeUndefined();
   });
 });
 

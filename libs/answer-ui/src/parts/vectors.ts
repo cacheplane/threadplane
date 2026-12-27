@@ -156,11 +156,21 @@ export const vectorsGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{$
     return at===0?"up":at===90?"to the right":at===180?"down":at===270?"to the left":at<180?at+"\\u00b0 right of up":(360-at)+"\\u00b0 left of up";
   };
 
-  // The sum of a chain and the axis of a split are bearings, so there an arrow says its own as well.
   const named=take("sum","result","resultant","total","net");
   const chain=on(take("chain","chained","tailToHead","headToTail"))||on(named);
   const line=take("resolve","along","axis","onto");
-  const bearings=north&&(chain||line!=null&&line!==false);
+  // Where up is north an arrow says its bearing. Forces that are not split or added up have a north only by default, and none that means anything.
+  const force=off===undefined&&/^(?:[km]?N|lb[sf]?|kgf?|kips?|pounds?|(?:kilo)?newtons?)$/i.test(unit);
+  const bearings=north&&(!force||chain||line!=null&&line!==false);
+  // {editable && setWind} is no handler where it is not editable.
+  const move=(handlers.onChange||undefined)??(handlers.onDrag||undefined);
+  if(move!==undefined&&typeof move!=="function")fail("onChange","expected a function, such as onChange={(bearing, length) => setWind([bearing, length])}");
+  // Whether a name says the length or the bearing itself, as in "Wind 330° at 30". The number in "Leg 1" or "2,000 ft" is neither.
+  const tells=(words,bearing,length)=>[...words.matchAll(/([a-z]?)(\\d[\\d,]*(?:\\.\\d+)?)\\s*([^\\s\\d,.;:)]*)/gi)].some(([,glued,digits,after])=>{
+    if(after[0]==="\\u00b0"||unit&&after.toLowerCase()===unit.toLowerCase())return true;
+    const n=Number(digits.replace(/,/g,"")),near=0.51*10**-(digits.split(".")[1]??"").length;
+    return !glued&&n>=10&&(Math.abs(n-length)<=near||n<=360&&Math.abs((n%360)-bearing)<=near);
+  });
   let whole=true;
   const every=on(take("xy"));
   // Whether an arrow has a place in it for something that is not there yet, as in ["Drift", null, null].
@@ -209,14 +219,16 @@ export const vectorsGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{$
     }
     if(length>1e12)fail("arrows","a length of "+said(b)+" is too long to draw. Count in a larger unit");
     whole=whole&&Number.isInteger(num(b))&&(!xy||Number.isInteger(num(a)));
-    // A name without a number gets the length after it, and before that the bearing it was written with.
+    // A name alone gets the length after it, and before that the bearing it was written with.
     let words=text(more.label,80);
-    if(!/\\d/.test(words)){
-      const from=more.sense==="from";
+    if(!tells(words,bearing,length)){
+      const from=more.sense==="from",turned=!i&&move;
       if(from)words=words.replace(/\\s+from$/i,"");
       // "Wind from the west" says from by itself.
-      const said=bearings&&!xy&&length?(!from||/\\bfrom\\b/i.test(words)?"":words?"from ":"From ")+three(bearing)+", ":"";
+      const said=length&&north&&(turned||bearings&&!xy)?(!from||/\\bfrom\\b/i.test(words)?"":words?"from ":"From ")+three(bearing)+", ":"";
       words=(words?words+" ":"")+said+amount(length)+suffix;
+      // One that a person turns says where it points, also where up is only up.
+      if(length&&!north&&turned)words+=", "+(from?"from ":"")+where(bearing);
     }
     // An arrow in the color of the page could not be seen.
     const p=more.paint==="paper"||more.paint==="tint"?"muted":more.paint;
@@ -273,9 +285,6 @@ export const vectorsGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{$
     if(second!==undefined)angle=Math.round(Math.abs(((second-way(arrows[0]))%360+540)%360-180));
   }
 
-  // {editable && setWind} is no handler where it is not editable.
-  const move=(handlers.onChange||undefined)??(handlers.onDrag||undefined);
-  if(move!==undefined&&typeof move!=="function")fail("onChange","expected a function, such as onChange={(bearing, length) => setWind([bearing, length])}");
   let step=Number(read(take("step","turnStep")??1));
   step=step>0?Math.round(Math.min(90,Math.max(0.1,step))*1000)/1000:1;
   let pace=Number(read(take("lengthStep","speedStep")??0));

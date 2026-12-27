@@ -25,7 +25,8 @@ function refused(props: Props, handlers: Parameters<typeof run>[1] = {}) {
   }
   return undefined;
 }
-const arrows = (written: unknown, more: Props = {}) => made({ arrows: written, ...more }).arrows;
+/** The arrows where up is only up, so that each says its length alone. */
+const arrows = (written: unknown, more: Props = {}) => made({ arrows: written, north: false, ...more }).arrows;
 
 const triangle = {
   label: 'Wind triangle',
@@ -63,7 +64,7 @@ test('an arrow is a name, a bearing and a length', () => {
     ['Drag 400', 270, 400, 'ink', 'to'],
     ['Calm 0', 0, 0, 'ink', 'to'],
   ]);
-  // A color by any of its names, and which way the bearing is meant.
+  // A color by any of its names, and which way the bearing is meant. The two of the paper could not be seen, so they are the muted one.
   expect(arrows([['A', 1, 5, 'red'], ['B', 2, 5, 'from'], ['C', 3, 5, '#0AF', 'from'], ['D', 4, 5, 'paper', 'toward'], ['E', 5, 5, 'tint']])).toEqual([
     ['A 5', 1, 5, 'bad', 'to'],
     ['B 5', 2, 5, 'ink', 'from'],
@@ -77,7 +78,7 @@ test('an arrow is a name, a bearing and a length', () => {
   ]);
   // {windy && [...]} is nothing where it is not windy.
   expect(arrows([['Wind', 330, 30], false, null])).toEqual([['Wind 30', 330, 30, 'ink', 'to']]);
-  for (const name of ['arrow', 'vectors', 'vector', 'forces']) expect(made({ [name]: [['Wind', 330, 30]] }).arrows).toEqual([['Wind 30', 330, 30, 'ink', 'to']]);
+  for (const name of ['arrow', 'vectors', 'vector', 'forces']) expect(made({ [name]: [['Wind', 330, 30]] }).arrows).toEqual([['Wind 330°, 30', 330, 30, 'ink', 'to']]);
   expect(arrows([['x'.repeat(100), 0, 5]])).toEqual([['x'.repeat(80) + ' 5', 0, 5, 'ink', 'to']]);
 });
 
@@ -184,18 +185,19 @@ test('a sum has no more decimals than its arrows, and never fewer than two digit
   expect(made({ arrows: [['A', 0, 30, 'xy'], ['B', 41, 0, 'xy']], sum: true, north: false }).sum).toBe('Sum 51, 54° right of up');
 });
 
-test('in a sum and in a split an arrow says its bearing, as the sum does', () => {
+test('where up is north an arrow says its bearing, as the sum does', () => {
   const said = (more: Props, rows: unknown[] = [['Heading', 41.2, 110], ['Wind', 20, 30, 'from']]) =>
-    (arrows(rows, { unit: 'kt', ...more }) as string[][]).map(([text]) => text);
+    (made({ arrows: rows, unit: 'kt', ...more }).arrows as string[][]).map(([text]) => text);
+  // Side by side as well as in a sum.
+  for (const more of [{}, { north: true }]) expect(said(more)).toEqual(['Heading 041°, 110 kt', 'Wind from 020°, 30 kt']);
   expect(said({ sum: 'Track' })).toEqual(['Heading 041°, 110 kt', 'Wind from 020°, 30 kt']);
   expect(said({ chain: true })).toEqual(['Heading 041°, 110 kt', 'Wind from 020°, 30 kt']);
   expect(said({ resolve: 260 }, [['Wind', 360, 15, 'from']])).toEqual(['Wind from 360°, 15 kt']);
-  // Not twice, and not for one that has no direction, no bearing or words with a number of their own.
-  expect(said({ sum: true }, [['Wind from', 20, 30, 'from'], ['', 90, 5], ['Calm', 0, 0], ['Leg 1', 90, 5], ['Lift', 0, 5, 'xy']])).toEqual([
+  // Not twice, and not for one that has no direction or no bearing.
+  expect(said({ sum: true }, [['Wind from', 20, 30, 'from'], ['', 90, 5], ['Calm', 0, 0], ['Lift', 0, 5, 'xy']])).toEqual([
     'Wind from 020°, 30 kt',
     '090°, 5 kt',
     'Calm 0 kt',
-    'Leg 1',
     'Lift 5 kt',
   ]);
   // A wind that says where it comes from in words says "from" once, and one without a name still says it.
@@ -205,8 +207,39 @@ test('in a sum and in a split an arrow says its bearing, as the sum does', () =>
     'From 360°, 20 kt',
   ]);
   expect(said({ sum: true, north: false })).toEqual(['Heading 110 kt', 'Wind 30 kt']);
-  // Side by side, an arrow is its length to scale.
-  expect(said({})).toEqual(['Heading 110 kt', 'Wind 30 kt']);
+  // Forces have no compass, unless the answer says that up is north, adds them up or splits one.
+  for (const unit of ['lb', 'N', 'kN', 'lbf', 'newtons']) {
+    expect(said({ unit }, [['Lift', 0, 50]]), unit).toEqual([`Lift 50 ${unit}`]);
+    expect(said({ unit, north: true }, [['Lift', 0, 50]]), unit).toEqual([`Lift 360°, 50 ${unit}`]);
+  }
+  expect(said({ unit: 'NM' }, [['Leg', 90, 50]])).toEqual(['Leg 090°, 50 NM']);
+});
+
+test('a number in a name that is neither its length nor its bearing does not stand for them', () => {
+  const said = (text: string, bearing = 180, length = 45, more: Props = {}) => (made({ arrows: [[text, bearing, length, 'from']], unit: 'kt', ...more }).arrows as string[][])[0][0];
+  // The height of a wind, the number of a leg or of an engine.
+  expect(said('2,000 ft')).toBe('2,000 ft from 180°, 45 kt');
+  expect(said('2,000 ft, from')).toBe('2,000 ft, from 180°, 45 kt');
+  expect(said('Leg 1', 1, 1)).toBe('Leg 1 from 001°, 1 kt');
+  // Not even where it is as much as the bearing after so many turns.
+  expect(said('2,000 ft', 200)).toBe('2,000 ft from 200°, 45 kt');
+  expect(said('F2', 30, 45, { north: false })).toBe('F2 45 kt');
+  // One that says either in its own words keeps them.
+  for (const text of ['Wind 180/45', 'Wind 45', 'Wind 180', 'Wind 45 kt at 3,000 ft', 'Gust 12kt', '40° off the nose', 'Wind 180° at 45 kt']) expect(said(text), text).toBe(text);
+  expect(said('Wind 000 at 45', 0)).toBe('Wind 000 at 45');
+  expect(said('Wind 45.1', 180, 45.13)).toBe('Wind 45.1');
+});
+
+test('an arrow that a person turns says where it points', () => {
+  const onChange = () => undefined;
+  const said = (more: Props, rows: unknown[] = [['Pull', 30, 50], ['Weight', 180, 40]]) =>
+    (made({ arrows: rows, unit: 'N', ...more }, { onChange }).arrows as string[][]).map(([text]) => text);
+  // The first is the one to move. The others say no more than they did.
+  expect(said({})).toEqual(['Pull 030°, 50 N', 'Weight 40 N']);
+  expect(said({ north: false })).toEqual(['Pull 50 N, 30° right of up', 'Weight 40 N']);
+  expect(said({ north: false }, [['Gust', 300, 5, 'from']])).toEqual(['Gust 5 N, from 60° left of up']);
+  expect(said({}, [['Pull', 30, 40, 'xy']])).toEqual(['Pull 037°, 50 N']);
+  expect(said({}, [['Calm', 30, 0]])).toEqual(['Calm 0 N']);
 });
 
 test('the first arrow in two parts, along a bearing and across it', () => {
@@ -274,7 +307,7 @@ test('an arrow to move has a step round and a step of length', () => {
   expect(wind(30, { disabled: true })).toMatchObject({ disabled: true, drag: true });
   expect(made({ arrows: [['Wind', 300, 15]] }, { onDrag: onChange }).drag).toBe(true);
   // Without a function nothing moves, and nothing has steps.
-  expect(made({ arrows: [['Wind', 300, 15]], step: 10, lengthStep: 5 })).toEqual({ label: 'Vectors', arrows: [['Wind 15', 300, 15, 'ink', 'to']] });
+  expect(made({ arrows: [['Wind', 300, 15]], step: 10, lengthStep: 5 })).toEqual({ label: 'Vectors', arrows: [['Wind 300°, 15', 300, 15, 'ink', 'to']] });
 
   // The page sends one number: steps round, and ten thousand times the steps of length.
   const { handler } = wind(15, { step: 10 });
@@ -314,7 +347,7 @@ test('the number the page sends for a place of the head', () => {
 });
 
 test('nothing but arrows is a picture, and what is not a prop is dropped', () => {
-  expect(made({ arrows: [['Wind', 330, 30]], style: 'color:red', onClick: 'x', html: '<b>' })).toEqual({ label: 'Vectors', arrows: [['Wind 30', 330, 30, 'ink', 'to']] });
+  expect(made({ arrows: [['Wind', 330, 30]], style: 'color:red', onClick: 'x', html: '<b>' })).toEqual({ label: 'Vectors', arrows: [['Wind 330°, 30', 330, 30, 'ink', 'to']] });
   expect(made({ title: ' Four   forces ', arrows: [['Lift', 0, 5]] }).label).toBe('Four forces');
   expect(made({ caption: 'x'.repeat(200), arrows: [['Lift', 0, 5]] }).label).toHaveLength(120);
 });

@@ -229,6 +229,24 @@ describe('plot', () => {
     expect(places[1]).toBe(Number((low + (high - low) / count).toPrecision(12)));
     for (const at of places) expect(String(at).length).toBeLessThan(12);
   });
+  test('the step asked for is the one the mark takes, also on a long axis, and it reaches the end', () => {
+    const { first, send, refuses } = open(
+      '<plot x="Altitude (ft)" lines={[["a", [[0, 0], [20000, 4]]]]} mark={n} step={1} onMark={setN} />',
+      'const [n,setN]=useState(1000)'
+    );
+    expect(first[0].slide).toEqual([0, 20000, 20000]);
+    for (const at of [100, 101, 19999, 20000]) expect(send(viewMark(0, at))[0].mark).toBe(at);
+    expect(refuses(viewMark(0, 20001))).toBe(true);
+    // And where the end is no whole number of steps from the start.
+    const uneven = open('<plot lines={[["a", [[0, 0], [47, 4]]]]} mark={n} step={10} onMark={setN} />', 'const [n,setN]=useState(0)');
+    expect(uneven.first[0].slide).toEqual([0, 47, 5, 10]);
+    expect([4, 5].map((at) => uneven.send(viewMark(0, at))[0].mark)).toEqual([40, 47]);
+    expect(uneven.refuses(viewMark(0, 6))).toBe(true);
+  });
+  test('a line keeps its gaps on the way to the page, and one that is broken otherwise is stopped there', () => {
+    const { first } = open('<plot lines={[["a", [[0, 1], [1, null], [2, null], [3, 4], [4, null]]]]} />');
+    expect(first[0].lines).toEqual([['a', [[0, 1], [1, null], [3, 4]]]]);
+  });
   test('a handle comes back exactly on large and small axes', () => {
     const { first, send } = open(
       '<plot label="a" areas={[["a", [[0, 0], [40000, 0], [40000, 0.002]]]]} handle={at} onDrag={(x, y) => setAt([x, y])} />',
@@ -263,7 +281,7 @@ describe('plot', () => {
   test('what cannot be drawn is refused in words', () => {
     expect(refusal('<plot label="a" />')).toBe('plot lines: there is nothing to draw: give lines, areas or dots');
     expect(refusal('<plot label="a" lines={[["a", [[0, 1], [1, "high"]]]]} />')).toBe(
-      'plot lines: "a" has a point that is not two finite numbers, at place 2'
+      'plot lines: "a" has a point that is not two finite numbers, at place 2. Write null for a value that is missing'
     );
     expect(refusal('<plot label="a" areas={[["a", [[0, 1], [1, 2]]]]} />')).toBe('plot areas: "a" needs 3 points or more, and has 2');
     expect(refusal('<plot label="a" logY lines={[["a", [[0, 0], [1, 2]]]]} />')).toBe(
@@ -1051,7 +1069,7 @@ describe('vectors', () => {
   test('without onChange it is only read, an empty handler is none, and disabled takes nothing', () => {
     for (const handler of ['', ' onChange={() => {}}']) {
       const { first, refuses } = open('<vectors label="x" arrows={[["Wind",330,30]]}' + handler + ' />');
-      expect(first[0]).toEqual({ tag: 'vectors', depth: 0, label: 'x', arrows: [['Wind 30', 330, 30, 'ink', 'to']] });
+      expect(first[0]).toEqual({ tag: 'vectors', depth: 0, label: 'x', arrows: [['Wind 330°, 30', 330, 30, 'ink', 'to']] });
       expect(refuses(viewHandle(0, 10, 12))).toBe(true);
     }
     const off = open('<vectors label="x" arrows={[["Wind",330,30]]} onChange={setN} disabled />');
@@ -1077,7 +1095,7 @@ describe('vectors', () => {
     });
     expect(send(viewHandle(0, 270, 12))[0]).toMatchObject({ arrows: [['Wind 270°, 12 kt', 270, 12, 'ink', 'to']], parts: ['Head 12 kt', 'Cross 0 kt'] });
     // A point of the compass is its bearing.
-    expect(open('<vectors label="x" arrows={[["Wind","west",3]]} />').first[0].arrows).toEqual([['Wind 3', 270, 3, 'ink', 'to']]);
+    expect(open('<vectors label="x" arrows={[["Wind","west",3]]} />').first[0].arrows).toEqual([['Wind 270°, 3', 270, 3, 'ink', 'to']]);
   });
   test('what cannot be drawn is refused in words', () => {
     const vectors = (props: string) => refusal(`<vectors label="x" ${props} />`);
@@ -1651,7 +1669,7 @@ const [wind,setWind]=useState([240,18]); const [roll,setRoll]=useState(900)`;
       // Eight steps of one, said before the frame that counts in tenths.
       delivery.enqueue(0, viewHandle(0, 240, 8));
       const next = guest.input(frame.revision, 0, viewHandle(0, 240, 9));
-      expect(itemsOf(next.nodes)[0]).toMatchObject({ arrows: [['Wind 9', 240, 9, 'ink', 'to']], lengthStep: 0.1 });
+      expect(itemsOf(next.nodes)[0]).toMatchObject({ arrows: [['Wind 240°, 9', 240, 9, 'ink', 'to']], lengthStep: 0.1 });
       delivery.publish(delivery.reconcile(next, true));
       // It is not handed on as 0.8: the page draws what is true, and the next move is counted in the new steps.
       expect(delivery.take()).toBeUndefined();

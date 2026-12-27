@@ -492,6 +492,27 @@ describe('the mark', () => {
     expect(mark).toHaveBeenLastCalledWith(4);
   });
 
+  test('it reaches both ends where they are no whole number of steps', () => {
+    const uneven: PlotItem = { ...stall, xMin: 0, xMax: 60, slide: [3.25, 57.2, 6, 10], mark: 57.2 };
+    const { q, mark, at, again, texts } = draw(uneven);
+    const input = q<HTMLInputElement>('input');
+    expect([input.max, input.value]).toEqual(['6', '6']);
+    // The end says itself, and not the round number next to it.
+    expect(q('.xy-flag text').textContent).toBe('57.2°');
+    for (const [x, n] of [[0, 0], [5 / 60, 0], [8 / 60, 1], [0.5, 3], [53 / 60, 5], [54 / 60, 6], [1, 6]]) {
+      fire(q('svg'), 'pointerdown', { ...pointer, ...at(x, 0.5) });
+      fire(q('svg'), 'pointerup', pointer);
+      // One where the mark is already asks for nothing.
+      if (n < 6) expect(mark, String(x)).toHaveBeenLastCalledWith(n);
+    }
+    // Every place the page may ask for is the step it shows then.
+    for (let n = 0; n <= 6; n++) {
+      again({ ...uneven, mark: plotPlace(3.25, 57.2, 6, n, false, 10) });
+      expect(input.value).toBe(String(n));
+      expect(texts('.xy-flag text')).toEqual([['3.25°', '10°', '20°', '30°', '40°', '50°', '57.2°'][n]]);
+    }
+  });
+
   test('on a log axis the steps are equal ratios', () => {
     const item: PlotItem = {
       label: 'Growth',
@@ -1015,6 +1036,11 @@ describe('the steps a reader takes', () => {
     expect(plotPlace(0, 60, 120, NaN)).toBe(0);
     expect(plotPlace(0, 60, 120, 2.4)).toBe(1);
     expect(plotPlace(5, 5, 0, 3)).toBe(5);
+  });
+
+  test('are whole numbers of a step that does not fit the ends, and the ends', () => {
+    expect([0, 1, 2, 3, 4].map((n) => plotPlace(-7, 7, 4, n, false, 5))).toEqual([-7, -5, 0, 5, 7]);
+    expect([0, 1, 2, 3, 9].map((n) => plotPlace(0, 1, 4, n, false, 0.3))).toEqual([0, 0.3, 0.6, 0.9, 1]);
   });
 
   test('on a log axis are equal ratios, to four figures', () => {
@@ -1854,6 +1880,115 @@ describe('a line that goes straight up', () => {
     expect(all('.xy-read > span').map((cell) => cell.getAttribute('data-series'))).toEqual([null, '1', '2']);
     expect(all('.xy-at circle').map((dot) => dot.getAttribute('data-series'))).toEqual(['1', '2']);
     expect(texts('.xy-key span')).toEqual(['Straight up at this bank angle']);
+  });
+});
+
+describe('a line with gaps', () => {
+  const sales: PlotItem = {
+    label: 'Two shops',
+    xTitle: 'Month',
+    yTitle: 'Sales ($)',
+    lines: [
+      ['Old', [[1, 5], [2, 6], [3, null], [4, 9], [5, null], [6, 3], [7, 4]]],
+      ['New', [[1, 1], [7, 7]]],
+    ],
+    mark: 3,
+    scrub: true,
+    slide: [1, 7, 6],
+    xMin: 1,
+    xMax: 7,
+    yMin: 0,
+    yMax: 10,
+  };
+  const row = (texts: (selector: string) => (string | null)[]) => texts('.xy-read > span');
+
+  test('stops before each and goes on after it, and a point between two of them is a dot', () => {
+    const { q, all } = draw(sales);
+    // One element for each line, in its color.
+    expect(all('.xy-lines > *').map((el) => [el.localName, el.getAttribute('data-series')])).toEqual([['g', '0'], ['polyline', '1']]);
+    const parts = Array.from(q('.xy-lines > g').children);
+    expect(parts.map((el) => el.localName)).toEqual(['polyline', 'circle', 'polyline']);
+    expect(parts.map((el) => el.getAttribute('points')?.split(' ').length)).toEqual([2, undefined, 2]);
+    expect(Number(parts[1].getAttribute('r'))).toBeGreaterThanOrEqual(3);
+  });
+
+  test('has no value in a gap: in the row, on the line and in words', () => {
+    const { q, texts, all, again } = draw(sales);
+    expect(row(texts)).toEqual(['Month3', 'Old–', 'New$3']);
+    expect(all('.xy-at circle')).toHaveLength(1);
+    expect(q('input').getAttribute('aria-valuetext')).toBe('3, Old no value, New $3');
+    expect(describePlot(sales)).toContain('Marked: Month 3: Old no value, New $3.');
+    // Nor anywhere on the way across it, and at its ends the line says what it is there.
+    for (const [mark, old] of [[2, '$6'], [2.01, '–'], [3.99, '–'], [4, '$9'], [4.5, '–'], [6, '$3'], [6.5, '$3.50']] as const) {
+      again({ ...sales, slide: [1, 7, 600], mark });
+      expect(row(texts)[1], String(mark)).toBe('Old' + old);
+      expect(all('.xy-at circle'), String(mark)).toHaveLength(old === '–' ? 1 : 2);
+    }
+  });
+
+  test('has its name at its end, and says in words where nothing is known', () => {
+    const { texts, frame, all } = draw(sales);
+    expect(texts(".xy-name[data-kind='line']")).toEqual(['Old', 'New']);
+    expect(Number(all(".xy-name[data-kind='line']")[0].getAttribute('x'))).toBeGreaterThan(frame().left + frame().across);
+    expect(describePlot(sales)).toContain('Line Old: starts at $5 at 1, ends at $4 at 7, lowest $3 at 6, highest $9 at 4, with no value between 2 and 4, or 4 and 6.');
+    const many: PlotItem = { ...sales, lines: [['Old', Array.from({ length: 21 }, (_, i) => [1 + i * 0.3, i % 2 ? null : 5] as const)]] };
+    expect(describePlot(many)).toContain(', with 10 gaps.');
+  });
+
+  test('no name lies on a point between two gaps', () => {
+    const { q, all } = draw({ ...sales, lines: [['Old', [[1, 5], [3, null], [4, 5], [5, null], [7, 5]]]], dots: [['Here', 3.9, 5]], mark: undefined, scrub: undefined, slide: undefined });
+    const dot = q('.xy-lines circle');
+    const [cx, cy] = ['cx', 'cy'].map((key, k) => Number(dot.getAttribute(key)) + Number(q('.xy-field').getAttribute('xy'[k])) + 2);
+    for (const name of all('.xy-name')) {
+      const [x, y] = ['x', 'y'].map((key) => Number(name.getAttribute(key)));
+      const wide = must(name.textContent).length * 6.7;
+      const from = { start: x, middle: x - wide / 2, end: x - wide }[must(name.getAttribute('text-anchor'))] ?? NaN;
+      expect(cx > from && cx < from + wide && cy > y - 11 && cy < y + 4, must(name.textContent)).toBe(false);
+    }
+  });
+
+  test('a bracket to it is not there in a gap', () => {
+    const { q, again } = draw({ ...sales, gap: [1, 0, 'Lead'] });
+    expect(q('.xy-gap').getAttribute('display')).toBe('none');
+    again({ ...sales, gap: [1, 0, 'Lead'], mark: 4 });
+    expect(q('.xy-gap').hasAttribute('display')).toBe(false);
+    expect(q('.xy-said').textContent).toContain('Lead $5 from New to Old');
+  });
+
+  test('the row below the plot stays as it is, and its elements too, while the mark goes over a gap', () => {
+    const { q, all, again } = draw(sales);
+    const [line, cells] = [q('.xy-lines > g'), all('.xy-read > span')];
+    again({ ...sales, mark: 4 });
+    expect(q('.xy-lines > g')).toBe(line);
+    expect(all('.xy-read > span')).toEqual(cells);
+    // One that is whole again is a line again.
+    again({ ...sales, lines: [['Old', [[1, 5], [7, 4]]]] });
+    expect(all('.xy-lines > *').map((el) => el.localName)).toEqual(['polyline']);
+  });
+
+  test('its parts have the dash of the line where a key names it', () => {
+    const long = 'A name with no room beside the plot';
+    const { all } = draw({ ...sales, lines: [[long, [[1, 1], [7, 7]]], [long + ' too', [[1, 5], [2, 6], [3, null], [4, 9], [5, 8]]]] });
+    expect(all('.xy-lines > g > polyline').map((el) => el.getAttribute('data-dash'))).toEqual(['1', '1']);
+  });
+});
+
+describe('an amount as far off as a place can be', () => {
+  const far = 1e100;
+  const growth: PlotItem = { label: 'Growth', lines: [['e', [[0, 1], [100, 5], [200, far], [300, -far]]]], mark: 200, xMin: 0, xMax: 300, yMin: 0, yMax: 10 };
+  test('is said to be more than that, and so is the line on its way there', () => {
+    const { texts, again } = draw(growth);
+    expect(texts('.xy-read b')).toEqual(['200', 'over 10¹⁰⁰']);
+    again({ ...growth, mark: 150 });
+    expect(texts('.xy-read b')).toEqual(['150', 'over 5 × 10⁹⁹']);
+    again({ ...growth, mark: 300 });
+    expect(texts('.xy-read b')).toEqual(['300', 'under -10¹⁰⁰']);
+    // Up to where it leaves for there it is what it is.
+    for (const [mark, text] of [[50, '3'], [100, '5']] as const) {
+      again({ ...growth, mark });
+      expect(texts('.xy-read b')[1]).toBe(text);
+    }
+    expect(describePlot({ ...growth, yTitle: 'Cost ($)' })).toContain('highest over $');
   });
 });
 

@@ -187,6 +187,16 @@ function key(el: Element, name: string, more: KeyboardEventInit = {}) {
   return event;
 }
 
+test('the slider says the bearing, also of an arrow whose name does not', () => {
+  const said = (text: string, more: Partial<VectorsItem> = {}) =>
+    handle(mount({ label: 'A', arrows: [[text, 30, 50, 'ink', 'to']], drag: true, step: 1, lengthStep: 1, ...more })).getAttribute('aria-valuetext');
+  expect(said('Pull 50 N')).toBe('Pull 50 N, on 030°');
+  expect(said('Pull 030°, 50 N')).toBe('Pull 030°, 50 N');
+  // Where up is only up the name has the words already.
+  expect(said('Pull 50 N, 30° right of up', { north: false })).toBe('Pull 50 N, 30° right of up');
+  expect(said('Pull 50 N', { north: false })).toBe('Pull 50 N, 30° right of up');
+});
+
 test('Left and Right turn the arrow a step, Up and Down change its length', () => {
   const onChange = vi.fn();
   const el = mount(wind(300, 15), { change: onChange });
@@ -381,6 +391,29 @@ test('six arrows in a column of 320 each keep a name of their own inside it', ()
     for (const b of boxes.slice(i + 1)) expect(a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1], `${a} over ${b}`).toBe(false);
   for (const [left, , right] of boxes) expect(left >= 0 && right <= 320, `${left} to ${right}`).toBe(true);
   for (const { tail, head } of strokes(el)) for (const x of [tail[0], head[0]]) expect(x >= 0 && x <= 320).toBe(true);
+});
+
+test('the line from a name to its arrow runs through no other name', () => {
+  // Winds aloft, as a pilot has them: close together, and each with its height, its bearing and its speed.
+  const el = mount({
+    label: 'Winds aloft',
+    unit: 'kt',
+    arrows: ([['3,000 ft', 240, 18], ['6,000 ft', 260, 27], ['9,000 ft', 275, 35], ['12,000 ft', 280, 44], ['18,000 ft', 290, 60], ['Surface', 200, 9]] as const).map(
+      ([name, from, speed]) => [`${name} from ${from}°, ${speed} kt`, from, speed, 'ink', 'from']
+    ),
+  });
+  const top = Number((one(el, 'svg').getAttribute('viewBox') as string).split(' ')[1]);
+  const ties = all(el, '.vectors-leaders path').map((path) => numbers(path.getAttribute('d')));
+  expect(ties.length).toBeGreaterThan(0);
+  for (const name of all(el, '.vectors-name')) {
+    const [left, up, width] = [name.style.left, name.style.top, name.style.width].map(parseFloat);
+    for (const [ax, ay, bx, by] of ties)
+      for (let n = 0; n < 40; n++) {
+        const [x, y] = [ax + ((bx - ax) * n) / 40, ay + ((by - ay) * n) / 40 - top];
+        // The line ends at the edge of its own.
+        expect(x > left + 1 && x < left + width - 1 && y > up + 1 && y < up + 14, `${name.textContent} at ${x} ${y}`).toBe(false);
+      }
+  }
 });
 
 test('each name is nearest to its own arrow, or a line ties it to that one', () => {

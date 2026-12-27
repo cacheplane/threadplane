@@ -133,7 +133,10 @@ function wordsOf(p: VectorsItem) {
   return [
     ...p.arrows.map(([text, bearing, length, , sense]) => {
       if (!length) return text;
-      if (!north) return `${text}, ${sense === 'from' ? 'from ' : ''}${wayWords(bearing)}`;
+      if (!north) {
+        const way = `, ${sense === 'from' ? 'from ' : ''}${wayWords(bearing)}`;
+        return text.endsWith(way) ? text : text + way;
+      }
       // Its bearing, unless its name says it already.
       const said = new RegExp(`(^|\\D)0*${Math.round(bearing) % 360 || '(0|360)'}\\s*°`).test(text);
       return said ? text : `${text}, ${sense === 'from' ? 'from' : 'on'} ${three(bearing)}`;
@@ -367,7 +370,8 @@ function paint(s: State) {
         'aria-valuemin': '0',
         'aria-valuemax': '359',
         'aria-valuenow': String(near(p.arrows[0][1])),
-        'aria-valuetext': p.arrows[0][0],
+        // With its bearing, also where the name on the picture says only a number of its own.
+        'aria-valuetext': wordsOf(p)[0],
         'aria-disabled': s.off && 'true',
         'data-move': !s.off && '',
       }
@@ -579,10 +583,26 @@ function* arrange(s: State, room: number, margin: number, sizes: ReturnType<type
       let cy = my + ux * out * (7 + reach(width, height, -uy, ux));
       const first = cy;
       // The line that ties it to its arrow goes through no other name, where there is such a place.
-      const tie = (to: Box): Stroke => [mx, my, ...nearestOn(to, mx, my)];
+      let [ax, ay] = [mx, my];
+      const tie = (to: Box): Stroke => [ax, ay, ...nearestOn(to, ax, ay)];
       const open = (to: Box) => !taken.some((other) => crosses(other, tie(to), 2));
       box = boxAt(nx, cy, width, height);
       for (let n = 0; n < 60 && !(free(box) && open(box)); n++) box = boxAt(nx, (cy += way), width, height);
+      if (!(free(box) && open(box))) {
+        // Or to a side of there, from another place on the arrow: the nearest of all that are clear.
+        let least = Infinity;
+        for (const part of [0.5, 0.75, 0.95, 0.3]) {
+          const [px, py] = [x1 + (x2 - x1) * part, y1 + (y2 - y1) * part];
+          for (const at of [nx, width / 2, room / 2, room - width / 2])
+            for (let n = -60; n <= 60; n++) {
+              const one = boxAt(at, first + 4 * n, width, height);
+              const [tx, ty] = nearestOn(one, px, py);
+              const long = Math.hypot(tx - px, ty - py);
+              if (long >= least || !free(one) || taken.some((other) => crosses(other, [px, py, tx, ty], 2))) continue;
+              [least, box, ax, ay] = [long, one, px, py];
+            }
+        }
+      }
       if (!(free(box) && open(box))) {
         box = boxAt(nx, (cy = first), width, height);
         for (let n = 0; n < 120 && !free(box); n++) box = boxAt(nx, (cy += way), width, height);
