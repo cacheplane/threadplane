@@ -1,0 +1,2270 @@
+{
+  "domain": "aviation",
+  "area": "training-careers",
+  "threads": [
+    {
+      "id": "training-careers-01",
+      "persona": "prospective student comparing two schools, typing on a phone",
+      "register": "terse",
+      "need": "Know the legal minimum hours for a private certificate under each kind of school before a sales call.",
+      "turns": [
+        {
+          "say": "ppl min hours part 61 vs 141",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "Two numbers and one caveat; any block would be slower to read than the sentence.",
+            "layout": "One sentence: 40 hours under Part 61 and 35 hours under Part 141 (FAA, airplane single-engine). A second sentence breaking the Part 61 figure into 20 hours with an instructor and 10 solo. A third sentence with the caveat that most people finish in roughly 60 to 75 hours under either part, so the 5-hour difference rarely decides the cost.",
+            "elements": [],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "FAA Part 61 (14 CFR 61.109(a)) requires at least 40 hours of flight time for a private pilot certificate, airplane single-engine, including 20 hours of flight training and 10 hours of solo",
+              "An approved Part 141 private pilot course requires at least 35 hours of flight training",
+              "The difference in the legal minimum is 5 hours, and both lead to the same certificate",
+              "Roughly 60 to 75 hours is the commonly quoted real-world range; it is a rule of thumb, not a regulation"
+            ]
+          }
+        }
+      ],
+      "primitives": []
+    },
+    {
+      "id": "training-careers-02",
+      "persona": "33-year-old office worker pricing a private certificate at a school near Denver",
+      "register": "novice",
+      "need": "Get an honest total for a private certificate at this school's rates and understand how long it takes on a weekend schedule.",
+      "turns": [
+        {
+          "say": "how much is it actually going to cost me to get my private pilot license? the school at centennial airport charges $189/hr for the 172 and $75/hr for the instructor. their website says \"as low as $11k\" which feels optimistic",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The total depends on how many hours this person ends up needing, which nobody knows yet; letting them move the hours shows both where the school's $11k comes from and what a realistic figure is.",
+            "layout": "Answer first: plan on about $17,000 to $19,000 at those rates; the $11k figure is what the bare legal minimum of 40 hours costs. Then a small estimator: three sliders for flight hours, hours with the instructor and ground instruction hours, the two rates pre-filled from the question, and an editable 'other costs' line. A total in large type, with a stacked bar splitting it into aircraft, flight instruction, ground instruction and other. A marker on the hours slider at 40 labelled 'legal minimum'.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Total flight hours, 40 to 90 h, step 1, default 65; tick at 40 labelled 'legal minimum (Part 61)'"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Hours flown with the instructor, 20 to 70 h, step 1, default 45; cannot exceed total flight hours"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Ground instruction, 0 to 30 h, step 1, default 15, billed at the instructor rate"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Aircraft rate $189/h (Cessna 172) and instructor rate $75/h, both editable"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Other costs, each editable and marked as an estimate: knowledge test $175, medical exam $200, examiner fee $900, headset and books $750 (total $2,025)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Estimated total, in dollars"
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "One stacked horizontal bar: aircraft, flight instruction, ground instruction, other, each segment labelled with its dollar amount"
+              }
+            ],
+            "interactions": [
+              "Drag total flight hours: aircraft cost and the total change; dragging to 40 with 20 instructor hours and 0 ground hours reproduces the school's figure",
+              "Drag instructor hours or ground hours: the instruction segments and the total change",
+              "Edit any rate or other-cost line: the total follows"
+            ],
+            "defaults": "65 flight hours, 45 with instructor, 15 ground hours, $189/h aircraft, $75/h instructor, $2,025 other costs.",
+            "mustBeTrue": [
+              "At the defaults: aircraft 65 x $189 = $12,285, flight instruction 45 x $75 = $3,375, ground instruction 15 x $75 = $1,125, other $2,025, total $18,810",
+              "At the legal minimum (40 flight hours, 20 with instructor, no paid ground): $7,560 + $1,500 = $9,060, or $11,085 with the $2,025 of other costs, which matches 'as low as $11k'",
+              "FAA Part 61 minimum for a private certificate is 40 hours including 20 hours of flight training and 10 hours solo",
+              "The other-cost amounts are typical estimates and vary by region and examiner; the answer must say so"
+            ]
+          }
+        },
+        {
+          "say": "why 65 hours? faa says 40",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a short 'why' with one distinction to make (minimum versus proficiency); the estimator above already carries the numbers.",
+            "layout": "Three or four sentences. 40 hours is the least the regulation allows, not the amount needed to pass. The test is to a fixed performance standard, and an instructor only signs you off once you fly to it, which for most people takes roughly 60 to 75 hours. What moves the number: how often you fly (twice a week or more usually finishes in fewer hours than once a week), weather gaps, and airspace busy enough to add taxi and holding time, as at Centennial. Close by pointing back to the slider above: try 55 and 75 to see the range.",
+            "elements": [],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "40 hours is the Part 61 legal minimum (14 CFR 61.109(a)): at least 20 hours of flight training and 10 hours of solo",
+              "The 60 to 75 hour figure is a commonly quoted average and a rule of thumb, not a requirement",
+              "The practical test is graded against the Airman Certification Standards, not against hours flown",
+              "At $189 and $75 per hour, each extra 10 hours with an instructor adds $2,640"
+            ]
+          }
+        },
+        {
+          "say": "sorry I had that wrong, 189 is the 172SP. they have a 152 for 139 and thats probably what I'd train in. how much does that save",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person corrected one input; the answer is the difference, shown as the two aircraft side by side at the hours they already set.",
+            "layout": "Answer first: about $3,250 less over 65 hours, bringing the estimate to roughly $15,560. Then the two aircraft side by side at the hours already set, a 'saves' figure, the same hours slider so the saving can be read at 40 or 80 hours, and a note that the 152 is a two-seat aircraft with a 1,670 lb maximum weight, so they should check their own weight plus the instructor and fuel before committing.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Total flight hours, 40 to 90 h, step 1, carried over from the earlier answer (65)"
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Two columns (Cessna 152 at $139/h, Cessna 172SP at $189/h), rows: aircraft cost, flight instruction, ground instruction, other costs, total; the cheaper total marked"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Saved by training in the 152, in dollars"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the 152 seats two and has a maximum take-off weight of 1,670 lb; two adults and full fuel can exceed it, so ask the school to run the numbers"
+              }
+            ],
+            "interactions": [
+              "Drag flight hours: both columns and the saving update, at $50 per flight hour"
+            ],
+            "defaults": "65 flight hours, 45 with instructor, 15 ground hours, other costs $2,025, all carried from the first answer; $139/h and $189/h.",
+            "mustBeTrue": [
+              "The saving is 65 x ($189 - $139) = $3,250",
+              "The 152 total at the carried-over settings is $9,035 + $3,375 + $1,125 + $2,025 = $15,560, against $18,810 in the 172SP",
+              "At 40 flight hours the saving is $2,000",
+              "The Cessna 152's maximum take-off weight is 1,670 lb"
+            ]
+          }
+        },
+        {
+          "say": "if i can only fly saturdays how long is this going to take",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Calendar time depends on lessons per week and cancellations, both of which the person will want to try; it reuses the hours they already set.",
+            "layout": "Answer first: at one lesson a week, about a year if nothing cancels, and more like 15 months once weather and maintenance cancellations are counted. Then a small planner: lessons per week, hours per lesson, share of lessons cancelled, with the 65 hours carried over. Results: lessons needed, calendar weeks, months. A horizontal bar showing the length against a 24-month line labelled 'knowledge test expires'. A tip that once a week usually means more total hours because each lesson starts with review.",
+            "elements": [
+              {
+                "kind": "stepper",
+                "purpose": "Lessons per week, 1 to 5, default 1"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Flight hours per lesson, 1.0 to 2.0 h, step 0.1, default 1.3"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Lessons cancelled (weather, maintenance), 0 to 50 %, step 5, default 25"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Lessons needed; calendar weeks; calendar months"
+              },
+              {
+                "kind": "timeline",
+                "purpose": "A bar from 'first lesson' to 'checkride ready' in months, with a marker at 24 months labelled 'knowledge test result expires'"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: flying once a week tends to raise the total hours needed; two lessons a week roughly halves the calendar time"
+              }
+            ],
+            "interactions": [
+              "Change lessons per week: weeks and months recompute and the timeline bar shortens",
+              "Drag the cancellation share: weeks stretch",
+              "Total hours stays linked to the estimator above; changing it there changes lessons needed here"
+            ],
+            "defaults": "65 flight hours (from the earlier answer), 1 lesson per week, 1.3 h per lesson, 25 % cancelled.",
+            "mustBeTrue": [
+              "65 h at 1.3 h per lesson is 50 lessons",
+              "At 1 lesson a week with no cancellations that is 50 weeks (about 11.5 months); with 25 % cancelled it is about 67 weeks (about 15 months)",
+              "At 2 lessons a week with 25 % cancelled it is about 33 weeks (under 8 months)",
+              "An FAA knowledge test result is valid for 24 calendar months, so the practical test has to be passed inside that window"
+            ]
+          }
+        },
+        {
+          "say": "ok and what do they actually test on the checkride",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The test is a published list with numeric tolerances; a scannable outline with the numbers pulled out is what a student returns to, and prose would bury them.",
+            "layout": "Answer first: an oral exam on the ground followed by a flight of roughly an hour and a half, both graded against the FAA's Airman Certification Standards for private pilot. One sentence on the order of the day: paperwork and eligibility check, oral, flight, debrief and temporary certificate. Then an outline of the areas of operation, each opening to its tasks. Then a table of the tolerances students miss most.",
+            "elements": [
+              {
+                "kind": "accordion",
+                "purpose": "Areas of operation for a single-engine applicant: I Preflight Preparation, II Preflight Procedures, III Airport Operations, IV Takeoffs, Landings and Go-Arounds, V Performance and Ground Reference Maneuvers, VI Navigation, VII Slow Flight and Stalls, VIII Basic Instrument Maneuvers, IX Emergency Operations, XI Night Operations, XII Postflight Procedures; each opens to its task list"
+              },
+              {
+                "kind": "table",
+                "purpose": "Key tolerances: steep turns (about 45 deg bank +/-5 deg, altitude +/-100 ft, airspeed +/-10 kt, roll out within 10 deg of entry heading); slow flight (altitude +/-100 ft, heading +/-10 deg, airspeed +10/-0 kt); short-field landing (touch down within 200 ft beyond the chosen point); normal landing (within 400 ft beyond the chosen point)"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: one task outside tolerance without prompt correction fails the test, but only the failed areas are normally retested"
+              }
+            ],
+            "interactions": [
+              "Open an area of operation to see its tasks"
+            ],
+            "defaults": "Outline collapsed; tolerance table visible.",
+            "mustBeTrue": [
+              "The private pilot airplane ACS has 12 areas of operation; area X (Multiengine Operations) does not apply to a single-engine test, leaving 11",
+              "Steep turns: about 45 deg of bank, +/-5 deg, altitude +/-100 ft, airspeed +/-10 kt, roll out on entry heading +/-10 deg",
+              "Slow flight: altitude +/-100 ft, heading +/-10 deg, airspeed +10/-0 kt",
+              "Short-field landing: touch down within 200 ft beyond or on the specified point; normal landing: within 400 ft"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "number-field",
+        "key-value-list",
+        "metric",
+        "bar-chart",
+        "comparison-table",
+        "callout",
+        "stepper",
+        "timeline",
+        "accordion",
+        "table"
+      ]
+    },
+    {
+      "id": "training-careers-03",
+      "persona": "private pilot who rents from a club near Chicago and flies a few times a year",
+      "register": "conversational",
+      "need": "Find out whether he can legally take his wife flying this Saturday, and after dark.",
+      "turns": [
+        {
+          "say": "checked out in the club 172 at palwaukee back in the summer but haven't flown since july 19. it's nov 18 now. can I take my wife up this saturday the 21st",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is a date comparison against a 90-day rule; showing the window on a line makes the 'no, but fixable the same morning' obvious and lets him test other dates.",
+            "layout": "Answer first: not yet. To carry a passenger you need three takeoffs and landings in the preceding 90 days, and your window from July 19 closed on October 17. Fly three laps of the pattern alone on Saturday morning and you can take her up the same day. Then a small currency check: two date fields, a 90-day bar on a timeline with Saturday marked, and status badges for passenger currency and flight review. A note to check the club's own recency rule.",
+            "elements": [
+              {
+                "kind": "date-time-field",
+                "purpose": "Date of your last three takeoffs and landings; default 19 July"
+              },
+              {
+                "kind": "date-time-field",
+                "purpose": "Date of the planned flight; default Saturday 21 November"
+              },
+              {
+                "kind": "timeline",
+                "purpose": "A line from July to December with the 90-day window shaded from the last-landings date, its end labelled, and the planned flight marked"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Day passenger currency: 'lapsed 17 Oct' or 'current until <date>'; flight review: 'not given' until entered"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: the three takeoffs and landings can be flown solo, and by day in a nosewheel aircraft they can be touch-and-goes; note: many clubs add their own 60 or 90 day checkout rule"
+              }
+            ],
+            "interactions": [
+              "Change the last-landings date: the shaded window moves and the badge flips between lapsed and current",
+              "Change the planned flight date: the marker moves and the day count updates"
+            ],
+            "defaults": "Last landings 19 July; planned flight 21 November, both in the current year.",
+            "mustBeTrue": [
+              "FAA rule (14 CFR 61.57(a)): three takeoffs and three landings as sole manipulator within the preceding 90 days, in the same category and class, to carry passengers",
+              "90 days from 19 July runs through 17 October",
+              "21 November is 125 days after 19 July, so the requirement is not met",
+              "He may fly solo while not passenger-current, which is how currency is regained"
+            ]
+          }
+        },
+        {
+          "say": "oh wait I'm wrong, I did the archer checkout on aug 30, 4 landings. and my last flight review was march of last year. does that change it",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The correction flips the answer; updating the same check shows why, and adds the second date he just supplied.",
+            "layout": "Answer first: yes, that changes it. The Archer and the 172 are the same category and class, so four landings on August 30 keep you passenger-current through November 28, and Saturday is day 83. Your flight review is good through the end of March next year. Then the same currency check with the new dates filled in, both badges now showing current, and a line saying what happens after November 28.",
+            "elements": [
+              {
+                "kind": "date-time-field",
+                "purpose": "Last three takeoffs and landings; now 30 August"
+              },
+              {
+                "kind": "date-time-field",
+                "purpose": "Flight review month; March of last year"
+              },
+              {
+                "kind": "timeline",
+                "purpose": "The 90-day window from 30 August ending 28 November, with Saturday 21 November inside it, and the flight review expiry at 31 March of next year further right"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Day passenger currency: 'current until 28 Nov'; flight review: 'valid through 31 Mar' with next year's number"
+              }
+            ],
+            "interactions": [
+              "Move the planned flight date past 28 November: the passenger badge flips to lapsed",
+              "Change the flight review month: the expiry moves to the end of the 24th month after it"
+            ],
+            "defaults": "Last landings 30 August; planned flight 21 November; flight review March of last year.",
+            "mustBeTrue": [
+              "A Piper Archer and a Cessna 172 are both airplane single-engine land, so landings in one count for the other",
+              "21 November is 83 days after 30 August; the 90-day window runs through 28 November",
+              "A flight review flown in March of last year is valid through 31 March of next year (24 calendar months, 14 CFR 61.56)",
+              "A planned flight on 29 November or later would again need three fresh takeoffs and landings first"
+            ]
+          }
+        },
+        {
+          "say": "nice. we were thinking go around sunset and come back after dark to see the skyline, sunset is 4:26",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Three different rules start at three different times around sunset; a clock strip is the only form that keeps them straight.",
+            "layout": "Answer first: day currency does not cover that. To carry a passenger from one hour after sunset you need three full-stop takeoffs and landings made in that same night period in the last 90 days, so with a 4:26 sunset you would have to be back on the ground by 5:26 pm. Then a clock strip from 4:00 to 6:30 pm marking sunset, the end of civil twilight and one hour after sunset, with what begins at each. Then the fix: three full-stop night landings solo on an evening before Saturday.",
+            "elements": [
+              {
+                "kind": "date-time-field",
+                "purpose": "Sunset time; default 4:26 pm"
+              },
+              {
+                "kind": "timeline",
+                "purpose": "Clock strip 4:00 to 6:30 pm with three marks: 4:26 sunset (position lights on), about 4:55 end of civil twilight (time logs as night), 5:26 one hour after sunset (night passenger currency applies); a draggable 'planned landing' marker"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Planned landing: 'legal on day currency' or 'needs night currency'"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: night currency landings must be to a full stop; touch-and-goes do not count"
+              }
+            ],
+            "interactions": [
+              "Drag the planned landing marker: the badge flips at 5:26 pm",
+              "Change the sunset time: all three marks shift"
+            ],
+            "defaults": "Sunset 4:26 pm; planned landing marker at 6:00 pm.",
+            "mustBeTrue": [
+              "FAA night passenger currency (14 CFR 61.57(b)): three takeoffs and three landings to a full stop within the preceding 90 days, made between one hour after sunset and one hour before sunrise",
+              "One hour after a 4:26 pm sunset is 5:26 pm",
+              "A landing with his wife at 5:20 pm is legal on day currency; at 5:40 pm it is not unless he is night-current",
+              "Loggable night time starts at the end of evening civil twilight, roughly half an hour after sunset at Chicago in November (rule of thumb; look up the exact time)"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "date-time-field",
+        "timeline",
+        "badge",
+        "callout"
+      ]
+    },
+    {
+      "id": "training-careers-04",
+      "persona": "instrument-rated private pilot in Arizona closing in on a commercial certificate",
+      "register": "pasted-data",
+      "need": "Turn logbook totals into a list of exactly what is still missing for a commercial certificate.",
+      "turns": [
+        {
+          "say": "what do I still need for commercial ASEL (part 61)? logbook totals as of today:\nTT 231.4\nPIC 142.7\nXC PIC 46.2\nnight 12.1\ninstrument 41.0 (have my IR)\nTAA dual 6.2, complex 0\n2 hr day dual xc: done (KCHD-KNYL 2.6)\n2 hr night dual xc: not done\nsolo night: 0.9, 2 ldgs at a towered field\n300nm solo xc: not done",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This is a gap analysis against a dozen regulatory minimums; a have-versus-need tracker shows the whole picture at once, and the logged values stay editable because the totals will change after every flight.",
+            "layout": "Answer first: you are 18.6 hours short of 250 total, and every other missing item can be flown inside those hours. Then a requirements tracker with one row per item in 14 CFR 61.129(a): required, logged, a fill bar and what remains, with met items ticked and collapsed to one line. Then, in the text, a suggested order for the remaining flights: the 300 nm solo cross-country first because it also closes most of the cross-country PIC gap, the solo night work at a towered field, the night dual cross-country flown in a TAA so it counts twice, and the 3 hours of test preparation last. Close with what the pasted totals cannot show: 20 hours of dual on the commercial areas of operation, 10 hours of solo, the knowledge test and age 18.",
+            "elements": [
+              {
+                "kind": "new:requirements-tracker",
+                "purpose": "Rows: total time 250 h (231.4, 18.6 to go); PIC 100 h (142.7, met); cross-country PIC 50 h (46.2, 3.8 to go); 20 h of training on the commercial areas of operation (not in the pasted totals, marked 'check your logbook'); instrument training 10 h (met by instrument-rating training if logged as such); complex, turbine or TAA training 10 h (6.2, 3.8 to go); 2-hour day dual cross-country over 100 nm (met); 2-hour night dual cross-country over 100 nm (not done); 3 h test preparation in the 2 calendar months before the test (not done); 10 h solo (not in the pasted totals, marked 'check your logbook'); solo 300 nm cross-country with a landing 250 nm from the start (not done); 5 h solo night VFR with 10 takeoffs and 10 landings at a towered airport (0.9 h and 2 landings, 4.1 h and 8 landings to go)"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Each logged value is editable in place (hours to one decimal, landings as whole numbers)"
+              }
+            ],
+            "interactions": [
+              "Edit a logged value: its bar, remaining amount and tick update",
+              "Enter the two totals that were not pasted (dual on commercial areas, solo) to clear their 'check your logbook' marks"
+            ],
+            "defaults": "All values as pasted; the two unpasted rows blank.",
+            "mustBeTrue": [
+              "Total time: 250 - 231.4 = 18.6 h still needed; PIC is met with 42.7 h to spare",
+              "Cross-country PIC: 50 - 46.2 = 3.8 h short; complex, turbine or TAA training: 10 - 6.2 = 3.8 h short",
+              "Solo night: 5 - 0.9 = 4.1 h and 8 more takeoffs and landings at an airport with an operating control tower",
+              "The solo cross-country must be at least 300 nm total with landings at three points, one of them at least 250 nm straight-line from the original departure point",
+              "KCHD to KNYL is approximately 145 nm straight-line, so the day dual cross-country satisfies the over-100-nm condition"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:requirements-tracker",
+        "number-field"
+      ]
+    },
+    {
+      "id": "training-careers-05",
+      "persona": "private pilot near Austin about to make an offer on his first aircraft",
+      "register": "pasted-data",
+      "need": "Know the true hourly cost of owning this Archer and whether it beats renting from the club.",
+      "turns": [
+        {
+          "say": "trying to figure out my real cost per hour before I make an offer. 1979 Archer II (PA-28-181), asking 115k. hangar at KGTU is $425/mo, insurance quote $2,350/yr, annual I'm guessing $2,500. burns about 9.5 gph and 100LL is $6.40 here. engine is 1,150 SMOH, overhaul quote was $38k. figure $20/hr for stuff that breaks. I'd fly 100 hrs a year",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Cost per hour is fixed costs spread over hours flown plus a variable rate; hours per year is the lever, and the person will want to move it and correct their guesses.",
+            "layout": "Answer first: about $199 per hour at 100 hours a year, before any financing or the cost of the money tied up in the aircraft. Then a calculator: an hours-per-year slider, the pasted figures as editable fields grouped into fixed (per year) and variable (per hour), and three results. A stacked bar of the per-hour cost by component. A curve of cost per hour against hours flown with a dot at the current setting.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Hours flown per year, 25 to 300 h, step 5, default 100"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Fixed per year: hangar $425/month, insurance $2,350, annual inspection $2,500. Variable: fuel burn 9.5 gph, fuel price $6.40/gal, overhaul cost $38,000 over a 2,000 h TBO, unscheduled maintenance $20/h"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Fixed cost per year; variable cost per hour; total cost per hour; total per year"
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "One stacked bar of the per-hour cost: fuel, engine reserve, maintenance, hangar, insurance, annual, each labelled in dollars per hour"
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Cost per hour (y, $) against hours flown per year (x, 25 to 300), with a dot at the slider position"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: excludes loan payments, the cost of capital and any change in the aircraft's value"
+              }
+            ],
+            "interactions": [
+              "Drag hours per year: the fixed share per hour shrinks or grows, the dot rides the curve, the bar re-stacks",
+              "Edit any field: all results recompute"
+            ],
+            "defaults": "100 h/year; hangar $425/month; insurance $2,350; annual $2,500; 9.5 gph; $6.40/gal; overhaul $38,000 over 2,000 h; maintenance $20/h.",
+            "mustBeTrue": [
+              "Fixed costs: $425 x 12 + $2,350 + $2,500 = $9,950 per year",
+              "Variable costs: fuel 9.5 x $6.40 = $60.80/h, engine reserve $38,000 / 2,000 h = $19.00/h, maintenance $20/h, total $99.80/h",
+              "At 100 h/year: $99.50 + $99.80 = $199.30 per hour, $19,930 per year",
+              "At 150 h/year the cost is $166.13 per hour; at 50 h/year it is $298.80 per hour",
+              "2,000 hours is the manufacturer's recommended TBO for the Archer II's Lycoming O-360"
+            ]
+          }
+        },
+        {
+          "say": "the club has an archer for $172 wet. how many hours a year before owning wins",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A break-even is the crossing of two lines; drawing them shows the answer and how sensitive it is, using the figures already set above.",
+            "layout": "Answer first: about 138 hours a year. Below that renting is cheaper; at your 100 hours, owning costs about $2,730 a year more. Then a chart of annual cost against hours flown with two lines, renting and owning, the crossing marked, and a movable marker at 100 hours showing the gap. One field for the rental rate.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "Annual cost ($, y) against hours per year (0 to 250, x): renting is a line through zero with slope $172/h; owning starts at $9,950 with slope $99.80/h; crossing point labelled; shaded gap at the marker"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Club rental rate, $/h wet, default 172"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Hours per year marker, 25 to 250, default 100 (linked to the calculator above)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Break-even hours per year; difference per year at the marker, labelled 'owning costs more' or 'owning saves'"
+              }
+            ],
+            "interactions": [
+              "Drag the hours marker: the gap figure changes sign as it passes the crossing",
+              "Edit the rental rate: the renting line pivots and the break-even moves",
+              "Changes to ownership costs in the calculator above move the owning line here"
+            ],
+            "defaults": "Rental $172/h; ownership figures as set in the previous answer ($9,950 fixed, $99.80/h variable); marker at 100 h.",
+            "mustBeTrue": [
+              "Break-even = $9,950 / ($172 - $99.80) = 137.8 hours per year",
+              "At 100 h: renting $17,200, owning $19,930, owning costs $2,730 more",
+              "At 150 h: renting $25,800, owning $24,920, owning saves $880",
+              "The comparison leaves out financing and availability; a club aircraft may not be free when you want it"
+            ]
+          }
+        },
+        {
+          "say": "ok put those side by side for me at 100 hrs. me alone, me + one partner splitting the fixed stuff, and just renting",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They asked for three options against the same rows; that is a comparison table, with the two settings that matter left adjustable.",
+            "layout": "One line: with one partner you come out about $2,245 a year ahead of renting at 100 hours. Then a three-column table (own alone, own with a partner, rent), the cheapest column marked. Above it, the hours-per-year slider and a stepper for the number of owners.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: own alone, own with partner(s), rent. Rows: your fixed cost per year, variable cost per hour, cost per hour at the chosen hours, cost per year, break-even hours against renting; lowest cost per year highlighted"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Your hours per year, 25 to 250, default 100"
+              },
+              {
+                "kind": "stepper",
+                "purpose": "Number of owners sharing fixed costs, 2 to 4, default 2"
+              }
+            ],
+            "interactions": [
+              "Drag hours per year: the per-hour and per-year rows recompute and the highlight can move",
+              "Step the number of owners: the partner column's fixed cost and break-even change"
+            ],
+            "defaults": "100 h/year each; 2 owners; figures from the earlier answers.",
+            "mustBeTrue": [
+              "Own alone at 100 h: $9,950 fixed, $199.30/h, $19,930 per year, break-even 138 h",
+              "Own with one partner at 100 h: $4,975 fixed share, $149.55/h, $14,955 per year, break-even 68.9 h",
+              "Rent at 100 h: $172/h, $17,200 per year",
+              "With three owners the fixed share is $3,316.67 and the break-even drops to about 46 h per year each"
+            ]
+          }
+        },
+        {
+          "say": "you left out the loan though. 20% down, rest at 7.75 for 15 yrs",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Financing changes the answer a lot and there are two honest ways to count it (cash out each month, or interest only because principal is equity); the reader should see both and switch between them.",
+            "layout": "Answer first: the loan is $92,000 and costs $866 a month. Counting only the interest as a cost, sole ownership at 100 hours becomes about $269 per hour and the break-even against the club moves to about 235 hours a year. Then the loan terms as fields, the payment and total interest, a switch between 'cash out of pocket' and 'true cost (interest only)', and the updated per-hour figure and break-even.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Purchase price $115,000; down payment 20 %; rate 7.75 % APR; term 15 years"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Amount financed; monthly payment; total interest over the term"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Count the loan as: cash out of pocket (full payments) or true cost (interest only); default true cost"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Cost per hour at 100 h/year and break-even hours against $172/h renting, under the selected view"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the $23,000 down payment also has a cost, the return it would earn elsewhere"
+              }
+            ],
+            "interactions": [
+              "Edit down payment, rate or term: payment, interest, cost per hour and break-even all update",
+              "Switch the loan view: cost per hour and break-even change between the two ways of counting"
+            ],
+            "defaults": "$115,000 price, 20 % down, 7.75 %, 15 years; true-cost view; 100 h/year; other figures from earlier answers.",
+            "mustBeTrue": [
+              "Amount financed is $92,000 and the down payment is $23,000",
+              "Monthly payment is $865.97 ($10,391.68 per year); total interest over 15 years is about $63,875",
+              "First-year interest is about $7,012 and first-year principal about $3,380",
+              "True-cost view at 100 h: ($9,950 + $7,012) / 100 + $99.80 = about $269.42 per hour; break-even about 235 h/year",
+              "Cash view at 100 h: ($9,950 + $10,391.68) / 100 + $99.80 = about $303.22 per hour; break-even about 282 h/year"
+            ]
+          }
+        },
+        {
+          "say": "ugh, reread the listing. engine is 1,650 SMOH not 1,150. does that change the hourly",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The correction leaves the hourly rate unchanged but changes the price and the timing, which is counter-intuitive; a life-used bar and three figures make the distinction visible without rebuilding the calculator.",
+            "layout": "Answer first: the hourly figure does not change, because an hour of engine wear costs $19 whoever flew the earlier hours. What changes is the price you should pay and when the bill arrives: 1,650 hours means $31,350 of engine life is already used, $9,500 more than you assumed, and at 100 hours a year the overhaul is about 3.5 years away instead of 8.5. Then an engine-life bar with the earlier assumption shown as a ghost mark, and three figures.",
+            "elements": [
+              {
+                "kind": "progress",
+                "purpose": "Engine life used: 1,650 of 2,000 h (82.5 %), with the previously assumed 1,150 h shown as a ghost mark"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Value of engine life already used ($); hours remaining to TBO; years to overhaul at the hours-per-year setting"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: use the $9,500 difference in the negotiation. Note: TBO is the manufacturer's recommendation, not a legal limit for private (Part 91) flying, so condition and compressions matter more than the number"
+              }
+            ],
+            "interactions": [
+              "Changing hours per year in the first calculator changes the years-to-overhaul figure here"
+            ],
+            "defaults": "1,650 h since overhaul; 2,000 h TBO; $38,000 overhaul; 100 h/year.",
+            "mustBeTrue": [
+              "The reserve rate stays $38,000 / 2,000 h = $19 per hour, so the $199.30 per hour figure is unchanged",
+              "Engine life used: 1,650 x $19 = $31,350, against $21,850 at 1,150 h, a difference of $9,500",
+              "Hours remaining to TBO: 350, which is 3.5 years at 100 h/year (850 h and 8.5 years under the earlier figure)",
+              "Starting a reserve from zero now would take $38,000 / 350 h = about $108.57 per hour to fund the overhaul by TBO"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "number-field",
+        "metric",
+        "bar-chart",
+        "line-chart",
+        "callout",
+        "comparison-table",
+        "stepper",
+        "segmented-control",
+        "progress"
+      ]
+    },
+    {
+      "id": "training-careers-06",
+      "persona": "private pilot in northern Virginia building instrument time with a friend",
+      "register": "conversational",
+      "need": "Log shared hood time correctly so none of it is thrown out at the checkride.",
+      "turns": [
+        {
+          "say": "my friend and I both have our private and are both working on instrument. can we just fly together under the hood and both log the time? who logs what",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The rule is a grid of two people against five logbook columns, and it changes with one choice (who is acting as pilot in command); a table with that one switch is the clearest form.",
+            "layout": "Answer first: yes. The one under the hood logs everything; the safety pilot can log pilot-in-command time only for the minutes the hood is on, and only if you agree beforehand that the safety pilot is the acting pilot in command. Then a table with a row per logbook column and a column per person, and a switch for who is acting PIC. Then two notes: what makes a legal safety pilot, and that only 15 of the 40 instrument hours must be with an instrument instructor.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Acting pilot in command: the safety pilot, or the pilot under the hood; default safety pilot"
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: pilot under the hood, safety pilot. Rows: total time, PIC, SIC, simulated instrument, cross-country, landings, approaches; each cell says 'whole flight', 'hood time only' or 'none'"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the safety pilot needs at least a private certificate with the category and class, a current medical certificate or BasicMed, and a seat with adequate vision; the pilot under the hood must record the safety pilot's name in the logbook entry"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: of the 40 hours of instrument time for the rating, only 15 must be with an instrument instructor; the rest can be flown this way"
+              }
+            ],
+            "interactions": [
+              "Switch who is acting PIC: the safety pilot's cells change between 'PIC, hood time only' and 'SIC, hood time only'"
+            ],
+            "defaults": "Safety pilot acting as pilot in command.",
+            "mustBeTrue": [
+              "The pilot under the hood logs PIC for the whole flight as sole manipulator of the controls (14 CFR 61.51(e)) and simulated instrument time for the time under the hood",
+              "A safety pilot who is the acting PIC may log PIC only while the other pilot is under the hood, because a second pilot is required only then (14 CFR 91.109)",
+              "A safety pilot who is not the acting PIC logs that time as second in command",
+              "The safety pilot logs no simulated instrument time, no approaches and no landings",
+              "FAA instrument rating (14 CFR 61.65): 40 hours of actual or simulated instrument time, of which 15 hours must be with an authorized instructor"
+            ]
+          }
+        },
+        {
+          "say": "ok so yesterday: KHEF to KRIC and back, full stop at richmond for fuel. 2.4 on the hobbs, I was under the hood 2.0, shot 3 approaches, he was acting PIC. what goes in each logbook",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They want to copy numbers into two logbooks; the answer should look like the two logbook lines, with the columns in logbook order.",
+            "layout": "One line: you log 2.4 of everything except hood time, which is 2.0; he logs 2.0 total and 2.0 PIC and nothing else. Then two logbook rows, one per pilot, in standard column order, with a remarks cell for each. Under them the two inputs they gave (flight time and hood time) as editable fields.",
+            "elements": [
+              {
+                "kind": "new:logbook-row",
+                "purpose": "Two rows in logbook column order (date, aircraft, route, total, PIC, SIC, cross-country, simulated instrument, approaches, day landings, remarks). Your row: KHEF-KRIC-KHEF, total 2.4, PIC 2.4, cross-country 2.4, simulated instrument 2.0, approaches 3, landings 2, remarks naming the safety pilot and the approaches. His row: total 2.0, PIC 2.0, all other columns blank, remarks 'safety pilot, acting PIC'"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Flight time 2.4 h and time under the hood 2.0 h, editable"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Safety pilot was acting PIC: yes or no; default yes"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: together you log 4.4 hours of PIC from a 2.4 hour flight, which is legal because both are logging under different paragraphs of the rule"
+              }
+            ],
+            "interactions": [
+              "Edit hood time: his total and PIC follow it; your simulated instrument follows it",
+              "Switch acting PIC to no: his 2.0 moves from the PIC column to SIC",
+              "Copy either row as text"
+            ],
+            "defaults": "Flight time 2.4 h; hood time 2.0 h; safety pilot acting PIC.",
+            "mustBeTrue": [
+              "Pilot under the hood: total 2.4, PIC 2.4, simulated instrument 2.0, 3 approaches, 2 landings",
+              "Safety pilot: total 2.0 and PIC 2.0; no cross-country, instrument, approach or landing entries",
+              "KRIC is approximately 74 nm straight-line from KHEF, so with the landing at Richmond the 2.4 counts as cross-country for the pilot who flew it",
+              "If hood time were 1.5 h instead, the safety pilot would log 1.5 total and 1.5 PIC"
+            ]
+          }
+        },
+        {
+          "say": "does his 2.0 count toward the 50 hrs xc pic he needs",
+          "intent": "lookup",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A yes-or-no with one reason and one workaround; a short paragraph is complete.",
+            "layout": "First sentence: no. Second: the FAA's legal interpretation is that a safety pilot cannot log cross-country time, because he is a required crew member for only part of the flight and does not make the takeoff and landing. Third: his 2.0 still counts toward total time and PIC. Fourth: the fix is to swap at Richmond, so each of you flies one leg under the hood and logs that leg as cross-country PIC.",
+            "elements": [],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "The safety pilot's time does not count as cross-country time (FAA Chief Counsel interpretation to Gebhart, 2009)",
+              "The instrument rating requires 50 hours of cross-country time as pilot in command, of which 10 hours must be in airplanes (14 CFR 61.65(d))",
+              "For that requirement a cross-country flight must include a landing more than 50 nm straight-line from the original point of departure",
+              "If they swap seats at Richmond, each leg of about 74 nm counts as cross-country for the pilot who flew it"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "segmented-control",
+        "comparison-table",
+        "callout",
+        "new:logbook-row",
+        "number-field"
+      ]
+    },
+    {
+      "id": "training-careers-07",
+      "persona": "parent of a teenager who wants to fly, dictating into a phone",
+      "register": "voice",
+      "need": "Learn the age limits so the family can plan when lessons and the licence can happen.",
+      "turns": [
+        {
+          "say": "my daughter is fifteen she turns sixteen june ninth and she is obsessed with flying how old do you have to be to start lessons and when could she actually get her license",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is a handful of birthdays; putting them on a line anchored to her actual birthday turns ages into dates the family can plan around.",
+            "layout": "Answer first: she can start lessons now, since there is no minimum age to fly with an instructor. She can fly solo on her 16th birthday, June 9, and take the private pilot test on her 17th. Then a timeline keyed to her birthday with each milestone as a dated mark. A tip that the written test is best taken within two years of the planned checkride, and that gliders allow solo at 14.",
+            "elements": [
+              {
+                "kind": "date-time-field",
+                "purpose": "Her 16th birthday; default 9 June of the coming year"
+              },
+              {
+                "kind": "timeline",
+                "purpose": "Marks by age with dates: now, lessons with an instructor (any age); 16, first solo; 17, private pilot certificate; 18, commercial certificate; 21, restricted airline transport certificate; 23, airline transport certificate"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: the private pilot knowledge test can be taken at 15 but the result lasts 24 calendar months, so take it within two years of the planned checkride. Note: before she solos she needs a student pilot certificate and a medical certificate, so book the medical exam early. In gliders she could solo at 14 and be certificated at 16"
+              }
+            ],
+            "interactions": [
+              "Change the birthday: every date on the timeline moves"
+            ],
+            "defaults": "16th birthday on 9 June.",
+            "mustBeTrue": [
+              "FAA: there is no minimum age for flight lessons with an instructor in an airplane",
+              "Minimum age to solo an airplane is 16 and to hold a private pilot certificate is 17, so her earliest dates are 9 June this coming year and 9 June the year after",
+              "Minimum age for a commercial certificate is 18 and for an airline transport pilot certificate 23 (21 for a restricted ATP)",
+              "For gliders and balloons the solo age is 14 and the private certificate age is 16"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "date-time-field",
+        "timeline",
+        "callout"
+      ]
+    },
+    {
+      "id": "training-careers-08",
+      "persona": "22-year-old brand-new flight instructor aiming for a regional airline",
+      "register": "terse",
+      "need": "Work out when he can apply to an airline and what besides total time could hold him up.",
+      "turns": [
+        {
+          "say": "412 TT right now, passed my CFI ride last week, start instructing jan 4. school says figure 70 hrs a month. when do i hit 1500",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The date depends entirely on a monthly rate that will not hold steady; a projection he can drag shows the best and worst case in one place.",
+            "layout": "Answer first: about 16 months after you start, so around April of the year after (April 2028 for a January 2027 start), if 70 hours a month holds. Then a projection chart: total hours climbing from 412 in the January he starts, a horizontal line at 1,500, and the month where they cross labelled. One slider for hours per month. Three figures: hours to go, months, date. A note that winter months and student cancellations usually pull the average down.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Hours flown per month, 30 to 110 h, step 5, default 70"
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Months from the January he starts on x, total flight hours on y (0 to 1,600), starting at 412; horizontal threshold at 1,500 labelled 'ATP minimum'; crossing month labelled"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Hours to go; months needed; month reached"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: an instructor may give at most 8 hours of flight training in any 24 hours, and weather months run below average, so treat 70 as a good month"
+              }
+            ],
+            "interactions": [
+              "Drag hours per month: the line's slope changes and the crossing month moves",
+              "Edit the starting total or start month"
+            ],
+            "defaults": "Start 412 h in January; 70 h/month; threshold 1,500 h.",
+            "mustBeTrue": [
+              "Hours to go: 1,500 - 412 = 1,088",
+              "At 70 h/month that is 15.5 months, reached in the 16th month counting the January he starts as month 1, which is April of the following year",
+              "At 90 h/month it is 12.1 months (January of the following year); at 50 h/month it is 21.8 months (October of the following year)",
+              "FAA airline transport pilot certificate, airplane: 1,500 hours total time (14 CFR 61.159)"
+            ]
+          }
+        },
+        {
+          "say": "wait, I did the 4 year aviation degree at UND and got my commercial and instrument there. I think that gets me the 1000 hr thing?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "He remembered a fact that moves the finish line; the same projection with a lower threshold shows the gain, and the conditions he must meet fit in a sentence.",
+            "layout": "Answer first: very likely yes, and it moves your date from April of the year after you start to about the September of your first year. A bachelor's degree with an aviation major from an FAA-authorized school, with your commercial and instrument earned in that school's Part 141 program and at least 60 credit hours of approved aviation coursework, qualifies for a restricted ATP at 1,000 hours; you will need the school's certifying statement and to be 21. Then the same chart with the threshold selectable.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Total time required: 1,500 (standard), 1,250 (associate degree or 30 to 59 credits), 1,000 (bachelor's degree with 60 credits), 750 (military pilot); default 1,000"
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Same projection as before with the threshold line at the selected value and both crossing months labelled (selected and 1,500)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Hours to go; month reached; months saved against 1,500"
+              }
+            ],
+            "interactions": [
+              "Switch the required total: the threshold line and date move",
+              "The hours-per-month slider from the previous answer still drives the slope"
+            ],
+            "defaults": "Threshold 1,000 h; 412 h in January; 70 h/month carried over.",
+            "mustBeTrue": [
+              "A restricted ATP is available at 1,000 hours for a graduate with a bachelor's degree and aviation major who completed at least 60 semester credit hours of approved coursework (14 CFR 61.160)",
+              "It is 1,250 hours with an associate degree or 30 to 59 credit hours, and 750 hours for military pilots",
+              "Hours to go: 1,000 - 412 = 588; at 70 h/month that is 8.4 months, reached in the 9th month, September of the year he starts, 7 months earlier than at 1,500 hours",
+              "The minimum age for a restricted ATP is 21, against 23 for an unrestricted ATP"
+            ]
+          }
+        },
+        {
+          "say": "totals from my logbook app:\nTT 412\nPIC 201\nXC 118\nnight 41\ninstrument 62 (9 actual, 53 hood)\nmulti 14\nwhat else am I short on besides total time",
+          "intent": "diagnose",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Several minimums apply at once and pattern work as an instructor fills some but not others; a have-versus-need tracker shows which ones will not take care of themselves.",
+            "layout": "Answer first: night and cross-country are the two that will not fill themselves while you teach in the pattern: you need 59 more night hours and 82 more cross-country hours. PIC will come with instructing. Instrument is 13 short and only grows when you teach in actual instrument conditions or fly under the hood yourself; multi-engine time is 36 short of 50. Then a requirements tracker with one row per minimum. Then two notes: the night-landing substitution and the simulator credit for multi-engine time.",
+            "elements": [
+              {
+                "kind": "new:requirements-tracker",
+                "purpose": "Rows with required, logged, fill bar and remaining: total time 1,000 h (412, 588 to go); cross-country 200 h for a restricted ATP (118, 82 to go; 500 h for an unrestricted ATP shown as a second mark); night 100 h (41, 59 to go); instrument 75 h (62, 13 to go); PIC 250 h (201, 49 to go); multi-engine 50 h (14, 36 to go). Total time and PIC tagged 'fills itself while instructing'; night, cross-country, instrument and multi-engine tagged 'needs planning'"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Each logged value editable"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: after 20 night full-stop landings, each further night full-stop landing can stand in for one hour of night time, up to 25 hours"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: up to 25 of the 50 multi-engine hours may be in a full flight simulator in an approved course, which is why airlines hire with about 25 hours of multi-engine time"
+              }
+            ],
+            "interactions": [
+              "Edit a logged value: its bar and remaining figure update",
+              "Switch between restricted and unrestricted ATP: the cross-country and total-time targets change to 500 h and 1,500 h"
+            ],
+            "defaults": "Values as pasted; restricted ATP (1,000 h) targets.",
+            "mustBeTrue": [
+              "Night: 100 - 41 = 59 h short; cross-country for a restricted ATP: 200 - 118 = 82 h short (382 h short of the 500 h for an unrestricted ATP)",
+              "Instrument: 75 - 62 = 13 h short; PIC: 250 - 201 = 49 h short; multi-engine: 50 - 14 = 36 h short",
+              "A flight instructor logs PIC time while giving flight training (14 CFR 61.51(e)(3)), but instrument time only when giving instrument instruction in actual instrument conditions (14 CFR 61.51(g)(2))",
+              "For ATP purposes cross-country time is any flight to a point more than 50 nm straight-line from the departure point; no landing there is required",
+              "Night-landing substitution (14 CFR 61.159(b)): with 20 night full-stop landings done, each additional one may replace 1 hour of night time, to a maximum of 25 hours"
+            ]
+          }
+        },
+        {
+          "say": "how many night hours a month do I need so night doesn't hold me up",
+          "intent": "calculate",
+          "dependsOn": [
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This divides the gaps just found by the months just projected; a small table of monthly quotas tied to those earlier settings answers it and stays right if he changes the rate.",
+            "layout": "Answer first: about 7 night hours a month, which is roughly one night flight in ten, for night to arrive with your total time in September. Cross-country needs about 9 a month on the same reasoning. Then a table with one row per shortfall: hours short, months available, hours needed per month, and that as a share of your monthly flying. A switch to apply the night-landing substitution.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Rows: night, cross-country, instrument, PIC, multi-engine. Columns: hours short, months to target, hours needed per month, share of monthly flying (%)"
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "Use the night-landing substitution (up to 25 h); default off"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Target month and months available, taken from the projection above"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: night cross-country lessons with students count toward both rows at once"
+              }
+            ],
+            "interactions": [
+              "Tick the substitution: the night row drops to 34 hours and shows the number of night full-stop landings required",
+              "Changing hours per month or the threshold in the projection above changes the months available here"
+            ],
+            "defaults": "Target September of his first year (9 months, from 70 h/month and the 1,000 h threshold); gaps from the previous answer; substitution off.",
+            "mustBeTrue": [
+              "Night: 59 h over 9 months is about 6.6 h per month, roughly 9 % of 70 h",
+              "Cross-country: 82 h over 9 months is about 9.1 h per month",
+              "With the full 25 hour substitution the night requirement falls to 34 h, about 3.8 h per month, and needs 45 night full-stop landings in total",
+              "At 90 h/month the target is 7 months away and night needs about 8.4 h per month"
+            ]
+          }
+        },
+        {
+          "say": "is an R-ATP any different from a normal ATP once I'm at the airline",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A short factual difference with no numbers to vary; three sentences cover it.",
+            "layout": "First sentence: day to day as a first officer, no; you fly the same trips for the same pay and seniority. Second: the restriction is that you may serve as second in command in airline operations but not as captain. Third: it comes off when you reach 1,500 hours and age 23 and meet the remaining standard ATP minimums such as 500 hours cross-country, at which point you apply to have the limitation removed.",
+            "elements": [],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "A restricted-privileges ATP allows serving as second in command in Part 121 operations, not as pilot in command",
+              "The limitation is removed once the holder meets the full requirements of 14 CFR 61.159, including 1,500 hours total time and 500 hours cross-country, and is at least 23",
+              "The certificate is issued with the limitation 'Restricted in accordance with 14 CFR 61.167'"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "line-chart",
+        "metric",
+        "callout",
+        "segmented-control",
+        "new:requirements-tracker",
+        "number-field",
+        "table",
+        "checkbox"
+      ]
+    },
+    {
+      "id": "training-careers-09",
+      "persona": "29-year-old career changer in central Texas choosing how to train",
+      "register": "conversational",
+      "need": "Decide between a fast expensive academy and a slower cheaper local school, and understand what the debt would cost.",
+      "turns": [
+        {
+          "say": "ok so I keep going back and forth on this and my wife is tired of hearing about it lol. two options. (1) one of the big accelerated academies, $104,995 all in, zero to CFI/CFII/MEI in 7 months, but it's full time so I'd have to quit (I make 68k). (2) the part 61 school at georgetown where I did my discovery flight, pay as you go, they ballparked 72k total, and realistically 18-24 months flying 3x a week around work. I'm 29 and the goal is the airlines. which one is actually smarter",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a money-versus-time trade with a hidden cost (lost salary) on one side and a hidden benefit (earlier seniority) on the other; a side-by-side with both made explicit, and the assumptions adjustable, lets the person decide.",
+            "layout": "Answer first: on money the local school wins clearly, by about $33,000 in tuition and about $72,700 once seven months of lost salary is counted. The academy's only real advantage is time: it puts you in an instructing job about 14 months sooner, and at an airline that becomes seniority. Then a comparison table with the full cost of each, a two-track timeline to the instructor certificate and to 1,500 hours, and the few assumptions as editable fields. Close with which kind of person each option suits.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: academy, local Part 61. Rows: tuition ($104,995 / $72,000), salary given up ($39,667 / $0), total economic cost ($144,662 / $72,000), months to instructor certificates (7 / 21), months to 1,500 h (24 / 38), how it is paid (up front or financed / pay as you go), keeps current job (no / yes)"
+              },
+              {
+                "kind": "timeline",
+                "purpose": "Two horizontal tracks in months from today: training phase, instructing phase, and a marker at 1,500 h on each; the gap between the two markers labelled in months"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Assumptions: current salary $68,000; local school duration 21 months (range 18 to 24); hours at the end of training 280; instructing rate 70 h/month"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Extra cost of the academy ($) and months gained"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 280 hours at the end of training and 70 hours a month instructing are assumptions; an instructing job straight out of training is not guaranteed at either school. The salary row counts only the seven months of the academy course; it leaves out that the local route keeps the $68,000 salary for its whole 21 months, and that the academy route reaches airline pay about 14 months sooner"
+              }
+            ],
+            "interactions": [
+              "Edit the salary or the local school's duration: the table and the timeline gap update",
+              "Edit the instructing rate: both 1,500 hour markers move"
+            ],
+            "defaults": "Tuition $104,995 and $72,000; salary $68,000; academy 7 months; local 21 months; 280 h at finish; 70 h/month.",
+            "mustBeTrue": [
+              "Tuition difference: $104,995 - $72,000 = $32,995",
+              "Seven months of a $68,000 salary is $39,667, making the academy's total economic cost about $144,662, about $72,662 more than the local school",
+              "From 280 h to 1,500 h at 70 h/month takes 17.4 months, so 1,500 h arrives at about month 24 with the academy and about month 38 with the local school",
+              "At an 18 month local course the gap narrows to 11 months; at 24 months it widens to 17"
+            ]
+          }
+        },
+        {
+          "say": "if I finance the whole 104,995 at 11.5% for 10 years what's that look like",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A loan is three inputs and three outputs, and the person will immediately want to try another term or rate.",
+            "layout": "Answer first: about $1,476 a month for ten years, and you would repay about $177,000 in all, of which $72,000 is interest. Then three fields (amount, rate, term), three figures (monthly payment, total interest, total repaid), and a chart of the balance falling over the term with cumulative interest rising.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Amount financed $104,995; rate 11.5 % APR"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Term, 5 to 15 years, step 1, default 10"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Monthly payment; total interest; total repaid"
+              },
+              {
+                "kind": "area-chart",
+                "purpose": "Years on x; remaining balance falling and cumulative interest paid rising, in dollars"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: if payments are deferred during training, interest usually accrues and is added to the balance, so the real figures are higher"
+              }
+            ],
+            "interactions": [
+              "Drag the term: payment falls and total interest rises as the term lengthens",
+              "Edit the rate or amount: all three figures and the chart update"
+            ],
+            "defaults": "$104,995 at 11.5 % over 10 years, payments starting immediately.",
+            "mustBeTrue": [
+              "Monthly payment is $1,476.18",
+              "Total repaid is about $177,142, of which about $72,147 is interest",
+              "The payments come to about $17,714 per year",
+              "Financing $72,000 on the same terms would cost $1,012.29 a month and about $49,474 in interest"
+            ]
+          }
+        },
+        {
+          "say": "and if I throw extra at it once I'm at a regional and kill it in 5",
+          "intent": "what-if",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It changes one input on the loan just built; the useful output is the difference in payment and in interest.",
+            "layout": "Answer first: paying it off in five years takes about $2,309 a month, $833 more than the ten-year payment, and saves about $38,600 in interest. Then the ten-year schedule and the faster one side by side, with an 'extra per month' slider so he can see what a smaller extra payment buys.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Extra payment per month on top of $1,476.18, $0 to $1,500, step $25; default $833, which gives a five-year payoff"
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: 10 years, with extra payments. Rows: monthly payment, months to pay off, total interest, total repaid"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Interest saved and years saved"
+              }
+            ],
+            "interactions": [
+              "Drag the extra payment: payoff time, total interest and interest saved update",
+              "Rate and amount stay linked to the previous answer"
+            ],
+            "defaults": "$104,995 at 11.5 %; extra payment $833 per month (five-year payoff).",
+            "mustBeTrue": [
+              "A five-year payoff needs $2,309.11 per month, $832.93 more than the ten-year payment",
+              "Total interest over five years is about $33,552, against about $72,147 over ten",
+              "Interest saved is about $38,595",
+              "Extra payments only shorten the loan if the lender applies them to principal and charges no prepayment penalty"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "timeline",
+        "number-field",
+        "metric",
+        "callout",
+        "slider",
+        "area-chart"
+      ]
+    },
+    {
+      "id": "training-careers-10",
+      "persona": "corporate pilot checking his medical dates between flights",
+      "register": "expert",
+      "need": "Get the exact expiry dates of each class of privilege on his current medical.",
+      "turns": [
+        {
+          "say": "1st class issued 3/14/26, I'm 41. when does it drop to 2nd and when is it dead",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "An expert wants three dates; a three-line list is faster than any widget.",
+            "layout": "Three short lines, dates in bold. First-class privileges (ATP): through 30 September 2026. Second-class privileges (commercial): through 31 March 2027. Third-class privileges (private): through 31 March 2028. One closing sentence: periods run to the end of the calendar month, and the shorter 6 and 24 month periods apply because you were 40 or older on the exam date.",
+            "elements": [],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "FAA (14 CFR 61.23): at age 40 or over, first-class privileges last 6 calendar months, so an exam on 14 March 2026 runs through 30 September 2026",
+              "Second-class privileges last 12 calendar months: through 31 March 2027",
+              "Third-class privileges at age 40 or over last 24 calendar months: through 31 March 2028",
+              "Under age 40 the first-class period would have been 12 calendar months and the third-class period 60"
+            ]
+          }
+        }
+      ],
+      "primitives": []
+    },
+    {
+      "id": "training-careers-11",
+      "persona": "student pilot at Hanscom Field planning a first long solo cross-country",
+      "register": "novice",
+      "need": "Find out whether a planned route meets the long solo cross-country requirement and what paperwork is needed before going.",
+      "turns": [
+        {
+          "say": "does this count for my long solo cross country?? KBED - KCON - KPSM - KBED. my cfi is out till thursday and I want to start planning",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The rule is geometric (total distance and one long leg); a schematic of the triangle with leg lengths and a pass/fail list against the rule shows exactly what fails and how to fix it.",
+            "layout": "Answer first: no, on two counts. The triangle is about 118 nm and the rule needs 150, and your longest leg is about 45 nm where one leg must be more than 50. Swapping Portsmouth for Portland, Maine fixes both. Then a schematic map of the three airports with each leg labelled in nautical miles, a three-row check against the rule, and a picker to swap either turning point for a nearby airport.",
+            "elements": [
+              {
+                "kind": "map-route",
+                "purpose": "Schematic of KBED, KCON and KPSM in true relative position with legs labelled 45, 31 and 42 nm and the total; a dashed 50 nm circle around KBED for scale"
+              },
+              {
+                "kind": "new:requirements-tracker",
+                "purpose": "Three rows with pass or fail: total distance at least 150 nm (118, fail); one leg more than 50 nm straight-line between takeoff and landing (longest 45, fail); full-stop landings at three points (Concord, Portsmouth, Bedford, pass)"
+              },
+              {
+                "kind": "select",
+                "purpose": "Swap a turning point: options with distance from KBED, for example KPWM Portland (83 nm), KLEB Lebanon (83 nm), KBDL Bradley (70 nm), KSFM Sanford (61 nm)"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: suggested fix KBED-KCON-KPWM-KBED, about 186 nm with an 83 nm leg"
+              }
+            ],
+            "interactions": [
+              "Pick a different turning point: the map redraws, leg lengths and total update, and the checks flip",
+              "Tap a leg to see its distance and whether it is the qualifying long leg"
+            ],
+            "defaults": "Route KBED-KCON-KPSM-KBED as typed.",
+            "mustBeTrue": [
+              "FAA private pilot requirement (14 CFR 61.109(a)(5)(ii)): one solo cross-country of 150 nm total distance, full-stop landings at three points, and one segment of more than 50 nm straight-line between takeoff and landing",
+              "Leg distances are approximately KBED-KCON 45 nm, KCON-KPSM 31 nm, KPSM-KBED 42 nm, about 118 nm in total",
+              "The route fails the 150 nm total by about 32 nm and has no leg over 50 nm",
+              "With KPWM in place of KPSM the legs are approximately 45, 58 and 83 nm, about 186 nm, which meets both"
+            ]
+          }
+        },
+        {
+          "say": "ok what if I do portland instead of portsmouth",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Same check with one airport swapped; the route block from before should simply update and add the time estimate a planner needs next.",
+            "layout": "Answer first: that works: about 186 nm in total, with the Portland to Bedford leg at about 83 nm as your long leg. Then the same map with the new triangle, all three checks passing, and a small time estimate driven by groundspeed. A note that Portland is Class C airspace, which a student can enter but must be in radio contact first.",
+            "elements": [
+              {
+                "kind": "map-route",
+                "purpose": "Schematic of KBED, KCON, KPWM with legs labelled 45, 58 and 83 nm, total 186 nm, the 83 nm leg highlighted as the qualifying leg"
+              },
+              {
+                "kind": "new:requirements-tracker",
+                "purpose": "Same three rows, all passing: 186 of 150 nm; longest leg 83 nm; three full-stop points"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Planning groundspeed, 80 to 120 kt, step 5, default 100"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Flying time for the route in hours and minutes, and solo cross-country hours this adds toward the 5 required"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: KPWM is Class C; establish two-way radio contact with approach before entering, and confirm with your instructor that you are signed off for it"
+              }
+            ],
+            "interactions": [
+              "Drag groundspeed: flying time updates",
+              "Swap a turning point again from the picker in the previous answer"
+            ],
+            "defaults": "Route KBED-KCON-KPWM-KBED; groundspeed 100 kt.",
+            "mustBeTrue": [
+              "Leg distances are approximately 45 nm, 58 nm and 83 nm, about 186 nm in total",
+              "Two of the three legs are over 50 nm; only one needs to be",
+              "At 100 kt groundspeed the flying time is about 1.9 hours (1 h 52 min); at 85 kt about 2.2 hours",
+              "The flight also counts toward the 5 hours of solo cross-country time required for the certificate"
+            ]
+          }
+        },
+        {
+          "say": "my friend at another school said every leg has to be over 50 nm, is that right",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A misconception to correct with the rule's own wording; no numbers to explore beyond those already shown.",
+            "layout": "First sentence: no, only one leg has to be more than 50 nm. Second: the rule asks for 150 nm in total, three full-stop landing points and one segment over 50 nm, which is why the 45 nm leg to Concord is fine. Third: the likely source of the confusion is the separate definition of cross-country time, which for a private certificate needs a landing more than 50 nm straight-line from where the flight began; your route has that too, since Portland is about 83 nm from Bedford.",
+            "elements": [],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "14 CFR 61.109(a)(5)(ii) requires one segment of more than 50 nm straight-line, not every segment",
+              "The KBED-KCON leg of about 45 nm does not disqualify the flight",
+              "For private pilot experience, cross-country time requires a landing at a point more than 50 nm straight-line from the original point of departure (14 CFR 61.1)",
+              "KPWM is approximately 83 nm from KBED, so the flight meets that definition"
+            ]
+          }
+        },
+        {
+          "say": "what do I need signed off before I can actually go",
+          "intent": "procedure",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This is a list of items to collect and carry on the day; a tickable list split into 'from your instructor' and 'in your flight bag' is what gets used.",
+            "layout": "Answer first: three logbook endorsements from your instructor and four things in your bag. Then a tickable list in two groups, each item with the regulation in small type. A final line that the endorsement for this particular flight is given after your instructor reviews the planning, so plan it fully before Thursday.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "From your instructor (logbook endorsements): solo endorsement for this make and model within the last 90 days; solo cross-country training endorsement; endorsement for this specific flight after the instructor reviews your planning, stating the route, aircraft and any limits"
+              },
+              {
+                "kind": "checklist",
+                "purpose": "In your flight bag: student pilot certificate; medical certificate; government photo ID; logbook with the endorsements"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: bring a complete navigation log, weather briefing, fuel plan and weight and balance on Thursday; the flight-specific endorsement is based on them"
+              }
+            ],
+            "interactions": [
+              "Tick items as they are done; a count shows how many remain",
+              "Tap an item to see the regulation text it comes from"
+            ],
+            "defaults": "Nothing ticked.",
+            "mustBeTrue": [
+              "A student's solo endorsement for the make and model must have been given within the 90 days before the flight (14 CFR 61.87(n))",
+              "Solo cross-country flight needs a logbook endorsement for cross-country training and a separate endorsement for each flight after the instructor reviews the planning (14 CFR 61.93(c))",
+              "A student pilot must carry the logbook with the required endorsements on every solo cross-country flight (14 CFR 61.51(i))",
+              "The student pilot certificate, medical certificate and photo identification must also be carried (14 CFR 61.3)"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "map-route",
+        "new:requirements-tracker",
+        "select",
+        "callout",
+        "slider",
+        "metric",
+        "checklist"
+      ]
+    },
+    {
+      "id": "training-careers-12",
+      "persona": "private pilot with a full-time job preparing for the instrument knowledge test",
+      "register": "messy",
+      "need": "Use five weeks well enough to pass the instrument written comfortably.",
+      "turns": [
+        {
+          "say": "IRA written is booked for jan 30. todays dec 26. i work full time and im stuck around 68% on practice tests, tried sheppard and sportys both, same thing. how shoud I use the 5 weeks",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A plan is a calendar; a five-week grid sized to the hours this person can give, with a score target line, is something they can follow and adjust.",
+            "layout": "Answer first: five weeks is enough. Spend the first three on your two or three weakest subject areas instead of more full tests, then two weeks of timed full tests, and aim for the mid-80s on three in a row before you sit it. Then two sliders for the hours you can give on weekdays and weekend days, a five-week grid filled from them, a total-hours figure, and a small chart for logging practice scores against the pass line and a readiness line.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Study time per weekday, 0 to 3 h, step 0.5, default 1.0"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Study time per weekend day, 0 to 6 h, step 0.5, default 3.0"
+              },
+              {
+                "kind": "new:schedule-grid",
+                "purpose": "Five rows (weeks of 26 Dec to 30 Jan) by seven day columns; each cell shows hours and a focus tag: weeks 1 to 3 'weak areas', weeks 4 and 5 'timed full tests', final two days 'light review'; the test day marked"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Total study hours before the test and hours per week"
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Practice test score (%) by date, starting with 68 % today; horizontal lines at 70 % (pass) and 85 % (ready); points added by the reader"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: the mid-80s target is a rule of thumb to leave a margin for test-day nerves; the pass mark is 70 %"
+              }
+            ],
+            "interactions": [
+              "Drag either slider: the grid cells and total hours update",
+              "Tap a day to mark it unavailable; its hours are spread over the rest of that week",
+              "Add a practice score: the point appears against the two lines"
+            ],
+            "defaults": "1.0 h per weekday, 3.0 h per weekend day; test on 30 January; first score 68 %.",
+            "mustBeTrue": [
+              "26 December to 30 January is 35 days, exactly five weeks, so it holds 25 weekdays and 10 weekend days",
+              "At 1 h per weekday and 3 h per weekend day that is 11 h a week, 55 h in total; at 1.5 h and 4 h it is 15.5 h a week, 77.5 h",
+              "The FAA instrument rating airplane knowledge test (IRA) has 60 questions and a pass mark of 70 %",
+              "68 % of 60 is about 41 correct, one short of the 42 needed"
+            ]
+          }
+        },
+        {
+          "say": "here's the breakdown from my last one\nRegs 7/9\nWeather 7/12\nEnroute charts 8/10\nApproaches 8/14\nInstruments/systems 6/8\nNav & holds 5/7\nwhere am I bleeding",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Pasted scores need sorting by how many points each area is costing, not by percentage alone; a sorted bar chart makes the two problem areas jump out, and the payoff of fixing them is one sentence.",
+            "layout": "Answer first: approaches and weather. Those two cost you 11 of your 19 misses; get both to about 80 % and you are at 47 of 60, about 78 %. Then a horizontal bar chart of questions missed per area, largest first, each bar labelled with its score and percentage. A closing tip that those two areas also carry the most questions.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "Horizontal bars, questions missed per area, sorted: Approaches 6 (8/14, 57 %), Weather 5 (7/12, 58 %), Regs 2 (7/9, 78 %), Enroute charts 2 (8/10, 80 %), Instruments/systems 2 (6/8, 75 %), Nav and holds 2 (5/7, 71 %); the two largest bars emphasised"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: approaches and weather also carry the most questions in this sample (26 of 60), so they repay study twice over"
+              }
+            ],
+            "interactions": [
+              "Hover or tap a bar to read that area's score"
+            ],
+            "defaults": "All six areas shown, sorted by questions missed.",
+            "mustBeTrue": [
+              "The pasted scores total 41 of 60, 68.3 %, one below the 42 needed to pass",
+              "Approaches: 8 of 14 (57 %), 6 missed; Weather: 7 of 12 (58 %), 5 missed; together 11 of the 19 misses",
+              "Raising those two to about 80 % (11 of 14 and 10 of 12) gives 47 of 60, 78.3 %",
+              "Every other area was missed by exactly 2 questions"
+            ]
+          }
+        },
+        {
+          "say": "how many can I miss on the real thing",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "One number answers it.",
+            "layout": "One sentence: 18. The test has 60 questions and passes at 70 %, which is 42 correct. A second sentence: a pass on 30 January stays valid for the checkride through 31 January two years later, and the areas you miss are printed on the report for your instructor to review with you.",
+            "elements": [],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "70 % of 60 questions is 42 correct, so up to 18 may be missed",
+              "A knowledge test passed on 30 January is valid through 31 January two years later (24 calendar months; 31 January 2029 for a test in January 2027)",
+              "The test report lists codes for the subject areas answered incorrectly, and the instructor must endorse that those were reviewed before the practical test"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "new:schedule-grid",
+        "metric",
+        "line-chart",
+        "callout",
+        "bar-chart"
+      ]
+    },
+    {
+      "id": "training-careers-13",
+      "persona": "58-year-old retiree in Nevada after a first discovery flight",
+      "register": "conversational",
+      "need": "Choose between a sport pilot and a private pilot certificate for weekend breakfast flights with his wife.",
+      "turns": [
+        {
+          "say": "58, retired, just did a discovery flight in a 172 out of henderson and loved it. all I want is to take my wife to breakfast on weekends. buddy says sport pilot is half the hours but I'd be stuck in a tiny 2 seat LSA. true? or should I just do the private",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a two-option decision with one outdated assumption to correct; a table limited to the rows that matter for this mission, followed by a recommendation, lets him see why.",
+            "layout": "Answer first: your friend's information is out of date. Since October 2025 a sport pilot can fly a four-seat aircraft like the 172 you flew, with one passenger, so for breakfast with your wife sport pilot does the job with half the minimum hours and no FAA medical exam. Go private only if you want more than one passenger or fewer limits later. Then a comparison table with the rows that matter here, the 'aircraft' row marked as the correction. Then a note on what is specific to Henderson.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: sport pilot, private pilot. Rows: minimum flight hours (20 / 40); medical (driver's licence if never denied an FAA medical / third-class medical or BasicMed); passengers (1 / as many as there are seats); aircraft (up to four seats, clean stall speed 59 knots or less, includes the Cessna 172 / almost any single-engine aircraft); night (needs extra training, an endorsement and a medical or BasicMed / included); altitude limit (10,000 ft MSL or 2,000 ft AGL, whichever is higher / no certificate limit; 18,000 ft and above needs an instrument rating)"
+              },
+              {
+                "kind": "badge",
+                "purpose": "On the aircraft row: 'changed October 2025'"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: Henderson has a control tower and sits under Las Vegas Class B airspace; a sport pilot needs a one-time endorsement for towered and Class B, C and D airspace"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: sport pilot training counts toward a private certificate later, so starting there closes no doors"
+              }
+            ],
+            "interactions": [
+              "Tap a row to see the regulation and a plain explanation"
+            ],
+            "defaults": "Six mission-relevant rows shown.",
+            "mustBeTrue": [
+              "FAA sport pilot (airplane) minimum is 20 hours of flight time, against 40 hours for a private certificate under Part 61",
+              "A sport pilot may carry only one passenger",
+              "Under the FAA's MOSAIC rule, effective for sport pilots on 22 October 2025, a sport pilot may fly an airplane with up to four seats and a flaps-up stall speed (VS1) of 59 knots calibrated or less",
+              "A Cessna 172S stalls flaps-up at approximately 53 KCAS, so it falls inside that limit",
+              "A sport pilot may use a valid US driver's licence in place of a medical certificate, provided the most recent FAA medical application was not denied"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "badge",
+        "callout"
+      ]
+    },
+    {
+      "id": "training-careers-14",
+      "persona": "flight instructor with a conditional job offer from a regional airline",
+      "register": "pasted-data",
+      "need": "Understand what the offer is worth over time and how seniority will shape the job.",
+      "turns": [
+        {
+          "say": "got a CJO from a regional. FO year 1 is $93/hr, 75 hr monthly guarantee, per diem $2.15/hr and the recruiter said figure about 340 hrs away from base a month. what is that actually per year before tax",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Airline pay is an hourly rate times credited hours, and credit above guarantee is the thing that varies month to month; a slider on credit hours shows the floor and the realistic range.",
+            "layout": "Answer first: $83,700 at the guarantee, plus about $8,800 of per diem, so roughly $92,500. Then a small calculator: credit hours per month (starting at the 75 hour guarantee), the rate, per diem rate and hours away. Three figures: flight pay per year, per diem per year, total. A note that pay is per credited flight hour, not per hour at work, and that per diem for overnight trips is generally not taxed.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Credit hours per month, 75 to 95 h, step 1, default 75 (the guarantee, marked as the floor)"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Hourly rate $93.00; per diem $2.15 per hour away from base; hours away from base 340 per month"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Flight pay per year; per diem per year; total per year"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the guarantee is a minimum; 75 credit hours is about 900 paid hours a year even though you will be on duty far longer. Excludes bonuses, retirement contributions and premium pay"
+              }
+            ],
+            "interactions": [
+              "Drag credit hours: flight pay and total rise by $1,116 a year for each extra monthly hour",
+              "Edit hours away from base: per diem changes"
+            ],
+            "defaults": "75 credit h/month at $93.00; 340 h/month away at $2.15.",
+            "mustBeTrue": [
+              "Flight pay at guarantee: $93 x 75 x 12 = $83,700 per year",
+              "Per diem: $2.15 x 340 x 12 = $8,772 per year; total $92,472",
+              "At 85 credit hours a month flight pay is $94,860 and the total $103,632",
+              "75 credit hours a month is 900 paid hours a year; the FAA separately limits airline pilots to 1,000 flight hours in any 365 consecutive days (14 CFR Part 117)"
+            ]
+          }
+        },
+        {
+          "say": "here's the scale\nyr  FO   CA\n1   93   -\n2   99   -\n3   104  152\n4   108  157\n5   111  161\n6   114  166\n7   117  171\n8   120  176\n9   123  181\n10  126  186\nrecruiter says upgrade is running about 2 years. what do the first ten years add up to",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The total hinges on one uncertain event, the upgrade year; a bar per year with a movable upgrade point shows the jump and the ten-year sum together.",
+            "layout": "Answer first: about $1.39 million in flight pay over ten years if you upgrade at the start of year 3 and fly only the guarantee. Then a bar chart, one bar per year, first-officer years in one colour and captain years in another, with a stepper for the upgrade year. Figures for the ten-year total and the average per year.",
+            "elements": [
+              {
+                "kind": "stepper",
+                "purpose": "First year as captain, 3 to 10, or 'no upgrade'; default 3"
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "Years 1 to 10 on x, annual flight pay ($) on y; bars coloured by seat (first officer, captain), each labelled with its value"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Ten-year total; average per year"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Credit hours per month, 75 to 95, default 75 (linked to the first answer)"
+              }
+            ],
+            "interactions": [
+              "Step the upgrade year: bars change colour and height from that year on, and the total updates",
+              "Drag credit hours: every bar scales"
+            ],
+            "defaults": "Upgrade at the start of year 3; 75 credit h/month; per diem excluded.",
+            "mustBeTrue": [
+              "Year 1 is $83,700 and year 2 is $89,100 as first officer; year 3 as captain is $152 x 900 = $136,800",
+              "Year 10 as captain is $186 x 900 = $167,400",
+              "The ten-year total with captain from year 3 is $1,387,800",
+              "With no upgrade at all the ten-year total is $1,003,500, which is $384,300 less"
+            ]
+          }
+        },
+        {
+          "say": "can you chart that against upgrade slipping to year 5",
+          "intent": "reformat",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They asked for a chart of two scenarios; grouped bars per year with the difference called out is the direct answer.",
+            "layout": "One line: a two-year slip costs $87,300, all of it in years 3 and 4. Then a grouped bar chart, two bars per year (upgrade in year 3, upgrade in year 5), identical except in years 3 and 4 where the gap is labelled. A figure for the cumulative difference, and steppers for both upgrade years.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "Grouped bars for years 1 to 10: scenario A (captain from year 3) and scenario B (captain from year 5), annual flight pay in dollars; differing years annotated with the gap"
+              },
+              {
+                "kind": "stepper",
+                "purpose": "Upgrade year for A (default 3) and for B (default 5), each 3 to 10"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Ten-year totals for A and B and the difference"
+              }
+            ],
+            "interactions": [
+              "Step either upgrade year: its bars and the difference update",
+              "Hover a year to read both values and the gap"
+            ],
+            "defaults": "A: captain from year 3; B: captain from year 5; 75 credit h/month.",
+            "mustBeTrue": [
+              "Scenario B's ten-year total is $1,300,500 against $1,387,800 for A, a difference of $87,300",
+              "The gap is $43,200 in year 3 ($136,800 against $93,600) and $44,100 in year 4 ($141,300 against $97,200)",
+              "From year 5 on the two scenarios pay the same, because captain pay follows years of service, not years as captain"
+            ]
+          }
+        },
+        {
+          "say": "everyone keeps saying seniority is everything. I'd be like 4200 out of 4200. what does that actually mean for me",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Seniority is a position on a list that only moves as people above leave; a picture of the list with his marker climbing over the years teaches it better than a definition.",
+            "layout": "Answer first: your number decides, in order, everything you bid for: which base, which aircraft and seat, which monthly schedule, which holidays off, and who is furloughed first. It only improves when people above you leave, and a two-year upgrade like the recruiter quoted means roughly a quarter of the list is leaving every year. Then a vertical strip representing the list from number 1 at the top to 4,200 at the bottom, with your marker, a shaded band for the numbers that can hold a captain seat, and two sliders: years since hire and departures above you per year. Figures for your number, the share of pilots junior to you, and years until you reach the captain band.",
+            "elements": [
+              {
+                "kind": "new:seniority-ladder",
+                "purpose": "Vertical list strip, 1 at top to 4,200 at bottom; 'you' marker; shaded band for the top 45 % labelled 'can hold captain'; a lighter band at the bottom labelled 'reserve, least choice of schedule'"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Years since hire, 0 to 15, step 1, default 0"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Pilots above you who leave each year (retirements and moves to other airlines), 100 to 1,500, step 50, default 1,000"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Your seniority number; share of the list junior to you (%); years until you can hold captain"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the departure rate and the 45 % captain share are illustrative; 1,000 a year is chosen because it reproduces the recruiter's two-year upgrade, and it can fall fast if the major airlines stop hiring. Ask the airline for its real attrition figures. The list is assumed to stay at 4,200 as new hires join below you"
+              }
+            ],
+            "interactions": [
+              "Drag years since hire: the marker climbs and the figures update",
+              "Drag departures per year: the climb speeds up or slows down and the years-to-captain figure changes"
+            ],
+            "defaults": "Number 4,200 of 4,200; 1,000 departures a year above you; captain band top 45 % (numbers 1 to 1,890); year 0.",
+            "mustBeTrue": [
+              "With 1,000 departures a year above him, after 1 year he is number 3,200, senior to 23.8 % of a 4,200 pilot list",
+              "After 2 years he is number 2,200, senior to 47.6 %",
+              "Reaching number 1,890 takes (4,200 - 1,890) / 1,000 = about 2.3 years at that rate, in line with the two-year upgrade the recruiter quoted; at 500 departures a year it takes about 4.6 years",
+              "Seniority is set by date of hire at that airline and is independent of flying skill or prior experience"
+            ]
+          }
+        },
+        {
+          "say": "so if I jump to a major after 4 years do I keep my number",
+          "intent": "lookup",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A direct no with its consequences; the picture above already explains the mechanism.",
+            "layout": "First sentence: no, seniority does not transfer between airlines; you start at the bottom of the new list on first-year pay. Second: that is why the timing matters, since each year you wait is a year of seniority not being built at the airline you intend to retire from. Third: the exception to know about is a flow-through agreement at a regional owned by a major, which gives a route to the mainline list but still places you at the bottom of it when you move.",
+            "elements": [],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "Seniority numbers are specific to each airline's list and are not carried to another airline",
+              "A pilot moving to a new airline starts at the bottom of its list and on its first-year pay rate",
+              "A flow-through agreement gives a path to a partner airline but the pilot still joins at the bottom of that airline's seniority list",
+              "Part 121 airline pilots must stop flying at age 65, so years at the final airline are finite"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "number-field",
+        "metric",
+        "callout",
+        "stepper",
+        "bar-chart",
+        "new:seniority-ladder"
+      ]
+    },
+    {
+      "id": "training-careers-15",
+      "persona": "55-year-old Bonanza owner whose medical has lapsed",
+      "register": "conversational",
+      "need": "Get back to flying his own aircraft without returning to an aviation medical examiner, if that is allowed.",
+      "turns": [
+        {
+          "say": "55, PPL since the 90s, let my third class lapse in sept 2021, never been denied anything. I fly an A36. can I just do basicmed instead of going back to an AME",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Eligibility is a handful of limits checked against his aircraft and history; showing each limit beside his own value answers 'can I' and 'what do I give up' at once, followed by the steps.",
+            "layout": "Answer first: yes. You held a medical after July 2006 and were never denied, and an A36 is far inside the BasicMed aircraft limits. One sentence on what you give up against a third-class medical: flying at or above 18,000 ft, flying for hire, and flying in countries that do not accept BasicMed. Then a limits check with one row per BasicMed limit and the A36's value beside it. Then the three steps to get it done.",
+            "elements": [
+              {
+                "kind": "new:limits-check",
+                "purpose": "Rows of limit against your value, each with a pass mark: maximum certificated take-off weight 12,500 lb (A36: 3,650 lb); certificated occupants 7 (A36: 6 seats); passengers 6; altitude below 18,000 ft MSL; speed 250 knots indicated; not for compensation or hire; held a medical after 14 July 2006 (yes)"
+              },
+              {
+                "kind": "steps",
+                "purpose": "1. Fill in your part of the FAA medical examination checklist (Form 8700-2) and have a state-licensed physician complete the exam. 2. Take the free online medical course. 3. Keep the signed checklist and the course certificate with your logbook"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: a few cardiac, neurological and mental-health conditions need a one-time special issuance medical before BasicMed can be used"
+              }
+            ],
+            "interactions": [
+              "Edit the aircraft values (weight, seats) to check a different aircraft against the limits",
+              "Tap a limit to see its source"
+            ],
+            "defaults": "Aircraft: Beechcraft A36, 3,650 lb maximum take-off weight, 6 seats.",
+            "mustBeTrue": [
+              "BasicMed requires having held an FAA medical certificate at some point after 14 July 2006",
+              "BasicMed aircraft limits: maximum certificated take-off weight of 12,500 lb or less, certificated to carry no more than 7 occupants, with no more than 6 passengers on board",
+              "BasicMed operating limits: below 18,000 ft MSL, 250 knots indicated or less, not for compensation or hire",
+              "A Beechcraft A36 Bonanza has 6 seats and a maximum take-off weight of approximately 3,650 lb",
+              "At age 40 or over a third-class medical lasts 24 calendar months"
+            ]
+          }
+        },
+        {
+          "say": "how often do I have to redo all that",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Two periods and how each is counted; two sentences carry it, and he has given no dates to compute from.",
+            "layout": "First sentence: the physical exam every 48 months and the online course every 24 calendar months, so the course comes round twice for every exam. Second: the exam period is counted to the day and the course period runs to the end of the month, with one worked example (an exam on 15 January 2027 lasts through 15 January 2031; a course finished on 20 January 2027 lasts through 31 January 2029). Third: keep the signed checklist and the latest course certificate with your logbook, since those are what you show if asked.",
+            "elements": [],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "The physical examination must have been completed within the previous 48 months; the medical education course within the previous 24 calendar months",
+              "The 48 months are counted to the day and the 24 calendar months to the last day of the month: an exam on 15 January 2027 is good through 15 January 2031, and a course completed on 20 January 2027 through 31 January 2029",
+              "The course therefore comes round twice for every physical exam"
+            ]
+          }
+        },
+        {
+          "say": "hang on I just dug out the old certificate, it was issued sept 2017 so it lapsed in 2019 not 2021. am I out of luck",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The correction does not change the answer; one sentence saying so, and why, is all that is needed.",
+            "layout": "First sentence: no, that makes no difference. Second: the test is whether you held a valid medical at any time after 14 July 2006, not how recently, and one issued in September 2017 clearly qualifies. Third: what would matter is if your most recent medical had been suspended or revoked or your most recent application denied, and you have said neither applies.",
+            "elements": [],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "Eligibility depends on having held a medical certificate at any point after 14 July 2006; there is no limit on how long ago it expired",
+              "A third-class medical issued in September 2017 to a pilot over 40 expired on 30 September 2019",
+              "The most recent medical must not have been suspended or revoked, and the most recent application must not have been denied"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:limits-check",
+        "steps",
+        "callout"
+      ]
+    },
+    {
+      "id": "training-careers-16",
+      "persona": "student pilot comparing two flying clubs' price sheets",
+      "register": "terse",
+      "need": "Compare two rental rates quoted on different clocks.",
+      "turns": [
+        {
+          "say": "one club bills their 172 at $165/hr tach, the other one is $142/hr hobbs, both wet. which is actually cheaper? never really understood the difference",
+          "intent": "convert",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The comparison turns on one ratio that depends on the kind of flying; a slider on that ratio converts one rate into the other's terms and shows where the answer flips.",
+            "layout": "Answer first: the tach club, for most training flights. A Hobbs meter counts clock time while the engine runs; a tach counts engine revolutions, so it only keeps up with the clock at cruise rpm and runs slow at idle, on the ground and in the pattern. In training that is typically about 0.8 tach hours per Hobbs hour, which makes $165 tach worth about $132 per clock hour against $142. The Hobbs club only wins on long cruise flights where the tach reads more than 86 % of the Hobbs. Then one slider for the ratio with presets for kinds of flight, the two rates as fields, and both rates expressed per Hobbs hour with the verdict.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Tach hours per Hobbs hour, 0.70 to 1.00, step 0.01, default 0.80; a tick at 0.86 labelled 'break-even'"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Presets: pattern work (0.75), typical lesson (0.80), cross-country cruise (0.90)"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Tach-billed club $165 per tach hour; Hobbs-billed club $142 per Hobbs hour"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Tach-billed club per Hobbs hour ($); Hobbs-billed club per Hobbs hour ($); which is cheaper and by how much; cost of a 1.3 Hobbs hour lesson at each"
+              }
+            ],
+            "interactions": [
+              "Drag the ratio or pick a preset: the tach club's effective rate, the verdict and the lesson costs update",
+              "Edit either rate: the break-even tick moves"
+            ],
+            "defaults": "Ratio 0.80; $165 per tach hour; $142 per Hobbs hour; lesson length 1.3 Hobbs hours.",
+            "mustBeTrue": [
+              "At 0.80 tach per Hobbs hour, the tach-billed club costs $165 x 0.80 = $132.00 per Hobbs hour, $10.00 less than the Hobbs-billed club",
+              "The two are equal at a ratio of 142 / 165 = 0.861",
+              "A 1.3 Hobbs hour lesson costs $171.60 at the tach-billed club (1.04 tach hours) and $184.60 at the Hobbs-billed club",
+              "At a ratio of 0.90 the tach-billed club costs $148.50 per Hobbs hour and the Hobbs-billed club is cheaper by $6.50",
+              "The 0.8 ratio is a rule of thumb for training flights and varies with the aircraft and how it is flown"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "segmented-control",
+        "number-field",
+        "metric"
+      ]
+    },
+    {
+      "id": "training-careers-17",
+      "persona": "commercial student at Denton, Texas planning the long solo cross-country",
+      "register": "terse",
+      "need": "Make sure the planned route satisfies the commercial long cross-country requirement and know what it will cost.",
+      "turns": [
+        {
+          "say": "commercial long xc plan: KDTO KABI KLBB KDTO, solo, club 172. good?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The route fails on a straight-line distance that is easy to misjudge; a schematic with a 250 nm ring around the start shows instantly which airports qualify.",
+            "layout": "Answer first: not quite. Total distance and the three landings are fine, but one landing has to be at least 250 nm straight-line from Denton, and Lubbock is about 233. Use Midland instead (about 264 nm) and the route works. Then a schematic map with a 250 nm ring centred on KDTO, the planned route drawn, and candidate far points shown inside or outside the ring. A three-row check against the rule. A picker for the far point.",
+            "elements": [
+              {
+                "kind": "map-route",
+                "purpose": "Schematic centred on KDTO with a dashed 250 nm ring; route KDTO-KABI-KLBB-KDTO drawn with leg lengths (134, 131, 233 nm); candidate airports plotted with distance from KDTO: KLBB 233, KAMA 254, KMAF 264, KLIT 264, KICT 267"
+              },
+              {
+                "kind": "new:requirements-tracker",
+                "purpose": "Three rows with pass or fail: total distance at least 300 nm (499, pass); landings at three points (pass); one landing point at least 250 nm straight-line from the original departure (farthest 233, fail by 17)"
+              },
+              {
+                "kind": "select",
+                "purpose": "Far landing point: KLBB Lubbock, KAMA Amarillo, KMAF Midland, KLIT Little Rock, KICT Wichita; default KLBB as typed"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: Amarillo clears the ring by only about 4 nm; measure airport to airport on a chart or planner before relying on it"
+              }
+            ],
+            "interactions": [
+              "Pick a different far point: the route redraws, the leg lengths and total update, and the third check flips when the point is outside the ring",
+              "Tap any airport to see its straight-line distance from KDTO"
+            ],
+            "defaults": "Route as typed, far point KLBB.",
+            "mustBeTrue": [
+              "FAA commercial requirement (14 CFR 61.129(a)(4)(i)): a cross-country of at least 300 nm total with landings at a minimum of three points, one of which is at least 250 nm straight-line from the original departure point",
+              "KLBB is approximately 233 nm from KDTO, about 17 nm short",
+              "The typed route is approximately 134 + 131 + 233 = 499 nm, so only the 250 nm condition fails",
+              "With KMAF, approximately 264 nm from KDTO, the route KDTO-KABI-KMAF-KDTO is approximately 529 nm and meets all three conditions"
+            ]
+          }
+        },
+        {
+          "say": "can my girlfriend ride along, she's never been to midland lol",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A plain no with the reason; anything more would be padding.",
+            "layout": "First sentence: not on this one. The requirement is for solo time, and solo means you are the only person in the aircraft. Second: the only alternative the rule allows is an instructor on board while you do all the pilot-in-command duties. Third: fly it alone for the requirement and take her to Midland another weekend.",
+            "elements": [],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "14 CFR 61.129(a)(4) requires 10 hours of solo flight time, or 10 hours performing the duties of pilot in command with an authorized instructor on board, which include this cross-country",
+              "Solo flight time means the pilot is the sole occupant of the aircraft (14 CFR 61.51(d))",
+              "With a passenger on board the flight would not count toward the requirement"
+            ]
+          }
+        },
+        {
+          "say": "whats that going to run me, club 172 is 148/hr wet",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Cost follows time, and time follows groundspeed, which depends on the day's wind; one slider gives the range.",
+            "layout": "Answer first: about $800, for roughly 5.4 hours on the meter at 110 knots groundspeed. Then a groundspeed slider, a per-leg table of distance and time, and the totals. A note that the flight also adds about 5.4 hours to your cross-country PIC time.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Average groundspeed, 90 to 130 kt, step 5, default 110"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Rental rate $148/h; ground time per departure 0.2 h (taxi, run-up, pattern)"
+              },
+              {
+                "kind": "table",
+                "purpose": "Rows: KDTO-KABI 134 nm, KABI-KMAF 131 nm, KMAF-KDTO 264 nm; columns: distance, time en route; a totals row"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Total time on the meter (h) and total cost ($)"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the return leg is about 2.4 hours at 110 kt; check fuel and reserves for that leg, or add a fuel stop"
+              }
+            ],
+            "interactions": [
+              "Drag groundspeed: leg times, total time and cost update",
+              "Edit the rate or the ground time per departure",
+              "The route stays linked to the far point chosen in the first answer"
+            ],
+            "defaults": "Route KDTO-KABI-KMAF-KDTO (529 nm); 110 kt; $148/h; 0.2 h ground time for each of 3 departures.",
+            "mustBeTrue": [
+              "At 110 kt the legs take about 1.2, 1.2 and 2.4 hours, 4.8 hours en route",
+              "With 0.6 hours of ground time the total is about 5.4 hours, about $801 at $148 per hour",
+              "At 100 kt the total is about 5.9 hours and $872; at 120 kt about 5.0 hours and $742",
+              "The flight counts toward both the 10 hours of solo time and the 50 hours of cross-country PIC time"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "map-route",
+        "new:requirements-tracker",
+        "select",
+        "callout",
+        "slider",
+        "number-field",
+        "table",
+        "metric"
+      ]
+    },
+    {
+      "id": "training-careers-18",
+      "persona": "19-year-old in Germany choosing a route to an airline licence",
+      "register": "conversational",
+      "need": "Choose between integrated and modular training and plan the theory exams without breaking the rules.",
+      "turns": [
+        {
+          "say": "19, from frankfurt, abitur done. a school in bremen quoted me €109,000 for integrated ATPL, 20 months full time. or I go modular: PPL at my club in egelsbach, hour building, theory by distance learning, then CPL/IR/MCC. I priced that at around €68,000 but probably 3 years since I'd work part time. do airlines care which one",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two routes to the same licence that differ in cost, time and risk; a side-by-side with a two-track timeline makes the trade visible.",
+            "layout": "Answer first: both routes end with the same EASA licence, a CPL with multi-engine instrument rating and ATPL theory credit, and most airlines accept either; a few cadet programmes take only integrated graduates. By your figures modular saves €41,000 and costs about 16 months. Then a comparison table, a two-track timeline, and a note to get the Class 1 medical before paying anyone.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: integrated, modular. Rows: cost (€109,000 / €68,000); duration (20 months / about 36 months); minimum flight hours at licence issue (about 195 in the course / 200 total); how you pay (large instalments to one school / stage by stage); can work alongside (no / yes); what you hold at the end (same licence and ratings)"
+              },
+              {
+                "kind": "timeline",
+                "purpose": "Two tracks in months: integrated as one block of 20 months; modular as stages (PPL, hour building with theory, CPL, instrument rating, multi-crew course) ending at about 36 months; end points labelled"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Cost difference (€) and time difference (months)"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: book the EASA Class 1 medical first; without it neither route leads to a job"
+              }
+            ],
+            "interactions": [
+              "Edit either cost or duration: the difference figures and the timeline update",
+              "Tap a modular stage to see its entry requirement"
+            ],
+            "defaults": "Integrated €109,000 and 20 months; modular €68,000 and 36 months.",
+            "mustBeTrue": [
+              "Cost difference: €109,000 - €68,000 = €41,000; time difference: 36 - 20 = 16 months",
+              "Under EASA Part-FCL a modular CPL(A) needs 200 hours of flight time at issue, including 100 hours as pilot in command",
+              "An EASA integrated ATP(A) course includes at least 195 hours of flying training",
+              "Either route gives a CPL with ATPL theory credit (often called a frozen ATPL); the full ATPL(A) needs 1,500 hours, including 500 in multi-pilot operations"
+            ]
+          }
+        },
+        {
+          "say": "how many theory exams is it and how long do I get to pass them all? thinking first sitting sept 2027",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Four limits and one date; a short list in the text is complete and nothing here needs adjusting.",
+            "layout": "Answer first: 13 exams, each passed at 75 %, all within 18 months of your first attempt, which from September 2027 means by 31 March 2029. Then the two limits people trip over, as a short list: at most 6 sittings in total, and at most 4 attempts at any one paper. One closing line that the 18 months start at the end of the month of the first attempt, so a first exam early in September costs nothing.",
+            "elements": [],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "The EASA ATPL(A) theoretical knowledge examination has 13 papers under the current syllabus, with a pass mark of 75 % for each",
+              "All papers must be passed within 18 months counted from the end of the calendar month of the first attempt (Part-FCL FCL.025)",
+              "With a first attempt in September 2027 the deadline is 31 March 2029",
+              "A candidate has at most 6 sittings in total and at most 4 attempts at any one paper"
+            ]
+          }
+        },
+        {
+          "say": "ok so plan is 1 or 2 exams a month so I'm never cramming, all 13 done by about april 2028. that works right",
+          "intent": "decide",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The plan breaks a limit he has just read but not connected to his calendar; a table of a workable grouping, with a count of sittings used, shows both the problem and the fix.",
+            "layout": "Answer first: no. Exams in eight different months is eight sittings, and you are allowed six. Group the 13 papers into four sittings of three or four, which keeps two sittings in reserve for resits and still finishes by April 2028. Then a table of the suggested four sittings with the month and the papers in each, and a bar showing sittings used out of six. A tip on which papers belong together.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Four rows, one per sitting. Columns: sitting, month, papers. Suggested: September 2027 (General Navigation, Radio Navigation, Flight Planning, Communications); November 2027 (Meteorology, Principles of Flight, Performance); February 2028 (Aircraft General Knowledge, Instrumentation, Mass and Balance); April 2028 (Air Law, Operational Procedures, Human Performance)"
+              },
+              {
+                "kind": "progress",
+                "purpose": "Sittings used: 4 of 6, with the original plan's 8 shown as an overrun mark"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: group related papers and keep two sittings spare, because a resit uses another sitting and another attempt at that paper"
+              }
+            ],
+            "interactions": [],
+            "defaults": "Suggested plan: four sittings of 4, 3, 3 and 3 papers between September 2027 and April 2028.",
+            "mustBeTrue": [
+              "Exams taken in each of the eight months from September 2027 to April 2028 would be 8 sittings, 2 more than the 6 allowed",
+              "13 papers in 4 sittings is 4 + 3 + 3 + 3, leaving 2 sittings unused",
+              "September 2027 to April 2028 is inside the 18 month limit, which ends 31 March 2029",
+              "Failing to pass all papers within 6 sittings, or any paper within 4 attempts, means retaking the entire set of examinations"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "timeline",
+        "metric",
+        "callout",
+        "table",
+        "progress"
+      ]
+    },
+    {
+      "id": "training-careers-19",
+      "persona": "31-year-old logistics manager with no flying experience",
+      "register": "novice",
+      "need": "See the whole route from zero to an airline job and judge whether starting at 31 is realistic.",
+      "turns": [
+        {
+          "say": "31, business degree, work in logistics, zero flight time. what does the path to actually flying for an airline look like (in the US) and honestly am I too old to be starting this",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A career path is a sequence with hour gates; a ladder of stages with the gates marked, and two sliders for the things that vary, turns a vague 'years' into his own dates and ages.",
+            "layout": "Answer first: you are not too old. Airline pilots must retire at 65, so even at the pace of a typical career changer you would have about 30 years in the job. The route is four certificates, then building flight time to 1,500 hours, usually as an instructor. Then a ladder of stages with the hour gate at each, two sliders (months to finish training, hours per month while building time), and figures for your age at the airline and years left before 65. A tip to get a first-class medical before spending anything.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "Stages in order with hour gates: private pilot (40 h minimum, 60 to 75 typical); instrument rating; commercial pilot (250 h); flight instructor, the usual first paid job; build time to 1,500 h; airline transport pilot certificate and first officer at a regional airline"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Months from first lesson to instructor certificate, 7 to 36, step 1, default 12 (full time is about 7 to 12, part time 24 or more)"
+              },
+              {
+                "kind": "slider",
+                "purpose": "Hours flown per month while building time, 30 to 100, step 5, default 70"
+              },
+              {
+                "kind": "timeline",
+                "purpose": "Age on x from 31 to 65: training phase, time-building phase, airline career, with the retirement limit at 65 marked"
+              },
+              {
+                "kind": "metric",
+                "purpose": "Age when you reach 1,500 h; years at an airline before 65"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: get an FAA first-class medical before paying for training; it is the one requirement money and effort cannot fix"
+              }
+            ],
+            "interactions": [
+              "Drag months of training: the first phase lengthens and the airline start age moves",
+              "Drag hours per month: the time-building phase stretches or shrinks"
+            ],
+            "defaults": "Age 31; 12 months to instructor certificate; 70 h/month; time building from 250 h.",
+            "mustBeTrue": [
+              "From the 250 hour commercial minimum to 1,500 hours is 1,250 hours: 17.9 months at 70 h/month, 25 months at 50 h/month",
+              "At the defaults he reaches 1,500 hours about 30 months after starting, at about age 33 and a half, leaving about 31 years before 65",
+              "US airline (Part 121) pilots may not fly past their 65th birthday; there is no maximum age to start training",
+              "A business degree does not reduce the 1,500 hours; the reduced totals apply only to approved aviation degree programmes and military pilots",
+              "The minimum age for an unrestricted ATP certificate is 23"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "steps",
+        "slider",
+        "timeline",
+        "metric",
+        "callout"
+      ]
+    },
+    {
+      "id": "training-careers-20",
+      "persona": "student pilot in Maryland on the evening of a failed private checkride",
+      "register": "voice",
+      "need": "Know what happens after a failed checkride, what the standard was, and whether it will hurt a future career.",
+      "turns": [
+        {
+          "say": "so I busted my private checkride today on the short field landing I floated and landed long and the examiner gave me the notice of disapproval what happens now do I have to do the whole thing over",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An upset person needs the reassuring answer first and then the exact sequence; numbered steps with the one deadline that matters are easier to follow than a paragraph.",
+            "layout": "Answer first: no. You normally redo only what you failed, as long as you retest within 60 days, and there is no waiting period. Then four numbered steps from today to the retest. A note on the 60 days and what happens after them.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "1. Read the notice of disapproval: it lists the areas failed and those not yet tested. 2. Fly with your instructor on those areas until they sign a new endorsement for the retest. 3. Submit a new application and rebook, with the same examiner or another. 4. Bring the notice to the retest; the examiner tests the listed areas and issues your temporary certificate when you pass"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the 60 days count from today's test. After that the whole test must be flown again; within it, the examiner may still re-check anything seen to be unsafe"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "A retest after failure requires further training from an authorized instructor and a new logbook endorsement (14 CFR 61.49)",
+              "There is no mandatory waiting period before a retest",
+              "Credit for the areas of operation already passed is available only if the retest is within 60 days of the original test",
+              "The Notice of Disapproval is FAA Form 8060-5 and must be presented at the retest"
+            ]
+          }
+        },
+        {
+          "say": "how long is too long though, what's the actual number. I was aiming at the thousand footers on 23 at frederick and touched down maybe 2 stripes past them",
+          "intent": "visualize",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The standard is a distance on a runway, and runway paint is the only ruler a pilot has in the flare; drawing the window on the markings teaches both the number and how to judge it.",
+            "layout": "Answer first: within 200 feet beyond the point you named, and never short of it. A centreline stripe plus its gap is 200 feet, so the window is one stripe-and-gap long; two stripes past is about 400 feet, twice the allowance. Then a runway diagram of the first 2,000 feet drawn to scale with the touchdown window shaded and two draggable markers. A selector for which standard applies.",
+            "elements": [
+              {
+                "kind": "runway-diagram",
+                "purpose": "First 2,000 ft of runway 23 from the threshold, to scale: threshold bars, numbers, aiming point markings at about 1,000 ft, centreline stripes of 120 ft with 80 ft gaps; a shaded touchdown window starting at the chosen point; draggable 'my point' and 'touchdown' markers with the distance between them labelled"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Standard: private short-field (200 ft), private normal landing (400 ft), commercial short-field (100 ft), commercial power-off 180 (200 ft); default private short-field"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Touchdown: 'inside the window', 'long by <n> ft' or 'short of the point'"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: floating usually means extra speed over the threshold; the same task allows approach speed +10/-5 knots, and every extra knot stretches the float"
+              }
+            ],
+            "interactions": [
+              "Drag the touchdown marker: the distance and badge update, flipping to 'long' past the window and to 'short' before the point",
+              "Drag 'my point' to a different marking: the window moves with it",
+              "Switch the standard: the window length changes"
+            ],
+            "defaults": "Point at the start of the aiming point markings (about 1,000 ft from the threshold); touchdown 400 ft beyond; private short-field standard.",
+            "mustBeTrue": [
+              "Private pilot ACS, short-field approach and landing: touch down within 200 ft beyond or on the specified point",
+              "Runway centreline stripes are 120 ft long with 80 ft gaps, so one stripe and gap is 200 ft and two are 400 ft",
+              "A touchdown 400 ft beyond the point is 200 ft outside the private short-field window",
+              "The commercial short-field standard is 100 ft; the private normal landing standard is 400 ft",
+              "Aiming point markings begin approximately 1,000 ft from the landing threshold"
+            ]
+          }
+        },
+        {
+          "say": "is this going to follow me. like will airlines see it",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a worry, not a calculation; a few straight sentences with the facts and some perspective are the right response.",
+            "layout": "First sentence: yes, it stays on your FAA record and an airline will see it and ask about it. Second: one failed private checkride is common among working airline pilots and on its own rarely costs anyone a job. Third: what interviewers look for is a pattern of failures, and whether you disclose it and can say what you learned. Fourth: so pass the retest cleanly, keep the notice with your records, and always answer the question truthfully.",
+            "elements": [],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "A notice of disapproval becomes part of the pilot's FAA record",
+              "Airlines must review a pilot's FAA records, including failed practical tests, through the Pilot Records Database before hiring (14 CFR Part 111)",
+              "Airline applications ask applicants to list checkride failures, and an undisclosed one is treated more seriously than the failure itself"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "steps",
+        "callout",
+        "runway-diagram",
+        "segmented-control",
+        "badge"
+      ]
+    }
+  ]
+}

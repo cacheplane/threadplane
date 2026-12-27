@@ -516,7 +516,8 @@ describe('without a chat theme', () => {
       return (high + 0.05) / (low + 0.05);
     };
     const series = [...answerUiStyles.matchAll(/--series: (#\w+)/g)].map(([, color]) => color);
-    expect(series).toHaveLength(3);
+    // Three of a chart, and two more that only a plot has.
+    expect(series).toHaveLength(5);
     // The canvas of a page: white, or what Chromium and Safari make it in the dark.
     for (const [scheme, pages] of [['#ffffff'], ['#121212', '#1e1e1e']].entries()) {
       const color = (name: string) => colors(name)[scheme];
@@ -669,7 +670,7 @@ test('charts and tables in a view are labelled, keep their rows and stay text', 
   expect(row?.firstChild?.textContent).toBe('<i>a</i>');
   render({ ...bar, series: [['', [2345.6, 1]]] });
   expect(host.querySelector('.bar-row')).toBe(row);
-  expect(row?.querySelector('b')?.textContent).toBe('2,346');
+  expect(row?.querySelector('b')?.textContent).toBe('2,345.6');
   render({
     ...bar,
     series: [
@@ -843,6 +844,21 @@ test.each([
   render(stack, [field('Loan', 3)]);
   expect(document.activeElement).toBe(input);
   expect(input.value).toBe('3');
+});
+test('a field is as wide as its number, and shows a number as it travels', () => {
+  const { host, render, sent } = mounted(stack, [{ ...field('Size', 2 ** 40), min: -3e13, max: 3e13, step: 0.25 }]);
+  const input = host.querySelector('input') as HTMLInputElement;
+  const long = () => input.style.getPropertyValue('--long');
+  expect([input.value, long()]).toEqual(['1099511627776', '13']);
+  // The limits of every number are no limits to show.
+  expect([input.hasAttribute('min'), input.hasAttribute('max')]).toEqual([false, false]);
+  input.value = '2000000000.25';
+  input.dispatchEvent(new Event('change'));
+  // Past a billion it is whole, in the field as in the answer.
+  expect([input.value, long()]).toEqual(['2000000000', '10']);
+  expect(sent).toEqual([viewChange(1, 2e9)]);
+  render(stack, [field('Size', 7)]);
+  expect([input.value, long()]).toEqual(['7', '1']);
 });
 test('a removed field sends nothing more', () => {
   const { host, render, sent } = mounted(stack, [field('Loan', 1)]);
@@ -1626,6 +1642,21 @@ test('charts go from left to right on every page, and each name in its own direc
   const { host } = mounted(one);
   expect(host.querySelector<HTMLElement>('.handle')?.style.left).toBe('50%');
   expect(host.querySelector<HTMLElement>('.axis')?.style.justifyContent).toBe('center');
+});
+test('a line chart names places between its ends, as many as fit a phone', () => {
+  const axis = (labels: string[]) => {
+    const { host } = mounted({ ...hours, kind: 'line', labels, series: [['', labels.map((_, i) => i % 10)]] });
+    return Array.from(host.querySelectorAll<HTMLElement>('.axis .between'), (el) => [el.textContent, el.style.left]);
+  };
+  const count = (n: number, step = 1) => Array.from({ length: n }, (_, i) => String(i * step));
+  expect(axis(count(5))).toEqual([['1', '25%'], ['2', '50%'], ['3', '75%']]);
+  // Every second one, and none so near the end that the two would touch.
+  expect(axis(count(9, 10))).toEqual([['20', '25%'], ['40', '50%'], ['60', '75%']]);
+  expect(axis(count(10)).map(([name]) => name)).toEqual(['2', '4', '6']);
+  expect(axis(count(121)).map(([name]) => name)).toEqual(['20', '40', '60', '80', '100']);
+  // Long names keep to the ends, as before.
+  expect(axis(['January 2024', 'February 2024', 'March 2024', 'April 2024'])).toEqual([]);
+  expect(axis(['Mon', 'Tue'])).toEqual([]);
 });
 test.each([1e-323, 5e-324, 1e15])('a chart of values as far from others as %d is drawn', (far) => {
   const plain = { change: undefined, min: undefined, max: undefined, step: undefined };

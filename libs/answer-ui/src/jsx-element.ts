@@ -1,13 +1,19 @@
 import type { JSXElement, JSXFragment, Node } from '@babel/types';
-import { attributes } from './primitives';
+import { partAttributes } from './parts';
+import { attributes, renames } from './primitives';
 const decoration = new Set([
   'align',
+  'alignmentBaseline',
   'className',
+  'dominantBaseline',
   'fillOpacity',
+  'fontFamily',
   'fontSize',
   'fontWeight',
   'gap',
   'justify',
+  'markerEnd',
+  'markerStart',
   'opacity',
   'padding',
   'strokeDasharray',
@@ -16,6 +22,26 @@ const decoration = new Set([
   'strokeOpacity',
   'textAnchor',
 ]);
+// Habits of SVG that say something in a drawing. On these tags they go on to
+// the guest, which reads each one as the prop it stands for.
+const lines = ['line', 'polyline', 'path', 'arc'];
+const drawn = [...lines, 'rect', 'circle', 'ellipse', 'sector', 'polygon'];
+const said: Record<string, readonly string[]> = {
+  fillOpacity: [...drawn, 'g', 'text'],
+  strokeOpacity: [...drawn, 'g', 'text'],
+  strokeDasharray: drawn,
+  strokeLinecap: lines,
+  markerEnd: lines,
+  markerStart: lines,
+  textAnchor: ['text'],
+  fontWeight: ['text'],
+  fontFamily: ['text'],
+  fontSize: ['text'],
+  transform: ['g'],
+  viewBox: ['svg'],
+  // To say that there is none, as SVG needs to hear.
+  fill: ['polyline'],
+};
 // How a field behaves on the page is the host's to decide as well.
 const habits = new Set([
   'autoCapitalize',
@@ -53,16 +79,24 @@ export function doesNothing(n: Node): boolean {
 const spare = (tag: string, name: string, shown: boolean) =>
   name === 'onMark' ||
   name === 'onDrag' ||
-  (name === 'onChange' && tag === 'chart') ||
+  // The aircraft of a map, and another name for the step of a player.
+  name === 'onMove' ||
+  name === 'onStep' ||
+  // A chart, and what draws one thing by itself, is as well only read.
+  (name === 'onChange' && (tag === 'chart' || Object.hasOwn(partAttributes, tag))) ||
   (name === 'onPress' && tag !== 'button' && !shown);
 /** The children of an element or a fragment, with JSX's own white space rules. */
 export function jsxChildren(
   nodes: (JSXElement | JSXFragment)['children'],
-  read: (x: Node) => string
+  read: (x: Node) => string,
+  /** The text is kept as it is written, line breaks and all. */
+  verbatim = false
 ) {
   const children: string[] = [];
   for (const x of nodes) {
-    if (x.type === 'JSXText') {
+    if (x.type === 'JSXText' && verbatim) {
+      if (x.value.trim()) children.push(JSON.stringify(x.value));
+    } else if (x.type === 'JSXText') {
       const lines = x.value.split('\n');
       const text = lines
         .map((line, i) => {
@@ -96,29 +130,45 @@ export function jsxElement(
   const props: string[] = [];
   let label: string | undefined;
   const seen = new Set<string>();
-  const shown = opening.attributes.some(
-    (attr) =>
-      attr.type === 'JSXAttribute' &&
-      (attr.name.name === 'pressed' || attr.name.name === 'disabled')
-  );
+  const written = (...names: string[]) =>
+    opening.attributes.some(
+      (attr) =>
+        attr.type === 'JSXAttribute' &&
+        names.some((name) => name === attr.name.name)
+    );
+  const shown = written('pressed', 'disabled');
   for (const attr of opening.attributes) {
     if (
       attr.type !== 'JSXAttribute' ||
       attr.name.type !== 'JSXIdentifier'
     )
       throw Error('Expected explicit JSX prop');
-    const name = attr.name.name;
+    let name = attr.name.name;
     // Lists are matched by position here, so a key has nothing to do.
     if (name === 'key') continue;
+    // Its own names only: every record also has a `constructor` and a `toString`.
+    const habit = !helper && Object.hasOwn(renames, tag) ? renames[tag] : {};
+    const real = Object.hasOwn(habit, name) ? habit[name] : undefined;
+    if (real) {
+      // The prop itself counts, or the first other name for it.
+      if (written(real) || seen.has(real)) continue;
+      name = real;
+    }
+    const known =
+      !!helper ||
+      attributes[tag].includes(name) ||
+      (Object.hasOwn(said, name) && said[name].includes(tag));
     // Looks belong to the host. Leaving one out changes no meaning, so it is
-    // not worth the whole answer. Its value is never read.
-    if (!helper && (decoration.has(name) || (tag === 'input' && habits.has(name))))
-      continue;
+    // not worth the whole answer. Its value is never read. A line and an arc have
+    // no fill to leave out.
     if (
-      seen.has(name) ||
-      name === 'children' ||
-      (!helper && !attributes[tag].includes(name))
+      !known &&
+      (decoration.has(name) ||
+        (tag === 'input' && habits.has(name)) ||
+        (['arc', 'line'].includes(tag) && name === 'fill'))
     )
+      continue;
+    if (seen.has(name) || name === 'children' || !known)
       throw Error(
         'Invalid ' + tag + ' prop ' + name + ' at line ' + attr.loc?.start.line
       );
@@ -133,7 +183,14 @@ export function jsxElement(
       props.push((helper ? field(name) : name) + ':true');
       continue;
     }
-    const code = read(value);
+    let code: string;
+    try {
+      code = read(value);
+    } catch (error) {
+      // A look that cannot be read is left out, as all of them once were.
+      if (!helper && decoration.has(name)) continue;
+      throw error;
+    }
     if (name === 'label') label = code;
     const late =
       !helper &&
@@ -145,6 +202,8 @@ export function jsxElement(
         'onDrag',
         'onEnter',
         'onMark',
+        'onMove',
+        'onStep',
       ].includes(name) &&
       value.type === 'Identifier';
     props.push(
@@ -153,7 +212,12 @@ export function jsxElement(
         (late ? '(...args)=>(' + code + ')(...args)' : code)
     );
   }
-  const children = jsxChildren(node.children, read);
+  // The lines of a listing and of a derivation are lines of the answer too.
+  const children = jsxChildren(
+    node.children,
+    read,
+    !helper && (tag === 'code' || tag === 'formula')
+  );
   if (!helper && tag === 'button' && !children.length) {
     if (!label)
       throw Error(
@@ -171,6 +235,8 @@ export function jsxElement(
     throw Error(
       'Interactive ' + tag + ' needs a label at line ' + opening.loc?.start.line
     );
+  if (!helper && tag === 'details' && !seen.has('label'))
+    throw Error('details needs a label at line ' + opening.loc?.start.line);
   const content = '[' + children.join(',') + ']';
   if (helper) {
     props.push(field('children') + ':' + content);

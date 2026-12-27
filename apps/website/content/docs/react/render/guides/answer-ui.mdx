@@ -84,6 +84,35 @@ export function Conversation({ session }: { session: AgentSession }) {
 }
 ```
 
+### What a block can draw
+
+A block is written with the tags for layout, text, inputs, tables, charts and SVG shapes, and with fifteen that each draw one kind of figure from its data.
+The model gives the facts, and the host works out the scale, the labels, the colors and the words for a screen reader.
+
+| What the answer is about | Tags |
+| --- | --- |
+| Code, a command or a string taken apart | `code`, `tokens`, `formula` |
+| One amount against its limits, or a curve | `meter`, `plot` |
+| Time, order and who calls whom | `timeline`, `steps`, `sequence`, `player` |
+| Things and the links or places between them | `graph`, `cells` |
+| Direction, position and wind | `map`, `compass`, `vectors`, `runway` |
+
+This block draws a runway wind. The compass works out both parts of the wind for each end and marks the ends that keep the crosswind within the limit, by the gust when there is one.
+
+~~~md
+```answer-ui-v1
+function Answer() {
+  const [from, setFrom] = useState(300)
+  return (
+    <stack>
+      <input label="Wind from" type="range" min={0} max={350} step={10} value={from} onChange={setFrom} />
+      <compass label="Wind on runways 06/24 and 15/33" strips={[[60, "06/24"], [150, "15/33"]]} winds={[[from, 15, 25]]} parts limit={15} mark />
+    </stack>
+  )
+}
+```
+~~~
+
 ### Tell the model how to write a block
 
 The model still needs the instructions for the format in its prompt.
@@ -134,7 +163,7 @@ A user message, a tool result or fetched text that contains the same fence stays
 The fence then shows as an ordinary code block, and a build that splits code downloads nothing extra.
 
 A build that is one script, such as a widget for other sites, cannot download anything later.
-It carries the compiler and the engine from the start, about 740 kB more with gzip, whether blocks are on or off.
+It carries the compiler and the engine from the start, about 940 kB more with gzip, whether blocks are on or off.
 To leave them out, turn blocks off and let your bundler replace `@threadplane/answer-ui/react/chat` with a module of one line.
 In Vite that is `resolve.alias`, and in esbuild it is `alias`.
 
@@ -241,13 +270,13 @@ It replaces every range input and every frame-level slider in the blocks it is r
 ```jsx
 import { answerUi } from '@threadplane/answer-ui/react/chat';
 
-function Stepper({ label, value, step, min, max, disabled, change }) {
+function Stepper({ label, value, display, step, min, max, disabled, change }) {
   return (
     <div role="group" aria-label={label}>
       <button type="button" disabled={disabled || value <= min} onClick={() => change(value - step)}>
         Less
       </button>
-      <output>{value}</output>
+      <output>{display ?? value}</output>
       <button type="button" disabled={disabled || value >= max} onClick={() => change(value + step)}>
         More
       </button>
@@ -258,7 +287,9 @@ function Stepper({ label, value, step, min, max, disabled, change }) {
 export const answers = answerUi({ components: { range: Stepper } });
 ```
 
-The component receives the `RangeControl` props (`label`, `min`, `max`, `step`, `value`, `disabled` and `change`) and nothing else.
+The component receives the `RangeControl` props (`label`, `min`, `max`, `step`, `value`, `display`, `disabled` and `change`) and nothing else.
+`display` is the amount in the words of the answer, such as `$6.40`, and is not always there.
+Show it in place of `value` when it is.
 An override cannot reach guest functions or application commands, and its `change` callback goes inert when its control is replaced.
 
 Theme the default renderer with six CSS custom properties on the block or any ancestor: `--tp-answer-ui-ink`, `--tp-answer-ui-paper`, `--tp-answer-ui-signal`, `--tp-answer-ui-on-signal` (text on the accent), `--tp-answer-ui-muted` and `--tp-answer-ui-tint`.
@@ -301,7 +332,7 @@ Chat wraps each block in an error boundary, so a renderer that throws shows the 
 | Blocks in one message | 4 |
 | Message length | 65,536 UTF-16 code units |
 | Guest memory | 4 MiB heap, 256 KiB stack |
-| Guest deadline | 100 ms to start, 50 ms for each operation |
+| Guest deadline | 2 s to start, 1 s for each operation |
 | State | 16 slots |
 
 Read the tag and the two message limits from `answerUiLimits()` in `@threadplane/content/messages` instead of copying the numbers.

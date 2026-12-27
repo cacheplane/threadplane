@@ -59,6 +59,8 @@ async function expectSimulator(simulator: Locator): Promise<void> {
 }
 
 test('regenerate: an Answer UI answer comes back as controls, on a first turn', async ({ page }) => {
+  // Two turns and a reload. The waits below hold only within a longer budget than the default.
+  test.setTimeout(120_000);
   await openDemo(page, '/embed');
   await selectToolbarOption(page, 'Gen UI', 'Answer UI');
   await sendTurnAndWait(page, SIMULATOR_PROMPT, 1);

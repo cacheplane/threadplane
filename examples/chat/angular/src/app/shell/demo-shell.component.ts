@@ -626,7 +626,7 @@ export class DemoShell {
    * Source of truth for the model picker. The shell owns it; the
    * patched submit injects it into state on every send.
    */
-  readonly model = signal<string>(this.persistence.read('model') ?? 'gpt-6.1-terra');
+  readonly model = signal<string>(this.persistence.read('model') ?? 'gpt-6.2-sol');
 
   /**
    * Reasoning effort for the next submit. Persisted across reloads.
@@ -934,7 +934,7 @@ export class DemoShell {
    *  used with queryParamsHandling: 'merge'. */
   private buildQueryParams(): Record<string, string | null> {
     return {
-      model:   this.model()             === 'gpt-6.1-terra'    ? null : this.model(),
+      model:   this.model()             === 'gpt-6.2-sol'      ? null : this.model(),
       effort:  this.effort()            === 'default'       ? null : this.effort(),
       genui:   this.genUiMode()         === 'a2ui'          ? null : this.genUiMode(),
       theme:   this.theme()             === 'default-dark'  ? null : this.theme(),

@@ -151,9 +151,10 @@ function bootstrap(logic: string, bindings: string, first: string) {
  * Compile one explicitly designated UI region, never an arbitrary transcript.
  * Only 'recording' copies expressions of the source. It is for trusted
  * fixtures, so a caller has to ask for it.
+ * `line` is where the child of a JSX answer ends, from 1.
  */
 export function createCompiler(
-  publish: (program: Program, sourceEnd: number) => void,
+  publish: (program: Program, sourceEnd: number, line?: number) => void,
   modeName:
     | 'recording'
     | 'live'

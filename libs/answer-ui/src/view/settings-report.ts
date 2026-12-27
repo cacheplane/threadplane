@@ -4,11 +4,17 @@ import type {
   AnswerUiControl,
   AnswerUiSettings,
 } from '../settings.js';
+import { markOf, rowMarks, rowsOf } from './part.js';
+import { isPart, partLines, partSettings } from './parts.js';
+import { toneName } from './sign.js';
+import { timeText } from './text.js';
 import { drawingOf, placeNote } from './travel.js';
 
 // A block may hold far more than a message should carry.
 const CONTROLS = 24;
 const LINES = 24;
+// A listing or a graph says itself in many lines. A few say what it is.
+const PART = 6;
 const TEXT = 160;
 // What a person typed is their own words, such as a list, and not a label.
 const TYPED = 500;
@@ -59,17 +65,41 @@ export function describeFrame(
           // Said already, as the name of the card it is on.
           if (at <= read) continue;
           if (item.type === 'text') control(item.label, item.text ?? '', TYPED);
+          else if (item.type === 'time')
+            control(item.label, timeText(item.value));
           else if (item.tag === 'input')
             control(
               item.label,
               item.type === 'checkbox' ? !!item.checked : item.value ?? 0
             );
-          else if (item.tag === 'select')
+          else if (item.tag === 'select' || item.tag === 'choice')
             control(item.label, item.options?.[item.value ?? 0] ?? 'none');
           else if (item.tag === 'chart' && item.change)
             control(item.label, item.series?.[0][1].join(', ') ?? '');
-          else if (item.scrub)
-            control(item.label, item.labels?.[item.mark ?? 0] ?? '');
+          else if (isPart(item)) {
+            // What a person set in it, and a few lines of what it shows.
+            for (const [name, value] of partSettings(item)) control(name, value);
+            for (const line of partLines(item).slice(0, PART))
+              show(line);
+          } else if (item.tag === 'table') {
+            const { tones = [] } = item;
+            const rows = rowsOf(item);
+            const marks = rowMarks(item);
+            // The rows a person marked are a setting. All of them are on screen.
+            if (item.scrub)
+              control(
+                item.label,
+                marks.map((at) => rows[at][0]).join(', ') || 'none'
+              );
+            rows.forEach((row, r) => {
+              const cells = row.map((text, c) => {
+                const tone = tones.find(([tr, tc]) => tr === r && tc === c)?.[2];
+                return tone ? `${text} (${toneName(tone)})` : text;
+              });
+              show(cells.join(' · ') + (marks.includes(r) ? ' (marked)' : ''));
+            });
+          } else if (item.scrub)
+            control(item.label, item.labels?.[markOf(item) ?? 0] ?? '');
           else if (item.tag === 'box' && item.pressed !== undefined) {
             let last = at;
             while (node.items[last + 1]?.depth > item.depth) last++;
@@ -81,9 +111,16 @@ export function describeFrame(
             read = last;
           } else if (item.drag)
             control(item.label, placeNote(item, drawingOf(node.items, at)));
-          else if (item.tag === 'metric') show(`${item.label}: ${item.text}`);
-          else if (item.tag === 'table')
-            for (const row of item.rows ?? []) show(row.join(' · '));
+          else if (item.tag === 'metric')
+            show(
+              `${item.label}: ${item.text}` +
+                (item.tone ? ` (${toneName(item.tone)})` : '') +
+                (item.detail ? `, ${item.detail}` : '')
+            );
+          else if (item.tag === 'facts')
+            for (const row of item.rows ?? []) show(row.join(': '));
+          else if (item.tag === 'note' && item.label)
+            show(`${item.label}: ${item.text}`);
           else if (item.tag === 'button') {
             // Only a button that stays pressed holds a setting.
             if (item.pressed !== undefined)

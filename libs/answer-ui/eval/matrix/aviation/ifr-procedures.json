@@ -1,0 +1,2404 @@
+{
+  "domain": "aviation",
+  "area": "ifr-procedures",
+  "threads": [
+    {
+      "id": "ifr-procedures-01",
+      "persona": "instrument student in a Cessna 172, two weeks before the checkride",
+      "register": "conversational",
+      "need": "Work out the right holding entry for a clearance, then fly the hold correctly in wind.",
+      "turns": [
+        {
+          "say": "my cfi gave me this one for homework: \"hold southeast of the pottstown vor on the 150 radial\". say im going to the vor on a heading of 110. which entry is that?? i get these backwards every single time",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Holding entries are a geometry problem; seeing the sector the aircraft sits in, and being able to swing the heading, teaches the rule instead of one answer.",
+            "layout": "First the answer: \"Teardrop. Cross PTW, fly heading 120 for one minute, then turn right to intercept the 330 inbound course.\" Then a north-up holding diagram: PTW in the centre, the 150 radial running south-east, the right-turn racetrack on its north-east side, the 70-degree line through the fix with the three sectors shaded and named, the aircraft arriving on heading 110 inside the teardrop sector and the entry path drawn in. Under the diagram three controls, an entry badge and three derived headings.",
+            "elements": [
+              {
+                "kind": "pattern-diagram",
+                "purpose": "North-up holding pattern at PTW: 150 radial, racetrack, 70-degree sector line, sectors labelled Direct / Teardrop / Parallel, the aircraft on its arrival heading and the entry flight path. The aircraft can be dragged around the fix."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "\"Heading to the fix\", degrees, 0 to 359, opens at 110"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "\"Holding radial\", degrees, 0 to 359, opens at 150"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "\"Turns\": Right (standard) / Left, opens on Right because ATC did not say left"
+              },
+              {
+                "kind": "badge",
+                "purpose": "\"Entry: Teardrop\", the result, recoloured per entry type"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Inbound course 330, Outbound heading 150, Entry heading after the fix 120"
+              }
+            ],
+            "interactions": [
+              "Drag the aircraft or type a heading: the highlighted sector, the entry badge and the drawn entry path change",
+              "Change the radial: the whole pattern rotates and the inbound and outbound values follow",
+              "Switch Turns to Left: the racetrack mirrors to the south-west side and the sectors mirror with it"
+            ],
+            "defaults": "Heading to the fix 110, holding radial 150, turns Right",
+            "mustBeTrue": [
+              "The inbound course is 330 and the outbound heading is 150 (holding on the 150 radial means flying inbound toward the VOR on course 330)",
+              "Right turns are standard when ATC does not specify a direction (FAA AIM 5-3-8)",
+              "With right turns, arrival headings from 080 to 150 are the teardrop sector, so heading 110 is a teardrop entry",
+              "The teardrop heading after the fix is 120, 30 degrees off the 150 outbound on the holding side",
+              "At a heading of 020 the same hold is a direct entry; at 200 it is a parallel entry"
+            ]
+          }
+        },
+        {
+          "say": "ugh sorry i copied it down wrong, its LEFT turns. does that change it",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person corrected one input; the same diagram mirrored, with the changed result called out, shows why the answer flips.",
+            "layout": "First: \"Yes. With left turns it becomes a parallel entry.\" Then the same holding diagram with Turns set to Left: the racetrack now on the south-west side of the 150 radial, the aircraft on heading 110 sitting in the parallel sector, and a one-line note giving the new sector boundaries.",
+            "elements": [
+              {
+                "kind": "pattern-diagram",
+                "purpose": "Same PTW hold mirrored for left turns: racetrack south-west of the 150 radial, sectors relabelled, parallel entry path drawn from heading 110"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "\"Turns\": Right / Left, now on Left"
+              },
+              {
+                "kind": "badge",
+                "purpose": "\"Entry: Parallel\" with a small \"was Teardrop\" marker"
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: left turns mirror the whole picture across the 150 radial. Teardrop moves from headings 080 to 150 over to 150 to 220, parallel moves from 150 to 260 over to 040 to 150, and direct is the remaining 180 degrees (220 round through north to 040)"
+              }
+            ],
+            "interactions": [
+              "Flip Turns back to Right to compare the two patterns; the badge and path switch back to Teardrop",
+              "Drag the aircraft heading to see where the left-turn sector boundaries fall"
+            ],
+            "defaults": "Heading to the fix 110, holding radial 150, turns Left",
+            "mustBeTrue": [
+              "With left turns and a 150 outbound, arrival headings from 040 to 150 are the parallel sector, so heading 110 is a parallel entry",
+              "With left turns the teardrop sector is headings 150 to 220, and the teardrop heading would be 180",
+              "With left turns the racetrack lies south-west of the 150 radial",
+              "A heading of 330 (arriving straight down the inbound course) is a direct entry for either turn direction"
+            ]
+          }
+        },
+        {
+          "say": "ok so what do i actually do after i cross the vor on the parallel one",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A parallel entry is a short ordered sequence of headings and one timed leg; numbered steps tied to the picture are what a student flies from.",
+            "layout": "One sentence: \"Turn right to 150, fly it for a minute on the north-east side, then turn right the long way round to about 015 and re-intercept 330 inbound.\" Then five numbered steps with headings and times, each step lighting its segment on the small pattern diagram beside it.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "1 Cross PTW, note the time, report time and altitude to ATC. 2 Turn right to heading 150 and parallel the radial on the non-holding (north-east) side. 3 Fly 1 minute. 4 Turn right, toward the holding side, through about 225 degrees to heading 015. 5 Intercept the 330 inbound course, track to PTW, then turn left to 150: established in the hold."
+              },
+              {
+                "kind": "pattern-diagram",
+                "purpose": "The left-turn PTW hold with the parallel entry path split into the five step segments; the active step is highlighted"
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Next / Previous over the five steps, moving the aircraft symbol along the entry path"
+              }
+            ],
+            "interactions": [
+              "Press Next or tap a step: the aircraft moves to that segment and the heading for it is shown beside the symbol",
+              "Tap a segment on the diagram to jump to its step"
+            ],
+            "defaults": "Left-turn hold on the PTW 150 radial, arrival heading 110, step 1 selected",
+            "mustBeTrue": [
+              "The parallel leg is flown on heading 150, the outbound course, for one minute",
+              "The turn back is to the right for a left-turn hold: toward the holding side and through more than 180 degrees (AIM 5-3-8)",
+              "A 45-degree intercept of the 330 inbound course from the holding side is heading 015; a 30-degree intercept is heading 360",
+              "Turning right from 150 to 015 is 225 degrees, about 75 seconds at standard rate (3 degrees per second)"
+            ]
+          }
+        },
+        {
+          "say": "wind up there is 240 at 20 and i true about 100 in the 172. what headings do i hold inbound and outbound so i dont get blown through the course",
+          "intent": "calculate",
+          "dependsOn": [
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Wind correction in a hold depends on two numbers the pilot will get updated in flight, so the headings should recompute as wind changes, with the crab drawn on the pattern itself.",
+            "layout": "First: \"Hold about 318 inbound and about 185 outbound; the wind is a pure crosswind so keep the outbound leg at one minute.\" Then the hold diagram with a wind arrow from 240 and the crabbed aircraft on each leg, two sliders, an airspeed field and three results. One line under it says the 240 is being treated as magnetic.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "\"Wind direction\", degrees magnetic, 0 to 359, opens at 240"
+              },
+              {
+                "kind": "slider",
+                "purpose": "\"Wind speed\", knots, 0 to 50, opens at 20"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "\"True airspeed\", knots, 70 to 200, opens at 100"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Inbound heading\" 318, with \"12 degrees left of course\" under it"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Outbound heading\" 185, with \"triple the inbound correction (rule of thumb)\" under it"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Outbound time\" 1:00, adjusted when there is a headwind or tailwind component"
+              },
+              {
+                "kind": "pattern-diagram",
+                "purpose": "Left-turn PTW hold with a wind arrow, the aircraft drawn crabbed on both legs and a faint track showing where an uncorrected outbound leg would drift"
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: forecast winds aloft are given in degrees true and radials are magnetic; apply the local variation before trusting the headings to the degree"
+              }
+            ],
+            "interactions": [
+              "Move wind direction or speed: both headings, the outbound time and the drift track update",
+              "Change true airspeed: the correction angle shrinks or grows",
+              "Hover a leg on the diagram to see heading, groundspeed and crab angle for that leg (inbound: 318, 98 kt, 12 degrees left)"
+            ],
+            "defaults": "Wind 240 at 20 kt (taken as magnetic), true airspeed 100 kt, inbound course 330, left turns",
+            "mustBeTrue": [
+              "Wind from 240 is 90 degrees off the 330 inbound course: a direct crosswind from the left with no headwind or tailwind component",
+              "The inbound wind correction angle is asin(20/100) = 11.5 degrees, giving a heading of about 318 and a groundspeed of about 98 kt",
+              "Tripling the correction on the outbound leg is a rule of thumb: about 35 degrees into the wind, heading about 185",
+              "With the wind at 240 at 10 kt the correction is 5.7 degrees: about 324 inbound and about 167 outbound"
+            ]
+          }
+        },
+        {
+          "say": "last one, this is for the oral. whats the max holding speed at 6000, and are the legs still 1 minute up at 15000",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "Two numbers were asked for; two sentences answer them faster than any table.",
+            "layout": "Two sentences: \"At 6,000 ft the limit is 200 KIAS. At 15,000 ft the inbound leg is 1.5 minutes, not 1, and the speed limit there is 265 KIAS.\" One short line after it gives the full ladder: 200 up to 6,000, 230 from 6,001 to 14,000, 265 above 14,000; one minute at or below 14,000, a minute and a half above.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences with the limit for 6,000 ft and the leg time for 15,000 ft, then the three speed bands in one line"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "FAA maximum holding speed is 200 KIAS from the minimum holding altitude through 6,000 ft MSL",
+              "It is 230 KIAS from 6,001 through 14,000 ft and 265 KIAS above 14,000 ft, unless the chart shows a different limit",
+              "The inbound leg is 1 minute at or below 14,000 ft MSL and 1.5 minutes above 14,000 ft, so 1.5 minutes at 15,000 ft"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "pattern-diagram",
+        "number-field",
+        "segmented-control",
+        "badge",
+        "key-value-list",
+        "callout",
+        "steps",
+        "step-through",
+        "slider",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "ifr-procedures-02",
+      "persona": "single-pilot PC-12 pilot in cruise, typing between radio calls",
+      "register": "terse",
+      "need": "Find the top of descent and vertical speed for a crossing restriction, then see how wind changes it.",
+      "turns": [
+        {
+          "say": "pc12 at FL240 southbound to BOI. cleared to cross 30 north of BOI at 10000. gs 260. where do i start down for a 3 deg path and what vs",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The pilot needs two numbers now and will change groundspeed and altitude again on the next clearance; a descent profile makes the geometry obvious.",
+            "layout": "First: \"Start down 44 NM before the fix, at 74 DME north of BOI, at about 1,400 fpm.\" Then a vertical profile from FL240 to 10,000 with the top-of-descent marker and the crossing fix, four inputs above it and three results below.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "\"From\", feet, opens at 24,000"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "\"Cross at\", feet, opens at 10,000"
+              },
+              {
+                "kind": "slider",
+                "purpose": "\"Groundspeed\", knots, 120 to 400, opens at 260"
+              },
+              {
+                "kind": "slider",
+                "purpose": "\"Descent angle\", degrees, 2.0 to 4.0 in steps of 0.1, opens at 3.0"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Start descent\" 44 NM before the fix (74 DME from BOI)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Vertical speed\" 1,380 fpm"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Time in descent\" 10 min"
+              },
+              {
+                "kind": "vertical-profile",
+                "purpose": "Altitude against distance to BOI: level at FL240, a 3-degree line down to 10,000 at the 30 DME fix, the top-of-descent point marked with its DME. The top-of-descent marker can be dragged."
+              }
+            ],
+            "interactions": [
+              "Move groundspeed: vertical speed and time change, the start point does not",
+              "Move descent angle or either altitude: the start point slides along the profile",
+              "Drag the top-of-descent marker later: the angle and vertical speed needed to still make the restriction are shown"
+            ],
+            "defaults": "FL240 to 10,000 ft, groundspeed 260 kt, 3.0 degrees, crossing fix 30 NM north of BOI, aircraft inbound from the north",
+            "mustBeTrue": [
+              "A 3-degree path loses about 318 ft per NM (tan 3 degrees times 6,076 ft)",
+              "Losing 14,000 ft at 3 degrees takes 44 NM (the 3-to-1 rule of thumb gives 42 NM), so the descent starts about 74 NM from BOI",
+              "At 260 kt groundspeed the vertical speed is about 1,380 fpm (rule of thumb: groundspeed times 5 = 1,300 fpm)",
+              "The descent takes about 10 minutes at 260 kt"
+            ]
+          }
+        },
+        {
+          "say": "what if i pick up a 50 kt tailwind in the descent",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is the same calculation with one input moved; showing the changed and unchanged numbers side by side answers it and the next question.",
+            "layout": "First: \"Same start point, steeper rate: about 1,650 fpm, and you are down in 8.5 minutes instead of 10.\" Then the same profile block with groundspeed moved to 310 and a small before/after strip for the three results.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "\"Groundspeed\", knots, now at 310 (260 + 50)"
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows Start descent / Vertical speed / Time in descent; columns \"260 kt\" and \"310 kt\"; the unchanged cell is greyed, changed cells are marked"
+              },
+              {
+                "kind": "vertical-profile",
+                "purpose": "Same FL240 to 10,000 profile; the path is identical, a tick shows aircraft position after each minute so the faster case has fewer, wider ticks"
+              }
+            ],
+            "interactions": [
+              "Move groundspeed again: the 310 column follows the slider",
+              "Toggle the minute ticks between the two groundspeeds"
+            ],
+            "defaults": "Carries over FL240, 10,000 ft, 3.0 degrees from the previous answer; groundspeed 310 kt",
+            "mustBeTrue": [
+              "The start point is unchanged at 44 NM before the fix because the path is fixed by angle, not speed",
+              "At 310 kt groundspeed a 3-degree path needs about 1,645 fpm (rule of thumb 1,550 fpm)",
+              "Time in descent drops from about 10.1 minutes to about 8.5 minutes"
+            ]
+          }
+        },
+        {
+          "say": "wait why did vs go up but the start point didnt move",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a conceptual gap that two plain sentences close; the picture is already on screen from the previous turn.",
+            "layout": "Three short sentences: the 3-degree path is fixed in space, 318 ft down for every mile forward, so where it starts depends only on how much altitude there is to lose. Wind changes how many miles you cover each minute, so you have to come down more feet each minute to stay on the same line. If you held 1,380 fpm with the tailwind you would end up high: about 2,300 ft above the restriction at the fix.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences separating the path (feet per mile) from the rate (feet per minute), ending with what happens if the old rate is kept"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "Feet per NM on a 3-degree path is about 318 regardless of speed",
+              "Vertical speed equals feet per NM times NM per minute: 318 x (310 / 60) is about 1,645 fpm",
+              "Holding 1,380 fpm at 310 kt for the 8.5 minutes it takes to cover 44 NM loses only about 11,700 ft, leaving the aircraft about 2,300 ft high at the fix"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "slider",
+        "metric",
+        "vertical-profile",
+        "comparison-table",
+        "text"
+      ]
+    },
+    {
+      "id": "ifr-procedures-03",
+      "persona": "private pilot with a new instrument rating planning a Cessna 182 trip",
+      "register": "pasted-data",
+      "need": "Decide from a pasted forecast whether an alternate must be filed, and what the alternate needs.",
+      "turns": [
+        {
+          "say": "TAF KBFI 141730Z 1418/1518 17008KT P6SM BKN030\n  FM142100 18012KT 5SM -RA BKN018 OVC035\n  FM150300 19010KT P6SM SCT025 BKN050\nplanning to land boeing field about 2230z. do i need to file an alternate?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The rule is a time window laid over forecast periods; drawing the window on the forecast shows exactly which line triggers it.",
+            "layout": "First: \"Yes. From 2130Z to 2330Z the forecast ceiling is 1,800 ft, below the 2,000 ft you need.\" Then a forecast strip: the three TAF periods across a time axis from 18Z to 06Z with a ceiling lane and a visibility lane, the 2,000 ft and 3 SM limit lines, and the ETA window (one hour each side of 2230Z) laid over it. Below it one ETA field and two pass/fail checks.",
+            "elements": [
+              {
+                "kind": "new:forecast-strip",
+                "purpose": "The pasted TAF drawn as periods along a UTC time axis, one lane for ceiling (ft AGL) and one for visibility (SM), each with its limit line (2,000 ft, 3 SM), and a shaded window from one hour before to one hour after the ETA. The window can be dragged."
+              },
+              {
+                "kind": "date-time-field",
+                "purpose": "\"ETA\", UTC, opens at 14th 2230Z"
+              },
+              {
+                "kind": "new:limits-check",
+                "purpose": "Two rows of limit against forecast, each with a pass or fail mark: \"Ceiling at least 2,000 ft: 1,800 ft, fails\" and \"Visibility at least 3 SM: 5 SM, passes\""
+              },
+              {
+                "kind": "badge",
+                "purpose": "\"Alternate required\""
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: filing the alternate also means carrying the fuel to fly to it and then 45 minutes more"
+              }
+            ],
+            "interactions": [
+              "Drag the ETA window or edit the ETA: the two checks and the badge recompute from whichever periods the window touches",
+              "Hover a TAF period to see the raw group it came from"
+            ],
+            "defaults": "ETA 2230Z on the 14th, window 2130Z to 2330Z, TAF as pasted",
+            "mustBeTrue": [
+              "FAA 14 CFR 91.169: no alternate is needed only if, from 1 hour before to 1 hour after the ETA, the forecast ceiling is at least 2,000 ft and the visibility at least 3 SM",
+              "The window 2130Z to 2330Z falls entirely in the FM142100 group: ceiling BKN018 = 1,800 ft, visibility 5 SM",
+              "1,800 ft is below 2,000 ft, so an alternate is required even though 5 SM passes the visibility test",
+              "For an ETA of 1930Z (window 1830Z to 2030Z) the ceiling is BKN030 = 3,000 ft with more than 6 SM, and no alternate would be required"
+            ]
+          }
+        },
+        {
+          "say": "ok what if i wait and land at 0430z instead",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Same forecast, one input moved; the strip already on screen shows the window leaving the low-ceiling period.",
+            "layout": "First: \"Then no alternate is required: from 0330Z to 0530Z the forecast is a 5,000 ft ceiling and better than 6 SM.\" Then the same forecast strip with the window moved to 0330Z to 0530Z and both checks passing.",
+            "elements": [
+              {
+                "kind": "new:forecast-strip",
+                "purpose": "Same KBFI strip with the ETA window moved to 0330Z to 0530Z on the 15th, inside the FM150300 period"
+              },
+              {
+                "kind": "date-time-field",
+                "purpose": "\"ETA\", UTC, now 15th 0430Z"
+              },
+              {
+                "kind": "new:limits-check",
+                "purpose": "\"Ceiling at least 2,000 ft: 5,000 ft, passes\" and \"Visibility at least 3 SM: more than 6 SM, passes\""
+              },
+              {
+                "kind": "badge",
+                "purpose": "\"No alternate required\""
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: SCT025 is not a ceiling; the ceiling is the lowest BKN or OVC layer, here BKN050"
+              }
+            ],
+            "interactions": [
+              "Drag the window earlier: at any ETA before 0400Z the window reaches back into the 1,800 ft period and the badge flips to required"
+            ],
+            "defaults": "ETA 0430Z on the 15th, same TAF",
+            "mustBeTrue": [
+              "The window 0330Z to 0530Z lies inside the FM150300 group: SCT025 BKN050, visibility more than 6 SM",
+              "The ceiling is 5,000 ft (BKN050); the scattered layer at 2,500 ft is not a ceiling",
+              "The earliest ETA that clears the low-ceiling period is 0400Z, because the window starts one hour before the ETA and the improvement starts at 0300Z"
+            ]
+          }
+        },
+        {
+          "say": "going with 2230 anyway. thinking KOLM for the alternate since it has an ILS. what does the olympia forecast have to show for that to be legal",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The answer is one pair of numbers and one caveat; a block would add nothing.",
+            "layout": "Two sentences: \"At the time you would arrive at Olympia the forecast must show at least a 600 ft ceiling and 2 SM, because you can plan on the ILS. If the ILS were out and only a non-precision approach was usable it would be 800 ft and 2 SM.\" Then one line of caution: check the approach chart for the A-in-a-triangle symbol, which means non-standard alternate minimums are published for that airport and replace these numbers.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences with the 600-2 and 800-2 figures and one line about non-standard alternate minimums"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "FAA standard alternate minimums (91.169(c)): ceiling 600 ft and visibility 2 SM for a precision approach",
+              "Ceiling 800 ft and visibility 2 SM for a non-precision approach",
+              "The forecast must meet these at the estimated time of arrival at the alternate",
+              "These are planning minimums only; on arrival the published landing minimums of the approach apply"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:forecast-strip",
+        "date-time-field",
+        "new:limits-check",
+        "badge",
+        "callout",
+        "text"
+      ]
+    },
+    {
+      "id": "ifr-procedures-04",
+      "persona": "Cirrus SR22 owner planning Denver to Santa Fe the night before",
+      "register": "conversational",
+      "need": "Check that the fuel on board covers the legal IFR requirement with a sensible margin.",
+      "turns": [
+        {
+          "say": "sr22, 92 gal usable. KAPA to KSAF is about 1+45 at 17 gph, alternate KABQ another 25 min. how much do i legally need on board and what does that leave me",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a sum of three time blocks times a burn rate against a tank size; a stacked bar shows the margin at a glance and every input is something the pilot will revise.",
+            "layout": "First: \"You need 49.6 gal; with 92 on board that leaves 42.4 gal, about 2.5 hours, beyond the legal minimum.\" Then one stacked bar against the 92 gal tank: destination, alternate, 45-minute reserve, and the remaining margin. Four inputs above it, two results below.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "\"Time to KSAF\", h:mm, opens at 1:45"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "\"Time to alternate KABQ\", minutes, opens at 25"
+              },
+              {
+                "kind": "slider",
+                "purpose": "\"Fuel burn\", gph, 8 to 22 in steps of 0.5, opens at 17"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "\"Usable fuel on board\", gallons, opens at 92"
+              },
+              {
+                "kind": "new:budget-bar",
+                "purpose": "One horizontal bar scaled to 92 gal usable: segments Destination 29.8, Alternate 7.1, Reserve 45 min 12.8, and the unshaded remainder labelled Margin 42.4"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Required\" 49.6 gal"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Margin\" 42.4 gal, 2 h 30 min at this burn"
+              }
+            ],
+            "interactions": [
+              "Move fuel burn or edit a time: the segments, required fuel and margin recompute",
+              "Lower fuel on board: when the margin reaches zero the bar turns red and the metric reads \"short by\""
+            ],
+            "defaults": "1:45 to KSAF, 25 min to KABQ, 17 gph, 92 gal usable",
+            "mustBeTrue": [
+              "FAA 14 CFR 91.167: fuel to the destination, then to the alternate, then 45 minutes at normal cruise",
+              "That is 105 + 25 + 45 = 175 minutes; at 17 gph it is 49.6 gal",
+              "The margin over the legal minimum is 42.4 gal, about 2 h 30 min at 17 gph",
+              "The 45-minute reserve alone is 12.75 gal at 17 gph"
+            ]
+          }
+        },
+        {
+          "say": "sorry thats wrong, 17 is rich of peak. i run it lean of peak, 13.5",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person corrected one input; the same block with that input changed is the answer, with what moved called out.",
+            "layout": "First: \"At 13.5 gph you need 39.4 gal, leaving 52.6 gal, nearly 3.9 hours.\" Then the same fuel block with burn at 13.5 and a one-line note that the climb is flown at full power and a much higher burn, so a cruise-only figure is slightly optimistic.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "\"Fuel burn\", gph, now 13.5"
+              },
+              {
+                "kind": "new:budget-bar",
+                "purpose": "Same bar: Destination 23.6, Alternate 5.6, Reserve 10.1, Margin 52.6, with a faint outline of the 17 gph segments for comparison"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Required\" 39.4 gal (was 49.6)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Margin\" 52.6 gal, 3 h 54 min at this burn"
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: the climb out of Centennial is at full power and a much higher burn than cruise, so a cruise-only figure slightly understates the trip"
+              }
+            ],
+            "interactions": [
+              "Move the burn slider between 13.5 and 17 to see the range the real number sits in"
+            ],
+            "defaults": "Carries over 1:45, 25 min, 92 gal from the previous answer; fuel burn 13.5 gph",
+            "mustBeTrue": [
+              "175 minutes at 13.5 gph is 39.4 gal",
+              "The margin is 92 - 39.4 = 52.6 gal, about 3 h 54 min at 13.5 gph",
+              "The 45-minute reserve is 10.1 gal at 13.5 gph"
+            ]
+          }
+        },
+        {
+          "say": "and if santa fe goes down and i end up holding for 30 min before going to abq, am i still ok",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It adds one segment to the same bar; the person wants to see how much margin the hold eats.",
+            "layout": "First: \"Yes, comfortably: the hold costs 6.75 gal, and you would still land at Albuquerque with about 56 gal, against a 10 gal reserve.\" Then the fuel bar with a new Holding segment and a metric for fuel remaining on landing at KABQ.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "\"Holding time\", minutes, 0 to 90 in steps of 5, opens at 30"
+              },
+              {
+                "kind": "new:budget-bar",
+                "purpose": "Same bar at 13.5 gph with a Holding 6.8 gal segment inserted between Destination and Alternate; Margin 45.9"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Landing at KABQ with\" 56.0 gal, 4 h 9 min"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Above the 45-minute reserve by\" 45.9 gal"
+              }
+            ],
+            "interactions": [
+              "Move holding time: the Holding segment grows and the landing fuel falls; the slider shows a mark at the holding time where the reserve would be touched"
+            ],
+            "defaults": "Carries over 13.5 gph, 1:45, 25 min, 92 gal; holding 30 min",
+            "mustBeTrue": [
+              "30 minutes of holding at 13.5 gph is 6.75 gal",
+              "Flying 105 + 30 + 25 = 160 minutes burns 36 gal, leaving 56 gal on landing at KABQ",
+              "That is 45.9 gal above the 10.1 gal 45-minute reserve",
+              "At 13.5 gph the reserve would be touched only after about 3 h 54 min of holding"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "slider",
+        "new:budget-bar",
+        "metric",
+        "callout"
+      ]
+    },
+    {
+      "id": "ifr-procedures-05",
+      "persona": "instrument student dictating a question while driving home from a lesson",
+      "register": "voice",
+      "need": "Understand what altitude and timing to fly after a radio failure in cloud.",
+      "turns": [
+        {
+          "say": "okay so say I'm cleared to Roanoke as filed climb and maintain 4000 expect 8000 10 minutes after departure and then my radios die in the clouds like 6 minutes in and I'm level at 4000 what altitude am I supposed to fly",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The rule is \"highest of three\" applied over time; an altitude-against-time picture shows the step at the ten-minute mark that words make confusing.",
+            "layout": "First: \"Stay at 4,000 for four more minutes, then climb to 8,000 at the ten-minute mark, and squawk 7600. If the MEA is ever higher than both, fly the MEA.\" Then an altitude profile against minutes after departure with three thin lines (Assigned, Expected, MEA) and one thick line, the altitude to fly, which follows whichever is highest. Four inputs beside it.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "Altitude (ft) against minutes after departure, 0 to 30: thin lines for Assigned 4,000, Expected 8,000 from minute 10, and MEA; a thick line labelled \"Fly this\" tracing the highest of the three; a marker at minute 6 labelled \"radio failure\""
+              },
+              {
+                "kind": "number-field",
+                "purpose": "\"Assigned\", feet, opens at 4,000"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "\"Expect\", feet, opens at 8,000"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "\"Expect it at\", minutes after departure, opens at 10"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "\"MEA\", feet, opens at 3,000 and is tagged \"assumed, check your chart\" because the question did not give one"
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: if you break out into VFR conditions, stay VFR and land as soon as practicable instead"
+              }
+            ],
+            "interactions": [
+              "Edit any of the three altitudes or the expect time: the thick \"Fly this\" line redraws",
+              "Drag the radio-failure marker along the time axis to see what applies at that moment"
+            ],
+            "defaults": "Assigned 4,000 ft, expect 8,000 ft at 10 minutes after departure, MEA assumed 3,000 ft, failure at minute 6",
+            "mustBeTrue": [
+              "FAA 14 CFR 91.185(c)(2): fly the highest of the assigned altitude, the minimum altitude for IFR operations (MEA), and the altitude ATC said to expect",
+              "The expected 8,000 ft applies from the time ATC gave: 10 minutes after departure, which is 4 minutes after the failure",
+              "Until then the altitude is 4,000 ft, as long as the MEA is not higher",
+              "The transponder code for lost communications is 7600"
+            ]
+          }
+        },
+        {
+          "say": "and what if the MEA on the next leg is 9000",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The same picture with one more segment shows the climb and, less obviously, the descent back afterwards.",
+            "layout": "First: \"Climb to 9,000 for that leg, then come back down to 8,000 once the MEA drops below it.\" Then the profile redrawn along the route by segment: the MEA line steps up to 9,000 for one leg and the thick line follows it up and back down.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "Altitude against route distance in three segments: MEA 3,000, then 9,000, then 5,000 (the last two legs editable); Expected 8,000; the thick \"Fly this\" line at 8,000, 9,000, 8,000"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "\"MEA, next leg\", feet, opens at 9,000"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "\"MEA, leg after\", feet, opens at 5,000 and is tagged \"assumed\""
+              },
+              {
+                "kind": "callout",
+                "purpose": "tip: the comparison is made again for every route segment, so the altitude can go down as well as up"
+              }
+            ],
+            "interactions": [
+              "Edit a segment MEA: the thick line steps to the new highest value for that segment only"
+            ],
+            "defaults": "Carries over assigned 4,000 and expected 8,000; MEA 9,000 on the next leg, 5,000 assumed on the leg after",
+            "mustBeTrue": [
+              "On the segment with a 9,000 ft MEA the altitude to fly is 9,000 ft, the highest of 4,000, 8,000 and 9,000",
+              "When the MEA drops to 5,000 ft the altitude to fly returns to 8,000 ft, the expected altitude",
+              "The rule applies per route segment being flown, not once for the whole flight"
+            ]
+          }
+        },
+        {
+          "say": "then when I get there can I just start the approach or do I have to wait for something",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The rule branches on two yes/no facts and this person is on the less obvious branch; a small decision flow with their own path lit is easier to follow than the nested sentence in the regulation.",
+            "layout": "First: \"You wait for a time, not a clearance. You were cleared to the airport, not to an approach fix, and never got an expect-further-clearance time, so fly to a fix where an approach starts, hold there if you are early, and start down as close as you can to your flight-plan ETA.\" Then a four-box decision flow with that path highlighted.",
+            "elements": [
+              {
+                "kind": "flow-diagram",
+                "purpose": "Decision flow. Q1 \"Is your clearance limit a fix where an approach begins?\" Yes: Q2 \"Were you given an expect-further-clearance time?\" Yes: start the descent and approach as close as possible to that time. No: start as close as possible to the ETA from your filed or amended time en route. Q1 No: leave the clearance limit at the expect-further-clearance time, or on arrival over it if none was given, go to a fix where an approach begins, and start the descent as close as possible to the ETA."
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: hold at the fix if you arrive early; the ETA is the filed time en route added to your actual departure time"
+              }
+            ],
+            "interactions": [
+              "Tap the other answer at either question to see what would apply with an expect-further-clearance time, or with a clearance limit that is itself an approach fix"
+            ],
+            "defaults": "Path for this flight highlighted: clearance limit is Roanoke airport (not a fix where an approach begins), no expect-further-clearance time",
+            "mustBeTrue": [
+              "FAA 14 CFR 91.185(c)(3) governs leaving the clearance limit",
+              "If the clearance limit is a fix from which an approach begins: begin the descent and approach as close as possible to the expect-further-clearance time, or to the ETA if none was received",
+              "If it is not such a fix: leave it at the expect-further-clearance time, or on arrival if none, proceed to an approach fix and begin as close as possible to the ETA",
+              "The ETA is calculated from the filed or amended estimated time en route",
+              "In this thread the clearance limit is the destination airport and no expect-further-clearance time was given, so the pilot proceeds to a fix from which an approach begins and starts down as close as possible to the ETA"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "vertical-profile",
+        "number-field",
+        "callout",
+        "flow-diagram"
+      ]
+    },
+    {
+      "id": "ifr-procedures-06",
+      "persona": "instrument student practising a VOR/DME arc approach in a Diamond DA40",
+      "register": "conversational",
+      "need": "Know when to start the turn onto a DME arc and when to turn off it onto final.",
+      "turns": [
+        {
+          "say": "DA40, outbound on the 270 radial to join the 12 DME arc, groundspeed about 120. what DME do i start the turn at so i roll out on the arc and dont blow through it",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The lead is a turn radius, which changes with groundspeed; a plan view with the turn drawn to scale shows why the number is what it is.",
+            "layout": "First: \"Start the turn at 11.4 DME.\" Then a plan-view sketch: the VOR, the 270 radial, the 12 DME arc, the aircraft's 90-degree turn drawn to scale with its start point labelled 11.4. Two sliders and two results under it.",
+            "elements": [
+              {
+                "kind": "new:radial-map",
+                "purpose": "Schematic plan view, north up: VOR at centre, the 270 radial, the 12 DME arc, the outbound track and the standard-rate turn onto the arc drawn to scale, start-of-turn point labelled with its DME"
+              },
+              {
+                "kind": "slider",
+                "purpose": "\"Groundspeed\", knots, 60 to 250, opens at 120"
+              },
+              {
+                "kind": "slider",
+                "purpose": "\"Arc\", DME, 5 to 30, opens at 12"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Start the turn at\" 11.4 DME"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Turn radius\" 0.6 NM at standard rate"
+              },
+              {
+                "kind": "callout",
+                "purpose": "tip: once on the arc, each time the needle centres twist the OBS 10 degrees ahead and turn 10 degrees toward the station"
+              }
+            ],
+            "interactions": [
+              "Move groundspeed: the turn radius and the start DME change and the drawn turn rescales",
+              "Move the arc distance: the start DME follows, the lead stays the same"
+            ],
+            "defaults": "Groundspeed 120 kt, 12 DME arc, tracking outbound on the 270 radial",
+            "mustBeTrue": [
+              "A standard-rate turn at 120 kt has a radius of about 0.64 NM; the rule of thumb is 0.5 percent of groundspeed, 0.6 NM",
+              "Flying outbound, the turn starts 0.6 NM before the arc, at 11.4 DME",
+              "At 150 kt groundspeed the lead is about 0.75 to 0.8 NM, so the turn starts at about 11.2 DME",
+              "The turn onto the arc is 90 degrees"
+            ]
+          }
+        },
+        {
+          "say": "then final is the 180 radial inbound. how many radials before that do i start turning in",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It reuses the same turn radius, now converted to degrees of arc; the same plan view carries the second lead point.",
+            "layout": "First: \"Three: start the turn at the 183 radial.\" Then the same plan view extended south: the aircraft arcing from the 270 toward the 180 radial, the final approach course, and the lead radial drawn and labelled 183.",
+            "elements": [
+              {
+                "kind": "new:radial-map",
+                "purpose": "Same plan view with the arc from the 270 to the 180 radial, the 360 inbound final course, the lead radial 183 drawn as a dashed line and the 90-degree turn to final to scale"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Lead radial\" 183, three radials before final"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "One radial at 12 DME: 0.21 NM. Turn radius: 0.64 NM. Lead: 0.64 / 0.21 = 3 radials"
+              },
+              {
+                "kind": "slider",
+                "purpose": "\"Groundspeed\", knots, carried over at 120"
+              }
+            ],
+            "interactions": [
+              "Move groundspeed: the lead radial count changes (4 radials at 150 kt)",
+              "Hover the lead radial to see the working"
+            ],
+            "defaults": "Carries over 12 DME and 120 kt; final approach course the 180 radial inbound (360 degrees to the station)",
+            "mustBeTrue": [
+              "At 12 DME one radial spans about 0.21 NM (the 60-to-1 rule gives 0.2 NM)",
+              "A 0.64 NM turn radius is about 3 radials at 12 DME",
+              "Arcing from the 270 radial toward the 180 radial the radials count down, so the lead radial is 183, not 177",
+              "At 150 kt (radius about 0.8 NM) the lead is about 4 radials"
+            ]
+          }
+        },
+        {
+          "say": "and on a 7 dme arc?",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One slider moved on the block already shown; the short answer plus the updated picture is enough.",
+            "layout": "First: \"Five radials, so the 185, and you would start the turn onto the arc at 6.4 DME.\" Then the same plan view with the arc at 7 DME.",
+            "elements": [
+              {
+                "kind": "new:radial-map",
+                "purpose": "Same plan view redrawn for a 7 DME arc: tighter arc, lead radial 185, join point 6.4 DME"
+              },
+              {
+                "kind": "slider",
+                "purpose": "\"Arc\", DME, now 7"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Lead radial\" 185, five radials before final"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Start the turn onto the arc at\" 6.4 DME"
+              }
+            ],
+            "interactions": [
+              "Sweep the arc slider from 7 to 12 and watch the lead radial count fall from 5 to 3"
+            ],
+            "defaults": "Carries over 120 kt and the 180 radial final; arc 7 DME",
+            "mustBeTrue": [
+              "At 7 DME one radial spans about 0.12 NM",
+              "A 0.64 NM turn radius is about 5 radials at 7 DME (5.2 exactly), so the lead radial is 185",
+              "The lead distance for joining the arc does not depend on the arc size: still 0.6 NM, so 6.4 DME outbound"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:radial-map",
+        "slider",
+        "metric",
+        "callout",
+        "key-value-list"
+      ]
+    },
+    {
+      "id": "ifr-procedures-07",
+      "persona": "owner of a Piper Dakota with a GNS 430W, instrument rated for a year",
+      "register": "conversational",
+      "need": "Understand which RNAV minimums apply to the equipment on board and what that means for alternate planning.",
+      "turns": [
+        {
+          "say": "the RNAV 28 plate has four lines of minimums, LPV, LNAV/VNAV, LNAV and circling. I have a 430W. which ones can I use and whats actually different between them",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Four options compared on the same few attributes is a table; the row for the person's own equipment should be marked.",
+            "layout": "First: \"With a 430W you can fly all four; the box tells you which one it can support that day, and LPV will normally give the lowest minimums.\" Then a comparison table, one row per line of minimums, with the columns that matter, and a note on what to do when the annunciation downgrades.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows LPV / LNAV/VNAV / LNAV / Circling. Columns: Vertical guidance (WAAS glidepath; baro-VNAV or WAAS glidepath; none, or advisory +V; none), Minimum type (DA; DA; MDA; MDA), How the descent is flown (follow the glidepath to DA; follow the glidepath to DA; descend to MDA and level off; level at MDA and manoeuvre visually), Lowest it can go (200 ft above touchdown; typically higher than LPV; typically higher again; highest), 430W annunciation (LPV; L/VNAV; LNAV+V or LNAV; fly LNAV to the circling MDA). Every row carries a \"430W: yes\" mark."
+              },
+              {
+                "kind": "callout",
+                "purpose": "warning: brief the LNAV line too. If the box shows LNAV instead of LPV when you load the approach, the LPV line is not available to you on that approach"
+              },
+              {
+                "kind": "definition-list",
+                "purpose": "DA: decide while descending, no level-off. MDA: descend to it, level off, do not go below without the runway in sight."
+              }
+            ],
+            "interactions": [
+              "Tap a row to see what the 430W must show for that line to be usable",
+              "Tap DA or MDA in the table to open its definition"
+            ],
+            "defaults": "All four rows shown, LPV row highlighted",
+            "mustBeTrue": [
+              "A WAAS navigator such as the GNS 430W can fly LPV, LNAV/VNAV, LNAV and circling minimums on an RNAV (GPS) approach",
+              "LPV and LNAV/VNAV are flown to a decision altitude; LNAV and circling to a minimum descent altitude",
+              "LPV minimums can be as low as 200 ft above touchdown with 1/2 SM visibility",
+              "LNAV/VNAV was designed for baro-VNAV; WAAS equipment may also fly it"
+            ]
+          }
+        },
+        {
+          "say": "so since LPV goes down to 200 like an ILS i can use 600-2 when i list that airport as my alternate right",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a wrong assumption that needs a clear no and the reason, in two or three sentences.",
+            "layout": "Three sentences: \"No. LPV has ILS-like minimums but is not classed as a precision approach, so it does not earn 600-2. With WAAS you plan an alternate on the LNAV or circling line, which means the non-precision figure: 800 ft and 2 SM unless the chart publishes non-standard alternate minimums. When you actually get there, if the box shows LPV you may fly it to the LPV minimums.\"",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "A direct no, the reason (LPV is an approach with vertical guidance, not a precision approach), the figure to plan on, and what is allowed on arrival"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "Under FAA rules LPV is an approach with vertical guidance (APV), not a precision approach",
+              "AIM 1-1-18: with WAAS, alternate planning must be based on the LNAV or circling minima line",
+              "The standard non-precision alternate minimum is ceiling 800 ft and visibility 2 SM",
+              "On arrival at the alternate, vertical guidance may be used to LPV or LNAV/VNAV minimums if the equipment shows that service is available"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "callout",
+        "definition-list",
+        "text"
+      ]
+    },
+    {
+      "id": "ifr-procedures-08",
+      "persona": "private pilot renting a steam-gauge Cessna 172N, shaken after a lesson in actual",
+      "register": "messy",
+      "need": "Work out which system failed from what the instruments showed, and how to fly without it.",
+      "turns": [
+        {
+          "say": "in the clouds yesterday w my instructor the attitude indicator slowly rolled over to like 20 left and the DG was drifting but turn coordinator showed wings level and altimeter/airspeed looked normal. what failed??",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The diagnosis comes from which instruments share a power source; a panel that shows the grouping lets the reader test other failures themselves.",
+            "layout": "First: \"Your vacuum pump, most likely: the attitude indicator and the heading indicator are the two gyros it drives, and both went wrong together while everything else stayed honest.\" Then the six-pack panel with each instrument tagged by what powers it, the two vacuum instruments marked unreliable, and a selector for other failures.",
+            "elements": [
+              {
+                "kind": "new:instrument-panel",
+                "purpose": "The six flight instruments in their standard 2 x 3 layout, each tagged with its source (Vacuum, Electric, Pitot-static) and a status (Trust / Do not trust); for a vacuum failure the attitude indicator and heading indicator are marked Do not trust, drawn tumbled and drifting"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "\"Failure\": Vacuum pump / Static port blocked / Pitot tube blocked / Electrical, opens on Vacuum pump"
+              },
+              {
+                "kind": "callout",
+                "purpose": "tip: check the suction gauge (normal is about 4.5 to 5.5 in Hg in a 172); cover the two dead instruments so they stop pulling your eyes"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Still good: turn coordinator (electric), airspeed, altimeter, vertical speed (pitot-static), magnetic compass"
+              }
+            ],
+            "interactions": [
+              "Pick another failure: the panel re-marks which instruments lie and how",
+              "Tap an instrument to see its power source and what it does when that source fails"
+            ],
+            "defaults": "Failure: Vacuum pump",
+            "mustBeTrue": [
+              "In a typical steam-gauge Cessna 172 the attitude indicator and heading indicator are vacuum driven",
+              "The turn coordinator is electric and the airspeed indicator, altimeter and vertical speed indicator are pitot-static, so they keep working after a vacuum failure",
+              "A failed vacuum gyro winds down slowly, so the attitude indicator leans gradually instead of dropping at once",
+              "The pattern in the question (attitude and heading wrong, turn coordinator and pitot-static normal) matches a vacuum failure and not a pitot-static or electrical one"
+            ]
+          }
+        },
+        {
+          "say": "what would it look like if the static port iced over instead",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Same panel, different failure; seeing the three pitot-static instruments misbehave in climb and descent is clearer than a list.",
+            "layout": "First: \"The altimeter freezes, the vertical speed sits on zero, and the airspeed reads wrong: too low as you climb above where it froze, too high as you descend below it.\" Then the same panel set to Static port blocked, with a climb/level/descent switch to show the airspeed error direction.",
+            "elements": [
+              {
+                "kind": "new:instrument-panel",
+                "purpose": "Same six-pack with Failure set to Static port blocked: altimeter marked frozen, vertical speed marked stuck at zero, airspeed marked reading low or high; the three gyros marked Trust"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "\"Aircraft is\": Climbing / Level / Descending, opens on Climbing"
+              },
+              {
+                "kind": "callout",
+                "purpose": "tip: select alternate static air; in an unpressurised cabin the altimeter and airspeed then read slightly high"
+              }
+            ],
+            "interactions": [
+              "Switch between Climbing and Descending: the airspeed needle moves to the low side or the high side of the true value",
+              "Switch Failure back to Vacuum pump to compare"
+            ],
+            "defaults": "Failure: Static port blocked, aircraft Climbing",
+            "mustBeTrue": [
+              "With the static port blocked the altimeter stays at the altitude where the blockage happened",
+              "The vertical speed indicator reads zero",
+              "The airspeed indicator reads lower than actual when above the blockage altitude and higher than actual when below it",
+              "The attitude indicator, heading indicator and turn coordinator are not affected"
+            ]
+          }
+        },
+        {
+          "say": "ok back to no vacuum. i need to turn from 090 to 240 with just the turn coordinator and a clock, how long do i hold the turn",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is one division, but the direction and the size of the turn are easy to get wrong; a compass rose makes both obvious.",
+            "layout": "First: \"Turn right at standard rate for 50 seconds.\" Then a compass rose with the 150-degree arc from 090 to 240 shaded and two heading fields.",
+            "elements": [
+              {
+                "kind": "compass-rose",
+                "purpose": "Rose with the present heading 090 and target 240 marked, the shorter arc (150 degrees to the right) shaded and labelled with its time"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "\"From\", degrees, opens at 090"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "\"To\", degrees, opens at 240"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Hold the turn for\" 50 s, right, standard rate"
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: start the roll-out on time, not on the compass; the magnetic compass lags and leads in a turn"
+              }
+            ],
+            "interactions": [
+              "Edit either heading or drag the markers on the rose: the arc, the direction and the time update",
+              "The shorter direction is chosen automatically; tap the arc to take the long way and see its time"
+            ],
+            "defaults": "From 090 to 240",
+            "mustBeTrue": [
+              "A standard-rate turn is 3 degrees per second, 360 degrees in 2 minutes",
+              "090 to 240 is 150 degrees to the right, the shorter way",
+              "150 / 3 = 50 seconds",
+              "090 to 270 would be 180 degrees, 60 seconds"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:instrument-panel",
+        "segmented-control",
+        "callout",
+        "key-value-list",
+        "compass-rose",
+        "number-field",
+        "metric"
+      ]
+    },
+    {
+      "id": "ifr-procedures-09",
+      "persona": "instrument-rated pilot who has not flown an approach to minimums in a year",
+      "register": "conversational",
+      "need": "Know what must be seen to continue below decision altitude, and what the missed approach demands.",
+      "turns": [
+        {
+          "say": "So I haven't flown an approach down to real minimums in over a year and I'm trying to get my head back in it before a trip next week. The scenario I keep turning over: I'm on the ILS, I get to DA, and all I've got is the approach lights glowing through the murk. No runway, no threshold, nothing else. My old instructor used to say the lights are enough to keep going but I honestly can't remember if there was a catch. Can I continue or is that a missed?",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The rule has a second gate at 100 ft that most people forget; a side view of the last half mile shows both gates and what is needed at each.",
+            "layout": "First: \"You can continue, and there is a catch: only down to 100 ft above the touchdown zone. To go lower you need the red bars of the approach lights or one of the runway references itself.\" Then a side view of the last 0.7 NM: the glidepath, the 200 ft decision point, the 100 ft gate, the approach light system and the threshold, each gate labelled with what you must see to pass it.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "Height above touchdown (0 to 250 ft) against distance to the runway (0.7 NM to 0): 3-degree glidepath, a gate at 200 ft labelled \"approach lights are enough\", a gate at 100 ft labelled \"need red terminating or side-row bars, or the runway\", approach lights drawn along the ground for 2,400 ft, threshold at the right"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "\"Approach lights\": ALSF-2 / ALSF-1 / MALSR, opens on ALSF-2"
+              },
+              {
+                "kind": "callout",
+                "purpose": "warning: MALSR has no red bars, so with a MALSR the lights alone never take you below 100 ft"
+              },
+              {
+                "kind": "checklist",
+                "purpose": "Read-only, the three conditions that must all hold: normal descent to the runway possible; flight visibility at least what the chart requires; a listed visual reference in sight"
+              }
+            ],
+            "interactions": [
+              "Switch the approach light type: the red bars appear or disappear on the profile and the 100 ft gate text changes",
+              "Drag the aircraft down the glidepath to see which rule applies at each height"
+            ],
+            "defaults": "Decision height 200 ft above touchdown, ALSF-2",
+            "mustBeTrue": [
+              "FAA 14 CFR 91.175(c)(3)(i): the approach light system counts as a visual reference at DA",
+              "With only the approach lights in sight the pilot may not descend below 100 ft above the touchdown zone elevation unless the red terminating bars or red side row bars are also visible",
+              "On a 3-degree glidepath, 200 ft is about 0.63 NM (3,800 ft) from the touchdown point and 100 ft is about 0.31 NM (1,900 ft)",
+              "ALSF-1 has red terminating bars and ALSF-2 has red side row bars; MALSR has neither"
+            ]
+          }
+        },
+        {
+          "say": "What's the full list of things that count as having the runway in sight?",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a fixed list of ten items from one regulation; a plain list is the right form and nothing needs to move.",
+            "layout": "One sentence, \"Any one of these ten, under 91.175(c)(3):\", then a ten-item list: approach light system (with the 100 ft limit above); threshold; threshold markings; threshold lights; runway end identifier lights; visual glideslope indicator; touchdown zone or its markings; touchdown zone lights; runway or runway markings; runway lights.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "A one-line lead-in and a ten-item list quoted from 14 CFR 91.175(c)(3)"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "14 CFR 91.175(c)(3) lists ten visual references",
+              "They include the threshold, threshold markings and threshold lights; the runway end identifier lights; the visual glideslope indicator; the touchdown zone, its markings and its lights; the runway, its markings and its lights",
+              "Only one of them needs to be distinctly visible and identifiable",
+              "The approach light system is on the list with the restriction that it alone does not allow descent below 100 ft above touchdown zone elevation"
+            ]
+          }
+        },
+        {
+          "say": "And if I do go missed, the chart says climb to 3000. I climb at about 90 knots. Is there a climb rate I have to make?",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The requirement is a gradient, which turns into a different feet-per-minute number at every groundspeed; one slider covers the cases.",
+            "layout": "First: \"Yes: at least 200 ft per NM unless the chart asks for more, which at 90 kt groundspeed is 300 fpm.\" Then a slider for groundspeed, a field for the gradient and one result.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "\"Groundspeed in the climb\", knots, 60 to 200, opens at 90"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "\"Required gradient\", ft per NM, opens at 200 (standard)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Minimum climb rate\" 300 fpm"
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: a higher gradient, if needed, is printed in the notes of the approach chart"
+              }
+            ],
+            "interactions": [
+              "Move groundspeed: the minimum climb rate changes in proportion",
+              "Type a published gradient: the result recomputes"
+            ],
+            "defaults": "Groundspeed 90 kt, gradient 200 ft per NM",
+            "mustBeTrue": [
+              "The standard missed approach climb gradient in the US is 200 ft per NM",
+              "Feet per minute = gradient x groundspeed / 60: 200 x 90 / 60 = 300 fpm",
+              "At 120 kt groundspeed the same gradient needs 400 fpm",
+              "The calculation uses groundspeed, so a tailwind raises the rate needed"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "vertical-profile",
+        "segmented-control",
+        "callout",
+        "checklist",
+        "text",
+        "slider",
+        "number-field",
+        "metric"
+      ]
+    },
+    {
+      "id": "ifr-procedures-10",
+      "persona": "instrument student in a Piper Archer preparing an approach briefing card for the checkride",
+      "register": "conversational",
+      "need": "Get the descent rates, timing and descent point for an ILS that might become a localizer-only approach.",
+      "turns": [
+        {
+          "say": "flying the ILS at 90 knots what descent rate keeps me on the glideslope",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One number answers it, and the person will immediately want it for other speeds; a single slider saves the follow-up.",
+            "layout": "First: \"About 480 fpm.\" Then a groundspeed slider, a glidepath-angle field and one result, with the rule of thumb under it.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "\"Groundspeed\", knots, 60 to 180, opens at 90"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "\"Glidepath angle\", degrees, 2.5 to 3.5, opens at 3.0"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Descent rate\" 478 fpm"
+              },
+              {
+                "kind": "callout",
+                "purpose": "tip: rule of thumb for 3 degrees: groundspeed x 5 = 450 fpm at 90 kt, about 6 percent low"
+              }
+            ],
+            "interactions": [
+              "Move groundspeed: the descent rate follows",
+              "Change the angle to match a chart that publishes something other than 3.00 degrees"
+            ],
+            "defaults": "Groundspeed 90 kt, glidepath 3.0 degrees",
+            "mustBeTrue": [
+              "A 3-degree path at 90 kt groundspeed needs about 478 fpm",
+              "The rule of thumb, groundspeed times 5, gives 450 fpm",
+              "At 120 kt the rate is about 637 fpm",
+              "The speed that matters is groundspeed, not indicated airspeed"
+            ]
+          }
+        },
+        {
+          "say": "and if theres a 25 knot headwind on final",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The same block with groundspeed moved shows the answer and reinforces that wind changes groundspeed, not the path.",
+            "layout": "First: \"Then you are doing 65 over the ground and need about 345 fpm.\" Then the same block with a headwind field added.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "\"Headwind on final\", knots, opens at 25"
+              },
+              {
+                "kind": "slider",
+                "purpose": "\"Groundspeed\", knots, now 65 (90 minus 25)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Descent rate\" 345 fpm (was 478)"
+              }
+            ],
+            "interactions": [
+              "Change the headwind: groundspeed and descent rate follow",
+              "Enter a negative headwind for a tailwind"
+            ],
+            "defaults": "Carries over 90 kt and 3.0 degrees; headwind 25 kt, groundspeed 65 kt",
+            "mustBeTrue": [
+              "90 kt with a 25 kt headwind is 65 kt groundspeed, taking true airspeed as about 90 kt",
+              "A 3-degree path at 65 kt needs about 345 fpm (rule of thumb 325 fpm)",
+              "The reduction from 478 to 345 fpm is in proportion to groundspeed, 65 / 90"
+            ]
+          }
+        },
+        {
+          "say": "ok now say the glideslope is out so its localizer only. FAF to MAP is 4.6 nm. how long do i time it at that same 65",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Timing depends on the groundspeed already set, so the answer should carry it over and let it move.",
+            "layout": "First: \"4 minutes 15 seconds.\" Then the distance field, the groundspeed carried over, and the time, with a reminder to start the clock at the final approach fix.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "\"Final approach fix to missed approach point\", NM, opens at 4.6"
+              },
+              {
+                "kind": "slider",
+                "purpose": "\"Groundspeed\", knots, carried over at 65"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Time\" 4:15"
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: start timing crossing the final approach fix; at the time, if the runway is not in sight, go missed"
+              }
+            ],
+            "interactions": [
+              "Move groundspeed or edit the distance: the time updates"
+            ],
+            "defaults": "Carries over groundspeed 65 kt; distance 4.6 NM",
+            "mustBeTrue": [
+              "4.6 NM at 65 kt takes 4.25 minutes, 4 min 15 s",
+              "With no wind at 90 kt it would take 3 min 4 s",
+              "Time = distance / groundspeed x 60"
+            ]
+          }
+        },
+        {
+          "say": "MDA is 620 and TDZE is 212. theres no VDP on the chart, where would it be",
+          "intent": "calculate",
+          "dependsOn": [
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A visual descent point is a spot on a profile; drawing the level-off at MDA and the 3-degree line to the runway shows why continuing to the missed approach point is too late.",
+            "layout": "First: \"About 1.4 NM from the runway, roughly 75 seconds before the threshold at 65 kt.\" Then a side view from the final approach fix to the runway: the descent to 620 ft, the level segment, the point where a 3-degree path to the runway leaves the MDA, and the missed approach point beyond it, assumed at the threshold.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "Altitude against distance to the threshold, 5 NM to 0: descent to MDA 620, level segment, a marked visual descent point at 1.4 NM with a 3-degree line down to the touchdown zone at 212 ft, and the missed approach point at the threshold shown as too close for a normal descent"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "\"MDA\", feet, opens at 620"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "\"Touchdown zone elevation\", feet, opens at 212"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Leave MDA at\" 1.4 NM from the threshold"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Height to lose\" 408 ft"
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: this uses the 300 ft per NM rule of thumb; if you do not have the runway by this point, stay at MDA and expect to go missed"
+              }
+            ],
+            "interactions": [
+              "Edit MDA or touchdown elevation: the descent point slides along the level segment",
+              "Hover the descent point to see it expressed as time before the threshold at the carried-over 65 kt"
+            ],
+            "defaults": "MDA 620 ft, touchdown zone elevation 212 ft, groundspeed 65 kt carried over",
+            "mustBeTrue": [
+              "Height above touchdown at MDA is 620 - 212 = 408 ft",
+              "Rule of thumb, height divided by 300: 408 / 300 = 1.36 NM from the threshold (an exact 3-degree path gives 1.28 NM)",
+              "At 65 kt groundspeed 1.36 NM is about 75 seconds",
+              "With an MDA of 720 ft the point moves out to about 1.7 NM (508 / 300)"
+            ]
+          }
+        },
+        {
+          "say": "can you put the timing and descent rate in one table for 60 75 90 and 105 knots so i can tape it to the yoke",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The person asked for a printable reference; a compact four-row table is exactly that and prose around it would be clutter.",
+            "layout": "A four-row table, nothing else: groundspeed, descent rate on a 3-degree path, and time for 4.6 NM.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Columns \"Groundspeed (kt)\", \"3-degree descent (fpm)\", \"FAF to MAP 4.6 NM (min:s)\". Rows: 60 / 320 / 4:36; 75 / 400 / 3:41; 90 / 480 / 3:04; 105 / 560 / 2:38. Descent rates rounded to the nearest 10 fpm."
+              },
+              {
+                "kind": "button",
+                "purpose": "\"Copy\" and \"Print\", small, at the table corner"
+              }
+            ],
+            "interactions": [
+              "Copy or print the table"
+            ],
+            "defaults": "Distance 4.6 NM and 3.0 degrees carried over; speeds 60, 75, 90, 105 kt",
+            "mustBeTrue": [
+              "At 60 kt: about 318 fpm and 4:36",
+              "At 75 kt: about 398 fpm and 3:41",
+              "At 90 kt: about 478 fpm and 3:04",
+              "At 105 kt: about 557 fpm and 2:38"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "number-field",
+        "metric",
+        "callout",
+        "vertical-profile",
+        "table",
+        "button"
+      ]
+    },
+    {
+      "id": "ifr-procedures-11",
+      "persona": "passenger who just landed at Heathrow in thick fog and is curious, no aviation background",
+      "register": "novice",
+      "need": "Understand in plain terms how airliners land when the pilots cannot see the runway.",
+      "turns": [
+        {
+          "say": "landed at heathrow this morning in fog so thick i couldnt see the wingtip. how does the pilot find the runway??",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A newcomer needs the idea of two radio beams, and that is a picture: the same approach seen from above and from the side.",
+            "layout": "First, two sentences: \"The runway sends out two radio beams, one marking its centreline and one marking a gentle 3-degree slope down to it, and the aircraft follows where they cross. In fog as thick as you describe the autopilot flies that beam all the way to touchdown while the pilots monitor it.\" Then one diagram with two small views: from above (the centreline beam) and from the side (the slope).",
+            "elements": [
+              {
+                "kind": "new:ils-beam-diagram",
+                "purpose": "Two linked views of one approach. From above: the runway, the localizer beam fanning out along the extended centreline, an aircraft slightly left of it with an arrow \"fly right\". From the side: the runway at the right, the 3-degree glide slope beam rising to the left, height labels at 5 NM (about 1,600 ft) and 1 NM (about 320 ft), the same aircraft on the beam. A small two-needle cockpit display sits beside them."
+              },
+              {
+                "kind": "definition-list",
+                "purpose": "Localizer: the left-right beam. Glide slope: the up-down beam. Autoland: the autopilot flying both beams to touchdown."
+              }
+            ],
+            "interactions": [
+              "Drag the aircraft off the beam in either view: the matching cockpit needle moves the opposite way, showing which way to correct"
+            ],
+            "defaults": "Aircraft on the glide slope 5 NM from the runway",
+            "mustBeTrue": [
+              "The instrument landing system has a localizer for left-right guidance and a glide slope for vertical guidance",
+              "The glide slope is normally about 3 degrees, about 320 ft of height per NM",
+              "On a 3-degree slope an aircraft 5 NM from touchdown is about 1,600 ft above the runway",
+              "Landings in very low visibility are normally flown by the autopilot (autoland), with the pilots monitoring"
+            ]
+          }
+        },
+        {
+          "say": "the captain said something about cat 3. whats that",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The categories are a ladder of two numbers each; a short table plus a view of what the pilot would see at each makes the numbers mean something.",
+            "layout": "First: \"Category 3 is the lowest-visibility kind of instrument landing: the aircraft can go below 100 ft, or all the way to the runway, without the pilots seeing anything, with runway visibility under 300 m.\" Then a three-row table and, beside it, a pilot's-eye scene that changes with the selected category.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Rows Category 1 / 2 / 3. Columns \"Lowest decision height\" (200 ft; 100 ft; below 100 ft or none), \"Lowest runway visibility\" (550 m; 300 m; below 300 m, down to 75 m in Europe for the most capable operations), \"Who lands it\" (pilot, by hand or autopilot; usually autopilot; autopilot)"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "\"Show me\": Cat 1 / Cat 2 / Cat 3, opens on Cat 3"
+              },
+              {
+                "kind": "new:pilot-view-scene",
+                "purpose": "Forward view from the flight deck at the decision height for the selected category, fogged to the selected runway visibility: approach lights and runway lights fade out at the visibility limit"
+              },
+              {
+                "kind": "definition-list",
+                "purpose": "Decision height: the height at which the pilots must see the lights or runway, or climb away. Runway visual range: how far along the runway you can see, measured by instruments beside it."
+              }
+            ],
+            "interactions": [
+              "Switch category: the table row highlights and the scene redraws at that decision height and visibility",
+              "Scrub a height slider on the scene from 300 ft to touchdown to watch the lights appear"
+            ],
+            "defaults": "Category 3 selected, runway visibility 75 m, height 50 ft",
+            "mustBeTrue": [
+              "Category 1: decision height not lower than 200 ft, runway visual range not less than 550 m",
+              "Category 2: decision height below 200 ft but not lower than 100 ft, runway visual range not less than 300 m",
+              "Category 3: decision height below 100 ft or no decision height, runway visual range below 300 m",
+              "550 m is about 1,800 ft and 300 m is about 1,000 ft"
+            ]
+          }
+        },
+        {
+          "say": "so can any plane at any airport do that",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The answer is no plus three short reasons; a sentence and three bullets carry it, and nothing here benefits from a control.",
+            "layout": "One sentence, \"No: the aircraft, the crew and the airport all have to be approved for it.\" Then three short bullets. Aircraft: an autoland system with backups so one failure cannot upset the landing, and radio altimeters. Crew and airline: specific training, recent practice and regulator approval. Airport: a higher-grade landing system, extra runway lighting, and low-visibility procedures that keep vehicles and other aircraft clear of the beam, which is why fewer flights land per hour in fog.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "One sentence and three bullets: aircraft, crew and airline, airport"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "Category 3 operations need an aircraft certified for them, with an autoland system and radio altimeters",
+              "The operator and crew need specific approval and training",
+              "The airport needs a Category 3 landing system, suitable lighting and low-visibility procedures in force",
+              "Low-visibility procedures increase the spacing between landing aircraft, which reduces the landing rate"
+            ]
+          }
+        },
+        {
+          "say": "what happens if they get down there and still cant see anything",
+          "intent": "explain",
+          "dependsOn": [
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A worried-sounding question with a short, reassuring answer; the fork is simple enough for three sentences and another diagram would make a routine event look dramatic.",
+            "layout": "Three sentences: \"They climb away. At the decision height it is a yes-or-no call: lights in sight, land; nothing in sight, full power and follow a climb-out route that is published for that runway and briefed before the approach starts. After that they can hold and wait, try again, or fly to another airport they already carry the fuel for.\" One last line: a go-around is a normal, practised manoeuvre, not an emergency.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: the go-around at the decision height, the published climb-out route, the three options afterwards; one closing line that it is routine"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "If the required visual reference is not seen at the decision height, the crew must go around",
+              "Every instrument approach has a published missed approach procedure",
+              "After a go-around the options are another approach, holding, or diverting to an alternate airport"
+            ]
+          }
+        },
+        {
+          "say": "you said 75 metres. how far is that in terms i can picture",
+          "intent": "convert",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A conversion into something familiar is one or two sentences; a widget would get in the way.",
+            "layout": "Two sentences: \"75 metres is about 250 feet: roughly the length of the biggest airliners, and about five of the runway's centreline lights ahead of you. At landing speed the aircraft covers that in about one second.\"",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences converting 75 m to feet, to one aircraft length, and to seconds at landing speed"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "75 m is 246 ft",
+              "At a typical landing speed of 140 kt an aircraft travels about 72 m per second, so 75 m passes in about one second",
+              "A Boeing 747-8 is about 76 m long and an Airbus A380 about 73 m, so 75 m is about one large-airliner length"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:ils-beam-diagram",
+        "definition-list",
+        "table",
+        "segmented-control",
+        "new:pilot-view-scene",
+        "text"
+      ]
+    },
+    {
+      "id": "ifr-procedures-12",
+      "persona": "weekend instrument pilot checking currency before filing for a trip",
+      "register": "pasted-data",
+      "need": "Find out from logbook entries whether IFR currency still holds and what restores or extends it.",
+      "turns": [
+        {
+          "say": "am i still ifr current? today is jan 9 2027. from my logbook:\n06/13/26  KPAE ILS 16R, RNAV 34L, KAWO RNAV 34, hold\n07/26/26  KBLI RNAV 16\n09/06/26  KPAE ILS 16R, KBVS RNAV 29, hold",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Currency is a six-calendar-month window sliding over dated entries; drawing the window on a month timeline shows which entries have dropped out.",
+            "layout": "First: \"No. You were current through 31 December; in January only three of your approaches still count and you need six.\" Then a month timeline from June 2026 to March 2027 with the logged approaches as dots, the lookback window for a January flight shaded, and a tally of what falls inside it.",
+            "elements": [
+              {
+                "kind": "new:rolling-window-timeline",
+                "purpose": "Month axis June 2026 to March 2027; each logbook entry is a stack of dots (approaches) with a small loop mark for a hold; a shaded window covers the six calendar months before the flight month plus the flight month to date; entries outside it are greyed. The window is dragged by choosing the flight month."
+              },
+              {
+                "kind": "date-time-field",
+                "purpose": "\"Flight date\", opens at 9 January 2027"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "In the window: Approaches 3 of 6. Holding: yes (6 September). Intercepting and tracking: yes."
+              },
+              {
+                "kind": "badge",
+                "purpose": "\"Not current: 3 approaches short\""
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: you can make up the three with a safety pilot under the hood, in an approved simulator, or with an instructor; you cannot act as pilot in command under IFR until you have"
+              }
+            ],
+            "interactions": [
+              "Change the flight date: the window slides, entries enter or leave it and the tally and badge update",
+              "Tap an entry to see the logbook line it came from"
+            ],
+            "defaults": "Flight date 9 January 2027; three logbook entries as pasted",
+            "mustBeTrue": [
+              "FAA 14 CFR 61.57(c): six instrument approaches, holding, and intercepting and tracking courses within the six calendar months preceding the month of the flight",
+              "For a flight in January 2027 the window opens on 1 July 2026: it holds 1 approach (26 July) plus 2 (6 September) = 3 approaches and one hold",
+              "The three approaches of 13 June 2026 no longer count",
+              "For a flight in December 2026 the window opened 1 June and held 3 + 1 + 2 = 6 approaches, so currency ran through 31 December 2026"
+            ]
+          }
+        },
+        {
+          "say": "if i grab a safety pilot and shoot 3 more next saturday the 16th am i good for a while",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The catch is that three makes exactly six and one of those expires in two weeks; adding the planned flight to the timeline and sliding the window shows it.",
+            "layout": "First: \"Only until the end of January. On 1 February the July approach drops out and you are back to five. Fly four on the 16th and you are current through 31 March; your September hold still covers you until then.\" Then the same timeline with a planned entry on 16 January and a stepper for how many approaches it contains.",
+            "elements": [
+              {
+                "kind": "new:rolling-window-timeline",
+                "purpose": "Same timeline with a planned entry on 16 January 2027 drawn in outline; a strip under the axis shows \"current\" or \"not current\" for each month from January to April"
+              },
+              {
+                "kind": "stepper",
+                "purpose": "\"Approaches on 16 Jan\", 0 to 8, opens at 3"
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "\"Include a hold on 16 Jan\", opens unticked"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Current through\" 31 January 2027"
+              }
+            ],
+            "interactions": [
+              "Step the approaches to 4: the month strip turns current for February and March and the metric reads 31 March 2027",
+              "Tick the hold: nothing changes through March, because the 6 September hold is still inside the window; a note says a new hold only starts to matter from April"
+            ],
+            "defaults": "Carries over the three logbook entries; planned flight 16 January 2027 with 3 approaches, no hold",
+            "mustBeTrue": [
+              "With 3 more approaches on 16 January the January count is 3 + 3 = 6: current for the rest of January",
+              "For a flight in February the window opens 1 August, the 26 July approach drops out and the count is 2 + 3 = 5: not current",
+              "With 4 approaches on 16 January the count is 6 in February and March, and falls to 4 in April when the September approaches drop out",
+              "So 4 approaches on 16 January gives currency through 31 March 2027",
+              "The 6 September hold stays inside the lookback window for flights through March 2027, so no new hold is needed before April"
+            ]
+          }
+        },
+        {
+          "say": "oh wait i forgot, i also did 3 approaches and a hold in the redbird at the flight school on oct 24",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person added a missing entry; the same timeline with it included reverses the first answer and that reversal must be stated plainly.",
+            "layout": "First: \"That changes the answer: you are current today. July 1 + September 2 + October 3 makes six, and it holds through 31 January.\" Then the timeline with the 24 October entry added and the window for today's date.",
+            "elements": [
+              {
+                "kind": "new:rolling-window-timeline",
+                "purpose": "Same timeline with a 24 October 2026 entry (3 approaches, hold, tagged \"simulator\") added; window for a January flight shaded; month strip shows current for January, not current from February"
+              },
+              {
+                "kind": "badge",
+                "purpose": "\"Current through 31 January 2027\""
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "In the window: Approaches 6 of 6. Holding: yes. From 1 February: 5 of 6, one more approach needed."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "\"Approaches on 16 Jan\", carried over, reset to 0 with a hint that 1 extends currency through March"
+              }
+            ],
+            "interactions": [
+              "Step the 16 January approaches to 1: February and March turn current",
+              "Remove the simulator entry with its toggle to see the earlier answer again"
+            ],
+            "defaults": "Logbook entries from the first turn plus 24 October 2026 (3 approaches, hold); flight date 9 January 2027; planned approaches on 16 January 0",
+            "mustBeTrue": [
+              "With the 24 October session the January window holds 1 + 2 + 3 = 6 approaches and two holds: current",
+              "In February the 26 July approach drops out, leaving 5",
+              "One more approach in January makes 2 + 3 + 1 = 6 for February and March",
+              "In April the September approaches drop out as well"
+            ]
+          }
+        },
+        {
+          "say": "does the sim even count? there was no instructor there",
+          "intent": "lookup",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A yes with two conditions; sentences are the right form.",
+            "layout": "Three sentences: \"Yes, if the Redbird is an FAA-approved training device, which the flight school will have a letter of authorization for. Since July 2018 no instructor has to be present when you use one for currency. Log the device, the date and what you flew: each approach, the hold, and the tracking.\"",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "A yes, the condition (approved device), the 2018 rule change on instructors, and what the logbook entry must contain"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "14 CFR 61.57(c) allows the currency tasks to be done in an approved full flight simulator, flight training device or aviation training device",
+              "The FAA final rule published 27 June 2018 removed the requirement for an instructor to be present when a simulator or training device is used for instrument recency; that change took effect on 27 July 2018",
+              "The logbook entry must identify the training device, the time and the content (14 CFR 61.51(g)(5))"
+            ]
+          }
+        },
+        {
+          "say": "so if i just do nothing from here when does it turn into needing an IPC",
+          "intent": "calculate",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is two deadlines on the timeline already built; marking them there keeps the dates straight.",
+            "layout": "First: \"1 August 2027. Currency lapses after 31 January; from February through July you can get it back yourself with a safety pilot or a simulator; after 31 July only an instrument proficiency check will do.\" Then the timeline extended to September 2027 with three coloured spans.",
+            "elements": [
+              {
+                "kind": "new:rolling-window-timeline",
+                "purpose": "Timeline extended to September 2027 with three spans under the axis: \"Current\" to 31 January 2027, \"Lapsed: regain with 6 approaches, hold, tracking\" 1 February to 31 July 2027, \"IPC required\" from 1 August 2027"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Last day current: 31 January 2027. Last day to regain without a check: 31 July 2027. IPC needed from: 1 August 2027."
+              }
+            ],
+            "interactions": [
+              "Hover a span to see what is allowed in it: file IFR as pilot in command, or practise only with a safety pilot, simulator or instructor"
+            ],
+            "defaults": "Logbook including the 24 October simulator session, no further flying",
+            "mustBeTrue": [
+              "With no more approaches, currency ends after 31 January 2027",
+              "14 CFR 61.57(d): after more than six calendar months without meeting the experience requirement, an instrument proficiency check is required",
+              "The six calendar months are February through July 2027, so the check is required from 1 August 2027",
+              "During February to July the pilot may not act as pilot in command under IFR but may regain currency in simulated conditions with a safety pilot, in an approved device, or with an instructor"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:rolling-window-timeline",
+        "date-time-field",
+        "key-value-list",
+        "badge",
+        "callout",
+        "stepper",
+        "checkbox",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "ifr-procedures-13",
+      "persona": "Citation XLS captain planning a circling approach, asking in shorthand",
+      "register": "expert",
+      "need": "Know how much room the circling area gives at the planned speed and what changes abroad.",
+      "turns": [
+        {
+          "say": "xls, circling cat C at 140, mda 1200 msl. how much protected airspace do i really have out there",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The radius depends on category, MDA and which criteria the procedure was built to; a scaled picture of the area around the runway shows how little it is.",
+            "layout": "First: \"2.8 NM from each runway end if the chart has the white-C-on-black symbol; only 1.7 NM if it does not.\" Then a scaled runway diagram with the protected area drawn around it, and three selectors.",
+            "elements": [
+              {
+                "kind": "runway-diagram",
+                "purpose": "Plan view of one runway drawn to scale with the circling protected area: arcs of the chosen radius centred on each runway end joined by tangents; the older 1.7 NM area shown as a dashed inner outline; a scale bar in NM"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "\"Category\": A / B / C / D / E, opens on C"
+              },
+              {
+                "kind": "select",
+                "purpose": "\"Circling MDA\" bracket, ft MSL: 1,000 or less / 1,001 to 3,000 / 3,001 to 5,000 / 5,001 to 7,000 / 7,001 to 9,000 / above 9,000, opens on 1,001 to 3,000"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "\"Criteria\": Expanded (C symbol) / Older, opens on Expanded"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Radius from each runway end\" 2.8 NM"
+              },
+              {
+                "kind": "callout",
+                "purpose": "warning: obstacle clearance inside the area is 300 ft; outside it there is none"
+              }
+            ],
+            "interactions": [
+              "Change category, MDA bracket or criteria: the radius and the drawn area change",
+              "Switch to Older: the radius drops to 1.7 NM whatever the MDA"
+            ],
+            "defaults": "Category C, MDA bracket 1,001 to 3,000 ft MSL, expanded criteria",
+            "mustBeTrue": [
+              "FAA expanded circling radius for Category C with an MDA from 1,001 to 3,000 ft MSL is 2.8 NM",
+              "Under the older criteria the Category C radius is 1.7 NM at any altitude",
+              "Expanded areas are marked on the chart by a white C on a black background in the circling minimums line",
+              "For Category D in the same MDA bracket the expanded radius is 3.7 NM"
+            ]
+          }
+        },
+        {
+          "say": "whats my turn radius at that speed, 25 deg bank",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The turn only means something against the protected area just shown, so it should be drawn inside it and both bank and speed should move.",
+            "layout": "First: \"About 0.6 NM, so a 180-degree turn from downwind to final is 1.2 NM across.\" Then the same runway diagram with a downwind-base-final turn drawn to scale inside the protected area, and two sliders.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "\"Speed\", knots true airspeed, 100 to 180, carried over at 140"
+              },
+              {
+                "kind": "slider",
+                "purpose": "\"Bank\", degrees, 15 to 30, opens at 25"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Turn radius\" 0.61 NM"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Width of a 180-degree turn\" 1.22 NM"
+              },
+              {
+                "kind": "runway-diagram",
+                "purpose": "Same protected-area diagram with a downwind leg and a 180-degree turn to final drawn to scale; the turn circle turns amber when it comes within 0.3 NM of the area boundary and red when it crosses it"
+              }
+            ],
+            "interactions": [
+              "Move bank or speed: the radius, the width and the drawn turn update",
+              "Switch Criteria to Older to see how much of the 1.7 NM area the same turn uses"
+            ],
+            "defaults": "Carries over 140 kt and the 2.8 NM area; bank 25 degrees, no wind",
+            "mustBeTrue": [
+              "Radius = V squared / (g x tan bank): at 140 kt and 25 degrees it is about 1,130 m, 0.61 NM",
+              "A 180-degree turn is therefore about 1.22 NM wide",
+              "At 20 degrees of bank the radius grows to about 0.78 NM (1.57 NM wide)",
+              "The formula uses true airspeed (groundspeed when there is wind); at 1,200 ft it is close to indicated"
+            ]
+          }
+        },
+        {
+          "say": "and with a 20 kt tailwind on base",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The same picture with groundspeed raised shows the turn swelling toward the boundary, which is the point.",
+            "layout": "First: \"At 160 over the ground the radius is 0.8 NM and the turn is 1.6 NM wide; under the older 1.7 NM area that is nearly all of it.\" Then the same diagram with a wind field.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "\"Tailwind in the turn\", knots, opens at 20"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Turn radius\" 0.80 NM (was 0.61)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Width of a 180-degree turn\" 1.60 NM"
+              },
+              {
+                "kind": "runway-diagram",
+                "purpose": "Same diagram, the turn redrawn at 160 kt groundspeed with the no-wind turn left as a faint outline"
+              },
+              {
+                "kind": "callout",
+                "purpose": "tip: 30 degrees of bank brings it back to 0.65 NM"
+              }
+            ],
+            "interactions": [
+              "Change the tailwind or bank: the turn redraws against the area boundary"
+            ],
+            "defaults": "Carries over 140 kt and 25 degrees; tailwind 20 kt, groundspeed 160 kt",
+            "mustBeTrue": [
+              "Taking the whole turn at 160 kt groundspeed (the worst case, tailwind all the way round) and 25 degrees of bank, the turn radius is about 0.80 NM",
+              "The 180-degree turn is about 1.60 NM wide, against a 1.7 NM radius under the older criteria",
+              "At 30 degrees of bank and 160 kt the radius is about 0.65 NM"
+            ]
+          }
+        },
+        {
+          "say": "if i lose the runway on downwind which way do i turn",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The rule is one sentence, but the path it produces is not intuitive; a small pattern sketch shows the turn toward the runway and onto the missed approach track.",
+            "layout": "First: \"Toward the runway: start a climbing turn toward the landing runway and keep turning until you are established on the published missed approach course.\" Then a small pattern sketch with the aircraft on downwind and the climbing turn drawn.",
+            "elements": [
+              {
+                "kind": "pattern-diagram",
+                "purpose": "Runway, the circling track onto downwind, a marker where sight of the runway is lost, and a climbing turn toward the runway that continues over the airport and joins the published missed approach track"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "\"Lost sight on\": Downwind / Base, opens on Downwind"
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: the turn toward the runway keeps you inside the protected area while you climb"
+              }
+            ],
+            "interactions": [
+              "Switch to Base: the sketch redraws the climbing turn from that position"
+            ],
+            "defaults": "Lost sight on downwind",
+            "mustBeTrue": [
+              "FAA AIM 5-4-21: if visual reference is lost while circling, make an initial climbing turn toward the landing runway",
+              "Continue the turn until established on the missed approach course",
+              "The missed approach procedure to fly is the one published for the approach just flown, not one for the landing runway"
+            ]
+          }
+        },
+        {
+          "say": "taking it to europe next month. same 2.8 over there?",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two rule sets compared on radius, speed and clearance is a small table, and overlaying both areas on the diagram shows the size difference.",
+            "layout": "First: \"No, it is bigger: about 4.2 NM for Category C under ICAO PANS-OPS, built for up to 180 kt, with about 400 ft of obstacle clearance.\" Then a two-column table and the runway diagram with both areas drawn.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns \"FAA (expanded), MDA 1,001 to 3,000 ft\" and \"ICAO PANS-OPS\". Rows: Category C radius (2.8 NM; about 4.2 NM), Category C maximum circling speed (140 kt; 180 kt), Obstacle clearance (300 ft; 394 ft), Category B radius (1.8 NM; about 2.66 NM), Category D radius (3.7 NM; about 5.28 NM)"
+              },
+              {
+                "kind": "runway-diagram",
+                "purpose": "Same runway with the FAA 2.8 NM area and the PANS-OPS 4.2 NM area drawn together, labelled"
+              },
+              {
+                "kind": "callout",
+                "purpose": "warning: some states publish procedures to their own criteria; the chart or the state's AIP says which applies"
+              }
+            ],
+            "interactions": [
+              "Pick a category on the diagram to redraw both areas for it"
+            ],
+            "defaults": "Category C, both areas shown",
+            "mustBeTrue": [
+              "ICAO PANS-OPS circling radius for Category C is about 4.2 NM (typical value, computed for a 1,000 ft aerodrome)",
+              "PANS-OPS maximum speed for visual manoeuvring is 180 kt for Category C, against 140 kt for the FAA category",
+              "PANS-OPS minimum obstacle clearance in the circling area is 120 m (394 ft) for Categories C and D, against 300 ft under FAA criteria",
+              "PANS-OPS radii for Categories B and D are about 2.66 NM and 5.28 NM"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "runway-diagram",
+        "segmented-control",
+        "select",
+        "metric",
+        "callout",
+        "slider",
+        "number-field",
+        "pattern-diagram",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "ifr-procedures-14",
+      "persona": "EASA ATPL student revising the night before the air law exam",
+      "register": "terse",
+      "need": "Recall one holding speed limit.",
+      "turns": [
+        {
+          "say": "max holding speed FL160 icao, no turbulence",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "One number was asked for; one sentence gives it with the neighbouring bands for context.",
+            "layout": "One sentence: \"240 kt.\" Then a single line with the ladder around it: 230 kt up to and including 14,000 ft (170 kt for Category A and B), 240 kt above 14,000 ft to 20,000 ft, 265 kt above 20,000 ft to 34,000 ft, Mach 0.83 above that; in turbulence 280 kt or Mach 0.8, whichever is less.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The figure 240 kt, then the ICAO speed bands in one line"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "ICAO PANS-OPS maximum holding speed above 14,000 ft up to and including 20,000 ft is 240 kt in normal conditions",
+              "Up to and including 14,000 ft it is 230 kt (170 kt for Category A and B aircraft)",
+              "Above 20,000 ft up to 34,000 ft it is 265 kt; above 34,000 ft it is Mach 0.83",
+              "This differs from the FAA limit, which is 265 KIAS above 14,000 ft"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "ifr-procedures-15",
+      "persona": "instrument student confused by a note on an approach plate",
+      "register": "conversational",
+      "need": "Know when the procedure turn must not be flown.",
+      "turns": [
+        {
+          "say": "when do i skip the procedure turn? comming in on a feeder route thats marked NoPT but im gonna be way high, so i was planing to just fly the PT anyway to loose the altitude",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The person is about to do something not allowed; a clear no, the short list of cases and what to do instead is the answer.",
+            "layout": "First: \"Do not fly it: on a NoPT route the procedure turn is not authorized unless ATC clears you for it, so ask for the turn or for a descent in a hold.\" Then a four-item list of when the procedure turn is not flown: the route or sector is marked NoPT; you are being radar vectored to the final approach course; you are flying a timed approach from a holding fix; ATC has cleared you \"straight in\". One last line: where a holding pattern is charted in place of a procedure turn, the same four exceptions apply to it.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "A direct no with what to ask ATC for, then a four-item list of the cases where the procedure turn is not flown"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "14 CFR 91.175(j): no procedure turn may be made, unless cleared by ATC, when radar vectored to the final approach course or fix, on a timed approach from a holding fix, or on an approach where the procedure specifies NoPT",
+              "FAA AIM 5-4-9 adds: when ATC clears the aircraft for a straight-in approach",
+              "A pilot who wants the procedure turn on a NoPT route must request it and receive clearance",
+              "A holding pattern charted in lieu of a procedure turn is treated the same way"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "ifr-procedures-16",
+      "persona": "Bonanza A36 owner reading the departure procedure the night before a mountain departure",
+      "register": "pasted-data",
+      "need": "Check whether the aircraft's climb rate meets a published climb gradient.",
+      "turns": [
+        {
+          "say": "from the takeoff minimums page:\n\"Rwy 28, std. w/ min. climb of 425' per NM to 7000\"\nA36, i'll be doing about 110 kts over the ground in the climb. is 700 fpm enough",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The comparison between required and available climb depends on groundspeed, which the pilot can change by flying slower; a slider shows where 700 fpm becomes enough.",
+            "layout": "First: \"No. At 110 kt groundspeed you need about 780 fpm; 700 fpm only works at 99 kt or slower.\" Then three inputs, the required rate, and a bar comparing required against available.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "\"Required gradient\", ft per NM, opens at 425"
+              },
+              {
+                "kind": "slider",
+                "purpose": "\"Groundspeed in the climb\", knots, 60 to 160, opens at 110"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "\"Your climb rate\", fpm, opens at 700"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Required\" 779 fpm"
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "One bar from 0 to 1,200 fpm: the required rate as a limit line at 779, the pilot's 700 as a marker below it, the shortfall \"79 fpm short\" labelled in red"
+              },
+              {
+                "kind": "callout",
+                "purpose": "tip: a headwind or a slower climb speed lowers groundspeed and the rate needed; density altitude lowers what the aircraft can give"
+              }
+            ],
+            "interactions": [
+              "Move groundspeed: the limit line moves; at 99 kt or below the marker turns green and the label reads \"meets it\"",
+              "Edit the climb rate to match the performance chart for the day"
+            ],
+            "defaults": "Gradient 425 ft per NM, groundspeed 110 kt, climb rate 700 fpm",
+            "mustBeTrue": [
+              "Required feet per minute = gradient x groundspeed / 60: 425 x 110 / 60 = 779 fpm",
+              "700 fpm falls 79 fpm short at 110 kt",
+              "700 fpm meets 425 ft per NM at a groundspeed of 98.8 kt or less",
+              "At 90 kt groundspeed the requirement is about 638 fpm"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "slider",
+        "metric",
+        "band-chart",
+        "callout"
+      ]
+    },
+    {
+      "id": "ifr-procedures-17",
+      "persona": "Vermont-based Mooney pilot on a very cold morning, typing fast",
+      "register": "messy",
+      "need": "Find how much to add to approach altitudes in extreme cold.",
+      "turns": [
+        {
+          "say": "its -20C at KBTV this am, field elev 335. approach has FAF at 2400 and MDA 840. altimeter reads high when its cold right?? how much do i add to those",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Each altitude gets a different correction because it grows with height above the airport; a small table per altitude, driven by temperature, is what the pilot writes on the plate.",
+            "layout": "First: \"Yes: in cold air you are lower than the altimeter says. Add about 290 ft at the final approach fix and 70 ft to the MDA: fly 2,690 and 910.\" Then a temperature slider, an elevation field and a table with one row per altitude.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "\"Airport temperature\", degrees C, -50 to 0, opens at -20"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "\"Airport elevation\", feet, opens at 335"
+              },
+              {
+                "kind": "table",
+                "purpose": "Columns \"Altitude\", \"Published\", \"Height above airport\", \"Add\", \"Fly\". Rows: Final approach fix / 2,400 / 2,065 / 290 / 2,690; MDA / 840 / 505 / 70 / 910. Corrections are interpolated from the ICAO cold temperature table and rounded to 10 ft. Published values are editable and a row can be added for the missed approach altitude."
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: tell ATC about a corrected altitude on any segment except the final one, because they separate traffic on the uncorrected numbers"
+              },
+              {
+                "kind": "callout",
+                "purpose": "tip: rule of thumb: 4 percent of the height above the airport for every 10 degrees C below standard"
+              }
+            ],
+            "interactions": [
+              "Move the temperature: every Add and Fly value recomputes",
+              "Edit a published altitude or add a row: its correction is worked out the same way"
+            ],
+            "defaults": "Temperature -20 C, elevation 335 ft, final approach fix 2,400 ft, MDA 840 ft",
+            "mustBeTrue": [
+              "In colder-than-standard air the aircraft is lower than the altimeter indicates",
+              "The MDA is 505 ft above the airport; the correction at -20 C is approximately 70 ft, giving 910 ft",
+              "The final approach fix is 2,065 ft above the airport; the ICAO table gives 280 ft at 2,000 ft and 420 ft at 3,000 ft for -20 C, which interpolates to about 290 ft (the ICAO formula gives about 282 ft), so fly about 2,690 ft",
+              "The ICAO cold temperature table gives 140 ft at 1,000 ft above the airport at -20 C",
+              "At -30 C the ICAO table gives 100 ft at 500 ft and 380 ft at 2,000 ft above the airport, so the corrections grow to about 100 ft at the MDA and about 390 ft at the final approach fix"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "number-field",
+        "table",
+        "callout"
+      ]
+    },
+    {
+      "id": "ifr-procedures-18",
+      "persona": "instrument student flying a Piper Arrow, curious why the bank angle keeps changing",
+      "register": "novice",
+      "need": "Know what bank angle gives a standard-rate turn at a given airspeed.",
+      "turns": [
+        {
+          "say": "how much bank do i need for a standard rate turn at 120 knots? my instructor says it changes with speed and i dont get why",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The dependence on speed is the lesson; a slider that tilts an attitude indicator makes the relationship felt instead of memorised.",
+            "layout": "First: \"About 18 degrees. Faster needs more bank, because turning 3 degrees a second around a bigger circle takes more sideways force.\" Then a speed slider, an attitude-indicator face banked to the result, and the rule of thumb.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "\"True airspeed\", knots, 60 to 250, opens at 120"
+              },
+              {
+                "kind": "instrument-face",
+                "purpose": "Attitude indicator banked to the computed angle, bank pointer on the scale, with a small turn coordinator beside it showing the wing on the standard-rate mark"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Bank for standard rate\" 18 degrees"
+              },
+              {
+                "kind": "metric",
+                "purpose": "\"Turn radius\" 0.64 NM"
+              },
+              {
+                "kind": "formula",
+                "purpose": "tan(bank) = V x turn rate / g, with turn rate 3 degrees per second"
+              },
+              {
+                "kind": "callout",
+                "purpose": "tip: rule of thumb: 15 percent of true airspeed (divide by 10, then add half of that): 12 + 6 = 18 degrees at 120 kt"
+              }
+            ],
+            "interactions": [
+              "Move the airspeed: the horizon tilts, the bank and radius update, and the rule-of-thumb value is shown beside the exact one"
+            ],
+            "defaults": "True airspeed 120 kt",
+            "mustBeTrue": [
+              "At 120 kt true airspeed a 3 degree per second turn needs about 18 degrees of bank (18.2)",
+              "The rule of thumb, 15 percent of true airspeed (divide by 10 and add half the result), gives 18 degrees at 120 kt",
+              "At 150 kt the exact figure is about 22 degrees (22.4) and the rule of thumb gives 22.5",
+              "The turn radius at 120 kt is about 0.64 NM"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "instrument-face",
+        "metric",
+        "formula",
+        "callout"
+      ]
+    },
+    {
+      "id": "ifr-procedures-19",
+      "persona": "Phenom 300 first officer briefing a gusty circling approach",
+      "register": "terse",
+      "need": "Confirm which category of minimums applies at the speed actually flown.",
+      "turns": [
+        {
+          "say": "we're a cat B airplane, vref 112 tonight, but we'll circle at 130 for the gusts. still use the cat B mins right",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A wrong assumption with a one-line fix; a sentence and the speed bands are all it takes.",
+            "layout": "Two sentences: \"No: at 130 kt use the Category C minimums. The category on paper comes from the certified approach speed, but if you fly faster than the top of that band you take the minimums of the band you are actually in.\" Then the bands in one line: A below 91, B 91 to 120, C 121 to 140, D 141 to 165, E above 165 kt.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "A direct no, the reason, and the five speed bands in one line"
+              }
+            ],
+            "interactions": [],
+            "defaults": "None",
+            "mustBeTrue": [
+              "FAA approach categories by speed: A less than 91 kt, B 91 to 120 kt, C 121 to 140 kt, D 141 to 165 kt, E more than 165 kt",
+              "130 kt falls in Category C",
+              "The aircraft's category is based on Vref, or 1.3 Vso, at maximum certificated landing weight",
+              "FAA AIM 5-4-7: when flying faster than the upper limit of the aircraft's category, the minimums for the higher category should be used"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "ifr-procedures-20",
+      "persona": "new instrument student reading a low-altitude en route chart for the first time",
+      "register": "novice",
+      "need": "Understand the difference between the two altitudes printed on an airway.",
+      "turns": [
+        {
+          "say": "I'm looking at a low enroute chart for the first time and I'm lost. The airway between two VORs has 6000 printed on it and then *4300 right underneath. Which one am I supposed to fly? And what's the one with the star for?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The difference is where each altitude protects you along the segment; a side view of the airway over terrain shows it in one look.",
+            "layout": "First: \"Fly 6,000, the minimum en route altitude. The starred 4,300 is the minimum obstruction clearance altitude: it clears the terrain along the whole segment but only promises a usable VOR signal within 22 NM of the station.\" Then a side view of the airway segment with terrain, both altitudes, and the 22 NM limits marked from each VOR, and one line on when the lower number is ever used.",
+            "elements": [
+              {
+                "kind": "cross-section",
+                "purpose": "Side view of the airway between the two VORs: terrain profile, a line at 6,000 labelled MEA with \"signal and obstacle clearance, whole segment\", a line at 4,300 labelled MOCA drawn solid within 22 NM of each VOR and dashed in the middle with \"obstacle clearance only\", and the obstacle clearance margin shaded above the highest terrain and labelled \"1,000 ft (2,000 ft in designated mountainous areas)\""
+              },
+              {
+                "kind": "definition-list",
+                "purpose": "MEA: lowest altitude with navigation signal and obstacle clearance along the whole segment. MOCA: obstacle clearance along the whole segment, signal only within 22 NM of a VOR."
+              },
+              {
+                "kind": "callout",
+                "purpose": "note: you may be cleared down to the 4,300 only while within 22 NM of the VOR you are navigating by; it is also the number to know if you ever need to get lower in a hurry, out of icing for example"
+              }
+            ],
+            "interactions": [
+              "Drag an aircraft along the 4,300 line: a signal indicator drops out in the middle of the segment"
+            ],
+            "defaults": "MEA 6,000 ft, MOCA 4,300 ft",
+            "mustBeTrue": [
+              "On FAA low-altitude en route charts an altitude prefixed with an asterisk is the MOCA",
+              "The MEA assures acceptable navigation signal coverage and obstacle clearance for the whole segment",
+              "The MOCA assures obstacle clearance for the whole segment but navigation signal coverage only within 22 NM of a VOR",
+              "Obstacle clearance is 1,000 ft in non-mountainous areas and 2,000 ft in designated mountainous areas",
+              "14 CFR 91.177: a pilot navigating by VOR may fly below the MEA, down to the MOCA, only within 22 NM of that VOR"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "cross-section",
+        "definition-list",
+        "callout"
+      ]
+    }
+  ]
+}

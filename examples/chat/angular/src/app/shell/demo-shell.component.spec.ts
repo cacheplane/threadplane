@@ -489,7 +489,7 @@ describe('DemoShell — URL knob hydration', () => {
       genUiMode: () => string;
       theme: () => string;
     };
-    expect(cmp.model()).toBe('gpt-6.1-terra');
+    expect(cmp.model()).toBe('gpt-6.2-sol');
     expect(cmp.effort()).toBe('default');
     expect(cmp.genUiMode()).not.toBe('gone');
     expect(cmp.theme()).not.toBe('retired');
@@ -546,7 +546,7 @@ describe('DemoShell — URL knob hydration', () => {
     const cmp = fx.componentInstance as unknown as {
       onModelChange(v: string): void;
     };
-    cmp.onModelChange('gpt-6.1-terra'); // default
+    cmp.onModelChange('gpt-6.2-sol'); // default
     fx.detectChanges();
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
 

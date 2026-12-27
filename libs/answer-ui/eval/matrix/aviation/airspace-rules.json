@@ -1,0 +1,2243 @@
+{
+  "domain": "aviation",
+  "area": "airspace-rules",
+  "threads": [
+    {
+      "id": "airspace-rules-01",
+      "persona": "instrument-rated pilot in the middle of a lost-comm drill, wants one number",
+      "register": "terse",
+      "need": "Confirm the transponder code for a radio failure without reading a paragraph.",
+      "turns": [
+        {
+          "say": "squawk for lost comms",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The whole answer is one four-digit code; anything more slows down someone who may be reading it in a cockpit.",
+            "layout": "One line: '7600.' A second short line names the two neighbours so they are not mixed up: 7700 general emergency, 7500 unlawful interference. Nothing else.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The code 7600 in the first line, set so it can be read at a glance, then one line with 7700 and 7500 and what each means"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The lost-communications (radio failure) transponder code is 7600, in the US and under ICAO",
+              "7700 is the general emergency code and 7500 is unlawful interference (hijack)",
+              "Every digit of a transponder code is 0 to 7, so 4 digits give 8^4 = 4,096 possible codes; a code such as 7800 cannot exist"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "airspace-rules-02",
+      "persona": "curious airline passenger watching a flight tracker from seat 23A",
+      "register": "conversational",
+      "need": "Understand why two airliners passing in opposite directions were exactly 1,000 ft apart.",
+      "turns": [
+        {
+          "say": "why is my flight at 37000 and the plane that just went past going the other way was at 38000 (watching both on flightradar)? is that on purpose or did we just get lucky",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The rule is a stack of levels that alternates direction, so a ladder with an arrow on each rung and the reader's two aircraft marked shows it at a glance. A passenger has no course of their own to enter, so nothing here needs to move.",
+            "layout": "First sentence: 'Yes, on purpose: by default, flights heading roughly east take odd thousands (35,000, 37,000, 39,000) and flights heading roughly west take even thousands (36,000, 38,000), so opposite-direction traffic is built to pass 1,000 ft apart.' Then a ladder of flight levels with an east or west arrow on each rung and the reader's two aircraft marked. A one-line note that controllers can assign something else.",
+            "elements": [
+              {
+                "kind": "new:altitude-ladder",
+                "purpose": "Vertical stack of rungs FL290 to FL410 in 1,000 ft steps, each rung tagged with an arrow for the half of the compass that uses it (odd levels, courses 000-179, arrow pointing right; even levels, courses 180-359, arrow pointing left); FL370 marked 'your flight' and FL380 marked 'the other one', with the 1,000 ft gap between them dimensioned; a small fixed compass key beside the ladder shows the two halves"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the split is by magnetic course, not by compass heading or by 'east' on a map, and air traffic control can assign any level when it suits the traffic"
+              }
+            ],
+            "interactions": [
+              "Tap a rung to read its altitude in feet and the direction that normally uses it"
+            ],
+            "defaults": "FL370 and FL380 highlighted, taken from the two altitudes in the question",
+            "mustBeTrue": [
+              "Under IFR in RVSM airspace (FL290 to FL410), magnetic course 000-179 uses odd flight levels (FL290, 310, 330, 350, 370, 390, 410) and 180-359 uses even levels (FL300 to FL400)",
+              "FL370 is an eastbound-half level and FL380 a westbound-half level; they are 1,000 ft apart",
+              "Above FL410 the spacing between opposite-direction levels becomes 2,000 ft: FL430 for 180-359, FL450 for 000-179",
+              "The rule is a default; ATC may assign a 'wrong way' level, so it is not a guarantee about any single flight"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:altitude-ladder",
+        "callout"
+      ]
+    },
+    {
+      "id": "airspace-rules-03",
+      "persona": "student pilot planning a first solo cross-country, reading the sectional line by line",
+      "register": "pasted-data",
+      "need": "Decode the block of letters and numbers printed beside an airport on the sectional chart.",
+      "turns": [
+        {
+          "say": "what does all this mean next to the airport on my sectional\n\nPALO ALTO (PAO)\nCT - 118.6 * (C)  ATIS 135.275\n7 L 24 122.95\nRP 31",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The person pasted a string of tokens; the fastest answer keeps their string on screen and hangs a meaning on each piece, in the order they see it on the chart.",
+            "layout": "One line: 'That is the airport data block: tower frequency, weather recording, field elevation, lighting, longest runway, UNICOM and which runway has a right-hand pattern.' Then the pasted block re-drawn with every token underlined and its meaning directly beneath it. A short callout about the star.",
+            "elements": [
+              {
+                "kind": "new:annotated-string",
+                "purpose": "The four pasted lines kept in their original order, each token tappable with its decode beneath: 'CT - 118.6' control tower 118.6 MHz; '*' tower is part-time; '(C)' this frequency is the CTAF when the tower is closed; 'ATIS 135.275' recorded weather and runway information; '7' field elevation 7 ft MSL; 'L' runway lighting; '24' longest runway 2,400 ft; '122.95' UNICOM; 'RP 31' right-hand traffic pattern for runway 31"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: the name and data are printed in blue because the airport has a control tower; a non-towered airport is printed in magenta"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Three things to carry to the nav log: Tower 118.6, ATIS 135.275, pattern for runway 31 is right-hand (left-hand for runway 13)"
+              }
+            ],
+            "interactions": [
+              "Tap a token to highlight it and expand a one-line explanation with the unit",
+              "Tap '24' to see the conversion: the number is hundreds of feet, so 24 means 2,400 ft"
+            ],
+            "defaults": "All tokens shown decoded; nothing collapsed",
+            "mustBeTrue": [
+              "'7' is the field elevation in feet MSL (7 ft), not a runway number",
+              "'24' is the length of the longest runway in hundreds of feet: 2,400 ft",
+              "'L' means runway lighting operates sunset to sunrise; '*L' would mean lighting limitations exist (for example pilot-controlled)",
+              "'RP 31' means runway 31 uses a right-hand traffic pattern; the unlisted runway 13 uses the standard left-hand pattern",
+              "A star after the tower frequency means the tower operates part-time, and the circled C marks the Common Traffic Advisory Frequency"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:annotated-string",
+        "callout",
+        "key-value-list"
+      ]
+    },
+    {
+      "id": "airspace-rules-04",
+      "persona": "Baron owner and retired surgeon deciding whether to let his third-class medical lapse",
+      "register": "expert",
+      "need": "Check whether his airplane fits the BasicMed limits after the 2024 change.",
+      "turns": [
+        {
+          "say": "basicmed limits now after the reauthorization? weight / seats / altitude / speed. I fly a 2019 Baron G58",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "He asked for four numbers and a yes or no about one airplane; a four-line list is complete and a widget would add nothing.",
+            "layout": "First sentence: 'Yes, the G58 fits.' Then four short lines, one per limit, each with the number and the Baron's own figure after it. One closing line with the two recurring requirements.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Opening verdict, then a four-item list: maximum certificated takeoff weight 12,500 lb (G58 is approximately 5,500 lb); at most 7 occupants, so up to 6 passengers (G58 seats 6); below 18,000 ft MSL; at most 250 KIAS. Final line: physician exam every 48 months, online course every 24 calendar months, no flying for compensation or hire"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "FAA BasicMed since 12 November 2024: aircraft maximum certificated takeoff weight no more than 12,500 lb (was 6,000 lb)",
+              "Aircraft authorized to carry no more than 7 occupants and the flight carries no more than 6 passengers (was 6 occupants and 5 passengers)",
+              "Flights must stay below 18,000 ft MSL and at or below 250 knots indicated",
+              "A Baron G58 has a maximum takeoff weight of approximately 5,500 lb and 6 seats, inside both the old and the new limits",
+              "The comprehensive medical exam is due every 48 months and the online medical course every 24 calendar months"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "airspace-rules-05",
+      "persona": "private pilot dictating into a phone on the drive to Centennial Airport",
+      "register": "voice",
+      "need": "Sort out the three different clock times that 'night' means for lights, for the logbook and for carrying a passenger.",
+      "turns": [
+        {
+          "say": "ok so I'm flying the 172 out of centennial tonight sunset is 4:42 and the app says civil twilight ends at 5:12 when do I actually have to have the nav lights on and when can I start logging night and is that the same time my passenger currency thing kicks in because I've got my brother in law with me",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Three rules use three different clock times; one evening timeline with three flags shows which rule starts when, and it re-computes for any other evening.",
+            "layout": "First sentence: 'Three different times: lights on at 4:42, log night from 5:12, and from 5:42 you need night currency to have your brother-in-law aboard.' Then an evening timeline from 4:30 to 6:00 with three flags, and under it a three-row list naming the rule behind each flag.",
+            "elements": [
+              {
+                "kind": "date-time-field",
+                "purpose": "'Sunset', time only, opens at 4:42 pm"
+              },
+              {
+                "kind": "date-time-field",
+                "purpose": "'End of civil twilight', time only, opens at 5:12 pm"
+              },
+              {
+                "kind": "timeline",
+                "purpose": "Evening strip with three flags: 'Position lights on' at 4:42 pm, 'Log night time' from 5:12 pm, 'Night currency needed for passengers' from 5:42 pm; the sky tint darkens left to right"
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Rule behind each flag: lights, sunset to sunrise (14 CFR 91.209); night time in the logbook, end of evening civil twilight to start of morning civil twilight (14 CFR 1.1); passenger currency, 1 hour after sunset to 1 hour before sunrise (14 CFR 61.57(b))"
+              }
+            ],
+            "interactions": [
+              "Change the sunset time and the first and third flags move with it; the third is always sunset plus 60 minutes",
+              "Change the civil-twilight time and only the 'Log night time' flag moves"
+            ],
+            "defaults": "Sunset 4:42 pm and end of civil twilight 5:12 pm, as dictated",
+            "mustBeTrue": [
+              "Position lights are required from sunset: 4:42 pm",
+              "Night flight time may be logged from the end of evening civil twilight: 5:12 pm",
+              "Night passenger currency (3 takeoffs and 3 full-stop landings at night in the preceding 90 days) is required from 1 hour after sunset: 5:42 pm",
+              "With sunset at 8:31 pm and civil twilight ending 9:02 pm the three times become 8:31, 9:02 and 9:31 pm",
+              "A landing with the passenger at 5:30 pm needs only day currency even though it is logged as night"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "date-time-field",
+        "timeline",
+        "key-value-list"
+      ]
+    },
+    {
+      "id": "airspace-rules-06",
+      "persona": "15-year-old whose grandfather flies at a soaring club",
+      "register": "novice",
+      "need": "Find out whether a medical exam stands between her and flying gliders.",
+      "turns": [
+        {
+          "say": "do you need a medical to fly gliders? im 15, my grandpa flies at a soaring club and says i could solo before i can even drive",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A yes-or-no with two ages; a warm, short answer is the right size for a teenager asking a first question.",
+            "layout": "First sentence: 'No, glider pilots in the US do not need a medical certificate, and your grandpa is right: you can solo a glider at 14 and earn a private glider certificate at 16.' Then two short lines: what she does need to solo (a student pilot certificate and an instructor's sign-off), and that she still must not fly if she knows of a condition that makes her unsafe.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The direct answer with the two ages, then the two follow-on sentences; no list needed"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "FAA 14 CFR 61.23(b): no medical certificate is required to exercise the privileges of a pilot certificate with a glider category rating",
+              "Minimum age to solo a glider is 14 (14 CFR 61.83); minimum age for a private pilot certificate with a glider rating is 16 (14 CFR 61.103)",
+              "For powered airplanes the ages are 16 to solo and 17 for the private certificate, so at 15 a glider is the only one she can solo",
+              "She still needs a student pilot certificate and an instructor's solo endorsement, and may not fly with a known condition that makes her unable to fly safely (14 CFR 61.53(b))"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "airspace-rules-07",
+      "persona": "homeowner in Elk Grove, a Sacramento suburb, annoyed and a little worried, no aviation background",
+      "register": "novice",
+      "need": "Learn what the legal minimum height over a neighbourhood is and what to do about a plane that seems lower.",
+      "turns": [
+        {
+          "say": "theres a small plane that keeps flying over our house really low, like i can almost read the numbers on the side of it low. maybe 500 feet?? third time this week and the dog loses it every time. is that even legal, we're in a normal subdivision in elk grove not out in the country or anything",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The rule is a shape: 1,000 ft above the tallest thing inside a 2,000 ft circle. A side view makes that shape plain to someone with no aviation background, and what this person can actually do next is a short list of things to write down. They have no numbers to vary, so there are no controls.",
+            "layout": "First sentence: 'Over a subdivision, no: the FAA minimum is 1,000 ft above the highest obstacle within 2,000 ft of the aircraft, unless it is taking off or landing.' Then a side view of houses and trees with the protected band drawn above them and a small plane at the reader's 500 ft. Under it, the exceptions in one note and a short list of what to record before reporting it.",
+            "elements": [
+              {
+                "kind": "cross-section",
+                "purpose": "Side view of a neighbourhood: houses and a 40 ft tree, a horizontal span of 2,000 ft each side of the aircraft, a shaded 'not allowed' band from the ground up to about 1,040 ft, and an aircraft marker at 500 ft labelled 'what you estimated'; a fainter line at 500 ft labelled 'minimum over open country' for contrast"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: aircraft taking off or landing are exempt, so check whether the house sits under the approach to a nearby airport; helicopters may fly lower when it is not a hazard; and height is very hard to judge by eye, so 500 ft is a guess until something backs it up"
+              },
+              {
+                "kind": "checklist",
+                "purpose": "'To report it, write down': Date and time of each pass; Which way it was heading; The registration on the side or tail (it starts with N); Colour and whether the wing is above or below the cabin; A phone photo or video with a house or tree in frame. Closing line: send it to the FAA Flight Standards District Office in Sacramento"
+              }
+            ],
+            "interactions": [
+              "Tap the shaded band to read the rule in plain words: 1,000 ft above the tallest thing within 2,000 ft",
+              "Tick items off as they are collected"
+            ],
+            "defaults": "Aircraft marker at the 500 ft from the question; tallest nearby object drawn as a 40 ft tree; nothing ticked",
+            "mustBeTrue": [
+              "FAA 14 CFR 91.119(b): over a congested area the minimum is 1,000 ft above the highest obstacle within a horizontal radius of 2,000 ft of the aircraft",
+              "With 40 ft trees or rooftops that is about 1,040 ft above the ground, roughly twice the 500 ft estimated",
+              "Over other than congested areas the minimum is 500 ft above the surface; over open water or sparsely populated areas, 500 ft from any person, vessel, vehicle or structure",
+              "2,000 ft is about 610 m, or 0.38 statute mile",
+              "The minimums do not apply when necessary for takeoff or landing, and helicopters may operate below them if it creates no hazard"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "cross-section",
+        "callout",
+        "checklist"
+      ]
+    },
+    {
+      "id": "airspace-rules-08",
+      "persona": "student pilot two weeks from a private pilot checkride, drilling numbers",
+      "register": "terse",
+      "need": "Get the VFR cloud clearance and visibility numbers straight, band by band, and end up with a sheet to memorise.",
+      "turns": [
+        {
+          "say": "vfr cloud clearance class e below 10000",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The numbers are three distances around an aircraft, and the next question is always the next band; a small picture with a class and altitude switch answers this one and the next five.",
+            "layout": "First line: '3 SM visibility; 500 ft below, 1,000 ft above and 2,000 ft horizontally from clouds (FAA, 14 CFR 91.155).' Then a side view of an aircraft with a cloud above, below and beside it, each gap dimensioned, with two controls above the picture.",
+            "elements": [
+              {
+                "kind": "select",
+                "purpose": "'Airspace': B, C, D, E, G; opens on E"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Altitude': Below 10,000 MSL / 10,000 MSL and above; for G it adds '1,200 AGL or less' and a Day / Night switch"
+              },
+              {
+                "kind": "cross-section",
+                "purpose": "Aircraft in the middle with three dimension lines to clouds: 500 ft below, 1,000 ft above, 2,000 ft to the side"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Visibility': 3 SM"
+              }
+            ],
+            "interactions": [
+              "Change Airspace to B: the three gaps collapse to 'clear of clouds' and visibility stays 3 SM",
+              "Change Altitude to 10,000 MSL and above: visibility 5 SM, gaps 1,000 ft below, 1,000 ft above, 1 SM horizontal"
+            ],
+            "defaults": "Airspace E, below 10,000 MSL",
+            "mustBeTrue": [
+              "FAA Class E below 10,000 ft MSL: 3 statute miles visibility, 500 ft below, 1,000 ft above, 2,000 ft horizontal",
+              "Class C and Class D use the same figures as Class E below 10,000 ft MSL",
+              "Class B: 3 statute miles and clear of clouds",
+              "3 statute miles is about 4.8 km (2.6 nautical miles)"
+            ]
+          }
+        },
+        {
+          "say": "and above 10k?",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Same picture, one switch flipped; seeing the gaps grow is how the pair of rules sticks.",
+            "layout": "First line: '5 SM; 1,000 ft below, 1,000 ft above and 1 statute mile horizontally.' The same diagram with Altitude set to 10,000 MSL and above, and one line on why the numbers grow.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "'Altitude' now on 10,000 MSL and above"
+              },
+              {
+                "kind": "cross-section",
+                "purpose": "Same aircraft, gaps now 1,000 ft below, 1,000 ft above, 1 SM to the side, drawn to the same scale so the wider horizontal gap is visible"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Visibility': 5 SM"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the 250-knot speed limit ends at 10,000 ft MSL, so traffic is faster and needs more room to see and avoid"
+              }
+            ],
+            "interactions": [
+              "Flip Altitude back to Below 10,000 MSL to compare the two bands",
+              "Change Airspace to G with Altitude above 10,000 MSL and more than 1,200 AGL: same 5 SM, 1,000 / 1,000 / 1 SM"
+            ],
+            "defaults": "Airspace E carried over from the previous turn; Altitude 10,000 MSL and above",
+            "mustBeTrue": [
+              "FAA Class E at or above 10,000 ft MSL: 5 statute miles, 1,000 ft below, 1,000 ft above, 1 statute mile horizontal",
+              "The band starts at 10,000 ft MSL exactly ('at or above')",
+              "Class G more than 1,200 ft AGL and at or above 10,000 ft MSL uses the same 5 SM and 1,000 / 1,000 / 1 SM",
+              "The 250 KIAS limit of 14 CFR 91.117(a) applies below 10,000 ft MSL"
+            ]
+          }
+        },
+        {
+          "say": "ok can i get all of them on one sheet, every class. making a cheat sheet for the checkride",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They asked for a table to print; the answer is the table, complete, with nothing to configure.",
+            "layout": "One line: 'Here is every band of 14 CFR 91.155 on one sheet.' Then an 11-row table. A copy button and one callout for the exception examiners like to ask about.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Columns: Airspace, Altitude band, Day or night, Visibility, Below, Above, Horizontal. Rows: A (IFR only, no VFR minimums); B (3 SM, clear of clouds); C; D; E below 10,000 MSL; E 10,000 MSL and above; G 1,200 AGL or less, day (1 SM, clear of clouds); G 1,200 AGL or less, night (3 SM, 500 / 1,000 / 2,000); G above 1,200 AGL below 10,000 MSL, day (1 SM, 500 / 1,000 / 2,000); same band, night (3 SM, 500 / 1,000 / 2,000); G above 1,200 AGL at 10,000 MSL and above (5 SM, 1,000 / 1,000 / 1 SM)"
+              },
+              {
+                "kind": "button",
+                "purpose": "'Copy table' and 'Print'"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: at night in Class G an airplane may stay in the pattern within half a mile of the runway with 1 SM and clear of clouds; and in a Class B, C, D or E surface area you also need a 1,000 ft ceiling and 3 SM on the ground to take off or land VFR"
+              }
+            ],
+            "interactions": [
+              "Copy the table as text or print it on one page"
+            ],
+            "defaults": "All 11 rows shown, grouped by airspace class",
+            "mustBeTrue": [
+              "Class G, 1,200 ft AGL or less, day: 1 statute mile and clear of clouds; night: 3 statute miles, 500 / 1,000 / 2,000",
+              "Class G, more than 1,200 ft AGL but below 10,000 ft MSL, day: 1 statute mile with 500 below, 1,000 above, 2,000 horizontal; night: 3 statute miles",
+              "Class B is the only class with 3 SM and 'clear of clouds'",
+              "Class A has no VFR minimums because VFR flight is not permitted there",
+              "Within the lateral boundaries of a surface area of controlled airspace, VFR beneath the ceiling requires a ceiling of at least 1,000 ft (14 CFR 91.155(c))"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "select",
+        "segmented-control",
+        "cross-section",
+        "metric",
+        "callout",
+        "table",
+        "button"
+      ]
+    },
+    {
+      "id": "airspace-rules-09",
+      "persona": "student pilot with a solo endorsement, standing at the flight school counter in Palo Alto",
+      "register": "pasted-data",
+      "need": "Decide from the current METAR whether a solo pattern session is legal this morning.",
+      "turns": [
+        {
+          "say": "KPAO 251847Z 30008KT 2 1/2SM BR OVC008 12/11 A3012\n\ncan I go do pattern work in this or no",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The verdict hangs on two tokens of the pasted report; showing the report decoded with those two measured against their limits lets the person check the next METAR themselves.",
+            "layout": "First sentence: 'No, not under basic VFR: Palo Alto's Class D surface area needs a ceiling of at least 1,000 ft and 3 SM, and you have 800 overcast and 2 1/2.' Then the METAR with each group decoded, the two failing groups marked, and a two-row check of ceiling and visibility against the minimums. A flight-category badge.",
+            "elements": [
+              {
+                "kind": "new:annotated-string",
+                "purpose": "The METAR split into groups with a decode under each: KPAO Palo Alto; 251847Z the 25th at 18:47 UTC; 30008KT wind from 300 at 8 kt; 2 1/2SM visibility 2.5 statute miles; BR mist; OVC008 overcast at 800 ft AGL; 12/11 temperature 12 C, dew point 11 C; A3012 altimeter 30.12 inHg. The visibility and OVC008 groups are marked red"
+              },
+              {
+                "kind": "new:limits-check",
+                "purpose": "Two rows, the minimum against the report, each with a pass or fail mark: Ceiling, needs at least 1,000 ft, report has 800 ft (fail, 200 ft short); Visibility, needs at least 3 SM, report has 2 1/2 SM (fail, 1/2 SM short)"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Flight category: IFR"
+              }
+            ],
+            "interactions": [
+              "Tap any group to expand the decode and see which rule, if any, reads that group",
+              "Tap a failing row to highlight the group of the report it was read from"
+            ],
+            "defaults": "The pasted 18:47Z report with every group decoded; both rows showing fail",
+            "mustBeTrue": [
+              "OVC008 is an overcast layer at 800 ft AGL, which is a ceiling; visibility is 2.5 statute miles in mist",
+              "FAA 14 CFR 91.155(c) and (d): in a surface area of controlled airspace, VFR beneath the ceiling needs a ceiling of at least 1,000 ft, and pattern, takeoff and landing need ground visibility of at least 3 SM; both fail here",
+              "The report falls in the IFR flight category (ceiling 500 to below 1,000 ft and/or visibility 1 to below 3 SM)",
+              "Temperature and dew point are 1 degree C apart (12/11); altimeter setting is 30.12 inHg; wind is 300 degrees at 8 knots",
+              "With OVC015 and 4SM both checks would pass and the category would be MVFR"
+            ]
+          }
+        },
+        {
+          "say": "what about special vfr, people do that here right",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a short procedure with two conditions; a side-by-side of the two rule sets against today's weather, then the exact request, is everything needed.",
+            "layout": "First sentence: 'A Special VFR clearance would work on these numbers: it needs 1 SM and clear of clouds, and you have 2 1/2. You have to ask the tower for it; they will not offer.' Then a three-column comparison (basic VFR, special VFR, right now), numbered steps with the radio call, and a warning about what 'clear of clouds' means under an 800 ft deck.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows: Visibility, Ceiling / clouds, Clearance needed, At night. Columns: Basic VFR (3 SM; 1,000 ft ceiling and 500 ft below clouds; none beyond tower contact; allowed), Special VFR (1 SM; clear of clouds; yes, on pilot request; only if instrument rated in an IFR-equipped aircraft), Now (2.5 SM; 800 ft overcast)"
+              },
+              {
+                "kind": "steps",
+                "purpose": "1. Get the ATIS. 2. Before you taxi, call: 'Palo Alto Ground, Cessna 739ER at the flight school with information Kilo, request special VFR, closed traffic.' 3. Wait for 'cleared ... special VFR'; IFR traffic comes first so expect a delay. 4. Read it back and stay clear of clouds"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: staying clear of an 800 ft overcast means flying the whole pattern below 800 ft AGL with 2 1/2 miles in mist; legal is not the same as a good idea"
+              }
+            ],
+            "interactions": [
+              "Tap a row of the table to see the regulation paragraph it comes from"
+            ],
+            "defaults": "The 'Now' column filled from the METAR in the previous turn",
+            "mustBeTrue": [
+              "FAA 14 CFR 91.157: special VFR requires at least 1 statute mile visibility and remaining clear of clouds; 2.5 SM meets it",
+              "The clearance must be requested by the pilot and issued by ATC; it is not offered",
+              "Between sunset and sunrise special VFR requires an instrument-rated pilot and an IFR-equipped aircraft",
+              "Basic VFR in the same surface area needs 3 SM and a 1,000 ft ceiling"
+            ]
+          }
+        },
+        {
+          "say": "oh. should have said im still a student, solo endorsed",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The new fact flips the answer to a flat no for one reason; a sentence with the number, plus what the person can do instead, is the best form.",
+            "layout": "First sentence: 'Then no: a student pilot may not fly solo with less than 3 SM visibility by day (5 SM at night), and 2 1/2 is under that whether or not the tower would clear you.' Then two options in a sentence each: go with your instructor, who can act as pilot in command and ask for special VFR, or wait for 3 SM and a 1,000 ft ceiling. One line that the instructor's endorsement may set tighter limits still.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The verdict with the 3 SM / 5 SM student limits, then the two options and the reminder about the instructor's own solo limits"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "FAA 14 CFR 61.89(a)(6): a student pilot may not act as pilot in command with flight or surface visibility below 3 statute miles in daylight or 5 statute miles at night",
+              "2.5 SM is below 3 SM, so a solo flight is not allowed regardless of a special VFR clearance",
+              "With an instructor on board acting as pilot in command the student-pilot limit does not apply to the flight",
+              "A student pilot must also keep visual reference to the surface (14 CFR 61.89(a)(7))"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:annotated-string",
+        "new:limits-check",
+        "badge",
+        "comparison-table",
+        "steps",
+        "callout",
+        "text"
+      ]
+    },
+    {
+      "id": "airspace-rules-10",
+      "persona": "private pilot with about 120 hours planning a fall trip in Maine",
+      "register": "messy",
+      "need": "Pick a legal VFR cruising altitude for a route whose true and magnetic courses fall on opposite sides of south.",
+      "turns": [
+        {
+          "say": "planing millinocket to bar harbor (KMLT-KBHB) in the archer. true course comes out 169, variaton on the chart is 16W. was gonna cruise at 5500, thats right for eastbound yeah?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The mistake is using true course; a rose that shows the needle swinging across the 180 line when variation is added corrects it without a lecture and works for the return leg too.",
+            "layout": "First sentence: 'Not quite: the rule uses magnetic course, and 169 true plus 16 west is 185 magnetic, which is on the westbound side, so it is 4,500 or 6,500, not 5,500.' Then two inputs, the resulting magnetic course, a compass rose with the two halves tinted, and a ladder of altitudes with the legal ones lit.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'True course', 0 to 359 degrees, opens at 169"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Variation', 0 to 30 degrees, step 1, opens at 16"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Variation is': W / E; opens on W"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Magnetic course': 185 degrees"
+              },
+              {
+                "kind": "compass-rose",
+                "purpose": "000-179 half tinted and labelled 'odd thousands + 500', 180-359 half labelled 'even thousands + 500'; a faint needle at 169 (true) and a solid needle at 185 (magnetic)"
+              },
+              {
+                "kind": "new:altitude-ladder",
+                "purpose": "Rungs 3,500 to 9,500 ft MSL in 1,000 ft steps; 4,500, 6,500 and 8,500 lit; 5,500 marked 'other direction'"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: west is best, east is least: add westerly variation, subtract easterly"
+              }
+            ],
+            "interactions": [
+              "Flip 'Variation is' to E: magnetic course becomes 153 and the lit rungs change to 3,500, 5,500, 7,500, 9,500",
+              "Enter 349 as the true course for the return leg: magnetic 005, odd thousands + 500"
+            ],
+            "defaults": "True course 169, variation 16 W, planned altitude 5,500 marked on the ladder",
+            "mustBeTrue": [
+              "Magnetic course = 169 + 16 = 185 degrees (westerly variation is added)",
+              "FAA 14 CFR 91.159: magnetic course 180-359 flies even thousands plus 500 ft (4,500, 6,500, 8,500); 000-179 flies odd thousands plus 500 (3,500, 5,500, 7,500)",
+              "5,500 ft is a 000-179 altitude and is wrong for a magnetic course of 185",
+              "With 16 E instead, magnetic course would be 153 and 5,500 would be correct",
+              "The straight-line distance KMLT to KBHB is approximately 73 nautical miles on a true course of about 169"
+            ]
+          }
+        },
+        {
+          "say": "but with the wind my heading works out to like 176. doesnt that put me back on the odd side",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One more needle on the same rose shows heading and course are different things; the picture settles it faster than a definition.",
+            "layout": "First sentence: 'No: the rule goes by your course over the ground, not where the nose points, so it is still 185 and still 4,500 or 6,500.' The same rose with a third, dashed needle for heading and the 9 degree wind correction angle marked between them.",
+            "elements": [
+              {
+                "kind": "compass-rose",
+                "purpose": "Same two halves; solid needle 'Course 185', dashed needle 'Heading 176', and the 9 degree gap between them labelled 'wind correction'"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Heading', 0 to 359 degrees, opens at 176; changing it moves only the dashed needle"
+              },
+              {
+                "kind": "new:altitude-ladder",
+                "purpose": "Unchanged: 4,500, 6,500 and 8,500 lit"
+              }
+            ],
+            "interactions": [
+              "Change the heading to any value: the lit altitudes do not move, which is the point",
+              "Change the true course in the earlier fields and they do"
+            ],
+            "defaults": "Course 185 from the previous turn, heading 176 from this message",
+            "mustBeTrue": [
+              "14 CFR 91.159 is written in terms of magnetic course (track over the ground), not magnetic heading",
+              "Heading 176 on a course of 185 is a 9 degree wind correction to the left, meaning the wind is from the left (east) side",
+              "The legal altitudes stay 4,500, 6,500 or 8,500 ft MSL"
+            ]
+          }
+        },
+        {
+          "say": "ok what if i just stay at 2500 under the clouds",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The answer is that the rule stops applying; one sentence with the threshold and one caution is all it takes.",
+            "layout": "First sentence: 'Then the east-west rule does not apply at all: it only starts more than 3,000 ft above the ground, and 2,500 MSL can never be that high above terrain.' Second sentence: what still applies at 2,500 (minimum safe altitudes and cloud clearance) and a nudge to check the highest terrain and towers along the line, since 2,500 MSL leaves little margin over hills.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The verdict with the 3,000 ft AGL threshold, then what still binds: 500 ft below clouds where 2,500 ft is in Class E, and the minimum safe altitudes over terrain and obstacles"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The VFR cruising altitude rule applies only in level cruise more than 3,000 ft above the surface (14 CFR 91.159)",
+              "At 2,500 ft MSL over terrain at or above sea level the aircraft is at most 2,500 ft AGL, below the threshold",
+              "Where 2,500 ft MSL is inside Class E (more than 1,200 ft above the ground, or 700 ft inside a magenta-shaded area), VFR needs 500 ft below clouds, so cloud bases must be at 3,000 ft MSL or higher",
+              "Minimum safe altitudes of 14 CFR 91.119 still apply: 500 ft above the surface in open country, 1,000 ft above obstacles over congested areas"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "segmented-control",
+        "metric",
+        "compass-rose",
+        "new:altitude-ladder",
+        "callout",
+        "text"
+      ]
+    },
+    {
+      "id": "airspace-rules-11",
+      "persona": "Cirrus SR22T owner with about 600 hours planning San Jose to Reno over the Sierra",
+      "register": "conversational",
+      "need": "Know exactly when supplemental oxygen is legally required for him and for his passenger on a high crossing.",
+      "turns": [
+        {
+          "say": "taking the SR22T from KSJC up to KRNO sunday, want 13,500 over the sierra, figure about 45 min up there before I can start down. do I legally need O2 for that",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The rule has two inputs he is still deciding (altitude and minutes), so two sliders and a number of minutes on oxygen answer this plan and the three variations he will try next.",
+            "layout": "First sentence: 'Yes, for part of it: between 12,500 and 14,000 ft you must be on oxygen for the time beyond 30 minutes, so at least 15 of your 45 minutes.' Then two sliders, a result in minutes, a passenger badge, and a ladder with the three FAA thresholds and his altitude marked.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Cruise altitude', 8,000 to 18,000 ft MSL, step 500, opens at 13,500"
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Time at that altitude', 0 to 120 min, step 5, opens at 45"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Pilot on oxygen for at least': 15 min"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Passengers: not required at this altitude"
+              },
+              {
+                "kind": "new:altitude-ladder",
+                "purpose": "Rungs 10,000 to 18,000 ft with three threshold lines: above 12,500 (crew after 30 min), above 14,000 (crew the whole time), above 15,000 (oxygen provided to every occupant); a marker at 13,500"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: the rule counts cabin pressure altitude; the FAA also recommends oxygen above 10,000 ft by day and 5,000 ft at night, well below the legal line"
+              }
+            ],
+            "interactions": [
+              "Drag altitude above 14,000 and the result jumps to the full time at altitude",
+              "Drag time down to 30 min or less at 13,500 and the result becomes 0 min",
+              "Drag altitude above 15,000 and the passenger badge changes to 'Must be provided'"
+            ],
+            "defaults": "Cruise altitude 13,500 ft, time at altitude 45 min",
+            "mustBeTrue": [
+              "FAA 14 CFR 91.211(a)(1): above 12,500 ft up to and including 14,000 ft cabin pressure altitude, the required crew must use oxygen for the part of the flight at those altitudes longer than 30 minutes",
+              "45 minutes at 13,500 ft requires oxygen for 45 - 30 = 15 minutes",
+              "20 minutes at 13,500 ft requires none; any time at exactly 12,500 ft requires none",
+              "No oxygen has to be provided to passengers until above 15,000 ft"
+            ]
+          }
+        },
+        {
+          "say": "what if I go up to 15,500 instead to get more room over the peaks",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One slider moves and two results change; showing both changes together is the answer.",
+            "layout": "First sentence: 'Then you are on oxygen the whole 45 minutes, and because you are above 15,000 you must also have oxygen on board for every passenger.' The same block with the altitude at 15,500 and both results changed; the ladder marker now sits above all three lines.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Cruise altitude' now at 15,500 ft"
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Time at that altitude' still 45 min"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Pilot on oxygen for at least': 45 min, with the change from 15 shown as +30"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Passengers: must be provided"
+              },
+              {
+                "kind": "new:altitude-ladder",
+                "purpose": "Marker at 15,500, above the 12,500, 14,000 and 15,000 lines"
+              }
+            ],
+            "interactions": [
+              "Slide back to 13,500 to see the 30 minutes of difference",
+              "Stop at 14,000 exactly: still the 30-minute rule, 15 min; at 14,500 it is the full 45"
+            ],
+            "defaults": "Altitude 15,500 ft; time at altitude 45 min carried over from the previous turn",
+            "mustBeTrue": [
+              "Above 14,000 ft cabin pressure altitude the required crew must use oxygen for the entire time at those altitudes: 45 of 45 minutes at 15,500",
+              "Above 15,000 ft each occupant must be provided with supplemental oxygen (14 CFR 91.211(a)(3))",
+              "At exactly 14,000 ft the 30-minute rule still applies ('up to and including 14,000'): 15 minutes",
+              "15,500 is a correct VFR cruising altitude for the generally north-eastbound course from San Jose to Reno (odd thousands plus 500)"
+            ]
+          }
+        },
+        {
+          "say": "my wife's coming. does she actually have to wear it or just have it",
+          "intent": "lookup",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A one-word distinction in the rule; a sentence states it and a second gives the advice a careful pilot would add.",
+            "layout": "First sentence: 'Legally she only has to have it: above 15,000 ft you must provide oxygen to each occupant, but only the crew is required to use it.' Second sentence: she should use it anyway at 15,500, and a fingertip pulse oximeter is a cheap way to see why.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The provide-versus-use distinction in one sentence, then the practical recommendation"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "14 CFR 91.211(a)(3) requires that each occupant be provided with supplemental oxygen above 15,000 ft cabin pressure altitude; it does not require passengers to use it",
+              "The required flight crew must use it continuously above 14,000 ft",
+              "At 13,500 ft, the earlier plan, nothing is required for her at all"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "metric",
+        "badge",
+        "new:altitude-ladder",
+        "callout",
+        "text"
+      ]
+    },
+    {
+      "id": "airspace-rules-12",
+      "persona": "new drone owner who unboxed a DJI Mini 4 Pro yesterday",
+      "register": "novice",
+      "need": "Find out what paperwork a sub-250 g drone needs before the first flight in the US.",
+      "turns": [
+        {
+          "say": "just got a dji mini 4 pro, its 249g. do i have to register it or anything",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer turns on two facts about the person (why they fly, what it weighs); two tiny controls give the right answer for either and pre-empt the battery question.",
+            "layout": "First sentence: 'Not if you only fly it for fun: at 249 g it is under the FAA's 250 g line. You do still have to pass the free TRUST test, and if you ever fly it for work it must be registered whatever it weighs.' Then two controls, a verdict badge and a short tickable list of what is required either way.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "'Flying for': Fun / Work (Part 107); opens on Fun"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Takeoff weight', grams, opens at 249; a small line under it shows the same weight in pounds (0.55 lb)"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Registration: Not required"
+              },
+              {
+                "kind": "checklist",
+                "purpose": "'Before you fly': Pass TRUST and carry the certificate; Keep it in sight; Stay at or below 400 ft in uncontrolled airspace; Get LAANC authorization near airports"
+              }
+            ],
+            "interactions": [
+              "Switch to Work (Part 107): the badge becomes 'Required, $5 per drone, 3 years' at any weight",
+              "Type 250 or more: the badge becomes 'Required' even for fun, and a Remote ID line appears in the list"
+            ],
+            "defaults": "Flying for Fun; takeoff weight 249 g",
+            "mustBeTrue": [
+              "FAA: drones weighing 0.55 lb or less (249.5 g, so under 250 g) flown only for recreation do not need registration",
+              "Any drone flown under Part 107 must be registered regardless of weight",
+              "Registration costs $5 and is valid for 3 years",
+              "All recreational flyers must pass The Recreational UAS Safety Test (TRUST), whatever the drone weighs",
+              "Remote ID is required only for drones that must be registered"
+            ]
+          }
+        },
+        {
+          "say": "what if i put the bigger battery in, the plus one",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is the same block with one number changed; the reader sees the line being crossed.",
+            "layout": "First sentence: 'Then yes: with the Plus battery it weighs roughly 290 g, which is over the line, so you register it ($5, good for 3 years), put the number on the outside, and Remote ID becomes mandatory.' The same block with the weight changed and the badge flipped.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Takeoff weight' now about 290 g (0.64 lb), marked approximate"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Registration: Required"
+              },
+              {
+                "kind": "checklist",
+                "purpose": "Same list with two added lines: Register at FAA DroneZone and mark the number on the drone; Remote ID broadcasting"
+              }
+            ],
+            "interactions": [
+              "Type 249 again to see the badge flip back",
+              "Tick items off as they are done"
+            ],
+            "defaults": "Flying for Fun carried over; takeoff weight about 290 g",
+            "mustBeTrue": [
+              "With the Intelligent Flight Battery Plus the Mini 4 Pro weighs approximately 290 g; DJI itself states the aircraft exceeds 249 g with that battery",
+              "The registration threshold counts everything on board at takeoff, so a heavier battery, prop guards or a strobe count",
+              "At 250 g or more, registration is required even for purely recreational flying, and Remote ID applies",
+              "The registration number must be marked on an outside surface of the drone"
+            ]
+          }
+        },
+        {
+          "say": "how high can i go",
+          "intent": "lookup",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "One number with one condition; a sentence does it.",
+            "layout": "First sentence: '400 ft above the ground (about 122 m) in uncontrolled airspace.' Second sentence: near airports, in controlled airspace, the limit is whatever LAANC authorizes for that spot, which can be anything from 0 to 400 ft, and the B4UFLY-type apps show it.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The 400 ft figure with its metric equivalent, then the controlled-airspace condition"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Recreational flyers are limited to 400 ft above ground level in uncontrolled (Class G) airspace (49 USC 44809)",
+              "400 ft is 121.9 m",
+              "In Class B, C, D and surface-area Class E, flight needs prior authorization (LAANC), with published grid ceilings from 0 to 400 ft in 50 ft steps"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "segmented-control",
+        "number-field",
+        "badge",
+        "checklist",
+        "text"
+      ]
+    },
+    {
+      "id": "airspace-rules-13",
+      "persona": "private pilot renter in his early 40s sorting his paperwork before a club checkout",
+      "register": "messy",
+      "need": "Work out the real expiry of his medical certificate, which depends on a date and an age he first gets wrong.",
+      "turns": [
+        {
+          "say": "third class medcal issued 3/14/2025, im 41, when is it up",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The date depends on age on exam day, which he has not quite given; a date field and an age switch give the answer and show the fork.",
+            "layout": "First sentence: 'March 31, 2027, assuming you had already turned 40 on exam day: at 40 or over a third class lasts 24 calendar months and runs to the end of the month.' Then a date field, an age switch, the expiry as a large date, and a bar showing the validity period.",
+            "elements": [
+              {
+                "kind": "date-time-field",
+                "purpose": "'Date of exam', date only, opens at 14 Mar 2025"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Age on exam day': Under 40 / 40 or over; opens on 40 or over"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Valid through': 31 Mar 2027"
+              },
+              {
+                "kind": "timeline",
+                "purpose": "A bar from 14 Mar 2025 to 31 Mar 2027 labelled '24 calendar months', with the last 17 days of March marked as the run to the end of the month"
+              }
+            ],
+            "interactions": [
+              "Switch age to Under 40: valid through 31 Mar 2030 and the bar stretches to 60 calendar months",
+              "Change the exam date: the expiry always lands on the last day of a month"
+            ],
+            "defaults": "Exam 14 Mar 2025; 40 or over",
+            "mustBeTrue": [
+              "FAA 14 CFR 61.23(d): third class, age 40 or over on the date of the exam, expires at the end of the 24th calendar month: 31 March 2027",
+              "Under 40 on the date of the exam it expires at the end of the 60th calendar month: 31 March 2030",
+              "The certificate runs to the last day of the month, not to the 14th",
+              "What matters is age on the day of the examination, not age today"
+            ]
+          }
+        },
+        {
+          "say": "wait no, just dug the certificate out. date of exam is 3/14/2024 and I would have been 39 then",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "He corrected both inputs; the same block re-run shows the surprising result that the older exam lasts longer.",
+            "layout": "First sentence: 'Then it runs longer, not shorter: March 31, 2029. You were under 40 on exam day, so it is good for 60 calendar months, and turning 40 since does not shorten it.' The same block with both inputs changed.",
+            "elements": [
+              {
+                "kind": "date-time-field",
+                "purpose": "'Date of exam' now 14 Mar 2024"
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Age on exam day' now Under 40"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Valid through': 31 Mar 2029, with the previous answer struck through"
+              },
+              {
+                "kind": "timeline",
+                "purpose": "Bar from 14 Mar 2024 to 31 Mar 2029 labelled '60 calendar months', with a tick where he turned 40"
+              }
+            ],
+            "interactions": [
+              "Flip age back to 40 or over to see what the same exam would have given: 31 Mar 2026"
+            ],
+            "defaults": "Exam 14 Mar 2024; under 40",
+            "mustBeTrue": [
+              "Exam on 14 March 2024 at age 39: third class valid through 31 March 2029 (60 calendar months)",
+              "Having a 40th birthday during the validity period does not change the expiry",
+              "The same exam at age 40 or over would have expired 31 March 2026"
+            ]
+          }
+        },
+        {
+          "say": "huh nice. would a first class have bought me anything? only flying for fun",
+          "intent": "compare",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "He flies for fun and asked whether a higher class would have got him anything. The honest answer is no, in two sentences that use his own dates; a table of three classes and two age bands answers questions he did not ask.",
+            "layout": "First sentence: 'No: for private flying a third class is all you need, and a first class from that same exam would have given you first-class privileges only until March 31, 2025 and then counted as a third class until the same March 31, 2029.' Second sentence: what it would have cost him, a stricter exam and an electrocardiogram once he is past 35. One closing line: it only matters if he ever flies for an airline, and from 40 that means a new exam every 6 months.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The no, with his own two dates (31 Mar 2025 and 31 Mar 2029), then the ECG note and the one case where a first class matters"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "First class, under 40 on exam day: first-class privileges for 12 calendar months, then third-class privileges until the end of the 60th month; for an exam on 14 March 2024 that is 31 March 2025 and 31 March 2029",
+              "First class, 40 or over: 6 calendar months of first-class privileges, second-class privileges to month 12, third-class to month 24",
+              "Private pilot privileges need only a third-class medical; a first class is required to act as pilot in command with an airline transport pilot certificate (14 CFR 61.23(a))",
+              "A first-class medical requires an ECG at the first application after the 35th birthday and annually after the 40th (14 CFR 67.111)"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "date-time-field",
+        "segmented-control",
+        "metric",
+        "timeline",
+        "text"
+      ]
+    },
+    {
+      "id": "airspace-rules-14",
+      "persona": "instrument student who owns a Piper Archer and has a private-pilot friend",
+      "register": "conversational",
+      "need": "Log a hood-practice flight correctly in two logbooks.",
+      "turns": [
+        {
+          "say": "my buddy's gonna be safety pilot while I do hood work in my archer for the instrument rating. can we both log PIC or is that a myth",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Who logs what depends on one agreement between two people; two columns and a switch for that agreement make the logic visible.",
+            "layout": "First sentence: 'Not a myth: you both can, provided the two of you agree before the flight that he is the acting pilot in command.' Then a two-column table (You, under the hood / Him, safety pilot) with a switch for who is acting PIC.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "'Acting pilot in command': Your safety pilot / You; opens on Your safety pilot"
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: You (under the hood), Him (safety pilot). Rows: Logs PIC (yes, whole flight, as sole manipulator; yes, only while you are under the hood), Why (14 CFR 61.51(e)(1)(i); acting PIC of a flight that needs two pilots under 91.109), Simulated instrument (yes; no), Cross-country (yes; no), Landings (yes; no)"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: to act as PIC he needs what any PIC needs: a current flight review, a medical or BasicMed, and airplane single-engine land on his certificate"
+              }
+            ],
+            "interactions": [
+              "Switch acting PIC to You: his 'Logs PIC' cell changes to 'No, logs second in command for the hood time'"
+            ],
+            "defaults": "Acting pilot in command: your safety pilot",
+            "mustBeTrue": [
+              "The pilot under the hood logs PIC for the whole flight as sole manipulator of the controls of an aircraft he is rated for (14 CFR 61.51(e)(1)(i))",
+              "The safety pilot may log PIC only if he is the acting PIC, and only for the time the other pilot is under the hood, because 14 CFR 91.109 makes two pilots required then",
+              "If the pilot under the hood is the acting PIC, the safety pilot logs second-in-command time for the hood time instead (14 CFR 61.51(f))",
+              "A safety pilot must hold at least a private pilot certificate with category and class ratings for the aircraft (14 CFR 91.109(c))"
+            ]
+          }
+        },
+        {
+          "say": "flight is KPAO to KSNS and back, call it 1.9 on the hobbs, 1.5 of it under the hood. he's acting PIC. what does each of us write down",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The answer is two logbook lines; drawing them as logbook lines, column for column, is what he will copy from.",
+            "layout": "One line: 'You log the whole 1.9; he logs only the 1.5 you were under the hood, and no cross-country or landings.' Then two fields for the times and two logbook rows, yours above his, laid out in real logbook columns with the empty cells visibly empty.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Total time (Hobbs)', hours, step 0.1, opens at 1.9"
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Time under the hood', hours, step 0.1, 0 up to the total, opens at 1.5"
+              },
+              {
+                "kind": "new:logbook-row",
+                "purpose": "Your line: Route KPAO-KSNS-KPAO; Total 1.9; PIC 1.9; Cross-country 1.9; Simulated instrument 1.5; Landings and approaches as flown; Remarks 'Safety pilot: (his name)'"
+              },
+              {
+                "kind": "new:logbook-row",
+                "purpose": "His line: Route KPAO-KSNS-KPAO; Total 1.5; PIC 1.5; Cross-country blank; Simulated instrument blank; Landings blank; Remarks 'Safety pilot for (your name), acting PIC'"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: Palo Alto to Salinas is about 54 NM in a straight line, so with the landing at Salinas it counts as cross-country time toward your instrument rating"
+              }
+            ],
+            "interactions": [
+              "Change 'Time under the hood' to 1.2: his Total and PIC become 1.2, your Simulated instrument becomes 1.2, your Total stays 1.9",
+              "Tap a blank cell in his row to see why it stays blank"
+            ],
+            "defaults": "Total 1.9 h, under the hood 1.5 h, safety pilot acting as PIC",
+            "mustBeTrue": [
+              "Pilot flying: total 1.9, PIC 1.9, simulated instrument 1.5, cross-country 1.9",
+              "Safety pilot: total 1.5 and PIC 1.5; with 1.2 under the hood he would log 1.2",
+              "The safety pilot does not log cross-country time or landings for the flight",
+              "KPAO to KSNS is approximately 54 nautical miles straight-line, more than the 50 NM required for cross-country time toward an instrument rating (with a landing there)",
+              "The pilot flying must record the safety pilot's name in the entry (14 CFR 61.51(b)(1)(v))"
+            ]
+          }
+        },
+        {
+          "say": "does he need a medical for that",
+          "intent": "lookup",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Yes or no with one qualifier; a sentence and a clause.",
+            "layout": "First sentence: 'Yes: a safety pilot is a required crew member, so he needs a current medical (third class is enough) or BasicMed.' Second sentence: BasicMed covers him whether or not he is the acting PIC, which has been allowed since December 2022; he does not need an instrument rating as long as the flight stays VFR.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The yes, the minimum class, the BasicMed qualifier and the instrument-rating clause"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "A safety pilot is a required pilot flight crew member and must hold a current medical certificate or meet BasicMed",
+              "A third-class medical is sufficient",
+              "Since a rule change effective 22 December 2022 a pilot flying under BasicMed may serve as a required safety pilot even when not acting as PIC; before that, BasicMed covered a safety pilot only when acting as PIC",
+              "No instrument rating is required of the safety pilot for hood work in visual conditions under VFR"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "segmented-control",
+        "comparison-table",
+        "callout",
+        "number-field",
+        "new:logbook-row",
+        "text"
+      ]
+    },
+    {
+      "id": "airspace-rules-15",
+      "persona": "student pilot reviewing 91.113 the night before a stage check",
+      "register": "terse",
+      "need": "Know who gives way in each traffic geometry without memorising a paragraph of regulation.",
+      "turns": [
+        {
+          "say": "converging with another cessna at my altitude, hes off my right side. who moves",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Right-of-way is about relative position; a top-down picture with a movable second aircraft answers this case and lets the student test every other case in seconds.",
+            "layout": "First sentence: 'You do: the aircraft on the right has the right of way, so turn right and pass behind him.' Then a top-down diagram with the reader's airplane in the centre, the other aircraft off the right wing, the give-way arrow drawn, and a verdict badge.",
+            "elements": [
+              {
+                "kind": "new:encounter-diagram",
+                "purpose": "Plan view: your airplane fixed at centre pointing up, the other aircraft at the 2 o'clock position on a converging track; a curved arrow shows your right turn passing behind it; the other aircraft can be dragged around you and its nose rotated"
+              },
+              {
+                "kind": "select",
+                "purpose": "'Other aircraft': Airplane, Glider, Balloon, Airship, Aircraft towing or refueling, Aircraft in distress; opens on Airplane"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Verdict: You give way"
+              },
+              {
+                "kind": "text",
+                "purpose": "One line naming the rule in force for the current picture: 'Converging, same category: the one on the right has the right of way'"
+              }
+            ],
+            "interactions": [
+              "Drag the other aircraft to your left side: the badge changes to 'He gives way' and the arrow moves to his aircraft",
+              "Drag it directly ahead, nose toward you: the diagram labels the case 'Head-on' and both aircraft get right-turn arrows",
+              "Drag it ahead and facing away: the case becomes 'Overtaking' and your arrow passes on its right"
+            ],
+            "defaults": "Other aircraft: Airplane, off your right side, converging at the same altitude",
+            "mustBeTrue": [
+              "FAA 14 CFR 91.113(d): when aircraft of the same category converge at about the same altitude, the aircraft to the other's right has the right of way",
+              "The pilot giving way may not pass over, under or ahead of the other aircraft unless well clear (14 CFR 91.113(b))",
+              "With the other airplane on the left instead, the reader's aircraft has the right of way"
+            ]
+          }
+        },
+        {
+          "say": "what if its a glider and hes on my left",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two things changed at once (category and side); the same diagram shows that category wins.",
+            "layout": "First sentence: 'You still give way: a glider outranks a powered airplane whichever side it is on.' The same diagram with the other aircraft now a glider on the left, plus a six-step priority strip.",
+            "elements": [
+              {
+                "kind": "new:encounter-diagram",
+                "purpose": "Other aircraft drawn as a glider at the 10 o'clock position; your give-way arrow turns away from it"
+              },
+              {
+                "kind": "select",
+                "purpose": "'Other aircraft' now on Glider"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Verdict: You give way"
+              },
+              {
+                "kind": "steps",
+                "purpose": "Priority order, highest first: 1. Any aircraft in distress. 2. Balloon. 3. Glider. 4. Aircraft towing or refueling another aircraft. 5. Airship. 6. Airplane or rotorcraft (with powered parachutes and weight-shift aircraft). The step holding the other aircraft is highlighted, and the reader's airplane sits on step 6"
+              }
+            ],
+            "interactions": [
+              "Change the select to Airship: you still give way; change it back to Airplane on the left: he gives way",
+              "Tap a step in the priority strip to put that aircraft into the diagram"
+            ],
+            "defaults": "Other aircraft: Glider, on your left",
+            "mustBeTrue": [
+              "14 CFR 91.113(d): a balloon has the right of way over any other category; a glider over an airship, powered parachute, weight-shift-control aircraft, airplane or rotorcraft; an airship over an airplane or rotorcraft",
+              "The category rule overrides the on-the-right rule, so the glider on the left still has the right of way",
+              "An aircraft in distress has the right of way over all other traffic",
+              "An aircraft towing or refueling another aircraft has the right of way over all other engine-driven aircraft"
+            ]
+          }
+        },
+        {
+          "say": "and head on?",
+          "intent": "lookup",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One sentence answers it; the diagram redrawn with two arrows is worth keeping because it mirrors what the student will see through the windscreen.",
+            "layout": "First sentence: 'Both of you turn right.' The diagram with the other aircraft nose-to-nose and a right-turn arrow on each. One extra line for the neighbouring case: when overtaking, pass on the right and the one being overtaken has the right of way.",
+            "elements": [
+              {
+                "kind": "new:encounter-diagram",
+                "purpose": "Other aircraft directly ahead, nose toward the reader; both aircraft carry right-turn arrows; label 'Head-on or nearly so'"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Verdict: Both alter course to the right"
+              },
+              {
+                "kind": "text",
+                "purpose": "The overtaking rule in one line"
+              }
+            ],
+            "interactions": [
+              "Rotate the other aircraft 180 degrees so it faces away: the case changes to 'Overtaking' and only your arrow remains, passing on its right"
+            ],
+            "defaults": "Other aircraft directly ahead, opposite direction",
+            "mustBeTrue": [
+              "14 CFR 91.113(e): when approaching head-on, or nearly so, each pilot alters course to the right",
+              "14 CFR 91.113(f): an aircraft being overtaken has the right of way, and the overtaking pilot alters course to the right to pass well clear",
+              "The head-on rule is written for all aircraft and does not depend on category"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:encounter-diagram",
+        "select",
+        "badge",
+        "text",
+        "steps"
+      ]
+    },
+    {
+      "id": "airspace-rules-16",
+      "persona": "new private pilot based at Palo Alto, about to fly to Half Moon Bay under the San Francisco Class B for the first time",
+      "register": "conversational",
+      "need": "Cross under a Class B shelf legally, and understand what it would take to go through it instead.",
+      "turns": [
+        {
+          "say": "on the sectional theres a blue 100 over 40 with a line between them right where I want to cross. what is that",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The two numbers are a ceiling and a floor; a side view of the shelf turns a fraction into a slab of airspace the reader can place an airplane against.",
+            "layout": "First sentence: 'That is Class B airspace in that sector, from 4,000 ft MSL up to 10,000 ft MSL: the top number is the ceiling and the bottom the floor, both in hundreds of feet.' Then a side view with the slab drawn between 4,000 and 10,000 and an aircraft marker the reader can drag up and down.",
+            "elements": [
+              {
+                "kind": "cross-section",
+                "purpose": "Side view from the surface to 11,000 ft MSL: a blue slab from 4,000 to 10,000 labelled 'Class B', the chart notation '100 / 40' printed beside it with leader lines to the top and bottom edges, open air below and above; a draggable aircraft marker with an 'Inside Class B' or 'Outside Class B' tag"
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Your altitude', 0 to 11,000 ft MSL, step 100, opens at 3,000"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Outside Class B (1,000 ft below the floor)"
+              }
+            ],
+            "interactions": [
+              "Drag the altitude to 4,000 or above: the tag changes to 'Inside Class B, clearance required'",
+              "Drag above 10,000: 'Outside Class B' again, above the ceiling"
+            ],
+            "defaults": "Slab 4,000 to 10,000 ft MSL from the '100 / 40' in the question; marker at 3,000, since no altitude has been given yet",
+            "mustBeTrue": [
+              "'100' is the ceiling, 10,000 ft MSL; '40' is the floor, 4,000 ft MSL; both are in hundreds of feet MSL",
+              "'SFC' in place of the lower number would mean the Class B starts at the surface",
+              "Solid blue lines on a sectional mark Class B boundaries",
+              "The floor and ceiling altitudes are part of the Class B: 4,000 and 10,000 are inside"
+            ]
+          }
+        },
+        {
+          "say": "so at 3500 I dont have to talk to anyone?",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The answer is yes with three strings attached. The picture from the previous turn already shows 3,500 sitting under the floor, so a sentence and a three-item list is the right size.",
+            "layout": "First sentence: 'Right: at 3,500 you are 500 ft under the 4,000 ft floor and outside the Class B, so you need no clearance and no call for it.' Then three short lines on what still applies under the shelf: a transponder with altitude reporting and ADS-B Out (you are inside the 30 NM veil), 200 knots maximum, and Palo Alto Tower on the way out plus any Class C or D you cross. One closing line: flight following from NorCal Approach is optional and worth asking for here.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The yes with the 500 ft margin, a three-item list of what still applies under the shelf, and the flight-following suggestion"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "3,500 ft MSL is 500 ft below a 4,000 ft floor and is outside the Class B",
+              "Within 30 NM of a Class B primary airport, from the surface to 10,000 ft MSL (the Mode C veil), a transponder with altitude reporting and ADS-B Out are required (14 CFR 91.215, 91.225)",
+              "Maximum indicated airspeed in the airspace underlying Class B is 200 knots (14 CFR 91.117(c))",
+              "30 NM is about 34.5 statute miles"
+            ]
+          }
+        },
+        {
+          "say": "what about right at 4000",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A boundary question; the marker sitting on the line with the tag flipped answers it and shows how little room there is.",
+            "layout": "First sentence: 'No: at exactly 4,000 you are in it, because the floor altitude belongs to the Class B.' The side view from the first answer with the marker on the floor line, tagged inside. One line of practical advice on leaving a buffer.",
+            "elements": [
+              {
+                "kind": "cross-section",
+                "purpose": "Marker on the 4,000 ft line, tag 'Inside Class B, clearance required'"
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Your altitude' at 4,000"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: altimeters and transponders are not exact (a transponder reports in 100 ft steps), so pilots leave a few hundred feet; that buffer is a rule of thumb, not a regulation"
+              }
+            ],
+            "interactions": [
+              "Step down 100 ft at a time: 3,900 reads 'Outside, 100 ft below the floor'"
+            ],
+            "defaults": "Marker at 4,000 ft MSL",
+            "mustBeTrue": [
+              "The published floor is inclusive: Class B in that sector runs from 4,000 ft through 10,000 ft MSL",
+              "At 3,900 ft the aircraft is outside by 100 ft",
+              "Entering without a clearance violates 14 CFR 91.131(a)(1)"
+            ]
+          }
+        },
+        {
+          "say": "ok say I want to go through it instead. what do I need",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This is a set of things to have, a set of things to do in order, and a set of words to say and to listen for; a checklist, numbered steps and the radio exchange written out keep those apart.",
+            "layout": "First sentence: 'You need a clearance that uses the words \"cleared into the Class Bravo\", plus four things you very likely already have.' Then a tickable requirements list, numbered steps, the radio exchange written out with the clearance words highlighted, and one line on weather inside.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "'Have': Private pilot certificate (or a student with a Class B endorsement); Two-way radio; Transponder with altitude reporting; ADS-B Out"
+              },
+              {
+                "kind": "steps",
+                "purpose": "1. Before the boundary, call NorCal Approach with who you are, where you are, your altitude and the request. 2. Set the squawk code they give you. 3. Stay below 4,000 until you hear 'cleared into the Class Bravo' with your callsign. 4. Read the clearance back. 5. Fly the altitude and heading assigned and say so if you cannot"
+              },
+              {
+                "kind": "new:radio-script",
+                "purpose": "The exchange with a speaker tag on each line. You: 'NorCal Approach, Cessna 739ER, 5 west of Palo Alto, 3,500, request Class Bravo transition to Half Moon Bay at 4,500.' NorCal: 'Cessna 739ER, squawk 0341 and ident.' NorCal: 'Cessna 739ER, radar contact, cleared into the San Francisco Class Bravo airspace, maintain VFR at 4,500.' You: 'Cleared into the Class Bravo, VFR at 4,500, 739ER.' The word 'cleared' with 'Class Bravo' is highlighted as the line that matters, with a note that the wording varies a little ('cleared to enter Bravo airspace' means the same); the squawk and altitude are marked as examples"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: VFR weather minimums inside Class B are 3 SM and clear of clouds"
+              }
+            ],
+            "interactions": [
+              "Tick the 'Have' items; an unticked item shows what to do about it",
+              "Tap a line of the exchange to see what it means and what to do if you do not hear it"
+            ],
+            "defaults": "Nothing ticked; example call built from Palo Alto, Half Moon Bay and 3,500 ft in this thread",
+            "mustBeTrue": [
+              "FAA 14 CFR 91.131: an ATC clearance is required before entering Class B",
+              "Required equipment: two-way radio, transponder with altitude reporting, ADS-B Out; no VOR is required for VFR",
+              "The pilot must hold at least a private pilot certificate, or be a student pilot with the Class B endorsement of 14 CFR 61.95",
+              "VFR minimums in Class B: 3 statute miles visibility, clear of clouds"
+            ]
+          }
+        },
+        {
+          "say": "they came back with 'cessna 739er radar contact 2 miles east of woodside altimeter 3001' and that was it. so im good to climb in?",
+          "intent": "diagnose",
+          "dependsOn": [
+            0,
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A go or no-go on a quoted transmission; the answer must be immediate, unambiguous, and give the words to say next.",
+            "layout": "First sentence: 'No. \"Radar contact\" only means they have you identified; stay below 4,000 until you hear \"cleared into the Class Bravo\" with your callsign.' Second sentence gives the exact call to make: 'NorCal, Cessna 739ER, verify cleared into the Bravo?' Third sentence: in Class C or D a reply with your callsign would have been enough, which is why this trips people up.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The no, the phrase to wait for, the call to make, and the Class C and D contrast"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "'Radar contact' is identification, not a clearance; Class B requires an explicit clearance to enter",
+              "For Class C and Class D, two-way radio communication (the controller answering with the aircraft's callsign) is sufficient to enter",
+              "'Altimeter 3001' is an altimeter setting of 30.01 inHg",
+              "Until cleared, the aircraft must stay below the 4,000 ft floor given earlier in the thread"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "cross-section",
+        "slider",
+        "badge",
+        "text",
+        "callout",
+        "checklist",
+        "steps",
+        "new:radio-script"
+      ]
+    },
+    {
+      "id": "airspace-rules-17",
+      "persona": "private pilot with about 180 hours who flies a rented Cherokee from Hanscom a few times a year",
+      "register": "conversational",
+      "need": "Find out whether he can legally take his father flying over the holidays, by day and after dark.",
+      "turns": [
+        {
+          "say": "last time I flew was sept 20, did 3 landings. want to take my dad up on dec 27. am I legal to carry him",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is date arithmetic against a 90-day window; two date fields and a strip showing the window make the miss visible and re-usable for the next flight.",
+            "layout": "First sentence: 'No: September 20 to December 27 is 98 days, and you need 3 takeoffs and landings within the 90 days before the flight; those stopped counting after December 19.' Then two date fields, the day count, a verdict badge and a strip showing the 90-day window with the landings falling outside it. One line on the fix.",
+            "elements": [
+              {
+                "kind": "date-time-field",
+                "purpose": "'Your last 3 takeoffs and landings', date only, opens at 20 Sep"
+              },
+              {
+                "kind": "date-time-field",
+                "purpose": "'Flight with passenger', date only, opens at 27 Dec"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Days since': 98"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Passengers: not current"
+              },
+              {
+                "kind": "new:rolling-window-timeline",
+                "purpose": "A strip from mid-September to early January with the 90-day window (28 Sep to 27 Dec) shaded, a mark for 20 Sep sitting 8 days outside it, and a mark for the flight"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: currency only limits carrying passengers; fly 3 takeoffs and landings solo first, even the same morning, and then take him"
+              }
+            ],
+            "interactions": [
+              "Move the flight date earlier: at 19 Dec or before the badge turns to 'Current'",
+              "Move the landings date: the strip shows the last day they count, always 90 days later"
+            ],
+            "defaults": "Landings 20 Sep, flight 27 Dec",
+            "mustBeTrue": [
+              "20 September to 27 December is 98 days",
+              "FAA 14 CFR 61.57(a): 3 takeoffs and 3 landings within the preceding 90 days in the same category and class; the window for a 27 December flight opens 28 September",
+              "Landings on 20 September count through 19 December",
+              "Flying solo requires no recent-experience currency, so he may regain it alone"
+            ]
+          }
+        },
+        {
+          "say": "oh wait. logbook says I also did 3 on oct 4, completely forgot that flight",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "He contradicted his first message; re-running the same block with the new date shows the verdict flip and the new last-good day.",
+            "layout": "First sentence: 'Then you are legal: October 4 to December 27 is 84 days, and those landings keep you current through January 2.' The same block with the landing date changed.",
+            "elements": [
+              {
+                "kind": "date-time-field",
+                "purpose": "'Your last 3 takeoffs and landings' now 4 Oct"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Days since': 84"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Passengers: current through 2 Jan"
+              },
+              {
+                "kind": "new:rolling-window-timeline",
+                "purpose": "Same strip, the 4 Oct mark now inside the shaded window by 6 days"
+              }
+            ],
+            "interactions": [
+              "Move the flight date past 2 Jan to see the badge turn back to 'not current'"
+            ],
+            "defaults": "Landings 4 Oct, flight 27 Dec carried over",
+            "mustBeTrue": [
+              "4 October to 27 December is 84 days, inside the 90-day window",
+              "Landings on 4 October count through 2 January",
+              "The three must each be a takeoff and a landing, made as sole manipulator of the controls"
+            ]
+          }
+        },
+        {
+          "say": "what if we dont get back till after dark. sunset is 4:19 that day",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A second, separate currency starts at a clock time derived from the sunset he gave; an evening strip with that one cut-off is the answer he can fly by.",
+            "layout": "First sentence: 'Then there is a hard cut-off at 5:19 pm: from an hour after sunset you may carry him only if you have made 3 takeoffs and 3 full-stop landings at night in the last 90 days.' Then an evening strip with sunset and the cut-off, a field for his last night landings, and a badge.",
+            "elements": [
+              {
+                "kind": "date-time-field",
+                "purpose": "'Sunset', time only, opens at 4:19 pm"
+              },
+              {
+                "kind": "timeline",
+                "purpose": "Evening strip 4:00 to 6:00 pm: 'Day currency is enough' up to 5:19 pm, 'Night currency required' after it"
+              },
+              {
+                "kind": "date-time-field",
+                "purpose": "'Your last 3 night full-stop landings', date only, opens empty"
+              },
+              {
+                "kind": "badge",
+                "purpose": "After 5:19 pm: not current to carry passengers (no night landings entered)"
+              }
+            ],
+            "interactions": [
+              "Enter a date for night landings within 90 days of 27 Dec: the badge turns to 'Current at night'",
+              "Change the sunset time: the cut-off stays exactly 60 minutes later"
+            ],
+            "defaults": "Sunset 4:19 pm on 27 Dec; night landings blank",
+            "mustBeTrue": [
+              "FAA 14 CFR 61.57(b): night passenger currency covers the period from 1 hour after sunset to 1 hour before sunrise; with sunset at 4:19 pm the cut-off is 5:19 pm",
+              "It requires 3 takeoffs and 3 landings to a full stop during that period within the preceding 90 days",
+              "A landing with his father before 5:19 pm is covered by day currency",
+              "Night full-stop landings also count toward the day requirement, but daytime landings never count toward night"
+            ]
+          }
+        },
+        {
+          "say": "the oct 4 ones were touch and goes btw. does that kill it",
+          "intent": "lookup",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A worry that one sentence removes; no block could do it better.",
+            "layout": "First sentence: 'Not for daytime in the Cherokee: touch-and-goes count toward day passenger currency in a nosewheel airplane.' Second sentence: full stops are required only in tailwheel airplanes and for night currency, so they would not help with the 5:19 pm cut-off.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The reassurance, then the two cases where a full stop is required"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "For day currency under 14 CFR 61.57(a), landings must be to a full stop only in a tailwheel airplane",
+              "The Piper Cherokee (PA-28) has tricycle gear, so touch-and-goes count by day",
+              "Night currency under 14 CFR 61.57(b) always requires full-stop landings"
+            ]
+          }
+        },
+        {
+          "say": "ok and do I need a flight review before the 27th too? checkride was june 12 2025",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "One date and a yes or no against the trip he already gave; the sentence that states it and why the day of the month does not matter is complete.",
+            "layout": "First sentence: 'No, you are fine for the 27th: passing a checkride counts as a flight review, and a review is good until the end of the 24th calendar month after it, so yours runs to June 30, 2027.' One more line: the 12th does not matter, only the month.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The no for this trip, the due date, and the two facts behind it"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "14 CFR 61.56: a flight review is required within the preceding 24 calendar months, and a passed practical test for a certificate or rating counts as one",
+              "A checkride on 12 June 2025 covers the pilot through 30 June 2027",
+              "The period ends on the last day of the month, not on the 12th"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "date-time-field",
+        "metric",
+        "badge",
+        "new:rolling-window-timeline",
+        "callout",
+        "timeline",
+        "text"
+      ]
+    },
+    {
+      "id": "airspace-rules-18",
+      "persona": "instrument-rated Bonanza owner with about 900 hours, pasting from an electronic logbook",
+      "register": "pasted-data",
+      "need": "Determine instrument currency for an upcoming trip from his own approach log and choose the cheapest way to fix a lapse.",
+      "turns": [
+        {
+          "say": "am I IFR current for a trip on Nov 8? this is everything this year:\n\n03/14/26  KSCK  ILS 29R, RNAV (GPS) 29R, 1 hold\n04/18/26  KLVK  ILS 25R x2\n05/09/26  KSNS  ILS 31, VOR 13, 1 hold\n07/22/26  KWVI  LOC 2",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "He pasted a log; marking which of his own lines count against the six-calendar-month window, with a running count, is both the answer and the proof.",
+            "layout": "First sentence: 'No. For a November flight only approaches since May 1 count, and you have 3 of the 6 you need (two on May 9, one on July 22); the May 9 hold covers holding. You were current through September 30.' Then his log as a table with a counts column, a flight-date field, a count against 6, and a month strip showing the window.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "His four log lines with columns Date, Airport, Approaches, Holds, Counts for this flight; the March and April rows greyed with 'outside window', the May row ticked '2 approaches + hold', the July row ticked '1 approach'"
+              },
+              {
+                "kind": "date-time-field",
+                "purpose": "'Flight date', date only, opens at 8 Nov 2026"
+              },
+              {
+                "kind": "progress",
+                "purpose": "'Approaches in window': 3 of 6"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Holding: covered (9 May)"
+              },
+              {
+                "kind": "new:rolling-window-timeline",
+                "purpose": "Month axis Mar to Dec 2026 with the window 1 May to 8 Nov shaded, one dot per approach and a loop mark per hold; entries outside the window are greyed; the window moves with the flight date"
+              },
+              {
+                "kind": "badge",
+                "purpose": "IFR currency: lapsed 30 Sep 2026"
+              }
+            ],
+            "interactions": [
+              "Move the flight date into September: count becomes 7 of 6, badge 'Current'",
+              "Move it into December: only the July approach counts (1 of 6) and the holding badge changes to 'Holding: needed'"
+            ],
+            "defaults": "Flight date 8 Nov 2026; the four pasted log lines",
+            "mustBeTrue": [
+              "FAA 14 CFR 61.57(c): 6 approaches, holding, and intercepting and tracking courses within the 6 calendar months preceding the month of the flight; for a November flight that window opens 1 May",
+              "Approaches that count for 8 November: 2 on 9 May and 1 on 22 July, 3 in total; 3 more are needed",
+              "A flight in September would have counted 7 approaches (current); a flight in October counts 5 (not current), so currency lapsed after 30 September 2026",
+              "For a December flight only 1 approach counts and no hold falls in the window"
+            ]
+          }
+        },
+        {
+          "say": "ok so how many more do I need and how long before it turns into an IPC",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two numbers, one of which grows as the trip slips; a three-phase timeline gives the deadline and four rows give the count for each month he might end up flying. Four values do not need a chart.",
+            "layout": "First sentence: 'Three more approaches before November 8, and you have until March 31, 2027 to get current that way; from April 1 it takes an instrument proficiency check.' Then a three-phase timeline and a four-row table of what is still needed by month of flight.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "Three phases: 'Current' to 30 Sep 2026; 'Lapsed: regain with a safety pilot or simulator' 1 Oct 2026 to 31 Mar 2027; 'IPC required' from 1 Apr 2027; the trip date marked at 8 Nov"
+              },
+              {
+                "kind": "table",
+                "purpose": "'If you log nothing new', columns Month of flight, Approaches that still count, Still needed. November: 3 (two on May 9, one on July 22), 3 more. December: 1 (July 22), 5 more and a hold. January: 1 (July 22), 5 more and a hold. February: 0, all 6 and a hold"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: until you are current again you may not act as PIC under IFR or in weather below VFR minimums; fly the approaches under the hood in visual conditions with a safety pilot"
+              }
+            ],
+            "interactions": [
+              "Tap a row to see which logged approaches still count in that month",
+              "Tap a phase of the timeline to see what is allowed during it"
+            ],
+            "defaults": "Trip date 8 Nov 2026 and the log from the previous turn",
+            "mustBeTrue": [
+              "3 more approaches are needed to be current on 8 November 2026",
+              "If the trip slips to December with nothing new logged, 5 more approaches and a hold are needed; in February, all 6",
+              "Currency lapsed after 30 September 2026, so the six-calendar-month grace period ends 31 March 2027; after that an instrument proficiency check is required (14 CFR 61.57(d))",
+              "During the grace period the pilot may regain currency in an aircraft in simulated instrument conditions with a safety pilot, or in an approved simulator or training device"
+            ]
+          }
+        },
+        {
+          "say": "can I knock those out in the club's redbird",
+          "intent": "lookup",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Yes with one condition; a short paragraph is the complete answer.",
+            "layout": "First sentence: 'Yes, if the club's Redbird has a current FAA letter of authorization: approaches, holds and tracking flown in an approved simulator or training device count toward the six, and no instructor has to be present.' Second sentence: what to write in the logbook (the device, the approaches, the date) and that aircraft and device approaches can be mixed.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The yes, the letter-of-authorization condition, the logging note"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "14 CFR 61.57(c)(2) allows instrument experience to be completed in an approved full flight simulator, flight training device or aviation training device",
+              "Since the rule change effective November 2018, an instructor does not need to be present for a pilot to log currency in such a device, and the interval is the same six calendar months as in an aircraft",
+              "The logbook entry must identify the training device and the approaches, holding and tracking performed",
+              "Approaches flown in an aircraft and in a device may be combined to reach six"
+            ]
+          }
+        },
+        {
+          "say": "honestly would an IPC just be easier",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A choice among three routes with different cost, people and payoff; a small side-by-side with a recommendation tied to his numbers is how a good instructor would answer.",
+            "layout": "First sentence: 'For the November 8 trip alone, no: three approaches do it. But those three keep you current only to November 30, because your two May approaches drop out of the window on December 1; to stay current through the winter, fly six and a hold or take the IPC, and either one carries you to May 31.' Then a three-column comparison with a 'Current through' row, and one line recommending the IPC if he has not flown in actual conditions since July.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: 3 approaches in November, 6 approaches and a hold in November, IPC in November. Rows: Who you need (a safety pilot in the Bonanza, or nobody in the Redbird; the same; an instrument instructor), What you fly (3 approaches; 6 approaches, a hold, tracking; the IPC tasks listed in the instrument ACS), Current through (30 Nov 2026; 31 May 2027; 31 May 2027), Still possible after 31 Mar 2027 (no; no; yes)"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the 'Current through' row is the difference that matters: the minimum fix expires in three weeks because the May approaches age out, while a full set or an IPC lasts six calendar months"
+              }
+            ],
+            "interactions": [
+              "Tap a column to see what to arrange and what to log for that route"
+            ],
+            "defaults": "Three routes shown side by side; numbers from the earlier turns (3 approaches needed for 8 Nov, grace period to 31 Mar 2027)",
+            "mustBeTrue": [
+              "Three approaches flown in November 2026 make him current only through 30 November 2026: from 1 December the window opens 1 June and holds just 4 approaches (1 in July, 3 in November) and no hold",
+              "Six approaches, a hold and tracking flown in November 2026 keep him current through 31 May 2027",
+              "An instrument proficiency check restores currency by itself (14 CFR 61.57(d)); passed in November 2026 it gives currency through 31 May 2027",
+              "An IPC must be given by an authorized instructor (CFII), examiner or other person listed in 14 CFR 61.57(d)",
+              "After 31 March 2027 an IPC is the only way for him to regain currency"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "table",
+        "date-time-field",
+        "progress",
+        "badge",
+        "new:rolling-window-timeline",
+        "timeline",
+        "callout",
+        "text",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "airspace-rules-19",
+      "persona": "Part 107 remote pilot who inspects broadcast towers for a living",
+      "register": "expert",
+      "need": "Know the altitude envelope around a tall structure in the US, and how it changes for the same job in Germany.",
+      "turns": [
+        {
+          "say": "inspecting a broadcast tower, 1,150 ft AGL to the top. how high am I allowed to go under 107",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The rule is a cylinder around the structure; a side view with the envelope drawn and the drone as a point shows where the extra height exists and where it ends.",
+            "layout": "First sentence: '1,550 ft AGL, as long as you stay within 400 ft horizontally of the tower.' Then a side view of the tower with the allowed envelope shaded, two sliders and the resulting ceiling.",
+            "elements": [
+              {
+                "kind": "cross-section",
+                "purpose": "Side view: a tower 1,150 ft tall, a shaded allowed region that is 400 ft high everywhere and rises to 1,550 ft inside a band 400 ft either side of the tower; a drone dot at the slider position; dimension labels '400 ft radius' and '400 ft above the top'"
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Structure height', 0 to 2,000 ft AGL, step 50, opens at 1,150"
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Your distance from it', 0 to 1,000 ft, step 25, opens at 100"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Maximum altitude here': 1,550 ft AGL (472 m)"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: this is the Part 107 rule for uncontrolled airspace; in Class B, C, D or a Class E surface area you also need an airspace authorization, and the usual 3 SM visibility and 500 ft below / 2,000 ft from clouds still apply"
+              }
+            ],
+            "interactions": [
+              "Drag the distance beyond 400 ft: the drone dot leaves the tall band and the maximum drops to 400 ft",
+              "Drag the structure height: the maximum is always the height plus 400 ft while inside the radius"
+            ],
+            "defaults": "Structure height 1,150 ft, distance 100 ft",
+            "mustBeTrue": [
+              "FAA 14 CFR 107.51(b): maximum 400 ft AGL unless the drone is within a 400 ft radius of a structure and no higher than 400 ft above the structure's immediate uppermost limit",
+              "1,150 + 400 = 1,550 ft AGL, which is about 472 m",
+              "For a 300 ft structure the ceiling inside the radius is 700 ft AGL",
+              "Part 107 weather minimums: 3 statute miles visibility, 500 ft below and 2,000 ft horizontally from clouds"
+            ]
+          }
+        },
+        {
+          "say": "and if I back off to 500 ft away to get the whole thing in frame",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One slider past a threshold; the dot dropping out of the tall band is the explanation.",
+            "layout": "First sentence: 'Then you are back to 400 ft AGL: the extra height exists only inside the 400 ft radius.' The same side view with the distance at 500 ft and the drone dot outside the band. One line on the waiver route.",
+            "elements": [
+              {
+                "kind": "cross-section",
+                "purpose": "Same tower and envelope; drone dot at 500 ft out, under the 400 ft ceiling, with the 100 ft it is outside the radius dimensioned"
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Your distance from it' now 500 ft"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Maximum altitude here': 400 ft AGL, shown with the drop from 1,550"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: to shoot the full tower from farther out at height you would need a waiver of 107.51, which the FAA can grant"
+              }
+            ],
+            "interactions": [
+              "Drag back to exactly 400 ft: the maximum returns to 1,550 ft"
+            ],
+            "defaults": "Structure height 1,150 ft carried over; distance 500 ft",
+            "mustBeTrue": [
+              "At 500 ft horizontal distance the limit is 400 ft AGL",
+              "At 400 ft or less from the structure the limit is 1,550 ft AGL for this tower",
+              "The altitude limit of 14 CFR 107.51 is among the provisions that can be waived under 14 CFR 107.205"
+            ]
+          }
+        },
+        {
+          "say": "same client has a 210 m mast near hamburg. same deal over there?",
+          "intent": "compare",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two regimes, the same four parameters; a side-by-side with this job's result in both units is the comparison he needs to quote the work.",
+            "layout": "First sentence: 'Same idea, much tighter numbers: in the EASA Open category the cap is 120 m, and beside an obstacle taller than 105 m you may go up to 15 m above it, but only within 50 m of it and only at the request of whoever is responsible for the mast. That gives 225 m.' Then a comparison table and a one-line warning about paperwork.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: FAA Part 107, EASA Open category. Rows: Normal ceiling (400 ft / 122 m; 120 m / 394 ft), Extra height above the structure (400 ft / 122 m; 15 m / 49 ft), How close you must stay (400 ft / 122 m; 50 m / 164 ft), Condition (none; obstacle over 105 m and a request from the party responsible for it), This job (1,150 ft tower: 1,550 ft / 472 m; 210 m mast: 225 m / 738 ft)"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: a US Part 107 certificate is not valid there; you need EU operator registration and the matching remote pilot competency, and anything outside these limits moves the job to the Specific category"
+              }
+            ],
+            "interactions": [
+              "Tap the 'This job' row to see the arithmetic for each side"
+            ],
+            "defaults": "FAA column filled from the 1,150 ft tower earlier in the thread, EASA column from the 210 m mast; every cell shows both units, each regime's own unit first",
+            "mustBeTrue": [
+              "EASA Open category (Regulation (EU) 2019/947): maximum height 120 m above the surface",
+              "Within 50 m horizontally of an artificial obstacle taller than 105 m, height may be raised to 15 m above the obstacle at the request of the entity responsible for it: 210 + 15 = 225 m",
+              "225 m is about 738 ft; 120 m is about 394 ft; 50 m is about 164 ft; 15 m is about 49 ft",
+              "The FAA figure for the 1,150 ft tower stays 1,550 ft (472 m)"
+            ]
+          }
+        },
+        {
+          "say": "whats 120m in feet",
+          "intent": "convert",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A single conversion; a sentence with the figure and the comparison to the number he knows.",
+            "layout": "One sentence: '393.7 ft, call it 394: about 6 ft lower than the FAA's 400 ft (121.9 m).' Nothing else.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The converted figure and the comparison to 400 ft"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "120 m = 393.7 ft",
+              "400 ft = 121.92 m",
+              "The EASA limit is about 6.3 ft (1.92 m) lower than the FAA limit"
+            ]
+          }
+        },
+        {
+          "say": "its gusting 28 kt at the top. legal limit on wind?",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "There is no number in the rule, and saying so plainly with the limits that do exist is more useful than any gauge.",
+            "layout": "First sentence: 'None: Part 107 has no wind limit.' Then what does bind: the 87-knot (100 mph) groundspeed cap, the duty to check weather before flight and keep the aircraft under control, and the manufacturer's wind rating, with 28 kt converted (32 mph, 14.4 m/s) so he can compare it with the airframe's figure. A final line that many enterprise quadcopters are rated near 12 m/s, flagged as a rule of thumb to check against his own manual.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The plain statement that no limit exists, the three things that do apply, and the conversion of 28 kt into mph and m/s"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "14 CFR Part 107 sets no numeric wind limit",
+              "Maximum groundspeed under 14 CFR 107.51(a) is 87 knots (100 mph)",
+              "28 knots is 32.2 mph, or 14.4 m/s",
+              "A typical enterprise quadcopter wind rating of about 12 m/s is 23.3 knots (rule of thumb; the airframe's own manual governs), so 28 kt gusts exceed it"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "cross-section",
+        "slider",
+        "metric",
+        "callout",
+        "comparison-table",
+        "text"
+      ]
+    },
+    {
+      "id": "airspace-rules-20",
+      "persona": "student pilot studying a sectional chart for the knowledge test, three weeks into ground school",
+      "register": "novice",
+      "need": "Learn to read the elevation figures and airspace line styles on a sectional, and correct a dangerous misreading of one of them.",
+      "turns": [
+        {
+          "say": "theres a big blue 2 with a smaller 2 next to it in the middle of a square on my sectional. what is that",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a definition and a reading: one sentence, with the number spelled out, is all a beginner needs here.",
+            "layout": "First sentence: 'That is the Maximum Elevation Figure for that grid square: the big digit is thousands of feet and the small one hundreds, so it reads 2,200 ft MSL, and the highest terrain or obstacle in the square is at or just below that.' One more line: every square bounded by the latitude and longitude lines has one.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The name, how to read the two digits, and the value 2,200 ft MSL"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The large and small digits are a Maximum Elevation Figure (MEF): thousands and hundreds of feet above mean sea level",
+              "A large 2 with a small 2 reads 2,200 ft MSL",
+              "A MEF such as a large 12 with a small 5 reads 12,500 ft MSL",
+              "The figure covers the quadrangle bounded by the ticked lines of latitude and longitude"
+            ]
+          }
+        },
+        {
+          "say": "so if I fly at 2200 in that square im clear of everything?",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This is a wrong and dangerous assumption; a side view with the tallest object, the MEF line and his altitude shows how thin the margin is, and a slider lets him find a sensible altitude.",
+            "layout": "First sentence: 'No: 2,200 is roughly where the tallest thing tops out plus a small rounding allowance, so at 2,200 you could be only 100 to 200 ft above it.' Then a side view of the square with the highest obstacle, the MEF line and his altitude, a slider, and two read-outs.",
+            "elements": [
+              {
+                "kind": "vertical-profile",
+                "purpose": "Side view across the grid square: rolling terrain, one tall obstacle, a dashed line at the MEF (2,200 ft MSL), and a line for 'Your altitude' that moves with the slider; a shaded band shows 500 ft and 1,000 ft above the obstacle"
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Your altitude', 2,200 to 6,000 ft MSL, step 100, opens at 2,200"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Above the MEF': 0 ft"
+              },
+              {
+                "kind": "badge",
+                "purpose": "Margin over the tallest object: as little as 100 ft"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the MEF is the top of the highest known obstacle plus 100 ft for chart error, rounded up to the next hundred (for terrain, plus a further 200 ft for unmarked obstacles); legally you need 500 ft over open country and 1,000 ft above the highest obstacle within 2,000 ft over a congested area"
+              }
+            ],
+            "interactions": [
+              "Drag the altitude to 3,200: 'Above the MEF' reads 1,000 ft and the badge turns green",
+              "Drag to 2,700: 500 ft above the MEF, the minimum many instructors teach for open country (a rule of thumb)"
+            ],
+            "defaults": "Your altitude 2,200 ft MSL, MEF 2,200 from the previous turn",
+            "mustBeTrue": [
+              "A MEF is not an altitude that provides clearance: by the FAA Aeronautical Chart Users' Guide method, an obstacle's top elevation plus 100 ft of possible vertical error is rounded up to the next 100 ft",
+              "So flying at the MEF can leave between 100 and 199 ft above a man-made obstacle",
+              "For natural terrain the method adds 100 ft and a further 200 ft for unportrayed obstacles before rounding up",
+              "14 CFR 91.119 requires 500 ft above the surface in other than congested areas and 1,000 ft above the highest obstacle within 2,000 ft over congested areas",
+              "At 3,200 ft MSL the aircraft is 1,000 ft above a 2,200 ft MEF"
+            ]
+          }
+        },
+        {
+          "say": "theres a tower symbol in that square that says 2049 and under it (1049). is that the thing",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "He has found the source of the number; showing the two heights on a drawing of the tower and the three-step sum that produces 2,200 closes the loop.",
+            "layout": "First sentence: 'Almost certainly: 2049 is the top of the tower in ft MSL and (1049) is its height above the ground, and 2,049 plus the 100 ft allowance is 2,149, which rounds up to your 2,200.' Then a drawing of the tower with both dimensions, the sum set out, and what that means at 2,200 ft.",
+            "elements": [
+              {
+                "kind": "shape-drawing",
+                "purpose": "A tower on a ground line: a bracket from sea level to the top labelled '2,049 ft MSL', a bracket from the ground to the top labelled '(1,049) ft AGL', and the ground line labelled '1,000 ft MSL'"
+              },
+              {
+                "kind": "formula",
+                "purpose": "2,049 + 100 = 2,149, rounded up to the next hundred = 2,200 (shown on the chart as a large 2 and a small 2)"
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Clearance over the tower at 2,200 ft': 151 ft"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the taller obstruction symbol is used for anything 1,000 ft AGL or higher; this one is 1,049 ft"
+              }
+            ],
+            "interactions": [
+              "Tap either bracket to see which printed number it corresponds to"
+            ],
+            "defaults": "Tower top 2,049 ft MSL and height (1,049) ft AGL from the message",
+            "mustBeTrue": [
+              "The upper number, 2049, is the elevation of the top in feet MSL; the number in parentheses, 1049, is the height above ground level",
+              "Ground elevation at the tower is 2,049 - 1,049 = 1,000 ft MSL",
+              "2,049 + 100 = 2,149, rounded up to 2,200, matching the MEF",
+              "An aircraft at 2,200 ft MSL would pass 151 ft above the tower top",
+              "Obstructions 1,000 ft AGL and higher are drawn with the tall obstruction symbol"
+            ]
+          }
+        },
+        {
+          "say": "ok last one. fuzzy magenta band vs dashed blue line around an airport?",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "He is asking about how lines look; the answer has to show the lines themselves beside their meanings, including the neighbours he will confuse them with.",
+            "layout": "One line: 'Dashed blue is Class D; the fuzzy magenta band marks where Class E starts at 700 ft above the ground instead of 1,200.' Then a five-row legend that draws each line style next to its meaning.",
+            "elements": [
+              {
+                "kind": "new:chart-symbol-legend",
+                "purpose": "Five rows, each with the line drawn as it appears on the chart: dashed blue, Class D (a boxed number such as [25] is its ceiling, 2,500 ft MSL); shaded magenta band with a sharp outer edge, Class E begins at 700 ft AGL on the faded side; dashed magenta, Class E down to the surface; solid magenta, Class C; solid blue, Class B"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: outside the magenta band Class E usually begins at 1,200 ft AGL, with Class G below it"
+              }
+            ],
+            "interactions": [
+              "Tap a row to see a small chart excerpt with that line around an airport and what a pilot must do to enter"
+            ],
+            "defaults": "The two rows he asked about (dashed blue, shaded magenta) highlighted; the other three shown for contrast",
+            "mustBeTrue": [
+              "On an FAA sectional a dashed blue line bounds Class D airspace",
+              "A shaded (vignette) magenta band marks Class E airspace with a floor of 700 ft AGL",
+              "A dashed magenta line bounds Class E airspace that extends down to the surface",
+              "Solid magenta bounds Class C and solid blue bounds Class B",
+              "A number in a dashed blue box, such as [25], is the Class D ceiling in hundreds of feet MSL: 2,500 ft"
+            ]
+          }
+        },
+        {
+          "say": "can you quiz me on these",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "He wants to practise recall; one question at a time with the symbol drawn and the answer hidden is the form that tests him, and a list of answers would defeat it.",
+            "layout": "One line: 'Eight quick ones from what we just covered.' Then a quiz card showing a drawn symbol and a question, with the answer hidden until tapped, a next button and a running score.",
+            "elements": [
+              {
+                "kind": "new:quiz-card",
+                "purpose": "One card at a time, eight in the deck, each with the symbol drawn as on the chart: a large 2 with a small 2 (2,200 ft MSL); a large 12 with a small 5 (12,500 ft MSL); '2049 (1049)' beside a tower (top 2,049 ft MSL, 1,049 ft AGL); 'How far above that tower are you at the MEF?' (151 ft); dashed blue line (Class D); [25] in a dashed blue box (ceiling 2,500 ft MSL); fuzzy magenta band (Class E from 700 ft AGL); dashed magenta line (Class E to the surface)"
+              },
+              {
+                "kind": "button",
+                "purpose": "'Show answer', then 'Got it' or 'Missed it', then 'Next'"
+              },
+              {
+                "kind": "progress",
+                "purpose": "'Card 1 of 8' with a count of correct answers"
+              }
+            ],
+            "interactions": [
+              "Tap 'Show answer' to reveal it, mark it right or wrong, and move on",
+              "At the end, missed cards are offered again"
+            ],
+            "defaults": "Card 1 of 8 showing, answer hidden, score 0",
+            "mustBeTrue": [
+              "Large 2 with small 2 is 2,200 ft MSL; large 12 with small 5 is 12,500 ft MSL",
+              "'2049 (1049)' means top at 2,049 ft MSL and 1,049 ft above ground; at a 2,200 ft MEF the clearance is 151 ft",
+              "Dashed blue is Class D and [25] is a 2,500 ft MSL ceiling",
+              "Shaded magenta is Class E from 700 ft AGL; dashed magenta is Class E from the surface"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "vertical-profile",
+        "slider",
+        "metric",
+        "badge",
+        "callout",
+        "shape-drawing",
+        "formula",
+        "new:chart-symbol-legend",
+        "new:quiz-card",
+        "button",
+        "progress"
+      ]
+    }
+  ]
+}

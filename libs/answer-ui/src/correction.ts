@@ -72,7 +72,10 @@ function refusal(source: string, engine?: GuestEngine): Refusal | undefined {
   let line = 0;
   try {
     const compiler = createCompiler(
-      (program) => children.push({ program: publicProgram(program), line }),
+      // Where the child ends, and not how far the text had been read: the
+      // compiler tries fewer lines on a busy machine.
+      (program, _, end = line) =>
+        children.push({ program: publicProgram(program), line: end }),
       'live',
       'expanded',
       answerUiLimits().messageUnits
@@ -270,19 +273,38 @@ function meanings(all: Node[]) {
 const handlers: Record<string, string[]> = {
   input: ['onChange'],
   select: ['onChange'],
+  choice: ['onChange'],
   button: ['onPress'],
   box: ['onPress'],
   // With both it has only the first.
   chart: ['onChange', 'onMark'],
   circle: ['onDrag'],
   rect: ['onDrag'],
+  tokens: ['onMark'],
+  sequence: ['onMark'],
+  timeline: ['onMark'],
+  graph: ['onPress'],
+  // A list to tick, or one with a current step.
+  steps: ['onChange', 'onMark'],
+  plot: ['onDrag', 'onMark'],
+  map: ['onMove'],
+  cells: ['onPress'],
+  compass: ['onChange'],
+  vectors: ['onChange'],
+  runway: ['onMark'],
+  player: ['onChange'],
 };
 /** The props that show what a handler sets. */
 const shown: Record<string, string[]> = {
-  onChange: ['value', 'checked', 'values', 'series'],
-  onPress: ['pressed'],
+  // A compass shows it as its needles, arrows as themselves, and a player as its step.
+  onChange: ['value', 'checked', 'values', 'series', 'needles', 'arrows', 'step'],
+  // A graph shows what was pressed as its mark, and so do cells.
+  onPress: ['pressed', 'mark'],
   onMark: ['mark'],
-  onDrag: ['cx', 'cy', 'x', 'y'],
+  // A plot has its handle, and `x` and `y` are the names of its axes.
+  onDrag: ['cx', 'cy', 'x', 'y', 'handle'],
+  // A map shows where its aircraft is among its places.
+  onMove: ['places'],
 };
 /** What is wrong with a control that ignores the person, if anything is. */
 function idleness(
@@ -317,7 +339,7 @@ function idleness(
   if (always(name, doesNothing))
     return still
       ? `does nothing, because its ${name} is empty. Read what it shows from useState and set that in the handler, or ${
-          /^(input|select|button)$/.test(tag)
+          /^(input|select|choice|button)$/.test(tag)
             ? 'show it as text without a control'
             : `leave out ${name} and any words about using it`
         }`
@@ -487,12 +509,12 @@ const named = (tags: readonly string[]) =>
  */
 function outline(source: string) {
   const tags = source.split(/<(?=[a-z])/i);
-  const form = (tag: string) => /^(input|select|button)\b/.test(tag);
+  const form = (tag: string) => /^(input|select|choice|button)\b/.test(tag);
   const drag = (tag: string) => /\sonDrag=/.test(tag);
   // Only a shape takes onDrag. On another tag it is something to drag, but
   // the shape it belongs on can be a control already.
   const astray = (tag: string) =>
-    drag(tag) && !form(tag) && !/^(rect|circle)\b/.test(tag);
+    drag(tag) && !form(tag) && !/^(rect|circle|plot|map|vectors|runway)\b/.test(tag);
   const controls = tags.filter(
     (tag) => form(tag) || (/\son[A-Z]\w*=/.test(tag) && !astray(tag))
   );

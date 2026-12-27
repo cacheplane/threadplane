@@ -23,19 +23,37 @@ it('builds the package and the playground into separate folders', () => {
   );
 });
 
-// The docs demos compile view/dom.ts from source with their own settings. One
-// import of the engine, also for a type, brings its worker and its WebAssembly
-// file into their builds, which cannot take them.
-it('keeps the engine out of what the plain view imports', () => {
+/** The source files that one reaches by its imports, itself included. Types are not in the package's code. */
+function reachedFrom(entry: string, types: boolean) {
   const reached = new Set<string>();
   const visit = (file: string) => {
     if (reached.has(file)) return;
     reached.add(file);
     const source = readFileSync(file, 'utf8');
-    for (const [, from] of source.matchAll(/(?:from|import\()\s*'(\.[^']+)'/g))
-      visit(resolve(file, '..', from.replace(/\.js$/, '') + '.ts'));
+    for (const [, type, from] of source.matchAll(/(?:(import type [^;]*?)?from|import\()\s*'(\.[^']+)'/g))
+      if (types || !type) visit(resolve(file, '..', from.replace(/\.js$/, '') + '.ts'));
   };
-  visit(resolve(import.meta.dirname, 'view/dom.ts'));
+  visit(resolve(import.meta.dirname, entry));
+  return reached;
+}
+
+// The view is in the package one file per module, from a list. A module that
+// is not in the list is missing for everyone who installs it. The modules of
+// the style sheet are not in it: the package has the sheet as one text.
+it('has every module that the view imports in the package', () => {
+  const build = readFileSync(resolve(import.meta.dirname, '../build-package.mts'), 'utf8');
+  const listed = build.slice(build.indexOf('const adapters = ['), build.indexOf('bundle: false'));
+  const missing = [...reachedFrom('view/dom.ts', false)]
+    .map((file) => file.slice(import.meta.dirname.length + 1).replace(/\.ts$/, ''))
+    .filter((name) => !listed.includes(`'${name}'`) && !listed.includes(`'${name.replace(/^view\//, '')}'`));
+  expect(missing).toEqual([]);
+});
+
+// The docs demos compile view/dom.ts from source with their own settings. One
+// import of the engine, also for a type, brings its worker and its WebAssembly
+// file into their builds, which cannot take them.
+it('keeps the engine out of what the plain view imports', () => {
+  const reached = reachedFrom('view/dom.ts', true);
   expect(reached.size).toBeGreaterThan(5);
   const engine = ['binding', 'part-feed', 'index', 'client', 'wasm', 'assets'];
   expect(

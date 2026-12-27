@@ -97,5 +97,5 @@ function bootstrap(hooks: boolean) {
   };
 }`;
 }
-export const selectiveBootstrap = bootstrap(false);
-export const hookBootstrap = bootstrap(true);
+export const selectiveBootstrap = /* @__PURE__ */ bootstrap(false);
+export const hookBootstrap = /* @__PURE__ */ bootstrap(true);

@@ -334,6 +334,40 @@ const routes: Record<string, (on: boolean) => ViewItem[]> = {
         ['', Array.from({ length: 24 }, (_, i) => (i ? (on ? 10 : 0) : 10))],
       ],
     },
+  ],  'a path that fills a drawing': (on) =>
+    board({ tag: 'path', d: 'M0 0h300v100H0z', fill: on ? 'ink' : 'paper' }),
+  'the wide line of an arc': (on) =>
+    board({
+      tag: 'arc',
+      cx: 150,
+      cy: 50,
+      r: 42,
+      from: 0,
+      to: 360,
+      strokeWidth: 16,
+      stroke: on ? 'ink' : 'paper',
+    }),
+  'a small shape in a group that draws it large': (on) => [
+    ...board({ tag: 'g', scale: 30 }),
+    { tag: 'rect', depth: 3, x: 0, y: 0, width: 10, height: 3.3, fill: on ? 'ink' : 'paper' },
+  ],
+  'a shape that a group puts in the drawing': (on) => [
+    ...board({ tag: 'g', x: 400, y: -200, rotate: 90, cx: 0, cy: 0 }),
+    { tag: 'rect', depth: 3, x: 200, y: 100, width: 100, height: 300, fill: on ? 'ink' : 'paper' },
+  ],
+  'a callout that says something else': (on) => [
+    { tag: 'note', depth: 1, tone: on ? 'bad' : 'good', text: long },
+  ],
+  'squares in details, which may be open': (on) => [
+    { tag: 'details', depth: 1, label: 'More' },
+    words((on ? '⬛' : '⬜').repeat(160), 2),
+  ],
+  'the values of facts': (on) => [
+    {
+      tag: 'facts',
+      depth: 1,
+      rows: Array.from({ length: 8 }, () => ['Level', (on ? '█' : '░').repeat(60)]),
+    },
   ],
 };
 test.each(Object.keys(routes))('%s does not flash', (name) => {
@@ -747,6 +781,20 @@ const quiet: Record<string, [ms: number, draw: (n: number) => ViewItem[]]> = {
   'two colors that are nearly one': [
     50,
     (n) => [card({ fill: odd(n) ? '#606060' : '#686868' }), words('Now')],
+  ],
+  'a pill that says something else': [
+    50,
+    (n) => [
+      { tag: 'row', depth: 1 },
+      words('Now'),
+      { tag: 'badge', depth: 2, tone: odd(n) ? 'bad' : 'good', text: odd(n) ? 'IFR' : 'VFR' },
+    ],
+  ],
+  'a choice that goes round': [
+    50,
+    (n) => [
+      { tag: 'choice', depth: 1, label: 'Step', options: ['One', 'Two', 'Three'], value: n % 3, change: true },
+    ],
   ],
 };
 test.each(Object.keys(quiet))('%s keeps its pace', (name) => {

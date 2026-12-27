@@ -1,0 +1,2347 @@
+{
+  "domain": "programming",
+  "area": "python",
+  "threads": [
+    {
+      "id": "python-01",
+      "persona": "backend developer who mostly writes JavaScript, mid-task in a Python script",
+      "register": "terse",
+      "need": "Get the one-line idiom and move on.",
+      "turns": [
+        {
+          "say": "python reverse string",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A three-word lookup wants one line of code and one line of why; anything more is in the way.",
+            "layout": "One line: s[::-1]. A second line saying it is a slice with step -1 that returns a new string, and that there is no .reverse() on str (that is a list method). A third, optional line with the readable alternative ''.join(reversed(s)).",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "A single line, s[::-1], with a comment showing 'hello'[::-1] gives 'olleh'. Copy button, no line marks needed."
+              },
+              {
+                "kind": "text",
+                "purpose": "Two short sentences: what the slice means (start and stop left out, step -1) and that strings have no .reverse() method, with ''.join(reversed(s)) as the spelled-out alternative."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "'hello'[::-1] evaluates to 'olleh'.",
+              "str has no reverse() method; calling 'hello'.reverse() raises AttributeError. list.reverse() exists and reverses in place.",
+              "reversed('hello') returns an iterator, not a string; ''.join(reversed('hello')) gives 'olleh'.",
+              "Strings are immutable, so both forms return a new string and leave s unchanged."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "python-02",
+      "persona": "high-school student writing tic-tac-toe as a first real program",
+      "register": "novice",
+      "need": "Understand why one assignment changed three rows, then keep a safe copy of the board for undo.",
+      "turns": [
+        {
+          "say": "im making tic tac toe and this is so weird\n\nboard = [[' '] * 3] * 3\nboard[0][0] = 'X'\nprint(board)\n\nit prints [['X', ' ', ' '], ['X', ' ', ' '], ['X', ' ', ' ']] ?? i only set one square",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The bug is invisible in the code and obvious in a picture: three arrows pointing at one row. Letting the student click a square and watch all three rows change makes it stick.",
+            "layout": "First sentence: the outer '* 3' does not make three rows, it makes three references to the same row, so writing to one writes to all. Then a memory diagram of board with a switch between the two ways of building it, and the one-line fix as code.",
+            "elements": [
+              {
+                "kind": "memory-diagram",
+                "purpose": "Name 'board' pointing to an outer list with slots 0, 1, 2. In the 'as written' view all three slots have arrows to ONE inner list [' ', ' ', ' ']. In the 'fixed' view each slot points to its own inner list. The inner cells are clickable squares; the printed value of board is shown under the diagram."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Label 'Built with'. Options: \"[[' '] * 3] * 3\" (default) and \"[[' '] * 3 for _ in range(3)]\". Switches the diagram between one shared row and three separate rows."
+              },
+              {
+                "kind": "code",
+                "purpose": "The corrected line, board = [[' '] * 3 for _ in range(3)], marked, followed by board[0][0] = 'X' and the printed result [['X', ' ', ' '], [' ', ' ', ' '], [' ', ' ', ' ']]."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the inner [' '] * 3 is fine, because strings cannot be changed in place. The trap only appears when the thing being repeated is itself a list."
+              }
+            ],
+            "interactions": [
+              "Click any square in the diagram to put an X there: with the shared row, the same column lights up in all three printed rows; with separate rows, only one square changes.",
+              "Switch 'Built with' to see the arrows fan out from one row to three."
+            ],
+            "defaults": "Opens on the student's own line, [[' '] * 3] * 3, with X already placed at board[0][0] and all three rows showing it.",
+            "mustBeTrue": [
+              "With board = [[' '] * 3] * 3, board[0] is board[1] is True: there is 1 inner list object, not 3.",
+              "After board[0][0] = 'X' the print shows [['X', ' ', ' '], ['X', ' ', ' '], ['X', ' ', ' ']].",
+              "With board = [[' '] * 3 for _ in range(3)] the same assignment prints [['X', ' ', ' '], [' ', ' ', ' '], [' ', ' ', ' ']].",
+              "The comprehension runs [' '] * 3 three times, creating 3 distinct inner lists."
+            ]
+          }
+        },
+        {
+          "say": "ok that fixed it. so when i do saved = board to keep the old board for undo is that the same problem",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is the same idea one level up, and there are three candidate fixes that differ only in which boxes are shared; a diagram with a selector shows the difference faster than three paragraphs.",
+            "layout": "First sentence: yes, saved = board copies nothing, it gives the same board a second name, so every later move shows up in saved. Then the memory diagram from before, now with two names, and a selector for the three ways to make 'saved'. A single badge states whether saved survives a move.",
+            "elements": [
+              {
+                "kind": "select",
+                "purpose": "Label 'saved ='. Options: 'board' (default), 'board.copy()', 'copy.deepcopy(board)', '[row[:] for row in board]'."
+              },
+              {
+                "kind": "memory-diagram",
+                "purpose": "Two names, board and saved. For 'board': both names point to the same outer list. For 'board.copy()': two outer lists whose slots point to the same three rows. For deepcopy and the row-by-row comprehension: two outer lists and six separate rows. Shared boxes are drawn once with two arrows into them."
+              },
+              {
+                "kind": "badge",
+                "purpose": "'saved changes when board changes: yes' for the first two options, 'no' for the last two."
+              },
+              {
+                "kind": "code",
+                "purpose": "The undo-safe version: import copy; saved = copy.deepcopy(board), with that line marked."
+              }
+            ],
+            "interactions": [
+              "Pick a way of making 'saved', then click a square on board to place an O: the diagram shows whether the same square changes in saved.",
+              "Hover an arrow to highlight every name that reaches that box."
+            ],
+            "defaults": "Opens on saved = board with the X from the previous turn at [0][0].",
+            "mustBeTrue": [
+              "After saved = board, saved is board is True; no list is copied.",
+              "After saved = board.copy(), saved is board is False but saved[0] is board[0] is True, so board[0][0] = 'O' also changes saved[0][0].",
+              "After saved = copy.deepcopy(board), saved[0] is board[0] is False and later moves on board do not appear in saved.",
+              "For a list of lists exactly two levels deep, [row[:] for row in board] gives the same independence as deepcopy."
+            ]
+          }
+        },
+        {
+          "say": "someone on discord said just use board[:]",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a yes-or-no follow-up to the diagram already on screen; two sentences that tie it to an option the student has just tried are enough.",
+            "layout": "One sentence: board[:] is the same shallow copy as board.copy(), a new outer list holding the same three rows, so it is not enough for undo on a nested board. One sentence: it is the right tool for a flat list, which is probably where the advice came from. One line of code repeating the safe form.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: board[:] equals board.copy() and list(board) in effect; it protects a flat list but not a list of lists."
+              },
+              {
+                "kind": "code",
+                "purpose": "saved = [row[:] for row in board]   # copies each row too"
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "board[:] is board is False, but board[:][0] is board[0] is True: the rows are shared.",
+              "board[:], board.copy() and list(board) all make a shallow copy.",
+              "For a flat list such as [1, 2, 3], a[:] is a fully independent copy because its items are immutable ints."
+            ]
+          }
+        },
+        {
+          "say": "what about numpy, my friend uses np.zeros((3,3)) for the board, does saved = board[:] work there",
+          "intent": "explain",
+          "dependsOn": [
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The student is carrying a rule from lists to arrays, where it is wrong in the opposite direction; the same click-a-square picture they have used for two turns, now with one shared block of numbers, corrects it without a new thing to learn.",
+            "layout": "First sentence: no, it is less safe there: slicing a list at least makes a new outer list, but slicing a NumPy array gives a view onto the same numbers, not a copy at any level; use board.copy(), which for an array copies everything. Then a small memory diagram of one block of numbers with two array headers, a switch between the two ways of saving, and a note about what np.zeros holds.",
+            "elements": [
+              {
+                "kind": "memory-diagram",
+                "purpose": "One block of 9 float64 cells. In 'board[:]' mode two array headers, board and saved, point at the same block. In 'board.copy()' mode there are two blocks. A caption shows saved.base is board: True or False."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Label 'saved ='. Options 'board[:]' (default) and 'board.copy()'. Switches the diagram."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: np.zeros((3, 3)) holds floats (0.0), not ' ' and 'X'. For a board, use small integers such as 0 empty, 1 X, 2 O: np.zeros((3, 3), dtype=int)."
+              }
+            ],
+            "interactions": [
+              "Click a cell on board to set it to 1: with board[:] the same cell changes in saved; with board.copy() it does not."
+            ],
+            "defaults": "Opens on saved = board[:] with board[0, 0] set to 1 and saved[0, 0] showing 1.0.",
+            "mustBeTrue": [
+              "For a NumPy array, saved = board[:] is a view: after board[0, 0] = 1, saved[0, 0] is 1.0.",
+              "For that view, saved.base is board is True and np.shares_memory(board, saved) is True.",
+              "board.copy() on an ndarray copies the data; its .base is None and later writes to board do not reach it.",
+              "np.zeros((3, 3)) has dtype float64 and 9 elements."
+            ]
+          }
+        },
+        {
+          "say": "so if i make the rows tuples nothing can change them by accident right",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A right-but-incomplete belief needs a short confirmation and the two catches, with three lines of code as proof; nothing here moves.",
+            "layout": "First sentence: right for the row itself, a tuple's slots cannot be reassigned, so board[0][0] = 'X' becomes an error instead of a silent change. Then the two catches in a short list: a move now means building a new row, and a tuple only protects its own slots, not a list stored inside it. A short code sample shows both.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "One confirming sentence and a two-item list: (1) to play a move you replace the whole row; (2) a tuple that contains a list can still have that list changed."
+              },
+              {
+                "kind": "code",
+                "purpose": "Six lines with two marked: row = (' ', ' ', ' '); row[0] = 'X' raising TypeError: 'tuple' object does not support item assignment (marked); board[0] = ('X',) + board[0][1:] as the way to make a move; then t = ([1, 2], 3); t[0].append(3) leaving ([1, 2, 3], 3) (marked)."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "(' ', ' ', ' ')[0] = 'X' raises TypeError: 'tuple' object does not support item assignment.",
+              "t = ([1, 2], 3); t[0].append(3) succeeds and t becomes ([1, 2, 3], 3).",
+              "A tuple of strings is hashable; a tuple containing a list is not (hash raises TypeError: unhashable type: 'list').",
+              "('X',) + (' ', ' ') builds a new tuple ('X', ' ', ' '); the original row is unchanged."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "memory-diagram",
+        "segmented-control",
+        "code",
+        "callout",
+        "select",
+        "badge",
+        "text"
+      ]
+    },
+    {
+      "id": "python-03",
+      "persona": "operations analyst who inherited a nightly script and does not write much Python",
+      "register": "pasted-data",
+      "need": "Find out which line broke and why a script that was not changed stopped working.",
+      "turns": [
+        {
+          "say": "script that's been running fine for months died this morning, nobody touched the code. which line do i even look at\n\nTraceback (most recent call last):\n  File \"/home/dana/scripts/sync_orders.py\", line 41, in <module>\n    main()\n  File \"/home/dana/scripts/sync_orders.py\", line 36, in main\n    total = sum(order[\"items\"][0][\"price\"] for order in orders)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/dana/scripts/sync_orders.py\", line 36, in <genexpr>\n    total = sum(order[\"items\"][0][\"price\"] for order in orders)\n                ~~~~~~~~~~~~~~^^^\nIndexError: list index out of range",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person asked where to look; an annotated version of their own traceback, read bottom-up with the failing piece of the line pointed at, answers that and teaches them to read the next one.",
+            "layout": "First sentence: look at line 36, read from the bottom; one order arrived with an empty 'items' list, so [0] had nothing to take. The code did not change, the data did. Then their traceback rendered as a reader with the last frame and the caret span called out, a one-liner to find the offending orders, and the guarded line with a choice of what an empty order should mean.",
+            "elements": [
+              {
+                "kind": "new:traceback-reader",
+                "purpose": "The pasted traceback as three frame rows (line 41 in <module>, line 36 in main, line 36 in <genexpr>) with the exception line pinned at the bottom in plain words: 'IndexError: asked for item 0 of an empty list'. The bottom frame is highlighted as 'raised here'. On its source line the ~~~ span under order[\"items\"] is labelled 'this list' and the ^^^ span under [0] is labelled 'this lookup failed'. A margin label reads 'read upward: most recent call is last'."
+              },
+              {
+                "kind": "code",
+                "purpose": "Two snippets. Find the culprits: bad = [o for o in orders if not o[\"items\"]], then print(len(bad), bad[:3]). Then line 36 rewritten, with the changed part marked, according to the option chosen below."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Label 'An order with no items should'. Options: 'count as 0' (default), 'be skipped', 'stop the script and print the order'. Changes the rewritten line 36."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the ~~~ and ^^^ markers appear in Python 3.11 and later. They point at the exact sub-expression, which is why this can be diagnosed without seeing the rest of the file."
+              }
+            ],
+            "interactions": [
+              "Click a frame row to see a one-line explanation of what that frame was doing.",
+              "Choose what an empty order should mean and the replacement for line 36 changes."
+            ],
+            "defaults": "Opens with the bottom frame selected and 'count as 0' chosen.",
+            "mustBeTrue": [
+              "The exception was raised in the <genexpr> frame at line 36; a traceback lists the most recent call last, so the bottom frame is where it failed.",
+              "The ~ characters sit under order[\"items\"] (14 characters) and the ^^^ under [0]: the failing operation is indexing position 0 of that list.",
+              "IndexError on [0] means the list was empty (length 0). A missing 'items' key would instead raise KeyError: 'items', and a None value would raise TypeError: 'NoneType' object is not subscriptable.",
+              "Fine-grained error locations in tracebacks were added in Python 3.11 (PEP 657)."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:traceback-reader",
+        "code",
+        "segmented-control",
+        "callout"
+      ]
+    },
+    {
+      "id": "python-04",
+      "persona": "staff engineer who owns a log-ingest job and wants the mechanism before rewriting",
+      "register": "expert",
+      "need": "Decide how to make a CPU-bound batch job use all eight cores.",
+      "turns": [
+        {
+          "say": "ThreadPoolExecutor(max_workers=8) on an 8-core box, each task opens a log file and runs a compiled regex + json.loads on every line. 40k files. htop has the process stuck at ~100% CPU, never more, and wall time is basically identical to max_workers=1 (~30 min). I assume GIL, but I thought re and json were C and released it? want to be sure what's actually happening before I rewrite this around multiprocessing",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An expert wants the mechanism confirmed, the wrong half of their mental model corrected, and the size of the fix; a lane-per-thread timeline shows 'one runs, seven wait' in a way that matches the 100% they saw in htop.",
+            "layout": "First sentence: yes, it is the GIL, and no, re and json do not release it: being written in C is not enough, their code runs with the GIL held, so eight threads take turns on one core's worth of CPU. Only blocking I/O and code written to let go of it overlap. Processes use the other seven cores. Then a timeline with one lane per worker and a two-way switch, two numbers, and the one-line code change.",
+            "elements": [
+              {
+                "kind": "new:concurrency-timeline",
+                "purpose": "Eight horizontal lanes (Worker 1 to Worker 8) over a 100 ms time axis. In '8 threads' mode exactly one lane is filled 'running' at any instant and the others are hatched 'waiting for GIL', with the running lane changing about every 5 ms. In '8 processes' mode all eight lanes are filled."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Label 'Run with'. Options: '8 threads' (default, this job as it is) and '8 processes'."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Two results: 'Cores doing Python work' (1 of 8 with threads, 8 of 8 with processes) and 'Estimated wall time' (30 min with threads, about 3 min 45 s with processes)."
+              },
+              {
+                "kind": "diff",
+                "purpose": "The change: from concurrent.futures import ThreadPoolExecutor becomes ProcessPoolExecutor, and the with-line swaps the class name; pool.map(parse_file, paths) is unchanged."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: threads still pay off for the part that waits (network calls, disk reads), because the GIL is released during blocking I/O. Here the time goes into matching and parsing, which hold it."
+              }
+            ],
+            "interactions": [
+              "Switch 'Run with' to see the lanes change from one-at-a-time to all-at-once, and the wall time drop from 30 min to about 3 min 45 s.",
+              "Hover a hatched segment to read 'waiting for the GIL, held by Worker N'."
+            ],
+            "defaults": "Opens on '8 threads' with 8 lanes, 40,000 files and 30 minutes.",
+            "mustBeTrue": [
+              "In CPython (default build, including 3.12) only one thread executes Python bytecode at a time; a waiting thread requests the GIL after the switch interval, 5 ms by default (sys.getswitchinterval() returns 0.005).",
+              "re matching and json.loads keep the GIL for as long as they run, even though both are implemented in C; blocking file and network I/O releases it.",
+              "30 minutes over 40,000 files is 45 ms per file.",
+              "With 8 processes on 8 cores the ideal wall time is 30 / 8 = 3.75 min (3 min 45 s), before process start-up and pickling overhead.",
+              "ThreadPoolExecutor and ProcessPoolExecutor share the same Executor interface (submit, map), so the swap is a one-word change if parse_file and its arguments can be pickled."
+            ]
+          }
+        },
+        {
+          "say": "is the free-threaded build an option yet? we're on 3.12, could move to 3.14",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a judgement call with four facts behind it; a short paragraph and a recommendation serve an expert better than a table of maybes.",
+            "layout": "First sentence: it exists and is officially supported in 3.14, but it is a separate build you opt into, and for this job ProcessPoolExecutor gets the same eight cores today with no dependency risk. Then three short points: where it stands by version, the single-thread cost, and the extension-module catch.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "A recommendation sentence followed by three short points: status by version (3.12 none, 3.13 experimental, 3.14 supported but optional), approximate single-thread overhead, and that C extensions must ship free-threaded wheels."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "Python 3.12 has no free-threaded build; it first shipped in 3.13 as an experimental, separate build (PEP 703), with executables such as python3.13t.",
+              "In 3.14 the free-threaded build is officially supported but still optional (PEP 779); the default 3.14 interpreter still has the GIL.",
+              "Single-threaded code runs slower on the free-threaded build: approximately 5 to 10 percent in 3.14, down from roughly 40 percent in 3.13 (figures from the CPython documentation, measured on the pyperformance suite).",
+              "Importing a C extension that is not marked as safe without the GIL re-enables the GIL for the process, with a warning."
+            ]
+          }
+        },
+        {
+          "say": "ok, processes. just 8 workers or should I go higher? and roughly what wall time am I looking at, it's 40k files at ~45ms a file",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They gave the inputs and will immediately want to try 4, 12 and 16; a slider with the knee at the core count answers every one of those and shows why more than 8 is pointless.",
+            "layout": "First sentence: start with 8, one per core: about 3 min 45 s instead of 30 min, and going past 8 buys nothing for CPU-bound work. Then four inputs, two results, a small curve of wall time against workers, and the one tuning tip that matters with 40,000 tiny tasks.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Workers, 1 to 16, step 1, default 8."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Three fields: Files 40,000; Time per file 45 ms; Cores 8."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Wall time (3 min 45 s at the defaults) and Speedup (8.0x)."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Wall time in minutes (y) against workers 1 to 16 (x): falls from 30 to 3.75 at 8 workers, then flat. A dot marks the current slider value and a dashed vertical line marks 'cores = 8'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: pass chunksize, for example pool.map(parse_file, paths, chunksize=100). The default chunksize is 1, which means 40,000 separate hand-offs between processes."
+              }
+            ],
+            "interactions": [
+              "Drag Workers: wall time and speedup update and the dot moves along the curve; past the Cores value the numbers stop improving.",
+              "Change Cores or Time per file to match a different box or a slower parser."
+            ],
+            "defaults": "Workers 8, Files 40,000, Time per file 45 ms, Cores 8, carried from the earlier turns.",
+            "mustBeTrue": [
+              "Serial time is 40,000 x 0.045 s = 1,800 s = 30 min.",
+              "At 8 workers on 8 cores the ideal wall time is 1,800 / 8 = 225 s = 3 min 45 s.",
+              "At 4 workers it is 450 s = 7 min 30 s; at 16 workers on 8 cores it is still about 225 s, because speedup is capped at min(workers, cores).",
+              "ProcessPoolExecutor's max_workers defaults to the number of CPUs, and Executor.map's chunksize defaults to 1.",
+              "These are ideal figures; process start-up and passing results between processes add overhead on top."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:concurrency-timeline",
+        "segmented-control",
+        "metric",
+        "diff",
+        "callout",
+        "text",
+        "slider",
+        "number-field",
+        "line-chart"
+      ]
+    },
+    {
+      "id": "python-05",
+      "persona": "self-taught beginner three weeks into Python",
+      "register": "novice",
+      "need": "Understand why a function seems to remember things between calls.",
+      "turns": [
+        {
+          "say": "why does this remember stuff between calls??\n\ndef add_item(item, basket=[]):\n    basket.append(item)\n    return basket\n\nprint(add_item('apple'))\nprint(add_item('bread'))\n\nsecond one prints ['apple', 'bread'] but i never passed a basket",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The cause is about when something is created, which words explain badly and four steps of a picture explain well: one list, made once, growing across calls.",
+            "layout": "First sentence: the [] in the def line is created once, when Python reads the function, and every call that leaves basket out gets that same list. Then a four-step walk through their own code with a memory picture, and the standard fix with its two lines marked.",
+            "elements": [
+              {
+                "kind": "step-through",
+                "purpose": "Four states with Back and Next: (1) def runs: the function object is created with one empty list stored as its default; (2) add_item('apple'): basket points at that list, which becomes ['apple']; (3) add_item('bread'): basket points at the SAME list, now ['apple', 'bread']; (4) add_item('milk', []): basket points at a new list, ['milk'], and the default is untouched. The line being run is highlighted in their code."
+              },
+              {
+                "kind": "memory-diagram",
+                "purpose": "A box for the function add_item with a slot labelled 'default for basket' and an arrow to a single list box. During a call, a 'basket' name appears with an arrow to the same box (steps 2 and 3) or to a separate box (step 4). The list's contents update at each step."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Label 'Version'. Options 'Original' (default) and 'Fixed'. In 'Fixed' each call that omits basket shows a brand-new list."
+              },
+              {
+                "kind": "code",
+                "purpose": "The fix, with lines 1 and 2 of the body marked: def add_item(item, basket=None): / if basket is None: / basket = [] / basket.append(item) / return basket."
+              }
+            ],
+            "interactions": [
+              "Press Next to run one call at a time and watch the one default list grow.",
+              "Switch to 'Fixed' and step again: each call gets its own list and the second print shows ['bread']."
+            ],
+            "defaults": "Opens on step 1 of 'Original', before any call.",
+            "mustBeTrue": [
+              "The original prints ['apple'] and then ['apple', 'bread'].",
+              "Default values are evaluated once, when the def statement runs, not on each call; after the two calls add_item.__defaults__ is (['apple', 'bread'],).",
+              "Passing a list explicitly, add_item('milk', []), returns ['milk'] and leaves the default list unchanged.",
+              "With the basket=None version the two prints are ['apple'] and ['bread']."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "step-through",
+        "memory-diagram",
+        "segmented-control",
+        "code"
+      ]
+    },
+    {
+      "id": "python-06",
+      "persona": "hobbyist with a price-tracking script that calls a public API",
+      "register": "conversational",
+      "need": "Make 300 slow API calls finish quickly without getting blocked by the API.",
+      "turns": [
+        {
+          "say": "I've got a script that calls a pricing API 300 times in a for loop with requests, each call takes about 400ms so the whole thing is 2 minutes. Would asyncio actually make this faster or is that only for web servers?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The honest answer is 'yes, and how much depends on one number you choose'; a slider for that number with the overlapping waits drawn out replaces a page of explanation about event loops.",
+            "layout": "First sentence: yes, a lot; the two minutes is almost all waiting, and asyncio lets the waits overlap, so with 10 requests in flight at a time 300 calls take about 12 seconds. Then a timeline of overlapping requests driven by one slider, two inputs taken from the question, two results, and the code.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Requests in flight at once, 1 to 50, step 1, default 10."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Two fields: Calls 300; Time per call 400 ms."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Total time (12 s at the defaults) and Speedup over the for loop (10x)."
+              },
+              {
+                "kind": "new:concurrency-timeline",
+                "purpose": "Lanes equal to the slider value, each lane a row of 400 ms bars laid end to end along a time axis in seconds; the axis ends at the total time. At 1 lane it is a single 120 s row; at 10 lanes it is ten rows 12 s long. A faint 120 s marker shows the original run for scale."
+              },
+              {
+                "kind": "code",
+                "purpose": "About 15 lines using httpx.AsyncClient with asyncio.Semaphore and asyncio.gather. Marked lines: sem = asyncio.Semaphore(10) (tied to the slider), 'async with sem:' and 'await asyncio.gather(*tasks)'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: requests itself is blocking, so calling requests.get inside async def does not overlap anything. Use an async client such as httpx or aiohttp, or keep requests and use ThreadPoolExecutor(max_workers=10) for the same effect."
+              }
+            ],
+            "interactions": [
+              "Drag 'Requests in flight': the lanes, total time and speedup update, and the Semaphore number in the code follows.",
+              "Edit Calls or Time per call to match another API."
+            ],
+            "defaults": "Requests in flight 10, Calls 300, Time per call 400 ms.",
+            "mustBeTrue": [
+              "One at a time: 300 x 0.4 s = 120 s (2 minutes).",
+              "With 10 in flight: 30 batches x 0.4 s = 12 s, a 10x speedup.",
+              "With 50 in flight: 6 batches x 0.4 s = 2.4 s.",
+              "asyncio runs on a single thread; the gain comes from overlapping the waiting, which is why it helps network calls and not CPU-heavy work."
+            ]
+          }
+        },
+        {
+          "say": "forgot to say the api allows 10 requests per second max",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A new constraint on the block they just used: the best answer keeps that block, adds the limit as one more input, and shows where their slider setting crosses it.",
+            "layout": "First sentence: then the floor is about 30 seconds, 300 calls at 10 per second, and you reach it with only 4 in flight, because each slot frees up every 0.4 s. Still four times faster than the loop. Then the earlier block with a rate-limit field added, a rate reading with its limit, and the slider moved to 4.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Rate limit, 10 requests per second (new). Calls 300 and Time per call 400 ms carry over."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Requests in flight at once, 1 to 50, now set to 4."
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "Request rate in requests per second for the current slider value, drawn against a limit line at 10: 4 in flight sits exactly on the line, 10 in flight shows 25 with the excess shaded red."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Total time (30 s) and Request rate (10.0 per second)."
+              },
+              {
+                "kind": "badge",
+                "purpose": "'within limit' while the rate is at or under the limit; 'over limit, expect HTTP 429' above it."
+              },
+              {
+                "kind": "code",
+                "purpose": "The earlier code with Semaphore(4) marked, plus a four-line retry that sleeps for the Retry-After header when a 429 comes back."
+              }
+            ],
+            "interactions": [
+              "Drag the slider above 4: the rate crosses the limit line, the badge turns to 'over limit', and total time stops improving at 30 s.",
+              "Change the rate limit to see the best setting move: it is always limit x time per call."
+            ],
+            "defaults": "Rate limit 10 per second, Requests in flight 4, Calls 300, Time per call 400 ms.",
+            "mustBeTrue": [
+              "At 400 ms per call, N requests in flight produce N / 0.4 requests per second: 4 in flight is exactly 10 per second.",
+              "The limit sets a minimum total time of 300 / 10 = 30 s, which is 4x faster than 120 s.",
+              "The earlier setting of 10 in flight would send 25 requests per second, 2.5 times the limit.",
+              "5 in flight is 12.5 per second, already over; the highest safe setting is rate limit x time per call = 10 x 0.4 = 4."
+            ]
+          }
+        },
+        {
+          "say": "tried it in a jupyter notebook and got\n\nRuntimeError: asyncio.run() cannot be called from a running event loop",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "One cause, one-line fix; the right answer is a sentence and two lines of code, one for the notebook and one for the script.",
+            "layout": "First sentence: Jupyter is already running an event loop, and asyncio.run() refuses to start a second one inside it; in a notebook cell just write results = await main(). A second sentence: keep asyncio.run(main()) for when the same code runs as a .py file. Two short code lines labelled 'in a notebook' and 'in a script'.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: why the error happens in Jupyter, and which form to use where."
+              },
+              {
+                "kind": "code",
+                "purpose": "Two labelled lines: '# in a notebook cell' results = await main(); '# in a .py script' results = asyncio.run(main())."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "asyncio.run() always creates a new event loop and raises RuntimeError if one is already running in the same thread.",
+              "Jupyter (IPython 7 and later) runs cells inside an event loop and allows await at the top level of a cell, so 'await main()' works there.",
+              "In a plain .py file a top-level await is a SyntaxError ('await' outside function), so asyncio.run(main()) is the right entry point there."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "number-field",
+        "metric",
+        "new:concurrency-timeline",
+        "code",
+        "callout",
+        "band-chart",
+        "badge",
+        "text"
+      ]
+    },
+    {
+      "id": "python-07",
+      "persona": "senior engineer cleaning up an old module, in a hurry",
+      "register": "expert",
+      "need": "Know whether OrderedDict can be deleted safely.",
+      "turns": [
+        {
+          "say": "is dict insertion order an actual guarantee now or still a cpython detail? need to know if i can drop OrderedDict",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "An expert needs the version number and the three exceptions; that is two sentences and a three-item list.",
+            "layout": "First sentence: it is a language guarantee since Python 3.7; it was only a CPython implementation detail in 3.6. Second sentence: you can drop OrderedDict unless the code relies on one of three things it still does differently, listed.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "One sentence with the version, then a three-item list: OrderedDict equality is order-sensitive and dict equality is not; move_to_end(); popitem(last=False)."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "Insertion order of dict is guaranteed by the language from Python 3.7; in CPython 3.6 it was an implementation detail.",
+              "OrderedDict(a=1, b=2) == OrderedDict(b=2, a=1) is False, while the same comparison with plain dicts is True.",
+              "OrderedDict has move_to_end() and popitem(last=False); plain dict.popitem() only removes the last item.",
+              "reversed() works on a plain dict from Python 3.8."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "python-08",
+      "persona": "data analyst who lives in pandas notebooks and types fast",
+      "register": "messy",
+      "need": "Get an update to stick, then make the next step fast and fit in memory.",
+      "turns": [
+        {
+          "say": "pandas 2.2.3. trying to set discount to 0.1 for all the EMEA rows and it just... doesnt. no error, just this warning and the colum is unchanged\n\ndf[df.region == 'EMEA']['discount'] = 0.1\n\nSettingWithCopyWarning: \nA value is trying to be set on a copy of a slice from a DataFrame.\nTry using .loc[row_indexer,col_indexer] = value instead",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The fix is one line, so the answer is that line as a diff; a tiny picture of where the assignment landed is what stops the analyst from making the same mistake next week. A sample table of made-up rows would add nothing their own df does not show.",
+            "layout": "First sentence: df[mask] builds a new DataFrame, and your assignment lands on that temporary copy, which is then thrown away; do the row filter and the column in a single .loc call. Then the one-line diff and a small diagram of the two paths.",
+            "elements": [
+              {
+                "kind": "diff",
+                "purpose": "One removed line, df[df.region == 'EMEA']['discount'] = 0.1, and one added line, df.loc[df.region == 'EMEA', 'discount'] = 0.1."
+              },
+              {
+                "kind": "flow-diagram",
+                "purpose": "Two short paths. Chained: df, then [mask] producing a box labelled 'temporary copy', then ['discount'] = 0.1 writing into that box, then the box greyed out as 'discarded'; df is untouched. Single .loc: df, then .loc[mask, 'discount'] = 0.1 writing straight into df."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: from pandas 3.0, where Copy-on-Write is the default, the chained form never updates the original and warns with ChainedAssignmentError. The .loc form is correct in every version."
+              }
+            ],
+            "interactions": [
+              "Hover a step in the diagram to see the method call it corresponds to."
+            ],
+            "defaults": "Opens with the diff visible and the chained path drawn above the .loc path.",
+            "mustBeTrue": [
+              "df.loc[df.region == 'EMEA', 'discount'] = 0.1 updates df in place.",
+              "The chained form is two separate calls: df[mask] (a __getitem__ that returns a new object) and then a __setitem__ on that result.",
+              "Indexing a DataFrame with a boolean mask returns a copy, never a view.",
+              "In pandas 3.0 (Copy-on-Write by default) chained assignment never modifies the original DataFrame."
+            ]
+          }
+        },
+        {
+          "say": "that worked thx. next step is slower than id like, 4.2M rows and this takes about 3 min\n\ndf['net'] = df.apply(lambda r: r['price'] * r['qty'] * (1 - r['discount']), axis=1)\n\nis that just how it is at this size",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is 'no, and here is the same line written the fast way'; the diff carries it, and the per-row cost worked out from their own numbers makes the waste believable. A chart would need a second bar nobody has measured.",
+            "layout": "First sentence: no; apply with axis=1 calls your lambda once per row in Python, 4.2 million times at about 43 microseconds each, while the same arithmetic written on whole columns runs in compiled code and typically finishes in well under a second. Then the diff, the per-row cost worked out from their numbers, and the pattern to use when the row logic has an if in it.",
+            "elements": [
+              {
+                "kind": "diff",
+                "purpose": "Removed: the df.apply(lambda r: ..., axis=1) line. Added: df['net'] = df['price'] * df['qty'] * (1 - df['discount'])."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Two results from their numbers: 'Cost per row now' about 43 microseconds (180 s over 4.2 million rows), and 'Python calls' 4,200,000 now against 0 with column arithmetic."
+              },
+              {
+                "kind": "code",
+                "purpose": "For logic with a condition: df['net'] = np.where(df['region'] == 'EMEA', gross * 0.9, gross), with a comment that np.where and boolean masks replace if/else inside apply."
+              }
+            ],
+            "interactions": [
+              "Hover 'Cost per row now' to see how it was worked out: 180 s / 4,200,000 rows."
+            ],
+            "defaults": "Rows 4,200,000 and 180 s taken from the question.",
+            "mustBeTrue": [
+              "180 s over 4,200,000 rows is about 42.9 microseconds per row.",
+              "df['price'] * df['qty'] * (1 - df['discount']) produces the same values as the row-wise lambda.",
+              "apply(axis=1) builds a Series for every row and calls the Python function once per row; column arithmetic runs in compiled NumPy loops.",
+              "As a rule of thumb the vectorized form is 100 or more times faster for simple arithmetic; the exact factor depends on the machine and dtypes."
+            ]
+          }
+        },
+        {
+          "say": "also how much ram shoud this df even be using? 4.2M rows, 10 float columns, an int id, and the region string. task manager says python is at 1.4 gb",
+          "intent": "calculate",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Memory is a sum of per-column costs the analyst can change with two dtype choices; showing the stack and letting them flip those choices answers this question and the next one ('how do I shrink it').",
+            "layout": "First sentence: about 370 MB for the eleven numeric columns plus roughly 220 MB for region stored as Python strings, so close to 590 MB for the frame itself; the rest of the 1.4 GB is temporary copies and whatever else the session loaded. Two dtype changes bring the frame to about 206 MB. Then a stacked bar by column group with two switches and a total, and the three lines that measure and apply it.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "One stacked horizontal bar in MB with three segments: '10 float columns', 'id (int64)', 'region'. A second faint bar shows the starting layout for comparison once a switch is changed."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Two controls. 'Floats': float64 (default) or float32. 'Region': Python strings (default) or category."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Rows, 4,200,000."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Total for the frame, as df.memory_usage(deep=True) reports it: 592 MB at the defaults; 206 MB with float32 and category."
+              },
+              {
+                "kind": "code",
+                "purpose": "Three lines: df.memory_usage(deep=True).sum() / 1e6, with a comment that deep=True adds up the size of every row's string; df['region'] = df['region'].astype('category'); df[float_cols] = df[float_cols].astype('float32')."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: float32 keeps about 7 significant digits. Fine for ratios and measurements; think twice for money columns."
+              }
+            ],
+            "interactions": [
+              "Flip 'Region' to category: that segment drops from about 223 MB to about 4 MB.",
+              "Flip 'Floats' to float32: the float segment halves from 336 MB to 168 MB.",
+              "Change Rows to see every segment scale."
+            ],
+            "defaults": "Rows 4,200,000; Floats float64; Region as Python strings (the pandas 2.x default for text read from CSV).",
+            "mustBeTrue": [
+              "Ten float64 columns and one int64 column: 11 x 8 bytes x 4,200,000 = 369.6 MB.",
+              "Region as object dtype in pandas 2.x: 8-byte pointers (33.6 MB) plus, as memory_usage(deep=True) counts it, 45 bytes for each 4-character string on Python 3.12 or later (189 MB) = 222.6 MB. On Python 3.11 or earlier a 4-character str is 53 bytes, which makes it 256.2 MB.",
+              "Total at the defaults is about 592 MB on Python 3.12 or later (about 626 MB on 3.11 or earlier).",
+              "As a category with a handful of values, region needs one int8 code per row: 4.2 MB.",
+              "With float32 floats and a categorical region the total is 168 + 33.6 + 4.2 = 205.8 MB."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diff",
+        "flow-diagram",
+        "callout",
+        "metric",
+        "code",
+        "bar-chart",
+        "segmented-control",
+        "number-field"
+      ]
+    },
+    {
+      "id": "python-09",
+      "persona": "data-science student rushing through a problem set",
+      "register": "terse",
+      "need": "Get comfortable enough with comprehensions to stop looking them up.",
+      "turns": [
+        {
+          "say": "flatten list of lists python",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A lookup: the line of code is the answer, with one sentence on the common wrong turn.",
+            "layout": "The one-liner first, then a single sentence: this flattens one level; itertools.chain.from_iterable(rows) does the same and is a little faster; avoid sum(rows, []), which gets slow on big lists.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "flat = [x for row in rows for x in row] with a comment showing [[1, 2, 3], [4, 5], [6]] becomes [1, 2, 3, 4, 5, 6]. Second line: list(itertools.chain.from_iterable(rows))."
+              },
+              {
+                "kind": "text",
+                "purpose": "One sentence: one level only, and why not sum(rows, [])."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "[x for row in [[1, 2, 3], [4, 5], [6]] for x in row] gives [1, 2, 3, 4, 5, 6].",
+              "list(itertools.chain.from_iterable(rows)) gives the same result.",
+              "sum(rows, []) also returns [1, 2, 3, 4, 5, 6] but copies the growing list at every step, so its cost grows with the square of the number of rows.",
+              "All three flatten exactly one level of nesting."
+            ]
+          }
+        },
+        {
+          "say": "the order of the two fors always trips me up, why isnt it for x in row for row in rows",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The rule is a correspondence between two pieces of code; showing them together with matching parts lit up, then running them, makes the order feel inevitable instead of memorised.",
+            "layout": "First sentence: read the fors left to right exactly as you would nest them top to bottom; only the expression at the very front moves. Then the comprehension above its nested-loop twin with matching clauses linked, and a play button that runs both over the sample data.",
+            "elements": [
+              {
+                "kind": "new:linked-code",
+                "purpose": "Two code panes. Top: flat = [x for row in rows for x in row]. Bottom: the equivalent loop, 'for row in rows:' / 'for x in row:' / 'flat.append(x)'. Each clause has a colour shared with its twin: the first for, the second for, and the output expression x. Hovering one highlights the other."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Play, Next and Back over rows = [[1, 2, 3], [4, 5], [6]]: at each step the current row and x are shown, the matching clauses pulse in both panes, and flat grows from [] to [1, 2, 3, 4, 5, 6] in six steps."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: written the other way round, [x for x in row for row in rows], Python needs 'row' before the loop that defines it and stops with NameError: name 'row' is not defined."
+              }
+            ],
+            "interactions": [
+              "Hover a clause in either pane to light up its twin.",
+              "Press Play or Next to watch row and x advance and the output list fill."
+            ],
+            "defaults": "Opens with rows = [[1, 2, 3], [4, 5], [6]], nothing run yet, the first 'for' pair highlighted.",
+            "mustBeTrue": [
+              "[x for row in rows for x in row] is equivalent to 'for row in rows: for x in row: flat.append(x)': the for clauses keep the same order as the nested loop.",
+              "With rows = [[1, 2, 3], [4, 5], [6]] the inner body runs 6 times.",
+              "[x for x in row for row in rows] raises NameError: name 'row' is not defined when no variable named row already exists."
+            ]
+          }
+        },
+        {
+          "say": "ok now only the even ones and squared",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A small change to a line they now understand; the changed line and its result are the whole answer.",
+            "layout": "The line of code with its result, then one sentence on where things go: the filter 'if' goes after the fors, the transformation goes at the front.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "[x * x for row in rows for x in row if x % 2 == 0]  # [4, 16, 36], with 'x * x' and 'if x % 2 == 0' marked as the two changes."
+              },
+              {
+                "kind": "text",
+                "purpose": "One sentence: filter at the end, transformation at the front; an 'a if cond else b' at the front is a different thing, it picks a value for every item instead of dropping some."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "With rows = [[1, 2, 3], [4, 5], [6]] the result is [4, 16, 36].",
+              "The trailing 'if' filters items out; three of the six values (2, 4, 6) pass.",
+              "A conditional expression in front needs an else: [x * x if x % 2 == 0 else x for ...] keeps all six items."
+            ]
+          }
+        },
+        {
+          "say": "is that actually faster than a normal loop with append or just shorter",
+          "intent": "compare",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A performance claim deserves measured bars, not adjectives, and the surprising outlier (sum) is the lesson worth seeing.",
+            "layout": "First sentence: a bit faster, somewhere between 1.5 and 2 times here, not a different league; use it because it reads well. Then four bars from one measured case, and the snippet to rerun it on their own machine.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "Time to flatten 1,000 rows of 100 integers, in milliseconds, four horizontal bars each labelled with its value: for loop with append 1.4; list comprehension 0.7; itertools.chain.from_iterable 0.4; sum(rows, []) 44. Log axis so all four are visible. Caption: 'CPython 3.12 on one laptop; trust the ratios, not the milliseconds'."
+              },
+              {
+                "kind": "code",
+                "purpose": "A six-line timeit snippet that times the loop and the comprehension on rows = [list(range(100)) for _ in range(1000)], so the student can reproduce it."
+              }
+            ],
+            "interactions": [
+              "Hover a bar for the time and its ratio to the for loop."
+            ],
+            "defaults": "Opens with all four bars on a log axis.",
+            "mustBeTrue": [
+              "Measured on CPython 3.12 on one laptop (approximately; machine-dependent): for loop with append about 1.4 ms, comprehension about 0.7 ms. Across runs the comprehension is roughly 1.5 to 2 times faster than the loop.",
+              "itertools.chain.from_iterable took about 0.4 ms, roughly 2.5 to 3 times faster than the loop.",
+              "sum(rows, []) took about 44 ms for the same 100,000 items, on the order of 60 to 100 times slower than the comprehension, and the gap widens as the list grows because its cost grows with the square of the number of rows.",
+              "The comprehension avoids looking up and calling flat.append on every item; that is where the saving comes from."
+            ]
+          }
+        },
+        {
+          "say": "last one. how do i count how many times each value shows up",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Another lookup; the standard-library answer fits in two lines.",
+            "layout": "Two lines of code, then one sentence: Counter is a dict of value to count, most_common(n) gives the top n, and asking for a value that never appeared gives 0 instead of an error.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "from collections import Counter / counts = Counter(flat) / counts.most_common(2), with a comment showing Counter(['a', 'b', 'a', 'c', 'a', 'b']).most_common(2) gives [('a', 3), ('b', 2)]."
+              },
+              {
+                "kind": "text",
+                "purpose": "One sentence on what Counter is and the missing-key behaviour."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "Counter(['a', 'b', 'a', 'c', 'a', 'b']).most_common(2) returns [('a', 3), ('b', 2)].",
+              "Counter is a subclass of dict; counts['zzz'] returns 0 for a value that never appeared instead of raising KeyError.",
+              "Counter('mississippi') gives i: 4, s: 4, p: 2, m: 1."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "text",
+        "new:linked-code",
+        "step-through",
+        "callout",
+        "bar-chart"
+      ]
+    },
+    {
+      "id": "python-10",
+      "persona": "small-business owner who taught themselves Python to produce invoices",
+      "register": "voice",
+      "need": "Find out whether floating-point noise can make an invoice wrong, and what to use instead.",
+      "turns": [
+        {
+          "say": "so I'm adding up invoice lines in python and sometimes the total is off by like a tiny amount like I add one dollar ten and two dollars twenty and it prints three point three and then a whole row of zeros and a three at the end is python bad at math or did I do something wrong and is it going to mess up my invoices",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The worry is concrete (are my invoices wrong?) and the cause is abstract; letting the person type their own amounts and see the stored value next to the exact one settles both.",
+            "layout": "First sentence: neither; 1.10 and 2.20 cannot be stored exactly in binary, so a tiny error shows up in the sum. It is far too small to change a rounded total, but it can break comparisons, so for money use Decimal (or whole cents) and the sums are exact. Then an inspector for two amounts showing both kinds of arithmetic, the three-line Decimal version, and one warning.",
+            "elements": [
+              {
+                "kind": "new:float-inspector",
+                "purpose": "Two amount inputs side by side, each showing under it the value the computer actually stores (1.10 is stored as 1.100000000000000088817841970012523...). Below them two result rows: 'float sum' 3.3000000000000003 with the wrong digits tinted, and 'Decimal sum' 3.30. A line reports the size of the error in dollars: about 0.00000000000000027 at the defaults."
+              },
+              {
+                "kind": "text-field",
+                "purpose": "Two fields, 'Amount 1' 1.10 and 'Amount 2' 2.20, accepting any decimal amount."
+              },
+              {
+                "kind": "code",
+                "purpose": "from decimal import Decimal / total = Decimal('1.10') + Decimal('2.20')  # Decimal('3.30'), with the quotation marks marked. A last line shows the whole-cents alternative: 110 + 220 == 330."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: build Decimals from text, Decimal('1.10'), not from a float, Decimal(1.10). The float has already lost exactness and Decimal faithfully keeps the error."
+              }
+            ],
+            "interactions": [
+              "Type any two amounts: the stored values, both sums and the error size update. Try 0.10 and 0.20, or 0.50 and 0.25 (which are exact).",
+              "Hover the tinted digits to read 'these come from binary rounding'."
+            ],
+            "defaults": "Amount 1 is 1.10 and Amount 2 is 2.20, as dictated.",
+            "mustBeTrue": [
+              "In Python, 1.10 + 2.20 evaluates to 3.3000000000000003, and 1.10 + 2.20 == 3.30 is False.",
+              "0.1 + 0.2 evaluates to 0.30000000000000004; 0.5 + 0.25 is exactly 0.75 because both are sums of powers of two.",
+              "Decimal('1.10') + Decimal('2.20') equals Decimal('3.30') exactly.",
+              "Decimal(1.10) is 1.100000000000000088817841970012523233890533447265625: constructing from a float keeps the binary error.",
+              "The float sum is about 2.7 x 10^-16 dollars above the exact 3.30 (and 4.4 x 10^-16, one step in the last binary place, above the float nearest to 3.3), so a total rounded to cents is still 3.30; a Python float carries 53 bits, about 15 to 17 significant decimal digits."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:float-inspector",
+        "text-field",
+        "code",
+        "callout"
+      ]
+    },
+    {
+      "id": "python-11",
+      "persona": "bootcamp student in week six, building a first Flask app",
+      "register": "novice",
+      "need": "Finally understand decorators well enough to write and debug one.",
+      "turns": [
+        {
+          "say": "can you explain decorators in plain english, i keep seeing @app.route and @property and @whatever above functions and every tutorial loses me at 'higher order function'",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Decorators are confusing because of what happens to a name at definition time; stepping through a five-line example while watching which function the name points to removes the mystery.",
+            "layout": "First sentence: a decorator is a function that takes your function and hands back a replacement, usually one that does something extra and then calls the original; @shout above def greet is just shorthand for greet = shout(greet). Then a tiny example that can be stepped through, with a picture of what the name greet points to, and a switch between the @ form and the written-out form.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Nine lines: def shout(func): / def wrapper(name): / return func(name).upper() + '!' / return wrapper / (blank) / @shout / def greet(name): / return f'hello {name}' / greet('sam'). The line being executed is highlighted as the steps advance."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Five states with Back and Next: (1) shout is defined; (2) greet is defined; (3) @shout runs: greet = shout(greet); (4) greet('sam') is called and wrapper runs; (5) wrapper calls the original, gets 'hello sam', and returns 'HELLO SAM!'."
+              },
+              {
+                "kind": "memory-diagram",
+                "purpose": "Names on the left (shout, greet), function objects on the right. After step 2 greet points to the original function. After step 3 greet points to 'wrapper', and wrapper holds an arrow labelled func back to the original greet. During steps 4 and 5 the active function is outlined."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Label 'Written as'. Options '@shout' (default) and 'greet = shout(greet)'. Swaps lines 6 to 8 of the code for the long form; the steps and diagram stay identical."
+              }
+            ],
+            "interactions": [
+              "Press Next to advance one step: the highlighted line moves and the greet arrow jumps from the original function to wrapper at step 3.",
+              "Switch 'Written as' to see that the @ line and the assignment produce the same picture."
+            ],
+            "defaults": "Opens at step 1 with the '@shout' form.",
+            "mustBeTrue": [
+              "@shout placed above def greet is equivalent to writing greet = shout(greet) after the definition.",
+              "In the example, greet('sam') returns 'HELLO SAM!'.",
+              "The decorator runs once, when the function is defined; the wrapper runs on every call.",
+              "@app.route('/') is the same mechanism with one extra step: app.route('/') is called first and returns the decorator."
+            ]
+          }
+        },
+        {
+          "say": "ok i wrote one to time my functions but now load_prices returns None??\n\ndef timer(func):\n    def wrapper(*args, **kwargs):\n        start = time.perf_counter()\n        func(*args, **kwargs)\n        print(f\"{func.__name__} took {time.perf_counter() - start:.3f}s\")\n    return wrapper\n\n@timer\ndef load_prices(path):\n    ...\n    return [19.99, 4.5, 102.0]\n\nprices = load_prices(\"prices.csv\")\nprint(prices)   # None",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Their code is nearly right; the answer is the two changed lines shown against their own function, with the reason in one sentence.",
+            "layout": "First sentence: your wrapper calls the function but drops what it returns, and a function that ends without a return gives None; keep the result and return it. Then a diff of their wrapper with the two changed lines, and a note confirming which 'return' was already correct.",
+            "elements": [
+              {
+                "kind": "diff",
+                "purpose": "Their timer function. Changed line: 'func(*args, **kwargs)' becomes 'result = func(*args, **kwargs)'. Added line after the print: 'return result'. Everything else unchanged."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 'return wrapper' on the last line is right as it is. That one hands back the replacement function when the decorator is applied; the missing one hands back the answer each time the function is called."
+              }
+            ],
+            "interactions": [
+              "Toggle the diff between 'before' and 'after' to see the printed value change from None to [19.99, 4.5, 102.0]."
+            ],
+            "defaults": "Opens on the 'after' side of the diff.",
+            "mustBeTrue": [
+              "As written, wrapper has no return statement, so every decorated call returns None.",
+              "With result = func(*args, **kwargs) and return result, print(prices) shows [19.99, 4.5, 102.0].",
+              "time.perf_counter() is the right clock for measuring elapsed time; the timing print is unaffected by the fix."
+            ]
+          }
+        },
+        {
+          "say": "and print(load_prices.__name__) says wrapper, is that a problem",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A yes-or-no worry with a one-line fix; a sentence on when the name matters and the line to add is the whole answer. A table of three attributes would dress it up.",
+            "layout": "First sentence: harmless until something reads the name: tracebacks, logging, help(), and Flask, which refuses a second route whose function is also called 'wrapper'. Add @functools.wraps(func) above def wrapper and the function keeps its own name and docstring. Then their timer with the two added lines marked, and the print that shows the difference.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: when the wrong name bites (debug output, help(), Flask's route names) and that functools.wraps copies the original function's name, docstring and other details onto the wrapper."
+              },
+              {
+                "kind": "code",
+                "purpose": "Their fixed timer with two additions marked: 'import functools' at the top and '@functools.wraps(func)' directly above 'def wrapper(*args, **kwargs):'. Below it: print(load_prices.__name__)  # load_prices (was: wrapper)."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "Without functools.wraps, load_prices.__name__ is 'wrapper' and load_prices.__doc__ is None.",
+              "With @functools.wraps(func), __name__ is 'load_prices', the docstring is preserved, and __wrapped__ refers to the original function.",
+              "In Python 3.12, wraps copies __module__, __name__, __qualname__, __doc__, __annotations__ and __type_params__, and updates __dict__.",
+              "In Flask, two view functions that are both named 'wrapper' collide: the second @app.route raises AssertionError: View function mapping is overwriting an existing endpoint function: wrapper."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "step-through",
+        "memory-diagram",
+        "segmented-control",
+        "diff",
+        "callout",
+        "text"
+      ]
+    },
+    {
+      "id": "python-12",
+      "persona": "backend developer at a marketplace doing a one-off data reconciliation",
+      "register": "conversational",
+      "need": "Make a membership check over millions of ids finish in seconds and fit on a small box.",
+      "turns": [
+        {
+          "say": "I have a list of about 2 million user ids (ints) from our warehouse export and 50k ids from a support ticket dump, and I need to know which of the 50k are in the big list. My loop with `if uid in all_ids` has been running for like 10 minutes. Is that expected??",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person needs the fix in one line and a feel for why the numbers explode; two inputs and three results show that the cost is lookups times list size and that a set removes the second factor.",
+            "layout": "First sentence: yes; 'in' on a list checks items one by one, so 50,000 lookups against 2,000,000 ids is around 50 billion comparisons, which is your ten minutes and counting. Turn the big list into a set once and the whole job takes well under a second. Then the one-line fix, two inputs from the question, and three results.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Two lines with the first marked: all_ids = set(all_ids); found = [uid for uid in ticket_ids if uid in all_ids]. A comment offers the even shorter found = set(ticket_ids) & all_ids."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Two fields: 'Ids in the big collection' 2,000,000 and 'Lookups' 50,000."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Three results: 'Comparisons with a list' about 50 billion; 'Estimated time with a list' about 8 to 17 minutes; 'Estimated time with a set' about 0.2 s, nearly all of it building the set."
+              }
+            ],
+            "interactions": [
+              "Change either number: comparisons and both time estimates update."
+            ],
+            "defaults": "Big collection 2,000,000 ids; Lookups 50,000.",
+            "mustBeTrue": [
+              "A successful lookup in a list scans half of it on average: 50,000 x 1,000,000 = 5 x 10^10 comparisons; a miss scans all 2,000,000.",
+              "Measured on CPython 3.12 on one laptop (approximately; machine-dependent): one lookup in a 2,000,000-int list takes about 9 to 20 ms depending on where the id sits and whether it is there at all, so 50,000 lookups take roughly 450 to 1,000 s, about 8 to 17 minutes.",
+              "With a set: building it from 2,000,000 ints takes about 0.1 to 0.2 s and 50,000 lookups take about 10 ms (approximately).",
+              "Membership in a list is O(n); in a set it is O(1) on average."
+            ]
+          }
+        },
+        {
+          "say": "nice that took a second. does the set eat a lot more memory than the list though? box only has 4GB",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A sizing question with a comfortable answer; three bars show what is extra and what is shared, which a single number would hide.",
+            "layout": "First sentence: about 67 MB for the set's own table against 16 MB for the list's, on top of roughly 56 MB of int objects that both point at; nowhere near 4 GB. Then a three-part bar chart using the same 2,000,000, a total, and a tip for freeing the list.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "Three bars in MB: 'list (pointers)' 16.0; 'set (hash table)' 67.1; 'the int objects themselves (shared by both)' 56. The shared bar is hatched to show it is not paid twice."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Ids' 2,000,000, carried over from the previous answer and still editable."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Extra memory for keeping the set' 67 MB, and 'If you keep both' about 139 MB in total."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: if the list is no longer needed, build the set straight from the file or run del all_ids_list after converting, and the 16 MB goes back."
+              }
+            ],
+            "interactions": [
+              "Change 'Ids' to see all three bars scale; the set's bar moves in jumps because its table doubles in size as it fills.",
+              "Hover a bar for bytes and megabytes."
+            ],
+            "defaults": "Ids 2,000,000, from the earlier turn.",
+            "mustBeTrue": [
+              "On 64-bit CPython 3.12, sys.getsizeof of an exactly sized list of 2,000,000 items, such as list(range(2_000_000)), is 16,000,056 bytes (8 bytes per reference); a list grown with append keeps some spare room and is a little larger (17,128,280 bytes in one measurement).",
+              "sys.getsizeof of a set of the same 2,000,000 ints is 67,109,080 bytes, about 64 MiB: a table of 4,194,304 slots at 16 bytes each.",
+              "Each int in this range is a 28-byte object, 56 MB for 2,000,000; the list and the set refer to the same objects.",
+              "The set's container is about 4.2 times the list's."
+            ]
+          }
+        },
+        {
+          "say": "what about keeping it sorted and using bisect instead, a coworker swears by that",
+          "intent": "compare",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A three-way tradeoff across speed, memory and extra abilities is a table; it lets the person see that the coworker is right about memory and wrong about speed.",
+            "layout": "First sentence: it works and uses the least memory, but it is slower than the set and only worth it if you also need ordering or range queries. Then a three-column comparison with the measured figures, and the bisect membership idiom, since bisect alone does not answer 'is it there'.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: plain list scan, sorted list + bisect, set. Rows: 'Steps per lookup at 2,000,000 ids' (1,000,000 on average / at most 21 / about 1); 'Container memory' (16 MB / 16 MB / 67 MB); '50,000 lookups, measured' (8 to 17 min / about 35 to 90 ms / about 10 ms); 'Set-up' (none / sort once, about 1 s / build once, about 0.2 s); 'Also gives you' (nothing / ordered data, range queries, nearest value / fast intersection and difference). Best cell in each row is tinted."
+              },
+              {
+                "kind": "code",
+                "purpose": "Five lines: import bisect; all_ids.sort(); def contains(sorted_ids, x): i = bisect.bisect_left(sorted_ids, x); return i < len(sorted_ids) and sorted_ids[i] == x. The return line is marked."
+              }
+            ],
+            "interactions": [
+              "Hover a row to read why the numbers differ (for example 'each bisect step halves the remaining range')."
+            ],
+            "defaults": "Sized for 2,000,000 ids and 50,000 lookups from the earlier turns.",
+            "mustBeTrue": [
+              "Binary search over 2,000,000 sorted items needs at most 21 comparisons (log2 of 2,000,000 is about 20.9).",
+              "bisect_left returns an insertion position, not a yes or no; membership needs the extra check i < len(a) and a[i] == x.",
+              "Measured on CPython 3.12 (approximately; machine-dependent): 50,000 bisect lookups take about 35 to 90 ms against about 10 ms for the set, several times slower but thousands of times faster than scanning; sorting 2,000,000 unsorted ints once takes about a second.",
+              "The sorted list keeps the 16 MB container; the set's is 67 MB."
+            ]
+          }
+        },
+        {
+          "say": "can you chart that",
+          "intent": "visualize",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They asked for the picture; the three growth curves on one chart, with their own size marked, are the answer and need no prose beyond a caption.",
+            "layout": "A one-line caption: steps per lookup as the collection grows, with your 2,000,000 marked. Then one chart with three lines and a switch for what the y-axis counts.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "X: number of ids, 1,000 to 10,000,000, log scale. Y: log scale. Three lines: 'list scan' (rises one-for-one with size), 'sorted list + bisect' (creeps up from 10 to 24), 'set' (flat at 1). A vertical marker at 2,000,000 labels the three values: 1,000,000, 21 and 1."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Label 'Show'. Options 'Steps per lookup' (default) and 'Time for 50,000 lookups'."
+              }
+            ],
+            "interactions": [
+              "Hover anywhere to read the three values at that size.",
+              "Switch 'Show' to time: the y-axis becomes seconds and the list line passes 8 minutes at the marker.",
+              "Drag the marker to another size."
+            ],
+            "defaults": "Marker at 2,000,000 ids; y-axis shows steps per lookup.",
+            "mustBeTrue": [
+              "At 2,000,000 ids: list scan averages 1,000,000 steps for a hit, bisect at most 21, set about 1.",
+              "At 1,000 ids: list 500 on average, bisect at most 10, set about 1.",
+              "At 10,000,000 ids: list 5,000,000 on average, bisect at most 24, set about 1."
+            ]
+          }
+        },
+        {
+          "say": "ah wait, I had that wrong, the ids aren't ints, they're strings like usr_8f3a9c2e41d07b65a2c4. does anything change",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The correction changes one of the earlier answers (memory) and not the other (speed); reusing the memory bars with an id-type switch shows exactly which.",
+            "layout": "First sentence: the approach does not change, a set of strings is still constant-time per lookup; memory does, because each 24-character id is a 65-byte object instead of 28, so the ids themselves grow from about 56 MB to 130 MB. Still fine on 4 GB. Then the earlier memory bars with a switch for id type and a new total.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Label 'Id type'. Options 'int' and '24-character string' (now selected)."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "The three bars from the memory answer: 'list (pointers)' 16.0 MB and 'set (hash table)' 67.1 MB unchanged; 'the id objects' now 130 MB, with a ghost outline at the earlier 56 MB."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Set plus the ids' about 197 MB (was about 123 MB with ints)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: a lookup hashes the string once and Python caches a string's hash on the object, so speed is about the same as with ints: on the order of 10 ms for 50,000 lookups either way (measured, approximately)."
+              }
+            ],
+            "interactions": [
+              "Flip 'Id type' back to int to compare the two totals.",
+              "The 'Ids' count from before is still editable and scales all bars."
+            ],
+            "defaults": "Id type '24-character string'; Ids 2,000,000.",
+            "mustBeTrue": [
+              "usr_8f3a9c2e41d07b65a2c4 is 24 ASCII characters; on CPython 3.12 such a str object is 65 bytes (41 plus one per character), against 28 for a small int.",
+              "2,000,000 x 65 bytes = 130 MB of id objects, up from 56 MB.",
+              "The set's own table is the same 67.1 MB either way, so set plus ids is about 197 MB.",
+              "Set membership stays O(1) on average for strings; a str caches its hash after the first computation."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "number-field",
+        "metric",
+        "bar-chart",
+        "callout",
+        "comparison-table",
+        "line-chart",
+        "segmented-control"
+      ]
+    },
+    {
+      "id": "python-13",
+      "persona": "hobbyist setting up a fresh Ubuntu laptop for a weekend project",
+      "register": "pasted-data",
+      "need": "Install a library without fighting the operating system.",
+      "turns": [
+        {
+          "say": "fresh ubuntu 24.04 install, just want to pip install requests and get this wall of text\n\nerror: externally-managed-environment\n\n× This environment is externally managed\n╰─> To install Python packages system-wide, try apt install\n    python3-xyz, where xyz is the package you are trying to\n    install.\n\n(theres more) what am i supposed to do, this used to just work",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The fix depends on what they are installing, and each branch is three commands; a short choice followed by copyable steps beats making them read the whole wall of text.",
+            "layout": "First sentence: nothing is broken; Ubuntu now stops pip from installing into the system Python so it cannot damage the tools apt manages. Make a virtual environment for your project and pip works normally inside it. Then a three-way choice of what they are installing, numbered steps with the commands for the chosen case, and one warning about the override flag.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Label 'I am installing'. Options: 'a library for my project' (default), 'a command-line tool', 'something Ubuntu already packages'."
+              },
+              {
+                "kind": "steps",
+                "purpose": "For the default: (1) Install venv support once; (2) Create an environment in the project folder; (3) Activate it; (4) Install. For 'a command-line tool': install pipx, then pipx install the tool. For the apt case: one apt command."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "One command block per step. Default path: sudo apt install python3-venv; python3 -m venv .venv; source .venv/bin/activate; pip install requests. Tool path: sudo apt install pipx; pipx install <tool>. Apt path: sudo apt install python3-requests. The prompt gains a (.venv) prefix after activation."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: pip install --break-system-packages requests also 'works'. The flag name is accurate; avoid it on a machine you care about."
+              }
+            ],
+            "interactions": [
+              "Pick what you are installing and the steps and commands change.",
+              "Each command has a copy button; ticking a step off dims it."
+            ],
+            "defaults": "Opens on 'a library for my project' with requests as the package name, from the question.",
+            "mustBeTrue": [
+              "The error comes from PEP 668: Ubuntu 23.04 and later (and Debian 12 and later) mark the system Python as externally managed with a file at /usr/lib/python3.12/EXTERNALLY-MANAGED on Ubuntu 24.04.",
+              "Ubuntu 24.04 ships Python 3.12.",
+              "Inside an activated virtual environment, pip install requests succeeds without sudo and touches nothing outside the .venv folder.",
+              "sudo apt install python3-requests installs Ubuntu's packaged version system-wide; pipx is for applications, each in its own environment."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "segmented-control",
+        "steps",
+        "terminal",
+        "callout"
+      ]
+    },
+    {
+      "id": "python-14",
+      "persona": "analyst processing large event exports on a 16 GB laptop, dictating between meetings",
+      "register": "voice",
+      "need": "Process a file bigger than comfortable memory without the machine falling over.",
+      "turns": [
+        {
+          "say": "ok so I have this six gig csv of events and I do rows equals line dot split comma for line in open events dot csv in square brackets and my laptop just dies it has sixteen gigs of ram so I don't get it shouldn't six fit in sixteen and someone said use a generator what does that actually change",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The wrong assumption is 'six on disk is six in memory'; an estimate they can tune to their own line shape, next to a flat line for the generator, corrects it with their numbers.",
+            "layout": "First sentence: six GB of text becomes several times that as Python objects, because every line turns into a list of small strings that each carry about 40 bytes of overhead, and the square brackets keep all of them alive at once. A generator hands over one row at a time, so memory stays flat however big the file is. Then an estimator with three inputs, a chart of memory as the file is read, and the two-character change.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Three fields: 'File size' 6 GB (from the question); 'Typical line length' 120 characters including the line break, and 'Fields per line' 12 (both assumed, editable)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'In memory as a list of lists' about 38 GB, 'Times the file size' 6.3x, and 'With a generator' one row at a time, under 1 KB."
+              },
+              {
+                "kind": "area-chart",
+                "purpose": "Memory in GB (y) against fraction of the file read (x, 0 to 100 percent). The list-comprehension area climbs in a straight line to the estimate and crosses a dashed line labelled 'your RAM: 16 GB' at about 42 percent of the file. The generator line stays flat at the bottom."
+              },
+              {
+                "kind": "diff",
+                "purpose": "rows = [line.split(',') for line in open('events.csv')] becomes rows = (line.split(',') for line in open('events.csv')), followed by 'for row in rows: handle(row)'. Only the brackets change."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: for real CSV (quoted commas, headers) use csv.reader(f), which is also lazy and reads one row at a time."
+              }
+            ],
+            "interactions": [
+              "Edit line length or field count to match the real file: the estimate, the multiple and the point where the area crosses 16 GB all move.",
+              "Hover the chart to read memory at any point in the file."
+            ],
+            "defaults": "File size 6 GB; line length 120 characters; 12 fields per line.",
+            "mustBeTrue": [
+              "At 120 bytes per line including the newline, 6 GB is 50 million lines.",
+              "On 64-bit CPython 3.12 a line of 12 nine-character fields becomes a 152-byte list plus twelve 50-byte strings plus an 8-byte reference: about 760 bytes, about 6.3 times its 120 bytes on disk.",
+              "50,000,000 x 760 bytes is about 38 GB, more than twice the 16 GB of RAM.",
+              "A generator expression object is about 200 bytes regardless of how many items it will produce; a file object yields one line at a time.",
+              "An empty str is 41 bytes on CPython 3.12 and each ASCII character adds 1."
+            ]
+          }
+        },
+        {
+          "say": "what's the actual difference between yield and return like what does python do differently",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Pausing and resuming is behaviour over time; stepping through a five-line generator and watching it stop mid-function and pick up again is the explanation, and swapping the one word shows what return does instead.",
+            "layout": "First sentence: return ends the function and throws its local variables away; yield hands back one value and freezes the function where it stands, variables and all, until the next value is asked for. Then a five-line generator that can be stepped, a switch between yield and return on its fourth line, and its state and the variable n shown at every step.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "def countdown(n): / print('start') / while n > 0: / yield n / n -= 1 / print('done'). Below it: g = countdown(3) and four next(g) calls. The line where the function is paused is marked with a pause icon."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Six states with Back and Next: g = countdown(3) (nothing printed yet); next(g) prints 'start' and gives 3; next(g) gives 2; next(g) gives 1; next(g) prints 'done' and raises StopIteration; a final state showing a for loop doing the same thing without the error."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Label 'Line 4'. Options 'yield n' (default) and 'return n'. With 'return n' the steps collapse to one: countdown(3) prints 'start', returns 3 and is over."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Live values at each step: 'state' (created, running, paused at yield, finished), 'n' (3, 2, 1, 0), 'value handed out', and 'printed so far'."
+              }
+            ],
+            "interactions": [
+              "Press Next: the pause marker moves, and state, n and the output update.",
+              "Switch 'Line 4' to 'return n' to see the function run straight through once and stop for good after the first value."
+            ],
+            "defaults": "Opens on 'yield n', just after g = countdown(3): state 'created', nothing printed.",
+            "mustBeTrue": [
+              "Calling countdown(3) runs none of the body: nothing is printed and a generator object is returned.",
+              "The first next(g) prints 'start' and returns 3; the following two return 2 and 1.",
+              "The fourth next(g) prints 'done' and raises StopIteration; a for loop catches that for you.",
+              "inspect.getgeneratorstate(g) reports GEN_CREATED before the first next(), GEN_SUSPENDED between values, and GEN_CLOSED after it finishes.",
+              "With 'return n' in place of 'yield n' it is an ordinary function: countdown(3) prints 'start' at once and returns 3; there is no generator and nothing to resume."
+            ]
+          }
+        },
+        {
+          "say": "can I loop over it a second time I need one pass to count the rows and another to process them",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A direct question with a short answer and a trap (it fails silently); a sentence and a few lines of code cover it.",
+            "layout": "First sentence: no; a generator is used up after one pass, and the second loop simply sees nothing, with no error to warn you. Then the two ways out in a short list, with code for the first: wrap the opening in a function and call it once per pass, or do both jobs in a single pass.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "One sentence with the answer and the silent-failure warning, then a two-item list of the options."
+              },
+              {
+                "kind": "code",
+                "purpose": "def rows(): / with open('events.csv') as f: / for line in f: / yield line.split(',') / (blank) / count = sum(1 for _ in rows()) / for row in rows(): handle(row). The two calls to rows() are marked."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "g = (x * x for x in range(5)); sum(g) is 30, and a second sum(g) is 0.",
+              "list(g) on an exhausted generator returns [] and raises no exception.",
+              "Calling a generator function again returns a fresh generator, so each pass re-reads the file from the start."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "metric",
+        "area-chart",
+        "diff",
+        "callout",
+        "code",
+        "step-through",
+        "segmented-control",
+        "key-value-list",
+        "text"
+      ]
+    },
+    {
+      "id": "python-15",
+      "persona": "senior engineer turning on strict mypy in a legacy service",
+      "register": "expert",
+      "need": "Clear type errors correctly and pick conventions the team can keep.",
+      "turns": [
+        {
+          "say": "mypy 1.11, strict.\n\ndef mean(xs: list[float]) -> float:\n    return sum(xs) / len(xs)\n\ncounts: list[int] = [3, 5, 8]\nmean(counts)\n\nstats.py:5: error: Argument 1 to \"mean\" has incompatible type \"list[int]\"; expected \"list[float]\"  [arg-type]\n\nint is accepted where float is expected everywhere else. why not here",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An expert wants the soundness argument and the idiomatic fix; a four-line counterexample makes the argument, a one-line diff is the fix, and a small table generalises it.",
+            "layout": "First sentence: because list is mutable it is invariant; if list[int] were accepted as list[float], mean would be allowed to append 2.5 to your list of ints. Annotate the parameter as Sequence[float], which is read-only and therefore covariant, and the call type-checks. Then the counterexample, the diff, and a table of which containers accept this.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "The counterexample mypy is protecting against, with the append line marked: def mean(xs: list[float]) -> float: / xs.append(2.5)  # legal for list[float] / return sum(xs) / len(xs) / counts: list[int] = [3, 5, 8] / mean(counts)  # counts would now hold a float."
+              },
+              {
+                "kind": "diff",
+                "purpose": "'def mean(xs: list[float]) -> float:' becomes 'def mean(xs: Sequence[float]) -> float:' with 'from collections.abc import Sequence' added at the top."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: Annotation, Variance, Accepts list[int] where ...[float] is expected. Rows: list[float] (invariant, no); Sequence[float] (covariant, yes); Iterable[float] (covariant, yes); tuple[float, ...] (covariant, yes, for a tuple of ints); dict[str, float] (invariant in the value, no); Mapping[str, float] (covariant in the value, yes)."
+              }
+            ],
+            "interactions": [
+              "Hover a table row for a one-line reason, for example 'no append method, so nothing unsafe can be written through it'."
+            ],
+            "defaults": "Opens with the diff applied and the Sequence row highlighted.",
+            "mustBeTrue": [
+              "mypy accepts int where float is expected as a special case from PEP 484; that rule applies to the element type, and list is invariant in its element type.",
+              "Sequence, Iterable and tuple are covariant, so Sequence[float] accepts a list[int] argument.",
+              "With xs: Sequence[float], a call to xs.append(...) inside mean is itself a type error, which is what makes the covariance safe.",
+              "Sequence should be imported from collections.abc; typing.Sequence is a deprecated alias since Python 3.9."
+            ]
+          }
+        },
+        {
+          "say": "side question, half the codebase says Optional[str] and half says str | None. we still support 3.9. is there any actual difference",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A convention question with one real constraint; the constraint is a sentence, the recommendation is a sentence.",
+            "layout": "First sentence: to a type checker they are identical; the difference is at runtime, where str | None only evaluates on Python 3.10 and later. Then the 3.9 specifics in two short points (when it fails, how the __future__ import avoids it and where that stops working), and a one-line recommendation: while 3.9 is supported, either keep Optional or add the __future__ import everywhere and switch.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "One answer sentence, two short points on 3.9 behaviour, one recommendation."
+              },
+              {
+                "kind": "code",
+                "purpose": "Three lines: 'from __future__ import annotations' / 'def find(name: str | None = None) -> str | None: ...  # fine on 3.9 with the import' / 'Alias = str | None  # still a TypeError on 3.9: this line is executed'."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "Optional[str] and Union[str, None] are the same type, and str | None means the same to mypy.",
+              "The X | Y syntax for types was added in Python 3.10 (PEP 604); on 3.9, def f(x: str | None = None) raises TypeError: unsupported operand type(s) for |: 'type' and 'NoneType'.",
+              "With from __future__ import annotations the annotation is stored as the string 'str | None' and not evaluated, so the def works on 3.9.",
+              "The import does not help where the expression is executed, such as a module-level alias X = str | None, or libraries that evaluate annotations at runtime."
+            ]
+          }
+        },
+        {
+          "say": "last thing, for the JSON payloads coming off our API: TypedDict, dataclass, or pydantic model?",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Three options judged on the same handful of criteria is a comparison table; a 'what matters most' switch turns it from a reference into a recommendation.",
+            "layout": "First sentence: pydantic at the boundary where untrusted JSON arrives, because it is the only one of the three that checks the data at runtime; dataclasses for objects your own code creates; TypedDict when the value has to stay a plain dict. Then a three-column table and a switch for the priority.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: TypedDict, dataclass, pydantic model (v2). Rows: 'Checks data at runtime' (no / no / yes, with type coercion by default); 'What you hold at runtime' (a plain dict / a class instance / a class instance); 'Access' (payload[\"id\"] / payload.id / payload.id); 'From raw JSON' (json.loads result used as is / build it yourself with Cls(**data) / Model.model_validate_json(raw)); 'Dependency' (standard library, 3.8+ / standard library, 3.7+ / third-party package); 'Bad input, e.g. id: \"abc\" for an int' (accepted silently / accepted silently / ValidationError)."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Label 'What matters most'. Options: 'rejecting bad input' (default, highlights pydantic), 'no new dependency' (highlights dataclass), 'keeping plain dicts' (highlights TypedDict)."
+              }
+            ],
+            "interactions": [
+              "Pick a priority and the matching column is highlighted with a one-line reason under the table."
+            ],
+            "defaults": "Opens on 'rejecting bad input', since the payloads come from outside.",
+            "mustBeTrue": [
+              "A TypedDict is an ordinary dict at runtime (PEP 589, Python 3.8); nothing is validated when it is created.",
+              "A dataclass (PEP 557, Python 3.7) does not check field types at runtime: User(id='abc') succeeds for a field annotated int.",
+              "In pydantic v2, Model.model_validate({'id': '42'}) converts the string to the int 42 in the default (lax) mode and raises ValidationError for 'abc'.",
+              "The pydantic v2 method names are model_validate, model_validate_json and model_dump (v1 used parse_obj, parse_raw and dict)."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "diff",
+        "comparison-table",
+        "text",
+        "segmented-control"
+      ]
+    },
+    {
+      "id": "python-16",
+      "persona": "support engineer reading a timestamp out of a log line during an incident",
+      "register": "terse",
+      "need": "Turn an epoch number into a local time, now, and know how to do it in code.",
+      "turns": [
+        {
+          "say": "1735084800 to datetime python, need it in new york time",
+          "intent": "convert",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They need the converted time immediately and the two lines to do it again; a tiny converter earns its place because the next log line will have a different number, possibly in milliseconds.",
+            "layout": "First sentence: that is 2024-12-24 19:00:00 in New York (EST, UTC-5), which is midnight on 25 December in UTC. Then the two lines of Python, and a small converter: the timestamp, a zone, a unit switch, and three results.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "from datetime import datetime / from zoneinfo import ZoneInfo / datetime.fromtimestamp(1735084800, tz=ZoneInfo('America/New_York')), with the tz= argument marked and the result shown as a comment: 2024-12-24 19:00:00-05:00."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Timestamp', 1735084800."
+              },
+              {
+                "kind": "select",
+                "purpose": "'Time zone', default America/New_York; a searchable list of IANA zone names with UTC pinned at the top."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Unit': seconds (default) or milliseconds."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Three rows: 'UTC' 2024-12-25 00:00:00; 'America/New_York' 2024-12-24 19:00:00 (EST, UTC-5); 'ISO 8601' 2024-12-24T19:00:00-05:00."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: a 13-digit value is milliseconds; divide by 1000 first. Avoid datetime.utcfromtimestamp(), which is deprecated since Python 3.12 and returns a datetime with no zone attached."
+              }
+            ],
+            "interactions": [
+              "Paste another timestamp or pick another zone: all three result rows and the code line update.",
+              "Switch Unit to milliseconds when the number has 13 digits."
+            ],
+            "defaults": "Timestamp 1735084800, zone America/New_York, unit seconds.",
+            "mustBeTrue": [
+              "1735084800 is 2024-12-25 00:00:00 UTC.",
+              "In America/New_York that is 2024-12-24 19:00:00-05:00 (Eastern Standard Time).",
+              "The same instant in Asia/Kolkata is 2024-12-25 05:30:00+05:30.",
+              "A summer value shows the offset change: 1751328000 is 2025-06-30 20:00:00-04:00 in New York (EDT).",
+              "zoneinfo is in the standard library from Python 3.9; datetime.utcfromtimestamp() is deprecated since 3.12."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "number-field",
+        "select",
+        "segmented-control",
+        "key-value-list",
+        "callout"
+      ]
+    },
+    {
+      "id": "python-17",
+      "persona": "sales-operations analyst moving a monthly report from Excel to pandas",
+      "register": "pasted-data",
+      "need": "Reproduce a SUMIFS-and-pivot report in pandas and trust the numbers.",
+      "turns": [
+        {
+          "say": "coming from excel, how do i do the equivalent of a sumifs per region per month in pandas? data looks like this\n\nmonth,region,sales\n2024-01,East,21500\n2024-01,West,17200\n2024-01,East,4300\n2024-02,East,23900\n2024-02,West,14800\n2024-02,West,3100\n2024-03,East,26100\n2024-03,West,19900\n2024-03,East,1200",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They pasted real rows, so the best answer runs the method on those rows and shows which input rows feed each total; that is the mental model of groupby that Excel users lack.",
+            "layout": "First sentence: df.groupby(['month', 'region'])['sales'].sum() is your SUMIFS, one total for every month-and-region pair. Then the three lines of code, and their nine rows next to the six totals with the links between them.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "import pandas as pd / df = pd.read_csv('sales.csv') / totals = df.groupby(['month', 'region'])['sales'].sum(), with the groupby line marked."
+              },
+              {
+                "kind": "new:reshape-diagram",
+                "purpose": "Left: the nine pasted rows. Right: the six result rows (month, region, total): 2024-01 East 25,800; 2024-01 West 17,200; 2024-02 East 23,900; 2024-02 West 17,900; 2024-03 East 27,300; 2024-03 West 19,900. Lines connect each result row to the source rows that were added to make it; for example 2024-01 East 25,800 is linked to 21,500 and 4,300. Rows are colour-banded by group."
+              }
+            ],
+            "interactions": [
+              "Hover a total to highlight the source rows that went into it; hover a source row to see which total it landed in."
+            ],
+            "defaults": "Their nine rows, grouped by month and region, summing sales.",
+            "mustBeTrue": [
+              "Totals: 2024-01 East 25,800 and West 17,200; 2024-02 East 23,900 and West 17,900; 2024-03 East 27,300 and West 19,900.",
+              "East sums to 77,000 and West to 55,000; the grand total is 132,000.",
+              "The result is a Series with a two-level index (month, region); .reset_index() turns it into an ordinary three-column DataFrame."
+            ]
+          }
+        },
+        {
+          "say": "ok how do i get the regions across the top like a pivot table",
+          "intent": "reformat",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They asked for a different shape of the same numbers; the reshaped table is the answer, with the one line that produces it so they can keep it in the script.",
+            "layout": "First sentence: that shape is a pivot, df.pivot_table(index='month', columns='region', values='sales', aggfunc='sum'). Then the table with months down the side and East and West across, an option to add totals, and the code line.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Rows 2024-01, 2024-02, 2024-03; columns East and West: 25,800 / 17,200; 23,900 / 17,900; 27,300 / 19,900. With totals on, an 'All' column (43,000; 41,800; 47,200) and an 'All' row (77,000; 55,000; 132,000) appear."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "'Show totals (margins=True)', off by default."
+              },
+              {
+                "kind": "code",
+                "purpose": "wide = df.pivot_table(index='month', columns='region', values='sales', aggfunc='sum'), with aggfunc='sum' marked; the margins=True argument appears when the checkbox is ticked."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: pivot_table averages by default. Leave out aggfunc='sum' and January East shows 12,900, the mean of 21,500 and 4,300, not the total."
+              }
+            ],
+            "interactions": [
+              "Tick 'Show totals' to add the All row and column and see the argument appear in the code."
+            ],
+            "defaults": "Totals off; values carried from the previous answer.",
+            "mustBeTrue": [
+              "The pivot shows East 25,800 / 23,900 / 27,300 and West 17,200 / 17,900 / 19,900 for January to March.",
+              "With margins=True the month totals are 43,000, 41,800 and 47,200 and the grand total is 132,000.",
+              "pivot_table's default aggfunc is the mean; for January East that would give 12,900 instead of 25,800.",
+              "The same table comes from the earlier result with totals.unstack()."
+            ]
+          }
+        },
+        {
+          "say": "now how much did each region change month over month, as a percent",
+          "intent": "calculate",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Four percentages are easier to read on the lines they describe; the chart shows direction, the table gives the exact figures.",
+            "layout": "First sentence: wide.pct_change() * 100 gives it: East fell 7.4% in February and rose 14.2% in March; West rose 4.1% and then 11.2%. Then the line of code, the small percentage table, and a two-line chart of the monthly totals with each change written on its segment.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "change = wide.pct_change() * 100, with a second line change.round(1)."
+              },
+              {
+                "kind": "table",
+                "purpose": "Rows 2024-01, 2024-02, 2024-03; columns East and West, in percent: a dash for January in both; -7.4 and +4.1 for February; +14.2 and +11.2 for March. Negative cells tinted red, positive green."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Monthly sales for East and West (y in dollars, x the three months). Each segment between months carries its percentage label, for example '-7.4%' on East from January to February."
+              }
+            ],
+            "interactions": [
+              "Hover a point for the month's total and the change from the month before."
+            ],
+            "defaults": "Built on the wide table from the previous turn.",
+            "mustBeTrue": [
+              "East: 23,900 / 25,800 - 1 = -7.36% in February; 27,300 / 23,900 - 1 = +14.23% in March.",
+              "West: 17,900 / 17,200 - 1 = +4.07% in February; 19,900 / 17,900 - 1 = +11.17% in March.",
+              "pct_change returns fractions (for example -0.0736), so multiply by 100 for percent.",
+              "The first row (January) is NaN for both regions."
+            ]
+          }
+        },
+        {
+          "say": "why is january NaN and not 0",
+          "intent": "explain",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A conceptual question with a one-sentence answer; the reader needs the reason and the two ways to handle it, not another table.",
+            "layout": "First sentence: because there is no December in your data to compare January with, so the change is unknown, and 0 would wrongly claim sales were flat. Then one line each for the two usual treatments: drop that row with .dropna(), or show it as a dash when formatting the report.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "One sentence with the reason, then two short options: change.dropna() to remove the row, or leave NaN in the data and display it as a dash."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "pct_change computes (current - previous) / previous; the first row has no previous row, so the result is NaN.",
+              "NaN means 'not a number / missing'; pandas skips NaN in sums and means by default (skipna=True).",
+              "Replacing it with 0 via fillna(0) would assert a 0% change that the data does not support."
+            ]
+          }
+        },
+        {
+          "say": "ugh typo in what i pasted, feb west is 18400 not 14800. what does that do to the numbers",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A correction to one input ripples through three earlier answers; showing old and new values side by side in the same table and chart makes clear what changed and what did not.",
+            "layout": "First sentence: it flips West's story: February becomes 21,500, up 25.0% on January, and March turns from an 11.2% rise into a 7.4% fall. East is untouched. Then the corrected value as an editable field, the totals and percentage tables with changed cells marked old-to-new, and the redrawn chart.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'2024-02, West, first row', now 18,400 (was 14,800). Editable, so other corrections can be tried."
+              },
+              {
+                "kind": "button",
+                "purpose": "'Reset to what I pasted': puts 14,800 back so the original figures can be compared."
+              },
+              {
+                "kind": "table",
+                "purpose": "The wide table and the percent table from before, with changed cells shown as old value struck through and new value beside it: West February 17,900 to 21,500; West February change +4.1% to +25.0%; West March change +11.2% to -7.4%. With totals on, February All 41,800 to 45,400 and grand total 132,000 to 135,600."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "The earlier two-line chart with West redrawn through 17,200, 21,500, 19,900 and the old West line left as a faint dashed trace."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Cells that changed' 3 of 12 (one total, two percentages); 'West total' 58,600."
+              }
+            ],
+            "interactions": [
+              "Edit the corrected value: totals, percentages and the chart recompute and the changed-cell marks follow.",
+              "Press 'Reset to what I pasted' to see the original 14,800 figures again."
+            ],
+            "defaults": "The corrected value 18,400; everything else as pasted.",
+            "mustBeTrue": [
+              "West February becomes 18,400 + 3,100 = 21,500.",
+              "West February change is 21,500 / 17,200 - 1 = +25.0%; West March change is 19,900 / 21,500 - 1 = -7.44%.",
+              "West's three-month total becomes 58,600 and the grand total 135,600.",
+              "East's totals (25,800, 23,900, 27,300) and percentages (-7.36%, +14.23%) do not change."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "new:reshape-diagram",
+        "table",
+        "checkbox",
+        "callout",
+        "line-chart",
+        "text",
+        "number-field",
+        "button",
+        "metric"
+      ]
+    },
+    {
+      "id": "python-18",
+      "persona": "backend developer modelling particles for a simulation service",
+      "register": "conversational",
+      "need": "Define a small data class correctly and cheaply for millions of instances.",
+      "turns": [
+        {
+          "say": "getting this on import:\n\nValueError: mutable default <class 'list'> for field tags is not allowed: use default_factory\n\n@dataclass\nclass Particle:\n    x: float\n    y: float\n    z: float\n    tags: list[str] = []\n\nwhat's it want from me",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One line is wrong and the error names the fix; the corrected line as a diff plus a sentence of why is the complete answer.",
+            "layout": "First sentence: write tags: list[str] = field(default_factory=list); a bare [] would be one list shared by every Particle, so dataclasses refuses it when the class is defined. Then the two-line diff.",
+            "elements": [
+              {
+                "kind": "diff",
+                "purpose": "'from dataclasses import dataclass' becomes 'from dataclasses import dataclass, field', and 'tags: list[str] = []' becomes 'tags: list[str] = field(default_factory=list)'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: default_factory is called once per new Particle, so each one gets its own empty list. An immutable default such as tags: tuple[str, ...] = () needs no factory."
+              }
+            ],
+            "interactions": [
+              "Hover the changed line to read 'list is called for each instance'."
+            ],
+            "defaults": "Opens with the fixed version shown.",
+            "mustBeTrue": [
+              "The ValueError is raised when the class is defined (at import), not when a Particle is created.",
+              "field(default_factory=list) calls list() once per instance, so Particle(0, 0, 0).tags is not Particle(1, 1, 1).tags.",
+              "field must be imported from dataclasses.",
+              "The same error is raised for dict and set defaults."
+            ]
+          }
+        },
+        {
+          "say": "we create about 5 million of these in a sim run. is frozen=True or slots=True worth turning on",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The two flags answer different questions, and one of them has a number attached that scales with their 5 million; two switches and a memory figure make the tradeoff concrete.",
+            "layout": "First sentence: slots=True is: it cuts each instance from about 96 to 64 bytes, roughly 160 MB less across 5 million. frozen=True is about safety, not speed or memory, and makes creating each object several times slower. Then the instance count, two switches, the memory result, and a short table of what each flag gives and costs.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Instances', 5,000,000."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "Two checkboxes: 'slots=True' and 'frozen=True', both off to start."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Memory for the instances' 480 MB with slots off, 320 MB with slots on; 'Saved' 160 MB (one third). A second line notes the 5 million empty tags lists cost another 280 MB either way."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: Flag, What you get, What it costs. Rows: slots=True (about one third less memory per instance, no per-instance __dict__ / cannot add attributes that are not declared); frozen=True (assignment raises FrozenInstanceError; a __hash__ is generated, though hashing a Particle still fails while tags is a list / construction is roughly 3 to 5 times slower, no in-place updates)."
+              },
+              {
+                "kind": "code",
+                "purpose": "@dataclass(slots=True) above the class, with the argument marked; frozen=True is added when its box is ticked."
+              }
+            ],
+            "interactions": [
+              "Tick slots: the memory figure drops from 480 MB to 320 MB and the decorator line updates.",
+              "Tick frozen: memory does not change; a note appears that positions can no longer be updated in place.",
+              "Change Instances to see the saving scale."
+            ],
+            "defaults": "Instances 5,000,000; both flags off.",
+            "mustBeTrue": [
+              "Measured with tracemalloc on 64-bit CPython 3.12 for this four-field class (approximately): 96 bytes per instance without slots and 64 with, not counting the field values.",
+              "Across 5,000,000 instances that is 480 MB against 320 MB, a saving of 160 MB.",
+              "Each instance's own empty list is a further 56 bytes: 280 MB for 5,000,000, with or without slots.",
+              "With slots=True an instance has no __dict__, and assigning an undeclared attribute raises AttributeError.",
+              "With frozen=True, assigning to a field raises dataclasses.FrozenInstanceError and construction is slower (roughly 3 to 5 times in a simple timing on CPython 3.12, approximately), because __init__ has to go through object.__setattr__. hash() of a frozen Particle still raises TypeError: unhashable type: 'list' while tags is a list."
+            ]
+          }
+        },
+        {
+          "say": "hm wait, scratch that, prod image is still python 3.9. does that change your answer",
+          "intent": "what-if",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The correction takes one flag away and makes the memory case stronger; a two-column version table shows which half changed, the figure recomputed for 3.9 shows why it is still worth doing, and the workaround code shows what staying on 3.9 costs.",
+            "layout": "First sentence: yes: slots=True was added to @dataclass in Python 3.10, so on 3.9 it is a TypeError at import; frozen=True and default_factory work as they are. The saving is bigger on 3.9, about 152 bytes per instance down to 64, so writing __slots__ by hand is worth it: roughly 440 MB across your 5 million. Then the memory figures recomputed for 3.9, a small table of what is available on 3.9 against 3.10 and later, and the workaround with its catch.",
+            "elements": [
+              {
+                "kind": "metric",
+                "purpose": "'Memory for the instances on Python 3.9': 760 MB without __slots__, 320 MB with; 'Saved' 440 MB. Uses the 5,000,000 instances from the previous answer."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: Feature, Python 3.9, Python 3.10+. Rows: @dataclass(slots=True) (no, TypeError / yes); @dataclass(kw_only=True) (no / yes); @dataclass(frozen=True) (yes / yes); field(default_factory=list) (yes / yes); list[str] as an annotation (yes / yes)."
+              },
+              {
+                "kind": "code",
+                "purpose": "The 3.9 workaround, with two lines marked: __slots__ = ('x', 'y', 'z', 'tags') inside the class, and 'tags: list[str]' with no default. A comment explains that a default on a slotted field is not possible here, so callers must pass tags."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: Python 3.9 reached end of life in October 2025 and no longer receives security fixes; moving the image to 3.10 or later gets you slots=True and removes the workaround."
+              }
+            ],
+            "interactions": [
+              "Hover a table cell marked 'no' to see the exact error raised on 3.9.",
+              "The instance count from the previous answer still drives the memory figures."
+            ],
+            "defaults": "Opens with the 3.9 column highlighted and 5,000,000 instances carried over.",
+            "mustBeTrue": [
+              "On Python 3.9, @dataclass(slots=True) raises TypeError: dataclass() got an unexpected keyword argument 'slots'.",
+              "The slots and kw_only parameters were added to dataclass in Python 3.10; frozen and default_factory exist since 3.7.",
+              "Measured with tracemalloc on 64-bit CPython 3.9 (approximately): about 152 bytes per instance for this class without __slots__ and 64 with hand-written __slots__; across 5,000,000 instances that is 760 MB against 320 MB, a saving of 440 MB.",
+              "On 3.9, declaring __slots__ by hand and also giving tags a default (including field(default_factory=list)) raises ValueError: 'tags' in __slots__ conflicts with class variable.",
+              "Python 3.9 reached end of life in October 2025."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diff",
+        "callout",
+        "number-field",
+        "checkbox",
+        "metric",
+        "comparison-table",
+        "code"
+      ]
+    },
+    {
+      "id": "python-19",
+      "persona": "graduate student starting a first real Python project on a Mac",
+      "register": "conversational",
+      "need": "Pick one tool for environments and packages, set the project up, and know what to commit.",
+      "turns": [
+        {
+          "say": "every python tutorial uses a different thing. pip, venv, pipx, conda, poetry, uv... I just want to start a small project (scrape some prices, save to csv) on my mac without making a mess. which one do I actually use",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The confusion is that six names sound like six competing answers; a table that says what each one is for, with a recommendation up front, sorts them in one look.",
+            "layout": "First sentence: use uv; it is one tool that creates the environment, installs packages and pins versions. pip with venv is the built-in fallback that most tutorials assume. Then a table of the six tools by job, with a switch for what the reader is trying to do.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns: Tool, What it is for, Comes with Python, Installs Python versions, Lock file. Rows: pip (installs packages / yes / no / no); venv (creates an isolated environment / yes / no / no); pipx (installs command-line apps, each in its own environment / no / no / no); conda (environments plus packages, including non-Python libraries / no / yes / not built in); poetry (project dependencies, lock file, publishing / no / no / poetry.lock); uv (environments, packages, Python versions and lock file in one / no / yes / uv.lock)."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Label 'I want to'. Options: 'start a project' (default, highlights uv and the pip + venv pair), 'install a command-line tool' (highlights pipx and uv tool), 'use scientific libraries with compiled dependencies' (highlights conda)."
+              }
+            ],
+            "interactions": [
+              "Pick what you want to do and the relevant rows are highlighted with a one-line reason."
+            ],
+            "defaults": "Opens on 'start a project'.",
+            "mustBeTrue": [
+              "pip and venv ship with Python; venv has been in the standard library since 3.3.",
+              "uv is made by Astral, written in Rust, and was first released in February 2024; it can also install Python itself (uv python install 3.12).",
+              "pipx is for installing applications, not libraries for a project.",
+              "Poetry records exact versions in poetry.lock; uv records them in uv.lock."
+            ]
+          }
+        },
+        {
+          "say": "ok uv then. how do I actually start one? I want python 3.12, and I'll need requests and beautifulsoup. and pytest I guess, but that's just for me testing, not part of the actual thing",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A set-up procedure is commands in order; numbered steps with copyable commands and a picture of the folder they end up with let the reader check they are on track.",
+            "layout": "First sentence: five commands and you are running. Then numbered steps, each with its command, the folder as it looks afterwards, and the part of pyproject.toml that the commands wrote.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "Five steps: (1) Install uv; (2) Create the project on Python 3.12; (3) Add the two libraries; (4) Add pytest as a development dependency; (5) Run the script and the tests."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "One block per step: brew install uv; uv init --python 3.12 pricewatch, then cd pricewatch; uv add requests beautifulsoup4; uv add --dev pytest; uv run main.py and uv run pytest."
+              },
+              {
+                "kind": "file-tree",
+                "purpose": "pricewatch/ containing .gitignore, .python-version, .venv/ (collapsed, marked 'created by uv add'), README.md, main.py, pyproject.toml, uv.lock (marked 'created by uv add')."
+              },
+              {
+                "kind": "code",
+                "purpose": "The relevant part of pyproject.toml with two blocks marked: dependencies = [\"beautifulsoup4>=...\", \"requests>=...\"] under [project], and dev = [\"pytest>=...\"] under [dependency-groups]. Also requires-python = \">=3.12\"."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the package is named beautifulsoup4 on PyPI and imported as bs4: from bs4 import BeautifulSoup. There is no need to activate anything; uv run uses the project's environment."
+              }
+            ],
+            "interactions": [
+              "Tick each step as it is done; each command has a copy button.",
+              "Click a file in the tree to read one line on what it is for."
+            ],
+            "defaults": "Project name 'pricewatch' (suggested), Python 3.12, packages requests, beautifulsoup4 and pytest, from the question.",
+            "mustBeTrue": [
+              "uv init --python 3.12 pricewatch creates pyproject.toml, .python-version (containing 3.12), README.md, main.py and .gitignore, with requires-python = \">=3.12\".",
+              "The first uv add creates the .venv folder and the uv.lock file.",
+              "uv add --dev pytest records pytest under [dependency-groups] dev in pyproject.toml, not under the project's dependencies.",
+              "The PyPI package is beautifulsoup4 and its import name is bs4."
+            ]
+          }
+        },
+        {
+          "say": "which of these files go in git",
+          "intent": "lookup",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is a yes or no per file in the tree they just saw; marking that tree is faster to read than a sentence listing seven names.",
+            "layout": "First sentence: everything except .venv, and uv init already made the folder a git repository with a .gitignore that leaves .venv out. Then the same folder tree with a commit or ignore mark on each entry.",
+            "elements": [
+              {
+                "kind": "file-tree",
+                "purpose": "The pricewatch/ tree from the previous answer with a badge on each entry: pyproject.toml, uv.lock, .python-version, .gitignore, README.md and main.py marked 'commit'; .venv/ marked 'ignore' and greyed."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: uv.lock is the one people wrongly leave out. It pins exact versions, so a teammate who runs uv sync gets the same environment you have."
+              }
+            ],
+            "interactions": [
+              "Hover a file for the reason it is committed or ignored."
+            ],
+            "defaults": "Opens with all badges visible.",
+            "mustBeTrue": [
+              "Commit pyproject.toml, uv.lock and .python-version along with the code.",
+              "Do not commit .venv; it is rebuilt from the lock file with uv sync.",
+              "uv init makes the new folder a git repository (when it is not already inside one) and writes a .gitignore that already lists .venv and __pycache__/."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "segmented-control",
+        "steps",
+        "terminal",
+        "file-tree",
+        "code",
+        "callout"
+      ]
+    },
+    {
+      "id": "python-20",
+      "persona": "junior analyst on a MacBook who runs scripts with the VS Code run button",
+      "register": "messy",
+      "need": "Get an installed package to import, and stop this from happening again.",
+      "turns": [
+        {
+          "say": "why?? it literally says its installed\n\n(base) priya@Priyas-MacBook-Air code % /usr/bin/python3 /Users/priya/code/fetch_prices.py\nTraceback (most recent call last):\n  File \"/Users/priya/code/fetch_prices.py\", line 1, in <module>\n    import requests\nModuleNotFoundError: No module named 'requests'\n(base) priya@Priyas-MacBook-Air code % pip install requests\nRequirement already satisfied: requests in /Users/priya/miniconda3/lib/python3.12/site-packages (2.32.3)",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The evidence is two paths in their own paste; pointing at those two paths and drawing where each one leads is the diagnosis.",
+            "layout": "First sentence: you have two Pythons and they do not share packages: the script ran with /usr/bin/python3 (Apple's), while pip belongs to Miniconda's Python 3.12, which is where requests was installed. Then their paste with the two paths marked, a two-lane diagram of which command reaches which packages folder, and the quickest fix.",
+            "elements": [
+              {
+                "kind": "terminal",
+                "purpose": "Their pasted session, unchanged, with two spans marked: '/usr/bin/python3' on the first line labelled 'the Python that ran the script', and '/Users/priya/miniconda3/lib/python3.12/site-packages' on the last line labelled 'the Python that pip installs into'."
+              },
+              {
+                "kind": "flow-diagram",
+                "purpose": "Two lanes. Lane 1: 'Run button' to '/usr/bin/python3' to 'its own site-packages' with a red 'no requests' tag. Lane 2: 'pip' to 'miniconda3 Python 3.12' to 'miniconda3/lib/python3.12/site-packages' with a green 'requests 2.32.3' tag. A dashed line between the lanes is crossed out: 'not shared'."
+              },
+              {
+                "kind": "code",
+                "purpose": "Two lines for the terminal: 'python fetch_prices.py' (uses the Miniconda Python that the (base) prompt has active) and 'python -m pip install requests' as the habit to adopt, since it always installs for the Python you name."
+              }
+            ],
+            "interactions": [
+              "Hover a marked path in the paste to light up its lane in the diagram."
+            ],
+            "defaults": "Opens with both paths marked.",
+            "mustBeTrue": [
+              "The first line of the paste shows the script was run by /usr/bin/python3.",
+              "pip reported requests 2.32.3 in /Users/priya/miniconda3/lib/python3.12/site-packages, which belongs to a different interpreter (Miniconda's Python 3.12).",
+              "Each Python installation has its own site-packages; a package installed for one is not visible to another.",
+              "python -m pip install requests installs into exactly the interpreter that 'python' starts."
+            ]
+          }
+        },
+        {
+          "say": "but i never installed two pythons?? where did /usr/bin/python3 come from",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A where-did-this-come-from question; two sentences and two commands to see it for herself are enough.",
+            "layout": "First sentence: /usr/bin/python3 comes with Apple's Command Line Tools, which get installed with Xcode or the first time you use git; Miniconda then added a second Python of its own. Second sentence: that is normal, the only rule is to install and run with the same one. Then two commands to list them.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences: where each Python came from, and that having two is normal."
+              },
+              {
+                "kind": "code",
+                "purpose": "Two commands with comments: 'which -a python3' (lists every python3 on your PATH, first one wins) and 'python3 -c \"import sys; print(sys.executable)\"' (prints the one that actually runs)."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No controls.",
+            "mustBeTrue": [
+              "/usr/bin/python3 on macOS is provided by Apple's Command Line Tools for Xcode; it is typically Python 3.9.",
+              "which -a python3 lists every match on the PATH in order; the first is the one a bare 'python3' runs.",
+              "sys.executable is the full path of the interpreter that is running the code."
+            ]
+          }
+        },
+        {
+          "say": "so easiest is just sudo pip install requests so everything has it right",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The assumption is wrong in a way that matters, so the answer is a clear no with the reason, followed by the three commands that do solve it.",
+            "layout": "First sentence: no; sudo does not change which Python pip belongs to, so requests would land in Miniconda again, now with root-owned files, and Apple's Python still would not see it. The dependable habit is one virtual environment per project. Then three numbered steps with commands.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "Three steps: (1) Create an environment inside the project folder; (2) Activate it; (3) Install with that environment's Python."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "cd ~/code, then: python -m venv .venv; source .venv/bin/activate; python -m pip install requests. After step 2 the prompt shows (.venv) and 'which python' prints /Users/priya/code/.venv/bin/python."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: no sudo anywhere. Everything goes into the .venv folder, and deleting that folder undoes all of it."
+              }
+            ],
+            "interactions": [
+              "Tick each step as it is done; commands have copy buttons."
+            ],
+            "defaults": "Paths use /Users/priya/code from the paste.",
+            "mustBeTrue": [
+              "sudo changes the user that runs the command, not which interpreter pip installs for.",
+              "python -m venv .venv creates a folder with its own interpreter link and its own site-packages.",
+              "After activation, which python prints /Users/priya/code/.venv/bin/python, and packages installed there are not visible to /usr/bin/python3 or to Miniconda's base.",
+              "No administrator rights are needed to install into a virtual environment."
+            ]
+          }
+        },
+        {
+          "say": "did that and it runs from the terminal now. but vs code still has the yellow squiggle under import requests and the run button still breaks",
+          "intent": "procedure",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a four-click fix in a specific place in the editor; numbered steps with the exact command name are what she will follow with VS Code open beside the chat.",
+            "layout": "First sentence: VS Code is still pointed at /usr/bin/python3; tell it to use the project's .venv and both the squiggle and the run button are fixed. Then four numbered steps and how to confirm it worked.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "Four steps: (1) Press Cmd+Shift+P to open the Command Palette; (2) Type and choose 'Python: Select Interpreter'; (3) Pick the entry whose path is ./.venv/bin/python (it is labelled with '.venv'); (4) Open a new terminal in VS Code and press Run again."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: the selected interpreter is shown in the status bar at the bottom right when a .py file is open. If it says 3.9 and /usr/bin/python3, it is still the old one; clicking it opens the same picker."
+              }
+            ],
+            "interactions": [
+              "Tick each step as it is done."
+            ],
+            "defaults": "Shortcut shown for macOS, from the MacBook in the paste.",
+            "mustBeTrue": [
+              "The command is 'Python: Select Interpreter', reached through the Command Palette (Cmd+Shift+P on macOS, Ctrl+Shift+P on Windows and Linux).",
+              "The Run button uses the selected interpreter, which is why the first paste began with /usr/bin/python3.",
+              "The editor's import warning comes from the Python language server analysing the selected interpreter's packages, so it clears once .venv is selected."
+            ]
+          }
+        },
+        {
+          "say": "last q, my teammate is on windows. how do i send him this so he gets the exact same versions",
+          "intent": "procedure",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two people on two operating systems each need their own short list of commands; tabs keep each list clean, and what to send is one sentence.",
+            "layout": "First sentence: send fetch_prices.py and a requirements.txt, never the .venv folder: write the file with python -m pip freeze > requirements.txt, and he rebuilds the environment from it. Then two tabs of commands and what the file looks like.",
+            "elements": [
+              {
+                "kind": "tabs",
+                "purpose": "Two tabs: 'You (macOS)' and 'Teammate (Windows)'."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "macOS tab: python -m pip freeze > requirements.txt. Windows tab: py -m venv .venv; .venv\\Scripts\\activate; python -m pip install -r requirements.txt; python fetch_prices.py."
+              },
+              {
+                "kind": "code",
+                "purpose": "requirements.txt as produced: five lines of the form name==version, with requests==2.32.3 marked and the four packages it depends on (certifi, charset-normalizer, idna, urllib3) listed with their pinned versions."
+              }
+            ],
+            "interactions": [
+              "Switch tabs to see each person's commands; each command has a copy button."
+            ],
+            "defaults": "Opens on the 'You (macOS)' tab.",
+            "mustBeTrue": [
+              "pip freeze writes exact pins in the form name==version, for example requests==2.32.3.",
+              "requests brings four dependencies (certifi, charset-normalizer, idna, urllib3), so the file has five lines for this project.",
+              "A virtual environment is not portable between machines or operating systems; it contains absolute paths and platform-specific files.",
+              "On Windows the environment is activated with .venv\\Scripts\\activate (Activate.ps1 in PowerShell), against source .venv/bin/activate on macOS."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "terminal",
+        "flow-diagram",
+        "code",
+        "text",
+        "steps",
+        "callout",
+        "tabs"
+      ]
+    }
+  ]
+}

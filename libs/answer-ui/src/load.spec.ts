@@ -10,8 +10,8 @@ import { blockState } from './view/dom';
 const compiler = vi.hoisted(() => ({
   load: undefined as undefined | (() => Promise<object>),
 }));
-vi.mock('./compiler-api', async (original) => {
-  const real = { ...(await original<typeof import('./compiler-api')>()) };
+vi.mock('./page-compiler', async (original) => {
+  const real = { ...(await original<typeof import('./page-compiler')>()) };
   // `await import()` resolves with this module, and so with what `then` gives.
   return Object.defineProperty(real as object, 'then', {
     enumerable: true,
@@ -99,8 +99,8 @@ test.each([
     let arrive!: () => void;
     const arrival = new Promise<void>((done) => (arrive = done));
     if (file === 'compiler') {
-      const rest: Partial<typeof import('./compiler-api')> = {
-        ...(await import('./compiler-api')),
+      const rest: Partial<typeof import('./page-compiler')> = {
+        ...(await import('./page-compiler')),
       };
       delete rest.compileAnswerUi;
       compiler.load = () =>

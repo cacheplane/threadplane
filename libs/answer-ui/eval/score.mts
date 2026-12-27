@@ -15,6 +15,8 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Answer } from './generate.mts';
 import { middle, reached, summarize } from './timing';
+import { boxIn, groupsOf, wordsBox } from '../src/view/group';
+import { arcPoints, pathPoints } from '../src/view/path';
 import { drawingOf, keyPlaces, reach, travel } from '../src/view/travel';
 import {
   compareWords,
@@ -80,6 +82,26 @@ const fit = (text: string, most = 1024) =>
     ? text.slice(0, most).replace(/[\ud800-\udbff]$/, '')
     : text;
 
+/** The tags that each draw one thing by themselves, and take their own inputs. */
+const partTags = [
+  'code',
+  'tokens',
+  'plot',
+  'graph',
+  'sequence',
+  'meter',
+  'timeline',
+  'formula',
+  'steps',
+  'map',
+  'cells',
+  'compass',
+  'vectors',
+  'runway',
+  'player',
+];
+const isPart = (p: Item) => partTags.includes(p?.tag);
+
 type Edit = {
   node: number;
   item: number;
@@ -104,6 +126,50 @@ function edits(frame: Frame, next: () => number): Edit[] {
           code,
           goal,
         });
+      if (isPart(p)) {
+        // Any part, message, step, node or place of it.
+        const any = (count: number) => Math.floor(next() * count);
+        if (p.tag === 'tokens' && p.scrub) {
+          const live = p.parts.flatMap((part: string[], at: number) => (part[1] ? [at] : []));
+          if (live.length) add(codes.viewMark(i, live[any(live.length)]));
+        }
+        if (p.tag === 'sequence' && p.scrub) add(codes.viewMark(i, any(p.messages.length)));
+        if (p.tag === 'steps' && p.change) {
+          const at = any(p.items.length);
+          add(codes.viewChart(i, at, p.done?.[at] ? 0 : 1));
+        } else if (p.tag === 'steps' && p.scrub) add(codes.viewMark(i, any(p.items.length)));
+        if (p.tag === 'graph' && p.press) add(codes.viewMark(i, any(p.nodes.length)));
+        if (p.tag === 'timeline' && p.scrub)
+          add(codes.viewMark(i, any(codes.stepCount(p.min, p.max, p.step) + 1)));
+        if (p.tag === 'plot' && p.scrub) add(codes.viewMark(i, any(p.slide[2] + 1)));
+        if (p.tag === 'plot' && p.drag)
+          add(codes.viewHandle(i, any(p.grid[2] + 1), any(p.grid[5] + 1)));
+        // The aircraft of a map goes to any bearing, as far out as the map is wide.
+        if (p.tag === 'map' && p.drag) {
+          const far = Math.max(1, ...(p.places ?? []).map(([, x, y]: number[]) => Math.hypot(x, y)));
+          add(codes.viewHandle(i, any(360), Math.min(9999, any(Math.ceil((2 * far) / p.step) + 1))));
+        }
+        if (p.tag === 'cells' && p.press)
+          add(codes.viewMark(i, any(p.rows.reduce((sum: number, row: [string, unknown[]]) => sum + row[1].length, 0))));
+        // A needle to any step of the turn, and a head to any step and up to twice as far out.
+        if (p.tag === 'compass' && p.change) add(codes.viewMark(i, any(codes.turnSteps(p.step))));
+        if (p.tag === 'vectors' && p.drag)
+          add(
+            codes.viewHandle(
+              i,
+              any(codes.turnSteps(p.step)),
+              1 + any(Math.min(9999, Math.max(1, Math.round((2 * p.arrows[0][2]) / p.lengthStep))))
+            )
+          );
+        // The aircraft to any step of the runway: either end, or between them.
+        if (p.tag === 'runway' && p.scrub) {
+          const last = codes.stepCount(0, p.length + (p.stopway ?? 0), p.step, p.from ? p.displaced ?? 0 : 0);
+          const roll = next();
+          add(codes.viewMark(i, roll < 0.2 ? 0 : roll < 0.4 ? last : any(last + 1)));
+        }
+        if (p.tag === 'player') add(codes.viewMark(i, any(p.count)));
+        return;
+      }
       if (p.press) add(i + 1);
       if (p.type === 'text') {
         // Half the time a word this very answer shows somewhere.
@@ -114,7 +180,7 @@ function edits(frame: Frame, next: () => number): Edit[] {
       }
       if (p.enter) add({ item: i, enter: true });
       if (p.type === 'checkbox') add(codes.viewChange(i, !p.checked));
-      if (p.tag === 'select')
+      if (p.tag === 'select' || p.tag === 'choice')
         add(codes.viewChange(i, Math.floor(next() * p.options.length)));
       if ((p.type === 'range' || p.type === 'number') && p.max > p.min) {
         const step = p.step ?? 1;
@@ -124,6 +190,23 @@ function edits(frame: Frame, next: () => number): Edit[] {
           roll < 0.2 ? 0 : roll < 0.4 ? last : Math.floor(next() * (last + 1));
         add(codes.viewChange(i, Number((p.min + at * step).toFixed(6))));
       }
+      // A time of day: either end of what it allows, or any minute between.
+      if (p.type === 'time') {
+        const roll = next();
+        add(
+          codes.viewChange(
+            i,
+            roll < 0.2
+              ? p.min
+              : roll < 0.4
+              ? p.max
+              : p.min + Math.floor(next() * (p.max - p.min + 1))
+          )
+        );
+      }
+      // A press on any row of a table.
+      if (p.tag === 'table' && p.scrub && p.rows.length)
+        add(codes.viewChart(i, 0, Math.floor(next() * p.rows.length)));
       if (p.tag === 'chart' && p.change) {
         const at = Math.floor(next() * p.labels.length);
         const last = Math.floor((p.max - p.min) / p.step + 1e-9);
@@ -174,13 +257,19 @@ function edits(frame: Frame, next: () => number): Edit[] {
 const parts = [
   'range',
   'number',
+  'time',
   'text',
   'enter',
   'checkbox',
   'select',
+  'choice',
   'button',
   'svg',
   'sector',
+  'g',
+  'path',
+  'arc',
+  'arrow',
   'drag',
   'pointer',
   'keyboard',
@@ -188,8 +277,32 @@ const parts = [
   'chart values',
   'chart total',
   'table',
+  'table marks',
+  'table tones',
+  'table rows to press',
   'metric',
+  'metric tone',
+  'metric detail',
+  'note',
+  'badge',
+  'facts',
+  'details',
   'clock',
+  ...partTags,
+  'tokens to mark',
+  'plot mark',
+  'plot handle',
+  'graph to press',
+  'sequence to step',
+  'timeline mark',
+  'steps to tick',
+  'steps to step',
+  'map aircraft',
+  'cells to press',
+  'compass needle',
+  'vectors head',
+  'runway aircraft',
+  'player to play',
 ];
 function used(frame: Frame, clocks: number) {
   const has = new Set<string>();
@@ -200,9 +313,29 @@ function used(frame: Frame, clocks: number) {
         p.enter && 'enter',
         p.pointer && 'pointer',
         p.keyboard && 'keyboard',
-        p.drag && 'drag',
+        p.drag && !isPart(p) && 'drag',
+        p.tag === 'tokens' && p.scrub && 'tokens to mark',
+        p.tag === 'plot' && p.scrub && 'plot mark',
+        p.tag === 'plot' && p.drag && 'plot handle',
+        p.tag === 'graph' && p.press && 'graph to press',
+        p.tag === 'sequence' && p.scrub && 'sequence to step',
+        p.tag === 'timeline' && p.scrub && 'timeline mark',
+        p.tag === 'steps' && p.change && 'steps to tick',
+        p.tag === 'steps' && p.scrub && 'steps to step',
+        p.tag === 'map' && p.drag && 'map aircraft',
+        p.tag === 'cells' && p.press && 'cells to press',
+        p.tag === 'compass' && p.change && 'compass needle',
+        p.tag === 'vectors' && p.drag && 'vectors head',
+        p.tag === 'runway' && p.scrub && 'runway aircraft',
+        p.tag === 'player' && p.play && 'player to play',
+        p.arrow && 'arrow',
         p.tag === 'chart' && p.change && 'chart values',
         p.total && 'chart total',
+        p.tag === 'table' && p.marks && 'table marks',
+        p.tones && 'table tones',
+        p.tag === 'table' && p.scrub && 'table rows to press',
+        p.tag === 'metric' && p.tone && 'metric tone',
+        p.detail && 'metric detail',
       ])
         if (parts.includes(part)) has.add(part);
   if (clocks) has.add('clock');
@@ -216,23 +349,38 @@ const texts = (frame: Frame) =>
       p.type === 'text' ? undefined : p.text,
       p.display,
       p.label,
-      ...(p.tag === 'table' ? p.rows.flat() : []),
+      p.detail,
+      ...(p.tag === 'table' || p.tag === 'facts' ? p.rows.flat() : []),
+      // The words of a plot, a list of steps and the like. Code, the parts of
+      // a string and a formula are quoted, and may say NaN and mean it.
+      ...(isPart(p) && !['code', 'tokens', 'formula'].includes(p.tag)
+        ? wordsIn([
+            ...[p.spans, p.items, p.messages, p.actors, p.nodes, p.edges, p.marks, p.parts, p.unit, p.xTitle, p.yTitle],
+            // What a map, cells, a compass, arrows, a runway and a player say.
+            ...[p.places, p.tracks, p.rings, p.arcs, p.rays, p.sectors, p.rows, p.pointers, p.needles, p.winds, p.arrows, p.sum, p.captions],
+          ])
+        : []),
     ])
   );
+/** Every text in a list of lists. */
+const wordsIn = (value: unknown): string[] =>
+  typeof value === 'string' ? [value] : Array.isArray(value) ? value.flatMap(wordsIn) : [];
 
-/** About how much room a text takes in a drawing. Its place is its middle. */
-function textBox(p: Item) {
-  const half = String(p.text).length * 3.1;
-  return [p.x - half, p.y - 9, p.x + half, p.y + 2];
-}
-function shapeBox(p: Item): number[] {
-  if (p.tag === 'text') return textBox(p);
+/** The box of a shape, or about the room of a text, in the group they are in. */
+function shapeBox(p: Item): [number, number, number, number] {
+  if (p.tag === 'text') return wordsBox({ ...p, text: String(p.text) }, 6.2, 9, 2);
   if (p.tag === 'rect') return [p.x, p.y, p.x + p.width, p.y + p.height];
-  if (p.r !== undefined) return [p.cx - p.r, p.cy - p.r, p.cx + p.r, p.cy + p.r];
-  const at: [number, number][] = p.points ?? [
-    [p.x1, p.y1],
-    [p.x2, p.y2],
-  ];
+  if (p.r !== undefined && p.tag !== 'arc')
+    return [p.cx - p.r, p.cy - p.r, p.cx + p.r, p.cy + p.r];
+  const at: [number, number][] =
+    p.tag === 'path'
+      ? pathPoints(p.d)
+      : p.tag === 'arc'
+      ? arcPoints(p)
+      : p.points ?? [
+          [p.x1, p.y1],
+          [p.x2, p.y2],
+        ];
   const [xs, ys] = [at.map(([x]) => x), at.map(([, y]) => y)];
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
@@ -241,22 +389,29 @@ function lookOver(frame: Frame, found: Set<string>) {
   for (const { items = [] } of frame.nodes)
     items.forEach((svg: Item, at: number) => {
       if (svg.tag !== 'svg') return;
-      // Twelve units of text get less than nine pixels on a phone.
+      // A group has no box of its own. It says where the boxes inside it are.
+      const groups = groupsOf(items);
       const parts: Item[] = [];
-      for (let i = at + 1; items[i]?.depth > svg.depth; i++) parts.push(items[i]);
+      const boxes = new Map<Item, number[]>();
+      for (let i = at + 1; items[i]?.depth > svg.depth; i++) {
+        if (items[i].tag === 'g') continue;
+        parts.push(items[i]);
+        boxes.set(items[i], boxIn(groups[i], shapeBox(items[i])));
+      }
       const words = parts.filter((p) => p.tag === 'text' && p.text?.trim());
+      // Twelve units of text get less than nine pixels on a phone.
       if (words.length && svg.width > 453) found.add('small text');
       for (const p of parts) {
-        const [left, top, right, bottom] = shapeBox(p);
+        const [left, top, right, bottom] = boxes.get(p) as number[];
         if (right < 0 || bottom < 0 || left > svg.width || top > svg.height)
           found.add(`outside: ${p.text ?? p.label ?? p.tag}`);
         else if (p.tag === 'text' && (left < -4 || right > svg.width + 4 || top < -2 || bottom > svg.height + 2))
           found.add(`cut off: ${p.text}`);
       }
       words.forEach((p, i) => {
-        const a = textBox(p);
+        const a = boxes.get(p) as number[];
         for (const q of words.slice(i + 1)) {
-          const b = textBox(q);
+          const b = boxes.get(q) as number[];
           if (
             Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 3 &&
             Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 3
@@ -416,7 +571,7 @@ function scoreBlock(
           if (item.total && Math.abs(all - item.total) > 1e-6 * item.total + 0.002)
             slips.add(`${edit.name}: not its total`);
         }
-        if (edit.goal && item?.drag) {
+        if (edit.goal && item?.drag && !isPart(item)) {
           const from = placeOf(JSON.parse(own));
           const off = ([x, y]: [number, number]) =>
             Math.hypot(x - (edit.goal?.[0] ?? 0), y - (edit.goal?.[1] ?? 0));
@@ -430,8 +585,14 @@ function scoreBlock(
           own !== JSON.stringify(frame.nodes[edit.node].items[edit.item]);
         // A control that moves while everything else stands still.
         const key = `${edit.node}/${edit.item}/${edit.name}`;
-        // The other parts of a total are in the same item.
-        if (before !== after || item?.total || guest.clocks().length !== running)
+        // The other parts of a total are in the same item. So is what a
+        // listing, a plot and the like say about the part that is marked.
+        if (
+          before !== after ||
+          item?.total ||
+          (isPart(item) && changed) ||
+          guest.clocks().length !== running
+        )
           moved.set(key, true);
         else if (changed && !moved.has(key)) moved.set(key, false);
         for (const part of used(frame, 0)) seen.add(part);
@@ -448,7 +609,7 @@ function scoreBlock(
     if (!block.failure)
       block.stuck = frame.nodes.flatMap((node, n) =>
         (node.items ?? []).flatMap((p: Item, i: number) => {
-          if (!p.drag) return [];
+          if (!p.drag || isPart(p)) return [];
           const keys = [
             'ArrowLeft',
             'ArrowRight',
@@ -534,7 +695,7 @@ function* settingsNamed(programs: any[], first: Frame, figure: Figure) {
           if (v !== p.value && v >= p.min && v <= p.max)
             add(codes.viewChange(i, v));
       } else if (p.type === 'checkbox') add(codes.viewChange(i, !p.checked));
-      else if (p.tag === 'select')
+      else if (p.tag === 'select' || p.tag === 'choice')
         p.options.forEach((option: string, o: number) => {
           if (
             o !== p.value &&
@@ -579,7 +740,7 @@ const controls = (source: string) =>
   new Set(
     (frameAfter(compile(source))?.nodes ?? []).flatMap((n) =>
       (n.items ?? []).flatMap((p: Item) =>
-        p.tag === 'input' || p.tag === 'select' || p.press || p.drag
+        p.tag === 'input' || p.tag === 'select' || p.tag === 'choice' || p.press || p.drag || (p.scrub && p.tag !== 'chart')
           ? [p.label ?? p.text]
           : []
       )

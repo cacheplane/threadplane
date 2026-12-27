@@ -519,7 +519,8 @@ const cases: Case[] = [
         }
         return [names, ...seen, ((await point.boundingBox())?.y ?? 0) < before];
       },
-      expected: [['A A', 'C C'], '2,6,8', '2,7,8', '2,6,8', true],
+      // The ends come first. The names between them follow, where they have room.
+      expected: [['A A', 'C C', 'B B'], '2,6,8', '2,7,8', '2,6,8', true],
     })
   ),
   ...[false, true].map(
@@ -640,11 +641,12 @@ const cases: Case[] = [
       name: `the note leaves a held shape in sight, by ${touch ? 'finger' : 'mouse'}`,
       source: answer(
         'const [y, setY] = useState(30)',
-        `<stack><svg width={300} height={300} label="Board"><circle cx={150} cy={y > 200 ? 99999 : y} r={15} label="Ball" fill="ink" dragY={[15, 285]} onDrag={(a, b) => setY(b)} /></svg></stack>`
+        `<stack><svg width={300} height={300} label="Board"><circle cx={150} cy={y > 120 ? 99999 : y} r={15} label="Ball" fill="ink" dragY={[15, 285]} onDrag={(a, b) => setY(b)} /></svg></stack>`
       ),
       touch,
       height: 260,
       async use({ page, pull }) {
+        // A wide column shows the board larger. The refusal comes before the mouse leaves the window.
         await pull('Ball', [0, 225]);
         return beside(page, 'circle');
       },

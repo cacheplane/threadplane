@@ -92,9 +92,9 @@ export function checkExample(framework: string) {
       await rooms.press('ArrowLeft');
       await expect(page.locator('.metric b')).toHaveText('$200');
       await expect(page.locator('.bar-row b')).toHaveText([
-        '200',
-        '400',
-        '600',
+        '$200',
+        '$400',
+        '$600',
       ]);
       await expect(page.locator('#feedback')).toBeEmpty();
       await people.press('Home');

@@ -1,9 +1,19 @@
+import { badgeStyles } from './badge-styles.js';
 import { cardStyles, cardWordStyles } from './card-styles.js';
 import { chartStyles } from './chart-styles.js';
+import { choiceStyles } from './choice-styles.js';
+import { mono } from './code-styles.js';
+import { tones } from './color.js';
+import { detailsStyles } from './details-styles.js';
+import { factsStyles } from './facts-styles.js';
+import { metricStyles } from './metric-styles.js';
+import { noteStyles } from './note-styles.js';
 import { offStyles } from './off-styles.js';
 import { rangeStyles } from './range-styles.js';
-import { tableStyles } from './table-styles.js';
-import { tokenStyles } from './token-styles.js';
+import { tableMarkStyles, tableStyles } from './table-styles.js';
+import { tagStyles } from './tag-styles.js';
+import { timeStyles } from './time-styles.js';
+import { readable, relative, tokenStyles } from './token-styles.js';
 
 // The look of the default renderer. Its colors are in token-styles.ts.
 //
@@ -13,6 +23,21 @@ import { tokenStyles } from './token-styles.js';
 // They sit in the margin and move nothing. Angular chat shows its own caret
 // there. The words of the placeholder do not fade with it, and themes that
 // take its color away show its outline.
+
+// The tags with a file of their own. To add one, import its styles and name
+// them here. They come after the rules for buttons, so they can undo those.
+const partStyles = [
+  metricStyles,
+  tableMarkStyles,
+  timeStyles,
+  noteStyles,
+  badgeStyles,
+  factsStyles,
+  detailsStyles,
+  choiceStyles,
+  tagStyles,
+].join('');
+const toneNames = Object.keys(tones);
 
 /** A button that says nothing about being chosen, and is no tile. */
 const plain = `button:not([aria-pressed], [data-primitive='box'])`;
@@ -33,7 +58,7 @@ ${tokenStyles}.tp-answer-ui { display: block; position: relative; margin-block: 
 .tp-answer-ui-view :is(svg, figure) { --tp-answer-ui-tint-used: var(--tp-answer-ui-tint, var(--tp-answer-ui-line-used)); }
 .tp-answer-ui-view > [data-node] > * { width: 100%; min-width: 0; margin: 0; box-sizing: border-box; }
 /* Its widest word or table asks for no width: the host may lay the block out in a row or a grid of its own, and would grow with it. Buttons and words with no box around them stay side by side. */
-.tp-answer-ui-view :is([data-node], .primitive-view) > .sheet, .tp-answer-ui-view > [data-node] > .primitive-view:has(> div:only-child) { display: grid; grid-template-columns: minmax(0, 1fr); }
+.tp-answer-ui-view :is([data-node], .primitive-view) > :is(.sheet, [data-primitive='table']), .tp-answer-ui-view > [data-node] > .primitive-view:has(> div:only-child) { display: grid; grid-template-columns: minmax(0, 1fr); }
 .tp-answer-ui-view label, .tp-answer-ui-view [data-range] {
   display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px;
   padding: 14px 16px 10px; border-radius: 12px; font-weight: 600;
@@ -45,7 +70,7 @@ ${tokenStyles}.tp-answer-ui { display: block; position: relative; margin-block: 
 ${rangeStyles}.tp-answer-ui-view .choice select, .tp-answer-ui-view .choice input { justify-self: end; min-width: 0; }
 .tp-answer-ui-view .choice input { width: 20px; height: 20px; cursor: pointer; accent-color: var(--tp-answer-ui-signal-used); }
 .tp-answer-ui-view .choice input:is([type='number'], [type='text']) {
-  width: 100%; max-width: 9em; height: auto; min-height: 36px; padding: 5px 9px; box-sizing: border-box;
+  width: 100%; max-width: max(9em, var(--long, 0) * 1ch + 3.5em); height: auto; min-height: 36px; padding: 5px 9px; box-sizing: border-box;
   font: inherit; text-align: right; border-radius: 8px; cursor: text;
   color: inherit; background: var(--tp-answer-ui-paper-used); border: 1px solid var(--tp-answer-ui-muted-used);
 }
@@ -100,6 +125,7 @@ ${rangeStyles}.tp-answer-ui-view .choice select, .tp-answer-ui-view .choice inpu
 .tp-answer-ui-view .axis { position: relative; }
 .tp-answer-ui-view .series-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .tp-answer-ui-view .axis:has(.here) { padding-bottom: 1.5em; }
+.tp-answer-ui-view .axis .between { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
 .tp-answer-ui-view .axis .here { position: absolute; bottom: 0; white-space: nowrap; color: var(--tp-answer-ui-ink-used); }
 ${chartStyles}.tp-answer-ui-view details { margin-top: 10px; font-size: max(13px, 0.8125em); }
 .tp-answer-ui-view summary { cursor: pointer; font-weight: 550; padding-block: 4px; }
@@ -115,10 +141,22 @@ ${tableStyles}.tp-answer-ui-view [data-primitive='grid'] { display: grid; gap: 8
 ${cardStyles}.tp-answer-ui-view button[aria-pressed='false'] { color: var(--tp-answer-ui-ink-used); background: var(--tp-answer-ui-tint-used); box-shadow: inset 0 0 0 1px var(--tp-answer-ui-line-used); }
 ${offStyles}.tp-answer-ui-view [data-size='large'] { font-size: clamp(1.25em, 3vw, 1.7em); font-weight: 650; letter-spacing: -0.025em; }
 .tp-answer-ui-view [data-size='small'] { font-size: max(12px, 0.8125em); }
-.tp-answer-ui-view .primitive-view svg[data-primitive] { display: block; width: 100%; height: auto; max-height: 330px; }
-.tp-answer-ui-view .primitive-view svg[data-primitive] text { font: 500 var(--name, 12px)/1 system-ui, sans-serif; }
+.tp-answer-ui-view .primitive-view svg[data-primitive] { display: block; width: 100%; height: auto; aspect-ratio: 1 / var(--tall, 1); max-height: max(330px, 480px * var(--tall, 0)); }
+.tp-answer-ui-view .primitive-view svg[data-primitive] text { --size: 1; font: 500 calc(var(--name, 12px) * var(--size) / var(--grown, 1))/1 system-ui, sans-serif; }
+.tp-answer-ui-view .primitive-view svg[data-primitive] text[data-size='small'] { --size: 0.875; }
+.tp-answer-ui-view .primitive-view svg[data-primitive] text[data-size='large'] { --size: 1.35; }
+.tp-answer-ui-view .primitive-view svg[data-primitive] text[data-weight] { font-weight: 700; }
+.tp-answer-ui-view .primitive-view svg[data-primitive] text[data-code] { font-family: ${mono}; }
+.tp-answer-ui-view span[data-primitive='text'][data-weight] { font-weight: 700; }
+.tp-answer-ui-view span[data-primitive='text'][data-code] { font-family: ${mono}; font-size: max(12px, 0.875em); white-space: pre-wrap; }
 /* Names stay readable over a line or a dark shape. */
-.tp-answer-ui-view svg text:is([data-fill='ink'], [data-fill='own']) { stroke: var(--halo, var(--tp-answer-ui-paper-used)); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
+.tp-answer-ui-view svg text:is([data-fill='ink'], [data-fill='own'], [data-on]) { stroke: var(--halo, var(--tp-answer-ui-paper-used)); stroke-width: calc(3px / var(--grown, 1)); stroke-linejoin: round; paint-order: stroke; }
+/* What they lie on is known: a color that reads there, and an outline of that same ground only where something crosses them. */
+.tp-answer-ui-view svg text[data-on] { fill: var(--words); stroke: var(--halo, none); }
+/* The color the answer asked for, where it can be read. */
+@supports ${relative} {
+  .tp-answer-ui-view svg text[data-asked] { fill: ${readable('var(--asked)', 'var(--behind)')}; }
+}
 .tp-answer-ui-view [data-pointer] { touch-action: none; user-select: none; cursor: grab; }
 .tp-answer-ui-view svg[data-pointer] { cursor: crosshair; }
 .tp-answer-ui-view [data-pointer]:active { cursor: grabbing; }
@@ -134,17 +172,22 @@ ${offStyles}.tp-answer-ui-view [data-size='large'] { font-size: clamp(1.25em, 3v
 /* Raised and ringed, so that it looks like something to pick up. */
 .tp-answer-ui-view [data-drag]:not([data-stroke]) { stroke: var(--tp-answer-ui-paper-used); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .tp-answer-ui-view [data-drag] { filter: drop-shadow(0 1.5px 1.5px rgb(0 0 0 / 0.45)); }
-${['ink', 'paper', 'signal', 'muted', 'tint']
+${['ink', 'paper', 'signal', 'muted', 'tint', ...toneNames]
   .map((name) => {
     const color = `var(--tp-answer-ui-${name === 'signal' ? 'mark' : name}-used)`;
-    // As words the accent is darker on a light page, and lighter on a dark one.
-    const words = name === 'signal' ? `color-mix(in srgb, ${color} 60%, var(--tp-answer-ui-ink-used))` : color;
+    // As words the accent is darker on a light page, and lighter on a dark one. So is a color that means something.
+    const words = name === 'signal' || toneNames.includes(name) ? `color-mix(in srgb, ${color} 60%, var(--tp-answer-ui-ink-used))` : color;
     return `.tp-answer-ui-view [data-fill='${name}'] { fill: ${color}; }
+.tp-answer-ui-view [data-head='${name}'] { fill: ${color}; }
 .tp-answer-ui-view [data-stroke='${name}'] { stroke: ${color}; }
 .tp-answer-ui-view [data-tone='${name}'] { color: ${words}; }`;
   })
   .join('\n')}
-${cardWordStyles}.tp-answer-ui__status { margin: 0 0 8px; color: var(--tp-answer-ui-muted-used); }
+/* What is painted in a color that means something, and the words on that. */
+${toneNames
+  .map((name) => `.tp-answer-ui-view [data-paint='${name}'] { --paint: var(--tp-answer-ui-${name}-used); --on-paint: var(--tp-answer-ui-on-${name}-used); }`)
+  .join('\n')}
+${cardWordStyles}${partStyles}.tp-answer-ui__status { margin: 0 0 8px; color: var(--tp-answer-ui-muted-used); }
 .tp-answer-ui__skeleton {
   position: relative; z-index: 0; display: grid; place-content: center; min-height: 96px; font-size: max(13px, 0.8125em); text-align: center;
   border-radius: 12px; outline: 1px solid transparent;
@@ -158,6 +201,7 @@ ${cardWordStyles}.tp-answer-ui__status { margin: 0 0 8px; color: var(--tp-answer
   .tp-answer-ui, .tp-answer-ui-view {
     --tp-answer-ui-ink-used: CanvasText; --tp-answer-ui-paper-used: Canvas; --tp-answer-ui-signal-used: Highlight; --tp-answer-ui-on-signal-used: HighlightText;
     --tp-answer-ui-mark-used: Highlight; --tp-answer-ui-on-mark-used: HighlightText; --tp-answer-ui-muted-used: GrayText; --tp-answer-ui-tint-used: color-mix(in srgb, CanvasText 25%, Canvas);
+    ${toneNames.map((name) => `--tp-answer-ui-${name}-used: CanvasText; --tp-answer-ui-on-${name}-used: Canvas;`).join(' ')}
   }
   .tp-answer-ui-view { --tp-answer-ui-line-used: var(--tp-answer-ui-tint-used); }
   .tp-answer-ui-view :is(svg, figure) { --tp-answer-ui-tint-used: color-mix(in srgb, CanvasText 25%, Canvas); }

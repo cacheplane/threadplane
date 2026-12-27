@@ -1,0 +1,2395 @@
+{
+  "domain": "programming",
+  "area": "learning-review",
+  "threads": [
+    {
+      "id": "learning-review-01",
+      "persona": "mid-level developer two minutes before a design review",
+      "register": "terse",
+      "need": "Recall one letter of an acronym well enough to use it in a sentence in the meeting.",
+      "turns": [
+        {
+          "say": "whats the L in solid again",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a recall question with a one-line answer; anything on screen besides the name and what it means would cost time they do not have.",
+            "layout": "First words: 'Liskov substitution principle.' Then one sentence saying what it means in practice: code written against a base type must keep working when handed any subtype, so a subclass may not demand more or promise less than its parent. One short example in words (a Square that inherits from Rectangle breaks callers that set width and height separately). Last line, small: the other four letters, for the person who is about to be asked about them too.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The name, the one-sentence meaning, the Square/Rectangle example in a single line, and the five letters spelled out: Single responsibility, Open/closed, Liskov substitution, Interface segregation, Dependency inversion."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "L stands for the Liskov substitution principle: objects of a subtype must be usable anywhere the base type is expected without breaking the program.",
+              "It is named after Barbara Liskov, who introduced the idea in her 1987 conference keynote 'Data Abstraction and Hierarchy'.",
+              "The five SOLID principles are Single responsibility, Open/closed, Liskov substitution, Interface segregation and Dependency inversion; L is the third.",
+              "The principles were collected by Robert C. Martin; the acronym SOLID was coined by Michael Feathers around 2004."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "learning-review-02",
+      "persona": "junior developer three months into a first job, confused by a review comment",
+      "register": "pasted-data",
+      "need": "Find out what a reviewer saw in a function that seems to work, and fix it before pushing again.",
+      "turns": [
+        {
+          "say": "senior left a comment on my PR that just says \"pls fix\" on this function and nothing else. it works when i test it?? what's wrong with it\n\ndef add_item(item, cart=[]):\n    cart.append(item)\n    total = 0\n    for i in range(len(cart)):\n        total = total + cart[i]['price'] * cart[i]['qty']\n    if total > 100:\n        total = total - total * 0.1\n    try:\n        save(cart)\n    except:\n        pass\n    return total",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They need to see where the problems are in their own twelve lines, most serious first, and then what the fixed function looks like; marks on the pasted code do that faster than paragraphs.",
+            "layout": "One sentence first: 'It works once: the real bug is on line 1, where every call that leaves out cart shares the same list, so the second customer gets the first customer's items.' Then their code with four marks, numbered by severity. Then a two-line terminal proof of the bug (same call twice, two different totals). Then the fixed function as a diff against theirs. One closing line: the function also does three jobs (add, price, save), which is probably what the reviewer would say next.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Their 12 lines of Python, line-numbered, with four marks: line 1 'cart=[] is created once and shared by every call' (bug), lines 10-11 'bare except hides every failure of save(), including Ctrl-C' (bug hider), lines 6-7 '100 and 0.1 are unnamed rules' (readability), lines 4-5 'index loop where a plain loop reads better' (style). Each mark has a severity badge."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "Static, nothing to run. Two calls and their output against the original: add_item({'price': 60, 'qty': 1}) prints 60; the identical call again prints 108.0, because the cart now holds two items and crossed the discount line. A last pair of lines shows the same two calls against the fixed version: 60 and 60."
+              },
+              {
+                "kind": "diff",
+                "purpose": "Theirs on the left, the fix on the right: cart=None with 'if cart is None: cart = []'; total = sum(line['price'] * line['qty'] for line in cart); named constants DISCOUNT_THRESHOLD = 100 and DISCOUNT_RATE = 0.10; the try/except removed so a failed save is visible to the caller."
+              },
+              {
+                "kind": "badge",
+                "purpose": "Severity on each mark: 'bug', 'hides bugs', 'readability', 'style'."
+              }
+            ],
+            "interactions": [
+              "Click a mark: the matching lines of the diff highlight, so each complaint is tied to its fix.",
+              "Hover a severity badge: one line says what goes wrong in production, for example 'the second customer's cart starts with the first customer's items'."
+            ],
+            "defaults": "All four marks visible, the most serious (line 1) expanded; diff shown in side-by-side mode.",
+            "mustBeTrue": [
+              "In Python a default argument value is evaluated once, when the function is defined, so cart=[] is one list shared by every call that omits cart.",
+              "Calling add_item({'price': 60, 'qty': 1}) twice with the original code returns 60 the first time and 108.0 the second (120 minus the 10% discount); a third identical call returns 162.0.",
+              "With the cart=None fix, each of those calls returns 60.",
+              "A bare 'except:' also catches KeyboardInterrupt and SystemExit; 'except Exception:' does not.",
+              "The discount line 'total - total * 0.1' applies only when total is strictly greater than 100, so a cart worth exactly 100 pays 100."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "terminal",
+        "diff",
+        "badge"
+      ]
+    },
+    {
+      "id": "learning-review-03",
+      "persona": "non-technical founder with one contract developer",
+      "register": "conversational",
+      "need": "Decide whether to trust a developer's estimates, and learn what to ask for instead of a single number.",
+      "turns": [
+        {
+          "say": "I'm not technical so maybe this is a dumb question. Every time my developer says something will take two weeks it ends up being five or six. Every single time. Is he padding, is he just bad at estimating, or is this how software always goes? I don't want to accuse him of anything if it's normal",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The reassurance only lands if they can see how wide the honest range around 'two weeks' is at the moment the number was given, and watch it narrow as the work gets defined.",
+            "layout": "Two sentences first: 'Mostly how software works, and it is the opposite of padding: a number given when the work is still a rough idea is routinely off by up to four times in either direction, and misses lean late. Five or six weeks on a two-week guess is inside the normal range.' Then the cone picture with his two-week figure on it, and a control for how well defined the work was when he gave the number. Then one tip: ask for a range, and ask again after the first week.",
+            "elements": [
+              {
+                "kind": "band-chart",
+                "purpose": "The cone of uncertainty: horizontal axis is how defined the work is (five stages), vertical axis is weeks. A band from low to high around a centre line at the estimate; a dot marks 'what actually happened: 5 to 6 weeks' inside the left end of the band."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'His estimate', in weeks. Opens at 2. Range 0.5 to 52."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'When did he give the number?': Rough idea | Scope agreed | Requirements written | Screens designed | Detailed design. Opens on 'Rough idea'."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Honest range': 0.5 to 8 weeks at the opening settings."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: ask for a low and a high figure instead of one number, and ask again one week in; the second answer is usually far tighter."
+              }
+            ],
+            "interactions": [
+              "Change the estimate: the whole band rescales and the range metric updates.",
+              "Pick a later stage: a marker slides right along the cone and the range narrows, for example to 1.3 to 3 weeks at 'Requirements written'."
+            ],
+            "defaults": "Estimate 2 weeks; stage 'Rough idea'; actual outcome marked at 5 to 6 weeks.",
+            "mustBeTrue": [
+              "The published cone of uncertainty (Boehm, later McConnell) gives 0.25x to 4x at initial concept: for a 2-week estimate that is 0.5 to 8 weeks.",
+              "Five to six weeks is 2.5x to 3x the estimate, inside the 4x upper bound.",
+              "At 'requirements complete' the range is 0.67x to 1.5x: about 1.3 to 3 weeks for a 2-week estimate.",
+              "The high end is 16 times the low end at initial concept and about 1.2 times at detailed design (0.9x to 1.1x).",
+              "The cone is a best case for a well-run project: the range narrows only when decisions are actually made, not just because time passes."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "band-chart",
+        "number-field",
+        "segmented-control",
+        "metric",
+        "callout"
+      ]
+    },
+    {
+      "id": "learning-review-04",
+      "persona": "senior Python engineer reviewing a colleague's design in a hurry",
+      "register": "expert",
+      "need": "Get a quick second opinion and a concrete alternative to push back with in review.",
+      "turns": [
+        {
+          "say": "python 3.12. config object, 3 required fields, 14 optional with defaults. colleague wants a ConfigBuilder with .with_timeout().with_retries() etc. overkill?",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "An expert wants the verdict, the reason and the ten lines to paste into the review; nothing here varies, so nothing should move.",
+            "layout": "First word: 'Yes.' One sentence of reason: builders exist for languages without keyword arguments and default values; Python has both, so a frozen keyword-only dataclass gives the same readable call site, plus immutability, with no second class to maintain. Then the code sample. Then two short lines: what the builder would still buy (step-by-step construction across several functions, or validation that spans fields) and how to get the second with __post_init__.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The verdict, the one-sentence reason, and the two cases where a builder would still earn its keep."
+              },
+              {
+                "kind": "code",
+                "purpose": "About twelve lines of Python: @dataclass(frozen=True, kw_only=True) class Config with three required fields (host: str, port: int, database: str) and a few of the fourteen optional ones with defaults (timeout_s: float = 30.0, retries: int = 3, tls: bool = True); a call site Config(host='db.internal', port=5432, database='orders', retries=5); and dataclasses.replace(cfg, timeout_s=5.0) for a modified copy. The decorator line is marked."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "kw_only=True for dataclasses was added in Python 3.10, so it is available on 3.12.",
+              "With kw_only=True, Config('db.internal', 5432, 'orders') raises TypeError; every field must be passed by name.",
+              "With frozen=True, assigning cfg.port = 1 raises dataclasses.FrozenInstanceError.",
+              "dataclasses.replace(cfg, timeout_s=5.0) returns a new Config and leaves cfg unchanged.",
+              "Leaving out a required field, for example Config(host='x', port=1), raises TypeError naming the missing keyword-only argument 'database'."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "code"
+      ]
+    },
+    {
+      "id": "learning-review-05",
+      "persona": "self-taught beginner writing a first real Python script",
+      "register": "novice",
+      "need": "Settle a naming question once so they can stop second-guessing every variable.",
+      "turns": [
+        {
+          "say": "for a true/false varible in python do i call it valid or is_valid or check_valid?? keep going back and forth",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "They need one rule they can apply everywhere; a short answer with three examples is the whole lesson.",
+            "layout": "First sentence: 'is_valid.' Then the rule in one line: a true/false name should read like a yes/no question, so it starts with is_, has_, can_ or should_; names that start with a verb like check_ or validate_ are for functions that do something. Then a three-row list of examples: is_valid / has_errors / can_retry on one side, and validate_form() as the function that produces them. Then one line: write 'if is_valid:', not 'if is_valid == True:'. Last line: avoid negatives such as is_not_valid, because 'if not is_not_valid' is hard to read.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The answer, the rule, three example names, the function-name contrast, and the two 'avoid' notes."
+              },
+              {
+                "kind": "code",
+                "purpose": "Two lines of Python: is_valid = validate_form(data) and if is_valid: submit(data). Static."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "PEP 8 says variable and function names are lowercase with words separated by underscores, so is_valid, not isValid.",
+              "PEP 8 says not to compare boolean values to True or False with ==: write 'if is_valid:'.",
+              "The is_/has_/can_ prefix is a widely used convention, not a rule the language enforces; Python's own standard library uses it, for example str.isdigit() and Path.is_file()."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "code"
+      ]
+    },
+    {
+      "id": "learning-review-06",
+      "persona": "developer on a four-person web team asked to pick a branching model",
+      "register": "terse",
+      "need": "Understand the practical difference between two branching models well enough to choose one for a small team.",
+      "turns": [
+        {
+          "say": "gitflow vs trunk based, short version pls, every article on this is a wall of text. we're 4 devs on a web app, deploy whenever we want",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The difference is the shape of the branches over time; one picture of the same week drawn both ways replaces the wall of text they are tired of.",
+            "layout": "One sentence first: 'For four people who deploy whenever they like, trunk-based: everyone merges small changes into main at least daily and main is always deployable; Gitflow adds a second permanent branch and release branches that only pay off when you ship numbered versions on a schedule.' Then one picture of the same week of work drawn in each model, with a switch between them, and a three-row count underneath (permanent branches, branches a feature passes through before production, typical branch lifetime).",
+            "elements": [
+              {
+                "kind": "new:commit-graph",
+                "purpose": "A commit graph drawn as branch lanes over a Monday-to-Friday axis, commits as dots, merges as joining lines, branch names on the lanes. Gitflow view: lanes 'main', 'develop', two 'feature/...' lanes, one 'release/1.4' lane and one 'hotfix' lane; the release branch merges into main and back into develop. Trunk-based view: one 'main' lane with four short side branches that rejoin within a day, and deploy markers on main."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Gitflow | Trunk-based'. Opens on Trunk-based, the recommendation."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Three rows that change with the switch: 'Permanent branches' 2 or 1; 'Branches a feature passes through before production' 3 (develop, a release branch, main) or 1 (main); 'Typical branch lifetime' days to weeks, or hours to a day."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: trunk-based needs two habits to be safe: tests that run on every merge, and feature flags for work that is merged but not finished."
+              }
+            ],
+            "interactions": [
+              "Switch the model: the same four pieces of work redraw in the other shape and the three counts change.",
+              "Hover a merge line: a label says what it is, for example 'release/1.4 merged into main and back into develop'.",
+              "Click a feature in the Gitflow view: its path to production lights up (feature to develop, develop to release, release to main)."
+            ],
+            "defaults": "Trunk-based view, a five-day week, four developers each with one piece of work.",
+            "mustBeTrue": [
+              "Gitflow (Vincent Driessen, 2010) has two permanent branches, main (originally master) and develop, and three kinds of temporary branch: feature, release and hotfix.",
+              "In Gitflow a release branch is merged twice: into main and back into develop; a hotfix branch is also merged into both.",
+              "In Gitflow a feature passes through three branches before production (develop, then a release branch cut from develop, then main); in trunk-based development it passes through one, main.",
+              "In 2020 Driessen added a note to his original article saying teams that continuously deliver web apps should consider a simpler workflow.",
+              "DORA's research describes trunk-based practice as three or fewer active branches and merging to trunk at least once a day."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:commit-graph",
+        "segmented-control",
+        "key-value-list",
+        "callout"
+      ]
+    },
+    {
+      "id": "learning-review-07",
+      "persona": "developer whose pull request is blocked by a CI coverage gate",
+      "register": "messy",
+      "need": "Know the size of the gap in lines so they can decide whether to write tests today or ask for an exception.",
+      "turns": [
+        {
+          "say": "ci's blocking my pr again\n\nTOTAL                              18640   5350    71%\n\nFAIL Required test coverage of 80% not reached. Total coverage: 71.30%\n\nhow many more lines do i actualy have to cover to get past this",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "It is one subtraction on the two numbers in their own report; the answer and the working in a sentence does it, and the only useful extra is the second way to close the gap.",
+            "layout": "First sentence: 'About 1,622 more covered lines.' Second sentence with the working, using the pasted TOTAL row: 18,640 lines with 5,350 missed is 13,290 covered, and 80% of 18,640 is 14,912. Third sentence, the other lever: the percentage also rises if untested dead code is deleted; removing about 2,028 uncovered lines would reach 80% with no new tests.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The answer, the two-step working read off the pasted TOTAL row (18,640 lines, 5,350 missed), and the delete-dead-code alternative with its own figure."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "80% of 18,640 lines is 14,912 lines.",
+              "The pasted row shows 5,350 of 18,640 lines missed, so 13,290 are covered: 13,290 / 18,640 = 71.30%, the total the report prints.",
+              "The gap is 14,912 - 13,290 = 1,622 lines.",
+              "Deleting uncovered lines instead: 13,290 / (18,640 - 2,028) = 80.0%, so 2,028 deleted lines also clears the gate; 2,027 does not."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "learning-review-08",
+      "persona": "QA-minded developer dictating a question on the walk back from stand-up",
+      "register": "voice",
+      "need": "Understand what the team lead means by the test pyramid, using the team's own numbers, and be able to argue for a change.",
+      "turns": [
+        {
+          "say": "ok so my team lead keeps going on about the test pyramid in stand up and I just nod along we have like 60 unit tests 25 API tests and 310 selenium tests and the whole thing takes 48 minutes to run is that what he's complaining about",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Their three numbers drawn as a shape next to the shape the lead has in mind makes the complaint obvious in a glance, which no definition of the pyramid would.",
+            "layout": "Two sentences first: 'Yes. The pyramid says most tests should be small fast unit tests and only a few should drive a real browser; yours is upside down, with 78% of the suite in the slowest layer, which is why it takes 48 minutes.' Then two shapes side by side built from their counts: 'Yours' (narrow at the bottom, wide at the top, the shape people call an ice-cream cone) and 'What he means' (wide at the bottom). The three counts are editable. One line under it gives the usual rule of thumb, 70/20/10.",
+            "elements": [
+              {
+                "kind": "new:pyramid-diagram",
+                "purpose": "Two stacked-layer shapes with the same three layers, bottom to top: 'Unit', 'API / integration', 'Browser (Selenium)'. Each layer's width is its share of the suite and its label shows count and percent. Left shape 'Yours': 60 (15%), 25 (6%), 310 (78%). Right shape 'Rule of thumb': 70%, 20%, 10% of the same 395 tests."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Three fields, 'Unit tests' 60, 'API tests' 25, 'Browser tests' 310. Whole numbers from 0 to 5,000."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Share in the slowest layer': 78%, against a rule of thumb of about 10%."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 70/20/10 is a rule of thumb from Google's testing team, not a law; the point is the shape, not the exact split."
+              }
+            ],
+            "interactions": [
+              "Edit any of the three counts: the left shape redraws and the percentages and the metric update.",
+              "Hover a layer: it shows what that kind of test typically costs to run and what it is good at catching."
+            ],
+            "defaults": "Unit 60, API 25, Browser 310 (395 tests in all), run time 48 minutes.",
+            "mustBeTrue": [
+              "60 + 25 + 310 = 395 tests: 15.2% unit, 6.3% API and 78.5% browser.",
+              "The test pyramid comes from Mike Cohn's 'Succeeding with Agile' (2009): many unit tests at the base, fewer service tests, fewest UI tests.",
+              "Google's published rule of thumb is roughly 70% unit, 20% integration and 10% end-to-end.",
+              "Applied to 395 tests, 70/20/10 is about 277 unit, 79 API and 39 browser tests."
+            ]
+          }
+        },
+        {
+          "say": "so how long would it take if we flipped it around the right way",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer depends on how long one test of each kind takes, which they did not say; showing the assumption as three small controls beside the result lets them correct it instead of asking again.",
+            "layout": "One sentence first: 'Around 9 minutes instead of 48, if the same 395 tests were split 70/20/10 and each kind keeps its current speed.' Then a stacked bar for 'Today' and one for 'Flipped', each split by layer, with the three per-test times that produce them as sliders (the browser figure is worked out from their 48 minutes). One line of honesty: you cannot turn a browser test into a unit test one for one, so this is the size of the prize, not a plan.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "Two horizontal stacked bars in minutes, 'Today' 48.0 and 'Flipped' 8.8, each split into Unit, API and Browser segments. Uses the counts from the previous answer."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Three sliders. 'Seconds per unit test' 0.05 (0.01 to 1). 'Seconds per API test' 2 (0.5 to 10). 'Seconds per browser test' 9.1 (2 to 30), preset so the three add up to their 48 minutes."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Target mix': 70/20/10 | 60/30/10 | 50/30/20. Opens on 70/20/10."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Flipped run time' 8.8 min and 'Speed-up' 5.5x."
+              }
+            ],
+            "interactions": [
+              "Drag a per-test time: both bars and the two metrics update.",
+              "Change the target mix: the 'Flipped' bar is rebuilt for the new split of the same 395 tests.",
+              "If the counts in the previous answer are edited, both bars follow."
+            ],
+            "defaults": "Counts carried from the previous answer (60 / 25 / 310); 0.05 s per unit test, 2 s per API test, 9.1 s per browser test; target 70/20/10.",
+            "mustBeTrue": [
+              "48 minutes is 2,880 seconds; with 60 unit tests at 0.05 s (3 s) and 25 API tests at 2 s (50 s), the 310 browser tests account for 2,827 s, about 9.1 s each.",
+              "277 unit, 79 API and 39 browser tests at those speeds take about 14 + 158 + 356 = 528 seconds, about 8.8 minutes.",
+              "That is about 5.5 times faster than 48 minutes.",
+              "Even after the flip the 39 browser tests are about two thirds (67%) of the run time."
+            ]
+          }
+        },
+        {
+          "say": "he also says they're flaky if each selenium test randomly fails like 1 percent of the time how often does the whole run go red for no reason",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The surprise is how fast a small per-test failure rate compounds across 310 tests; a curve with their point on it, and a second point for the smaller suite, makes the case for fewer browser tests better than the single figure.",
+            "layout": "One sentence first: 'About 96% of the time: with 310 tests that each fail 1 run in 100, nearly every run has at least one false failure.' Then a curve of 'chance the run goes red' against number of browser tests, with a marker at their 310 and a second marker at the 39 from the flipped suite. Two controls: the per-test flake rate and a tick box for retrying a failed test once. One caution under it about what retries hide.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "Horizontal axis 'Browser tests in the run' from 0 to 400; vertical axis 'Chance of a false red run' from 0 to 100%. One curve for the current flake rate. Markers at 310 (95.6%) and at 39 (32.4%), the count from the flipped suite."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Chance one test fails for no reason', 1.0%. Range 0.1% to 5% in steps of 0.1."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "'Retry a failed test once before calling it red'. Off at first."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'False red runs' 95.6%, with a plain reading under it: 'about 22 runs in 23'."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Chance of a red run = 1 - (1 - p)^n, with p = 0.01 and n = 310 filled in."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: retries make the run green but also hide real bugs that only show up some of the time; fix or delete the flakiest tests first."
+              }
+            ],
+            "interactions": [
+              "Drag the flake rate: the curve bends and both markers and the metric update.",
+              "Tick the retry box: the per-test rate becomes p squared and the 310-test marker drops to about 3%.",
+              "Drag the 310 marker along the curve to try another suite size."
+            ],
+            "defaults": "310 browser tests (from the first answer), flake rate 1%, no retries; second marker at 39 tests (from the previous answer).",
+            "mustBeTrue": [
+              "With 310 tests at a 1% flake rate each, the chance at least one fails is 1 - 0.99^310 = 95.6%.",
+              "With 39 browser tests at 1% it is 1 - 0.99^39 = 32.4%.",
+              "Halving the flake rate to 0.5% only lowers the 310-test figure to 78.9%.",
+              "Retrying each failed test once makes a false failure need two flakes in a row (0.01% per test), which gives 1 - 0.9999^310 = 3.1% for 310 tests.",
+              "The formula assumes tests fail independently; shared causes such as a slow test server make failures arrive in clumps instead."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:pyramid-diagram",
+        "number-field",
+        "metric",
+        "callout",
+        "bar-chart",
+        "slider",
+        "segmented-control",
+        "line-chart",
+        "checkbox",
+        "formula"
+      ]
+    },
+    {
+      "id": "learning-review-09",
+      "persona": "backend developer who has to commit to a date this afternoon",
+      "register": "conversational",
+      "need": "Turn a gut feeling and a bad memory into a date they can defend to a manager.",
+      "turns": [
+        {
+          "say": "I have to give my manager a date for the payments migration. My gut says 5 days. If everything goes right, 3. If the bank's sandbox is flaky like last time, 14. What do I actually say?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They already gave three numbers; the answer is the standard way to combine them, shown as a curve so they can see how little confidence the gut number carries and pick their own level.",
+            "layout": "One sentence first: 'Say 8 working days and call 5 the hopeful case: weighting your three numbers gives an expected 6.2 days, and 8 covers you about 85% of the time.' Then three fields holding their numbers, a curve of likely finish times with markers at 5 (gut), 6.2 (expected) and 8.1 (85%), and a draggable 'date I commit to' marker that reads out the chance of making it. The formula sits under the curve in one line.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Three fields in working days: 'Best case' 3, 'Most likely' 5, 'Worst case' 14."
+              },
+              {
+                "kind": "new:distribution-curve",
+                "purpose": "A bell-shaped curve over 0 to 16 days. Fixed markers 'Gut: 5', 'Expected: 6.2'. A draggable marker 'Commit to' that opens at 8.1; the area to its left is shaded and labelled with the chance of finishing by then."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Expected' 6.2 days, 'Commit to (85%)' 8.1 days, 'Chance of making 5 days' 26%."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Expected = (best + 4 x likely + worst) / 6 and spread = (worst - best) / 6, shown with 3, 5 and 14 filled in."
+              }
+            ],
+            "interactions": [
+              "Edit any of the three numbers: the curve, the markers and the metrics move.",
+              "Drag 'Commit to' along the axis: the shaded area and its percentage change, for example 50% at 6.2 days."
+            ],
+            "defaults": "Best 3, likely 5, worst 14 working days; commit marker at the 85% point.",
+            "mustBeTrue": [
+              "The three-point (PERT) estimate is (3 + 4 x 5 + 14) / 6 = 6.17 days.",
+              "The standard deviation is (14 - 3) / 6 = 1.83 days.",
+              "Using a normal approximation, 85% confidence is the mean plus 1.04 standard deviations: 6.17 + 1.04 x 1.83 = about 8.1 days.",
+              "On the same approximation the chance of finishing within the gut figure of 5 days is about 26%.",
+              "These are rule-of-thumb formulas: they assume the three inputs are honest and treat the spread as roughly bell-shaped."
+            ]
+          }
+        },
+        {
+          "say": "actually worst case is more like 20, I forgot we need security sign-off before it can ship",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A correction to one input should update the picture they already have, and say plainly how much the date moved and why it moved less than the six days they added.",
+            "layout": "One sentence first: 'Then say 10 days: the expected figure only moves from 6.2 to 7.2, but the spread grows, so the 85% date goes from 8.1 to 10.1.' The same three fields, now with worst case 20, and the same curve, wider, with the old curve left as a faint outline for comparison. One line under it: a wait for someone else's sign-off is better shown to the manager as its own line with its own date than buried in the worst case.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "The same three fields, 'Worst case' now 20."
+              },
+              {
+                "kind": "new:distribution-curve",
+                "purpose": "The updated curve over 0 to 22 days with the previous curve as a faint outline. Markers 'Expected: 7.2' and draggable 'Commit to' at 10.1."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Expected' 7.2 days (was 6.2) and 'Commit to (85%)' 10.1 days (was 8.1), each with its change shown."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: list 'security sign-off' as a separate dependency with an owner; it is waiting time, not work, and the manager may be able to shorten it."
+              }
+            ],
+            "interactions": [
+              "Edit the numbers again: the faint outline stays on the original 3 / 5 / 14 so the change is always visible.",
+              "Drag 'Commit to' to read the chance for any date."
+            ],
+            "defaults": "Best 3, likely 5, worst 20; commit marker at the 85% point.",
+            "mustBeTrue": [
+              "With the worst case at 20 the expected figure is (3 + 20 + 20) / 6 = 7.17 days, one day more than before although the worst case rose by six.",
+              "The standard deviation becomes (20 - 3) / 6 = 2.83 days.",
+              "The 85% date is 7.17 + 1.04 x 2.83 = about 10.1 days, up from 8.1."
+            ]
+          }
+        },
+        {
+          "say": "there's two more things queued behind it btw. refund flow, 2 to 5 days, probably 3. reconciliation report, 4 to 10, probably 6. what do i commit to for all three",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Three tasks with three numbers each is a small table; the useful part is the total row, which is smaller than adding up the worst cases and larger than adding up the gut numbers.",
+            "layout": "One sentence first: 'Commit to 20 working days for all three: the expected total is 16.7 days and 20 gives you about 85%.' Then a three-row table (migration, refund flow, reconciliation report) with best, likely and worst editable and the expected figure worked out per row, and a total row. Under it two comparison figures: adding the three 'likely' numbers gives 14 days, which you would hit about one time in five; adding the three worst cases gives 35, which is far more padding than you need.",
+            "elements": [
+              {
+                "kind": "new:editable-table",
+                "purpose": "Columns 'Task', 'Best', 'Likely', 'Worst', 'Expected', 'Spread'. Rows: Payments migration 3 / 5 / 20, expected 7.2, spread 2.8; Refund flow 2 / 3 / 5, expected 3.2, spread 0.5; Reconciliation report 4 / 6 / 10, expected 6.3, spread 1.0. Total row: expected 16.7, spread 3.0. Best, likely and worst cells are editable; an 'Add task' row sits at the bottom."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Commit to (85%)' 19.8 days, shown rounded up as 20."
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "One horizontal band from 14 ('sum of likely') to 35 ('sum of worst cases') with marks at 16.7 (expected) and 19.8 (85%)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: spreads do not add up directly, because the three tasks are unlikely to all go badly at once; the total spread is the square root of the sum of the squared spreads."
+              }
+            ],
+            "interactions": [
+              "Edit a cell: that row's expected and spread update, then the total row, the metric and the band.",
+              "Add a task: a new row joins the total."
+            ],
+            "defaults": "The migration row carries the corrected 3 / 5 / 20 from the previous answer; the other two rows hold the numbers in the question.",
+            "mustBeTrue": [
+              "Refund flow: (2 + 12 + 5) / 6 = 3.17 days, spread (5 - 2) / 6 = 0.5.",
+              "Reconciliation report: (4 + 24 + 10) / 6 = 6.33 days, spread (10 - 4) / 6 = 1.0.",
+              "Expected total: 7.17 + 3.17 + 6.33 = 16.67 days.",
+              "Combined spread: the square root of 2.83^2 + 0.5^2 + 1.0^2 = 3.05 days, so the 85% figure is 16.67 + 1.04 x 3.05 = about 19.8 days.",
+              "The three 'likely' numbers add to 14 days, which this model gives about a 19% chance; the three worst cases add to 35 days."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "new:distribution-curve",
+        "metric",
+        "formula",
+        "callout",
+        "new:editable-table",
+        "band-chart"
+      ]
+    },
+    {
+      "id": "learning-review-10",
+      "persona": "ops-leaning developer who only knows Python, typing fast between incidents",
+      "register": "messy",
+      "need": "Pick a language for a small log-tailing tool and get it built without learning more than necessary.",
+      "turns": [
+        {
+          "say": "rust or go?? need a cli that tails logs on ~30 servers over ssh at once and greps them. i only realy know python. want one binary i can scp to the jump box and forget about",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They asked for a pick between two named options against four stated needs; a verdict followed by a table with exactly those needs as rows shows the reasoning without an essay.",
+            "layout": "First word: 'Go.' One sentence of reason: it gives you the single file to copy and 30 connections at once out of the box, and coming from Python you will be productive in days, where Rust's ownership rules usually take weeks. Then a five-row table, Go against Rust, on the things they said matter. Then the one command that produces the binary for the jump box, with its output.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'Go' and 'Rust'; the Go column is highlighted as the pick. Rows: 'One file to scp' (static binary by default with CGO_ENABLED=0 / needs the musl target for a fully static binary); 'Coming from Python' (small language, garbage collected, days to be useful / ownership and borrowing, usually weeks); '30 connections at once' (goroutines and channels in the standard library / async with an added runtime such as tokio); 'SSH' (run the ssh command, or the golang.org/x/crypto/ssh package / run the ssh command, or a crate); 'Speed' (both far faster than this job needs: the tool waits on the network)."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "The build command 'GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o logtail .' followed by 'file logtail' and its output: ELF 64-bit LSB executable, x86-64, statically linked."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: if this tool ever needs to parse gigabytes per second on the box itself, Rust becomes the better choice; for 30 SSH streams it is not."
+              }
+            ],
+            "interactions": [
+              "Click a row: a one-paragraph explanation opens under it with the detail behind both cells."
+            ],
+            "defaults": "Table with the Go column highlighted; no rows expanded.",
+            "mustBeTrue": [
+              "Go cross-compiles from any operating system with GOOS=linux GOARCH=amd64, and with CGO_ENABLED=0 the result is a statically linked Linux binary with no library dependencies.",
+              "Rust's default Linux target (x86_64-unknown-linux-gnu) links glibc dynamically; a fully static binary needs the x86_64-unknown-linux-musl target.",
+              "Goroutines and channels are part of the Go language and standard library; Rust's async needs a runtime crate such as tokio.",
+              "The job is I/O-bound: 30 SSH streams spend their time waiting on the network, so the raw speed difference between the two languages does not matter here."
+            ]
+          }
+        },
+        {
+          "say": "what does the 30 at once part look like in go",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They know Python and want to see the shape of the concurrency; a small picture of thirty tails feeding one printer gives the idea before the Go syntax gets in the way, and then the program itself with the three lines that do the fan-out marked.",
+            "layout": "One sentence first: 'One goroutine per server, all writing matching lines into one channel that main prints from.' Then a small diagram of that shape: thirty tails on the left, one channel, one printer. Then the whole program, about 40 lines, with three marks: the 'go func()' that starts a server's tail, the line that closes the channel once every server is done, and the loop that prints. One line of usage under it. One note for people on older Go versions.",
+            "elements": [
+              {
+                "kind": "flow-diagram",
+                "purpose": "The fan-in shape, left to right: a column of boxes 'goroutine: ssh app01, tail -F', 'app02', 'app03' and '... 27 more'; arrows from each into one box 'channel of matching lines'; one arrow on to 'main: prints'. A small box under the channel reads 'waiter: closes the channel when all 30 are done'. Each of the three parts carries the number of the marked line in the code that creates it."
+              },
+              {
+                "kind": "code",
+                "purpose": "A complete Go program (package main, about 40 lines) using only the standard library: a tail(host, pattern, out) function that runs 'ssh host tail -F /var/log/app.log' and sends matching lines to a channel; main starts one goroutine per host with a sync.WaitGroup. Marked lines: 'go func() {' (one per server, started at once), 'go func() { wg.Wait(); close(out) }()' (closes the channel when all are done), 'for line := range out {' (the single place that prints)."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "Usage: './logtail ERROR app01 app02 app03' and three sample output lines prefixed with the host name."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: on Go 1.22 or newer the loop variable 'host' is fresh on every pass; on older versions add 'host := host' inside the loop or every goroutine sees the last host."
+              }
+            ],
+            "interactions": [
+              "Click a part of the diagram: the marked line in the code that creates it is highlighted.",
+              "Hover a marked line: a short plain-language note says what it does and what the Python equivalent would be.",
+              "Copy button on the code block."
+            ],
+            "defaults": "Diagram drawn for 30 hosts; code shown in full with the three marks visible.",
+            "mustBeTrue": [
+              "With 30 hosts the program starts 30 tail goroutines plus one that waits and closes the channel.",
+              "The channel is unbuffered and only main prints, so lines from different servers never interleave within a line.",
+              "Since Go 1.22 each loop iteration has its own copy of the loop variable; before 1.22 the closure would capture one shared variable.",
+              "Because 'tail -F' never exits, the program runs until interrupted with Ctrl-C."
+            ]
+          }
+        },
+        {
+          "say": "hmm ok talked to my boss, whole team is python and he says nobody's going to maintain go. is doing it in python actually that bad",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "They have reversed their own constraint and need a straight answer plus the equivalent code; there is nothing to compare or adjust any more.",
+            "layout": "First sentence: 'No, it is fine, and your boss has a point: a tool the team can read beats a tool that is one file.' Second sentence: for 30 SSH streams Python's speed is irrelevant, because the work is waiting on the network. Then the Python version, about 25 lines, standard library only. Then two short lines on what changes: you lose the copy-one-file deployment, so the jump box needs Python 3 (most Linux servers already have it), and the script is a single file you can still scp.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The verdict, why speed does not matter here, and the one thing given up (a self-contained binary) with how little that costs."
+              },
+              {
+                "kind": "code",
+                "purpose": "About 25 lines of Python using asyncio only: an async tail(host, pattern) that starts 'ssh host tail -F /var/log/app.log' with asyncio.create_subprocess_exec and prints matching lines, and a main() that runs all hosts with asyncio.gather. HOSTS is built as app01.internal to app30.internal. The asyncio.gather line is marked as the equivalent of the Go fan-out."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "asyncio.create_subprocess_exec with asyncio.gather runs all 30 ssh processes concurrently in a single thread.",
+              "Python's global interpreter lock does not limit this job, because the program spends its time waiting on I/O, not computing.",
+              "The script needs only the standard library (asyncio, sys), so there is nothing to pip install on the jump box.",
+              "[f'app{n:02d}.internal' for n in range(1, 31)] produces 30 host names, app01.internal to app30.internal."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "terminal",
+        "callout",
+        "flow-diagram",
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "learning-review-11",
+      "persona": "TypeScript developer stung by a blunt code review",
+      "register": "pasted-data",
+      "need": "Understand what makes a working function unreadable, rewrite it, and roll the change out without breaking its callers.",
+      "turns": [
+        {
+          "say": "reviewer just wrote \"unreadable, please rework\" on this. it works and all the tests pass?? what would you actually change\n\nfunction proc(d: any[], f: boolean, f2: boolean, n?: number) {\n  let r = [];\n  for (let i = 0; i < d.length; i++) {\n    if (f && d[i].active == true) {\n      if (f2) {\n        if (d[i].age > 18) r.push(d[i]);\n      } else r.push(d[i]);\n    } else if (!f) {\n      if (f2) { if (d[i].age > 18) r.push(d[i]); }\n      else r.push(d[i]);\n    }\n  }\n  return n ? r.slice(0, n) : r;\n}",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The reviewer's complaint is that nobody can tell what the function does; a small table of what the two flags do, worked out from the code, proves the point and is also the spec for the rewrite.",
+            "layout": "One sentence first: 'It works; the problem is that a reader has to run it in their head to learn it filters users by two optional rules and then cuts the list.' Then a 2-by-2 table showing which of four sample users come back for each combination of f and f2, which is what the nested ifs are computing. Then a rename table (six names). Then the rewrite as a diff: fourteen lines become six. Then two behaviours to confirm with the reviewer before merging, because the rewrite makes them visible.",
+            "elements": [
+              {
+                "kind": "new:truth-table",
+                "purpose": "Rows 'f = false' and 'f = true', columns 'f2 = false' and 'f2 = true'. Each cell lists which of four sample users are returned: Ana (active, 34), Ben (inactive, 41), Cy (active, 18), Di (inactive, 16). Cells: all four; Ana and Ben; Ana and Cy; Ana only. Headers show the proposed names: f is 'only active', f2 is 'adults only'."
+              },
+              {
+                "kind": "table",
+                "purpose": "Rename table with columns 'Now', 'Rename to', 'Why'. Rows: proc to selectUsers; d to users; f to onlyActive; f2 to adultsOnly; n to limit; r to matches."
+              },
+              {
+                "kind": "diff",
+                "purpose": "Left: their 14 lines. Right: a six-line function selectUsers(users: User[], { onlyActive = false, adultsOnly = false, limit }: Options = {}) whose body is users.filter((u) => (!onlyActive || u.active) && (!adultsOnly || u.age > 18)) followed by the limit. Lines 4 to 11 on the left are marked as replaced by the one filter line."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning, two things to confirm: 'age > 18' leaves out people who are exactly 18, and 'n ? ... : r' treats a limit of 0 as 'no limit', so asking for zero users returns all of them."
+              }
+            ],
+            "interactions": [
+              "Click a cell of the 2-by-2 table: the lines of the original code that produce that result are highlighted.",
+              "Toggle the diff between side-by-side and inline."
+            ],
+            "defaults": "Four sample users as listed; diff side by side; both warnings visible.",
+            "mustBeTrue": [
+              "With both flags false every user is returned; with only f true, the active users (Ana, Cy); with only f2 true, users older than 18 (Ana, Ben); with both true, only Ana.",
+              "As long as active holds true or false, the filter (!onlyActive || u.active) && (!adultsOnly || u.age > 18) returns the same users as the nested ifs for all four flag combinations.",
+              "Cy, who is exactly 18, is excluded whenever f2 is true, because the test is 'age > 18'.",
+              "proc(users, false, false, 0) returns every user, because 0 is falsy in JavaScript; comparing limit with undefined instead would return an empty list.",
+              "Typing the parameter as any[] turns off checking of d[i].active and d[i].age, so a misspelled property compiles without error."
+            ]
+          }
+        },
+        {
+          "say": "ok fair. but its called from like 30 places and they all look like proc(users, true, false, 10). how do i change it without breaking everything",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This is a sequence of safe steps with one before-and-after at the centre; a numbered procedure with the call-site change shown as a diff is the form they will follow while doing it. Tracking how many of the 30 are done belongs in their pull requests, not in the answer.",
+            "layout": "One sentence first: 'Add the new function next to the old one, make the old one a one-line wrapper around it, then move the 30 call sites over a few at a time.' Then four numbered steps. Then one call site before and after. Then the wrapper, three lines, which keeps the old behaviour (including the limit-of-0 quirk) until the last caller is gone.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "Four steps: 1. Add selectUsers with an options object, and tests for the four flag combinations from the table above. 2. Replace the body of proc with a call to selectUsers and mark proc as deprecated. 3. Move call sites over in small pull requests; your editor's 'find all references' lists all 30. 4. Delete proc when it has no references left."
+              },
+              {
+                "kind": "diff",
+                "purpose": "One call site: 'proc(users, true, false, 10)' becomes 'selectUsers(users, { onlyActive: true, limit: 10 })'. The two bare booleans on the left are marked; on the right the reader can see what each one meant."
+              },
+              {
+                "kind": "code",
+                "purpose": "The wrapper in TypeScript: a /** @deprecated use selectUsers */ comment, then function proc(d, f, f2, n) returning selectUsers(d, { onlyActive: f, adultsOnly: f2, limit: n || undefined }). The 'n || undefined' part is marked as the line that preserves the old limit-of-0 behaviour."
+              }
+            ],
+            "interactions": [
+              "Tick a step as done: it greys out and the next one is highlighted."
+            ],
+            "defaults": "No steps ticked.",
+            "mustBeTrue": [
+              "proc(users, true, false, 10) maps to selectUsers(users, { onlyActive: true, adultsOnly: false, limit: 10 }); adultsOnly can be left out because it defaults to false.",
+              "Passing 'n || undefined' in the wrapper keeps the old behaviour where a limit of 0 means no limit.",
+              "A JSDoc @deprecated tag makes TypeScript-aware editors show remaining calls to proc with a strikethrough (supported since TypeScript 4.0).",
+              "Because proc keeps working throughout, every intermediate commit builds and passes the existing tests."
+            ]
+          }
+        },
+        {
+          "say": "our linter also complains about 'cyclomatic complexity' on it. is that a real thing or just a number someone made up. whats mine",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The number is only convincing if they can see what was counted; marking each counted decision on their own code is the explanation.",
+            "layout": "Two sentences first: 'It is real: it counts the separate paths through a function, which is also the least number of tests needed to walk every branch. Your original scores 10.' Then their fourteen lines with each of the nine decision points numbered. Then the figure with its working and, in the same line, the two usual limits it is judged against. Last line: the rewrite's filter callback scores 4.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "The original 14 lines with nine numbered marks, one on each decision: the for loop (line 3), the if and the && (line 4), if (line 5), if (line 6), else if (line 8), the two ifs on line 9, and the ? : on line 13."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Cyclomatic complexity' 10, with the working '9 decisions + 1' and, under it, the two usual limits in words: McCabe's suggested ceiling is 10; ESLint's default limit is 20, so your team has set a stricter one."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: a low score does not make code readable by itself, and a long flat switch can score high while being perfectly clear; treat it as a prompt to look, not a verdict."
+              }
+            ],
+            "interactions": [
+              "Click a numbered mark: the path it adds is described in one line, for example '4: skip the push when f is true but the user is inactive'."
+            ],
+            "defaults": "Original function shown with nine numbered marks.",
+            "mustBeTrue": [
+              "The original has 9 decision points (for, if, &&, if, if, else if, if, if, and the conditional operator), so its cyclomatic complexity is 9 + 1 = 10.",
+              "Thomas McCabe, who defined the measure in 1976, suggested 10 as the upper limit for one function.",
+              "ESLint's 'complexity' rule defaults to a limit of 20, so a warning at 10 means the team's configuration sets a lower limit.",
+              "Counted the same way, the rewrite's filter callback has three logical operators and scores 4."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:truth-table",
+        "table",
+        "diff",
+        "callout",
+        "steps",
+        "code",
+        "metric"
+      ]
+    },
+    {
+      "id": "learning-review-12",
+      "persona": "developer trying to win an argument with a manager about fixing a deploy script",
+      "register": "conversational",
+      "need": "Find out whether the time lost to a bad tool justifies the time to fix it, and present that in a way a manager will accept.",
+      "turns": [
+        {
+          "say": "ok i need a sanity check. our deploy script is held together with duct tape, it dies halfway maybe one deploy in three and someone has to ssh in and finish it by hand. between that and sitting there watching it i'd guess every dev loses 3 hours a week, and there's 6 of us. i could rewrite it properly in about 2 weeks. my manager keeps saying we don't have time. do the numbers actually back me up or am i just annoyed",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Every figure in the question is a guess the manager will challenge, so the answer has to stay true when those guesses move; two crossing lines with the four guesses as controls does that.",
+            "layout": "One sentence first: 'The numbers back you up: 6 people x 3 hours is 18 hours a week, so an 80-hour rewrite pays for itself in about four and a half weeks and saves roughly 390 hours over six months.' Then a chart of cumulative hours over 26 weeks: one line for carrying on as now, one for doing the rewrite, with the crossing point marked. Four controls hold the guesses from the question.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "Horizontal axis weeks 0 to 26; vertical axis cumulative hours spent. Line 'Keep babysitting' rises 18 hours a week. Line 'Rewrite' starts at 80 hours and then stays flat. The crossing is marked 'Break-even: week 4.4'."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Four sliders: 'Hours lost per developer per week' 3 (0 to 10); 'Developers' 6 (1 to 20); 'Rewrite cost in hours' 80 (20 to 400); 'Share of the pain the rewrite removes' 100% (20% to 100%)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Break-even' 4.4 weeks and 'Saved in 6 months' 388 hours."
+              }
+            ],
+            "interactions": [
+              "Drag any slider: both lines, the crossing point and the two metrics update.",
+              "Hover a week on the chart: it shows hours spent so far on each path."
+            ],
+            "defaults": "3 hours per developer per week, 6 developers, rewrite 80 hours (2 weeks x 40), 100% of the pain removed.",
+            "mustBeTrue": [
+              "6 developers x 3 hours is 18 hours lost per week.",
+              "An 80-hour rewrite breaks even after 80 / 18 = 4.4 weeks.",
+              "Over 26 weeks the script costs 468 hours; the rewrite path costs 80, a saving of 388 hours.",
+              "With 4 developers instead of 6 the loss is 12 hours a week and break-even moves to 6.7 weeks."
+            ]
+          }
+        },
+        {
+          "say": "be honest though, a rewrite never fixes all of it. say it only gets rid of 60%",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They are stress-testing their own case; besides updating the chart, a small grid of 'how much it fixes' against 'how badly the rewrite overruns' answers the next two objections before the manager raises them.",
+            "layout": "One sentence first: 'Still worth it: at 60% you get back 10.8 hours a week, break-even moves to 7.4 weeks, and six months still nets about 200 hours.' The same chart with the 'Rewrite' line now sloping gently upward. Then a grid of break-even weeks: rows for the share of pain removed (40% to 100%), columns for the rewrite taking 1x, 1.5x or 2x as long as planned, with the current cell outlined.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "The chart from the previous answer with the share slider at 60%: 'Rewrite' now starts at 80 hours and rises 7.2 hours a week; the crossing is marked 'Break-even: week 7.4'."
+              },
+              {
+                "kind": "heatmap-table",
+                "purpose": "'Weeks to break even'. Rows: 40%, 60%, 80%, 100% of the pain removed. Columns: rewrite takes 1x, 1.5x, 2x the estimate. Values: 11.1, 16.7, 22.2 / 7.4, 11.1, 14.8 / 5.6, 8.3, 11.1 / 4.4, 6.7, 8.9. Cells shade from light (fast payback) to dark (slow); the 60% and 1x cell is outlined."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Break-even' 7.4 weeks (was 4.4) and 'Saved in 6 months' 201 hours (was 388)."
+              }
+            ],
+            "interactions": [
+              "Click a cell of the grid: the sliders above move to that combination and the chart redraws.",
+              "Drag the share slider: the outlined cell moves along its column."
+            ],
+            "defaults": "Everything from the previous answer, with 'Share of the pain the rewrite removes' at 60%.",
+            "mustBeTrue": [
+              "60% of 18 hours is 10.8 hours a week saved; 7.2 hours a week of babysitting remain.",
+              "Break-even is 80 / 10.8 = 7.4 weeks.",
+              "Over 26 weeks the saving is 26 x 10.8 - 80 = about 201 hours.",
+              "If the rewrite also takes twice as long (160 hours), break-even is 160 / 10.8 = 14.8 weeks, just over one quarter."
+            ]
+          }
+        },
+        {
+          "say": "he doesn't think in hours. how do i put this in terms he cares about",
+          "intent": "convert",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The same result needs restating in money and headcount, and the hourly cost is the one figure only they know, so it should be a field; the rest is three numbers and a paragraph to send.",
+            "layout": "One sentence first: 'Say it as money and people: the script costs the team about $94,000 a year, or nearly half a developer, and a one-off $8,000 fix removes at least $56,000 of that every year.' Then one field for the cost of a developer hour, three figures (cost today per year, one-off cost of the fix, payback time), and a three-sentence message they can send as it is, which rewrites itself from the figures.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Cost of one developer hour', in dollars. Opens at 100, labelled as an assumption to replace with the real loaded rate."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Three figures: 'Costs us now' $93,600 a year (18 hours a week, 45% of one developer); 'One-off cost of the fix' $8,000; 'Saved each year at 60%' $56,160, 'paid back in 7.4 weeks'."
+              },
+              {
+                "kind": "text",
+                "purpose": "A three-sentence message built from the figures: what the script costs per year and in headcount, what the fix costs once, and when it has paid for itself, with the 60% assumption stated."
+              },
+              {
+                "kind": "button",
+                "purpose": "'Copy message'."
+              }
+            ],
+            "interactions": [
+              "Change the hourly cost: all dollar figures and the message update; the payback time does not.",
+              "The 60% and the 18 hours a week follow the sliders in the answers above."
+            ],
+            "defaults": "$100 per developer hour (assumed); 18 hours a week lost; 60% removed by the rewrite; rewrite 80 hours.",
+            "mustBeTrue": [
+              "18 hours a week at $100 an hour is $1,800 a week, $93,600 a year.",
+              "18 hours a week is 45% of one 40-hour developer.",
+              "Removing 60% saves $1,080 a week, $56,160 a year; the 80-hour rewrite costs $8,000.",
+              "The payback time is 7.4 weeks whatever the hourly rate, because the rate multiplies both the cost and the saving.",
+              "At $150 an hour the yearly drag is $140,400 and the fix costs $12,000."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "line-chart",
+        "slider",
+        "metric",
+        "heatmap-table",
+        "number-field",
+        "text",
+        "button"
+      ]
+    },
+    {
+      "id": "learning-review-13",
+      "persona": "final-year student preparing for system design interviews",
+      "register": "conversational",
+      "need": "Learn a repeatable way to do back-of-envelope sizing out loud so the next interviewer does not see them freeze.",
+      "turns": [
+        {
+          "say": "had a system design mock yesterday. interviewer asked how many requests per second a twitter clone with 10 million daily users would get and i completely froze. how are you supposed to even start",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The skill is a three-step multiplication with assumptions said out loud; seeing the steps with their own number, and being able to change the assumptions, is how they will rehearse it.",
+            "layout": "One sentence first: 'Start by saying your assumptions out loud, then it is one multiplication and one division: 10 million users x 2 posts a day / 86,400 seconds is about 230 writes a second, and reading is roughly 25 times that.' Then three numbered steps. Then the estimator: four assumptions as sliders and four results (average and peak, for writes and reads). One tip: round 86,400 to 100,000 in your head; the interviewer wants the order of magnitude.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "Three steps: 1. State assumptions: daily users, actions per user per day. 2. Multiply, then divide by the seconds in a day (86,400, or 100,000 for mental arithmetic). 3. Multiply by a peak factor, because traffic is not flat."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Four sliders: 'Daily users' 10 million (1 to 500 million, on a logarithmic scale); 'Posts per user per day' 2 (0 to 20); 'Timeline loads per user per day' 50 (1 to 200); 'Peak factor' 2x (1 to 5)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Four results: 'Writes' 231 per second average, 463 at peak; 'Reads' 5,787 per second average, 11,574 at peak. Under them: 'Reads to writes 25 : 1'."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Requests per second = daily users x actions per user per day / 86,400, with the current slider values filled in."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: saying 'call it 100,000 seconds in a day' gives 200 and 5,000, within about 14% of the exact figures and much faster to say."
+              }
+            ],
+            "interactions": [
+              "Drag a slider: the four results and the filled-in formula update.",
+              "Tick a step to mark it rehearsed."
+            ],
+            "defaults": "10 million daily users, 2 posts and 50 timeline loads per user per day, peak factor 2.",
+            "mustBeTrue": [
+              "10,000,000 x 2 / 86,400 = 231 writes per second on average.",
+              "10,000,000 x 50 / 86,400 = 5,787 reads per second on average, 25 times the write rate.",
+              "With a peak factor of 2 the peaks are 463 writes and 11,574 reads per second.",
+              "Rounding a day to 100,000 seconds gives 200 writes and 5,000 reads per second.",
+              "At 100 million daily users with the same habits the averages are 2,315 writes and 57,870 reads per second."
+            ]
+          }
+        },
+        {
+          "say": "ok and storage? he asked that next. say every post is tweet sized. oh and i got the number wrong before, he said 100 million daily users not 10",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is the same method with one new assumption (bytes per post), but they have also corrected the user count, so the request figures they were just given are ten times too low; the answer has to say that first, move the control they already have, and then size storage from the corrected number. The instructive part is how media changes the answer by orders of magnitude.",
+            "layout": "Two sentences first: 'With 100 million users the request numbers above are ten times bigger: about 2,300 writes and 58,000 reads a second. Storage is about 60 GB a day, roughly 22 TB a year for the text: 200 million posts a day at around 300 bytes each.' Then the new assumption as a field, a slider for how many years to keep, and three results (per day, per year, total with three copies). Then one tick box that adds images, because that is the follow-up every interviewer asks.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Bytes per post', 300 (280 characters of text plus ids and a timestamp). Range 100 to 2,000."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Years kept', 5. Range 1 to 10."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "'1 post in 10 has a 200 KB image'. Off at first."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Three results: 'Per day' 60 GB; 'Per year' 21.9 TB; 'Kept for 5 years, 3 copies' 328.5 TB. Above them, small: '200 million posts a day (100 million users x 2)'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: with the image box ticked the images add 4 TB a day, about 1,460 TB (1.46 PB) a year, which is why media goes to object storage and not the database."
+              }
+            ],
+            "interactions": [
+              "The 'Daily users' slider in the previous answer moves to 100 million and its results update: 2,315 writes and 57,870 reads a second on average, 4,630 and 115,741 at peak.",
+              "Change bytes per post or years kept: the three results update.",
+              "Tick the image box: a second row of results appears for media and dwarfs the text row.",
+              "The 200 million posts a day keeps following the 'Daily users' and 'Posts per user per day' sliders in the previous answer."
+            ],
+            "defaults": "200 million posts a day (100 million users x 2; the user count corrected in this turn and written back to the previous answer), 300 bytes per post, 5 years, 3 copies, no images.",
+            "mustBeTrue": [
+              "100,000,000 users x 2 posts is 200,000,000 posts a day; at 300 bytes each that is 60 GB a day.",
+              "60 GB a day is 21.9 TB a year and 109.5 TB over 5 years; three copies of that is 328.5 TB.",
+              "If 1 post in 10 carries a 200 KB image, images add 20,000,000 x 200 KB = 4 TB a day, about 1,460 TB (1.46 PB) a year.",
+              "At 100 million daily users the request rates from the first answer become 2,315 writes and 57,870 reads per second on average, ten times the earlier figures.",
+              "280 characters can take up to 1,120 bytes in UTF-8 (4 bytes per character), so 300 bytes is an average for mostly Latin text, not a maximum."
+            ]
+          }
+        },
+        {
+          "say": "is there a short list of numbers people just memorise for this",
+          "intent": "lookup",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They asked for a reference to memorise; the right form is one compact table grouped by what the number is used for, with nothing to operate.",
+            "layout": "One sentence first: 'Yes, about a dozen; these cover nearly every sizing question.' Then one table in four groups: time, size, speed and availability. Each row has the number to remember, its exact value and what you use it for. One closing line: exact values do not matter in the interview; being within a factor of ten and saying your assumptions does.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Four groups. Time: 'a day is about 100,000 seconds' (86,400); '1 million requests a day is about 12 per second' (11.6); 'a 30-day month is about 2.6 million seconds'; 'a year is about 31.5 million seconds'. Size: 'each step of 1,000 is 10 more bits' (2^10 is about a thousand, 2^20 a million, 2^30 a billion, 2^40 a trillion); 'a UUID is 16 bytes'; 'a 64-bit id or timestamp is 8 bytes'. Speed: 'memory read about 100 nanoseconds'; 'round trip inside a data centre about 0.5 milliseconds'; 'spinning-disk seek about 10 milliseconds'; 'round trip between continents about 150 milliseconds'. Availability: 'three nines is about 8.8 hours down a year'; 'four nines is about 53 minutes'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: the speed rows come from a well-known list of latency numbers; they are orders of magnitude and drift with hardware, so quote them as 'about'."
+              }
+            ],
+            "interactions": [
+              "Click a group heading to collapse the other groups while memorising one."
+            ],
+            "defaults": "All groups open.",
+            "mustBeTrue": [
+              "A day has 86,400 seconds; a 30-day month 2,592,000; a 365-day year 31,536,000.",
+              "1,000,000 requests a day is 11.6 requests per second.",
+              "2^10 = 1,024, 2^20 = 1,048,576, 2^30 = 1,073,741,824 and 2^40 is about 1.1 trillion.",
+              "99.9% availability allows 8.76 hours of downtime a year; 99.99% allows 52.6 minutes.",
+              "The commonly quoted latency figures are about 100 ns for a main-memory reference, 0.5 ms for a round trip within a data centre, 10 ms for a disk seek and 150 ms for a packet from California to the Netherlands and back."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "steps",
+        "slider",
+        "metric",
+        "formula",
+        "callout",
+        "number-field",
+        "checkbox",
+        "table"
+      ]
+    },
+    {
+      "id": "learning-review-14",
+      "persona": "bootcamp student building a small shop backend, unsure about a mentor's advice",
+      "register": "pasted-data",
+      "need": "Learn what the strategy pattern is and, more importantly, when a simple function stops being enough.",
+      "turns": [
+        {
+          "say": "my bootcamp mentor looked at this and said \"this is begging for the strategy pattern\". what is that and is he right?\n\ndef shipping_cost(carrier, weight_kg):\n    if carrier == \"ups\":\n        return 5.00 + 1.20 * weight_kg\n    elif carrier == \"fedex\":\n        return 6.50 + 1.00 * weight_kg\n    elif carrier == \"usps\":\n        return 3.00 + 1.50 * weight_kg\n    elif carrier == \"dhl\":\n        return 8.00 + 0.90 * weight_kg",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The honest answer is 'not yet', and it is most convincing when both versions of their own function sit side by side: the small one they should write today and the pattern the mentor has in mind.",
+            "layout": "Two sentences first: 'Strategy means each carrier gets its own interchangeable pricing object, and the caller just asks whichever one it holds for a cost. He is right about where this is heading, but not yet: your four carriers all use the same formula with different numbers, so a table of rates does the job in fewer lines.' Then two tabs: the rate-table version of their function, and the strategy version with a small diagram of who calls what. Then one warning about a bug in the pasted code that both versions fix.",
+            "elements": [
+              {
+                "kind": "tabs",
+                "purpose": "Two tabs: 'What I would write today: a rate table' and 'What your mentor means: strategy'. Opens on the first."
+              },
+              {
+                "kind": "code",
+                "purpose": "Tab 1, about ten lines of Python: RATES = {'ups': (5.00, 1.20), 'fedex': (6.50, 1.00), 'usps': (3.00, 1.50), 'dhl': (8.00, 0.90)} and a shipping_cost that looks up base and per_kg, raises ValueError for an unknown carrier, and returns base + per_kg * weight_kg. The RATES table is marked as 'the only part that changes when a carrier is added'."
+              },
+              {
+                "kind": "new:class-diagram",
+                "purpose": "Tab 2: one box 'Checkout' with an arrow labelled 'cost(parcel)' to a box 'Carrier (interface)', and four boxes under it, 'Ups', 'Fedex', 'Usps', 'Dhl', each with its own cost method. Clicking a carrier box shows its three-line class."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: your current function quietly returns None for a carrier it does not know, such as 'UPS' in capitals or 'royal mail'; the caller then fails later with a confusing error."
+              }
+            ],
+            "interactions": [
+              "Switch tabs to compare the two shapes of the same behaviour.",
+              "In the strategy tab, click a carrier box: its class is shown and the arrow from Checkout to it lights up."
+            ],
+            "defaults": "Tab 1 open.",
+            "mustBeTrue": [
+              "All four branches have the same shape, base + rate x weight: 5.00 + 1.20w, 6.50 + 1.00w, 3.00 + 1.50w and 8.00 + 0.90w.",
+              "For a 4 kg parcel the original returns 9.80 (ups), 10.50 (fedex), 9.00 (usps) and 11.60 (dhl); the rate-table version returns the same four values.",
+              "shipping_cost('UPS', 4) in the original returns None, because no branch matches and there is no else.",
+              "Strategy is one of the 23 patterns in the 1994 'Design Patterns' book and one of its 11 behavioural patterns."
+            ]
+          }
+        },
+        {
+          "say": "which one's cheapest for a 4 kg box? does that change for heavier stuff",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Four straight lines that cross is exactly what this question is; the chart shows every crossover at once and the weight control answers the 4 kg case and any other.",
+            "layout": "One sentence first: 'USPS at $9.00 for 4 kg, and yes it changes: USPS is cheapest up to about 6.7 kg, UPS for a narrow band up to 7.5 kg, FedEx from 7.5 to 15 kg, and DHL above 15 kg.' Then a chart of cost against weight with one line per carrier, the cheapest stretch of each drawn heavier, and a weight control. Next to it the four prices at the chosen weight, cheapest first.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "Horizontal axis 'Weight (kg)' 0 to 30; vertical axis 'Cost ($)'. Four lines: UPS, FedEx, USPS, DHL. The lowest line at each weight is drawn thicker, and the three points where the cheapest carrier changes (6.7, 7.5 and 15 kg) are marked. A vertical guide sits at the chosen weight."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Parcel weight', 4 kg. Range 0.5 to 30 kg in steps of 0.5."
+              },
+              {
+                "kind": "table",
+                "purpose": "Four rows, columns 'Carrier' and 'Cost at this weight', always ordered cheapest first: USPS $9.00, UPS $9.80, FedEx $10.50, DHL $11.60. The top row is marked 'cheapest'."
+              }
+            ],
+            "interactions": [
+              "Drag the weight: the guide line moves, the table reorders and the 'cheapest' mark moves to the new top row.",
+              "Click a crossover mark: the slider jumps to that weight and the two carriers that tie are highlighted."
+            ],
+            "defaults": "Weight 4 kg.",
+            "mustBeTrue": [
+              "At 4 kg: USPS $9.00, UPS $9.80, FedEx $10.50, DHL $11.60.",
+              "USPS and UPS cost the same at 6.67 kg; UPS and FedEx at 7.5 kg; FedEx and DHL at 15 kg.",
+              "At 10 kg FedEx is cheapest at $16.50 (UPS and DHL $17.00, USPS $18.00).",
+              "At 20 kg the order is DHL $26.00, FedEx $26.50, UPS $29.00, USPS $33.00."
+            ]
+          }
+        },
+        {
+          "say": "ok plot twist, dhl charges by box size too, some volumetric weight thing. NOW do i need the pattern",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This is the moment the pattern earns its place, and the best way to show it is the code where one carrier's rule has a different shape, with their box as a worked example they can resize.",
+            "layout": "Two sentences first: 'Yes, now it earns its place: one carrier's rule has a different shape from the others, and that is the cue. DHL bills on whichever is greater, the real weight or length x width x height / 5000, so a light but bulky 4 kg box can be charged as 7.2 kg.' Then the strategy version in code with the new DHL rule marked. Then a box-size worked example: three dimensions and the weight as fields, with the billed weight and the four prices.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "About 40 lines of Python: a frozen Parcel dataclass (weight_kg, length_cm, width_cm, height_cm); a Carrier Protocol with cost(parcel); FlatPlusWeight(base, per_kg); VolumetricWeight(base, per_kg, divisor=5000) whose cost uses max(parcel.weight_kg, volumetric_kg); and CARRIERS mapping the four names to instances. The max(...) line and the 'dhl': VolumetricWeight(8.00, 0.90) line are marked."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Four fields: 'Length' 40 cm, 'Width' 30 cm, 'Height' 30 cm, 'Weight' 4 kg."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Volumetric weight' 7.2 kg, 'DHL bills on' 7.2 kg, 'DHL cost' $14.48 (was $11.60 by weight alone)."
+              },
+              {
+                "kind": "table",
+                "purpose": "The four carriers and their cost for this parcel, cheapest first: USPS $9.00, UPS $9.80, FedEx $10.50, DHL $14.48."
+              }
+            ],
+            "interactions": [
+              "Change a dimension or the weight: volumetric weight, the billed weight and the table update.",
+              "Shrink the box to 20 x 20 x 10 cm: volumetric weight drops to 0.8 kg, DHL bills on the real 4 kg and its cost returns to $11.60."
+            ],
+            "defaults": "A 40 x 30 x 30 cm box weighing 4 kg (the weight from the previous answer).",
+            "mustBeTrue": [
+              "Volumetric weight for 40 x 30 x 30 cm is 36,000 / 5,000 = 7.2 kg.",
+              "DHL bills on the greater of 4 kg and 7.2 kg, so the cost is 8.00 + 0.90 x 7.2 = $14.48 instead of $11.60.",
+              "A 20 x 20 x 10 cm box has a volumetric weight of 0.8 kg, so a 4 kg parcel in it is billed on 4 kg: $11.60.",
+              "The other three carriers are unchanged at $9.80, $10.50 and $9.00.",
+              "A divisor of 5,000 cubic centimetres per kilogram is the standard one for DHL Express; the contract may specify a different one."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "tabs",
+        "code",
+        "new:class-diagram",
+        "callout",
+        "line-chart",
+        "slider",
+        "table",
+        "number-field",
+        "metric"
+      ]
+    },
+    {
+      "id": "learning-review-15",
+      "persona": "accountant in their mid-thirties planning a career change in spare hours",
+      "register": "novice",
+      "need": "Get a realistic timeline and an order of study that fits around a full-time job.",
+      "turns": [
+        {
+          "say": "im 34, work in accounting, want to move into backend development. realistically i can do maybe 10 hours a week. how long is this going to take and what order do i learn things in",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They asked two things, how long and in what order; a timeline whose length stretches with hours per week answers both at once and survives the weeks when 10 hours turns out to be optimistic.",
+            "layout": "One sentence first: 'Plan on about 16 months at 10 hours a week; that assumes roughly 700 focused hours to be ready for a junior backend role, which is a rule of thumb, not a promise.' Then a timeline of seven phases in order, each with its hours and the month it ends, and one control for hours per week. Then one tip: your accounting background is an advantage for the SQL phase and for portfolio projects about money.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "Seven phases in order with hours and end week at the current pace: Python fundamentals, 120 h (ends week 12); Git and the command line, 30 h (week 15); SQL and PostgreSQL, 80 h (week 23); HTTP and one web framework, FastAPI or Django, 150 h (week 38); Testing and deployment, 80 h (week 46); Two portfolio projects, 180 h (week 64); Interview preparation, 60 h (week 70). Each phase is a bar whose length is its duration."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Hours per week', 10. Range 3 to 30."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Ready in' about 16 months (70 weeks) and 'Total' 700 hours."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: you already think in ledgers and reconciliations, which is most of what SQL is used for; build a portfolio project around invoices or bookkeeping and you will interview as a specialist, not a beginner."
+              }
+            ],
+            "interactions": [
+              "Drag hours per week: every bar stretches or shrinks and the finish figure updates, for example about 11 months at 15 hours.",
+              "Click a phase: it opens to show what 'done' means for it, as three or four things you can do without help.",
+              "Edit a phase's hours: the total and the finish date follow."
+            ],
+            "defaults": "10 hours a week; seven phases totalling 700 hours.",
+            "mustBeTrue": [
+              "The seven phases add up to 120 + 30 + 80 + 150 + 80 + 180 + 60 = 700 hours.",
+              "At 10 hours a week 700 hours takes 70 weeks, about 16 months.",
+              "At 15 hours a week it takes about 47 weeks, about 11 months.",
+              "At 10 hours a week the phases end at weeks 12, 15, 23, 38, 46, 64 and 70.",
+              "The 700-hour total is a planning assumption; people with prior scripting or spreadsheet-formula experience often need fewer."
+            ]
+          }
+        },
+        {
+          "say": "honestly 10 is optimistic. january to april is tax season and i'll get 4 hours a week if im lucky",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They have corrected their own input with a seasonal pattern, so the timeline has to show the slow months as a band and the finish date has to depend on when they start, which they have not said.",
+            "layout": "One sentence first: 'Then plan on 19 to 21 months: four months a year at 4 hours brings your average down to 8 hours a week, and the exact finish depends on which month you start.' The same timeline with January to April shaded as 'tax season' wherever it falls, a second field for hours in those months, and a start-month picker. One line of advice: schedule the hands-on project phases outside tax season and keep the slow months for review, so momentum survives.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "The seven phases from the previous answer on a calendar axis, with January to April shaded and labelled 'Tax season: 4 h a week'. Phases that cross the shaded months are visibly longer."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Hours per week in tax season', 4, next to the existing 'Hours per week' slider at 10."
+              },
+              {
+                "kind": "select",
+                "purpose": "'Start month', January to December. Opens on May, the first month after tax season."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Ready in' 18.6 months starting in May; 'Average pace' 8 hours a week."
+              }
+            ],
+            "interactions": [
+              "Change the start month: the shaded band shifts against the phases and the finish updates, for example 21 months for a January start.",
+              "Change either hours figure: the bars and the finish update."
+            ],
+            "defaults": "10 hours a week May to December, 4 hours a week January to April, 700 hours in total, starting in May.",
+            "mustBeTrue": [
+              "Four months at 4 hours and eight months at 10 hours average (4 x 4 + 8 x 10) / 12 = 8 hours a week.",
+              "At a flat 8 hours a week 700 hours takes 87.5 weeks, about 20 months.",
+              "That pattern yields about 416 study hours in a calendar year.",
+              "Starting in May the plan finishes in about 18.6 months; starting in January, about 21 months."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "timeline",
+        "slider",
+        "metric",
+        "callout",
+        "number-field",
+        "select"
+      ]
+    },
+    {
+      "id": "learning-review-16",
+      "persona": "tech lead of a four-person Java team handed a frontend project",
+      "register": "expert",
+      "need": "Choose a frontend framework the team can live with for years and record the decision so it is not re-argued.",
+      "turns": [
+        {
+          "say": "We're four backend devs, Java and Spring mostly, and we've been told to build an internal admin dashboard: about 25 screens, nearly all tables and forms. React, Angular or Vue? None of us has done serious frontend work.",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The right pick depends on how much the team weighs each concern, and the lead will have to defend it to the other three; a scoring table with adjustable weights shows the reasoning and lets them test it against their own priorities.",
+            "layout": "One sentence first: 'Angular: for Java and Spring developers building 25 screens of forms and tables it is the closest to what you know (classes, dependency injection, TypeScript throughout) and it ships the router, forms and HTTP client, so there are fewer choices to get wrong.' Then a scoring table: five criteria as rows, the three frameworks as columns, a weight per row. The scores are stated as judgement calls; the weights are theirs to move. Totals sit at the bottom with the leader marked.",
+            "elements": [
+              {
+                "kind": "new:weighted-decision-matrix",
+                "purpose": "Rows are criteria with a weight slider (1 to 5) each; columns are React, Angular, Vue with a score from 1 to 5 in every cell. Rows and opening weights: 'Router, forms and HTTP built in' weight 4, scores 2 / 5 / 4; 'Familiar to Java and Spring developers' weight 4, scores 2 / 5 / 3; 'Hiring pool' weight 2, scores 5 / 3 / 3; 'Table and form component libraries' weight 3, scores 5 / 4 / 4; 'Fewer decisions to argue about' weight 3, scores 2 / 5 / 3. Bottom row: weighted totals 47 / 73 / 55 with a bar under each and a 'leading' badge on Angular."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the scores are opinions for this team and this kind of app; click any cell to change it. The weights are the part only you can set."
+              }
+            ],
+            "interactions": [
+              "Drag a weight: the three totals and bars update and the 'leading' badge moves if the order changes.",
+              "Click a score: a one-line reason appears and the score can be changed from 1 to 5.",
+              "Hover a criterion: it explains what a 5 and a 1 mean for that row."
+            ],
+            "defaults": "Weights 4, 4, 2, 3, 3; scores as listed; Angular leading.",
+            "mustBeTrue": [
+              "With the opening weights the totals are React 47, Angular 73 and Vue 55 (out of a possible 80).",
+              "Angular includes a router, a forms library and an HTTP client in the framework itself; React is a view library, so routing and form handling come from separate packages.",
+              "Vue's router and state library are official companion packages maintained by the Vue team rather than part of the core package.",
+              "Angular is written in TypeScript and is built around dependency injection, the pattern Spring developers already use."
+            ]
+          }
+        },
+        {
+          "say": "hiring matters more than you'd think, we're in a small city and frontend people are hard to find. put that at the max",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They are changing one weight in the table above; the answer is the new totals and whether the pick changed, shown in the same table so the effect of that one row is visible.",
+            "layout": "One sentence first: 'Angular still leads, 82 to 64 to 62, but the gap over React narrows from 26 points to 20; hiring alone cannot flip it, because Angular still wins three of the other four rows.' The same table with 'Hiring pool' at 5 and the changed totals highlighted. One line under it names the kind of weighting that does flip it, so they know how far their priorities are from that.",
+            "elements": [
+              {
+                "kind": "new:weighted-decision-matrix",
+                "purpose": "The table from the previous answer with 'Hiring pool' at weight 5. Totals now React 62, Angular 82, Vue 64; the previous totals are shown small beside each for comparison."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: with hiring at the maximum, React moves ahead only when the three rows Angular wins (built in, familiar to Java developers, fewer decisions) are nearly all at the minimum: with all three at 1 it is React 46, Angular 42. If that describes your priorities, pick React; if not, hire for TypeScript and general frontend skill, which transfers."
+              }
+            ],
+            "interactions": [
+              "Keep dragging weights to look for the point where the order flips."
+            ],
+            "defaults": "Weights 4, 4, 5, 3, 3 (hiring raised from 2 to 5); scores unchanged.",
+            "mustBeTrue": [
+              "With hiring at weight 5 the totals are React 62, Angular 82 and Vue 64.",
+              "Angular's lead over React falls from 26 points (73 to 47) to 20 points (82 to 62).",
+              "Vue moves ahead of React only narrowly, 64 to 62; at the opening weights it led 55 to 47.",
+              "With weights 1, 1, 5, 3, 1 (hiring at the maximum and the three rows Angular wins at the minimum) the totals are React 46, Angular 42 and Vue 37: React leads.",
+              "With hiring at 5, React can lead only if the weights of the three rows Angular wins add up to 4 or less; at 5 the best React can do is a tie."
+            ]
+          }
+        },
+        {
+          "say": "what does a basic form even look like in each of them? like a login form",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They want to see the code they would be writing; the same small form in three tabs, with the lines that differ marked, is the answer, and no prose can substitute for it.",
+            "layout": "One sentence first: 'Here is the same email-and-password form in each; the difference to notice is where the form's state lives.' Then three tabs with about twenty lines each, all in TypeScript, the state-handling lines marked. Under the tabs one line per framework: React keeps each field in component state and you wire every input by hand; Angular describes the form as an object with validators and binds the template to it; Vue binds each input to a variable with one attribute.",
+            "elements": [
+              {
+                "kind": "tabs",
+                "purpose": "Three tabs: 'React', 'Angular', 'Vue'. Opens on Angular, the current pick."
+              },
+              {
+                "kind": "code",
+                "purpose": "One sample per tab, each a complete component of about twenty lines. React: two useState calls and inputs with value and onChange, form onSubmit calling preventDefault. Angular: a FormGroup with two FormControls and Validators.required and Validators.email, a template using formControlName and a submit button disabled while form.invalid. Vue: two ref('') variables, inputs with v-model, and @submit.prevent on the form. In each, the lines that hold or bind the form state are marked."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Three rows, one per framework: 'Where the state lives' (component state / a form object / reactive variables) and 'Validation' (your own code or a library / built-in validators / your own code or a library)."
+              }
+            ],
+            "interactions": [
+              "Switch tabs: the marked lines stay in view so the three approaches can be compared line for line.",
+              "Hover a marked line for a one-sentence explanation in Java terms where one exists."
+            ],
+            "defaults": "Angular tab open.",
+            "mustBeTrue": [
+              "In React a controlled input needs both a value and an onChange handler; state is declared with useState.",
+              "Angular's reactive forms come from @angular/forms (ReactiveFormsModule) and include Validators.required and Validators.email.",
+              "Vue's v-model binds an input to a variable in both directions, and @submit.prevent calls preventDefault for you.",
+              "All three samples can be written in TypeScript; only Angular requires it."
+            ]
+          }
+        },
+        {
+          "say": "how much of an upgrade treadmill is each one. we still have a java 8 service nobody dares touch",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Release history is dates on a line; a timeline of major versions for the three, on one axis, shows the rhythm of each at a glance and puts their Java 8 worry in proportion.",
+            "layout": "Two sentences first: 'Angular has the steadiest treadmill: a major version every six months, each supported for 18 months, with an automated update command. React and Vue release majors rarely but less predictably.' Then one timeline with three rows of major releases since 2017. Then three short rows: how often, how long a version is supported, and what an upgrade usually involves. One line addressed to the Java 8 fear: the risk is skipping upgrades for years, not the upgrades themselves.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "Three rows on a shared axis from 2017 to today. React: 16 (September 2017), 17 (October 2020), 18 (March 2022), 19 (December 2024). Vue: 3 (September 2020), with the end of Vue 2 support marked at 31 December 2023. Angular: a tick every six months, drawn as a regular comb, with the 18-month support window of the current version shaded."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns React, Angular, Vue. Rows: 'Major releases' (irregular, 17 to 37 months apart since 16 / every 6 months / one in the period, 2 to 3); 'Support for a major' (no fixed schedule / 18 months: 6 active plus 12 long-term / Vue 2 ended 31 December 2023); 'Upgrade tooling' (codemods for some changes / the ng update command applies code migrations / migration guide and a compatibility build)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: put one framework upgrade on the calendar every six to twelve months; small regular upgrades are what stops a dashboard becoming the next Java 8 service."
+              }
+            ],
+            "interactions": [
+              "Hover a release on the timeline: it shows the date and the gap since the previous major.",
+              "Hover a tick on the Angular row: it shows that version's release month and the month its support ends."
+            ],
+            "defaults": "Timeline from 2017 to today.",
+            "mustBeTrue": [
+              "Angular releases a major version every six months and supports each for 18 months: 6 months of active support and 12 months of long-term support.",
+              "React 16 was released in September 2017, 17 in October 2020, 18 in March 2022 and 19 in December 2024: gaps of about 37, 17 and 32 months.",
+              "Vue 3 was released in September 2020 and Vue 2 reached end of life on 31 December 2023.",
+              "Java 8 was released in March 2014."
+            ]
+          }
+        },
+        {
+          "say": "ok we're going with angular. write that up short enough to paste into our ADR",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "They asked for text to paste into a document; the answer is that text, in the standard decision-record sections, with the numbers from this conversation and nothing interactive.",
+            "layout": "No preamble. A short decision record in the usual sections, ready to paste: Title ('Use Angular for the admin dashboard'); Status ('Accepted'); Context (three sentences: four Java and Spring developers, about 25 screens of tables and forms, no prior frontend experience, hiring locally is hard); Decision (one sentence); Options considered (one line each for React and Vue with the reason they lost, including the weighted scores with hiring at the maximum weight: 82, 64 and 62); Consequences (three bullets: a major upgrade is due at least every 18 months; hiring will look for TypeScript and general frontend skill; revisit if the app grows beyond internal use). Under 150 words.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The decision record in six short sections (Title, Status, Context, Decision, Options considered, Consequences), under 150 words, using the figures from this conversation."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The record uses the standard sections of an architecture decision record as described by Michael Nygard in 2011: title, status, context, decision and consequences.",
+              "The figures match the conversation: four developers, about 25 screens, and the weighted scores after hiring was raised to the maximum weight: 82 for Angular, 64 for Vue and 62 for React (73, 55 and 47 before that change).",
+              "The consequence about upgrades reflects Angular's 18-month support window for each major version."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:weighted-decision-matrix",
+        "callout",
+        "tabs",
+        "code",
+        "key-value-list",
+        "timeline",
+        "comparison-table",
+        "text"
+      ]
+    },
+    {
+      "id": "learning-review-17",
+      "persona": "working developer with a big-tech phone screen booked, studying on evenings",
+      "register": "messy",
+      "need": "Decide how much interview practice fits into six weeks of spare time and spend it on the right things.",
+      "turns": [
+        {
+          "say": "google phone screen in 6 weeks. i work full time so realistically 8 hrs a week. is blind 75 enough or do i need to grind neetcode 150",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The choice is settled by arithmetic on their own time budget; showing the budget against both lists, with the three inputs adjustable, answers this question and the 'what if I go faster' one that follows.",
+            "layout": "One sentence first: 'Blind 75, because it is the one that fits: 6 weeks x 8 hours is 48 hours, about 72 problems at 40 minutes each, and the 150 list needs twice the time you have.' Then three controls (weeks, hours per week, minutes per problem) and two progress bars showing how far the budget gets through each list. One line: finishing a shorter list and understanding it beats half-finishing a longer one.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Three sliders: 'Weeks until the interview' 6 (1 to 16); 'Hours per week' 8 (2 to 30); 'Minutes per problem, including reading the solution' 40 (15 to 90)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Time available' 48 hours and 'Problems you can do' 72."
+              },
+              {
+                "kind": "progress",
+                "purpose": "Two bars: 'Blind 75' 72 of 75 (96%) and 'NeetCode 150' 72 of 150 (48%). Each shows the hours the full list would need: 50 and 100."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the 150 list contains the 75 plus 75 more, so starting with the 75 loses nothing if you later have time to continue."
+              }
+            ],
+            "interactions": [
+              "Drag any slider: the problem count and both bars update.",
+              "Hover a bar: it shows how many weeks the full list would take at the current pace, 6.25 and 12.5."
+            ],
+            "defaults": "6 weeks, 8 hours a week, 40 minutes per problem.",
+            "mustBeTrue": [
+              "6 weeks x 8 hours is 48 hours, 2,880 minutes; at 40 minutes each that is 72 problems.",
+              "All 75 problems at 40 minutes need 50 hours, which is 6.25 weeks at 8 hours a week: two hours over budget.",
+              "150 problems at 40 minutes need 100 hours, 12.5 weeks at this pace.",
+              "The NeetCode 150 list is the Blind 75 plus 75 additional problems."
+            ]
+          }
+        },
+        {
+          "say": "which topics first. arrays and strings im decent, trees are ok, graphs and dp i basically cant do",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They already gave a self-assessment per topic; the answer is an order and a share of the 48 hours for each, weighted to the weak topics. A numbered list with hours carries it, and controls that ask them to rate the same five topics again would add nothing.",
+            "layout": "One sentence first: 'Go trees, then graphs, then dynamic programming, and give graphs and DP about half of your 48 hours; keep arrays and strings to a short warm-up.' Then the order as a numbered list with the hours and the reason for each position (graph search is tree search with a visited set; DP is recursion with remembered answers, so both come after trees). Then one small bar chart of the same hours, so the lopsided split is visible at a glance.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "The order, each with its hours: 1. Arrays and strings, about 5 hours, as a warm-up in week 1. 2. Trees, about 7.5 hours. 3. Graphs, about 12.5 hours: graph search is tree search plus a visited set. 4. Dynamic programming, about 12.5 hours: recursion with remembered answers, so it comes after trees. 5. Everything else (linked lists, heaps, intervals, binary search), about 10 hours, spread through the weeks as a break from the hard topics."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "One horizontal bar per topic, 'Hours out of 48': Arrays and strings 5.1; Trees 7.6; Graphs 12.6; Dynamic programming 12.6; Everything else 10.1. A caption states the split: 2 : 3 : 5 : 5 : 4, heaviest on what they said they cannot do."
+              }
+            ],
+            "interactions": [
+              "The 48-hour total follows the weeks and hours sliders in the previous answer; the five figures in the list and the chart rescale with it."
+            ],
+            "defaults": "48 hours (from the previous answer) shared 2 : 3 : 5 : 5 : 4 across the five topics, in the order listed.",
+            "mustBeTrue": [
+              "Sharing 48 hours in the proportions 2 : 3 : 5 : 5 : 4 (19 parts) gives 5.1 hours for arrays and strings, 7.6 for trees, 12.6 each for graphs and dynamic programming, and 10.1 for everything else.",
+              "Graphs and dynamic programming together get 25.3 hours, a little over half of the 48.",
+              "The five allocations add back up to 48 hours.",
+              "If the budget in the first answer is raised to 10 hours a week (60 hours), graphs and dynamic programming get 15.8 hours each."
+            ]
+          }
+        },
+        {
+          "say": "did 3 yesterday and they took me 70 minutes EACH. am i cooked",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They are panicking over one input to the budget they already saw; the calm answer is that budget again at 70 minutes, next to what a time limit per problem does to it.",
+            "layout": "Two sentences first: 'No. At 70 minutes each your 48 hours covers 41 problems, not 72, but 70 minutes on day one is normal and the fix is a rule, not more hours: stop at 30 minutes, read the solution, and redo the problem the next day.' Then the same budget with the minutes slider at 70 and a second marker at 40, so they can see what getting back to 40 is worth. One line: speed comes from having seen the pattern before, which is what reading solutions gives you.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Minutes per problem', now at 70, with a ghost mark at the earlier 40."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Problems you can do' 41 (was 72)."
+              },
+              {
+                "kind": "progress",
+                "purpose": "'Blind 75' 41 of 75 (55%), with a fainter extension to 72 labelled 'at 40 minutes'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: set a timer for 30 minutes of honest effort; when it rings, read the solution, write it out yourself, and mark the problem to redo tomorrow."
+              }
+            ],
+            "interactions": [
+              "Drag the minutes slider back toward 40 to see the count recover.",
+              "The weeks and hours stay as set in the first answer."
+            ],
+            "defaults": "6 weeks, 8 hours a week (from the first answer), 70 minutes per problem.",
+            "mustBeTrue": [
+              "2,880 minutes / 70 minutes is 41 problems.",
+              "All 75 problems at 70 minutes each would need 87.5 hours.",
+              "At 30 minutes per problem the same 48 hours covers 96 problems."
+            ]
+          }
+        },
+        {
+          "say": "do i redo problems or always do new ones",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a habit question with a short, firm answer and one schedule to remember; a paragraph does it.",
+            "layout": "First word: 'Redo.' One sentence of reason: a problem you solved with help and never touched again is one you cannot solve in the interview. Then the schedule in one line: redo each problem you needed help with after 1 day, then 3 days, then a week, from a blank page and against a 15-minute timer. Then what it costs, tied to their budget: if half your problems need the three redos at about 10 minutes each, the average problem costs 55 minutes and your 48 hours covers about 52 of them. Last line: 52 problems you can redo cold beats 72 you have seen once.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The answer, the 1 / 3 / 7 day schedule, what it costs against the 48-hour budget, and the closing comparison."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Three redos of about 10 minutes add 30 minutes to a problem; if half the problems need them, the average cost is 40 + 15 = 55 minutes.",
+              "2,880 minutes / 55 minutes is 52 problems.",
+              "If every problem needed the three redos the cost would be 70 minutes each and the 48 hours would cover 41 problems.",
+              "Review after 1, 3 and 7 days is a common spaced-repetition rule of thumb, not a fixed standard."
+            ]
+          }
+        },
+        {
+          "say": "and in the actual 45 min how do people split the time",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A time split is one bar cut into parts; seeing the proportions is easier to remember under stress than a list of minutes, and nothing in it needs adjusting.",
+            "layout": "One sentence first: 'Roughly 5 minutes to clarify, 10 to talk through an approach, 20 to code, 5 to test it by hand, and 5 for your questions.' Then one bar, 45 minutes long, cut into those five parts, with one line under it per part saying what you should be saying out loud during it. One warning: the most common failure is starting to code in minute two.",
+            "elements": [
+              {
+                "kind": "new:time-budget-bar",
+                "purpose": "One horizontal bar 45 minutes long in five labelled segments: 'Clarify' 5, 'Approach' 10, 'Code' 20, 'Test by hand' 5, 'Your questions' 5. Each segment shows its minutes and the minute on the clock at which it ends (5, 15, 35, 40, 45). Static."
+              },
+              {
+                "kind": "text",
+                "purpose": "Five short lines under the bar, one per segment, with two or three things to say out loud, for example for Clarify: 'Can the input be empty? How large can it get? Are there duplicates?'"
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: do not write code before the interviewer has agreed to your approach; ten minutes of talking that prevents a wrong start is the best-spent time in the interview."
+              }
+            ],
+            "interactions": [
+              "Hover a segment of the bar: the matching line under it is highlighted."
+            ],
+            "defaults": "45 minutes split 5 / 10 / 20 / 5 / 5.",
+            "mustBeTrue": [
+              "5 + 10 + 20 + 5 + 5 = 45 minutes.",
+              "With that split the approach should be agreed by minute 15 and coding finished by minute 35.",
+              "Coding gets 20 of the 45 minutes, about 44%.",
+              "The split is a rule of thumb; interviews that include two problems compress each phase."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "metric",
+        "progress",
+        "callout",
+        "steps",
+        "bar-chart",
+        "text",
+        "new:time-budget-bar"
+      ]
+    },
+    {
+      "id": "learning-review-18",
+      "persona": "developer in their first week at a new job, about to open a first pull request",
+      "register": "pasted-data",
+      "need": "Catch anything a reviewer would flag before colleagues see it, and understand each problem well enough to explain the fix.",
+      "turns": [
+        {
+          "say": "first PR at the new job goes up tomorrow. anything embarrassing in here?\n\napp.get('/users', async (req, res) => {\n  const role = req.query.role;\n  const rows = await db.query(\"SELECT * FROM users WHERE role = '\" + role + \"'\");\n  let out = [];\n  for (const r of rows) {\n    const orders = await db.query(\"SELECT * FROM orders WHERE user_id = \" + r.id);\n    out.push({ ...r, orders });\n  }\n  res.json(out);\n});",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They want the problems found and ranked on their own ten lines; marks on the code, ordered by how much a reviewer will care, tell them what to fix first.",
+            "layout": "One sentence first: 'One thing a reviewer will stop on immediately: line 3 builds SQL by gluing in text from the URL, which lets anyone who can call this endpoint read the whole users table.' Then their ten lines with four marks, most serious first. Then a four-row list of the findings with a severity each and a one-line fix. One reassuring line at the end: the structure is fine; these are four small changes.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Their ten lines of JavaScript, line-numbered, with four marks: line 3 'SQL built from req.query.role: injection' (critical); line 3 again 'SELECT * and res.json send every column, including any password hash' (high); lines 5 to 6 'one query per user inside the loop' (medium); line 1 'no error handling: a failed query never reaches the error handler in Express 4' (medium)."
+              },
+              {
+                "kind": "table",
+                "purpose": "Columns 'Line', 'Problem', 'Severity', 'Fix'. Rows: 3, SQL injection, critical, pass the value as a query parameter; 3, every column returned, high, name the columns you need; 5 to 6, a query per user, medium, fetch all orders in one query; 1, errors not handled, medium, try / catch and next(err)."
+              },
+              {
+                "kind": "badge",
+                "purpose": "Severity badges 'critical', 'high', 'medium' on the marks and the table rows."
+              }
+            ],
+            "interactions": [
+              "Click a table row: the matching line in the code is highlighted.",
+              "Click a mark in the code: it opens a two-sentence explanation of what goes wrong and when."
+            ],
+            "defaults": "All four marks shown; the critical one expanded.",
+            "mustBeTrue": [
+              "Line 3 concatenates req.query.role into the SQL text, so a request with role set to ' OR '1'='1 produces a WHERE clause that is true for every row.",
+              "A role with 2,000 users makes the loop on lines 5 to 8 run 2,000 more queries, 2,001 in total.",
+              "In Express 4 a rejected promise in an async route handler is not passed to the error-handling middleware; Express 5 does forward it.",
+              "SELECT * combined with res.json(out) returns every column of the users table to the caller."
+            ]
+          }
+        },
+        {
+          "say": "what would someone actually have to type to break line 3",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Injection only clicks when you watch your own input turn into part of the SQL; a field that shows the resulting query as they type, and what changes when the value is sent as a parameter, teaches both the attack and the fix.",
+            "layout": "One sentence first: 'Just this in the address bar: /users?role=' OR '1'='1, which turns your query into one that matches every user.' Then a field for the role value and, under it, the SQL your line 3 would build, with the part that came from the field highlighted. A switch shows the same input sent as a parameter: the SQL text no longer changes, and the odd-looking value is simply compared as a string. This is shown so the fix makes sense; the point is to close it before the pull request goes up.",
+            "elements": [
+              {
+                "kind": "text-field",
+                "purpose": "'role value from the URL'. Opens with ' OR '1'='1."
+              },
+              {
+                "kind": "button",
+                "purpose": "Three presets beside the field that fill it: admin; ' OR '1'='1; and x'; DROP TABLE users; --"
+              },
+              {
+                "kind": "new:annotated-string",
+                "purpose": "The SQL string line 3 produces, rebuilt as the field changes, with the part that came from the field highlighted and labelled 'from the URL': SELECT * FROM users WHERE role = '' OR '1'='1'. A caption says what the database will do with it: 'matches every row'."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'How the value is sent': Glued into the SQL (your line 3) | As a parameter ($1). Opens on the first."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: with a parameter the SQL text stays SELECT ... WHERE role = $1 and the value travels separately, so quotes in it are never read as SQL."
+              }
+            ],
+            "interactions": [
+              "Type in the field or press a preset: the SQL preview and its caption update.",
+              "Switch to 'As a parameter': the preview shows the fixed SQL text and the value beside it, and the caption changes to 'matches users whose role is literally that text: none'."
+            ],
+            "defaults": "Field holding ' OR '1'='1; 'Glued into the SQL' selected.",
+            "mustBeTrue": [
+              "With role set to ' OR '1'='1 the string built on line 3 is SELECT * FROM users WHERE role = '' OR '1'='1', whose condition is true for every row.",
+              "With role set to x'; DROP TABLE users; -- the string becomes SELECT * FROM users WHERE role = 'x'; DROP TABLE users; --' : a second statement followed by a comment.",
+              "Sent as a parameter, the same text is compared as an ordinary string and matches no user.",
+              "Whether a second statement actually runs depends on the driver: node-postgres allows several statements in a query without parameters, and the mysql2 driver refuses them unless multipleStatements is switched on."
+            ]
+          }
+        },
+        {
+          "say": "how bad is the loop really, the biggest role has like 2000 users",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The cost is a count times a delay, and the delay is the part they will want to vary; alongside the number, a picture of the back-and-forth with the database shows why the fix is 'ask once'.",
+            "layout": "One sentence first: 'About 4 seconds for that role: 2,000 users means 2,001 queries one after another, and at a typical 2 milliseconds each that is 4 seconds of pure waiting; two queries would do the same job in about 4 milliseconds.' Then two controls (users in the role, time per query) and two results (query count, time). Then a diagram of the conversation between the app and the database, drawn both ways. One line on why nobody noticed: with 50 test users it takes a tenth of a second.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Users in the role', 2,000 (1 to 5,000) and 'Round trip per query', 2 ms (0.5 to 20 ms)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Queries' 2,001 and 'Time spent waiting' 4.0 s, beside 'With one query for all orders': 2 queries, 4 ms."
+              },
+              {
+                "kind": "sequence-diagram",
+                "purpose": "Two lanes, 'App' and 'Database'. View 'Your loop': one arrow out and back for the users, then a stack of arrows out and back, one per user, shown as the first three plus a counter '... 1,997 more'. View 'One query for all orders': two arrows out and back."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Your loop | One query for all orders' above the diagram."
+              }
+            ],
+            "interactions": [
+              "Drag either slider: the query count, the waiting time and the counter in the diagram update.",
+              "Switch the view: the diagram collapses to two round trips and the time metric drops to the two-query figure."
+            ],
+            "defaults": "2,000 users, 2 ms per query, 'Your loop' view.",
+            "mustBeTrue": [
+              "The loop issues one query for the users plus one per user: 2,001 queries for 2,000 users.",
+              "At 2 ms per round trip that is about 4.0 seconds; at 0.5 ms, about 1.0 second.",
+              "Fetching all orders with one query makes it 2 queries however many users there are.",
+              "With 50 users the loop makes 51 queries, about 0.1 seconds at 2 ms each."
+            ]
+          }
+        },
+        {
+          "say": "ok show me what you'd write instead",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They asked for the code; the answer is the rewritten handler set against theirs, so each of the four findings can be traced to the lines that fix it.",
+            "layout": "One sentence first: 'Same endpoint, four changes: values go in as parameters, columns are named, all orders come from one query, and errors go to Express.' Then a diff, theirs against the rewrite, with each changed region tagged by the finding it fixes. Two notes under it: the SQL uses PostgreSQL's $1 placeholders (MySQL uses ?), and LIMIT 100 changes behaviour for large roles, so agree on paging with the team.",
+            "elements": [
+              {
+                "kind": "diff",
+                "purpose": "Left: their ten lines. Right: about eighteen lines: a try / catch calling next(err); const role = String(req.query.role ?? ''); a users query 'SELECT id, name, email FROM users WHERE role = $1 ORDER BY id LIMIT 100' with [role]; one orders query 'SELECT id, user_id, total FROM orders WHERE user_id = ANY($1)' with the list of user ids; Map.groupBy(orders, (o) => o.user_id); and res.json mapping each user to { ...u, orders }. Each changed region carries a tag: 'injection', 'columns', 'one query', 'errors'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the column names (name, email, total) are stand-ins for your real ones; $1 and ANY($1) are PostgreSQL syntax; LIMIT 100 is a behaviour change to agree with the team."
+              }
+            ],
+            "interactions": [
+              "Click a tag: the lines it covers are highlighted on both sides.",
+              "Toggle between side-by-side and inline diff; copy button on the new version."
+            ],
+            "defaults": "Side-by-side diff with all four tags visible.",
+            "mustBeTrue": [
+              "The rewrite issues exactly 2 queries per request whatever the number of users.",
+              "With role set to ' OR '1'='1 the rewrite returns an empty list, because the value is compared as text.",
+              "Map.groupBy is available from Node.js 21, so it works on the Node 22 long-term-support line.",
+              "Calling next(err) in the catch block passes a failed query to Express's error-handling middleware in both Express 4 and 5."
+            ]
+          }
+        },
+        {
+          "say": "should i add a test before i open it or is that overkill for a first pr",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a judgement call with a short answer and one small code sample; nothing in it varies.",
+            "layout": "First sentence: 'Add one; it is not overkill, and a test that proves the injection is closed is what a reviewer will remember about your first pull request.' Then what to test in two lines: the normal case (a known role returns its users with their orders) and the hostile case (the ' OR '1'='1 value returns an empty list). Then a short test file. Last line: skip anything more for now; two tests that pin the behaviour are worth more than ten that restate the code.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The verdict, the two cases worth testing and why, and the advice to stop at two."
+              },
+              {
+                "kind": "code",
+                "purpose": "About fifteen lines of JavaScript using the built-in node:test runner and the supertest package: one test requesting /users with role 'admin' and checking the status is 200 and each user has an orders array; one test sending role as ' OR '1'='1 through .query({ role: ... }) and checking the body is an empty array. The second test is marked."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Node.js ships a built-in test runner, node:test, stable since Node 20 and run with 'node --test'.",
+              "supertest accepts the Express app object and binds it to a temporary port itself, so the test file never calls app.listen.",
+              "Against the rewritten handler, a request with role set to ' OR '1'='1 returns status 200 and an empty array; against the original it returns every user."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "table",
+        "badge",
+        "text-field",
+        "button",
+        "new:annotated-string",
+        "segmented-control",
+        "callout",
+        "slider",
+        "metric",
+        "sequence-diagram",
+        "diff",
+        "text"
+      ]
+    },
+    {
+      "id": "learning-review-19",
+      "persona": "junior developer told to 'cover the boundaries' with no further explanation",
+      "register": "pasted-data",
+      "need": "Learn how to choose test cases for a function with ranges, write them without repetition, and understand why coverage alone is not enough.",
+      "turns": [
+        {
+          "say": "how many tests does this need? my lead said \"cover the boundaries\" and walked off\n\ndef ticket_price(age, is_student=False):\n    if age < 0:\n        raise ValueError(\"age\")\n    if age < 5:\n        return 0\n    if age < 18:\n        return 8\n    if age >= 65:\n        return 7\n    return 10 if is_student else 14",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Boundaries are places on a number line; drawing the age ranges of their function with a test on each side of every edge shows where the eleven cases come from far better than a rule stated in words.",
+            "layout": "One sentence first: 'Eleven: your function splits age into five ranges, so test the value on each side of the four edges (8 tests), plus three more where being a student changes or should not change the price.' Then a number line of ages with the five ranges coloured and labelled with their price, a dot at each test value, and a student switch. Then the eleven cases as a table: age, student or not, expected result.",
+            "elements": [
+              {
+                "kind": "new:number-line",
+                "purpose": "An age axis from -5 to 80 cut into five coloured ranges, each labelled with its result: 'below 0: error', '0 to 4: free', '5 to 17: 8', '18 to 64: 14 (student 10)', '65 and over: 7'. The four edges (0, 5, 18, 65) are marked, with a test dot on each side of every edge: -1 and 0, 4 and 5, 17 and 18, 64 and 65. A draggable probe shows the price at any age."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "'Student'. Off at first. When ticked, the 18 to 64 range is relabelled 10 and the three student test dots are highlighted."
+              },
+              {
+                "kind": "table",
+                "purpose": "Eleven rows with columns 'Age', 'Student', 'Expected': -1 no, ValueError; 0 no, 0; 4 no, 0; 5 no, 8; 17 no, 8; 18 no, 14; 18 yes, 10; 64 no, 14; 64 yes, 10; 65 no, 7; 65 yes, 7."
+              }
+            ],
+            "interactions": [
+              "Drag the probe along the line: the price at that age is shown, and it changes exactly at the edges.",
+              "Click an edge: the two tests that guard it are highlighted in the table.",
+              "Tick 'Student': the adult range and the probe price switch to the student price."
+            ],
+            "defaults": "Student off; probe at age 30 showing 14.",
+            "mustBeTrue": [
+              "ticket_price returns 0 for ages 0 and 4, 8 for ages 5 and 17, 14 for ages 18 and 64, and 7 for age 65; ticket_price(-1) raises ValueError.",
+              "With is_student=True it returns 10 at ages 18 and 64 and still 7 at age 65.",
+              "Four edges with a test on each side is 8 tests; three student cases bring the total to 11.",
+              "The function has 5 decision points (four ifs and one conditional expression), so its cyclomatic complexity is 6."
+            ]
+          }
+        },
+        {
+          "say": "can you write those as pytest, i keep copy pasting the same test with different numbers",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is a test file; the one idea they are missing is the table-of-cases decorator, so that line is what gets marked.",
+            "layout": "One sentence first: 'Use pytest.mark.parametrize: one test function and a table of cases, so adding a case is adding a line.' Then the test file, about 25 lines, with the decorator and the list of cases marked. Then the output of running it.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "A complete test_tickets.py in Python: import pytest and ticket_price; @pytest.mark.parametrize(('age', 'is_student', 'expected'), [...]) with ten rows, each followed by a short comment such as '# first adult price'; a test_ticket_price function asserting ticket_price(age, is_student) == expected; and a separate test_negative_age_is_rejected using pytest.raises(ValueError). The decorator line and the case list are marked."
+              },
+              {
+                "kind": "terminal",
+                "purpose": "The command 'pytest -q' and its output: eleven dots and '11 passed'."
+              }
+            ],
+            "interactions": [
+              "Copy button on the code."
+            ],
+            "defaults": "Code shown in full; terminal output shown.",
+            "mustBeTrue": [
+              "The parametrized function runs once per row, 10 times, and with the separate error test pytest reports 11 passed.",
+              "pytest reports each row as its own test, so a failure names the age and student value that failed.",
+              "pytest.raises(ValueError) passes only if the call inside the with block raises ValueError."
+            ]
+          }
+        },
+        {
+          "say": "wait, coverage says 100% with just the 5 tests i already had (-1, 2, 10, 30, 70). so why bother with the rest",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The claim '100% coverage is not enough' has to be demonstrated, not asserted; breaking the code in small ways and showing which suite notices is the demonstration.",
+            "layout": "Two sentences first: 'Because coverage only tells you each line ran, not that a wrong answer would be noticed. Your five tests run every line and still pass if I change any of the four comparisons or delete the student discount.' Then a picker of six small deliberate bugs; choosing one shows the changed line and what each suite says about it. Then the tally: your 5 tests catch 0 of 6, the 11 boundary tests catch 6 of 6.",
+            "elements": [
+              {
+                "kind": "select",
+                "purpose": "'Break the code:' six choices: 'age < 0 becomes age <= 0'; 'age < 5 becomes age <= 5'; 'age < 18 becomes age <= 18'; 'age >= 65 becomes age > 65'; 'student discount removed (always 14)'; 'students over 65 charged 10'."
+              },
+              {
+                "kind": "diff",
+                "purpose": "The one changed line of ticket_price for the chosen bug, old against new."
+              },
+              {
+                "kind": "badge",
+                "purpose": "Two verdicts for the chosen bug: 'Your 5 tests: all pass, bug missed' and 'The 11 tests: caught', with the failing cases named, for example 'fails at age 18 and at age 18 student'."
+              },
+              {
+                "kind": "table",
+                "purpose": "The tally with columns 'Deliberate bug', 'Your 5 tests', 'The 11 tests': six rows, 'missed' in every cell of the first column of results and 'caught' in every cell of the second. Footer: 0 of 6 and 6 of 6."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: this technique is called mutation testing; tools such as mutmut for Python automate it."
+              }
+            ],
+            "interactions": [
+              "Choose a bug: the diff and the two verdicts change.",
+              "Click a row of the tally to select that bug."
+            ],
+            "defaults": "First bug selected ('age < 0 becomes age <= 0').",
+            "mustBeTrue": [
+              "The five tests at ages -1, 2, 10, 30 and 70 execute every line of ticket_price, which is 100% line coverage, and none of them passes is_student=True.",
+              "Changing 'age < 18' to 'age <= 18' passes all five of those tests and fails two of the eleven: age 18 and age 18 as a student.",
+              "Removing the student discount passes all five and fails two of the eleven: the student cases at ages 18 and 64.",
+              "Of the six deliberate bugs, the five tests detect 0 and the eleven tests detect 6."
+            ]
+          }
+        },
+        {
+          "say": "is a 70 year old student supposed to pay 7 or 10? the code says 7",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The code cannot answer a question about what the business intends; saying so plainly, and saying what to do about it, is the whole answer.",
+            "layout": "First sentence: 'The code says 7 because the age-65 check on line 8 runs before the student check on line 10; whether 7 is right is a pricing rule, and nothing in the code can tell you.' Second: ask whoever owns pricing. Third: 7 is the lower of the two prices, so the current behaviour is the one that favours the customer, which is the likely intent. Last: whichever answer you get, the test for (65, student) is where it gets written down; note that writing boundary tests is what surfaced the question.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "What the code does and why, who can answer the real question, which reading favours the customer, and where to record the decision."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "ticket_price(70, True) returns 7.",
+              "The senior check on line 8 comes before the student expression on line 10, so is_student is never consulted for ages 65 and over.",
+              "7 is less than 10, so the current behaviour charges a senior student the lower price.",
+              "If the rule were the other way round, the expected value in the test row for age 65 as a student would change from 7 to 10."
+            ]
+          }
+        },
+        {
+          "say": "the function that calls this saves the booking to postgres. do i mock the database or use a real one for that test",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a choice between three options on a few fixed criteria; a verdict and a small table of what each option can and cannot catch is the clearest form.",
+            "layout": "One sentence first: 'Use a real PostgreSQL for one or two tests of the saving function, and keep the eleven price tests as they are, with no database at all.' Then a table of the three options against what each proves. Then a short fixture showing the real-database option. One line: a mocked database only proves your code called the mock.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'Mock the database', 'SQLite in memory', 'Real PostgreSQL in a container'; the last is highlighted. Rows: 'Runs your actual SQL' (no / yes, in a different dialect / yes); 'Catches a wrong column name or a broken constraint' (no / sometimes / yes); 'Speed' (milliseconds / milliseconds / a few seconds to start once, then milliseconds per test); 'Needs' (nothing / nothing / Docker)."
+              },
+              {
+                "kind": "code",
+                "purpose": "About twelve lines of Python: a session-scoped pytest fixture that starts PostgresContainer('postgres:16') from the testcontainers package and yields a connection URL, and one test that saves a booking for age 30 and reads it back expecting price 14. The scope='session' argument is marked."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: this is the test pyramid in miniature: eleven fast tests of the pricing rule, one or two slower tests that the booking really lands in the database."
+              }
+            ],
+            "interactions": [
+              "Click a row of the table for a one-paragraph explanation with an example of a bug that option would miss."
+            ],
+            "defaults": "Table with the PostgreSQL column highlighted.",
+            "mustBeTrue": [
+              "A mock never executes SQL, so it cannot detect a misspelled column or a violated NOT NULL constraint.",
+              "SQLite accepts text in a column declared INTEGER unless the table is created STRICT, so it can pass a test PostgreSQL would fail.",
+              "A pytest fixture has function scope by default; scope='session' creates it once per test run, so the container starts only once.",
+              "The saved price for a 30-year-old non-student is 14, the value ticket_price(30) returns."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:number-line",
+        "checkbox",
+        "table",
+        "code",
+        "terminal",
+        "select",
+        "diff",
+        "badge",
+        "callout",
+        "text",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "learning-review-20",
+      "persona": "engineering manager under deadline pressure, offered extra people",
+      "register": "conversational",
+      "need": "Work out whether extra people can rescue a deadline, and if not, what to cut and how confident to sound.",
+      "turns": [
+        {
+          "say": "we're 5 devs with about 14 weeks of work left on the roadmap and the deadline is 9 weeks out. my boss is offering 3 contractors. does that get us there",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The offer looks right on paper and wrong in practice, and the difference is two assumptions about ramp-up; a burn-down with those assumptions as controls shows both the paper answer and the realistic one against the deadline.",
+            "layout": "Two sentences first: 'On paper yes, in practice probably not: 8 people would finish in 8.75 weeks only if the contractors were fully productive from the first day. Allow four weeks of ramp-up, during which they do a quarter of a normal week and each takes a quarter of one of your developers' time, and you finish in about 10.25 weeks, still better than 14 but more than a week late.' Then a burn-down chart with three lines and the deadline marked, and four controls for the assumptions. One figure beside it: the number of pairs of people who need to stay in sync.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "Horizontal axis weeks 0 to 15; vertical axis 'Work remaining (developer-weeks)' from 70 down to 0. Three lines: 'Team as it is' reaching zero at week 14; 'On paper: 8 from day one' at week 8.75; 'With ramp-up' at week 10.25, flatter for the first four weeks. A vertical line marks the deadline at week 9."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Four sliders: 'Contractors' 3 (0 to 6); 'Ramp-up' 4 weeks (0 to 8); 'Contractor output during ramp-up' 25% (0 to 100%); 'Mentoring cost per contractor' 25% of one developer (0 to 50%)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Finish' week 10.25, 'Against the deadline' 1.25 weeks late, and 'Pairs of people to keep in sync' 28 (was 10)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: this is Brooks's law in numbers. New people help, but later and by less than the headcount suggests, because they need teaching and add coordination."
+              }
+            ],
+            "interactions": [
+              "Drag any slider: the 'With ramp-up' line, the finish week and the pairs figure update.",
+              "Set ramp-up to 0: the realistic line falls onto the on-paper line at 8.75 weeks.",
+              "Hover a week: the work remaining on each line is shown."
+            ],
+            "defaults": "5 developers, 70 developer-weeks of work (14 weeks x 5), deadline at week 9, 3 contractors, 4 weeks of ramp-up at 25% output and 25% mentoring cost.",
+            "mustBeTrue": [
+              "14 weeks of work for 5 developers is 70 developer-weeks; 8 people working at full speed from day one would need 70 / 8 = 8.75 weeks.",
+              "With the opening assumptions the team's output during the 4 ramp-up weeks is 5 - 0.75 + 0.75 = 5 developer-weeks a week, so 20 are done and 50 remain; at 8 a week that takes 6.25 more weeks, 10.25 in all.",
+              "With a 2-week ramp-up the finish is 9.5 weeks, still after the deadline.",
+              "The number of pairs among n people is n(n - 1) / 2: 10 for 5 people and 28 for 8.",
+              "Brooks's law, from 'The Mythical Man-Month' (1975): adding manpower to a late software project makes it later."
+            ]
+          }
+        },
+        {
+          "say": "what if we only bring in one, a guy who worked on this codebase last year so he'd be useful in a week",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is the same model with two sliders moved; showing it on the chart they already have, against the three-contractor line, makes the trade plain.",
+            "layout": "One sentence first: 'That finishes around week 11.8: he is useful sooner, but one extra person adds much less capacity than three, so it is later than the three-contractor plan (10.25) and still misses week 9.' The same chart with a fourth line for this option. One line of arithmetic under it: to finish 70 developer-weeks in 9 weeks by adding people alone you would need nearly 8 fully productive people from the first day.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "The burn-down from the previous answer with a fourth line, 'One returning contractor', reaching zero at week 11.8; the three-contractor line stays for comparison."
+              },
+              {
+                "kind": "slider",
+                "purpose": "The same four sliders, now 'Contractors' 1 and 'Ramp-up' 1 week."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Finish' week 11.8, 'Against the deadline' 2.8 weeks late, 'Pairs of people to keep in sync' 15."
+              }
+            ],
+            "interactions": [
+              "Drag the sliders to try other mixes; the earlier lines stay as reference."
+            ],
+            "defaults": "1 contractor, 1 week of ramp-up, 25% output and 25% mentoring cost during it; everything else as before.",
+            "mustBeTrue": [
+              "In the ramp-up week output is 5 - 0.25 + 0.25 = 5 developer-weeks, leaving 65; at 6 a week that takes 10.83 more weeks, 11.83 in all.",
+              "Even with no ramp-up at all, 6 people need 70 / 6 = 11.67 weeks.",
+              "Six people have 15 pairs to keep in sync.",
+              "Finishing 70 developer-weeks in 9 weeks needs 70 / 9 = 7.8 fully productive people from day one."
+            ]
+          }
+        },
+        {
+          "say": "so we cut scope. here's what's left: SSO 3 wks, audit log 2, CSV export 1, new billing page 4, mobile layout 3, perf pass 1. what goes",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Which items to cut is their call, since only they know what the deadline is for; the useful thing is a list they can tick with a running total against the 9-week line, plus the combinations that land exactly on it.",
+            "layout": "One sentence first: 'You need to drop 5 of the 14 weeks, and I cannot tell you which 5 because that depends on what the deadline is for; here are the items to tick and the six combinations that get you to exactly 9.' Then the six items as a tickable list, and under it one bar of the kept items against the 9-week limit. Then the combinations that remove exactly 5 weeks, as buttons. One caution: landing exactly on 9 leaves no slack at all.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "Six tickable items with their size in team-weeks: SSO 3, Audit log 2, CSV export 1, New billing page 4, Mobile layout 3, Performance pass 1. Ticked means 'keep'; all six start ticked. Each size can be edited."
+              },
+              {
+                "kind": "new:budget-bar",
+                "purpose": "One bar scaled to 14 team-weeks with a limit line at 9 labelled 'Deadline'. The kept items stack along it as labelled segments; whatever lies past the line is drawn in the warning colour and labelled 'over by 5 weeks'. The whole bar takes the safe colour once the kept total is 9 or less."
+              },
+              {
+                "kind": "button",
+                "purpose": "Six buttons, one per combination that cuts exactly 5 weeks: 'Billing page + CSV export', 'Billing page + Performance pass', 'SSO + Audit log', 'Mobile layout + Audit log', 'SSO + CSV export + Performance pass', 'Mobile layout + CSV export + Performance pass'."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Kept' 14 weeks, 'Over the deadline by' 5 weeks."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: a plan that adds up to exactly 9 weeks has no slack; cutting 6 or 7 weeks is what makes the date likely rather than possible."
+              }
+            ],
+            "interactions": [
+              "Untick an item: the total drops and the bar moves toward the 9-week line.",
+              "Press a combination button: those items are unticked for you and the total lands on 9.",
+              "Edit an item's size if the estimate changes."
+            ],
+            "defaults": "All six items ticked (14 weeks); limit 9 weeks.",
+            "mustBeTrue": [
+              "3 + 2 + 1 + 4 + 3 + 1 = 14 weeks, matching the 14 weeks of work in the first question.",
+              "Reaching 9 weeks means cutting 5 weeks of work.",
+              "Exactly six combinations of items add up to 5 weeks: billing page + CSV export; billing page + performance pass; SSO + audit log; mobile layout + audit log; SSO + CSV export + performance pass; mobile layout + CSV export + performance pass.",
+              "Cutting the billing page and CSV export leaves SSO, audit log, mobile layout and the performance pass: 3 + 2 + 3 + 1 = 9 weeks."
+            ]
+          }
+        },
+        {
+          "say": "ok i need to put this in front of him thursday. can i get all the options in one picture",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They asked for a chart to show someone else; one bar per option against the deadline line is the simplest picture that carries the whole argument.",
+            "layout": "One sentence first: 'Here are the options side by side; only the ones that cut scope get under the line.' Then a horizontal bar chart of finish week for five options with the deadline drawn at week 9, bars over the line in one colour and bars under it in another. A one-line caption states the assumptions (4-week ramp-up for new contractors, 1 week for the returning one).",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "Horizontal bars, 'Finish (weeks from now)', with a vertical line at 9 labelled 'Deadline'. Bars: 'Do nothing' 14.0; '+3 contractors' 10.3; '+1 returning contractor' 11.8; 'Cut 5 weeks of scope' 9.0; 'Cut 5 weeks and add the returning contractor' 7.7. Bars beyond the line are one colour, bars at or inside it another; each bar is labelled with its value."
+              },
+              {
+                "kind": "text",
+                "purpose": "Caption with the assumptions behind the contractor bars: new contractors take 4 weeks to ramp up, the returning one 1 week, at a quarter output and a quarter of a developer's time in mentoring."
+              },
+              {
+                "kind": "button",
+                "purpose": "'Download as image'."
+              }
+            ],
+            "interactions": [
+              "Hover a bar: it shows the weeks early or late against the deadline.",
+              "The bars follow the sliders and the ticked items in the answers above."
+            ],
+            "defaults": "The five options with the values from the previous three answers.",
+            "mustBeTrue": [
+              "The five bars are 14.0, 10.25, 11.83, 9.0 and 7.67 weeks.",
+              "Cutting 5 weeks leaves 9 weeks x 5 developers = 45 developer-weeks; with the returning contractor that takes 1 week at 5 a week plus 40 / 6 = 6.67 weeks, 7.67 in all.",
+              "Only two options are at or under the 9-week line, and only one, cutting scope and adding the returning contractor, leaves any slack: 1.3 weeks."
+            ]
+          }
+        },
+        {
+          "say": "he's going to ask how confident we are in 9 weeks. what do i say",
+          "intent": "calculate",
+          "dependsOn": [
+            2,
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A confidence figure depends on how wrong the team's estimates usually are, which only they know; one control for that, and the plans from the chart as choices, gives them a number they can stand behind and shows what buys more.",
+            "layout": "Two sentences first: 'If the plan adds up to exactly 9 weeks, say about 50%: an estimate with no slack is a coin flip, and that is being generous because estimates tend to run late. If you cut scope and bring back the contractor, the plan is about 7.7 weeks and you can say about 88%.' Then a curve of likely finish times with the deadline marked and the chance of making it shaded, a control for how far off the team's estimates usually are, and a choice of which plan to evaluate.",
+            "elements": [
+              {
+                "kind": "new:distribution-curve",
+                "purpose": "A bell-shaped curve of finish week centred on the chosen plan, with a fixed vertical line at week 9 labelled 'Deadline'. The area left of the line is shaded and labelled with the chance of making it."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Our estimates are usually off by about', 15% of the plan (5% to 40%)."
+              },
+              {
+                "kind": "select",
+                "purpose": "'Plan': 'Cut 5 weeks (9.0 weeks)'; 'Cut 5 weeks and add the returning contractor (7.7 weeks)'; 'Another length'. Opens on the first."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Plan length', in weeks, one decimal, 1 to 20. Filled in by the plan picker (9.0 or 7.7) and editable once 'Another length' is chosen."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Chance of making week 9' 50%, and 'For 85% the plan must be no longer than' 7.8 weeks."
+              }
+            ],
+            "interactions": [
+              "Choose another plan: the curve slides left and the chance rises, to 88% for the 7.7-week plan.",
+              "Drag the uncertainty: the curve widens or narrows; at 25% the 7.7-week plan drops to about 76%.",
+              "Choose 'Another length' and type 8 in the field: the chance reads 80%."
+            ],
+            "defaults": "Plan of 9.0 weeks (5 weeks cut), estimates off by about 15%.",
+            "mustBeTrue": [
+              "A plan equal to the deadline has a 50% chance on a symmetric model, whatever the uncertainty.",
+              "With estimates off by about 15% (one standard deviation), an 8-week plan has about an 80% chance of finishing by week 9 and a 7-week plan about 97%.",
+              "The 7.67-week plan has about an 88% chance at 15% uncertainty and about 76% at 25%.",
+              "For 85% confidence at 15% uncertainty the plan must be 9 / (1 + 1.04 x 0.15) = about 7.8 weeks or less.",
+              "This is a normal approximation and a rule of thumb; real overruns lean late, so these chances are, if anything, optimistic."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "line-chart",
+        "slider",
+        "metric",
+        "callout",
+        "checklist",
+        "new:budget-bar",
+        "button",
+        "bar-chart",
+        "text",
+        "new:distribution-curve",
+        "select",
+        "number-field"
+      ]
+    }
+  ]
+}

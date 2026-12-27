@@ -1,5 +1,7 @@
 import { motionIn } from './motion.js';
+import { moneyIn } from './money.js';
 import { cell, sheet } from './sheet.js';
+import { vast } from './vast.js';
 
 /** A chart of either kind of node: one or more series over shared categories. */
 export interface ChartData {
@@ -81,7 +83,29 @@ const fine = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 4 });
 const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 /** Four digits say enough about a small number, and every digit of a large one. */
 const written = (value: number) =>
-  (Math.abs(value) >= 1000 ? whole : fine).format(value);
+  vast(value) ?? (Math.abs(value) >= 1000 ? whole : fine).format(value);
+/** One count of decimals for every value, or none that would suit them all. */
+const alike = [0, 1, 2].map(
+  (digits) => new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+);
+const rounded = (value: number, digits: number) => Math.round(value * 10 ** digits) / 10 ** digits;
+/** Whether so many decimals still say a value. Rounded further, a small one would be another. */
+const says = (value: number, digits: number) =>
+  Math.abs(rounded(value, digits) - value) <= 0.02 * Math.abs(value);
+/**
+ * How a chart writes its values: all of them with as many decimals as any of
+ * them needs, and at most two. Amounts that were worked out have as many as
+ * leave the largest four figures. Where a small value would not survive that,
+ * each has the figures it needs.
+ */
+export function valueWriter(series: ChartData['series']): (value: number) => string {
+  const values = series.flatMap(([, list]) => list);
+  const exact = (digits: number) =>
+    values.every((value) => Math.abs(rounded(value, digits) - value) <= 1e-9 * Math.max(1, Math.abs(value)));
+  const largest = Math.max(1, ...values.map(Math.abs));
+  const digits = [0, 1, 2].find(exact) ?? Math.max(0, Math.min(2, 3 - Math.floor(Math.log10(largest))));
+  return values.every((value) => says(value, digits) && !vast(value)) ? (value) => vast(value) ?? alike[digits].format(value || 0) : written;
+}
 const tick = new Intl.NumberFormat('en-US', {
   notation: 'compact',
   maximumSignificantDigits: 3,
@@ -97,6 +121,22 @@ export function scale(series: ChartData['series'], edit?: ChartEdit) {
   const percent = (value: number) => ((value - low) / span) * 100;
   return { low, high: low + span, percent };
 }
+/**
+ * The places between the ends of a line chart that get their names too: every
+ * one, or every second, or as few as fit a phone beside the two ends. A reader
+ * then knows where 40 is without counting points.
+ */
+export function namedBetween(labels: readonly string[]) {
+  const last = labels.length - 1;
+  for (const stride of [1, 2, 3, 4, 5, 6, 10, 12, 20, 25, 50]) {
+    const at: number[] = [];
+    for (let i = stride; i <= last - stride; i += stride) at.push(i);
+    if (!at.length) break;
+    const letters = [0, ...at, last].reduce((sum, i) => sum + labels[i].length + 2, 0);
+    if (at.length <= 5 && letters <= 34) return at;
+  }
+  return [];
+}
 /** Round values for an axis that covers low to high, highest first. */
 export function axisTicks(low: number, high: number) {
   const rough = (high - low) / 4;
@@ -108,11 +148,20 @@ export function axisTicks(low: number, high: number) {
   const last = Math.ceil(high / step - 1e-9);
   return Array.from({ length: last - first + 1 }, (_, i) => (last - i) * step || 0);
 }
-const amount = (value: number, unit: string) =>
-  written(value) + (unit ? ' ' + unit : '');
+/**
+ * A value of a chart, alone and with the unit. Money has the sign of its
+ * currency before every number, and the decimals of money. Where the person
+ * moves the values each keeps its cents.
+ */
+function writerOf({ series, unit, edit }: ChartData, write = valueWriter(series)) {
+  const money = moneyIn(unit, write);
+  const say = (value: number) => (money ? money.write(value, !!edit) : write(value));
+  const amount = (value: number) => say(value) + (money ? money.after : unit && ' ' + unit);
+  return { say, amount, signed: !!money && !money.after };
+}
 
-const totalText = ({ total = 0, unit }: ChartData) =>
-  'Total ' + amount(total, unit);
+const totalText = (chart: ChartData) =>
+  'Total ' + writerOf(chart, written).amount(chart.total ?? 0);
 
 /** Names the series by color. One series needs no key: the title names it. */
 function legend({ series }: ChartData) {
@@ -128,11 +177,13 @@ function legend({ series }: ChartData) {
 /**
  * Let a person move one value. A real range input answers keys and assistive
  * technology. It is out of sight: the bar or the point is what one sees and
- * drags, and only the pointer code knows how to move that.
+ * drags, and only the pointer code knows how to move that. `amount` writes the
+ * values of the chart, and has looked at all of them for that, once.
  */
 function handle(
   holder: HTMLElement,
   chart: ChartData,
+  amount: (value: number) => string,
   edit: ChartEdit,
   handled: Omit<ChartHandle, 'edit' | 'value'>
 ) {
@@ -153,7 +204,7 @@ function handle(
   range.value = String(value);
   range.disabled = edit.disabled;
   range.setAttribute('aria-label', chart.labels[at] + ', ' + chart.title);
-  range.setAttribute('aria-valuetext', amount(value, chart.unit));
+  range.setAttribute('aria-valuetext', amount(value));
   // The others change with it. Say what stays.
   if (chart.total === undefined) range.removeAttribute('aria-description');
   else range.setAttribute('aria-description', totalText(chart));
@@ -161,10 +212,12 @@ function handle(
   chartHandles.set(holder, { ...handled, edit, value });
 }
 
-const valuesAt = ({ series, unit }: ChartData, at: number) =>
-  series
-    .map(([name, values]) => (name ? name + ' ' : '') + amount(values[at], unit))
+function valuesAt(chart: ChartData, at: number) {
+  const { amount } = writerOf(chart);
+  return chart.series
+    .map(([name, values]) => (name ? name + ' ' : '') + amount(values[at]))
     .join(', ');
+}
 
 /**
  * Let a person slide along the names of a chart. As with a value, a range
@@ -216,6 +269,7 @@ function slider(
 function bars(host: HTMLElement, chart: ChartData) {
   const { labels, series, mark, edit, slide } = chart;
   const { percent, low, high } = scale(series, edit);
+  const { say, amount } = writerOf(chart);
   const zero = percent(0);
   let list = host.querySelector<HTMLElement>('.bars');
   if (
@@ -255,7 +309,7 @@ function bars(host: HTMLElement, chart: ChartData) {
       track.style.setProperty('--zero', zero + '%');
       if (edit && s === 0) {
         track.style.setProperty('--at', percent(value) + '%');
-        handle(track, chart, edit, {
+        handle(track, chart, amount, edit, {
           at: i,
           upright: false,
           measure() {
@@ -270,12 +324,18 @@ function bars(host: HTMLElement, chart: ChartData) {
       // The key is color. Say the name to a reader who cannot see it.
       number.replaceChildren(
         ...(series.length > 1 ? [element('span', name + ' ', 'series-name')] : []),
-        written(value)
+        say(value)
       );
-      number.title = (name ? name + ' · ' : '') + amount(value, chart.unit);
+      number.title = (name ? name + ' · ' : '') + amount(value);
     });
   });
   const rows = list;
+  // Every row has room for the longest amount on one line, also one the hand can
+  // get to, so that the bars keep their length while it moves.
+  const reach = edit ? [edit.min, edit.min + edit.step, edit.max, edit.max - edit.step] : [];
+  const longest = Math.max(0, ...[...series.flatMap(([, values]) => values), ...reach].map((value) => say(value).length));
+  rows.style.setProperty('--amount', longest + 'ch');
+  if (edit) rows.style.setProperty('--held', longest + 'ch');
   if (slide)
     slider(rows, chart, slide, (e) => {
       const boxes = [rows.children[0], rows.children[labels.length - 1]].map((row) =>
@@ -292,6 +352,7 @@ const lines = new WeakMap<HTMLElement, object[]>();
 function line(host: HTMLElement, chart: ChartData, handles?: HTMLElement) {
   const { labels, series, mark, unit, edit, slide } = chart;
   const range = scale(series, edit);
+  const { say, amount } = writerOf(chart);
   const steps = axisTicks(range.low, range.high);
   const high = steps[0];
   const low = steps[steps.length - 1];
@@ -299,7 +360,7 @@ function line(host: HTMLElement, chart: ChartData, handles?: HTMLElement) {
   const plot = plotted('plot');
   const ticks = element('div', '', 'ticks');
   for (const value of steps)
-    ticks.append(element('span', tick.format(value)));
+    ticks.append(element('span', vast(value, 3) ?? tick.format(value)));
   const graph = svg('svg', {
     viewBox: '0 0 100 100',
     preserveAspectRatio: 'none',
@@ -340,7 +401,7 @@ function line(host: HTMLElement, chart: ChartData, handles?: HTMLElement) {
       marker.style.left = across(i) + '%';
       dots.set(i, marker);
       marker.title =
-        labels[i] + ' · ' + (name ? name + ' ' : '') + amount(value, unit);
+        labels[i] + ' · ' + (name ? name + ' ' : '') + amount(value);
       field.append(marker);
     });
     motion.move(
@@ -366,8 +427,8 @@ function line(host: HTMLElement, chart: ChartData, handles?: HTMLElement) {
       point.style.setProperty('--room', 100 / labels.length + '%');
       // The axis names few points. Say which one this is while it is in use.
       point.style.setProperty('--across', String(across(i)));
-      point.setAttribute('data-tip', labels[i] + ' · ' + amount(value, unit));
-      handle(point, chart, edit, {
+      point.setAttribute('data-tip', labels[i] + ' · ' + amount(value));
+      handle(point, chart, amount, edit, {
         at: i,
         upright: true,
         measure() {
@@ -398,7 +459,7 @@ function line(host: HTMLElement, chart: ChartData, handles?: HTMLElement) {
     tip.style.setProperty('--across', String(across(mark)));
     tip.setAttribute(
       'data-tip',
-      labels[mark] + (several ? '' : ' · ' + amount(series[0][1][mark], unit))
+      labels[mark] + (several ? '' : ' · ' + amount(series[0][1][mark]))
     );
   }
   const table = element('table');
@@ -418,13 +479,18 @@ function line(host: HTMLElement, chart: ChartData, handles?: HTMLElement) {
     heading.scope = 'row';
     row.append(
       heading,
-      ...series.map(([, values]) => cell('td', written(values[i])))
+      ...series.map(([, values]) => cell('td', say(values[i])))
     );
   });
   const axis = element('div', '', 'axis');
   axis.append(nameTag(labels[0]));
   if (labels.length > 1) axis.append(nameTag(labels[labels.length - 1]));
   else axis.style.justifyContent = 'center';
+  for (const i of namedBetween(labels)) {
+    const name = nameTag(labels[i], 'between');
+    name.style.left = across(i) + '%';
+    axis.append(name);
+  }
   // Below the end labels, which it would cover on a narrow screen.
   if (!slide && mark !== undefined && mark > 0 && mark < labels.length - 1) {
     const here = nameTag(labels[mark], 'here');
@@ -439,15 +505,17 @@ function line(host: HTMLElement, chart: ChartData, handles?: HTMLElement) {
 export function drawChart(host: HTMLElement, chart: ChartData) {
   const caption = element('figcaption', chart.title);
   const { unit, total } = chart;
+  const { say, amount, signed } = writerOf(chart, written);
   if (total !== undefined) {
     // Values the program gave may not add up to it yet, as far as one can read.
     const sum = chart.series[0][1].reduce((all, value) => all + value, 0);
     const whole =
       Math.abs(sum - total) <= 1e-6 * total || written(sum) === written(total);
     caption.append(
-      element('span', whole ? totalText(chart) : written(sum) + ' / ' + amount(total, unit))
+      element('span', whole ? totalText(chart) : say(sum) + ' / ' + amount(total))
     );
-  } else if (unit) caption.append(element('span', unit));
+    // The sign of a currency is at every bar already.
+  } else if (unit && !(signed && chart.kind === 'bar')) caption.append(element('span', unit));
   const key = chart.series.length > 1 ? [legend(chart)] : [];
   if (chart.kind === 'bar') {
     const list = bars(host, chart);

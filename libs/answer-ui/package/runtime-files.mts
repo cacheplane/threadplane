@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 import { build, type BuildOptions, type Plugin } from 'esbuild';
+import { smallGuest } from './minify-text.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const source = resolve(root, 'src');
@@ -60,7 +61,7 @@ async function worker(entry: string, options: BuildOptions) {
     platform: 'browser',
     target: 'es2022',
     legalComments: 'inline',
-    plugins: [withoutEngine],
+    plugins: [withoutEngine, smallGuest],
     ...options,
     write: false,
   });
@@ -81,11 +82,11 @@ export async function runtimeFiles(plugins: Plugin[] = []) {
     worker('src/worker.ts', {
       format: 'iife',
       define: { 'import.meta.url': '""' },
-      plugins: [withoutEngine, ...plugins],
+      plugins: [withoutEngine, ...plugins, smallGuest],
     }),
     worker('package/chunks/worker-self.ts', {
       format: 'esm',
-      plugins: [withoutEngine, ...plugins],
+      plugins: [withoutEngine, ...plugins, smallGuest],
     }),
   ]);
   const changed = [...engine.keys()].filter((i) => engine[i] !== compact[i]);

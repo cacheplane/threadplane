@@ -1,0 +1,2442 @@
+{
+ "domain": "programming",
+ "area": "backend-networking",
+ "threads": [
+  {
+   "id": "backend-networking-01",
+   "persona": "backend developer in the middle of a code review",
+   "register": "terse",
+   "need": "Settle which status code the review comment is right about and get back to the PR.",
+   "turns": [
+    {
+     "say": "401 vs 403",
+     "intent": "lookup",
+     "dependsOn": [],
+     "ideal": {
+      "format": "prose",
+      "why": "Three words in, two sentences out: this is a rule to remember, and nothing about it changes with input.",
+      "layout": "No block. First line: '401 means I do not know who you are; 403 means I know who you are and the answer is no.' Second line: send 401 when the credentials are missing, expired or invalid (logging in again can fix it), and 403 when the caller is authenticated but not allowed (logging in again will not fix it). One closing line: a 401 must carry a WWW-Authenticate header, and it is fine to answer 404 instead of 403 when even the existence of the thing should stay hidden.",
+      "elements": [
+       {
+        "kind": "text",
+        "purpose": "The one-line rule, the 'will logging in again help?' test, and the note about WWW-Authenticate and the 404 option."
+       }
+      ],
+      "interactions": [],
+      "defaults": "No controls.",
+      "mustBeTrue": [
+       "401 Unauthorized means the request lacks valid authentication credentials; despite the name it is about authentication, not authorization.",
+       "RFC 9110 requires a server that sends 401 to include a WWW-Authenticate header with at least one challenge.",
+       "403 Forbidden means the server understood the request and refuses to fulfil it; repeating it with the same credentials will not help.",
+       "RFC 9110 allows a server to answer 404 instead of 403 when it does not want to reveal that the resource exists."
+      ]
+     }
+    }
+   ],
+   "primitives": [
+    "text"
+   ]
+  },
+  {
+   "id": "backend-networking-02",
+   "persona": "backend engineer at a small SaaS company chasing a latency complaint from an Australian customer",
+   "register": "pasted-data",
+   "need": "Find out where 800 ms goes on a first request from Sydney and which change buys the most back.",
+   "turns": [
+    {
+     "say": "our api is in us-east-1 and a customer in sydney says every first request takes forever. i ran this from a box in sydney:\n\ncurl -w '@fmt.txt' -o /dev/null -s https://api.fernhollow.io/v1/health\n   time_namelookup:  0.012304\n      time_connect:  0.211482\n   time_appconnect:  0.624197\ntime_starttransfer:  0.843015\n        time_total:  0.843166\n\nthe handler itself takes like 20ms. where is the other 800 going",
+     "intent": "diagnose",
+     "dependsOn": [],
+     "ideal": {
+      "format": "prose+block",
+      "why": "The numbers they pasted already contain the answer; laying them out as a waterfall next to the packets that cross the Pacific shows that it is four round trips, not slow code.",
+      "layout": "Answer first: 'It is distance, not your handler: each trip to us-east-1 and back costs about 200 ms from Sydney, and a brand-new HTTPS connection needs four of them before the first byte comes back.' Then their own curl figures as a waterfall: DNS 12 ms, TCP connect 199 ms, TLS 413 ms, request and response 219 ms. Beside it a sequence diagram of the same four round trips between 'Sydney client' and 'us-east-1', each arrow pair tinted to match its waterfall segment. One slider for round-trip time so they can see what the same request costs from closer in. A note that 413 ms for TLS is two round trips, which means the connection negotiated TLS 1.2.",
+      "elements": [
+       {
+        "kind": "new:latency-waterfall",
+        "purpose": "One horizontal bar from 0 to 843 ms split into 'DNS 12 ms', 'TCP connect 199 ms', 'TLS handshake 413 ms' and 'Request + server 219 ms', each computed as the difference between two of their curl timings. Hovering a segment shows the subtraction, e.g. 0.624197 - 0.211482 = 0.413 s."
+       },
+       {
+        "kind": "sequence-diagram",
+        "purpose": "Two lifelines, 'Sydney client' and 'us-east-1'. Round trip 1: SYN / SYN-ACK. Round trips 2 and 3: ClientHello / ServerHello + certificate, then key exchange / Finished. Round trip 4: GET /v1/health / 200 OK. The 20 ms of handler time is a thin sliver on the server lifeline."
+       },
+       {
+        "kind": "slider",
+        "purpose": "'Round-trip time', 1 to 300 ms, default 200 ms, with tick labels 'same region ~2', 'US West ~70', 'Sydney ~200'."
+       },
+       {
+        "kind": "metric",
+        "purpose": "'Time to first byte' for the chosen round-trip time: 12 ms DNS + 4 round trips + 20 ms handler. Reads about 832 ms at 200 ms."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Note: the TLS segment is twice the TCP segment (413 vs 199 ms). Two round trips is the full TLS 1.2 handshake; TLS 1.3 needs one."
+       }
+      ],
+      "interactions": [
+       "Drag the round-trip slider: the three network segments of the waterfall stretch or shrink, the 12 ms DNS and 20 ms handler slivers stay fixed, and the first-byte metric recomputes.",
+       "Hover a waterfall segment: the matching arrows in the sequence diagram light up.",
+       "Hover a segment to see which two curl fields it was subtracted from."
+      ],
+      "defaults": "Their measurements: namelookup 0.012304 s, connect 0.211482 s, appconnect 0.624197 s, starttransfer 0.843015 s; round-trip time 200 ms; handler 20 ms.",
+      "mustBeTrue": [
+       "TCP connect took 0.211482 - 0.012304 = 0.199 s (199 ms), one round trip.",
+       "The TLS handshake took 0.624197 - 0.211482 = 0.413 s (413 ms), about two round trips, which is what a full TLS 1.2 handshake costs.",
+       "Request to first byte took 0.843015 - 0.624197 = 0.219 s (219 ms): one round trip plus roughly 20 ms in the handler.",
+       "The model 12 ms DNS + 4 x 200 ms + 20 ms gives 832 ms, 11 ms (about 1.3%) under the measured 843 ms.",
+       "With the slider at 50 ms the same cold request takes about 12 + 4 x 50 + 20 = 232 ms."
+      ]
+     }
+    },
+    {
+     "say": "so if i turn on tls 1.3 on the load balancer that drops one?",
+     "intent": "what-if",
+     "dependsOn": [
+      0
+     ],
+     "ideal": {
+      "format": "prose+block",
+      "why": "They have the right idea and want it confirmed with a number; switching the handshake on the diagram they already read shows exactly which arrows disappear.",
+      "layout": "Answer first: 'Yes. TLS 1.3 finishes its handshake in one round trip instead of two, so a cold request from Sydney goes from about 832 ms to about 632 ms.' Then the same waterfall and sequence diagram with a two-way switch, TLS 1.2 or TLS 1.3, opened on 1.3. A metric shows the saving. One note says where the setting lives on an AWS load balancer: the listener's security policy must be one that includes TLS 1.3.",
+      "elements": [
+       {
+        "kind": "segmented-control",
+        "purpose": "'TLS 1.2 | TLS 1.3', opened on TLS 1.3."
+       },
+       {
+        "kind": "sequence-diagram",
+        "purpose": "Same two lifelines as before. With TLS 1.3 selected the second handshake round trip is drawn greyed out and struck through, leaving SYN / SYN-ACK, ClientHello / ServerHello + Finished, then GET / 200."
+       },
+       {
+        "kind": "new:latency-waterfall",
+        "purpose": "Two stacked bars on one scale: 'TLS 1.2: 832 ms' and 'TLS 1.3: 632 ms', with the TLS segment visibly half as long in the second."
+       },
+       {
+        "kind": "metric",
+        "purpose": "'Saved per cold connection': 200 ms, about 24% of the measured 843 ms. Follows the round-trip slider from the previous answer."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Tip: on an Application Load Balancer, TLS 1.3 is offered only when the HTTPS listener uses a TLS 1.3 security policy such as ELBSecurityPolicy-TLS13-1-2-2021-06; clients that only speak 1.2 still connect."
+       }
+      ],
+      "interactions": [
+       "Flip between TLS 1.2 and TLS 1.3: one round trip appears or disappears in the diagram and the lower waterfall bar grows or shrinks by one round-trip time.",
+       "The round-trip time set in the previous block still applies; changing it there changes both bars here."
+      ],
+      "defaults": "TLS 1.3 selected, round-trip time 200 ms carried over, DNS 12 ms, handler 20 ms.",
+      "mustBeTrue": [
+       "A full TLS 1.3 handshake takes one round trip (RFC 8446); a full TLS 1.2 handshake takes two.",
+       "At 200 ms per round trip the cold request becomes 12 + 3 x 200 + 20 = 632 ms instead of 832 ms.",
+       "The saving is one round trip, 200 ms, which is about 24% of the measured 843 ms.",
+       "At a 50 ms round-trip time the saving is only 50 ms (232 ms down to 182 ms), so the change matters most for far-away clients."
+      ]
+     }
+    },
+    {
+     "say": "what about http/3, worth the hassle? how do the three stack up from sydney",
+     "intent": "compare",
+     "dependsOn": [
+      0,
+      1
+     ],
+     "ideal": {
+      "format": "prose+block",
+      "why": "They want the options weighed against each other; three bars on one scale answer 'worth it?' faster than three paragraphs.",
+      "layout": "Answer first: 'HTTP/3 removes one more round trip: QUIC sets up the connection and the encryption in the same trip, so a cold request is about 432 ms from Sydney, and a returning client can get down to about 232 ms.' Then a horizontal bar chart with four bars on one scale: HTTP/2 over TLS 1.2 (832 ms), HTTP/2 over TLS 1.3 (632 ms), HTTP/3 (432 ms), HTTP/3 resumed with 0-RTT (232 ms). Clicking a bar shows its round trips as a sequence diagram underneath. A note on the catch: a browser usually learns that a site speaks HTTP/3 from the first HTTP/2 response, so the very first visit rarely gets the benefit.",
+      "elements": [
+       {
+        "kind": "bar-chart",
+        "purpose": "Four horizontal bars labelled 'TLS 1.2 (today)', 'TLS 1.3', 'HTTP/3' and 'HTTP/3, returning client (0-RTT)', axis 'ms to first byte', each bar divided into round trips so the count (4, 3, 2, 1) is visible."
+       },
+       {
+        "kind": "sequence-diagram",
+        "purpose": "Shows the round trips of whichever bar is selected. For HTTP/3: one QUIC handshake round trip carrying the TLS 1.3 messages, then the request. For 0-RTT: the request rides in the first flight."
+       },
+       {
+        "kind": "comparison-table",
+        "purpose": "Three columns, 'TLS 1.2', 'TLS 1.3', 'HTTP/3'; rows 'Round trips before first byte' (4, 3, 2), 'First byte from Sydney' (832, 632, 432 ms), 'Runs over' (TCP, TCP, UDP port 443), 'What you change' (nothing, listener security policy, a front end that speaks QUIC)."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Note: clients discover HTTP/3 through an Alt-Svc response header or an HTTPS DNS record, so the first connection is normally HTTP/2; the gain shows up on later connections. Check that your load balancer can terminate QUIC before planning on it."
+       }
+      ],
+      "interactions": [
+       "Click a bar: the sequence diagram redraws for that protocol.",
+       "The round-trip time from the first block still drives all four bars."
+      ],
+      "defaults": "Round-trip time 200 ms, DNS 12 ms, handler 20 ms; the HTTP/3 bar selected.",
+      "mustBeTrue": [
+       "Round trips before the first response byte on a new connection: 4 with TLS 1.2 over TCP, 3 with TLS 1.3 over TCP, 2 with HTTP/3, 1 with HTTP/3 0-RTT resumption.",
+       "At 200 ms per round trip those are 832, 632, 432 and 232 ms including 12 ms DNS and 20 ms handler time.",
+       "HTTP/3 runs over QUIC on UDP, and QUIC combines the transport and TLS 1.3 handshakes into one round trip.",
+       "Browsers learn that an origin supports HTTP/3 from an Alt-Svc header or an HTTPS DNS record, so a first visit typically starts on HTTP/2."
+      ]
+     }
+    },
+    {
+     "say": "hang on, the customer's integration makes like 30 calls in a row. does each one pay this",
+     "intent": "explain",
+     "dependsOn": [
+      0
+     ],
+     "ideal": {
+      "format": "prose+block",
+      "why": "This is the question that actually fixes the complaint, and the gap between 25 seconds and 7 seconds is easiest to believe when it can be toggled.",
+      "layout": "Answer first: 'Only if their code opens a new connection for every call. On a connection that is kept open, calls 2 to 30 cost one round trip each, about 220 ms, instead of 832 ms.' Then a small calculator: number of calls (30) and a checkbox 'Reuse the connection (keep-alive)', with two totals side by side. Then a strip of 30 small bars, one per call, tall when the call pays the handshake. Last, a tip telling them what to ask the customer, with the usual culprit shown in two lines.",
+      "elements": [
+       {
+        "kind": "stepper",
+        "purpose": "'Calls in a row', 1 to 100, default 30."
+       },
+       {
+        "kind": "checkbox",
+        "purpose": "'Reuse the connection (keep-alive)', ticked by default."
+       },
+       {
+        "kind": "metric",
+        "purpose": "Two figures side by side: 'New connection every call: 25.0 s' and 'One connection reused: 7.2 s'."
+       },
+       {
+        "kind": "bar-chart",
+        "purpose": "30 thin bars, one per call, y axis 'ms'. With reuse on, the first bar is 832 and the rest are 220; with reuse off all are 832."
+       },
+       {
+        "kind": "code",
+        "purpose": "Python, the common mistake and the fix: a loop calling requests.get(url) (marked 'new connection each time') next to s = requests.Session() and s.get(url) in the loop (marked 'one connection')."
+       }
+      ],
+      "interactions": [
+       "Untick 'Reuse the connection': every bar jumps to 832 ms and the reused total is replaced by the 25.0 s figure.",
+       "Change the number of calls: both totals and the bar strip update.",
+       "The round-trip time from the first block still applies."
+      ],
+      "defaults": "30 calls, sequential, connection reused, round-trip time 200 ms, TLS 1.2 as measured.",
+      "mustBeTrue": [
+       "A request on an already-open connection costs one round trip plus handler time: about 200 + 20 = 220 ms from Sydney.",
+       "30 sequential calls that each open a new TLS 1.2 connection take about 30 x 832 = 24,960 ms, roughly 25 s.",
+       "30 sequential calls on one reused connection take about 832 + 29 x 220 = 7,212 ms, roughly 7.2 s.",
+       "In Python, calling requests.get() directly does not reuse connections between calls; a requests.Session() does.",
+       "Node's global HTTP agent has used keep-alive by default since Node 19."
+      ]
+     }
+    },
+    {
+     "say": "and if we put cloudfront in front? sydney edge is like 20ms from them",
+     "intent": "what-if",
+     "dependsOn": [
+      0,
+      1,
+      3
+     ],
+     "ideal": {
+      "format": "prose+block",
+      "why": "A CDN changes the shape of the path, so the diagram they already know gains a third party and each leg gets its own latency; the reader can then see why it helps a lot even when nothing is cached.",
+      "layout": "Answer first: 'It helps even for responses that cannot be cached: the three handshake trips now go to an edge 20 ms away, and only the request itself crosses the Pacific on a connection the edge already holds open. A cold call drops from about 832 ms to about 292 ms.' Then the same kind of sequence diagram as in the earlier answers, now with three lifelines, customer, Sydney edge and us-east-1, and a latency slider for each leg. Under it, the waterfall for 'Direct' against 'Through the edge'. A switch for 'Response served from the edge cache' shows the best case, with a warning that CloudFront only keeps an idle origin connection for a few seconds, and not to cache per-customer API responses by accident.",
+      "elements": [
+       {
+        "kind": "sequence-diagram",
+        "purpose": "Three lifelines, 'Customer (Sydney)', 'CloudFront edge (Sydney)' and 'Origin (us-east-1)', each gap headed with its round-trip time. SYN / SYN-ACK, the TLS 1.3 hello exchange and the request all stop at the edge (three short trips); one forwarded-request arrow and its reply cross to the origin on a connection drawn as already open."
+       },
+       {
+        "kind": "slider",
+        "purpose": "'Customer to edge', 1 to 100 ms, default 20 ms."
+       },
+       {
+        "kind": "slider",
+        "purpose": "'Edge to origin', 10 to 300 ms, default 200 ms."
+       },
+       {
+        "kind": "checkbox",
+        "purpose": "'Response served from the edge cache', off by default."
+       },
+       {
+        "kind": "new:latency-waterfall",
+        "purpose": "Two bars on one scale: 'Direct, TLS 1.2: 832 ms' and 'Through the edge: 292 ms' (DNS 12, handshake and request to the edge 60, origin round trip 200, handler 20)."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Warning: this assumes the edge has a warm connection to the origin. CloudFront closes an idle origin connection after 5 seconds by default (the origin keep-alive timeout, which can be raised to 60), so on a quiet API a request can still pay the edge-to-origin handshake. Only cache responses that are the same for every caller."
+       }
+      ],
+      "interactions": [
+       "Drag 'Customer to edge': the 60 ms segment scales as three times the chosen latency (three round trips to the edge).",
+       "Tick 'served from the edge cache': the arrows to the origin and the handler segment vanish and the total reads about 72 ms.",
+       "Drag 'Edge to origin' to see that the uncached total always keeps one full origin round trip."
+      ],
+      "defaults": "Customer to edge 20 ms, edge to origin 200 ms, TLS 1.3 between customer and edge, warm origin connection, not cached.",
+      "mustBeTrue": [
+       "Handshake and request to an edge 20 ms away over TLS 1.3 cost 3 x 20 = 60 ms.",
+       "An uncached request then needs one edge-to-origin round trip on a kept-open connection: 12 + 60 + 200 + 20 = 292 ms, against 832 ms direct.",
+       "A response served from the edge cache needs no origin trip: about 12 + 60 = 72 ms.",
+       "The saving for uncached responses comes from terminating TCP and TLS near the client, not from caching.",
+       "CloudFront's origin keep-alive timeout defaults to 5 seconds, so the warm-connection figure holds only while requests keep arriving at that edge, as in the customer's 30 calls in a row."
+      ]
+     }
+    }
+   ],
+   "primitives": [
+    "new:latency-waterfall",
+    "sequence-diagram",
+    "slider",
+    "metric",
+    "callout",
+    "segmented-control",
+    "bar-chart",
+    "comparison-table",
+    "stepper",
+    "checkbox",
+    "code"
+   ]
+  },
+  {
+   "id": "backend-networking-03",
+   "persona": "frontend developer wiring a Vite app to the team's API for the first time",
+   "register": "pasted-data",
+   "need": "Get the browser to stop blocking a request that works everywhere else.",
+   "turns": [
+    {
+     "say": "works fine in postman but the browser gives me this, what am i missing. backend is express 4\n\nAccess to fetch at 'https://api.tallyboard.app/v1/reports' from origin 'http://localhost:5173' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource.\n\nconst res = await fetch('https://api.tallyboard.app/v1/reports', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },\n  body: JSON.stringify({ range: '30d' }),\n});",
+     "intent": "diagnose",
+     "dependsOn": [],
+     "ideal": {
+      "format": "prose+block",
+      "why": "The error only makes sense once the hidden first request is visible, and the fix is a few lines on the server they named, so the answer is one picture of the exchange and one piece of code.",
+      "layout": "Answer first: 'Nothing is wrong with your fetch. Because it sends JSON and an Authorization header, the browser first asks the API for permission with an OPTIONS request, and your Express app answers that without any CORS headers. Postman is not a browser, so it never asks.' Then a sequence diagram of what the browser did, with a switch between 'Now' and 'After the fix'. Then the Express change with the added lines marked. Last, a short warning listing the two things people try next that do not work.",
+      "elements": [
+       {
+        "kind": "sequence-diagram",
+        "purpose": "Lifelines 'Page at localhost:5173', 'Browser' and 'api.tallyboard.app'. Now: fetch() -> browser sends 'OPTIONS /v1/reports' with 'Origin: http://localhost:5173', 'Access-Control-Request-Method: POST', 'Access-Control-Request-Headers: authorization,content-type' -> reply has no Access-Control-Allow-Origin -> browser blocks, the POST is never sent (drawn as a dashed, crossed-out arrow). After the fix: 204 with Access-Control-Allow-Origin, Access-Control-Allow-Methods and Access-Control-Allow-Headers, then the real POST and its 200."
+       },
+       {
+        "kind": "segmented-control",
+        "purpose": "'Now | After the fix', opened on Now."
+       },
+       {
+        "kind": "code",
+        "purpose": "Express 4, about 8 lines: import cors from 'cors'; app.use(cors({ origin: 'http://localhost:5173', methods: ['GET', 'POST'], allowedHeaders: ['Content-Type', 'Authorization'] })) placed before app.use(express.json()) and the routes. The app.use(cors(...)) lines are marked as added; a comment says to add the production origin too."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Warning: this cannot be fixed from the page. fetch(..., { mode: 'no-cors' }) only hides the error and gives a response you cannot read, and adding Access-Control-* headers to the request does nothing; they are response headers."
+       }
+      ],
+      "interactions": [
+       "Switch to 'After the fix': the preflight reply gains its three headers, the crossed-out POST becomes a solid arrow and a 200 comes back.",
+       "Click the OPTIONS arrow or its reply to expand the full header list for that message."
+      ],
+      "defaults": "Their origin http://localhost:5173, their URL https://api.tallyboard.app/v1/reports, method POST, headers Content-Type: application/json and Authorization.",
+      "mustBeTrue": [
+       "A cross-origin request with Content-Type: application/json or an Authorization header is not a 'simple' request, so the browser sends an OPTIONS preflight first.",
+       "Only application/x-www-form-urlencoded, multipart/form-data and text/plain are allowed as Content-Type without a preflight.",
+       "The preflight carries Access-Control-Request-Method: POST and Access-Control-Request-Headers naming authorization and content-type; the reply must have a 2xx status, allow the origin and allow both headers (POST, like GET and HEAD, needs no entry in Access-Control-Allow-Methods).",
+       "Postman and curl do not enforce the same-origin policy, which is why the same request succeeds there.",
+       "The cors package answers preflight requests with 204 by default."
+      ]
+     }
+    }
+   ],
+   "primitives": [
+    "sequence-diagram",
+    "segmented-control",
+    "code",
+    "callout"
+   ]
+  },
+  {
+   "id": "backend-networking-04",
+   "persona": "platform engineer setting limits on a public API gateway",
+   "register": "expert",
+   "need": "Predict how a specific token-bucket configuration treats a client that sends too fast, before shipping it.",
+   "turns": [
+    {
+     "say": "token bucket, refill 100/min, burst 20. if a client hammers us at a steady 5 rps starting from a full bucket, when does it see its first 429 and what does it look like after that",
+     "intent": "calculate",
+     "dependsOn": [],
+     "ideal": {
+      "format": "prose+block",
+      "why": "An expert wants the two numbers immediately and then wants to move the client rate and bucket settings to see how the limit behaves at other loads.",
+      "layout": "Answer first: 'About 6 seconds in: request number 30 is the first 429. After that the bucket only passes what the refill supplies, 1.67 requests a second, so one request in three succeeds and two in three are rejected.' Then a line chart of tokens in the bucket over the first 60 seconds, with rejected requests marked along the bottom. Three controls: client rate, refill rate, bucket capacity. Two results: time to first 429 and share rejected once drained.",
+      "elements": [
+       {
+        "kind": "slider",
+        "purpose": "'Client rate', 0.5 to 20 requests per second, default 5."
+       },
+       {
+        "kind": "number-field",
+        "purpose": "'Refill', requests per minute, default 100 (shown also as 1.67 per second)."
+       },
+       {
+        "kind": "number-field",
+        "purpose": "'Bucket capacity (burst)', tokens, default 20."
+       },
+       {
+        "kind": "line-chart",
+        "purpose": "x 'seconds' 0 to 60, y 'tokens in bucket' 0 to capacity. A sawtooth line falling from 20 to 0 by about 6 s, then hugging zero. Red ticks under the axis mark each rejected request; green ticks mark accepted ones."
+       },
+       {
+        "kind": "metric",
+        "purpose": "'First 429 at': 5.8 s (request 30). 'Rejected once drained': 67%."
+       }
+      ],
+      "interactions": [
+       "Drag the client rate: the slope of the line changes; at or below 1.67 per second the line never reaches zero and the first-429 figure reads 'never'.",
+       "Change capacity: the line starts higher or lower and the time to the first 429 moves in proportion.",
+       "Hover the chart to read tokens remaining at that second."
+      ],
+      "defaults": "Refill 100 per minute, capacity 20, bucket full at t = 0, client at 5 requests per second, evenly spaced.",
+      "mustBeTrue": [
+       "100 requests per minute is a refill of about 1.67 tokens per second, one token every 0.6 s.",
+       "At 5 requests per second the bucket drains at a net 3.33 tokens per second and is empty after 20 / 3.33 = 6 s; with evenly spaced requests the 30th request, at 5.8 s, is the first one rejected.",
+       "Once drained, 1.67 of every 5 requests per second pass: 33% accepted, 67% rejected.",
+       "At 10 requests per second the bucket is empty after 20 / 8.33 = 2.4 s and about 83% of requests are then rejected.",
+       "Any client at or below 1.67 requests per second is never rejected."
+      ]
+     }
+    },
+    {
+     "say": "and if the client backs off to 2 rps",
+     "intent": "what-if",
+     "dependsOn": [
+      0
+     ],
+     "ideal": {
+      "format": "prose+block",
+      "why": "It is the same calculator with one input changed; answering in a sentence and moving the existing slider keeps the two cases comparable.",
+      "layout": "Answer first: 'Then the burst lasts about a minute: the first 429 comes around the 57-second mark, and after that one request in six is rejected.' Then the same chart and controls with the client rate set to 2, the x axis extended to 120 seconds, and the 5-per-second line from before kept as a faint trace for comparison.",
+      "elements": [
+       {
+        "kind": "slider",
+        "purpose": "'Client rate', 0.5 to 20 requests per second, now at 2."
+       },
+       {
+        "kind": "line-chart",
+        "purpose": "x 'seconds' 0 to 120, y 'tokens in bucket'. Solid line for 2 per second sloping gently down and running out of whole tokens just before 60 s; faint dashed line for the earlier 5 per second reaching zero at 6 s."
+       },
+       {
+        "kind": "metric",
+        "purpose": "'First 429 at': 57.5 s (request 116). 'Rejected once drained': 17%."
+       }
+      ],
+      "interactions": [
+       "Drag the client rate back toward 5 or down toward 1.67 and watch the crossing point slide; the faint trace of the previous setting stays for comparison.",
+       "Refill and capacity keep the values from the previous block; changing them there redraws this chart."
+      ],
+      "defaults": "Client rate 2 per second; refill 100 per minute and capacity 20 carried over from the previous answer.",
+      "mustBeTrue": [
+       "At 2 requests per second the net drain is 2 - 1.67 = 0.33 tokens per second, so a full bucket of 20 lasts about 60 s.",
+       "With evenly spaced requests from t = 0 and continuous refill, request 115 (at 57.0 s) takes the last whole token and request 116, at 57.5 s, is the first one rejected.",
+       "Once drained, 1.67 of every 2 requests per second pass: about 83% accepted, 17% rejected (one in six).",
+       "Dropping to 1.5 requests per second would never be rejected, because it is below the 1.67 per second refill."
+      ]
+     }
+    },
+    {
+     "say": "what should the 429 actually carry so decent clients can pace themselves? headers i mean",
+     "intent": "lookup",
+     "dependsOn": [
+      0
+     ],
+     "ideal": {
+      "format": "prose",
+      "why": "The answer is a short list of headers and one example response; there is nothing to adjust.",
+      "layout": "No block. One sentence: 'Send 429 Too Many Requests with a Retry-After header, and put the limit, what is left and the reset time on every response so clients can slow down before they hit it.' Then an example response of six lines with the values that follow from this bucket (limit 100, remaining 0, Retry-After 1). One closing line: Retry-After is the only one of these defined by the HTTP standard; the X-RateLimit names are a convention, so document yours.",
+      "elements": [
+       {
+        "kind": "text",
+        "purpose": "The one-sentence recommendation and the closing note on which header is standard and which are convention."
+       },
+       {
+        "kind": "code",
+        "purpose": "A raw HTTP response: 'HTTP/1.1 429 Too Many Requests', 'Retry-After: 1', 'X-RateLimit-Limit: 100', 'X-RateLimit-Remaining: 0', 'X-RateLimit-Reset: 1', 'Content-Type: application/problem+json'. The Retry-After line is marked."
+       }
+      ],
+      "interactions": [],
+      "defaults": "Values from the bucket discussed above: 100 per minute, empty.",
+      "mustBeTrue": [
+       "429 Too Many Requests is defined in RFC 6585.",
+       "Retry-After is defined in RFC 9110 and takes either a whole number of seconds or an HTTP date.",
+       "With a refill of 100 per minute the next token arrives within 0.6 s, so the smallest honest whole-second value is Retry-After: 1.",
+       "The X-RateLimit-Limit, X-RateLimit-Remaining and X-RateLimit-Reset names are a widely used convention, not part of the HTTP standard, and services differ on whether Reset is seconds remaining or a Unix timestamp."
+      ]
+     }
+    }
+   ],
+   "primitives": [
+    "slider",
+    "number-field",
+    "line-chart",
+    "metric",
+    "text",
+    "code"
+   ]
+  },
+  {
+   "id": "backend-networking-05",
+   "persona": "bootcamp student building a bookstore API for a capstone project",
+   "register": "novice",
+   "need": "Use the right status codes and methods in a first REST API so the project looks professional.",
+   "turns": [
+    {
+     "say": "for my capstone im building a bookstore api in express. when someone POSTs a new book and it works should i send back 200 with the book? thats what ive been doing",
+     "intent": "lookup",
+     "dependsOn": [],
+     "ideal": {
+      "format": "prose",
+      "why": "A beginner needs the right number, why, and the line to change; a block would make a one-line fix look complicated.",
+      "layout": "No block. 'Close: send 201 Created instead of 200. 201 tells the client a new thing now exists, and a Location header tells it where.' Then a three-line Express sample. One reassuring last line: returning the book in the body, as they already do, is right.",
+      "elements": [
+       {
+        "kind": "text",
+        "purpose": "The answer (201, not 200), what 201 and Location mean in plain words, and the reassurance about keeping the body."
+       },
+       {
+        "kind": "code",
+        "purpose": "Express: app.post('/books', async (req, res) => { const book = await Book.create(req.body); res.status(201).location(`/books/${book.id}`).json(book); }). The res.status(201).location(...) line is marked."
+       }
+      ],
+      "interactions": [],
+      "defaults": "No controls.",
+      "mustBeTrue": [
+       "201 Created is the status for a request that resulted in a new resource being created.",
+       "The Location header on a 201 gives the URL of the new resource, for example /books/42.",
+       "res.status(201).location('/books/42').json(book) is valid in Express 4.",
+       "200 and 201 are both 2xx success codes, so a client check such as fetch's response.ok passes either way; 201 is simply the more precise code."
+      ]
+     }
+    },
+    {
+     "say": "and if they POST a book with an isbn thats already in there?",
+     "intent": "lookup",
+     "dependsOn": [
+      0
+     ],
+     "ideal": {
+      "format": "prose",
+      "why": "Another single fact, best given with the two codes it is usually confused with.",
+      "layout": "No block. '409 Conflict: the request is fine, but it clashes with what is already stored.' One line each for the neighbours: 400 is for a body the server cannot parse, 422 is for a body it can parse that breaks a rule (an ISBN with 9 digits). Then a small JSON error body they can copy, naming the field.",
+      "elements": [
+       {
+        "kind": "text",
+        "purpose": "The answer (409) and the one-line difference from 400 and 422."
+       },
+       {
+        "kind": "code",
+        "purpose": "res.status(409).json({ error: 'duplicate_isbn', message: 'A book with ISBN 9780132350884 already exists', field: 'isbn' })."
+       }
+      ],
+      "interactions": [],
+      "defaults": "No controls.",
+      "mustBeTrue": [
+       "409 Conflict means the request conflicts with the current state of the target resource.",
+       "400 Bad Request fits a body that is malformed, such as invalid JSON.",
+       "422 fits a well-formed body that fails validation; RFC 9110 names it Unprocessable Content.",
+       "An ISBN-13 has 13 digits; 9780132350884 is one."
+      ]
+     }
+    },
+    {
+     "say": "ok and for editing. if they just change the price is that PUT or PATCH",
+     "intent": "explain",
+     "dependsOn": [
+      0
+     ],
+     "ideal": {
+      "format": "prose+block",
+      "why": "The difference between replacing and patching only lands when you see what happens to the fields you did not send, so the same request is shown doing two different things to one book.",
+      "layout": "Answer first: 'PATCH. PATCH means change just these fields; PUT means replace the whole book with what I sent.' Then one stored book (id 42, title Clean Code, author Robert C. Martin, isbn, price 34.99), one request body { price: 29.99 }, and a switch between PUT and PATCH that shows the stored book afterwards. With PUT the title, author and isbn are gone. A closing line says many APIs offer only PATCH for edits, which is fine.",
+      "elements": [
+       {
+        "kind": "segmented-control",
+        "purpose": "'PATCH | PUT', opened on PATCH."
+       },
+       {
+        "kind": "new:http-exchange",
+        "purpose": "The request as sent: method and path ('PATCH /books/42' or 'PUT /books/42'), Content-Type: application/json, body { \"price\": 29.99 }; and the response, 200 with the stored book. The method word follows the switch."
+       },
+       {
+        "kind": "diff",
+        "purpose": "'Book 42 before' against 'Book 42 after'. PATCH: only the price line changes, 34.99 to 29.99. PUT: the title, author and isbn lines are shown removed and only id and price remain."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Note: PUT is safe to repeat (sending it twice leaves the same book); PATCH is not guaranteed to be, for example a patch that says 'add 1 to stock'."
+       }
+      ],
+      "interactions": [
+       "Flip to PUT: the request line changes and the diff shows title, author and isbn removed.",
+       "Edit the request body (for example add a title) and the 'after' side recomputes for the selected method."
+      ],
+      "defaults": "Book 42: title 'Clean Code', author 'Robert C. Martin', isbn 9780132350884, price 34.99. Request body { price: 29.99 }. PATCH selected.",
+      "mustBeTrue": [
+       "PUT replaces the whole stored representation with the request body (RFC 9110), so fields left out are not kept by a strict implementation.",
+       "PATCH applies a partial change (RFC 5789): sending only price leaves title, author and isbn as they were.",
+       "PUT is idempotent by definition; PATCH is not required to be.",
+       "After the PATCH the price is 29.99, a reduction of 5.00 from 34.99."
+      ]
+     }
+    },
+    {
+     "say": "what should DELETE /books/42 return, and what if they call it twice",
+     "intent": "lookup",
+     "dependsOn": [
+      0
+     ],
+     "ideal": {
+      "format": "prose",
+      "why": "Two facts and one idea that trips people up; a short paragraph covers it and a block would add nothing.",
+      "layout": "No block. '204 No Content the first time: it worked and there is nothing to send back. The second time, 404 Not Found, because book 42 no longer exists.' Then the idea in one sentence: that still counts as idempotent, because the word is about the state on the server (the book is gone either way), not about getting the same status code twice. A two-line Express sample.",
+      "elements": [
+       {
+        "kind": "text",
+        "purpose": "The two status codes and the one-sentence meaning of idempotent."
+       },
+       {
+        "kind": "code",
+        "purpose": "const deleted = await Book.destroy({ where: { id: req.params.id } }); return deleted ? res.sendStatus(204) : res.sendStatus(404);"
+       }
+      ],
+      "interactions": [],
+      "defaults": "No controls.",
+      "mustBeTrue": [
+       "204 No Content means success with no response body.",
+       "A second DELETE of the same book finds nothing; answering 404 is the common choice, and answering 204 again is also defensible.",
+       "DELETE is idempotent under RFC 9110 because repeating it leaves the server in the same state, even though the status code may differ between the first and second call.",
+       "A 204 response must not include a body, so res.sendStatus(204) rather than res.status(204).json(...) is the right call."
+      ]
+     }
+    },
+    {
+     "say": "can you put all of those in one table so i can stick it in my readme",
+     "intent": "reformat",
+     "dependsOn": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "ideal": {
+      "format": "block",
+      "why": "They asked for a table to paste, so the answer is the table, complete and in a form that copies as Markdown.",
+      "layout": "One line: 'Here is everything from above in one place.' Then a six-row table, Request / Success / When it fails, with a 'Copy as Markdown' button. No other prose.",
+      "elements": [
+       {
+        "kind": "table",
+        "purpose": "Columns 'Request', 'Success', 'When it fails'. Rows: 'POST /books' - 201 Created + Location: /books/42 - 409 duplicate ISBN, 422 invalid fields, 400 unreadable JSON. 'GET /books' - 200 - (none). 'GET /books/42' - 200 - 404. 'PATCH /books/42' - 200 with the updated book - 404, 422, 400. 'PUT /books/42' - 200 with the replaced book - 404, 422, 400. 'DELETE /books/42' - 204 No Content - 404 if already gone. Only routes and codes that came up in the conversation, plus the two GETs a README needs."
+       },
+       {
+        "kind": "button",
+        "purpose": "'Copy as Markdown': puts the table on the clipboard as a pipe table ready for README.md."
+       }
+      ],
+      "interactions": [
+       "Press 'Copy as Markdown' to copy the table in README format."
+      ],
+      "defaults": "The routes and codes agreed in the earlier turns.",
+      "mustBeTrue": [
+       "The table matches the earlier answers: POST success is 201 with a Location header, a duplicate ISBN is 409, DELETE success is 204 and a repeated DELETE is 404.",
+       "GET of a book that does not exist is 404.",
+       "Validation failures are 422 and unparseable JSON is 400, consistently across POST, PATCH and PUT.",
+       "The copied text is a valid Markdown pipe table with a header row and a separator row."
+      ]
+     }
+    }
+   ],
+   "primitives": [
+    "text",
+    "code",
+    "segmented-control",
+    "new:http-exchange",
+    "diff",
+    "callout",
+    "table",
+    "button"
+   ]
+  },
+  {
+   "id": "backend-networking-06",
+   "persona": "junior full-stack developer debugging a login problem on a Node API",
+   "register": "pasted-data",
+   "need": "Understand why a token that feels fresh is being rejected, and what to change.",
+   "turns": [
+    {
+     "say": "getting this from our api but i literally logged in like 20 min ago??\n\nTokenExpiredError: jwt expired\n    at /app/node_modules/jsonwebtoken/verify.js:190:21\n  expiredAt: 2026-12-24T09:15:00.000Z\n\ntoken is eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c3JfNDgyMTMiLCJyb2xlIjoibWVtYmVyIiwiaWF0IjoxNzk4MTAyODAwLCJleHAiOjE3OTgxMDM3MDB9.JxNZGv_1IneslRPittqOKyk0feYZ4VQwMbDPH6gTdwM",
+     "intent": "diagnose",
+     "dependsOn": [],
+     "ideal": {
+      "format": "prose+block",
+      "why": "The answer is inside the token they pasted; decoding it in front of them and drawing its 15-minute life against their '20 minutes ago' makes the cause obvious without a lecture on JWTs.",
+      "layout": "Answer first: 'The token is working as configured: it was issued at 09:00:00 UTC and was only ever valid for 15 minutes, so 20 minutes after login it is expired. The fix is to refresh it, or issue longer ones, not to log in again.' Then the pasted token split into its three parts with the header and payload decoded, the iat and exp numbers shown as clock times. Then a short lifetime bar: issued 09:00, expires 09:15, 'about now' at 09:20. Then where the 15 minutes comes from in code. Last, a warning that the payload of any JWT is readable by anyone who has it.",
+      "elements": [
+       {
+        "kind": "new:token-inspector",
+        "purpose": "The pasted token with its three dot-separated parts in three colours. Under it, the decoded header { alg: HS256, typ: JWT } and payload { sub: usr_48213, role: member, iat: 1798102800, exp: 1798103700 }. iat and exp each carry a human reading: '24 Dec 2026 09:00:00 UTC' and '24 Dec 2026 09:15:00 UTC'. The signature part is labelled 'cannot be checked without the server secret'."
+       },
+       {
+        "kind": "timeline",
+        "purpose": "A bar from 09:00 to 09:25 UTC with 'Issued 09:00', 'Expires 09:15' (matching the expiredAt in their error) and a marker 'You, about 20 min after login'. The 15 valid minutes are filled; the rest is hatched."
+       },
+       {
+        "kind": "metric",
+        "purpose": "'Token lifetime': 15 min (exp - iat = 900 s)."
+       },
+       {
+        "kind": "code",
+        "purpose": "The line that sets it on the server: jwt.sign(payload, secret, { expiresIn: '15m' }), marked, with a comment that the client should call the refresh endpoint when it gets a 401 for an expired token instead of sending the user back to the login page."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Warning: a JWT payload is only base64url-encoded, not encrypted; anyone who sees the token can read it, as this answer just did. This one is already expired, so no harm done, but do not paste live tokens into chats or tickets."
+       }
+      ],
+      "interactions": [
+       "Hover a claim in the payload to highlight the characters of the token it came from.",
+       "Hover iat or exp to see the Unix seconds and the UTC and local clock time side by side."
+      ],
+      "defaults": "The pasted token and the error's expiredAt of 2026-12-24T09:15:00.000Z.",
+      "mustBeTrue": [
+       "The header decodes to alg HS256, typ JWT; the payload decodes to sub usr_48213, role member, iat 1798102800, exp 1798103700.",
+       "iat 1798102800 is 2026-12-24 09:00:00 UTC and exp 1798103700 is 09:15:00 UTC, the same instant as expiredAt in the error.",
+       "exp - iat = 900 seconds, a 15-minute lifetime, so a request 20 minutes after login is 5 minutes past expiry.",
+       "An HS256 signature is 32 bytes, 43 base64url characters, and cannot be verified without the signing secret.",
+       "jsonwebtoken's verify() accepts a clockTolerance option in seconds, which covers small clock differences but not a 5-minute gap."
+      ]
+     }
+    }
+   ],
+   "primitives": [
+    "new:token-inspector",
+    "timeline",
+    "metric",
+    "code",
+    "callout"
+   ]
+  },
+  {
+   "id": "backend-networking-07",
+   "persona": "web developer at an online shop investigating stale prices behind a CDN",
+   "register": "pasted-data",
+   "need": "Work out from response headers how long a CDN may show old data, and set sensible caching for each kind of file.",
+   "turns": [
+    {
+     "say": "is cloudfront going to keep serving this or go back to origin? trying to work out why users keep seeing old prices\n\nHTTP/2 200\ncontent-type: application/json\ncache-control: public, max-age=3600, stale-while-revalidate=86400\netag: \"9f2c-61a8e4\"\nx-cache: Hit from cloudfront\nvia: 1.1 5f2c0a1b9d7e4c33a8f1b2c6d4e7a901.cloudfront.net (CloudFront)\nx-amz-cf-pop: LHR61-P3\nage: 4000",
+     "intent": "diagnose",
+     "dependsOn": [],
+     "ideal": {
+      "format": "prose+block",
+      "why": "Three numbers in the headers define three zones in time; a bar with those zones and a marker at their Age answers the question and lets them see how late a stale price can still be served.",
+      "layout": "Answer first: 'It will keep serving it. The copy is 4,000 seconds old, 400 seconds past its one-hour max-age, but stale-while-revalidate=86400 lets CloudFront hand out the old copy for up to 24 more hours while it fetches a new one in the background. That is your old prices.' Then a freshness bar from 0 to 90,000 seconds with three zones and a marker at Age 4000. Then their headers with each line explained in the margin. Then a metric for the worst case, and a tip on what to use for prices.",
+      "elements": [
+       {
+        "kind": "new:freshness-bar",
+        "purpose": "A time bar for one cached copy, in seconds since it was fetched: 'Fresh: served from cache' from 0 to 3,600, 'Stale: served, refreshed in the background' from 3,600 to 90,000, 'Too old: fetched before serving' beyond. A draggable marker 'Age' sits at 4,000. The first zone is drawn wide enough to read despite the scale."
+       },
+       {
+        "kind": "new:annotated-source",
+        "purpose": "Their pasted response headers, verbatim, with margin notes on the lines that matter: max-age=3600 'fresh for 1 h', stale-while-revalidate=86400 'then usable for 24 h more', age: 4000 'this copy is 1 h 6 min 40 s old', etag 'lets the refresh be a cheap 304', x-cache 'came from the CDN, not your server'. The content-type, via and x-amz-cf-pop lines are left unmarked."
+       },
+       {
+        "kind": "metric",
+        "purpose": "'Oldest price a visitor can be shown': 25 h (3,600 + 86,400 = 90,000 s). 'This copy is stale by': 400 s."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Tip: for prices keep the background refresh but shrink both numbers, for example max-age=60, stale-while-revalidate=300, and invalidate the path when a price changes."
+       }
+      ],
+      "interactions": [
+       "Drag the Age marker: the label under it says what a request at that age gets ('served from cache', 'served stale, refresh started', 'waits for origin').",
+       "Edit max-age or stale-while-revalidate in the annotated headers: the zone boundaries and the worst-case metric recompute."
+      ],
+      "defaults": "max-age 3600, stale-while-revalidate 86400, Age 4000, as pasted.",
+      "mustBeTrue": [
+       "The response is fresh while its age is under 3,600 s; at age 4,000 s it is stale by 400 s.",
+       "stale-while-revalidate=86400 (RFC 5861) allows a cache to serve the stale copy while revalidating in the background for a further 86,400 s, so until age 90,000 s, which is 25 hours.",
+       "The background revalidation can use If-None-Match with the ETag and receive a 304 Not Modified if nothing changed.",
+       "With max-age=60, stale-while-revalidate=300 the oldest servable copy would be 360 s, 6 minutes."
+      ]
+     }
+    },
+    {
+     "say": "what should it be for the js bundles then, those are named like app.3f9a1c.js",
+     "intent": "lookup",
+     "dependsOn": [
+      0
+     ],
+     "ideal": {
+      "format": "prose",
+      "why": "This is a known-good recipe of two header lines; the reason fits in a sentence.",
+      "layout": "No block. 'Cache those for a year and never revalidate: the hash in the name changes whenever the content does, so a given URL never has to be fetched twice.' Then two header lines, one for the hashed files and one for the HTML that points at them. One closing sentence: the HTML is the one file that must stay short-lived, otherwise browsers keep asking for old bundle names.",
+      "elements": [
+       {
+        "kind": "text",
+        "purpose": "The recommendation, the reason (the name changes with the content) and the warning about index.html."
+       },
+       {
+        "kind": "code",
+        "purpose": "Two commented header lines: '# app.3f9a1c.js and other hashed assets' then 'Cache-Control: public, max-age=31536000, immutable'; '# index.html' then 'Cache-Control: no-cache'."
+       }
+      ],
+      "interactions": [],
+      "defaults": "No controls.",
+      "mustBeTrue": [
+       "max-age=31536000 is 365 days.",
+       "immutable (RFC 8246) tells the browser not to revalidate the file while it is fresh, even on a reload.",
+       "The HTML that references the hashed files should use no-cache (or a very short max-age) so a deploy is picked up on the next page load.",
+       "A content hash in the file name means a changed file gets a new URL, so the old cached copy is never served for the new content."
+      ]
+     }
+    },
+    {
+     "say": "whats the actual difference between no-cache and no-store, i always mix them up",
+     "intent": "explain",
+     "dependsOn": [
+      1
+     ],
+     "ideal": {
+      "format": "prose",
+      "why": "Two definitions and a way to remember them; a sentence each is the best form.",
+      "layout": "No block. Two lines. 'no-cache: you may keep a copy, but check with the server every time before using it.' 'no-store: do not keep a copy at all.' Then one line on when to use which: no-cache for pages that change (the check is usually a cheap 304), no-store for things that must never sit on disk, such as a bank statement. Last line, the memory aid: no-cache is badly named, read it as 'always revalidate'.",
+      "elements": [
+       {
+        "kind": "definition-list",
+        "purpose": "Two entries: 'no-cache' - may be stored, must be revalidated with the origin before each reuse; 'no-store' - must not be stored by any cache."
+       },
+       {
+        "kind": "text",
+        "purpose": "When to use each and the 'read no-cache as always revalidate' memory aid."
+       }
+      ],
+      "interactions": [],
+      "defaults": "No controls.",
+      "mustBeTrue": [
+       "no-cache does not forbid storing; it requires successful revalidation with the origin before a stored response is reused (RFC 9111).",
+       "no-store forbids any cache, shared or private, from storing the response.",
+       "A revalidation that finds the content unchanged returns 304 Not Modified with no body.",
+       "For reuse, no-cache behaves like max-age=0, must-revalidate."
+      ]
+     }
+    }
+   ],
+   "primitives": [
+    "new:freshness-bar",
+    "new:annotated-source",
+    "metric",
+    "callout",
+    "text",
+    "code",
+    "definition-list"
+   ]
+  },
+  {
+   "id": "backend-networking-08",
+   "persona": "mid-level backend developer writing a retry wrapper around a payment provider's API",
+   "register": "conversational",
+   "need": "Choose retry settings that fit inside a request timeout and do not make an outage worse.",
+   "turns": [
+    {
+     "say": "writing a retry wrapper for calls to our payment provider. thinking exponential backoff starting at 200ms, doubling, max 5 retries. how long is the worst case before we give up? need to know if it fits in our 10s request timeout",
+     "intent": "calculate",
+     "dependsOn": [],
+     "ideal": {
+      "format": "prose+block",
+      "why": "The sum is easy, but the real answer depends on a number they left out (how long each attempt may take), so the answer gives the total and lets them set that number against the 10-second budget.",
+      "layout": "Answer first: 'The waits alone add up to 6.2 seconds (200 + 400 + 800 + 1,600 + 3,200 ms). Whether it fits in 10 seconds depends on the attempts themselves: six attempts must share the remaining 3.8 seconds, about 630 ms each.' Then a bar chart of the five waits, three controls (first delay, retries, per-attempt timeout) and a band showing the worst case against the 10-second limit, with a fits / does not fit badge.",
+      "elements": [
+       {
+        "kind": "slider",
+        "purpose": "'First delay', 50 to 1,000 ms, default 200 ms."
+       },
+       {
+        "kind": "stepper",
+        "purpose": "'Retries', 0 to 10, default 5 (shown as '6 attempts in total')."
+       },
+       {
+        "kind": "slider",
+        "purpose": "'Timeout per attempt', 100 ms to 5 s, default 1 s, labelled as an assumption because the question did not give it."
+       },
+       {
+        "kind": "bar-chart",
+        "purpose": "One bar per wait: 200, 400, 800, 1,600, 3,200 ms, x 'before retry 1..5', y 'ms', with the running total printed above each bar (200, 600, 1,400, 3,000, 6,200)."
+       },
+       {
+        "kind": "band-chart",
+        "purpose": "A single horizontal bar, 'Worst case from first call to giving up', split into 'waiting 6.2 s' and 'attempts 6.0 s', drawn against a limit line at the 10 s request timeout."
+       },
+       {
+        "kind": "badge",
+        "purpose": "'Does not fit: 12.2 s > 10 s' in red, or 'Fits' in green."
+       }
+      ],
+      "interactions": [
+       "Drag 'Timeout per attempt' down: the attempts part shrinks and the badge turns green once it is at or below about 630 ms.",
+       "Step retries down to 4: the last bar disappears, waiting drops to 3.0 s and the worst case at 1 s per attempt becomes 8.0 s.",
+       "Drag the first delay and all five bars scale together."
+      ],
+      "defaults": "First delay 200 ms, multiplier 2, 5 retries, request timeout 10 s from the question; per-attempt timeout 1 s as a stated assumption.",
+      "mustBeTrue": [
+       "The five waits are 200, 400, 800, 1,600 and 3,200 ms, 6,200 ms in total.",
+       "Five retries means six attempts.",
+       "With a 1 s timeout per attempt the worst case is 6.2 + 6 x 1 = 12.2 s, which does not fit in 10 s.",
+       "To fit in 10 s with 5 retries, each attempt may take at most (10 - 6.2) / 6 = about 0.63 s.",
+       "With 4 retries the waits total 3,000 ms and five 1 s attempts bring the worst case to 8.0 s, which fits."
+      ]
+     }
+    },
+    {
+     "say": "should i add jitter? saw something about that on the aws blog",
+     "intent": "explain",
+     "dependsOn": [
+      0
+     ],
+     "ideal": {
+      "format": "prose+block",
+      "why": "Jitter is about what many clients do at once, which a single formula hides; a picture of a hundred clients retrying together, with and without jitter, makes the reason plain in one look.",
+      "layout": "Answer first: 'Yes. Without it, every client that failed at the same moment retries at the same moments, and the provider gets hit by waves just as it is trying to recover. With full jitter each wait becomes a random time between 0 and the backoff value, which spreads the retries out and halves your average wait to 3.1 seconds.' Then a histogram of when 100 simulated clients send their retries (attempts taken as failing at once), with a switch between no jitter, full jitter and equal jitter. Then the average and worst-case total wait, and the one-line change in code.",
+      "elements": [
+       {
+        "kind": "segmented-control",
+        "purpose": "'No jitter | Full jitter | Equal jitter', opened on Full jitter."
+       },
+       {
+        "kind": "new:histogram",
+        "purpose": "x 'ms since the failure' 0 to 6,200 in 100 ms buckets, y 'retries sent' for 100 clients that all failed at t = 0. No jitter: five spikes of 100 at 200, 600, 1,400, 3,000 and 6,200 ms. Full jitter: the first retries still fall inside the first 200 ms, and every later round smears into a low carpet that thins out toward 6,200 ms."
+       },
+       {
+        "kind": "metric",
+        "purpose": "'Average total wait': 3.1 s. 'Worst-case total wait': 6.2 s. 'Tallest spike': retries in the busiest 100 ms."
+       },
+       {
+        "kind": "button",
+        "purpose": "'Run again': draws a new random sample."
+       },
+       {
+        "kind": "code",
+        "purpose": "JavaScript, two lines: const ceiling = base * 2 ** attempt; const delay = Math.random() * ceiling; with the Math.random() line marked as the only change."
+       }
+      ],
+      "interactions": [
+       "Switch to 'No jitter': the carpet collapses into five spikes of 100 retries each.",
+       "Switch to 'Equal jitter' (half fixed, half random): the spikes become five separate humps and the average wait reads 4.65 s.",
+       "Press 'Run again' for a fresh sample; the shape stays, the details move."
+      ],
+      "defaults": "First delay 200 ms and 5 retries carried over from the previous block; 100 clients failing at the same instant; full jitter.",
+      "mustBeTrue": [
+       "Without jitter, clients that fail together retry together at 200, 600, 1,400, 3,000 and 6,200 ms after the failure (the running totals of the waits).",
+       "Full jitter picks each wait uniformly between 0 and the backoff value, so the expected total wait is half of 6,200 ms, 3,100 ms; the worst case is still 6,200 ms.",
+       "Equal jitter (half the backoff plus a random half) has an expected total of 0.75 x 6,200 = 4,650 ms.",
+       "Jitter does not reduce the number of retries; it spreads them in time."
+      ]
+     }
+    },
+    {
+     "say": "ok and if i cap each delay at 2s, what does that do to the total",
+     "intent": "what-if",
+     "dependsOn": [
+      0,
+      1
+     ],
+     "ideal": {
+      "format": "prose+block",
+      "why": "One more knob on the calculator they already have; the bars show at a glance that only the last wait is affected.",
+      "layout": "Answer first: 'With your settings it only trims the last wait, 3,200 ms down to 2,000, so the worst-case total drops from 6.2 to 5.0 seconds (2.5 on average with full jitter).' Then the same bar chart with a horizontal cap line and a new slider for the cap; the part of a bar above the cap is drawn as an outline. A note says the cap matters much more if they ever raise the retry count.",
+      "elements": [
+       {
+        "kind": "slider",
+        "purpose": "'Cap per wait', 500 ms to 10 s, default 2 s."
+       },
+       {
+        "kind": "bar-chart",
+        "purpose": "The five waits with a dashed line at the cap: 200, 400, 800, 1,600 and 2,000 ms filled, with the removed 1,200 ms of the fifth bar shown as an empty outline above the line."
+       },
+       {
+        "kind": "metric",
+        "purpose": "'Worst-case waiting': 5.0 s (was 6.2 s). 'Average with full jitter': 2.5 s."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Note: the cap is what keeps long retry chains sane. At 8 retries the uncapped waits would total 51 s; capped at 2 s they total 11 s."
+       }
+      ],
+      "interactions": [
+       "Drag the cap down to 1 s: the fourth and fifth bars are both clipped and the total reads 3.4 s.",
+       "The first-delay, retries and per-attempt controls from the first block still apply; raising retries to 8 there shows the total growing by 2 s per extra retry."
+      ],
+      "defaults": "Cap 2 s; first delay 200 ms, 5 retries and full jitter carried over.",
+      "mustBeTrue": [
+       "Capped at 2 s the waits are 200, 400, 800, 1,600 and 2,000 ms, 5,000 ms in total.",
+       "With full jitter the expected total is half of that, 2,500 ms.",
+       "Capped at 1 s the waits are 200, 400, 800, 1,000 and 1,000 ms, 3,400 ms in total.",
+       "With 8 retries and a 2 s cap the waits total 11,000 ms; without a cap they would total 51,000 ms."
+      ]
+     }
+    },
+    {
+     "say": "these are POSTs that create a charge btw. is it even safe to retry those",
+     "intent": "decide",
+     "dependsOn": [
+      0
+     ],
+     "ideal": {
+      "format": "prose",
+      "why": "This is a judgement with one firm rule and a short list; controls would distract from a warning that has to be read.",
+      "layout": "No block. 'Not on their own. When a POST times out you do not know whether the charge happened, so a blind retry can charge the customer twice. It becomes safe when you send an idempotency key: one unique value per intended charge, repeated unchanged on every retry, so the provider can recognise the repeat and return the first result.' Then a short list of what to retry (connection errors, timeouts, 429, 5xx) and what not to (other 4xx such as a declined card). Then a five-line sample that creates the key once, outside the retry loop.",
+      "elements": [
+       {
+        "kind": "text",
+        "purpose": "The warning, the idempotency-key rule, and the retry / do-not-retry list."
+       },
+       {
+        "kind": "code",
+        "purpose": "JavaScript: const key = crypto.randomUUID(); (marked, with the comment 'once per charge, outside the loop') followed by the retry wrapper calling the provider with headers: { 'Idempotency-Key': key } on every attempt."
+       }
+      ],
+      "interactions": [],
+      "defaults": "No controls.",
+      "mustBeTrue": [
+       "POST is not an idempotent method under RFC 9110; GET, HEAD, PUT and DELETE are.",
+       "A request that timed out on the client may still have succeeded on the server.",
+       "The same idempotency key must be sent on every retry of one intended charge, and a new key used for a different charge.",
+       "Stripe's API, a common example of the pattern, takes the key in an Idempotency-Key header and keeps keys for at least 24 hours.",
+       "Retrying is appropriate for network errors, timeouts, 429 and 5xx responses, not for 4xx responses such as a declined payment."
+      ]
+     }
+    },
+    {
+     "say": "one more thing, the provider call sits behind two of our own services (gateway -> orders -> payments -> provider) and i think they all have the same retry setting. is that a problem",
+     "intent": "explain",
+     "dependsOn": [
+      0
+     ],
+     "ideal": {
+      "format": "prose+block",
+      "why": "Retries multiply across layers, and a number like 216 is hard to believe until the fan-out is drawn; the tree makes the multiplication visible and lets them see the effect of retrying in only one place.",
+      "layout": "Answer first: 'Yes, a big one. Each layer turns one call into up to six, and the layers multiply: one click at the gateway can become 6 x 6 x 6 = 216 calls to a provider that is already struggling.' Then a fan-out tree, gateway at the top and provider calls at the bottom, with two controls: retries per layer and how many layers retry. A metric counts the calls reaching the provider. A tip gives the usual fix: retry in one layer only, the one next to the provider, and let the others fail fast.",
+      "elements": [
+       {
+        "kind": "tree-diagram",
+        "purpose": "Four levels labelled 'gateway', 'orders', 'payments', 'provider'. Each retrying node fans out to (retries + 1) children; the bottom row is drawn as a dense strip with its count when there are too many leaves to draw singly. Layers with retries switched off are drawn as a single line."
+       },
+       {
+        "kind": "stepper",
+        "purpose": "'Retries per layer', 0 to 5, default 5 (from the first answer)."
+       },
+       {
+        "kind": "select",
+        "purpose": "'Layers that retry': 'gateway, orders and payments' (default), 'payments only', 'gateway only'."
+       },
+       {
+        "kind": "metric",
+        "purpose": "'Worst-case calls to the provider for one user request': 216."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Tip: retry only in payments, where the idempotency key lives, and give gateway and orders zero retries; the worst case falls from 216 to 6."
+       }
+      ],
+      "interactions": [
+       "Choose 'payments only': the tree collapses to a single line with six leaves and the metric reads 6.",
+       "Step retries per layer down to 2: the three-layer tree shrinks to 27 leaves.",
+       "Hover a level to see how many calls that service receives in the worst case (6, 36, 216)."
+      ],
+      "defaults": "5 retries per layer (6 attempts), all three of their services retrying.",
+      "mustBeTrue": [
+       "With 5 retries each layer makes up to 6 attempts, and three retrying layers multiply to 6 x 6 x 6 = 216 calls to the provider.",
+       "With 2 retries per layer the worst case is 3 x 3 x 3 = 27 calls.",
+       "If only the payments service retries, the worst case is 6 calls.",
+       "The orders service receives up to 6 calls and the payments service up to 36 in the three-layer case."
+      ]
+     }
+    }
+   ],
+   "primitives": [
+    "slider",
+    "stepper",
+    "bar-chart",
+    "band-chart",
+    "badge",
+    "segmented-control",
+    "new:histogram",
+    "metric",
+    "button",
+    "code",
+    "callout",
+    "text",
+    "tree-diagram",
+    "select"
+   ]
+  },
+  {
+   "id": "backend-networking-09",
+   "persona": "DevOps engineer carving up subnets in an AWS VPC",
+   "register": "terse",
+   "need": "Confirm the size and range of a subnet and whether one address belongs to it.",
+   "turns": [
+    {
+     "say": "10.0.0.0/22 how many hosts. and is 10.0.4.17 in it",
+     "intent": "calculate",
+     "dependsOn": [],
+     "ideal": {
+      "format": "prose+block",
+      "why": "Both answers fit in a sentence, but the next question is always 'what prefix would include it', so a prefix slider over the address bits saves the follow-up.",
+      "layout": "Answer first: '1,024 addresses, 1,022 usable hosts (1,019 in an AWS subnet, which reserves five). It runs from 10.0.0.0 to 10.0.3.255, so no: 10.0.4.17 is the next block up, 10.0.4.0/22.' Then the 32 bits of the address in four octets with the first 22 shaded as network, a prefix slider, a field for the address being tested with an inside / outside badge, and four facts: mask, first address, last address, usable hosts.",
+      "elements": [
+       {
+        "kind": "new:bit-field",
+        "purpose": "The 32 bits of 10.0.0.0 in four labelled octets. The first 22 bits are shaded 'network', the last 10 'host (2^10 = 1,024)'. A second row shows the bits of the test address 10.0.4.17, with the one network bit that differs (the 4 in the third octet) ringed."
+       },
+       {
+        "kind": "slider",
+        "purpose": "'Prefix length', /16 to /30, default /22."
+       },
+       {
+        "kind": "text-field",
+        "purpose": "'Address to test', default 10.0.4.17."
+       },
+       {
+        "kind": "badge",
+        "purpose": "'Outside this subnet' in amber, or 'Inside' in green."
+       },
+       {
+        "kind": "key-value-list",
+        "purpose": "'Netmask' 255.255.252.0; 'Range' 10.0.0.0 to 10.0.3.255; 'Addresses' 1,024; 'Usable hosts' 1,022 (AWS: 1,019)."
+       }
+      ],
+      "interactions": [
+       "Drag the prefix to /21: the shaded network part shrinks by one bit, the range becomes 10.0.0.0 to 10.0.7.255, addresses double to 2,048 and the badge turns to 'Inside'.",
+       "Type another address in the test field: the second bit row and the badge update.",
+       "Hover the host bits to see the count as a power of two."
+      ],
+      "defaults": "Network 10.0.0.0, prefix /22, test address 10.0.4.17.",
+      "mustBeTrue": [
+       "A /22 leaves 10 host bits: 2^10 = 1,024 addresses, netmask 255.255.252.0.",
+       "10.0.0.0/22 covers 10.0.0.0 through 10.0.3.255, so 10.0.4.17 is outside it; it belongs to 10.0.4.0/22.",
+       "Usable hosts are 1,022 after the network and broadcast addresses; AWS reserves 5 addresses per subnet, leaving 1,019.",
+       "At /21 the block is 10.0.0.0 through 10.0.7.255, 2,048 addresses, and 10.0.4.17 is inside.",
+       "At /24 the block is 256 addresses, 10.0.0.0 through 10.0.0.255."
+      ]
+     }
+    }
+   ],
+   "primitives": [
+    "new:bit-field",
+    "slider",
+    "text-field",
+    "badge",
+    "key-value-list"
+   ]
+  },
+  {
+   "id": "backend-networking-10",
+   "persona": "the one technical person at a small online pottery shop, not a network specialist",
+   "register": "messy",
+   "need": "Find out whether the DNS change went wrong and when everyone will reach the new server.",
+   "turns": [
+    {
+     "say": "moved our site to a new host 2 hrs ago and changed the A record but half the office still gets the old server?? this is what dig says on my machine\n\n;; ANSWER SECTION:\nshop.brightkiln.com.\t79140\tIN\tA\t198.51.100.24\n\n;; Query time: 1 msec\n;; SERVER: 192.168.1.1#53(192.168.1.1)\n\nnew adress should be 203.0.113.80",
+     "intent": "diagnose",
+     "dependsOn": [],
+     "ideal": {
+      "format": "prose+block",
+      "why": "The number that explains everything is sitting in the pasted line and means nothing to a non-specialist; pointing at it and turning it into a clock time is the whole answer.",
+      "layout": "Answer first: 'Nothing is broken. Your office router is still holding the old answer in its memory, and the 79140 in that line is how many seconds it will keep it: another 21 hours 59 minutes. The record was set to be remembered for 24 hours, and the router last looked it up just before you made the change.' Then the pasted dig line with each field labelled. Then a timeline: looked up about 2 h 1 min ago, change made 2 h ago, now, old answer expires in about 22 h. Then two commands: one to confirm the new address is really published, one that shows what the office is using. Last, a tip for the meantime.",
+      "elements": [
+       {
+        "kind": "new:annotated-source",
+        "purpose": "The pasted answer line with labels under each field: 'shop.brightkiln.com.' name; '79140' seconds this answer will still be remembered (marked); 'A' address record; '198.51.100.24' the old server. The SERVER line is labelled 'your office router answered', and 'Query time: 1 msec' is labelled 'too fast to have asked anyone: it came from memory'."
+       },
+       {
+        "kind": "timeline",
+        "purpose": "A 24-hour bar: 'Router looked it up' at -2 h 01 min, 'You changed the record' at -2 h, 'Now', and 'Router forgets the old answer' at +21 h 59 min. The elapsed part is filled."
+       },
+       {
+        "kind": "terminal",
+        "purpose": "Two commands with what to expect: 'dig +short shop.brightkiln.com @1.1.1.1' (a public resolver; should print 203.0.113.80 if the change is published) and 'dig shop.brightkiln.com' (the office view; the 79140 counts down each time)."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Tip: restarting the office router, or pointing an affected computer at a public resolver such as 1.1.1.1, makes it look the name up again. Clearing the browser cache will not help, because the browser is not what is holding the old answer. The colleagues who already see the new site are not asking this router: phones on mobile data, a VPN, or a browser using its own secure DNS."
+       }
+      ],
+      "interactions": [
+       "Hover a field in the dig line to read what it means in plain words.",
+       "Hover a point on the timeline to see it as a clock time in the reader's time zone."
+      ],
+      "defaults": "The pasted record: remaining time 79,140 s, old address 198.51.100.24, new address 203.0.113.80, change made about 2 hours ago.",
+      "mustBeTrue": [
+       "The second field of a dig answer from a caching resolver is the remaining TTL in seconds; 79,140 s is 21 hours 59 minutes.",
+       "86,400 - 79,140 = 7,260 s, so the router cached the answer 2 hours 1 minute ago, consistent with a 24-hour TTL (86,400 s) looked up just before the change.",
+       "198.51.100.24 is the old address; a resolver that looks the name up fresh should return 203.0.113.80.",
+       "The SERVER line shows the answer came from 192.168.1.1, a resolver on the local network, not from the authoritative name server.",
+       "A 1 ms query time from 192.168.1.1 is consistent with an answer served from the router's cache rather than fetched from upstream."
+      ]
+     }
+    },
+    {
+     "say": "so worst case when is literally everyone on the new one",
+     "intent": "calculate",
+     "dependsOn": [
+      0
+     ],
+     "ideal": {
+      "format": "prose",
+      "why": "They need one deadline and one instruction. The deadline follows from two numbers already on screen, and there is nothing here worth adjusting or drawing.",
+      "layout": "No block. '24 hours after you made the change, so about 22 hours from now. Your office router is the worst case you can actually see: it forgets the old answer in 21 hours 59 minutes.' Then the instruction on its own line: keep the old server running, with the shop on it still working, until then, because some visitors will still be sent to it. One closing line: people do not all switch at that moment; each resolver moves over when its own remembered copy runs out, so the stragglers thin out through the day.",
+      "elements": [
+       {
+        "kind": "text",
+        "purpose": "The deadline (24 hours after the change, about 22 hours from now, with the router's own 21 h 59 min as the example), the instruction to keep the old server up until then, and the sentence on why the switch is gradual."
+       }
+      ],
+      "interactions": [],
+      "defaults": "No controls. Old TTL 86,400 s (24 h), change made about 2 hours ago, router's remaining TTL 79,140 s, all from the first turn.",
+      "mustBeTrue": [
+       "A resolver that cached the old record just before the change keeps it for the full TTL, 86,400 s, so the worst case is 24 hours after the change, about 22 hours from now.",
+       "The office router's copy expires in 79,140 s, which is 21 hours 59 minutes, as the dig output in the first turn showed.",
+       "The old server must stay up for at least the old TTL after the change, or some visitors get errors.",
+       "Resolvers do not switch together: each one moves to the new address when its own cached copy expires."
+      ]
+     }
+    },
+    {
+     "say": "ugh. next time what do i do different",
+     "intent": "procedure",
+     "dependsOn": [
+      0,
+      1
+     ],
+     "ideal": {
+      "format": "prose+block",
+      "why": "This is a short procedure where the order and the waiting times are the point, so numbered steps on a time axis beat a paragraph.",
+      "layout": "Answer first: 'Turn the remembering time down before you move, not after: a day ahead, set the record's TTL to 5 minutes; then when you change the address, everyone follows within 5 minutes.' Then four numbered steps, each with when to do it. Then a timeline of the same plan showing the two waits: 24 hours for the old setting to drain, then 5 minutes for the switch.",
+      "elements": [
+       {
+        "kind": "steps",
+        "purpose": "1. At least 24 hours before the move: change the TTL on the A record from 86400 to 300 (leave the address alone). 2. Wait a full 24 hours so every resolver has picked up the short TTL. 3. Move day: change the address to the new server; within 5 minutes everyone has it. 4. A day or two later, when the new host is stable, set the TTL back to 3600 or more."
+       },
+       {
+        "kind": "timeline",
+        "purpose": "Markers 'Lower TTL to 300' (day -1), 'Change address' (day 0), 'Everyone moved' (day 0 + 5 min), 'Raise TTL again' (day +1 or +2). The 24 h wait and the 5 min wait are drawn as labelled spans."
+       },
+       {
+        "kind": "select",
+        "purpose": "'Short TTL to use': 60 s, 300 s (default), 600 s. Sets the 'everyone moved within' figure to 1, 5 or 10 minutes."
+       }
+      ],
+      "interactions": [
+       "Pick a different short TTL: step 3 and the timeline update their 'within N minutes' figure.",
+       "Tick off each step as it is done."
+      ],
+      "defaults": "Current TTL 86,400 s, short TTL 300 s.",
+      "mustBeTrue": [
+       "The TTL must be lowered at least one old TTL (24 hours here) before the address change; lowering it at the same time as the change has no effect on resolvers that already cached the 24-hour answer.",
+       "With a 300 s TTL the worst-case switchover is 5 minutes.",
+       "A 300 s TTL means resolvers re-ask 288 times as often as with 86,400 s (86,400 / 300), which is why it is raised again afterwards.",
+       "Only the TTL changes in step 1; the address the record points at is left alone until move day."
+      ]
+     }
+    }
+   ],
+   "primitives": [
+    "new:annotated-source",
+    "timeline",
+    "terminal",
+    "callout",
+    "text",
+    "steps",
+    "select"
+   ]
+  },
+  {
+   "id": "backend-networking-11",
+   "persona": "solo founder building a first SaaS product in the evenings",
+   "register": "conversational",
+   "need": "Pick an authentication approach that will not need to be redone, without drowning in tutorials.",
+   "turns": [
+    {
+     "say": "building a small saas, next.js 14 + postgres, maybe 5k users by end of year. every tutorial uses JWTs for auth but a guy at work says just use sessions. are sessions outdated or what",
+     "intent": "decide",
+     "dependsOn": [],
+     "ideal": {
+      "format": "prose+block",
+      "why": "It is a decision that hinges on a few facts about their setup; a recommendation, a compact comparison and three switches for the circumstances that would change it serve them better than a generic pros and cons essay.",
+      "layout": "Answer first: 'Sessions are not outdated, and for one web app with its own database they are the simpler and safer choice: a random ID in an httpOnly cookie, looked up in Postgres on each request. JWTs earn their complexity when several separate services must check who the user is without calling home, which is not your situation at 5,000 users.' Then a five-row comparison table. Then three checkboxes describing situations that would tip the choice, with a recommendation badge that follows them.",
+      "elements": [
+       {
+        "kind": "comparison-table",
+        "purpose": "Columns 'Server session + cookie' and 'JWT'. Rows: 'Log a user out or ban them right now' (delete the row / not until the token expires); 'Work per request' (one indexed lookup / verify a signature, no lookup); 'What the browser holds' (an opaque ID, about 32 characters / a readable token, typically 170 characters or more); 'Checked by other services without your database' (no / yes); 'Moving parts to build' (cookie + table / signing keys, expiry, refresh, revocation)."
+       },
+       {
+        "kind": "checkbox",
+        "purpose": "Three boxes under 'Does any of this apply?': 'Several backend services need to verify the user', 'A native mobile app will call the same API', 'Third parties will call the API on a user's behalf'. All unticked."
+       },
+       {
+        "kind": "badge",
+        "purpose": "'Recommended for you: server sessions'. Changes to 'short-lived JWT + refresh token' when a box is ticked, with a one-line reason."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Tip: set the cookie HttpOnly, Secure and SameSite=Lax, and store only the session ID in it."
+       }
+      ],
+      "interactions": [
+       "Tick any of the three boxes: the badge switches to the token recommendation and the matching table row is highlighted as the reason.",
+       "Untick everything: the recommendation returns to server sessions."
+      ],
+      "defaults": "Next.js 14, Postgres, about 5,000 users, one web app; no boxes ticked.",
+      "mustBeTrue": [
+       "A server-side session can be ended immediately by deleting its row; a stateless JWT stays valid until its exp time unless the server keeps extra state to reject it.",
+       "A 128-bit random session ID is 32 hexadecimal characters; a small HS256 JWT with four claims is about 170 characters, and its signature alone is 43.",
+       "An HttpOnly cookie cannot be read by JavaScript running in the page.",
+       "Browsers limit a single cookie to about 4,096 bytes, which a JWT with many claims can approach."
+      ]
+     }
+    },
+    {
+     "say": "wait so with jwt how do you even log someone out? like if i ban a user",
+     "intent": "explain",
+     "dependsOn": [
+      0
+     ],
+     "ideal": {
+      "format": "prose+block",
+      "why": "The honest answer is 'you cannot, you can only limit how long it lasts'; a choice of token lifetime on a timeline turns that into the one number that matters, the window a banned user still has.",
+      "layout": "Answer first: 'You cannot take a JWT back once it is issued. Deleting it from the browser logs out an honest user, but a banned one who kept the token is still accepted until it expires. So people make the token short-lived, 15 minutes is common, and pair it with a refresh token that the server can refuse.' Then a timeline with a ban event dropped on it and four token lifetimes to choose from; the stretch between the ban and the token's expiry is marked 'still gets in' and labelled with the worst case. A note names the alternative: check every request against a list of banned tokens, at which point the lookup you were avoiding is back.",
+      "elements": [
+       {
+        "kind": "segmented-control",
+        "purpose": "'Access token lifetime': 5 min | 15 min | 1 h | 24 h, opened on 15 min."
+       },
+       {
+        "kind": "timeline",
+        "purpose": "A row of back-to-back access tokens, each one lifetime long, joined by 'refresh' ticks. A draggable 'User banned' flag sits partway through one token. From the flag to the end of that token the bar is red, 'still accepted', and carries the label 'worst case: up to 15 min'; the next refresh tick is crossed out, 'refresh refused'."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Note: to cut that to zero you must check each request against a denylist of revoked tokens, which is a lookup per request, the same cost as a session."
+       }
+      ],
+      "interactions": [
+       "Choose 24 h: each token stretches, the red stretch grows with it and its label reads 'worst case: up to 24 h'.",
+       "Drag the 'User banned' flag along the token: the red stretch shows the remaining life of the current token."
+      ],
+      "defaults": "Access token lifetime 15 minutes, ban placed 5 minutes into a token.",
+      "mustBeTrue": [
+       "A signed JWT remains valid until its exp claim passes; removing it from the client does not invalidate copies.",
+       "With 15-minute access tokens a banned user keeps access for at most 15 minutes; with 24-hour tokens, at most 24 hours.",
+       "The ban takes effect at the next refresh, because the server can refuse to issue a new access token.",
+       "A ban placed 5 minutes into a 15-minute token leaves 10 minutes of access on that token."
+      ]
+     }
+    },
+    {
+     "say": "actually scratch the next.js part, we decided to ship the react native app first and web later. does that change your answer",
+     "intent": "decide",
+     "dependsOn": [
+      0,
+      1
+     ],
+     "ideal": {
+      "format": "prose+block",
+      "why": "They changed the one fact the first recommendation rested on, so the answer should say plainly that it flips, show the earlier decision aid with the mobile box now ticked, and give the storage rule that mobile adds.",
+      "layout": "Answer first: 'Yes, it does. A phone app has no browser cookie handling to lean on, so tokens are the natural fit: a short-lived access token plus a long-lived refresh token that you store in Postgres and can revoke.' Then the same three checkboxes from the first answer with 'A native mobile app will call the same API' ticked and the badge now reading the token recommendation. Then a small table of where each token lives on the phone and for how long. A warning about the usual mistake, AsyncStorage. A closing line: when the web app arrives it can use a cookie session against the same user table.",
+      "elements": [
+       {
+        "kind": "checkbox",
+        "purpose": "The three situation boxes from the first answer; 'A native mobile app will call the same API' is now ticked."
+       },
+       {
+        "kind": "badge",
+        "purpose": "'Recommended for you: short-lived access token + revocable refresh token'."
+       },
+       {
+        "kind": "table",
+        "purpose": "Columns 'Token', 'Lifetime', 'Kept where', 'Server can revoke'. Rows: 'Access token' - 15 min - in memory - no (it just expires); 'Refresh token' - 30 to 90 days, rotated on use - iOS Keychain / Android Keystore via expo-secure-store or react-native-keychain - yes, it is a row in Postgres."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Warning: do not put tokens in AsyncStorage. It is unencrypted storage; use the device's secure storage instead."
+       }
+      ],
+      "interactions": [
+       "Untick the mobile box to see the earlier recommendation and what changed between the two.",
+       "Hover a table cell to see the reason for that choice."
+      ],
+      "defaults": "React Native first, web later, same Postgres database; mobile box ticked.",
+      "mustBeTrue": [
+       "React Native's AsyncStorage is unencrypted, so it is not suitable for tokens; the iOS Keychain and Android Keystore are the platform secure stores.",
+       "A refresh token stored as a row on the server can be revoked by deleting or flagging the row, which restores immediate logout at refresh time.",
+       "With a 15-minute access token the longest a revoked user keeps access is 15 minutes, as in the previous answer.",
+       "The recommendation differs from the first answer because the client is no longer a browser on the same site as the server."
+      ]
+     }
+    }
+   ],
+   "primitives": [
+    "comparison-table",
+    "checkbox",
+    "badge",
+    "callout",
+    "segmented-control",
+    "timeline",
+    "table"
+   ]
+  },
+  {
+   "id": "backend-networking-12",
+   "persona": "freelance developer deploying a client's upload form to a VPS",
+   "register": "messy",
+   "need": "Get an 8 MB upload through nginx.",
+   "turns": [
+    {
+     "say": "nginx 413 request entity too large when uplaoding a pdf, its only like 8mb?? where do i change that",
+     "intent": "lookup",
+     "dependsOn": [],
+     "ideal": {
+      "format": "prose",
+      "why": "It is one setting with a known default; the fastest useful answer is the line to add, where it goes and the command to apply it.",
+      "layout": "No block. 'nginx rejects request bodies over 1 MB unless told otherwise. Raise the limit with client_max_body_size.' Then a four-line config sample showing the directive inside the server block, and the reload command. One closing line: if the upload still fails after this with a different error, the app behind nginx has its own limit.",
+      "elements": [
+       {
+        "kind": "text",
+        "purpose": "The cause (default limit of 1 MB), the directive name and the closing note about the app's own limit."
+       },
+       {
+        "kind": "code",
+        "purpose": "nginx config: 'server {', '    client_max_body_size 20m;' (marked), '    ...', '}', followed by the shell line 'sudo nginx -t && sudo systemctl reload nginx'."
+       }
+      ],
+      "interactions": [],
+      "defaults": "No controls.",
+      "mustBeTrue": [
+       "The default value of nginx's client_max_body_size is 1m, so an 8 MB upload exceeds it and gets 413.",
+       "client_max_body_size can be set in the http, server or location context.",
+       "Setting client_max_body_size to 0 disables the size check.",
+       "nginx -t tests the configuration before the reload applies it.",
+       "20m leaves room for the 8 MB file and for larger ones up to 20 MB."
+      ]
+     }
+    }
+   ],
+   "primitives": [
+    "text",
+    "code"
+   ]
+  },
+  {
+   "id": "backend-networking-13",
+   "persona": "developer at a small e-commerce company integrating Stripe payments in an Express app",
+   "register": "pasted-data",
+   "need": "Get Stripe webhooks verified, processed exactly once, and testable on a laptop.",
+   "turns": [
+    {
+     "say": "stripe webhook keeps failing the signature check in prod AND locally, secret is definitely right (copied it 3 times)\n\nStripeSignatureVerificationError: No signatures found matching the expected signature for payload. Are you passing the raw request body you received from Stripe?\n\napp.use(express.json());\n\napp.post('/webhooks/stripe', (req, res) => {\n  const sig = req.headers['stripe-signature'];\n  const event = stripe.webhooks.constructEvent(req.body, sig, process.env.STRIPE_WEBHOOK_SECRET);\n  // ...\n  res.sendStatus(200);\n});",
+     "intent": "diagnose",
+     "dependsOn": [],
+     "ideal": {
+      "format": "prose+block",
+      "why": "The bug is the first line they pasted, and the fix is a two-line change to their own code, so the answer is a diff of that code with one sentence of why.",
+      "layout": "Answer first: 'The secret is fine. The problem is the first line: express.json() has already turned the body into an object by the time your handler runs, and Stripe's signature is calculated over the exact bytes it sent. Give this one route the raw body.' Then their code as a before / after diff with the changed lines marked. Then one line showing what Stripe signs. Last, a note that there is a second reason it fails locally, covered if they use the Stripe CLI.",
+      "elements": [
+       {
+        "kind": "diff",
+        "purpose": "Their snippet, before and after. Removed: the global app.use(express.json()) above the route. Added: express.raw({ type: 'application/json' }) as middleware on app.post('/webhooks/stripe', ...), and app.use(express.json()) moved below the webhook route. The constructEvent line is unchanged and annotated 'req.body is now a Buffer'."
+       },
+       {
+        "kind": "formula",
+        "purpose": "What is being checked: v1 = HMAC-SHA256(key: whsec_ secret, message: timestamp + '.' + raw body), compared with the v1 value in the Stripe-Signature header."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Note: turning the parsed object back into text with JSON.stringify does not help; spacing and key order will not match the original bytes. Locally, the Stripe CLI uses a different signing secret from the Dashboard endpoint, which is a second way to get this same error."
+       }
+      ],
+      "interactions": [
+       "Toggle the diff between split and unified view.",
+       "Hover the express.raw line to see what req.body becomes (a Buffer of the exact bytes)."
+      ],
+      "defaults": "Their pasted Express code and error message.",
+      "mustBeTrue": [
+       "Stripe signs the string made of the timestamp, a dot and the raw request body with HMAC-SHA256, and sends the result as v1 in the Stripe-Signature header alongside t.",
+       "express.json() replaces req.body with a parsed object, so constructEvent no longer receives the bytes that were signed.",
+       "express.raw({ type: 'application/json' }) makes req.body a Buffer for that route.",
+       "The Stripe libraries reject signatures whose timestamp is more than 300 seconds old by default.",
+       "The signing secret printed by 'stripe listen' is different from the secret of an endpoint created in the Dashboard."
+      ]
+     }
+    },
+    {
+     "say": "that fixed it thanks. different problem now, we fulfilled the same order twice last night, logs show the same evt_ id came in two times",
+     "intent": "procedure",
+     "dependsOn": [
+      0
+     ],
+     "ideal": {
+      "format": "prose",
+      "why": "The fix is a pattern in code and a table definition; two short samples with comments on the lines that do the work are what they will copy, and there is nothing to adjust.",
+      "layout": "No block. 'That is expected: Stripe promises to deliver each event at least once, not exactly once, so your handler has to notice repeats. Record every event ID in a table with a unique constraint and skip the work when the insert finds it already there.' Then the table definition (one statement) and the handler change (about ten lines), with comments on the insert and on the early return. Two closing sentences: do the insert and the fulfilment in one transaction, so a crash halfway does not leave an event marked done with the order unfulfilled; and answer a duplicate with 200, otherwise Stripe keeps resending it.",
+      "elements": [
+       {
+        "kind": "text",
+        "purpose": "The at-least-once explanation, the record-and-skip rule, and the two closing sentences on the single transaction and on answering duplicates with 200."
+       },
+       {
+        "kind": "code",
+        "purpose": "SQL: CREATE TABLE processed_events (event_id text PRIMARY KEY, received_at timestamptz NOT NULL DEFAULT now());"
+       },
+       {
+        "kind": "code",
+        "purpose": "JavaScript handler body: begin a transaction; const { rowCount } = await client.query('INSERT INTO processed_events (event_id) VALUES ($1) ON CONFLICT DO NOTHING', [event.id]); if (rowCount === 0) { rollback; return res.sendStatus(200); } with the comment 'seen before: acknowledge and stop'; fulfilOrder(...); commit; res.sendStatus(200)."
+       }
+      ],
+      "interactions": [],
+      "defaults": "No controls. Postgres and the Express handler from the previous turn.",
+      "mustBeTrue": [
+       "Stripe's documentation states that webhook endpoints may receive the same event more than once and advises guarding against duplicates.",
+       "Every Stripe event has a unique ID beginning with evt_, so a primary key on that ID detects repeats.",
+       "INSERT ... ON CONFLICT DO NOTHING reports 0 affected rows when the event ID is already present and 1 when it is new.",
+       "A duplicate should still be answered with a 2xx status so Stripe stops resending it."
+      ]
+     }
+    },
+    {
+     "say": "why did it send it twice in the first place tho? our endpoint was up",
+     "intent": "diagnose",
+     "dependsOn": [
+      1
+     ],
+     "ideal": {
+      "format": "prose",
+      "why": "This is a short explanation and a pointer to where the evidence is; no control would help.",
+      "layout": "No block. 'Being up is not enough: Stripe only counts a delivery as done when it gets a 2xx response back quickly. If the first attempt was still working when Stripe gave up waiting, Stripe marked it failed and sent the event again, while your first handler carried on and finished. Two runs, one event.' Then where to confirm it: Dashboard, Developers, Webhooks, pick the endpoint, open the event and look at the delivery attempts; a first attempt marked timed out or failed followed by a success is the signature. One closing question: how long does the handler take?",
+      "elements": [
+       {
+        "kind": "text",
+        "purpose": "The explanation (slow response counted as a failure, then a retry), where in the Dashboard to see the attempts, and the follow-up question about handler time."
+       }
+      ],
+      "interactions": [],
+      "defaults": "No controls.",
+      "mustBeTrue": [
+       "Stripe treats any response other than a 2xx, and any attempt that times out, as a failed delivery and retries it.",
+       "In live mode Stripe retries failed deliveries for up to 3 days with exponential backoff.",
+       "A handler that finishes its work after Stripe has stopped waiting still performs the work, so the retry performs it a second time.",
+       "The Dashboard's webhook event view lists each delivery attempt with its response status."
+      ]
+     }
+    },
+    {
+     "say": "yeah the handler takes up to 40s sometimes, it generates a pdf invoice and emails it. so what do i do, raise a timeout somewhere?",
+     "intent": "decide",
+     "dependsOn": [
+      2
+     ],
+     "ideal": {
+      "format": "prose+block",
+      "why": "They are looking for a setting that does not exist; a before / after picture of the handler shows the real change, which is where the slow work happens, not how long anyone waits.",
+      "layout": "Answer first: 'There is no timeout on your side to raise; the wait is Stripe's. Change the order of work instead: verify the signature, put the event on a queue, answer 200 straight away, and let a background worker make the PDF and send the email.' Then a flow picture with a switch between 'Now' and 'With a queue': now, the 200 comes after 40 seconds of work; with a queue, it comes after a few milliseconds and the slow steps move to a worker lane. Then the handler in about eight lines using BullMQ, with the enqueue line marked.",
+      "elements": [
+       {
+        "kind": "segmented-control",
+        "purpose": "'Now | With a queue', opened on 'With a queue'."
+       },
+       {
+        "kind": "flow-diagram",
+        "purpose": "Two lanes, 'Webhook request' and 'Background worker'. Now: receive -> verify -> make PDF -> send email -> 200, all in the request lane with 'up to 40 s' on the span. With a queue: receive -> verify -> add job -> 200 in the request lane ('milliseconds'), then make PDF -> send email in the worker lane."
+       },
+       {
+        "kind": "code",
+        "purpose": "JavaScript with BullMQ: const event = stripe.webhooks.constructEvent(...); await invoiceQueue.add('invoice', { eventId: event.id }, { jobId: event.id }); (marked) res.sendStatus(200); and a three-line Worker that does the PDF and email."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Tip: using the event ID as the job ID means a repeated delivery adds nothing, because BullMQ ignores a job whose ID already exists. Keep the processed_events check too."
+       }
+      ],
+      "interactions": [
+       "Switch to 'Now' to see the 200 at the far end of a 40-second span; switch back to see it move to the front.",
+       "Hover a step to see roughly how long it takes."
+      ],
+      "defaults": "Their handler: verify, generate PDF, send email, up to 40 s.",
+      "mustBeTrue": [
+       "The acknowledgement should be sent before slow work starts; Stripe's guidance is to return a 2xx quickly and process asynchronously.",
+       "The receiving server cannot extend how long Stripe waits for a response.",
+       "BullMQ does not add a second job when one with the same jobId already exists, so jobId: event.id deduplicates retries.",
+       "With the queue, the request does three quick things (verify, enqueue, respond) instead of holding the connection for up to 40 s."
+      ]
+     }
+    },
+    {
+     "say": "how do i test all this locally without deploying every time",
+     "intent": "procedure",
+     "dependsOn": [
+      0,
+      1,
+      3
+     ],
+     "ideal": {
+      "format": "prose+block",
+      "why": "The answer is three commands and what each prints; a terminal block they can copy line by line is the natural form.",
+      "layout": "Answer first: 'Use the Stripe CLI: it forwards real test events from your Stripe account to localhost and can fire or replay any event on demand.' Then four numbered steps, each with its command and the output to expect. A warning repeats the trap from the first turn: the CLI prints its own signing secret, and that is the one the local server must use.",
+      "elements": [
+       {
+        "kind": "steps",
+        "purpose": "1. Log in once: 'stripe login'. 2. Start forwarding: 'stripe listen --forward-to localhost:3000/webhooks/stripe' and copy the whsec_ secret it prints into STRIPE_WEBHOOK_SECRET for local runs. 3. In a second terminal fire an event: 'stripe trigger payment_intent.succeeded'. 4. To test the duplicate guard, replay one: 'stripe events resend evt_...' with an ID from the listen output."
+       },
+       {
+        "kind": "terminal",
+        "purpose": "The 'stripe listen' session: the line 'Ready! Your webhook signing secret is whsec_...' (marked), then one line per forwarded event showing the event type and '[200] POST http://localhost:3000/webhooks/stripe'."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Warning: the secret printed by 'stripe listen' is not the one from the Dashboard. Using the Dashboard secret locally gives the same 'No signatures found' error as before."
+       }
+      ],
+      "interactions": [
+       "Copy any command with one click.",
+       "Tick steps off as they are done."
+      ],
+      "defaults": "Local server on port 3000 with the route /webhooks/stripe from their code.",
+      "mustBeTrue": [
+       "'stripe listen --forward-to localhost:3000/webhooks/stripe' forwards events to the local endpoint and prints a webhook signing secret beginning with whsec_.",
+       "'stripe trigger payment_intent.succeeded' creates the test objects needed and emits that event.",
+       "'stripe events resend' followed by an event ID delivers an existing event again, which exercises the duplicate check.",
+       "A resent event has the same evt_ ID, so with the processed_events guard in place the second delivery returns 200 without fulfilling again."
+      ]
+     }
+    }
+   ],
+   "primitives": [
+    "diff",
+    "formula",
+    "callout",
+    "text",
+    "code",
+    "segmented-control",
+    "flow-diagram",
+    "steps",
+    "terminal"
+   ]
+  },
+  {
+   "id": "backend-networking-14",
+   "persona": "full-stack developer adding live updates to an internal operations dashboard",
+   "register": "voice",
+   "need": "Choose the least troublesome way to push order updates to browsers and get it working behind nginx.",
+   "turns": [
+    {
+     "say": "so I'm adding a live order status thing to our dashboard basically the server needs to push updates to the browser when an order changes state and the browser never really needs to send anything back except the normal API calls we already have and I keep going back and forth between WebSockets and server sent events and I honestly don't know which one is less of a headache we're on nginx and node",
+     "intent": "decide",
+     "dependsOn": [],
+     "ideal": {
+      "format": "prose+block",
+      "why": "They described their own deciding factor (one direction only) without noticing; the answer should say so, show the two shapes side by side, and include the dozen lines that prove how little SSE needs.",
+      "layout": "Answer first: 'Server-sent events. You said the browser never needs to talk back on this channel, and that is exactly what SSE is: an ordinary HTTP response that stays open while the server writes events into it. It reconnects by itself and needs no new protocol through nginx.' Then a picture with a switch between the two: SSE as one request followed by a stream of events downward; WebSocket as an upgrade handshake followed by messages both ways. Then a six-row comparison. Then the complete client and server in about twelve lines.",
+      "elements": [
+       {
+        "kind": "segmented-control",
+        "purpose": "'Server-sent events | WebSocket', opened on Server-sent events."
+       },
+       {
+        "kind": "sequence-diagram",
+        "purpose": "Lifelines 'Dashboard (browser)' and 'Node behind nginx'. SSE: 'GET /orders/stream, Accept: text/event-stream' -> '200, Content-Type: text/event-stream', then repeated one-way arrows 'data: {order 8812, packed}'. WebSocket: 'GET, Upgrade: websocket' -> '101 Switching Protocols', then arrows in both directions."
+       },
+       {
+        "kind": "comparison-table",
+        "purpose": "Columns 'SSE' and 'WebSocket'. Rows: 'Direction' (server to browser / both ways); 'Runs over' (plain HTTP response / its own protocol after an upgrade); 'Reconnects by itself' (yes, built into EventSource / no, you write it); 'Resume after a drop' (Last-Event-ID header / you design it); 'Data' (UTF-8 text / text or binary); 'Custom request headers from the browser' (no, cookies only / no, cookies or a token in the URL or first message)."
+       },
+       {
+        "kind": "code",
+        "purpose": "Browser, 3 lines: const es = new EventSource('/orders/stream'); es.onmessage = (e) => update(JSON.parse(e.data)). Node, about 9 lines: set Content-Type: text/event-stream and Cache-Control: no-cache, then res.write(`id: ${seq}\\ndata: ${JSON.stringify(order)}\\n\\n`) on each change. The res.write line is marked."
+       }
+      ],
+      "interactions": [
+       "Switch the diagram to WebSocket to see the upgrade step and the two-way arrows, and the rows where the two differ light up in the table.",
+       "Hover a table row for a one-line consequence, for example what 'cookies only' means for their login."
+      ],
+      "defaults": "One-way updates from Node to a browser dashboard, nginx in front.",
+      "mustBeTrue": [
+       "Server-sent events flow from server to browser only, over a normal HTTP response with Content-Type: text/event-stream.",
+       "The browser's EventSource reconnects automatically after a dropped connection and sends the last received ID in a Last-Event-ID header.",
+       "A WebSocket connection starts as an HTTP GET with an Upgrade: websocket header and switches protocols with a 101 response.",
+       "EventSource cannot set custom request headers such as Authorization; cookies are sent as usual.",
+       "Each SSE message ends with a blank line, and its payload lines start with 'data:'."
+      ]
+     }
+    },
+    {
+     "say": "ok SSE then anything special I need in the nginx config I remember someone saying nginx buffers stuff",
+     "intent": "procedure",
+     "dependsOn": [
+      0
+     ],
+     "ideal": {
+      "format": "prose",
+      "why": "The answer is a config block where four lines matter; a comment beside each line saying what it prevents is the most direct help, and nothing needs a control.",
+      "layout": "No block. 'They were right: by default nginx collects the response before passing it on, and it closes a proxied connection that has been quiet for 60 seconds. Both break SSE. Four lines fix it.' Then the location block with a short comment beside each of the four lines. Then one closing tip: send a heartbeat comment every 15 to 30 seconds so the stream never looks idle, and Node can also switch buffering off per response with X-Accel-Buffering: no.",
+      "elements": [
+       {
+        "kind": "text",
+        "purpose": "The two causes (response buffering and the 60-second read timeout) and the closing tip: have Node write ': ping' followed by a blank line every 15 to 30 seconds, which browsers ignore and which keeps every proxy on the path from timing out; the X-Accel-Buffering: no response header as the per-response alternative."
+       },
+       {
+        "kind": "code",
+        "purpose": "nginx: location /orders/stream { proxy_pass http://127.0.0.1:3000; proxy_http_version 1.1; (comment: 'keeps the upstream connection open') proxy_set_header Connection ''; proxy_buffering off; (comment: 'pass each event through at once') proxy_read_timeout 1h; (comment: 'default is 60 s of silence') }."
+       }
+      ],
+      "interactions": [],
+      "defaults": "No controls. Node on 127.0.0.1:3000, stream at /orders/stream.",
+      "mustBeTrue": [
+       "nginx's proxy_buffering is on by default, which holds back streamed output; proxy_buffering off passes it through as it arrives.",
+       "The default proxy_read_timeout is 60 seconds between two reads from the upstream, so an idle stream is closed after a minute.",
+       "A response header X-Accel-Buffering: no disables nginx buffering for that response.",
+       "In the SSE format a line starting with a colon is a comment and is ignored by EventSource.",
+       "A heartbeat every 15 to 30 seconds is well inside the 60-second default timeout."
+      ]
+     }
+    },
+    {
+     "say": "one thing I forgot some of our ops people keep like eight or ten dashboard tabs open is that going to be an issue",
+     "intent": "diagnose",
+     "dependsOn": [
+      0,
+      1
+     ],
+     "ideal": {
+      "format": "prose+block",
+      "why": "This is a real trap with a hard number behind it; a row of six slots filling up as tabs are added shows why the seventh tab hangs and why HTTP/2 makes it go away.",
+      "layout": "Answer first: 'Yes, on HTTP/1.1 it is: a browser opens at most six connections to one site, shared across all tabs, and each SSE stream holds one for as long as the tab is open. The seventh tab's stream waits, and with six streams open even ordinary API calls stall. Serve the dashboard over HTTP/2, which in a browser means over https, and the problem disappears.' Then six connection slots with a tab counter and an HTTP/1.1 / HTTP/2 switch. Then the one-line nginx change.",
+      "elements": [
+       {
+        "kind": "stepper",
+        "purpose": "'Dashboard tabs open', 1 to 12, default 10."
+       },
+       {
+        "kind": "segmented-control",
+        "purpose": "'HTTP/1.1 | HTTP/2', opened on HTTP/1.1."
+       },
+       {
+        "kind": "new:slot-diagram",
+        "purpose": "HTTP/1.1: six boxes labelled 'connections to this site', each filled by one tab's stream; tabs beyond six queue to the right, labelled 'waiting', and a greyed 'API calls: blocked' tag appears when all six are full. HTTP/2: one connection drawn as a wide pipe carrying a thin lane per tab, with '10 of 128 streams used'."
+       },
+       {
+        "kind": "code",
+        "purpose": "nginx: 'listen 443 ssl;' followed by 'http2 on;' (marked), with a comment that on nginx older than 1.25.1 it is written 'listen 443 ssl http2;'."
+       }
+      ],
+      "interactions": [
+       "Step the tab count up from 1: boxes fill one by one; the seventh tab lands in the waiting queue.",
+       "Switch to HTTP/2: the queue empties and all tabs are carried on one connection."
+      ],
+      "defaults": "10 tabs, HTTP/1.1.",
+      "mustBeTrue": [
+       "Chrome and Firefox allow 6 simultaneous HTTP/1.1 connections per origin, shared by all tabs of that browser.",
+       "With 10 tabs each holding an SSE stream over HTTP/1.1, 6 streams connect and 4 wait; no connection is left for other requests to that origin.",
+       "Over HTTP/2 all requests to an origin share one connection, limited by the server's concurrent-stream setting; nginx's http2_max_concurrent_streams defaults to 128.",
+       "The 'http2 on;' directive exists from nginx 1.25.1; earlier versions use the http2 parameter on the listen directive.",
+       "Browsers only speak HTTP/2 over TLS, so the fix applies when the dashboard is served over https."
+      ]
+     }
+    }
+   ],
+   "primitives": [
+    "segmented-control",
+    "sequence-diagram",
+    "comparison-table",
+    "code",
+    "text",
+    "stepper",
+    "new:slot-diagram"
+   ]
+  },
+  {
+   "id": "backend-networking-15",
+   "persona": "backend developer responsible for a Django service on three servers",
+   "register": "conversational",
+   "need": "Stop one server from backing up while the others sit idle, and find out whether a balancing setting is the real fix.",
+   "turns": [
+    {
+     "say": "We have three gunicorn boxes behind nginx, 8 sync workers each, handling around 60 req/s in total. Roughly 1% of requests are /export, which runs for about 30 seconds; everything else is around 50 ms. Every so often one box backs up and requests queue for several seconds while the other two look idle. nginx is on the default round robin. Would least_conn fix this, or am I kidding myself?",
+     "intent": "decide",
+     "dependsOn": [],
+     "ideal": {
+      "format": "prose+block",
+      "why": "The honest answer is 'partly', and the reason is arithmetic they have not done on their own numbers; a running picture of the 24 workers shows both what least_conn fixes and what it cannot.",
+      "layout": "Answer first: 'It will fix the symptom, and you are also kidding yourself a little. least_conn stops nginx from handing new requests to a box whose workers are stuck on exports, so the lopsided pile-ups go away. But your numbers say exports alone occupy 18 of your 24 workers on average, so with the short requests on top you are running near 90% full and any burst will queue whichever rule you use. Round robin deals exports out blindly, so by chance any given box holds 8 or more of them about a quarter of the time: that is the box you see backing up. The lasting fix is to take /export out of the request path.' Then a simulation of the three boxes with eight worker slots each, a switch for the balancing rule and a slider for the share of exports. Then two metrics. Then the one-line nginx change.",
+      "elements": [
+       {
+        "kind": "new:server-pool-simulation",
+        "purpose": "Three boxes, each with 8 worker slots and a queue. Requests arrive at 60 per second: long ones (exports, 30 s) in a dark colour, short ones (50 ms) as brief flashes. Under round robin, one box is sometimes seen with all 8 slots dark and a growing queue while another has free slots."
+       },
+       {
+        "kind": "segmented-control",
+        "purpose": "'Round robin | Least connections', opened on Round robin (their current setting)."
+       },
+       {
+        "kind": "slider",
+        "purpose": "'Share of requests that are /export', 0 to 2% in steps of 0.1, default 1%."
+       },
+       {
+        "kind": "metric",
+        "purpose": "'Workers busy with exports, on average': 18 of 24. 'Longest queue wait in the last minute': a live figure from the simulation."
+       },
+       {
+        "kind": "code",
+        "purpose": "nginx: upstream app { least_conn; (marked) server 10.0.1.11:8000; server 10.0.1.12:8000; server 10.0.1.13:8000; }."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Tip: move /export to a background job (Celery, RQ) or give it its own small pool of workers, so a 30-second task can never occupy a slot that serves 50 ms requests."
+       }
+      ],
+      "interactions": [
+       "Switch to 'Least connections': new requests go to the box with the most free slots and the long queue on one box stops forming, while total busy slots stay the same.",
+       "Drag the export share to 0.5%: average busy workers drop to about 12 of 24 and queues all but vanish under either rule.",
+       "Drag the export share above about 1.2%: average demand passes 24 workers and the queues grow without limit under either rule.",
+       "Pause the simulation and hover a box to see its busy slots and queue length."
+      ],
+      "defaults": "3 servers, 8 workers each, 60 requests per second, 1% exports at 30 s, the rest at 50 ms, round robin.",
+      "mustBeTrue": [
+       "Exports arrive at 60 x 1% = 0.6 per second and last 30 s, so on average 0.6 x 30 = 18 are in progress, 6 per box under an even split, against 8 workers per box.",
+       "The short requests add about 59.4 x 0.05 = 3 busy workers, so about 21 of 24 workers (roughly 87%) are busy on average.",
+       "nginx balances round robin by default, without regard to how busy each server is; least_conn is enabled by a single 'least_conn;' line in the upstream block.",
+       "At 0.5% exports the average in progress is 0.3 x 30 = 9, about 12 of 24 workers busy including the short requests.",
+       "Treating the exports in progress on one box as Poisson with mean 6, a box has 8 or more about 26% of the time, which is how one box fills while the others have room under round robin."
+      ]
+     }
+    }
+   ],
+   "primitives": [
+    "new:server-pool-simulation",
+    "segmented-control",
+    "slider",
+    "metric",
+    "code",
+    "callout"
+   ]
+  },
+  {
+   "id": "backend-networking-16",
+   "persona": "backend developer maintaining an internal admin tool on Postgres",
+   "register": "pasted-data",
+   "need": "Make deep pages of a 40-million-row list fast without taking away the page numbers the admins rely on.",
+   "turns": [
+    {
+     "say": "admin orders list gets slower the deeper you page. page 40001 takes almost 2 seconds. postgres 15, orders has ~40M rows\n\nEXPLAIN ANALYZE SELECT * FROM orders ORDER BY created_at DESC LIMIT 50 OFFSET 2000000;\n\nLimit  (cost=152339.52..152343.32 rows=50 width=96) (actual time=1843.212..1843.251 rows=50 loops=1)\n  ->  Index Scan Backward using orders_created_at_idx on orders  (cost=0.56..3046789.44 rows=40000128 width=96) (actual time=0.031..1764.870 rows=2000050 loops=1)\nPlanning Time: 0.118 ms\nExecution Time: 1843.290 ms",
+     "intent": "diagnose",
+     "dependsOn": [],
+     "ideal": {
+      "format": "prose+block",
+      "why": "The plan they pasted states the cause in one field; marking that field and plotting how the cost grows with page number turns a vague 'gets slower' into a line they can read values off.",
+      "layout": "Answer first: 'The index is being used; the problem is OFFSET. To skip 2,000,000 rows Postgres has to walk through all of them and throw them away: the plan shows it read 2,000,050 rows to give you 50. The cost grows in a straight line with the page number.' Then the pasted plan with the two telling numbers marked. Then a line chart of estimated time against page number, built from their measurement, with a page slider. Then one metric: rows read per row returned.",
+      "elements": [
+       {
+        "kind": "new:annotated-source",
+        "purpose": "Their EXPLAIN ANALYZE output, verbatim. Marked: 'OFFSET 2000000' in the query, 'rows=2000050' on the Index Scan line (note: 'read and discarded all but the last 50') and 'Execution Time: 1843.290 ms'. The Index Scan Backward line carries the note 'the index is fine'."
+       },
+       {
+        "kind": "line-chart",
+        "purpose": "x 'page number (50 per page)' from 1 to 800,000, y 'estimated time', a straight line through their measured point (page 40,001, 1.84 s), which is drawn as a dot. A log-scale toggle on the x axis makes the shallow pages readable."
+       },
+       {
+        "kind": "slider",
+        "purpose": "'Page', 1 to 800,000, default 40,001; reads off the estimated time for that page."
+       },
+       {
+        "kind": "metric",
+        "purpose": "'Rows read to return 50': 2,000,050. 'Estimated time for this page': 1.84 s."
+       }
+      ],
+      "interactions": [
+       "Drag the page slider to 500: rows read falls to 25,000 and the estimate to about 23 ms.",
+       "Drag it to the last page, 800,000: the estimate reads about 37 s.",
+       "Hover a marked span in the plan to see what it means."
+      ],
+      "defaults": "Their plan: 50 rows per page, OFFSET 2,000,000 (page 40,001), 1,843 ms, about 40 million rows.",
+      "mustBeTrue": [
+       "The Index Scan line shows rows=2000050: Postgres read 2,000,050 rows to return 50, about 40,000 rows read for each row returned.",
+       "OFFSET 2,000,000 with 50 rows per page is page 40,001.",
+       "At the measured rate (1,843 ms for 2,000,050 rows, about 0.92 ms per 1,000 rows) page 500, which reads 25,000 rows, takes about 23 ms; this is a linear extrapolation.",
+       "40 million rows at 50 per page is 800,000 pages; by the same extrapolation the last page takes about 37 s.",
+       "The index on created_at is being used (Index Scan Backward), so adding another plain index will not help."
+      ]
+     }
+    },
+    {
+     "say": "ok whats the fix, show me the query",
+     "intent": "procedure",
+     "dependsOn": [
+      0
+     ],
+     "ideal": {
+      "format": "prose+block",
+      "why": "They asked for the query; the answer is their query rewritten, with the changed lines marked, plus the index it needs.",
+      "layout": "Answer first: 'Stop counting rows to skip and instead tell Postgres where the last page ended: ask for the 50 rows that come after the last row you showed. It reads about 50 rows however deep you are.' Then a before / after diff of the query. Then the index statement. A note explains why id is in there (two orders can share a created_at) and that the app must pass along the last row's created_at and id as the cursor.",
+      "elements": [
+       {
+        "kind": "diff",
+        "purpose": "Before: SELECT * FROM orders ORDER BY created_at DESC LIMIT 50 OFFSET 2000000. After: SELECT * FROM orders WHERE (created_at, id) < ($1, $2) ORDER BY created_at DESC, id DESC LIMIT 50. The WHERE line and the added ', id DESC' are marked; the OFFSET is shown removed."
+       },
+       {
+        "kind": "code",
+        "purpose": "SQL: CREATE INDEX CONCURRENTLY orders_created_at_id_idx ON orders (created_at DESC, id DESC); with a comment that CONCURRENTLY avoids blocking writes on a 40M-row table and cannot run inside a transaction."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Note: $1 and $2 are the created_at and id of the last row on the page the user is looking at. Without id as a tie-breaker, orders created in the same instant can be skipped or shown twice."
+       }
+      ],
+      "interactions": [
+       "Toggle the diff between split and unified view.",
+       "Copy the query or the index statement with one click."
+      ],
+      "defaults": "Their table and ordering: orders by created_at descending, 50 per page.",
+      "mustBeTrue": [
+       "Postgres supports row comparisons such as (created_at, id) < ($1, $2) and can satisfy them with a B-tree index on (created_at, id).",
+       "A unique tie-breaker column is required because created_at alone is not unique; id serves here.",
+       "With the keyset query the scan starts at the cursor position in the index and reads about 50 entries regardless of depth, against 2,000,050 for the OFFSET form at page 40,001.",
+       "CREATE INDEX CONCURRENTLY does not block inserts and updates while it builds, and cannot be run inside a transaction block."
+      ]
+     }
+    },
+    {
+     "say": "problem is the admins use the page number box, they jump straight to like page 500. cant do that with a cursor right",
+     "intent": "decide",
+     "dependsOn": [
+      0,
+      1
+     ],
+     "ideal": {
+      "format": "prose+block",
+      "why": "They are right about the limitation but wrong about how much it matters; the estimate from their own measurement shows page 500 was never the problem, which changes the decision.",
+      "layout": "Answer first: 'Right, a cursor can only go to the next or previous page. But page 500 was never slow: it skips 24,950 rows, about 23 ms by your own measurement. Keep page numbers for the shallow part, where they are cheap, and stop offering them deep down.' Then a slider for the deepest page the number box allows, with the worst-case time for that page. Then a three-column comparison of offset, cursor and the mix. A tip suggests a date filter as the way to reach old orders.",
+      "elements": [
+       {
+        "kind": "slider",
+        "purpose": "'Deepest page the page box accepts', 100 to 40,000, default 2,000."
+       },
+       {
+        "kind": "metric",
+        "purpose": "'Slowest allowed jump': about 92 ms at page 2,000 (100,000 rows skipped). 'Page 500': about 23 ms."
+       },
+       {
+        "kind": "comparison-table",
+        "purpose": "Columns 'OFFSET only', 'Cursor only', 'Mix (recommended)'. Rows: 'Jump to page N' (yes / no / yes, up to the limit); 'Time at page 40,001' (1.84 s / milliseconds / not offered, use next or a date filter); 'Rows shift when new orders arrive' (yes / no / yes on numbered pages); 'Total page count shown' (needs a count of 40M rows / not needed / show an estimate)."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Tip: beyond the limit, offer 'orders from date' instead of a page number; that is a cursor in disguise and is how people actually look for old orders. An exact count of 40 million rows is itself slow; the planner's estimate in pg_class.reltuples is instant."
+       }
+      ],
+      "interactions": [
+       "Drag the limit: the slowest-jump figure follows the straight line from the first answer, for example about 23 ms at 500 and about 460 ms at 10,000.",
+       "Hover a table cell for the reasoning behind it."
+      ],
+      "defaults": "50 per page, their measured rate of 1,843 ms per 2,000,050 rows, limit at page 2,000.",
+      "mustBeTrue": [
+       "Page 500 at 50 per page is OFFSET 24,950, about 23 ms at the measured rate (linear extrapolation).",
+       "Page 2,000 is OFFSET 99,950, about 92 ms by the same extrapolation.",
+       "Keyset pagination cannot jump to an arbitrary page number; it needs the last row of the neighbouring page.",
+       "pg_class.reltuples holds the planner's row-count estimate and is read without scanning the table."
+      ]
+     }
+    }
+   ],
+   "primitives": [
+    "new:annotated-source",
+    "line-chart",
+    "slider",
+    "metric",
+    "diff",
+    "code",
+    "callout",
+    "comparison-table"
+   ]
+  },
+  {
+   "id": "backend-networking-17",
+   "persona": "junior developer adding login to a first React app",
+   "register": "novice",
+   "need": "Understand what the login flow is doing well enough to set it up correctly and not store tokens somewhere unsafe.",
+   "turns": [
+    {
+     "say": "im adding login to a react app (vite, no backend yet, just calling a 3rd party api) using auth0. the docs mention like four different 'flows' and im lost. which one am i supposed to use and what is actually happening when the user clicks log in",
+     "intent": "explain",
+     "dependsOn": [],
+     "ideal": {
+      "format": "prose+block",
+      "why": "A flow is a sequence of hops between parties, which is hard to hold in the head from prose; stepping through the arrows one at a time, with a plain sentence per step, is how this finally makes sense.",
+      "layout": "Answer first: 'Authorization Code flow with PKCE. It is the one meant for apps that run entirely in the browser, and the Auth0 React SDK uses it for you.' Then a sequence diagram with four lanes (your React app, Auth0's login page, Auth0's token endpoint, the API) played one step at a time, seven steps, each with one sentence underneath. A note at the end names the flow they will see in old tutorials and should skip.",
+      "elements": [
+       {
+        "kind": "sequence-diagram",
+        "purpose": "Lanes 'React app', 'Auth0 login page', 'Auth0 token endpoint', 'API'. Steps: 1 app makes a random secret (code_verifier) and its hash (code_challenge); 2 browser goes to Auth0 /authorize with the challenge; 3 user types the password on Auth0's page, not yours; 4 Auth0 redirects back to the app with a one-time code in the URL; 5 app sends the code plus the original verifier to /oauth/token; 6 Auth0 returns an access token; 7 app calls the API with 'Authorization: Bearer ...'."
+       },
+       {
+        "kind": "step-through",
+        "purpose": "Back / Next / Play over the seven steps, with the caption for the current step under the diagram, for example 'Step 4 of 7: Auth0 sends the user back to your app with a short-lived code. The code alone is useless without the secret from step 1.'"
+       },
+       {
+        "kind": "callout",
+        "purpose": "Note: older tutorials use the 'implicit' flow, which puts the token straight into the URL. Current OAuth security guidance says not to use it; choose 'Single Page Application' when creating the app in Auth0 and you get the right flow."
+       }
+      ],
+      "interactions": [
+       "Press Next: the next arrow is drawn and its caption replaces the previous one.",
+       "Click any arrow to jump to that step.",
+       "Hover a lane heading to see who that party is in their setup (for example 'Auth0 login page: your-tenant.auth0.com')."
+      ],
+      "defaults": "React single-page app, Auth0, no backend, positioned at step 1.",
+      "mustBeTrue": [
+       "Authorization Code with PKCE is the recommended flow for single-page apps, and Auth0's SPA and React SDKs use it.",
+       "The user's password is entered on Auth0's domain; the React app never sees it.",
+       "The authorization code is exchanged at the token endpoint together with the code_verifier; an app that runs in the browser is a public client and cannot keep a client secret.",
+       "The OAuth 2.0 Security Best Current Practice (RFC 9700) advises against the implicit flow."
+      ]
+     }
+    },
+    {
+     "say": "whats the code_verifier / code_challenge bit for? feels like extra steps",
+     "intent": "explain",
+     "dependsOn": [
+      0
+     ],
+     "ideal": {
+      "format": "prose+block",
+      "why": "PKCE is a tiny piece of maths that is easier to trust after trying it: type a verifier, watch the challenge change completely, and see a stolen code fail without it.",
+      "layout": "Answer first: 'It proves that whoever cashes in the code is the same app that started the login. The code travels through the browser's address bar, where another app or extension could grab it; the verifier never leaves your app until the final step, so a stolen code is worthless on its own.' Then a small live example: a verifier field, the challenge calculated from it, and the formula. Then two short rows showing the final step for 'your app' (code + right verifier: tokens) and 'someone who stole the code' (code, no verifier: rejected).",
+      "elements": [
+       {
+        "kind": "text-field",
+        "purpose": "'code_verifier', pre-filled with the example from the PKCE specification: dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk. Editable."
+       },
+       {
+        "kind": "button",
+        "purpose": "'New random verifier': fills the field with 43 fresh random characters."
+       },
+       {
+        "kind": "key-value-list",
+        "purpose": "'code_challenge (sent in step 2)': E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM. 'code_verifier (sent only in step 5)': the field's value. 'Length': 43 characters."
+       },
+       {
+        "kind": "formula",
+        "purpose": "code_challenge = BASE64URL( SHA-256( code_verifier ) )"
+       },
+       {
+        "kind": "table",
+        "purpose": "Two rows, 'Who redeems the code', 'What they send', 'Result': 'Your app' - code + verifier - 'hash matches the challenge: tokens issued'; 'Someone who copied the code from the URL' - code only, or a guessed verifier - 'hash does not match: rejected'."
+       }
+      ],
+      "interactions": [
+       "Change one character of the verifier: the challenge changes completely.",
+       "Press 'New random verifier' to generate another pair.",
+       "The step numbers refer back to the diagram in the previous answer; hovering one highlights that arrow there."
+      ],
+      "defaults": "The verifier and challenge pair from the PKCE specification (RFC 7636, Appendix B).",
+      "mustBeTrue": [
+       "With the S256 method the challenge is the base64url encoding (no padding) of the SHA-256 hash of the verifier.",
+       "For the verifier dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk the challenge is E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM.",
+       "RFC 7636 requires the verifier to be 43 to 128 characters long.",
+       "The challenge is sent with the authorization request and the verifier only with the token request, so intercepting the code in the redirect is not enough to obtain tokens."
+      ]
+     }
+    },
+    {
+     "say": "ok got tokens back. where do i keep the access token, localStorage?",
+     "intent": "decide",
+     "dependsOn": [
+      0
+     ],
+     "ideal": {
+      "format": "prose+block",
+      "why": "It is a choice among four places with two properties that matter; a small table makes the trade visible and the recommendation defensible.",
+      "layout": "Answer first: 'Not localStorage. Keep it in memory, which is what the Auth0 SDK does by default: any script that ever runs on your page, including one injected through a bug or a bad dependency, can read localStorage and walk off with the token.' Then a four-row table of the options. A closing line answers the worry they will have next: yes, memory is wiped on reload, and the SDK quietly gets a new token.",
+      "elements": [
+       {
+        "kind": "comparison-table",
+        "purpose": "Rows 'In memory (SDK default)', 'sessionStorage', 'localStorage', 'HttpOnly cookie set by a backend'. Columns 'Readable by injected script' (only while the page is open and only by reaching into the app / yes / yes / no), 'Survives a reload' (no, re-fetched silently / yes, this tab / yes, all tabs / yes), 'Needs a backend' (no / no / no / yes). The first row is marked as the recommendation for their setup."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Note: with the Auth0 React SDK this is the cacheLocation option; its default is 'memory'. Do not change it to 'localstorage' just to avoid the reload round trip."
+       }
+      ],
+      "interactions": [
+       "Hover a cell to read the one-line reason.",
+       "Click a row to see a two-line example of how an attacker's script would, or would not, read the token there."
+      ],
+      "defaults": "Single-page app with no backend, Auth0 SDK defaults.",
+      "mustBeTrue": [
+       "The Auth0 SPA SDK's cacheLocation defaults to 'memory'.",
+       "Anything in localStorage can be read by any JavaScript running on the same origin.",
+       "An HttpOnly cookie cannot be read from JavaScript, but only a server can set one.",
+       "Tokens held in memory are lost on a full page reload; the SDK obtains new ones without showing the login form while the Auth0 session is still valid."
+      ]
+     }
+    },
+    {
+     "say": "the token response says expires_in 86400. so they have to log in again every day?",
+     "intent": "explain",
+     "dependsOn": [
+      0,
+      2
+     ],
+     "ideal": {
+      "format": "prose",
+      "why": "A short reassurance and one option to turn on; nothing here needs to be adjusted or drawn.",
+      "layout": "No block. 'No. 86,400 seconds is 24 hours, and that is the life of the access token, not of the login. When it runs out the SDK asks Auth0 for a new one in the background; the user only sees the login page again when their session at Auth0 itself has ended.' Then the two-line setting that makes this reliable in browsers that block third-party cookies: refresh tokens with rotation. One line on what rotation means.",
+      "elements": [
+       {
+        "kind": "text",
+        "purpose": "The answer (no), what expires_in measures, how renewal happens, and one sentence on rotation: each refresh returns a new refresh token and retires the old one."
+       },
+       {
+        "kind": "code",
+        "purpose": "React: <Auth0Provider domain=... clientId=... useRefreshTokens={true} authorizationParams={{ redirect_uri: window.location.origin }}> with the useRefreshTokens line marked, and const token = await getAccessTokenSilently(); as the call that renews when needed."
+       }
+      ],
+      "interactions": [],
+      "defaults": "No controls.",
+      "mustBeTrue": [
+       "86,400 seconds is exactly 24 hours.",
+       "expires_in is the lifetime of the access token in seconds, not the length of the user's login session.",
+       "getAccessTokenSilently() returns a cached token while it is valid and fetches a new one when it has expired.",
+       "With refresh token rotation each use of a refresh token returns a new one and invalidates the one that was used."
+      ]
+     }
+    },
+    {
+     "say": "update: turns out we ARE getting a backend, small express api on the same domain. does that change any of this",
+     "intent": "decide",
+     "dependsOn": [
+      0,
+      2,
+      3
+     ],
+     "ideal": {
+      "format": "prose+block",
+      "why": "They reversed the fact the earlier advice depended on; the clearest answer shows the same diagram redrawn with the backend in it, so they can see what moves and what they no longer have to worry about.",
+      "layout": "Answer first: 'Yes, for the better. With a server you can keep the tokens out of the browser altogether: Express does the code exchange and holds the tokens, and the browser gets only an HttpOnly session cookie. The storage question from before goes away.' Then the sequence diagram from the first answer with a switch, 'Browser holds tokens' or 'Backend holds tokens', so the two can be compared. Then a short list of what changes in practice. A warning adds the one new duty that comes with cookies.",
+      "elements": [
+       {
+        "kind": "segmented-control",
+        "purpose": "'Browser holds tokens (before) | Backend holds tokens', opened on Backend holds tokens."
+       },
+       {
+        "kind": "sequence-diagram",
+        "purpose": "Lanes 'React app', 'Express backend', 'Auth0', 'API'. Backend variant: browser goes to /login on Express; Express redirects to Auth0; Auth0 redirects back to Express with the code; Express exchanges it using its client secret and stores the tokens in the session; Express sets 'Set-Cookie: session=...; HttpOnly; Secure; SameSite=Lax'; React calls Express with the cookie; Express calls the API with the access token. Arrows that changed from the first diagram are highlighted."
+       },
+       {
+        "kind": "key-value-list",
+        "purpose": "'In the browser': a session cookie, no tokens. 'In Express': access and refresh tokens, client secret. 'Library': express-openid-connect (Auth0's Express SDK). 'React SDK': no longer needed for login."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Warning: cookies are sent automatically, so protect state-changing routes against cross-site requests: keep SameSite=Lax or Strict on the cookie and require a CSRF token or a custom header on POST, PUT, PATCH and DELETE."
+       }
+      ],
+      "interactions": [
+       "Flip the switch to compare the two diagrams; arrows that exist in only one are highlighted."
+      ],
+      "defaults": "React app and Express API on the same domain, Auth0; backend variant shown.",
+      "mustBeTrue": [
+       "A server-side app is a confidential client and can use a client secret in the code exchange; a browser app cannot.",
+       "With the tokens kept in the server-side session, the browser holds only a session cookie, and an HttpOnly cookie is not readable from JavaScript.",
+       "express-openid-connect is Auth0's SDK for login in Express apps.",
+       "Cookie-based sessions need protection against cross-site request forgery, for which SameSite=Lax or Strict is a baseline.",
+       "This replaces the earlier advice to keep the access token in memory in the browser, because the browser no longer receives it."
+      ]
+     }
+    }
+   ],
+   "primitives": [
+    "sequence-diagram",
+    "step-through",
+    "callout",
+    "text-field",
+    "button",
+    "key-value-list",
+    "formula",
+    "table",
+    "comparison-table",
+    "text",
+    "code",
+    "segmented-control"
+   ]
+  },
+  {
+   "id": "backend-networking-18",
+   "persona": "curious non-programmer who uses the web all day",
+   "register": "novice",
+   "need": "Get a plain picture of how a site remembers a login and what the cookie popup has to do with it.",
+   "turns": [
+    {
+     "say": "ok dumb question. how does a website actualy remember im logged in when i close the tab and come back? is that what the accept cookies popup is about",
+     "intent": "explain",
+     "dependsOn": [],
+     "ideal": {
+      "format": "prose+block",
+      "why": "An outsider needs a small story they can step through, in everyday words, more than definitions; four steps with the cookie visibly travelling back and forth does it.",
+      "layout": "Answer first: 'When you log in, the site hands your browser a small note with a long random number on it, called a cookie. Your browser shows that note every time it visits the site again, and the site looks the number up and knows it is you. The popup is mostly about other cookies, the ones used to track or advertise; the login one is allowed without asking.' Then a four-step picture, browser on the left and website on the right, played with a Next button. A button 'Delete the cookie' shows what happens on the next visit. No jargon beyond the word cookie.",
+      "elements": [
+       {
+        "kind": "sequence-diagram",
+        "purpose": "Two parties, 'Your browser' and 'The website'. Step 1: you send your email and password. Step 2: the site replies 'Welcome' and attaches a note: 'Set-Cookie: session=8f3a...c21'. The note is drawn landing in a small jar labelled 'cookies for this site'. Step 3 (later, new tab): the browser asks for a page and attaches the note from the jar: 'Cookie: session=8f3a...c21'. Step 4: the site finds that number in its list and replies with your account page."
+       },
+       {
+        "kind": "step-through",
+        "purpose": "Back / Next over the four steps with a one-sentence caption each, in plain words."
+       },
+       {
+        "kind": "button",
+        "purpose": "'Delete the cookie': empties the jar; replaying step 3 then shows the site answering with the login page."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Note: the number is not your password and means nothing to anyone but that site. Logging out, or clearing cookies, removes the note; that is why clearing cookies logs you out everywhere."
+       }
+      ],
+      "interactions": [
+       "Press Next to watch the note travel to the browser and back.",
+       "Press 'Delete the cookie' and replay the visit: the site no longer recognises the browser."
+      ],
+      "defaults": "Positioned at step 1, cookie jar empty.",
+      "mustBeTrue": [
+       "A site stores a cookie by sending a Set-Cookie header in its response; the browser returns it in a Cookie header on later requests to that site.",
+       "A login cookie normally holds a random session identifier, not the password.",
+       "A cookie given an Expires or Max-Age date survives closing the browser; one without is meant to last only for the browser session.",
+       "Under the EU ePrivacy rules, cookies that are strictly necessary for a service the user asked for, such as staying logged in, do not require consent; the banner is for the others."
+      ]
+     }
+    }
+   ],
+   "primitives": [
+    "sequence-diagram",
+    "step-through",
+    "button",
+    "callout"
+   ]
+  },
+  {
+   "id": "backend-networking-19",
+   "persona": "backend developer preparing a cache cluster for a holiday traffic peak",
+   "register": "conversational",
+   "need": "Know how much cache is lost when a node is added, and whether changing the hashing scheme is worth it before the peak.",
+   "turns": [
+    {
+     "say": "We shard memcached with crc32(key) % 4 across four nodes, and I want to add a fifth before Black Friday. How much of the cache actually goes cold when we do that? My guess is about a fifth.",
+     "intent": "calculate",
+     "dependsOn": [],
+     "ideal": {
+      "format": "prose+block",
+      "why": "Their guess is the intuitive one and it is badly wrong; a small grid of keys showing which ones change node proves the real figure in a way a bare percentage would not.",
+      "layout": "Answer first: 'Unfortunately it is the other way round: about four fifths. With % 4 changing to % 5, a key stays on its node only when both remainders happen to agree, which is 1 key in 5. Expect roughly 80% of the cache to miss right after the change.' Then a grid of 20 consecutive hash values, one full cycle of the pattern, with their node before and after, coloured moved or stayed. Two steppers set the node counts. A metric gives the share that moves.",
+      "elements": [
+       {
+        "kind": "stepper",
+        "purpose": "'Nodes now', 2 to 16, default 4."
+       },
+       {
+        "kind": "stepper",
+        "purpose": "'Nodes after', 2 to 17, default 5."
+       },
+       {
+        "kind": "heatmap-table",
+        "purpose": "One full cycle of the pattern: a column per hash value from 0 up to the least common multiple of the two node counts (20 columns for 4 and 5), and two rows, 'node with % 4' and 'node with % 5'. A column is green where the two agree (hash values 0, 1, 2, 3) and red where they differ (the other 16). When the cycle is longer than 40 values the grid shows the first 40 and says so; the metric always counts the whole cycle."
+       },
+       {
+        "kind": "metric",
+        "purpose": "'Keys that land on a different node': 80%. 'Keys that stay': 20%."
+       },
+       {
+        "kind": "callout",
+        "purpose": "Warning: an 80% miss rate at the moment of the change sends that load straight to the database. Do it well before the peak, off-hours, or switch the hashing scheme first."
+       }
+      ],
+      "interactions": [
+       "Change 'Nodes after' to 8: the grid redraws as one cycle of 8 values with 4 green, and the metric reads 50% moved, the special case of doubling.",
+       "Set 10 and 11: the metric reads 91% moved.",
+       "Hover a column to see the two remainders for that hash value."
+      ],
+      "defaults": "4 nodes now, 5 after, node chosen by hash % node count.",
+      "mustBeTrue": [
+       "A key keeps its node only if hash % 4 equals hash % 5, which holds for 4 of every 20 consecutive hash values (0 to 3), so 20% stay and 80% move.",
+       "Going from N to N + 1 nodes with modulo placement moves N / (N + 1) of the keys: 80% for 4 to 5, about 91% for 10 to 11.",
+       "Doubling from 4 to 8 nodes moves 50% of the keys.",
+       "The guess of one fifth is the share that stays, not the share that moves."
+      ]
+     }
+    },
+    {
+     "say": "Ouch. And with consistent hashing, like ketama?",
+     "intent": "compare",
+     "dependsOn": [
+      0
+     ],
+     "ideal": {
+      "format": "prose+block",
+      "why": "Consistent hashing is a geometric idea; a ring where a node can be added and only its slice of keys changes colour explains it and gives the number in the same motion.",
+      "layout": "Answer first: 'Then your guess is right: about a fifth. Only the keys that the new node takes over move; nothing moves between the four old nodes.' Then a hash ring with the four nodes' points and a scatter of keys, and an 'Add node 5' button that highlights the keys that change owner. A switch flips the same keys between modulo and consistent placement so the 80% and 20% can be compared. A slider sets how many points each node has on the ring, to show why real clients use many.",
+      "elements": [
+       {
+        "kind": "new:hash-ring",
+        "purpose": "A circle of hash space. Each node owns many points on it, coloured per node; each key is a dot coloured by the node of the next point clockwise. After 'Add node 5', the dots that changed owner are ringed and all of them carry the new node's colour."
+       },
+       {
+        "kind": "button",
+        "purpose": "'Add node 5' / 'Remove node 5'."
+       },
+       {
+        "kind": "segmented-control",
+        "purpose": "'Modulo (% N) | Consistent hashing', opened on Consistent hashing."
+       },
+       {
+        "kind": "slider",
+        "purpose": "'Points per node on the ring', 1 to 200, default 160, the number ketama itself uses."
+       },
+       {
+        "kind": "metric",
+        "purpose": "'Keys that moved when node 5 was added': about 20% (consistent) against 80% (modulo). 'Share of keys per node': five figures near 20% each."
+       }
+      ],
+      "interactions": [
+       "Press 'Add node 5': about a fifth of the dots are ringed, all recoloured to node 5.",
+       "Switch to Modulo and add the node again: about four fifths of the dots change colour, in every direction.",
+       "Drag points per node down to 1: the per-node shares become very uneven and the moved share swings widely from run to run."
+      ],
+      "defaults": "4 nodes, 160 points per node, 1,000 sample keys, consistent hashing, node 5 not yet added.",
+      "mustBeTrue": [
+       "With consistent hashing, going from N to N + 1 nodes moves about 1 / (N + 1) of the keys: about 20% for 4 to 5 and about 9% for 10 to 11.",
+       "Every key that moves goes to the new node; no key moves between two existing nodes.",
+       "With modulo placement the same change moves 80% of the keys.",
+       "Using many points per node (on the order of 100 to 200) evens out each node's share; with one point per node the shares can differ severalfold."
+      ]
+     }
+    }
+   ],
+   "primitives": [
+    "stepper",
+    "heatmap-table",
+    "metric",
+    "callout",
+    "new:hash-ring",
+    "button",
+    "segmented-control",
+    "slider"
+   ]
+  },
+  {
+   "id": "backend-networking-20",
+   "persona": "backend engineer on call for a logistics API running on AWS",
+   "register": "pasted-data",
+   "need": "Find the cause of rare 502s that leave no trace in the application logs, and stop them.",
+   "turns": [
+    {
+     "say": "random 502s from our ALB, maybe 1 in a few thousand requests, no errors at all in the node logs. express on node 18 in ECS. sample line from the alb access log:\n\nh2 2026-12-22T14:03:11.482913Z app/prod-api/50dc6c495c0c9188 203.0.113.42:51832 10.0.2.117:3000 0.001 -1 -1 502 - 412 288 \"POST https://api.parcelhop.io:443/v1/shipments HTTP/2.0\" \"okhttp/4.12.0\" TLS_AES_128_GCM_SHA256 TLSv1.3\n\ncpu and memory are fine. any idea",
+     "intent": "diagnose",
+     "dependsOn": [],
+     "ideal": {
+      "format": "prose+block",
+      "why": "The log line already says the app never answered, and the cause is a race between two timers; marking the fields and drawing the two timers on one axis makes a famously confusing bug easy to see.",
+      "layout": "Answer first: 'This looks like the keep-alive race between the load balancer and Node. Node closes an idle connection after 5 seconds; the ALB believes it can keep reusing that connection for 60. Now and then the ALB sends a request down a connection at the very moment Node is closing it, gets nothing back, and returns 502. Node never saw the request, which is why its logs are clean.' Then the pasted log line with the three telling fields marked. Then a timeline of one idle connection with both timers on it and the danger zone shaded. Then the two defaults side by side.",
+      "elements": [
+       {
+        "kind": "new:annotated-source",
+        "purpose": "Their ALB log line, verbatim, with marks: '0.001 -1 -1' labelled 'handed to the target after 1 ms; target processing time -1: the target never answered'; '502 -' labelled 'ALB sent 502; the target sent no status at all'; '10.0.2.117:3000' labelled 'the Node task it tried'."
+       },
+       {
+        "kind": "timeline",
+        "purpose": "One idle connection between ALB and Node, 0 to 60 s. A mark at 5 s 'Node closes it (keepAliveTimeout 5 s)', a mark at 60 s 'ALB would close it (idle timeout 60 s)'. The span from 5 to 60 s is shaded 'ALB still thinks it is usable'. A request arrow at 5.0 s meets Node's close going the other way and ends in '502'."
+       },
+       {
+        "kind": "key-value-list",
+        "purpose": "'ALB idle timeout (default)': 60 s. 'Node server.keepAliveTimeout (default)': 5 s. 'Rule': the target must wait longer than the load balancer."
+       },
+       {
+        "kind": "slider",
+        "purpose": "'Node keepAliveTimeout', 1 to 90 s, default 5 s; moves the first mark on the timeline."
+       }
+      ],
+      "interactions": [
+       "Drag keepAliveTimeout past 60 s: the shaded danger span disappears, because the ALB now always closes first.",
+       "Hover a marked field in the log line to read what the value means."
+      ],
+      "defaults": "Their log line; ALB idle timeout 60 s; Node keepAliveTimeout 5 s.",
+      "mustBeTrue": [
+       "In an ALB access log, a target_processing_time of -1 with a target status of '-' means the load balancer got no response from the target.",
+       "Node's http server closes idle keep-alive connections after server.keepAliveTimeout, which defaults to 5,000 ms.",
+       "An Application Load Balancer's idle timeout defaults to 60 seconds.",
+       "The race disappears when the target's keep-alive timeout is longer than the load balancer's idle timeout, for example 65 s against 60 s."
+      ]
+     }
+    },
+    {
+     "say": "correction, just checked the dockerfile and we're on node 20 not 18. same deal? what numbers do i actually set",
+     "intent": "procedure",
+     "dependsOn": [
+      0
+     ],
+     "ideal": {
+      "format": "prose",
+      "why": "The correction changes nothing and the fix is two lines; say so and show them.",
+      "layout": "No block. 'Same deal: the default is still 5 seconds in Node 20. Set the keep-alive timeout a little above the ALB's 60, and, as a harmless precaution, the headers timeout a little above that.' Then four lines of code with the two settings marked. One closing line: if someone has changed the ALB idle timeout from 60, keep Node's value above whatever it is now.",
+      "elements": [
+       {
+        "kind": "text",
+        "purpose": "The answer to the version question (unchanged in Node 20), the rule for choosing the two numbers, and the note about a non-default ALB idle timeout."
+       },
+       {
+        "kind": "code",
+        "purpose": "JavaScript: const server = app.listen(3000); server.keepAliveTimeout = 65_000; (marked, comment 'longer than the ALB idle timeout of 60 s') server.headersTimeout = 66_000; (marked, comment 'kept above keepAliveTimeout: old Node versions needed it, and it does no harm')."
+       }
+      ],
+      "interactions": [],
+      "defaults": "No controls.",
+      "mustBeTrue": [
+       "server.keepAliveTimeout defaults to 5,000 ms in both Node 18 and Node 20.",
+       "server.headersTimeout defaults to 60,000 ms in Node 20; setting it just above keepAliveTimeout (66,000 against 65,000 ms) is a common precaution carried over from older Node versions, not what fixes the 502s.",
+       "65,000 ms is 5 seconds longer than the ALB's default 60-second idle timeout, so the ALB always closes an idle connection first.",
+       "Express's app.listen() returns the Node http.Server on which these properties are set."
+      ]
+     }
+    },
+    {
+     "say": "should the android app just retry on 502 until we ship that",
+     "intent": "decide",
+     "dependsOn": [
+      0,
+      1
+     ],
+     "ideal": {
+      "format": "prose",
+      "why": "It is a yes for some requests and a careful no for others; two sentences and a short rule carry that better than any widget.",
+      "layout": "No block. 'For GET requests, yes: one or two retries with a short delay is safe and will hide this. For POST /v1/shipments, be careful: in this race the request almost certainly never reached Node, but the app cannot know that from a 502, and a retry of a request that did get through creates a second shipment.' Then the rule: retry POSTs only if they carry an idempotency key the server checks. One line on the client: OkHttp will not do this for you, since its built-in retry covers connection failures, not HTTP status codes, so it needs a small interceptor.",
+      "elements": [
+       {
+        "kind": "text",
+        "purpose": "The split answer (GET yes, POST only with an idempotency key), the reason, and the note that OkHttp needs an interceptor to retry on a status code."
+       }
+      ],
+      "interactions": [],
+      "defaults": "No controls.",
+      "mustBeTrue": [
+       "GET, PUT and DELETE are idempotent under RFC 9110 and can be retried safely; POST is not.",
+       "A 502 from the load balancer does not tell the client whether the request reached the application.",
+       "OkHttp's retryOnConnectionFailure setting retries connection-level failures; it does not retry because a response has status 502.",
+       "The 502 in the pasted log line was a POST to /v1/shipments, the kind of request that needs an idempotency key before it is retried."
+      ]
+     }
+    }
+   ],
+   "primitives": [
+    "new:annotated-source",
+    "timeline",
+    "key-value-list",
+    "slider",
+    "text",
+    "code"
+   ]
+  }
+ ]
+}

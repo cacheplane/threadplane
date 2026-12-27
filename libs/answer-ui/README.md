@@ -136,7 +136,7 @@ If the block says that part of the page did not load, see [when a block does not
 
 ### Instructions for the model
 
-To use a real agent, keep the chat and replace the fake session with a LangGraph or AG-UI one, as the README of `@threadplane/react` or `@threadplane/angular` shows. Then your server adds one text of about 12,000 characters to the model's instructions. On Node, call `messageInstructions()` from `@threadplane/answer-ui/compiler`. For any other server, write the same text to a file when you build. Run the command in the folder of your web app, so that the instructions and the engine are of one version:
+To use a real agent, keep the chat and replace the fake session with a LangGraph or AG-UI one, as the README of `@threadplane/react` or `@threadplane/angular` shows. Then your server adds one text of about 34,000 characters to the model's instructions. On Node, call `messageInstructions()` from `@threadplane/answer-ui/compiler`. For any other server, write the same text to a file when you build. Run the command in the folder of your web app, so that the instructions and the engine are of one version:
 
 ```sh
 npx @threadplane/answer-ui instructions --message > instructions.txt
@@ -154,7 +154,7 @@ Chat remembers both for as long as it keeps the session, and another thread is a
 
 React takes `<Chat generativeUi={{ answerUi: false }} />` and Angular `<chat [agent]="agent" [answerUi]="false" />`. Blocks are then ordinary code, and a build that splits code downloads nothing of this package.
 
-A build that is one script cannot download anything later, so it carries the compiler and the engine from the start: about 740 kB more with gzip, whether blocks are on or off. To leave them out, turn blocks off and take the registration out of the build as well:
+A build that is one script cannot download anything later, so it carries the compiler and the engine from the start: about 940 kB more with gzip, whether blocks are on or off. To leave them out, turn blocks off and take the registration out of the build as well:
 
 - **React.** Let the bundler replace `@threadplane/answer-ui/react/chat` with a module that holds `export const answerUi = () => ({ render: () => null })`. In Vite that is `resolve.alias`, in esbuild `alias`.
 - **Angular.** The CLI always splits. If a second bundler joins its files into one script, name `@threadplane/answer-ui/angular/chat` in `externalDependencies` in `angular.json` and as external in that bundler. A path in `tsconfig.json` does not reach it.
@@ -470,7 +470,7 @@ A page that loads more than one copy of the package, such as two separately buil
 
 ## Load the engine
 
-There is nothing to set up. The engine and its worker are ordinary parts of the package, so your bundler carries them, in development and in production, under a sub-path and from another origin. The page loads them with the first block and not before, unless the build is [one script](#turn-blocks-off). Together with the compiler and the renderer that is about 600 kB with gzip.
+There is nothing to set up. The engine and its worker are ordinary parts of the package, so your bundler carries them, in development and in production, under a sub-path and from another origin. The page loads them with the first block and not before, unless the build is [one script](#turn-blocks-off). Together with the compiler and the renderer that is about 770 kB with gzip.
 
 If your page cannot use what the bundler made, serve the files yourself. Copy them, again after each update of this package:
 
@@ -504,7 +504,7 @@ Look in the console first. It names a file that did not load, once for each page
 
 ## Theme and accessibility
 
-Set these custom properties on the block or any ancestor: `--tp-answer-ui-ink`, `--tp-answer-ui-paper`, `--tp-answer-ui-signal`, `--tp-answer-ui-on-signal` (text on the accent, such as on a primary button), `--tp-answer-ui-muted` and `--tp-answer-ui-tint`. Each defaults to the matching chat theme token of the page and then to Threadplane's colors. Those follow the page's `color-scheme`, so a page that sets `light dark` but always paints a light background has to set these properties itself. Buttons take the accent of the chat as it is. Charts, sliders and shapes take it too, darker or lighter only as far as they need to stand out from the paper. A paper that lets the page show through counts as very light when the ink is dark, and as very dark when the ink is light. An accent that is black, white, gray or a very dark color would look like text there, so drawings then use Threadplane's amber. Where the chat's text color for its accent would be hard to read, text on the accent is black or white. A color you set with `--tp-answer-ui-signal` is used everywhere as it is. Browsers without relative colors use the amber for all drawings. In forced colors the renderer uses the system colors. The model cannot name a style, a class or an attribute. The renderer sets a fixed list of them, some from the colors, numbers and text of the block, which it checks first.
+Set these custom properties on the block or any ancestor: `--tp-answer-ui-ink`, `--tp-answer-ui-paper`, `--tp-answer-ui-signal`, `--tp-answer-ui-on-signal` (text on the accent, such as on a primary button), `--tp-answer-ui-muted` and `--tp-answer-ui-tint`. Each defaults to the matching chat theme token of the page and then to Threadplane's colors. Those follow the page's `color-scheme`, so a page that sets `light dark` but always paints a light background has to set these properties itself. Buttons take the accent of the chat as it is. Charts, sliders and shapes take it too, darker or lighter only as far as they need to stand out from the paper. A paper that lets the page show through counts as very light when the ink is dark, and as very dark when the ink is light. An accent that is black, white, gray or a very dark color would look like text there, so drawings then use Threadplane's amber. Where the chat's text color for its accent would be hard to read, text on the accent is black or white. A color you set with `--tp-answer-ui-signal` is used everywhere as it is. Four more properties are the colors that say what a thing means: `--tp-answer-ui-good`, `--tp-answer-ui-warn`, `--tp-answer-ui-bad` and `--tp-answer-ui-info`. They default to a green, an amber, a red and a blue for a light and for a dark page, each at least 4.5:1 from the paper, and follow no chat token. Text on one of them is black or white, whichever reads there. Browsers without relative colors use the amber for all drawings. In forced colors the renderer uses the system colors. The model cannot name a style, a class or an attribute. The renderer sets a fixed list of them, some from the colors, numbers and text of the block, which it checks first.
 
 Every control is named by its label. Elements are kept from frame to frame, so focus stays on the control the reader is using.
 

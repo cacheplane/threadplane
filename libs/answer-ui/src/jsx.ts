@@ -1,5 +1,5 @@
 import { parse } from '@babel/parser';
-import type { Statement } from '@babel/types';
+import type { JSXElement, JSXFragment, Statement } from '@babel/types';
 import { clock } from './clock';
 import { hookPolicy } from './hook-policy';
 import { maxProgramSize, type Program } from './protocol';
@@ -14,26 +14,20 @@ function parseBody(source: string) {
     throw Error('Expected JSX functions');
   return ast.body;
 }
-function answer(body: Statement[]) {
-  const root = body.at(-1);
+/**
+ * The children of the outer stack, each of them a node of the frame, and where
+ * the first can begin. An element of another kind is one node by itself.
+ */
+function parts(tree: JSXElement | JSXFragment) {
+  const outer =
+    tree.type === 'JSXFragment' ? tree.openingFragment : tree.openingElement;
   if (
-    root?.type !== 'FunctionDeclaration' ||
-    root.id?.name !== 'Answer' ||
-    root.params.length ||
-    root.async ||
-    root.generator ||
-    root.body.directives.length
+    outer.type === 'JSXOpeningElement' &&
+    (outer.name.type !== 'JSXIdentifier' ||
+      outer.name.name !== 'stack' ||
+      outer.attributes.length)
   )
-    throw Error('Expected function Answer()');
-  const last = root.body.body.at(-1);
-  const tree = last?.type === 'ReturnStatement' ? last.argument : undefined;
-  if (
-    tree?.type !== 'JSXElement' ||
-    tree.openingElement.name.type !== 'JSXIdentifier' ||
-    tree.openingElement.name.name !== 'stack' ||
-    tree.openingElement.attributes.length
-  )
-    throw Error('Answer must return a stack');
+    return { opening: tree.start, children: [tree] };
   const children = tree.children.filter(
     (n) =>
       !(n.type === 'JSXText' && !n.value.trim()) &&
@@ -49,6 +43,24 @@ function answer(body: Statement[]) {
     )
   )
     throw Error('Use elements directly under the outer stack');
+  return { opening: outer.end, children };
+}
+function answer(body: Statement[]) {
+  const root = body.at(-1);
+  if (
+    root?.type !== 'FunctionDeclaration' ||
+    root.id?.name !== 'Answer' ||
+    root.params.length ||
+    root.async ||
+    root.generator ||
+    root.body.directives.length
+  )
+    throw Error('Expected function Answer()');
+  const last = root.body.body.at(-1);
+  const tree = last?.type === 'ReturnStatement' ? last.argument : undefined;
+  if (tree?.type !== 'JSXElement' && tree?.type !== 'JSXFragment')
+    throw Error('Answer must return an element, such as <stack>…</stack>');
+  const { opening, children } = parts(tree);
   const state = root.body.body.slice(0, -1);
   if (
     state.some(
@@ -65,7 +77,7 @@ function answer(body: Statement[]) {
     helpers: body.slice(0, -1),
     state,
     children,
-    opening: tree.openingElement.end,
+    opening,
   };
 }
 
@@ -107,13 +119,26 @@ function parseAnswer(source: string) {
     return parseBody(source);
   } catch (error) {
     // The parenthesis that `return (` opened.
-    const closed = source.replace(/(<\/stack>\s*)\}\s*$/, '$1)}');
-    if (closed === source) throw error;
-    try {
-      return parseBody(closed);
-    } catch {
-      throw error;
+    const mended = [source.replace(/((?:<\/\w*>|\/>)\s*)\}\s*$/, '$1)}')];
+    // A file that stops after its outer element lacks that parenthesis and
+    // the brace of the function, or the brace alone. They go at the end, so
+    // every line keeps its number.
+    if (/(?:<\/\w*>|\/>)[\s);]*$/.test(source))
+      mended.push(source + ')}', source + '}');
+    for (const closed of mended) {
+      if (closed === source) continue;
+      let body: Statement[];
+      try {
+        body = parseBody(closed);
+      } catch {
+        continue;
+      }
+      // Closing a helper that stopped early would only hide where it stopped.
+      const root = body.at(-1);
+      if (root?.type === 'FunctionDeclaration' && root.id?.name === 'Answer')
+        return body;
     }
+    throw error;
   }
 }
 
@@ -129,7 +154,7 @@ const maxSpeculatedMs = 200;
 // Try closing only the outer stack and function. A speculative parse can
 // publish real, complete children only. The actual closing syntax is mandatory.
 export function jsxStream(
-  publish: (program: Program, end: number) => void,
+  publish: (program: Program, end: number, line?: number) => void,
   language: 'original' | 'expanded' = 'expanded'
 ) {
   const policy = hookPolicy(true, true, language === 'expanded');
@@ -147,11 +172,12 @@ export function jsxStream(
   const ends: number[] = [];
   function compile(body: Statement[], end: number, final: boolean) {
     const { helpers, state, children, opening } = answer(body);
+    if (children.length > 32)
+      throw Error('The outer stack takes at most 32 elements, and this has more');
     if (
       !opening ||
       opening > source.length ||
-      children.length < revision ||
-      children.length > 32
+      children.length < revision
     )
       throw Error('Invalid JSX structure');
     if (revision && source.slice(0, opening) !== header)
@@ -160,8 +186,11 @@ export function jsxStream(
       if (children[i].end !== ends[i]) throw Error('Changed JSX child');
     if (final && !children.length) throw Error('Empty JSX answer');
     for (const n of children.slice(revision)) {
-      if (!n.end || n.end > source.length)
+      if (!n.end || n.end > source.length) {
+        // An outer element that is one child, closed here only to be tried.
+        if (!final) return;
         throw Error('Incomplete JSX child');
+      }
       let setup = '';
       if (!revision) {
         header = source.slice(0, opening);
@@ -191,7 +220,8 @@ export function jsxStream(
           source: code,
           revision,
         },
-        end
+        end,
+        n.loc?.end.line
       );
     }
   }

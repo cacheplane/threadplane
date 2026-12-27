@@ -3,6 +3,9 @@
  * the figures the words present as results and looks for each one in the
  * example's first frame. Nothing here knows a question or its answer.
  */
+import { describePart, partLines } from '../src/view/parts';
+import { timeText } from '../src/view/text';
+
 /** The part of a frame this reads: view items, or one early control. */
 /* eslint-disable @typescript-eslint/no-explicit-any -- frames of either engine */
 type Item = any;
@@ -277,7 +280,78 @@ export function shownFigures(frame: {
           );
         continue;
       }
-      const control = p.tag === 'input' || p.tag === 'select';
+      if (p.tag === 'facts') {
+        say(p.label);
+        for (const [name, value] of p.rows) say(value, name);
+        continue;
+      }
+      if (p.tag === 'meter') {
+        say(p.label);
+        const kind = kindOf(p.unit);
+        if (p.kind === 'stack')
+          for (const [name, amount] of p.parts ?? []) exact(amount, kind, `${p.label} ${name}`);
+        else exact(p.value, kind, p.label);
+        say(p.display, p.label);
+        for (const [at, name] of p.marks ?? []) exact(at, kind, `${p.label} ${name}`);
+        continue;
+      }
+      if (p.tag === 'code') {
+        // What a listing quotes is not a result of the answer.
+        say(p.label);
+        continue;
+      }
+      if (p.tag === 'formula') {
+        say(p.label);
+        for (const line of p.lines) say(line, p.label);
+        continue;
+      }
+      if (p.tag === 'tokens') {
+        say(p.label);
+        for (const [text, means] of p.parts) say(means, text);
+        continue;
+      }
+      if (p.tag === 'steps') {
+        say(p.label);
+        for (const [text, detail] of p.items) {
+          say(text);
+          say(detail, text);
+        }
+        continue;
+      }
+      if (['plot', 'timeline', 'sequence', 'graph'].includes(p.tag)) {
+        // All it shows, as it says so itself. Where a mark or a handle is, is a setting.
+        say(p.label);
+        const whole = p.tag === 'plot' || p.tag === 'timeline';
+        // Those two say everything in one line. The others begin with their name.
+        for (const line of (describePart(p) ?? '').split('\n').slice(whole || !p.label ? 0 : 1))
+          say(line, whole ? p.label : '', !!(p.scrub || p.drag));
+        continue;
+      }
+      if (['map', 'compass', 'vectors', 'runway', 'cells', 'player'].includes(p.tag)) {
+        // All it shows, as it says so itself: the bearings and ranges of a map
+        // and a compass, the amounts that arrows come to, the distances of a
+        // runway, what cells hold, and the step of a player. Where the reader
+        // put a thing is a setting: the aircraft, the first needle or arrow,
+        // and the step.
+        say(p.label);
+        const moved = p.tag === 'map' && p.drag ? p.places[p.move][0] + ' (' : undefined;
+        partLines(p).forEach((line, at) => {
+          // A map, a compass and arrows begin with their name, which is said.
+          if (!at && ['map', 'compass', 'vectors'].includes(p.tag)) return;
+          const setting =
+            p.tag === 'player' ||
+            (moved !== undefined && line.startsWith(moved)) ||
+            (at === 1 && !!(p.tag === 'compass' ? p.change : p.tag === 'vectors' && p.drag)) ||
+            (p.tag === 'runway' && !!p.scrub && line.startsWith('Aircraft at '));
+          say(line, '', setting);
+        });
+        continue;
+      }
+      const control =
+        p.tag === 'input' || p.tag === 'select' || p.tag === 'choice';
+      // A time of day is on screen as a clock has it, and as its minutes.
+      if (p.type === 'time') say(timeText(p.value), p.label, true);
+      if (p.tag === 'metric') say(p.detail, p.label);
       if (typeof p.value === 'number' && p.tag === 'input')
         exact(p.value, '', p.label ?? '', true);
       if (p.options) say(p.options[p.value], p.label, true);

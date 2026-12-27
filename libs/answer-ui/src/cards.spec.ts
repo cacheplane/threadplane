@@ -50,10 +50,11 @@ describe('a color', () => {
     ['#8ba9', '#88bbaa'],
     ['#8fb8a080', '#8fb8a0'],
     ['tint', 'tint'],
+    ['red', 'bad'],
   ])('%s is %s', (written, used) => {
     expect(open(`<box fill="${written}"><text>{n}</text></box>`).items[0].fill).toBe(used);
   });
-  test.each(['red', 'url(#a)', '#12', '#zzzzzz', 'rgb(1,2,3)', '#123456;x', '#1234567'])('%s is refused', (written) => {
+  test.each(['purple', 'url(#a)', '#12', '#zzzzzz', 'rgb(1,2,3)', '#123456;x', '#1234567'])('%s is refused', (written) => {
     expect(() => open(`<box fill="${written}"><text>{n}</text></box>`)).toThrow();
   });
 });

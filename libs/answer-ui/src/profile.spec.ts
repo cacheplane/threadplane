@@ -77,7 +77,7 @@ test('the advertised file streams, runs and responds in QuickJS', async () => {
       expanded: true,
       deltas: [...example],
     })
-  ).toMatchObject({ failure: null, tested: 8 });
+  ).toMatchObject({ failure: null, tested: 1 });
 });
 
 const wrap = (body: string) =>

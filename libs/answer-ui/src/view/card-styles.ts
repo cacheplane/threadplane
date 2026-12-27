@@ -1,3 +1,5 @@
+import { tones } from './color.js';
+
 /** The part of the default style sheet for cards, boards and tiles. It is placed inside `answerUiStyles`. */
 export const cardStyles = `/* A card. As a button it is a tile: its words are centered, and a ring says which one is chosen. */
 .tp-answer-ui-view [data-primitive='box'] { min-width: 0; padding: 16px; border-radius: 14px; box-sizing: border-box; background-color: var(--tp-answer-ui-tint-used); }
@@ -17,6 +19,7 @@ ${[
   ['mark', 'on-mark', 'signal'],
   ['muted', 'paper'],
   ['tint', 'ink'],
+  ...Object.keys(tones).map((name) => [name, `on-${name}`]),
 ]
   .map(
     ([fill, words, name = fill]) =>

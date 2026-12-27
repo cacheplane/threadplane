@@ -74,7 +74,9 @@ describe('checkMessage', () => {
     expect(syntax.line).toBe(5);
     expect(syntax.message).not.toMatch(/\(\d+:\d+\)/);
     // The end of the program is its last line, not the fence after it.
-    expect(only(good.slice(0, -2))[0].line).toBe(8);
+    expect(only(good.slice(0, good.lastIndexOf('</stack>')) + '\n  )\n}')[0].line).toBe(9);
+    // Without the closers of its return and its function it is whole.
+    for (const end of ['\n}', '\n  )\n}']) expect(only(good.slice(0, -end.length))).toEqual([]);
   });
 
   test('explains a block that is cut short or over a limit', () => {
@@ -433,6 +435,10 @@ ${before}  return (
     expect(checkMessage(block(select)).warnings).toMatchObject([
       { message: expect.stringMatching(/^The select "Day" does nothing/) },
     ]);
+    // A choice among a few is a select in other clothes.
+    expect(checkMessage(block(select.replace('<select', '<choice'))).warnings).toMatchObject([
+      { message: expect.stringMatching(/^The choice "Day" does nothing.* show it as text without a control/) },
+    ]);
   });
 
   // One child of the stack, below a slider that sets n.
@@ -465,6 +471,33 @@ ${before}  return (
       expect(warned(child, before), child).toEqual([
         expect.stringContaining(`${before ? 7 : 6} The ${message}`),
       ]);
+  });
+
+  test('can also be an aircraft, a cell, a needle, the head of an arrow or a step', () => {
+    for (const [child, message] of [
+      ['<map label="Pattern" places={[["A", 0, 0], ["You", 90, 5, "aircraft"]]} onMove={() => {}} />', 'map "Pattern" does nothing, because its onMove is empty'],
+      ['<cells label="Sorted" items={[1, 2]} mark={[1]} onPress={() => {}} />', 'cells "Sorted" does nothing, because its onPress is empty'],
+      ['<compass label="Course" needles={[[90, "Course"]]} onChange={() => {}} />', 'compass "Course" does nothing, because its onChange is empty'],
+      ['<vectors label="Wind" arrows={[["Wind", 240, 18]]} onChange={() => {}} />', 'vectors "Wind" does nothing, because its onChange is empty'],
+      ['<runway label="Roll" length={5000} mark={900} onMark={() => {}} />', 'runway "Roll" does nothing, because its onMark is empty'],
+      ['<runway label="Roll" length={5000} mark={900} onMark={setN} />', 'runway "Roll" has a mark that never moves'],
+      // Where the block is also run, a player without its handler is refused there: it is nothing without one.
+      ['<player label="Walk" step={0} count={3} onChange={() => {}} />', 'player "Walk" does nothing, because its onChange is empty'],
+    ] as const)
+      expect(warned(child), child).toEqual([expect.stringContaining(`6 The ${message}`)]);
+    // Each of them that shows what it sets is in use, and so is one that shows what others set.
+    for (const child of [
+      '<map label="Pattern" places={[["A", 0, 0], ["You", 90, n, "aircraft"]]} onMove={(b, r) => setN(r)} />',
+      '<map label="Pattern" places={[["A", 0, 0], ["You", 90, n, "aircraft"]]} onMove={() => {}} />',
+      '<cells label="Sorted" items={[1, 2]} mark={[n]} onPress={setN} />',
+      '<cells label="Sorted" items={[1, 2]} pointers={[[n, "here"]]} onPress={setN} />',
+      '<compass label="Course" needles={[[n, "Course"]]} onChange={setN} />',
+      '<vectors label="Wind" arrows={[["Wind", 240, n]]} onChange={(b, l) => setN(l)} />',
+      '<runway label="Roll" length={5000} mark={n} onMark={setN} />',
+      '<player label="Walk" step={n} count={3} onChange={setN} />',
+      '<map label="Pattern" places={[["A", 0, 0], ["You", 90, 5, "aircraft"]]} onMove={() => {}} disabled />',
+    ])
+      expect(warned(child), child).toBeUndefined();
   });
 
   test('is not one that is switched off or that shows what others set', () => {
@@ -789,13 +822,11 @@ describe('the first run', () => {
         engine
       ).diagnostics[0].message;
     const rule =
-      'an input holds amounts up to 1,000,000,000 either way, so use a larger unit, such as millions';
-    expect(rate('value={1000000000000}')).toBe(
+      'an input holds amounts up to 30,000,000,000,000 either way, so use a larger unit, such as millions';
+    expect(rate('value={1000000000000000}')).toBe(
       `Failed when it first ran, at child 2 of the stack: value: ${rule}`
     );
-    expect(rate('value={-2e9} max={3e9}')).toContain(`: value: ${rule}`);
-    // This one the model wrote itself.
-    expect(rate('value={5} max={3e9}')).toContain(`: max: ${rule}`);
+    expect(rate('value={-2e15} max={3e15}')).toContain(`: value: ${rule}`);
   });
 
   test('is corrected in the same way', () => {
@@ -828,6 +859,22 @@ describe('the first run', () => {
     expect(applyCorrection(message, weight(press), engine)).toBeUndefined();
   });
 
+  test('a slow machine names the same line', () => {
+    const { now } = clock;
+    let time = 0;
+    // The first try to close the answer early spends all the time there is for it.
+    clock.now = () => (time += 1000);
+    try {
+      expect(checkMessage(block(fails), { open: () => ({
+        install({ revision }) {
+          if (revision === 2) throw new TypeError('no');
+        },
+        dispose: () => undefined,
+      }) }).diagnostics).toMatchObject([{ line: 7 }]);
+    } finally {
+      clock.now = now;
+    }
+  });
   // Compares each number with every other, for every number again.
   const slow = (size: number) =>
     program(

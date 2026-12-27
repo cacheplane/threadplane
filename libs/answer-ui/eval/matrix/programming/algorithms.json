@@ -1,0 +1,2409 @@
+{
+  "domain": "programming",
+  "area": "algorithms",
+  "threads": [
+    {
+      "id": "algorithms-01",
+      "persona": "backend developer in the middle of a code review",
+      "register": "terse",
+      "need": "Confirm that sorting by a second key will not scramble the order from an earlier sort.",
+      "turns": [
+        {
+          "say": "is sorted() in python stable",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a yes/no fact with one consequence worth a line; a block would slow down someone who wants to get back to the review.",
+            "layout": "First word: 'Yes.' Then one sentence: sorted() and list.sort() are both guaranteed stable, so items that compare equal keep the order they came in, also with key= and with reverse=True. One three-line code sample showing two people with the same age keeping their order. Last line: this is what makes 'sort by name, then sort by age' work as a two-key sort.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "'Yes', the guarantee in one sentence, and the two-pass sorting consequence in one more."
+              },
+              {
+                "kind": "code",
+                "purpose": "Three lines of Python: people = [('bob', 25), ('alice', 30), ('carol', 25)]; sorted(people, key=lambda p: p[1]); a comment with the result. Static, no marks needed."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The Python documentation guarantees that sorted() and list.sort() are stable: elements that compare equal keep their original relative order.",
+              "sorted([('bob', 25), ('alice', 30), ('carol', 25)], key=lambda p: p[1]) returns [('bob', 25), ('carol', 25), ('alice', 30)]: bob stays ahead of carol.",
+              "reverse=True keeps stability: the same call with reverse=True returns [('alice', 30), ('bob', 25), ('carol', 25)], bob still ahead of carol.",
+              "The algorithm is Timsort: O(n log n) in the worst case and O(n) on input that is already sorted; CPython 3.11 changed its merge policy (to the Powersort one) without changing the stability guarantee."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "code"
+      ]
+    },
+    {
+      "id": "algorithms-02",
+      "persona": "parent with no programming background, curious after a school talk",
+      "register": "conversational",
+      "need": "Find out whether the 'twenty tries' claim is real and get a feel for why halving is so powerful.",
+      "turns": [
+        {
+          "say": "my daughters teacher told the class you can find any name in a phone book with a million names in 20 tries or less. is that actually true or is it one of those things people just say",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The claim sounds impossible until you watch a million shrink to one in twenty cuts; pressing the cut yourself and then changing the size of the book is the whole lesson.",
+            "layout": "Two sentences first: 'It is true, and 20 is exact. Open the book in the middle, see whether the name comes before or after, throw away the wrong half, and repeat: a million names can only be halved 20 times before one name is left.' Then a bar that stands for the book and gets cut in half each time a button is pressed, a size control, and one result. Last line: it only works because the book is in alphabetical order.",
+            "elements": [
+              {
+                "kind": "new:halving-bar",
+                "purpose": "A wide bar labelled 'Names still possible' starting at 1,000,000. Each press of the button greys out half and writes the new count under it: 500,000, 250,000, 125,000 and so on, with a running 'Try 1, Try 2 ...' counter."
+              },
+              {
+                "kind": "button",
+                "purpose": "'Open at the middle' cuts the remaining part in half; 'Start over' resets."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Names in the book', logarithmic, 10 to 10 billion, default 1,000,000, with tick marks at a thousand, a million, a billion and 'everyone on Earth' (8 billion)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Tries needed at most: 20'."
+              }
+            ],
+            "interactions": [
+              "Press 'Open at the middle' repeatedly: the bar halves each time and reaches a single name on the 20th press.",
+              "Drag the size to 1 billion: the result changes to 30, only ten more tries for a book a thousand times bigger.",
+              "Drag to 8 billion: 33 tries."
+            ],
+            "defaults": "1,000,000 names, no cuts made yet.",
+            "mustBeTrue": [
+              "A sorted list of 1,000,000 names needs at most 20 tries, because 2^20 = 1,048,576 is at least 1,000,000 while 2^19 = 524,288 is not.",
+              "1,000 names need at most 10 tries, 1 billion need 30, and 8 billion need 33.",
+              "After 10 cuts of a million-name book fewer than 1,000 names remain (about 977).",
+              "Doubling the size of the book adds exactly one try.",
+              "The method only works on a sorted list; in an unsorted list of a million names the worst case is a million looks."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:halving-bar",
+        "button",
+        "slider",
+        "metric"
+      ]
+    },
+    {
+      "id": "algorithms-03",
+      "persona": "self-taught developer practising for interviews",
+      "register": "pasted-data",
+      "need": "Find the bug that makes their binary search loop forever and understand why it only shows up for some targets.",
+      "turns": [
+        {
+          "say": "why does this hang\n\ndef find(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if arr[mid] < target:\n            lo = mid\n        else:\n            hi = mid\n    return lo if arr[lo] == target else -1\n\nprint(find([2, 5, 8, 12, 16, 23, 38], 2))   # 0, fine\nprint(find([2, 5, 8, 12, 16, 23, 38], 23))  # never returns",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The fix is one character, but the reason is only convincing when you watch lo, mid and hi stop moving on their own array.",
+            "layout": "One sentence first: 'Line 6: lo = mid can leave lo exactly where it was, because when hi is lo + 1 the midpoint rounds down to lo; change it to lo = mid + 1.' Then the fix as a one-line change to their own function, then their seven-element array with lo, mid and hi pointers that can be stepped, with a choice of target and a switch between their code and the fixed code. A closing note explains why 2 worked: that search only ever moves hi.",
+            "elements": [
+              {
+                "kind": "diff",
+                "purpose": "Their function with one changed line, line 6: '-            lo = mid' / '+            lo = mid + 1'. Line 4 ('mid = (lo + hi) // 2') is kept as context with a short note: it rounds down, which is what lets lo stand still."
+              },
+              {
+                "kind": "array-visualizer",
+                "purpose": "The array [2, 5, 8, 12, 16, 23, 38] with indices 0 to 6 and three labelled pointers lo, mid, hi under the cells; the target cell is outlined."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Next / Back over loop iterations, showing (lo, mid, hi) for each; a 'stuck' banner appears when a state repeats."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Run: Your code | With the fix'. Default 'Your code'."
+              },
+              {
+                "kind": "select",
+                "purpose": "'Target': 2, 5, 8, 12, 16, 23, 38, or a value not in the list (13). Default 23."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: an empty list reaches arr[lo] with lo = 0 and raises IndexError; add a guard."
+              }
+            ],
+            "interactions": [
+              "Step with target 23 on the original code: the pointers reach lo 4, hi 5 and then every further step shows the same state, flagged as stuck.",
+              "Switch to 'With the fix': the same target finishes in 3 steps at index 5.",
+              "Choose target 2: only hi moves, which is why it returned."
+            ],
+            "defaults": "Target 23, their original code, first iteration.",
+            "mustBeTrue": [
+              "With the original code and target 23 the states (lo, mid, hi) are (0, 3, 6), (3, 4, 6), (4, 5, 6), (4, 4, 5), and then (4, 4, 5) repeats forever.",
+              "Target 2 returns 0 after three iterations, (0, 3, 6), (0, 1, 3), (0, 0, 1), because only hi ever moves.",
+              "With the original code every other value in this array (5, 8, 12, 16, 23, 38) hangs; 2 is the only element that returns.",
+              "With lo = mid + 1, find(arr, 23) returns 5 after 3 iterations and find(arr, 13) returns -1.",
+              "find([], 5) raises IndexError in both versions, because the loop is skipped and arr[0] does not exist."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diff",
+        "array-visualizer",
+        "step-through",
+        "segmented-control",
+        "select",
+        "callout"
+      ]
+    },
+    {
+      "id": "algorithms-04",
+      "persona": "hobbyist writing a paint-bucket tool for a pixel editor in Python",
+      "register": "pasted-data",
+      "need": "Get the flood fill working on a real-sized image and know whether the code or the image is at fault.",
+      "turns": [
+        {
+          "say": "flood fill works on my 20x20 test image but on the real one (2000x2000) i get this\n\n  File \"flood.py\", line 9, in fill\n    fill(grid, r + 1, c, color)\n  File \"flood.py\", line 9, in fill\n    fill(grid, r + 1, c, color)\n  [Previous line repeated 995 more times]\n  File \"flood.py\", line 4, in fill\n    if grid[r][c] != 0:\nRecursionError: maximum recursion depth exceeded in comparison\n\nis there a bug in my code or is the image just too big",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The diagnosis is two sentences and the cure is a dozen lines to paste; nothing here needs to be adjusted or watched.",
+            "layout": "Answer first: 'Neither, really: the logic is right, but each pixel is a nested function call and Python stops at 1,000 calls deep by default. Your fill went straight down one column of a 2,000-row image.' One sentence on why the 20x20 test passed (400 pixels can never nest 1,000 deep). Then the replacement: the same fill written with a list used as a stack, about 12 lines, with the lines that replace the recursion marked. Last line warns that raising the limit with sys.setrecursionlimit is not the fix.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The diagnosis, why the small image passed, and the one-line warning about sys.setrecursionlimit."
+              },
+              {
+                "kind": "code",
+                "purpose": "An iterative fill(grid, r, c, color): stack = [(r, c)]; while stack: pop, skip if out of bounds or grid[r][c] != 0, set colour, push the four neighbours. The 'stack = [(r, c)]', 'while stack:' and 'stack.append(...)' lines are marked as the replacement for the recursive calls."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "CPython's default recursion limit is 1000 (sys.getrecursionlimit() returns 1000).",
+              "A 20x20 image has 400 pixels, and every nested call has coloured a different pixel, so the recursive fill can never be more than about 400 calls deep; a 2000x2000 image has 4,000,000 pixels, and one straight column alone is 2,000 calls deep, twice the limit.",
+              "The traceback shows the same line (the r + 1 call) repeated, which means the fill was travelling straight down.",
+              "The explicit-stack version has no depth limit: its stack is an ordinary list on the heap. Each pixel is coloured once and pushes its four neighbours, so there are at most 4 x 4,000,000 = 16,000,000 pushes for this image; the list can hold the same pixel more than once, so its length can exceed the pixel count.",
+              "Raising the limit with sys.setrecursionlimit is not a safe fix: the Python documentation warns that a limit that is too high can crash the interpreter."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "code"
+      ]
+    },
+    {
+      "id": "algorithms-05",
+      "persona": "staff engineer sizing a seen-URL filter for a crawler",
+      "register": "expert",
+      "need": "Get the two sizing numbers for a Bloom filter and see what a looser error rate would save.",
+      "turns": [
+        {
+          "say": "bloom filter, 50M urls, 0.1% fp. bits and k?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They want two numbers now, and the very next question is always 'what if I accept 1%', so the two inputs should be editable in place.",
+            "layout": "One line first: 'About 719 million bits (90 MB) and 10 hash functions.' Then a compact calculator: two inputs, three results, and the two formulas underneath in small type. Nothing else.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Items (n)', default 50,000,000."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'False-positive rate', logarithmic, 0.001% to 5%, default 0.1%."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Three results: 'Size 718.9 Mbit (89.9 MB)', 'Hash functions k = 10', 'Bits per item 14.4'."
+              },
+              {
+                "kind": "formula",
+                "purpose": "m = -n ln p / (ln 2)^2 and k = (m / n) ln 2, typeset."
+              }
+            ],
+            "interactions": [
+              "Drag the rate to 1%: size drops to 479.3 Mbit (59.9 MB), k to 7, bits per item to 9.6.",
+              "Change the item count: size scales in proportion, k does not change."
+            ],
+            "defaults": "n = 50,000,000, false-positive rate 0.1%.",
+            "mustBeTrue": [
+              "For 50,000,000 items at 0.1% the optimal size is about 718.9 million bits, which is 89.9 MB (85.7 MiB), or 14.38 bits per item.",
+              "The optimal number of hash functions is 9.97, so k = 10.",
+              "At 1% the same 50,000,000 items need about 479.3 million bits (59.9 MB), 9.59 bits per item, and k = 7 (6.64 before rounding).",
+              "Each tenfold reduction in the false-positive rate costs about 4.8 more bits per item.",
+              "k depends only on the false-positive rate, not on the number of items."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "slider",
+        "metric",
+        "formula"
+      ]
+    },
+    {
+      "id": "algorithms-06",
+      "persona": "complete beginner three weeks into a first programming course",
+      "register": "novice",
+      "need": "See the one thing that makes a stack different from a queue.",
+      "turns": [
+        {
+          "say": "ok probably a dumb question. whats the actual difference between a stack and a queue? we did both this week and they both just hold stuff in a line as far as i can tell, why are there two",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The difference is only visible at the moment something leaves; adding three things and taking them out of both, side by side, shows it in five seconds.",
+            "layout": "One sentence first: 'They hold things the same way; the difference is which one comes out: a stack gives back the newest (a pile of plates), a queue gives back the oldest (a line at a shop).' Then the two side by side, fed by the same two buttons, each with its own 'came out' strip. Then two lines of everyday uses: undo and the browser Back button are stacks; a print queue and a waiting list are queues. A last line for Python: a list is a fine stack, use collections.deque for a queue.",
+            "elements": [
+              {
+                "kind": "array-visualizer",
+                "purpose": "Two lanes. Left, 'Stack', drawn as a vertical pile with an arrow marking the top. Right, 'Queue', drawn as a horizontal line with 'in' at the back and 'out' at the front. Both receive the same items (A, B, C ...)."
+              },
+              {
+                "kind": "button",
+                "purpose": "'Add' puts the next letter into both; 'Take one out' removes one from both; 'Reset'."
+              },
+              {
+                "kind": "text",
+                "purpose": "Under each lane a 'Came out:' strip that fills in order, so after three removals it reads C B A on the left and A B C on the right."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip for Python: list.append and list.pop make a stack; for a queue use collections.deque and popleft, because list.pop(0) has to shift every remaining item."
+              }
+            ],
+            "interactions": [
+              "Press Add three times, then Take one out three times: the left strip reads C, B, A and the right reads A, B, C.",
+              "Mix adds and removes: the stack always gives back the most recent item still inside, the queue the one that has waited longest."
+            ],
+            "defaults": "Both empty, next item A.",
+            "mustBeTrue": [
+              "After adding A, B, C a stack returns C, B, A (last in, first out) and a queue returns A, B, C (first in, first out).",
+              "In Python list.append and list.pop() are both O(1), so a list is a good stack.",
+              "list.pop(0) is O(n) because every remaining element shifts down; collections.deque.popleft() is O(1).",
+              "Undo history and the function call stack are stacks; a print queue and breadth-first search use queues."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "array-visualizer",
+        "button",
+        "text",
+        "callout"
+      ]
+    },
+    {
+      "id": "algorithms-07",
+      "persona": "data engineer tightening a nightly job",
+      "register": "terse",
+      "need": "Pick the right call for the ten largest values out of five million and know why.",
+      "turns": [
+        {
+          "say": "top 10 out of 5M floats in python. sorted(xs)[-10:] or heapq.nlargest(10, xs)?",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a choice between two one-liners with one reason behind it; the answer is the line to paste and three facts, not something to operate.",
+            "layout": "Answer first: 'heapq.nlargest(10, xs).' One sentence of reason: it walks the list once keeping only the best ten, instead of ordering all five million and building a second 5M-element list. Then a short list of three points: the result order differs (largest first), the rule for when sorting wins (when you want a large share of the list), and the NumPy route if xs is an array. One code line for each.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The pick and the reason in two sentences, then a three-item list: result order, when to switch to sorted(), and the NumPy alternative."
+              },
+              {
+                "kind": "code",
+                "purpose": "Three lines: 'top = heapq.nlargest(10, xs)  # largest first'; 'top = sorted(xs, reverse=True)[:10]  # same result, full sort'; 'top = np.partition(arr, -10)[-10:]  # NumPy, unordered'."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "heapq.nlargest(10, xs) returns the ten largest values in descending order and is equivalent to sorted(xs, reverse=True)[:10]; sorted(xs)[-10:] returns the same ten in ascending order.",
+              "nlargest is O(n log k) time with O(k) extra memory: a heap of 10 items, against a full sort's O(n log n).",
+              "For n = 5,000,000, n log2 n is about 111 million (log2 n is 22.25) while n log2 k for k = 10 is about 16.6 million.",
+              "sorted(xs) builds a new list of 5,000,000 references, about 40 MB of pointers on a 64-bit build.",
+              "The Python documentation says nlargest and nsmallest work best for small k, that sorted() is better when k is large, and that max() is better when k is 1; for a NumPy array np.partition selects in O(n)."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "code"
+      ]
+    },
+    {
+      "id": "algorithms-08",
+      "persona": "computer science undergraduate the night before an algorithms exam",
+      "register": "messy",
+      "need": "Be able to reproduce a merge sort trace by hand, including the comparison count the professor asks for.",
+      "turns": [
+        {
+          "say": "can u trace merge sort on 38 27 43 3 9 82 10 , exam is tmrw and i keep messing up the middle part where it merges back",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They get lost in the merge-back phase, so the answer has to be the whole split-and-merge picture with each merge playable one comparison at a time.",
+            "layout": "One sentence first: 'It ends as 3 9 10 27 38 43 82: three levels of splitting down to single numbers, then six merges back up.' Then the hourglass picture (splits on top, merges underneath) with their seven numbers, a stepper that walks the six merges in the order the recursion does them, and a close-up of the merge in progress with its two read positions. A switch covers the one thing textbooks disagree on: which half gets the extra element when the count is odd.",
+            "elements": [
+              {
+                "kind": "new:split-merge-diagram",
+                "purpose": "Top half: 38 27 43 3 9 82 10 splitting into [38 27 43 3] and [9 82 10], then pairs, then single numbers. Bottom half: the same shape mirrored, each box showing the merged result. The box being built is highlighted; finished boxes are filled in, later ones are empty."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Next / Back / Play. One step per comparison inside a merge, with a caption such as 'Merge 3 of 6: compare 27 and 3, take 3'."
+              },
+              {
+                "kind": "array-visualizer",
+                "purpose": "Close-up of the current merge: the left run, the right run and the output row, with an arrow on the next unread item of each run."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Odd split: extra goes left | extra goes right'. Default left, the split most textbooks draw for this exact list."
+              }
+            ],
+            "interactions": [
+              "Press Next: one comparison is made, the smaller value drops into the output row and its arrow advances.",
+              "Click any merged box in the diagram to jump to the start of that merge.",
+              "Switch the odd split to the right: the tree redraws with [38 27 43] and [3 9 82 10] as the first split; the final answer is unchanged."
+            ],
+            "defaults": "Input 38 27 43 3 9 82 10, extra element to the left half, positioned before the first merge.",
+            "mustBeTrue": [
+              "With the extra element going left, the first split is [38, 27, 43, 3] and [9, 82, 10].",
+              "The six merges, in order, produce [27, 38], [3, 43], [3, 27, 38, 43], [9, 82], [9, 10, 82] and finally [3, 9, 10, 27, 38, 43, 82].",
+              "Seven elements take 6 merges (n - 1) over 3 levels (the ceiling of log2 7).",
+              "With the extra element going right, the first split is [38, 27, 43] and [3, 9, 82, 10] and the sorted result is the same."
+            ]
+          }
+        },
+        {
+          "say": "how many comparisons was that in total? prof always asks",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The total alone will not help in an exam; a per-merge tally next to the trace they just stepped through shows where each comparison comes from.",
+            "layout": "One sentence first: '14 comparisons with that split: 1 + 1 + 3 + 1 + 2 + 6.' Then a six-row table, one row per merge from the trace above, and a one-line rule for checking any merge by hand.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Columns 'Merge', 'Left run', 'Right run', 'Comparisons'. Rows: [38]+[27] 1; [43]+[3] 1; [27 38]+[3 43] 3; [9]+[82] 1; [9 82]+[10] 2; [3 27 38 43]+[9 10 82] 6. Footer 'Total 14'. Follows the odd-split setting from the previous block."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: merging runs of sizes a and b takes at most a + b - 1 comparisons, and fewer when one run empties early."
+              }
+            ],
+            "interactions": [
+              "Click a row: the trace above jumps to that merge so the comparisons can be counted one by one.",
+              "If the odd-split switch above is set to 'extra goes right', the rows and the total change to 13."
+            ],
+            "defaults": "The split chosen in the previous answer (extra element left).",
+            "mustBeTrue": [
+              "With the extra element going left the merges take 1, 1, 3, 1, 2 and 6 comparisons: 14 in total.",
+              "With the extra element going right the merges take 1, 2, 1, 1, 2 and 6 comparisons: 13 in total.",
+              "14 is the worst case for 7 elements with this top-down split: no ordering of seven distinct values needs more.",
+              "The final merge of a 4-run and a 3-run takes 6 comparisons, the maximum of 4 + 3 - 1.",
+              "No comparison sort can guarantee fewer than 13 comparisons for 7 elements (the ceiling of log2 of 7! = 5040)."
+            ]
+          }
+        },
+        {
+          "say": "wait does it do less work if the list is already sorted or is it the same",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The honest answer is 'a little less, but not the way you hope', and it is two numbers and one reason. Three bars for three numbers would add nothing, and the trace from the first answer is still there if they want to watch it happen.",
+            "layout": "Two sentences first: 'Slightly less: 11 comparisons instead of 14, because each merge stops comparing as soon as the left run is used up. But it still splits everything and copies all 20 values, so it is still an n log n sort.' Then the per-merge counts on one line, so they can be checked against the tally in the last answer: 1, 1, 2, 1, 2, 4 for the sorted list against 1, 1, 3, 1, 2, 6. One half-line in case they switched the trace to 'extra goes right': then it is 9 against 13. Last line, for the exam: insertion sort is the one that gets fast on sorted input (6 comparisons, nothing moved), which is why Python's Timsort looks for runs that are already sorted before it merges.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The verdict in two sentences, the per-merge counts for the sorted list next to the ones from the tally, the figures for the other split, and the one-line contrast with insertion sort."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "On 3 9 10 27 38 43 82 with the extra element going left, merge sort makes 11 comparisons (1, 1, 2, 1, 2, 4), against 14 for the original order.",
+              "With the extra element going right, the sorted list takes 9 comparisons against 13 for the original order.",
+              "The number of values copied into merged runs is 20 whatever the order (2 + 2 + 4 + 2 + 3 + 7).",
+              "Insertion sort on the already sorted list makes 6 comparisons (n - 1) and moves nothing."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:split-merge-diagram",
+        "step-through",
+        "array-visualizer",
+        "segmented-control",
+        "table",
+        "callout",
+        "text"
+      ]
+    },
+    {
+      "id": "algorithms-09",
+      "persona": "junior developer prototyping delivery routing between six depots",
+      "register": "pasted-data",
+      "need": "Get the cheapest route through their own graph and understand how it responds when a road changes.",
+      "turns": [
+        {
+          "say": "shortest path from A to F?\n\ngraph = {\n  'A': {'B': 4, 'C': 2},\n  'B': {'A': 4, 'C': 1, 'D': 7},\n  'C': {'A': 2, 'B': 1, 'D': 9, 'E': 11},\n  'D': {'B': 7, 'C': 9, 'E': 2, 'F': 6},\n  'E': {'C': 11, 'D': 2, 'F': 3},\n  'F': {'D': 6, 'E': 3}\n}",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A pasted dictionary is hard to see as a network; drawing it with the route lit up answers the question and lets them poke the weights, which is what they will do next.",
+            "layout": "One line first: 'A to C to B to D to E to F, total cost 15.' Then their dictionary drawn as six nodes and nine weighted roads with the route highlighted, a small table of the cheapest cost from A to every node, and a stepper showing the order Dijkstra's algorithm settles the nodes. One closing remark: the direct road A to B (4) is not used, because going through C costs 3.",
+            "elements": [
+              {
+                "kind": "node-link-graph",
+                "purpose": "Nodes A to F laid out left to right, nine edges labelled with their weights, the route A-C-B-D-E-F drawn thick. Each weight is an editable number; start and end nodes can be re-picked by clicking."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Total cost 15' and the route as text 'A, C, B, D, E, F'."
+              },
+              {
+                "kind": "table",
+                "purpose": "'Cheapest cost from A': A 0, C 2, B 3, D 10, E 12, F 15, with a 'via' column (C via A, B via C, D via B, E via D, F via E)."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Next / Back over Dijkstra's steps: the node being settled is ringed, tentative costs on unsettled nodes update. Settle order A, C, B, D, E, F."
+              }
+            ],
+            "interactions": [
+              "Click a weight and type a new value: the route, total and table update.",
+              "Click another node as the destination: the route to that node is highlighted and the total changes (D gives 10).",
+              "Step through: B's tentative cost drops from 4 to 3 when C is settled."
+            ],
+            "defaults": "The pasted graph, treated as two-way roads; start A, end F.",
+            "mustBeTrue": [
+              "The cheapest route from A to F is A, C, B, D, E, F with cost 2 + 1 + 7 + 2 + 3 = 15.",
+              "Cheapest costs from A are C 2, B 3, D 10, E 12 and F 15.",
+              "Dijkstra's algorithm settles the nodes in the order A, C, B, D, E, F.",
+              "The next best routes cost 16, for example A, C, E, F (2 + 11 + 3) and A, B, D, E, F (4 + 7 + 2 + 3).",
+              "The direct edge A to B (4) is not on the route because A to C to B costs 3."
+            ]
+          }
+        },
+        {
+          "say": "what if the B to D road is 1 instead of 7",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is one edit to the graph already on screen; the answer is the new total and the same picture with that weight changed, not a new explanation.",
+            "layout": "One line: 'Same route, but the total drops from 15 to 9.' Then the same graph with the B-D weight now 1 and marked as changed, the updated total, and the updated cost table with the changed rows marked.",
+            "elements": [
+              {
+                "kind": "node-link-graph",
+                "purpose": "The graph from the previous answer with B-D shown as 1 (a small 'was 7' tag on the edge); route A-C-B-D-E-F still highlighted. Weights stay editable."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Total cost 9', with a delta 'down 6 from 15'."
+              },
+              {
+                "kind": "table",
+                "purpose": "'Cheapest cost from A': A 0, C 2, B 3, D 4, E 6, F 9; the D, E and F rows are marked as changed."
+              },
+              {
+                "kind": "button",
+                "purpose": "'Reset to your graph' puts B-D back to 7."
+              }
+            ],
+            "interactions": [
+              "Edit B-D again: at 12 the total only rises to 16 and the highlight leaves B-D; two routes tie at 16, A, C, E, F and A, C, D, E, F, and both are drawn.",
+              "Press 'Reset to your graph' to return B-D to 7."
+            ],
+            "defaults": "The graph as left in the previous block, with B-D set to 1.",
+            "mustBeTrue": [
+              "With B-D = 1 the route is still A, C, B, D, E, F and the total is 2 + 1 + 1 + 2 + 3 = 9.",
+              "Cheapest costs from A become D 4, E 6 and F 9; B (3) and C (2) do not change.",
+              "With B-D raised to 12 instead, the cheapest cost to F is 16 and two routes tie for it: A, C, E, F (2 + 11 + 3) and A, C, D, E, F (2 + 9 + 2 + 3). D then costs 11 (via C)."
+            ]
+          }
+        },
+        {
+          "say": "can any of these be negative? theres one leg where we get paid to bring empties back so the cost is basically below zero",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two different things go wrong and each needs its own tiny picture: a three-node case where the algorithm locks in a wrong answer, and their own two-way graph where no answer exists at all.",
+            "layout": "Answer first: 'No, for two reasons. Dijkstra's algorithm settles a node the moment it looks cheapest and never goes back to it, so a leg that pays you, found later, is ignored. And on two-way roads like yours a negative leg is a money machine: drive it back and forth and the cost falls forever, so there is no shortest route.' Then a three-node counter-example that can be stepped, a warning about their graph, and one line on what to use instead.",
+            "elements": [
+              {
+                "kind": "node-link-graph",
+                "purpose": "Three nodes, one-way roads: S to A cost 2, S to B cost 5, B to A cost -4. Labels show Dijkstra's answer for A (2) next to the true cheapest (1, via B)."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Three steps: settle S; settle A at 2 (marked final); settle B at 5 and discover A could have cost 1, too late."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: in the pasted graph every road is two-way, so setting B-D to -1 lets a route loop B, D, B for -2 a lap; 'shortest path' stops meaning anything."
+              },
+              {
+                "kind": "text",
+                "purpose": "One line: with one-way roads and negative weights use Bellman-Ford, which also reports a negative loop; it is slower, O(V x E) against O((V + E) log V) for Dijkstra with a binary heap."
+              }
+            ],
+            "interactions": [
+              "Step through the three-node example to see A marked final at 2 before the -4 road is ever looked at.",
+              "Edit the -4: at -3 or higher (B to A no cheaper than going direct) the two answers agree again."
+            ],
+            "defaults": "The three-node example with weights 2, 5 and -4.",
+            "mustBeTrue": [
+              "In the example Dijkstra's algorithm, which never reopens a settled node, fixes A at cost 2 before it looks at B; the true cheapest is 5 + (-4) = 1 via B.",
+              "With B to A at -3 the route via B costs 2, the same as the direct road, so the reported cost is correct again.",
+              "In an undirected graph any negative edge forms a negative cycle: with B-D = -1, going B to D and back costs -2 each time.",
+              "Bellman-Ford runs in O(V x E); on the pasted graph (6 nodes, 9 two-way roads, so 18 directed edges) that is at most 5 x 18 = 90 edge relaxations."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "node-link-graph",
+        "metric",
+        "table",
+        "step-through",
+        "button",
+        "callout",
+        "text"
+      ]
+    },
+    {
+      "id": "algorithms-10",
+      "persona": "senior Java developer tuning a batch loader",
+      "register": "expert",
+      "need": "Size a HashMap so that loading a million entries never triggers a rehash.",
+      "turns": [
+        {
+          "say": "if I do new HashMap<>(1_000_000) and then put exactly 1M entries it never resizes, right?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The assumption is wrong in a way that is easiest to see as one bar: a million entries overshooting a threshold that sits below the capacity they asked for.",
+            "layout": "Answer first: 'It resizes once. The argument is a table size, not an entry count: it rounds up to 1,048,576 slots, and at the default load factor of 0.75 the map doubles when the 786,433rd entry goes in.' Then the fix as two lines of code, and a small calculator with the entry count and load factor that shows table size, threshold and whether a resize happens.",
+            "elements": [
+              {
+                "kind": "band-chart",
+                "purpose": "One horizontal bar: entries (1,000,000) against two marks, 'resize threshold 786,432' and 'table size 1,048,576'. The part beyond the threshold is shown in the warning colour."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Entries you will put', default 1,000,000."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Load factor', 0.25 to 1.0, step 0.05, default 0.75."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Resizes: 1' for their call, and for the corrected one 'Pass to the constructor: 1,333,334', 'Table size: 2,097,152', 'Threshold: 1,572,864', 'Resizes: 0'."
+              },
+              {
+                "kind": "code",
+                "purpose": "Two lines of Java: 'new HashMap<>((int) (1_000_000 / 0.75f) + 1);' and 'HashMap.newHashMap(1_000_000); // Java 19+', the second marked as the preferred form."
+              }
+            ],
+            "interactions": [
+              "Change the entry count: the constructor argument, table size and threshold update, and the resize count for their call drops to 0 once the entries fit under the threshold (786,432 or fewer).",
+              "Set the load factor to 1.0: the threshold equals the table size, 1,048,576, and a million entries fit without a resize."
+            ],
+            "defaults": "1,000,000 entries, load factor 0.75, showing their call new HashMap<>(1_000_000).",
+            "mustBeTrue": [
+              "new HashMap<>(1_000_000) allocates a table of 1,048,576 slots (the next power of two) with a resize threshold of 786,432 at load factor 0.75.",
+              "The 786,433rd put triggers one resize to 2,097,152 slots, whose threshold is 1,572,864.",
+              "(int) (1_000_000 / 0.75f) + 1 is 1,333,334, which rounds up to a 2,097,152-slot table and never resizes for 1,000,000 entries.",
+              "HashMap.newHashMap(int numMappings), added in Java 19, does this calculation for you.",
+              "At load factor 1.0 the threshold of a 1,048,576-slot table is 1,048,576, so 1,000,000 entries fit."
+            ]
+          }
+        },
+        {
+          "say": "and if I don't pass anything, how many resizes on the way to 1M",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The answer is one number and two that put it in proportion. Someone tuning a loader wants them in a sentence; a chart of seventeen doublings shows nothing they cannot already picture.",
+            "layout": "Answer first: '17. The table starts at 16 slots and doubles each time it passes 75% full: on put 13, 25, 49, 97 and so on up to the 786,433rd, ending at 2,097,152 slots.' Second sentence on what that costs: about 1.57 million entries get moved in total, roughly 1.6 moves per entry, so the sum is cheap; what a batch loader feels is the tail, because the last resize alone moves 786,433 entries inside a single put. Last line: sizing the map as in the previous answer removes all 17.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The count with the first few trigger points and the last one, the total and largest single move, and the pointer back to presizing."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The default HashMap starts at 16 slots with load factor 0.75, so the first resize happens on the 13th put; the next ones are on puts 25, 49 and 97.",
+              "Reaching 1,000,000 entries takes 17 doublings, ending at 2,097,152 slots.",
+              "The last resize happens on put 786,433 and moves 786,433 entries.",
+              "Across all 17 resizes 1,572,869 entries are moved, roughly 1.6 per entry inserted."
+            ]
+          }
+        },
+        {
+          "say": "would dropping the load factor to 0.5 buy me faster gets?",
+          "intent": "compare",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The surprise is that for exactly a million entries nothing changes, and a two-column comparison with a movable entry count shows both that and where it would start to matter.",
+            "layout": "Answer first: 'Not at 1M entries: a correctly sized map lands on the same 2,097,152-slot table either way, 48% full, so lookups are identical. A lower load factor only helps when it pushes you onto the next power of two, and then it costs double the table.' Then a two-column comparison driven by the entry count, with the row that differs highlighted.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'Load factor 0.75' and 'Load factor 0.5'. Rows: 'Table size (slots)', 'How full', 'Table array memory', 'Average probes per hit (rule of thumb 1 + fill / 2)'. At 1,000,000 entries both columns read 2,097,152, 48%, about 8 MB, about 1.24."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Entries', 100,000 to 4,000,000, default 1,000,000 (carried from the earlier block)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: memory is for the table array only, with compressed references (4 bytes per slot); the entry objects are the same in both cases."
+              }
+            ],
+            "interactions": [
+              "Drag entries to 1,200,000: the 0.5 column jumps to 4,194,304 slots at 29% full while 0.75 stays on 2,097,152 at 57% full.",
+              "Rows where the two columns are equal are greyed, so the difference stands out."
+            ],
+            "defaults": "1,000,000 entries, as set in the first block; each map presized for its load factor.",
+            "mustBeTrue": [
+              "For 1,000,000 entries both load factors need a 2,097,152-slot table (0.5 needs at least 2,000,000 slots, 0.75 at least 1,333,334), which is 47.7% full.",
+              "For 1,200,000 entries load factor 0.75 still uses 2,097,152 slots (57.2% full) while 0.5 needs 4,194,304 (28.6% full).",
+              "A 2,097,152-slot table array is approximately 8 MB with compressed references (4 bytes each) and approximately 16 MB without.",
+              "By the rule of thumb 1 + fill / 2 for a chained table, an average successful lookup examines about 1.24 entries at 47.7% full, 1.29 at 57.2% and 1.14 at 28.6%."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "band-chart",
+        "number-field",
+        "slider",
+        "metric",
+        "code",
+        "text",
+        "comparison-table",
+        "callout"
+      ]
+    },
+    {
+      "id": "algorithms-11",
+      "persona": "bootcamp student working through LeetCode",
+      "register": "pasted-data",
+      "need": "Understand why 'take the biggest coin' fails here and leave with a solution that passes.",
+      "turns": [
+        {
+          "say": "leetcode 322. coins = [1,5,10,21,25] amount = 63, my answer is 6 expected 3. i just take the biggest coin that fits each time\n\ndef coinChange(coins, amount):\n    coins.sort(reverse=True)\n    count = 0\n    for c in coins:\n        while amount >= c:\n            amount -= c\n            count += 1\n    return count if amount == 0 else -1",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Their code has no bug; the idea is wrong for this coin set, and seeing six coins next to three, then the table that finds the three, is what replaces the idea.",
+            "layout": "Answer first: 'Your code does exactly what you describe; the approach is what fails. Biggest-first gives 25 + 25 + 10 + 1 + 1 + 1 (6 coins), but 21 + 21 + 21 is 3.' Then the two answers as rows of coins, an amount field to try other totals, the table the correct method fills in (fewest coins for every amount from 0 up), and the fixed function with the key line marked.",
+            "elements": [
+              {
+                "kind": "new:chip-row",
+                "purpose": "Two rows of coin chips with a count at the end: 'Biggest first' 25 25 10 1 1 1 = 6 coins; 'Fewest possible' 21 21 21 = 3 coins."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Amount', 0 to 99, default 63."
+              },
+              {
+                "kind": "array-visualizer",
+                "purpose": "A strip of cells 0 to the amount holding 'fewest coins to make this amount'. The cell being filled shows the candidates it compares, for example 63: via 25 (cell 38), via 21 (cell 42), via 10 (cell 53), via 5 (cell 58), via 1 (cell 62)."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Next / Play over the cells; 'Jump to end' fills the strip and traces back the coins used (63, 42, 21, 0)."
+              },
+              {
+                "kind": "code",
+                "purpose": "The corrected coinChange in Python, about 8 lines, with the line 'dp[a] = min(dp[a], dp[a - c] + 1)' marked."
+              }
+            ],
+            "interactions": [
+              "Type 64: biggest-first shows 7 coins, the best shows 4 (21 21 21 1).",
+              "Type 70: both rows show 25 25 10 10, so the two methods agree.",
+              "Step to cell 63: it takes its value from cell 42 plus one coin."
+            ],
+            "defaults": "Coins 1, 5, 10, 21, 25 and amount 63, from the paste.",
+            "mustBeTrue": [
+              "For amount 63 biggest-first uses 6 coins (25, 25, 10, 1, 1, 1) and the fewest possible is 3 (21, 21, 21).",
+              "In the table, cell 21 holds 1, cell 42 holds 2 and cell 63 holds 3.",
+              "For amount 64 biggest-first uses 7 coins and the fewest is 4 (21, 21, 21, 1); for 70 both use 4 (25, 25, 10, 10).",
+              "The table method takes amount x number of coins steps: 63 x 5 = 315 for this input."
+            ]
+          }
+        },
+        {
+          "say": "but it works with normal coins?? thats literally how everyone makes change",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They are right about real money, and the clearest way to show that the 21 is the culprit is to switch it on and off and watch the wrong answers appear.",
+            "layout": "Answer first: 'You are right about real coins: with 1, 5, 10, 25 biggest-first is always best. That is a property of those particular values, not of the method, and adding a 21 breaks it.' Then a chart over every amount from 1 to 99 showing how many extra coins biggest-first wastes, with a switch for the 21 coin, and a count of amounts that go wrong.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "x 'Amount (1 to 99)', y 'Extra coins used by biggest-first'. With the 21 coin included bars appear at 40 amounts, the tallest (4) at 84 and 94; without it the chart is empty."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "'Include the 21 coin', default on (their problem)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Amounts where biggest-first is wrong: 40 of 99' and 'First failure: 31'."
+              }
+            ],
+            "interactions": [
+              "Untick the 21 coin: every bar disappears and the count reads 0 of 99.",
+              "Hover a bar to see both answers, for example 31: biggest-first 25 5 1 (3 coins), best 21 10 (2 coins)."
+            ],
+            "defaults": "Coins 1, 5, 10, 21, 25 with the 21 included; amounts 1 to 99.",
+            "mustBeTrue": [
+              "With coins 1, 5, 10, 25 biggest-first gives the fewest coins for every amount from 1 to 99 (63 takes 6 coins either way).",
+              "With 21 added, biggest-first is wrong for 40 of the amounts from 1 to 99.",
+              "The smallest failing amount is 31: biggest-first uses 3 coins (25, 5, 1), the best is 2 (21, 10).",
+              "The largest gap in that range is 4 coins, reached twice: 84 (8 coins against 21, 21, 21, 21) and 94 (9 coins against 21, 21, 21, 21, 10)."
+            ]
+          }
+        },
+        {
+          "say": "ok same thing but in rust",
+          "intent": "reformat",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "They asked for a translation; the answer is the function, with the one Rust-specific trap pointed out, and nothing to operate.",
+            "layout": "One line: 'Same table, in the signature LeetCode gives you for Rust.' Then the function, about 15 lines, with two lines marked: the one that fills the table with amount + 1 as the 'impossible' value, and the min update. One sentence after the code on why not to use i32::MAX there (adding 1 to it overflows and panics in a debug build).",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Rust: impl Solution { pub fn coin_change(coins: Vec<i32>, amount: i32) -> i32 { ... } } using a Vec of length amount + 1 filled with amount + 1, dp[0] = 0, two nested loops, and a final check that returns -1 if dp[amount] > amount. The fill line and the 'dp[a] = dp[a].min(dp[a - c] + 1)' line are marked."
+              },
+              {
+                "kind": "text",
+                "purpose": "One sentence on the sentinel: amount + 1 can never be a real answer and cannot overflow when 1 is added, unlike i32::MAX."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "coin_change(vec![1, 5, 10, 21, 25], 63) returns 3.",
+              "coin_change(vec![5, 10], 3) returns -1 and any coin list with amount 0 returns 0.",
+              "LeetCode's Rust signature for problem 322 is pub fn coin_change(coins: Vec<i32>, amount: i32) -> i32.",
+              "Using amount + 1 (64 here) as the 'impossible' value avoids integer overflow in dp[a - c] + 1, which would panic in a debug build if the cell held i32::MAX."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:chip-row",
+        "number-field",
+        "array-visualizer",
+        "step-through",
+        "code",
+        "bar-chart",
+        "checkbox",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "algorithms-12",
+      "persona": "second-year student checking homework against an answer key",
+      "register": "conversational",
+      "need": "Get the heap array the insertions really produce and understand why their own answer was marked wrong.",
+      "turns": [
+        {
+          "say": "if i insert 5, 3, 8, 1, 9, 2 into an empty min heap one at a time what does the array look like at the end? i got [1,2,3,5,9,8] but the answer key says something else",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Their array is a legal heap, just not the one these insertions build, and the only way to see the difference is to watch each value climb in the tree while the array changes underneath.",
+            "layout": "Answer first: '[1, 3, 2, 5, 9, 8]. Yours, [1, 2, 3, 5, 9, 8], is also a valid min heap, which is probably why it felt right, but a heap is not sorted and the order of insertion decides which valid arrangement you get.' Then the heap as a tree with the same six values in an array strip beneath it, linked, and a stepper that plays the insertions one swap at a time. The sequence is editable.",
+            "elements": [
+              {
+                "kind": "tree-diagram",
+                "purpose": "The binary heap as a tree: root 1; children 3 and 2; under 3: 5 and 9; under 2: 8. The node that was just inserted or swapped is highlighted."
+              },
+              {
+                "kind": "array-visualizer",
+                "purpose": "The same heap as an array with indices 0 to 5: [1, 3, 2, 5, 9, 8]. Hovering a cell highlights its node in the tree and its parent and children (index i has children 2i + 1 and 2i + 2)."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Next / Back / Play. One step per insertion or swap, captioned for example 'Insert 1 at index 3; smaller than parent 5, swap; smaller than parent 3, swap'."
+              },
+              {
+                "kind": "text-field",
+                "purpose": "'Values to insert', default '5, 3, 8, 1, 9, 2'."
+              }
+            ],
+            "interactions": [
+              "Step through: after each insertion the array strip shows [5], [3, 5], [3, 5, 8], [1, 3, 8, 5], [1, 3, 8, 5, 9], [1, 3, 2, 5, 9, 8].",
+              "Hover index 1 in the array: node 3 lights up with its children 5 and 9.",
+              "Type the values in another order, for example 1, 2, 3, 5, 9, 8: the result is the array the student wrote, showing it is reachable from a different insertion order."
+            ],
+            "defaults": "Insert 5, 3, 8, 1, 9, 2 into an empty min heap, shown at the final state.",
+            "mustBeTrue": [
+              "The array after each insertion is [5], [3, 5], [3, 5, 8], [1, 3, 8, 5], [1, 3, 8, 5, 9], [1, 3, 2, 5, 9, 8].",
+              "Inserting 1 takes two swaps (with 5, then with 3); inserting 2 takes one swap (with 8); the whole sequence takes 4 swaps.",
+              "[1, 2, 3, 5, 9, 8] also satisfies the min-heap rule (every parent is no larger than its children), so it is a valid heap but not the result of these insertions.",
+              "Python's heapq.heappush applied to the same values in the same order gives [1, 3, 2, 5, 9, 8]."
+            ]
+          }
+        },
+        {
+          "say": "ok now pop twice",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It continues the picture they already have; the two removals should play on the same tree and array rather than restart.",
+            "layout": "One line first: 'You get 1, then 2, and the array is left as [3, 5, 8, 9].' Then the same linked tree and array, continuing from the last state, with a Pop button and the swaps of each removal playable.",
+            "elements": [
+              {
+                "kind": "tree-diagram",
+                "purpose": "The heap from the previous answer, now with four nodes: root 3; children 5 and 8; under 5: 9."
+              },
+              {
+                "kind": "array-visualizer",
+                "purpose": "[3, 5, 8, 9], with a 'Popped:' strip beside it reading 1, 2."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Next / Back over each removal: the last item moves to the root, then sinks by swapping with its smaller child."
+              },
+              {
+                "kind": "button",
+                "purpose": "'Pop' removes the smallest again; pressing it four more times empties the heap."
+              }
+            ],
+            "interactions": [
+              "Step back to watch the first pop: 8 moves to the root and swaps with 2, giving [2, 3, 8, 5, 9].",
+              "Step the second pop: 9 moves to the root, swaps with 3, then with 5, giving [3, 5, 8, 9].",
+              "Keep pressing Pop: the values come out as 3, 5, 8, 9, completing the sorted order."
+            ],
+            "defaults": "The heap [1, 3, 2, 5, 9, 8] from the previous answer, after two pops.",
+            "mustBeTrue": [
+              "The first pop returns 1 and leaves [2, 3, 8, 5, 9].",
+              "The second pop returns 2 and leaves [3, 5, 8, 9].",
+              "In the second pop 9 sinks two levels: it swaps with 3, then with 5.",
+              "Popping until empty returns 1, 2, 3, 5, 8, 9, which is heap sort."
+            ]
+          }
+        },
+        {
+          "say": "my prof said building a heap from an array is O(n) not O(n log n). how?? every insert is log n",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The argument is a sum over levels that is hard to trust in symbols; bars per level for the two methods make it plain that one method gives the long trips to the many and the other to the few.",
+            "layout": "Answer first: 'Your professor means a different method. Inserting one at a time is n log n in the worst case, as you say. The O(n) build puts all the values in the array first and then sinks each parent, starting from the bottom: half the nodes are leaves and do nothing, a quarter can move one level, and only the root can move the full height.' Then a chart of worst-case swaps per level for both methods, a size control, and the two totals.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "x 'Level of the tree (root at the left, leaves at the right)', y 'Worst-case swaps for all nodes on that level'. Two series: 'Insert one at a time' (bars grow towards the leaves) and 'Build bottom-up' (bars shrink to zero at the leaves)."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Levels in the tree', 3 to 20, default 4; shows the node count beside it (4 levels = 15 nodes, 20 levels = 1,048,575 nodes)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Insert one at a time: 34 swaps worst case' and 'Build bottom-up: 11 swaps worst case'."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Sum over levels d of 2^d x (h - d) = n - (h + 1) for a full tree of height h, typeset, with the note that this is less than n."
+              }
+            ],
+            "interactions": [
+              "Drag to 20 levels: the totals become 18,874,370 and 1,048,555, the second just under the node count.",
+              "Hover the leaf level: 8 nodes x 3 swaps = 24 for inserting, 8 nodes x 0 = 0 for building."
+            ],
+            "defaults": "A full tree of 4 levels (15 nodes).",
+            "mustBeTrue": [
+              "For a full tree of 15 nodes (4 levels) bottom-up building needs at most 11 swaps and one-at-a-time insertion at most 34.",
+              "For 1,048,575 nodes (20 levels) the worst cases are 1,048,555 swaps bottom-up and 18,874,370 inserting one at a time.",
+              "For a full tree the bottom-up worst case is the node count minus the number of levels, always less than n.",
+              "Python's heapq.heapify uses the bottom-up method and runs in O(n); on [5, 3, 8, 1, 9, 2] it happens to produce [1, 3, 2, 5, 9, 8] as well."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "tree-diagram",
+        "array-visualizer",
+        "step-through",
+        "text-field",
+        "button",
+        "bar-chart",
+        "slider",
+        "metric",
+        "formula"
+      ]
+    },
+    {
+      "id": "algorithms-13",
+      "persona": "backend developer talking a design through out loud on a walk",
+      "register": "voice",
+      "need": "Choose how to hold two million orders in memory for the lookups the service really does.",
+      "turns": [
+        {
+          "say": "okay so I've got about two million order ids coming off a kafka topic and I need to look them up by id really fast but also every now and then pull everything between two timestamps should I use a dict or keep a sorted list or like a tree this is python by the way",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a choice across three structures and two kinds of query; a small grid of what each one costs for each job shows why the answer is two structures, not one.",
+            "layout": "Answer first: 'Use both: a dict keyed by order id for the lookups, plus a list of (timestamp, id) kept in time order and searched with bisect for the ranges. Neither one does both jobs well.' Then a comparison grid of the three options against four operations, and about ten lines of code that keep the two structures in step. One closing line: Python's standard library has no balanced tree; sortedcontainers.SortedList is the usual third-party stand-in if orders can arrive out of time order.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'dict by id', 'sorted list + bisect', 'sortedcontainers.SortedList'. Rows 'Find one order by id', 'Everything between two times', 'Add an order that arrives in time order', 'Add one that arrives late'. Cells hold a plain-words cost and a figure for 2,000,000 orders, for example 'one hash lookup', 'scan all 2,000,000', 'two binary searches, about 42 comparisons, plus the results', 'shift up to 2,000,000 entries'. The best cell in each row is marked."
+              },
+              {
+                "kind": "code",
+                "purpose": "Python, about 10 lines: by_id = {}; by_time = []; an add(order) that sets by_id[order.id] and appends (order.ts, order.id); a between(t0, t1) using bisect_left and bisect_right on by_time. The two bisect lines are marked."
+              }
+            ],
+            "interactions": [
+              "Hover a cell to see the reasoning behind its figure in one sentence."
+            ],
+            "defaults": "2,000,000 orders, Python.",
+            "mustBeTrue": [
+              "A dict lookup by id is O(1) on average; a dict alone can only answer a time-range query by scanning all 2,000,000 entries.",
+              "Binary search over 2,000,000 sorted entries takes at most 21 comparisons, so finding both ends of a range takes at most 42.",
+              "Appending to the end of a list is amortised O(1); inserting in the middle is O(n), which is why the documentation notes that bisect.insort is O(n) despite its O(log n) search.",
+              "Python's standard library has no balanced search tree; sortedcontainers is a third-party package."
+            ]
+          }
+        },
+        {
+          "say": "actually scratch the timestamp part, I just checked the logs and nobody has called that endpoint since march. it's only ever by id",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The requirement that justified the second structure is gone, so the best answer is one short sentence that removes it; another block would be noise.",
+            "layout": "One sentence: 'Then it is just the dict: drop the sorted list and the bisect code, and every lookup and insert is a single hash operation.' One more: dicts keep insertion order, so if someone does revive the range endpoint and the orders arrive in time order, you can still walk them in arrival order, and a one-off sorted() over two million keys is cheap enough to do on demand.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The revised decision in one sentence and the fallback in one more."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "With lookups by id only, a single dict gives O(1) average lookup and insert and nothing else is needed.",
+              "Dropping the sorted list also removes the only O(n) operation in the earlier design (inserting an order that arrives late).",
+              "Python dicts preserve insertion order (guaranteed since Python 3.7).",
+              "A one-off sort of 2,000,000 keys is about 2,000,000 x 21 = 42 million comparisons at most."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "algorithms-14",
+      "persona": "data analyst who writes Python scripts, not a trained programmer",
+      "register": "messy",
+      "need": "Know whether the dedupe script can finish on the full export, and what to change if it cannot.",
+      "turns": [
+        {
+          "say": "my dedupe script compares every row against every other row. 40,000 rows takes abotu 12 seconds. boss wants it run on the full export which is 1M rows, how long is that going to take roughly",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They have one measurement and one target; a three-field estimator answers this and the next two sizes their boss will ask about.",
+            "layout": "Answer first: 'About two hours (roughly 7,500 seconds). 25 times the rows is 625 times the work, because every row is compared with every other.' Then three fields holding their numbers and two results. One line under it: this is an estimate from a single timing and assumes the script does nothing else that grows.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Rows you timed', default 40,000."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Seconds it took', default 12."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Rows you want to run', default 1,000,000."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Estimated time: 2 h 5 min' and 'Work compared with your test: x625'."
+              }
+            ],
+            "interactions": [
+              "Change 'Rows you want to run' to 100,000: the estimate reads 1 min 15 s.",
+              "Change it to 400,000: 20 minutes.",
+              "Correct the timing or the test size and both results recalculate."
+            ],
+            "defaults": "40,000 rows timed at 12 seconds; target 1,000,000 rows.",
+            "mustBeTrue": [
+              "1,000,000 rows is 25 times 40,000, so an all-pairs comparison does 25 x 25 = 625 times the work: 12 s x 625 = 7,500 s, about 2 hours 5 minutes.",
+              "40,000 rows means 799,980,000 pairs; 1,000,000 rows means 499,999,500,000 pairs.",
+              "At 100,000 rows the estimate is 75 seconds; at 400,000 rows it is 1,200 seconds (20 minutes).",
+              "Doubling the number of rows makes it take four times as long."
+            ]
+          }
+        },
+        {
+          "say": "ok thats not happening. what if i sort first and then only compare each row to the one next to it",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Their idea is right and the gain is enormous; putting the two approaches next to each other with their own numbers makes the case, and one warning covers the condition under which it works.",
+            "layout": "Answer first: 'That takes it from hours to a second or so: sorting a million rows is around 20 million comparisons instead of 500 billion pairs.' Then a two-column comparison using the numbers from the fields above, and a warning that this only catches duplicates that sort next to each other (exact matches on the sort key, not near-matches). One line: if the rows are in pandas, df.drop_duplicates() already does this kind of single pass.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'Every row against every row' and 'Sort, then compare neighbours'. Rows 'Comparisons at 1,000,000 rows': 500 billion / about 21 million; 'Estimated time': 2 h 5 min / about 0.3 s at the measured rate, a second or two in practice; 'Grows with': rows squared / rows x log(rows)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'About 24,000 times fewer comparisons'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: only rows that are identical on the sort key end up adjacent; 'Jon Smith' and 'John Smith' will not be caught this way."
+              }
+            ],
+            "interactions": [
+              "The table reads the three fields from the previous block; changing the target rows there updates both columns.",
+              "Hover the sorted estimate to see how it is derived from the measured rate (about 20.9 million comparisons at 66.7 million a second)."
+            ],
+            "defaults": "The 40,000 rows, 12 seconds and 1,000,000 rows entered in the previous block.",
+            "mustBeTrue": [
+              "Sorting 1,000,000 rows takes about 1,000,000 x log2(1,000,000) = 19.9 million comparisons, plus 999,999 neighbour comparisons: about 20.9 million in all.",
+              "The measured run did 799,980,000 pair comparisons in 12 s, about 66.7 million per second (15 nanoseconds each).",
+              "At that rate 20.9 million comparisons take about 0.3 seconds; this is a rule-of-thumb estimate, since a sort comparison costs more than a bare pair check.",
+              "499,999,500,000 pairs against 20.9 million is roughly 24,000 times fewer comparisons."
+            ]
+          }
+        },
+        {
+          "say": "can you chart the two against each other? want to show him why the old way wont work",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They asked for the picture to show their boss; the chart of both curves from their own timing is the answer, with one caption.",
+            "layout": "One caption line: 'Time against rows for both approaches, scaled from your 12-second run.' Then a line chart with two curves and two marked points, and a scale switch because on a plain axis the sorted curve lies flat along the bottom.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "x 'Rows' 0 to 1,000,000; y 'Estimated time'. Curve 'Every row against every row' rising to 7,500 s (labelled 2 h 5 min) at 1,000,000; curve 'Sort, then compare neighbours' reaching 0.3 s. A dot at 40,000 rows, 12 s labelled 'your test run' and a vertical marker at 1,000,000 labelled 'full export'."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "'Logarithmic time axis', default off; turning it on separates the two curves so the sorted one can be read."
+              }
+            ],
+            "interactions": [
+              "Hover anywhere along the x axis to read both times at that row count, for example 250,000 rows: 7 min 49 s against 0.07 s.",
+              "Tick the logarithmic axis: the lower curve lifts off the baseline and both become readable.",
+              "Changing the three fields in the first block redraws the chart."
+            ],
+            "defaults": "40,000 rows at 12 seconds and a 1,000,000-row target, as entered earlier; linear time axis.",
+            "mustBeTrue": [
+              "The all-pairs curve passes through the measured point (40,000 rows, 12 s) and reaches 7,500 s at 1,000,000 rows.",
+              "At 250,000 rows the all-pairs estimate is about 469 s (7 min 49 s) and the sort-based estimate about 0.07 s.",
+              "At 1,000,000 rows the sort-based estimate is about 0.3 s.",
+              "On a linear axis running to 7,500 s the sort-based curve is indistinguishable from zero."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "metric",
+        "comparison-table",
+        "callout",
+        "line-chart",
+        "checkbox"
+      ]
+    },
+    {
+      "id": "algorithms-15",
+      "persona": "beginner following a Python video course",
+      "register": "novice",
+      "need": "Find out why a five-line function that worked a moment ago now seems to hang.",
+      "turns": [
+        {
+          "say": "def fib(n):\n    if n < 2:\n        return n\n    return fib(n-1) + fib(n-2)\n\nprint(fib(40))\n\nthis has been sitting there for like 40 seconds. fib(30) came back instantly. is something wrong with my laptop",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Nothing is broken; the number of calls explodes, and sliding n from 30 to 40 while the count grows a hundredfold is more convincing than being told so.",
+            "layout": "Answer first: 'Your laptop is fine and so is the code. fib(40) makes 331,160,281 function calls, about 123 times as many as fib(30), because each call makes two more and the same values get recomputed over and over.' Then a slider for n with the call count and a chart of how the count grows. One line: every time n goes up by one the work goes up about 1.6 times; a fix follows if they want it.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'n', 1 to 50, default 40."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Function calls: 331,160,281', 'Compared with fib(30): x123', 'Answer: 102,334,155'."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "x 'n' 1 to 50, y 'Function calls' on a logarithmic axis: a straight rising line with a dot at the chosen n and a reference dot at n = 30 (2,692,537 calls)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: at very roughly 5 to 10 million calls a second for Python on a laptop, 331 million calls is somewhere around 30 to 60 seconds."
+              }
+            ],
+            "interactions": [
+              "Drag n to 30: calls read 2,692,537 and the ratio reads x1.",
+              "Drag n to 45: 3,672,623,805 calls, about 11 times fib(40).",
+              "Drag n up one step at a time: the call count multiplies by about 1.6 each step."
+            ],
+            "defaults": "n = 40, from the pasted code.",
+            "mustBeTrue": [
+              "fib(40) returns 102,334,155 and takes 331,160,281 calls with this code; fib(30) returns 832,040 and takes 2,692,537 calls.",
+              "The ratio of calls between n = 40 and n = 30 is about 123.",
+              "The number of calls is 2 x fib(n + 1) - 1 and grows by a factor of about 1.618 for each increase of 1 in n.",
+              "fib(45) takes 3,672,623,805 calls and fib(50) takes 40,730,022,147."
+            ]
+          }
+        },
+        {
+          "say": "i added @lru_cache from functools like someone on stackoverflow said and now its instant. what did that actually do",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They already have the fix; what they lack is a picture of what changed, and the before-and-after call counts next to the two added lines is that picture.",
+            "layout": "Answer first: 'It gave the function a memory. The first time fib is asked for a number it works it out and writes the answer down; every later request for the same number is read back instead of recomputed. fib(40) now does 41 real calculations instead of 331 million calls.' Then their code with the two added lines marked, and a before/after pair of numbers. One closing line: they can check this themselves with fib.cache_info().",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "The function with 'from functools import lru_cache' and '@lru_cache' added and marked; a last line 'print(fib.cache_info())' with its output as a comment."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'Before' and 'With @lru_cache' for fib(40). Rows 'Calls': 331,160,281 / 79; 'Values worked out': 331,160,281 / 41; 'Answers read back from memory': 0 / 38."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: plain @lru_cache remembers the 128 most recent answers, plenty here; @functools.cache (Python 3.9 and later) remembers everything."
+              }
+            ],
+            "interactions": [
+              "The n slider from the previous block still applies: at n = 50 the cached version shows 99 calls against 40,730,022,147."
+            ],
+            "defaults": "n = 40, carried over from the previous block.",
+            "mustBeTrue": [
+              "With the cache, fib(40) computes each of fib(0) to fib(40) once: 41 computed values and 38 cache hits, 79 calls in total.",
+              "fib.cache_info() after fib(40) on a fresh cache reports hits=38, misses=41 and currsize=41.",
+              "@lru_cache with no arguments has maxsize 128; functools.cache, added in Python 3.9, is the same as lru_cache(maxsize=None).",
+              "The answer is unchanged: 102,334,155."
+            ]
+          }
+        },
+        {
+          "say": "i still dont really get what its repeating. like for a small one, fib(6), what calls does it actually make",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "'Repeating' only lands when the repeats can be seen: a call tree with identical subtrees in the same colour, and a switch for the cache, shows in one picture what the last two answers said in numbers.",
+            "layout": "One line first: 'Here are all 25 calls; the repeated work is shaded.' Then the call tree for fib(6), a switch that applies the cache and fades out everything it skips, and a small tally of how often each value is requested.",
+            "elements": [
+              {
+                "kind": "tree-diagram",
+                "purpose": "The call tree of fib(6): root fib(6) with children fib(5) and fib(4), down to fib(1) and fib(0) leaves; 25 nodes. Each distinct value has its own colour, so the five fib(2) subtrees are visibly the same shape."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "'With the cache': fades every subtree that would be read back instead of recomputed, leaving a single left-hand chain plus four one-node lookups."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'n', 2 to 8, default 6; the tree redraws."
+              },
+              {
+                "kind": "table",
+                "purpose": "'Times requested' per value: fib(6) 1, fib(5) 1, fib(4) 2, fib(3) 3, fib(2) 5, fib(1) 8, fib(0) 5. Total 25."
+              }
+            ],
+            "interactions": [
+              "Tick 'With the cache': 14 nodes fade and 11 remain (7 computed, 4 read back).",
+              "Hover any node: every other call with the same argument lights up.",
+              "Drag n to 8: the tree grows to 67 nodes."
+            ],
+            "defaults": "n = 6, cache off.",
+            "mustBeTrue": [
+              "fib(6) is 8 and takes 25 calls without a cache.",
+              "fib(2) is computed 5 times, fib(3) 3 times and fib(4) twice; fib(1) is called 8 times and fib(0) 5 times.",
+              "With the cache there are 11 calls: 7 computed values and 4 cache hits.",
+              "The call counts in the tally (1, 1, 2, 3, 5, 8) are themselves Fibonacci numbers.",
+              "fib(8) takes 67 calls without a cache."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "metric",
+        "line-chart",
+        "callout",
+        "code",
+        "comparison-table",
+        "tree-diagram",
+        "checkbox",
+        "table"
+      ]
+    },
+    {
+      "id": "algorithms-16",
+      "persona": "undergraduate doing a data-structures problem set",
+      "register": "conversational",
+      "need": "Get the AVL insertion exercise right and come away knowing what balancing buys and which balanced tree to reach for.",
+      "turns": [
+        {
+          "say": "hw question: insert 10, 20, 30, 40, 50, 25 into an empty AVL tree. i end up with 30 at the root but my lab partner has 20?? who's right and where are the rotations supposed to happen",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Rotations are movements; a static final tree hides the three moments where the shape changes, and the disagreement with the lab partner is about exactly one of those moments, so the tree has to be playable insert by insert.",
+            "layout": "Answer first: 'You are. The root ends up as 30, with 20 (children 10 and 25) on its left and 40 (right child 50) on its right. Your partner's 20 is the root right up to the last insert; 25 then tips the tree over and a double rotation lifts 30 to the top.' One more sentence: it rebalances three times, after 30, after 50, and that double rotation after 25. Then the tree, a stepper over the six insertions that pauses on each rotation, and a three-row list of the rotations. The sequence is editable.",
+            "elements": [
+              {
+                "kind": "tree-diagram",
+                "purpose": "The AVL tree at the current step, each node showing its key and balance factor. During a rotation the pivot node and the unbalanced node are ringed and the nodes animate to their new positions."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Next / Back / Play. Steps: insert 10; insert 20; insert 30 (unbalanced at 10, rotate left); insert 40; insert 50 (unbalanced at 30, rotate left); insert 25 (unbalanced at 20, rotate right at 40 then left at 20)."
+              },
+              {
+                "kind": "table",
+                "purpose": "'Rotations': after 30, single left at 10, new root 20; after 50, single left at 30, 40 moves up; after 25, double (right at 40, left at 20), new root 30."
+              },
+              {
+                "kind": "text-field",
+                "purpose": "'Keys to insert', default '10, 20, 30, 40, 50, 25'."
+              }
+            ],
+            "interactions": [
+              "Step to 'insert 30': the chain 10, 20, 30 leans right, the balance factor at 10 turns red, and the rotation lifts 20 to the root.",
+              "Step to 'insert 25': 20 is still the root, its right side is now two levels deeper than its left, and the two halves of the double rotation play one after the other.",
+              "Edit the key list to try another order; the rotation list rebuilds."
+            ],
+            "defaults": "Keys 10, 20, 30, 40, 50, 25 in that order, shown at the final tree.",
+            "mustBeTrue": [
+              "The final tree has root 30; its left child is 20 with children 10 and 25; its right child is 40 with a single right child 50.",
+              "Inserting 30 causes a single left rotation at 10, making 20 the root; inserting 50 causes a single left rotation at 30, giving 40 the children 30 and 50.",
+              "After the first five insertions the root is 20. Inserting 25 leaves 20 with a left subtree 1 level tall and a right subtree 3 levels tall, which is what forces the last rebalance.",
+              "Inserting 25 causes a double rotation (right at 40, then left at 20), making 30 the root.",
+              "The final tree has 3 levels and an in-order walk gives 10, 20, 25, 30, 40, 50."
+            ]
+          }
+        },
+        {
+          "say": "what would it look like without the rotations, just a normal bst",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The contrast is a shape, so the two trees belong side by side with the same keys and one number under each.",
+            "layout": "One line first: 'A lopsided chain: 10, 20, 30, 40, 50 each hanging off the right of the one before, with 25 tucked under 30. Five levels instead of three.' Then the two trees side by side with a key to look up, and the comparisons each tree needs to find it.",
+            "elements": [
+              {
+                "kind": "tree-diagram",
+                "purpose": "Two trees from the same six keys. Left, 'Plain BST': 10 at the root, a right-leaning chain to 50, 25 as the left child of 30. Right, 'AVL': the tree from the previous answer."
+              },
+              {
+                "kind": "select",
+                "purpose": "'Look up': 10, 20, 25, 30, 40, 50. Default 50. The search path is traced in both trees."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Under each tree: 'Levels: 5' / 'Levels: 3' and 'Comparisons to find 50: 5' / '3'."
+              }
+            ],
+            "interactions": [
+              "Choose 25: the plain tree takes 4 comparisons (10, 20, 30, 25), the AVL tree 3 (30, 20, 25).",
+              "Choose 10: the plain tree wins with 1 comparison against 3, showing that the balanced tree is better in the worst case, not in every case."
+            ],
+            "defaults": "The same six keys in the same order; looking up 50.",
+            "mustBeTrue": [
+              "Without rotations the tree is 10, 20, 30, 40, 50 down the right spine with 25 as the left child of 30: 5 levels.",
+              "Finding 50 takes 5 comparisons in the plain tree and 3 in the AVL tree.",
+              "Finding 25 takes 4 comparisons in the plain tree and 3 in the AVL tree; finding 10 takes 1 and 3.",
+              "Both trees give the same in-order sequence, 10, 20, 25, 30, 40, 50."
+            ]
+          }
+        },
+        {
+          "say": "ok so how bad does that get. like if i put in a million keys that are already sorted",
+          "intent": "what-if",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The gap between a million and twenty-odd is the point, and a size control with three heights next to each other lets them see it hold at any n.",
+            "layout": "Answer first: 'As bad as possible: a plain BST fed sorted keys is a linked list 1,000,000 levels deep, so a lookup can take a million comparisons. An AVL tree with the same keys is never more than 28 levels.' Then a size slider, three results, and a chart of height against the number of keys.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Keys, inserted in sorted order', logarithmic, 10 to 1 billion, default 1,000,000."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Three results: 'Plain BST: 1,000,000 levels', 'AVL, worst case: 28 levels', 'Perfectly balanced: 20 levels'."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "x 'Number of keys' (log), y 'Levels' (log). Three lines: plain BST with sorted input (a diagonal), AVL worst case, perfectly balanced (the last two nearly flat and close together)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: just building the plain tree from a million sorted keys takes about 500 billion comparisons, because each new key walks the whole chain."
+              }
+            ],
+            "interactions": [
+              "Drag to 1,000 keys: 1,000 levels against at most 14 (AVL) and 10 (perfect).",
+              "Drag to 1 billion: the balanced line reads 30 levels while the plain tree reads 1,000,000,000."
+            ],
+            "defaults": "1,000,000 keys inserted in ascending order.",
+            "mustBeTrue": [
+              "A plain BST built from 1,000,000 keys in sorted order has 1,000,000 levels.",
+              "A perfectly balanced tree of 1,000,000 keys has 20 levels (2^20 - 1 = 1,048,575 is the first full tree that large).",
+              "An AVL tree of 1,000,000 keys has at most 28 levels: the sparsest AVL tree with 28 levels has 832,039 nodes, and 29 levels would need at least 1,346,268.",
+              "For 1,000 keys the figures are 1,000 levels, at most 14 for AVL, and 10 for a perfectly balanced tree.",
+              "Building the plain tree from 1,000,000 sorted keys takes 499,999,500,000 comparisons."
+            ]
+          }
+        },
+        {
+          "say": "does a red black tree do the same thing? thats what java TreeMap uses right",
+          "intent": "compare",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Same goal, looser rule: the difference is best shown on their own six keys, where the red-black tree ends up one level taller with half the rotations, backed by a short table of guarantees.",
+            "layout": "Answer first: 'Yes on both counts. TreeMap is a red-black tree, and it solves the same problem with a looser rule: it lets the tree get up to about twice the ideal height in exchange for less re-arranging on insert and delete.' Then the two trees built from their six keys in tabs, and a four-row comparison of the guarantees.",
+            "elements": [
+              {
+                "kind": "tabs",
+                "purpose": "'AVL' and 'Red-black'. Each tab shows the tree for 10, 20, 30, 40, 50, 25."
+              },
+              {
+                "kind": "tree-diagram",
+                "purpose": "Red-black tab: root 20 (black); left child 10 (black); right child 40 (red) with children 30 (black) and 50 (black); 25 (red) as the left child of 30. Node colours drawn, and labelled in text for readers who cannot tell red from black."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Next / Back over the six insertions in whichever tab is open, pausing on each rotation or recolouring, as in the first answer."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'AVL' and 'Red-black'. Rows 'Levels for these six keys': 3 / 4; 'Rotations used for these six keys': 4 / 2; 'Worst-case levels for 1,000,000 keys': 28 / 39; 'Rotations per delete, worst case': one per level / at most 3."
+              }
+            ],
+            "interactions": [
+              "Switch tabs to compare the two shapes from the same keys.",
+              "Step the red-black insertions: inserting 40 and 25 are fixed by recolouring alone, with no rotation."
+            ],
+            "defaults": "The six keys from the first turn; the AVL tab open first with the red-black tab alongside.",
+            "mustBeTrue": [
+              "java.util.TreeMap is implemented as a red-black tree.",
+              "Inserting 10, 20, 30, 40, 50, 25 into a red-black tree gives root 20 (black), left child 10 (black), right child 40 (red) with children 30 (black) and 50 (black), and 25 (red) under 30: 4 levels, using 2 rotations.",
+              "The AVL tree for the same keys has 3 levels and used 4 rotations (two single and one double).",
+              "A red-black tree with n keys is at most 2 x log2(n + 1) levels tall: 39 for 1,000,000 keys, against 28 for AVL.",
+              "A red-black insert needs at most 2 rotations and a delete at most 3; an AVL delete can need a rotation at every level on the way up."
+            ]
+          }
+        },
+        {
+          "say": "so which one should i pick if its mostly lookups",
+          "intent": "decide",
+          "dependsOn": [
+            2,
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a judgement call that fits in three sentences; the numbers were all shown in the previous answers and another block would only repeat them.",
+            "layout": "Answer first: 'On paper AVL, because it is shorter; in practice use whatever sorted map your language ships, which is almost always red-black, because the difference is 28 against 39 comparisons in the worst case and you will not measure it.' Then two short alternatives as a list: if the keys never change, a sorted array with binary search (20 comparisons for a million keys, less memory); if you never need the keys in order, a hash map.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The recommendation in two sentences and a two-item list of cases where neither tree is the right tool."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "For 1,000,000 keys the worst-case lookup is at most 28 comparisons in an AVL tree and at most 39 in a red-black tree.",
+              "Java's TreeMap and the std::map of the common C++ standard libraries are red-black trees.",
+              "A sorted array of 1,000,000 keys is searched in at most 20 comparisons with binary search and needs no per-node pointers.",
+              "A hash map gives O(1) average lookups but cannot return keys in order or answer range queries."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "tree-diagram",
+        "step-through",
+        "table",
+        "text-field",
+        "select",
+        "metric",
+        "slider",
+        "line-chart",
+        "callout",
+        "tabs",
+        "comparison-table",
+        "text"
+      ]
+    },
+    {
+      "id": "algorithms-17",
+      "persona": "backend engineer on a C++ ingest pipeline",
+      "register": "expert",
+      "need": "Choose how to sort each batch within the machine's memory limit without writing more code than the problem deserves.",
+      "turns": [
+        {
+          "say": "sorting 10M uint32 keys in memory, c++. std::sort or should i write a radix sort",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An expert wants the tradeoff in one glance: work done, extra memory and stability for each, in a grid sized to their 10 million keys.",
+            "layout": "Answer first: 'Start with std::sort and measure. A radix sort does far less work on 32-bit keys (4 passes instead of about 23 levels of comparisons) but needs a second 40 MB buffer, and it is only worth owning that code if the profile says sorting is your bottleneck.' Then a two-column comparison with a key-count field, and one line naming ready-made options (boost::sort::spreadsort) before writing one by hand.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'std::sort (introsort)' and 'LSD radix sort, 8 bits per pass'. Rows 'Work': about 232 million comparisons / 4 passes, 40 million element writes; 'Extra memory': a few kB of stack / 40 MB buffer plus 4 x 256 counters; 'Stable': no / yes; 'Code to maintain': none / about 30 lines."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Keys', default 10,000,000."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Data size: 40 MB' (10,000,000 x 4 bytes)."
+              }
+            ],
+            "interactions": [
+              "Change the key count: the comparison count, write count and buffer size rescale (100,000,000 keys: about 2.66 billion comparisons against 400 million writes, 400 MB buffer)."
+            ],
+            "defaults": "10,000,000 keys of 4 bytes each.",
+            "mustBeTrue": [
+              "n log2 n for 10,000,000 keys is about 232.5 million (log2 n is 23.25).",
+              "An LSD radix sort with 8-bit digits takes 4 passes over 32-bit keys, 40 million element writes in all.",
+              "10,000,000 uint32 keys occupy 40 MB (38.1 MiB), and the LSD scratch buffer is the same size again.",
+              "std::sort is not stable, and since C++11 it is required to be O(n log n) in comparisons.",
+              "Boost ships a hybrid radix sort, boost::sort::spreadsort, for integer keys."
+            ]
+          }
+        },
+        {
+          "say": "memory's tight, the box has maybe 50MB of headroom on top of the data",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a fit-or-not question with one subtraction behind it. The answer is a line per option; a chart of two zeros and a 40 would be decoration.",
+            "layout": "Answer first: 'Then the buffered radix sort fits, but only just: its scratch buffer is 40 of your 50 MB.' Then a three-item list, one line per option: std::sort works in place and needs only a little stack; an in-place radix sort (American flag sort) needs only its counters; the buffered LSD radix sort needs the full 40 MB and stops fitting above 12.5 million keys. Last line: do not reach for std::stable_sort to save memory, it also wants a temporary buffer and drops to a slower O(n log^2 n) path when it cannot get one.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The verdict in one sentence, a three-item list of what each option needs beyond the data, and the one-line warning about std::stable_sort."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The LSD scratch buffer for 10,000,000 uint32 keys is 40 MB, 80% of a 50 MB headroom.",
+              "A 50 MB headroom holds a scratch buffer for at most 12,500,000 uint32 keys.",
+              "std::sort sorts in place and uses only O(log n) stack beyond the data.",
+              "std::stable_sort is O(n log n) when it can allocate a buffer and O(n log^2 n) when it cannot."
+            ]
+          }
+        },
+        {
+          "say": "what if its almost sorted already. each batch is the previous sorted 10M with ~100k new keys appended on the end",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This changes the problem, not just a parameter: the best answer is three lines of code, and a slider on the number of new keys shows how long that shortcut keeps paying.",
+            "layout": "Answer first: 'Then do not sort the whole thing. Sort only the 100k new keys and merge them into the sorted part: about 12 million comparisons instead of 235 million, roughly 20 times less work.' Then three lines of code, a slider for the number of new keys with the saving, and a note on the scratch memory the merge needs.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Three lines of C++: 'auto mid = v.end() - new_count;', 'std::sort(mid, v.end());', 'std::inplace_merge(v.begin(), mid, v.end());' with the last two marked."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'New keys appended', logarithmic, 1,000 to 10,000,000, default 100,000."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Sort the tail and merge: about 11.8 million comparisons', 'Full sort: about 235 million', 'Saving: x20'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: a merge needs scratch space only for the shorter run: 100,000 x 4 bytes = 0.4 MB, well inside the 50 MB."
+              }
+            ],
+            "interactions": [
+              "Drag new keys to 1,000,000: about 30.9 million comparisons against 257 million, a saving of about 8 times.",
+              "Drag towards 10,000,000 new keys: the saving shrinks towards nothing, since most of the data is then unsorted."
+            ],
+            "defaults": "10,000,000 sorted keys plus 100,000 new ones (10,100,000 in total); 50 MB of headroom, from the previous message.",
+            "mustBeTrue": [
+              "Sorting 100,000 keys takes about 100,000 x log2(100,000) = 1.66 million comparisons, and merging into 10,000,000 sorted keys takes at most 10,099,999 more: about 11.8 million in all.",
+              "A full sort of 10,100,000 keys is about 235 million comparisons, so the saving is about 20 times.",
+              "With 1,000,000 new keys the figures are about 30.9 million against 257 million, a saving of about 8 times.",
+              "std::inplace_merge is stable and does at most N - 1 comparisons when it can allocate a buffer.",
+              "A hand-written merge needs to buffer only the shorter run: 100,000 x 4 bytes = 0.4 MB."
+            ]
+          }
+        },
+        {
+          "say": "correction, just looked at the struct. they're not bare uint32s, each record is a uint32 key plus 12 bytes of payload. 16 bytes. does that change the answer",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They have changed the one number every earlier figure hangs on, and now five options really do differ in what they need, so this is the turn where a bar per option against the 50 MB line earns its place.",
+            "layout": "Answer first: 'Yes, in two ways. The data is now 160 MB, so a buffered radix sort needs another 160 MB and is out with 50 MB of headroom. And with a payload attached, stability starts to matter: std::sort may reorder records that share a key.' One sentence on what survives: sorting the new tail and merging is still the best plan. Then a memory picture: one bar per option against the headroom line, with the record size and the headroom as fields.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Record size (bytes)', default 16 (the earlier answers assumed 4)."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Headroom (MB)', default 50."
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "'Extra memory needed' for 10,000,000 records against a limit line at 50 MB: std::sort on the records, about 0 MB; LSD radix with buffer, 160 MB (over the limit); sorting (key, index) pairs, 80 MB (over); sorting a uint32 index only, 40 MB (fits); sort the 100k tail and merge, 1.6 MB. Bars over the line are in the warning colour."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Data size: 160 MB'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: std::sort does not keep equal keys in arrival order. If that order matters, sort the tail with std::stable_sort; the merge step is already stable."
+              }
+            ],
+            "interactions": [
+              "Set the record size back to 4 to see what the earlier answers assumed: the buffered radix bar drops to 40 MB and fits.",
+              "Lower the headroom to 32 MB: the uint32 index (40 MB) stops fitting too, and only std::sort and sort-the-tail-and-merge stay under the line.",
+              "The key count set in the first block still applies and can be changed there."
+            ],
+            "defaults": "10,000,000 records of 16 bytes (4-byte key, 12-byte payload), 50 MB headroom, 100,000 new records per batch.",
+            "mustBeTrue": [
+              "10,000,000 records of 16 bytes occupy 160 MB (152.6 MiB).",
+              "A full LSD scratch buffer is 160 MB, 3.2 times the 50 MB headroom.",
+              "An array of (key, index) pairs at 8 bytes each is 80 MB and does not fit; a uint32 index alone is 40 MB and does.",
+              "Sorting the 100,000 new records and merging needs a buffer of 100,000 x 16 bytes = 1.6 MB.",
+              "std::sort does not guarantee the relative order of records with equal keys; std::stable_sort and std::inplace_merge do."
+            ]
+          }
+        },
+        {
+          "say": "can you put std::sort, the radix one and the merge thing side by side? need it for the design doc",
+          "intent": "reformat",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They asked for the summary grid to take to a design review; the table is the answer and one caption says which three options it holds.",
+            "layout": "One caption line: 'For 10M 16-byte records and 50 MB of headroom: full std::sort, buffered radix sort, and sort-the-tail-then-merge.' Then a three-column table with five rows and a verdict on each column.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'std::sort in place', 'LSD radix with buffer', 'Sort new tail + merge'. Rows 'Extra memory': about 0 / 160 MB / 1.6 MB; 'Work per batch': about 232 million comparisons / 40 million record moves (640 MB copied) / about 12 million comparisons; 'Keeps equal keys in order': no / yes / yes with std::stable_sort on the tail; 'Fits in 50 MB': yes / no / yes; 'Code to own': one line / about 30 lines / three lines."
+              },
+              {
+                "kind": "badge",
+                "purpose": "A verdict on each column heading: 'Fallback', 'Does not fit', 'Recommended'."
+              }
+            ],
+            "interactions": [
+              "The figures follow the key count, record size, headroom and new-key count set in the earlier blocks."
+            ],
+            "defaults": "10,000,000 records of 16 bytes, 50 MB headroom, 100,000 new records per batch, as left in the earlier answers.",
+            "mustBeTrue": [
+              "Extra memory is about 0 for std::sort, 160 MB for the buffered radix sort and 1.6 MB for sort-and-merge.",
+              "Only the buffered radix sort exceeds the 50 MB headroom.",
+              "Four radix passes over 160 MB of records copy 640 MB in total.",
+              "Sort-and-merge does about 12 million comparisons per batch against about 232 million for a full std::sort of 10,000,000 records."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "number-field",
+        "metric",
+        "text",
+        "code",
+        "slider",
+        "callout",
+        "band-chart",
+        "badge"
+      ]
+    },
+    {
+      "id": "algorithms-18",
+      "persona": "hobbyist building a small roguelike in Godot 4",
+      "register": "conversational",
+      "need": "Get pathfinding working on their tile map and know which algorithm to carry forward to bigger, messier maps.",
+      "turns": [
+        {
+          "say": "making a little roguelike. whats the shortest path from S to G on this map, # is wall, you can move up down left right\n\nS..#.....\n.#.#.###.\n.#...#.#.\n.###.#.#.\n...#...#.\n##.###.#G\n.........",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A path through a pasted grid has to be drawn on that grid, and a map maker will immediately want to move a wall and see the path react.",
+            "layout": "Answer first: '15 moves, and there are two different routes that short.' Then their map drawn as tiles with the route on it, the move count, a button for the other route, and a way to watch the search spread. One line names the method: breadth-first search, which always finds a shortest route when every move costs the same.",
+            "elements": [
+              {
+                "kind": "new:tile-map",
+                "purpose": "The 9 x 7 map as square tiles: walls dark, S and G labelled, the route drawn as a line through tile centres. Clicking a tile toggles wall or floor; S and G can be dragged to another floor tile."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Moves: 15'."
+              },
+              {
+                "kind": "button",
+                "purpose": "'Show the other 15-move route' switches between the route through the middle and the one down the left side and along the bottom."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Play / Next over the breadth-first search: tiles fill in rings by distance from S, each showing its distance number, until the ring reaches G."
+              }
+            ],
+            "interactions": [
+              "Click a wall or floor tile to toggle it: the route and move count update, or 'No route' shows if G is cut off.",
+              "Drag G to another tile to see the distance to anywhere on the map.",
+              "Press Play to watch the search spread outward one step at a time."
+            ],
+            "defaults": "The pasted map, 4-direction movement, S at the top-left tile and G on the right edge of the sixth row.",
+            "mustBeTrue": [
+              "The shortest route from S to G with 4-direction movement is 15 moves.",
+              "There are exactly two 15-move routes: right 2, down 2, right 2, down 2, right 2, down 2, right 2, up 1; and down 4, right 2, down 2, right 6, up 1.",
+              "The map is 9 tiles wide and 7 tall, with 41 floor tiles (counting S and G) and 22 walls.",
+              "The straight-line grid distance (8 across plus 5 down) is 13, so the walls cost 2 extra moves."
+            ]
+          }
+        },
+        {
+          "say": "would depth first search give me the same path?",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer depends on the order the neighbours are tried, which sounds like a detail until two copies of the same map show a 15-move and a 29-move route from the same algorithm.",
+            "layout": "Answer first: 'Only by luck. Depth-first search returns the first route it stumbles on, and which one that is depends on the order it tries the four directions; on your map that ranges from 15 moves to 29. Breadth-first search always returns 15.' Then the two searches side by side on their map with a direction-order choice and the move counts.",
+            "elements": [
+              {
+                "kind": "new:tile-map",
+                "purpose": "Two copies of the map: 'Breadth-first' with its 15-move route, 'Depth-first' with the route for the chosen direction order. Tiles each search visited are tinted."
+              },
+              {
+                "kind": "select",
+                "purpose": "'Depth-first tries directions in this order': up, right, down, left (default); right, down, left, up; down, left, up, right."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Under each map: 'Moves' and 'Tiles visited'. Defaults: breadth-first 15 moves, 40 tiles (39 with some neighbour orders); depth-first 17 moves, 18 tiles."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "One Play control drives both searches so the ring-by-ring spread and the single wandering probe can be compared."
+              }
+            ],
+            "interactions": [
+              "Choose 'down, left, up, right': the depth-first route becomes 29 moves, visiting 37 tiles.",
+              "Choose 'right, down, left, up': depth-first happens to find a 15-move route, visiting only 16 tiles.",
+              "Edits to the map in the previous block carry over to both copies."
+            ],
+            "defaults": "The pasted map, 4-direction movement, depth-first order up, right, down, left.",
+            "mustBeTrue": [
+              "With the order up, right, down, left, depth-first search returns a 17-move route along the top of the map after visiting 18 tiles.",
+              "With the order down, left, up, right it returns a 29-move route after visiting 37 tiles.",
+              "With the order right, down, left, up it returns a 15-move route after visiting 16 tiles.",
+              "Breadth-first search returns a 15-move route whatever the order, after taking 39 or 40 of the 41 floor tiles off its queue: the 38 tiles nearer than 15 moves, G, and, depending on the order, the one other tile that is 15 moves away."
+            ]
+          }
+        },
+        {
+          "say": "oh wait i told you 4 directions but the player can actually move diagonally too. redo it",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The correction nearly halves the answer but hides a rule decision (may a diagonal clip the corner of a wall?), so the redo needs the route drawn and switches for the rules the game will have to pick.",
+            "layout": "Answer first: '8 moves: one step right, then seven diagonals.' Then one sentence with the catch: every one of those diagonals clips the corner of a wall, and if your game only allows a diagonal when both tiles beside it are open, the answer goes back to 15. Then the map with the diagonal route and three rule controls. One closing line: if diagonals cost the same as straight moves, breadth-first search is still correct; if they cost more, you need Dijkstra's algorithm or A*.",
+            "elements": [
+              {
+                "kind": "new:tile-map",
+                "purpose": "The same map with the 8-move route drawn: S, one tile right, six diagonal steps down-right to the bottom row, one diagonal up-right into G. Each wall corner the route clips is marked with a small dot (seven of them)."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Movement: 4 directions | 8 directions', now set to 8."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Diagonal past a wall: always | if one side is open | only if both sides are open', default 'always'."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'A diagonal costs: 1 | 1.41', default 1."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Moves: 8' and 'Cost: 8'."
+              }
+            ],
+            "interactions": [
+              "Choose 'only if both sides are open': the route returns to the 15-move one, since no diagonal on this map that would help has both side tiles open.",
+              "Choose 'if one side is open': still 8 moves, because the route never squeezes between two walls.",
+              "Set a diagonal to cost 1.41: the route is the same, the cost reads 10.9.",
+              "Switch back to 4 directions to compare with the first answer."
+            ],
+            "defaults": "The pasted map with 8-direction movement, diagonals always allowed, diagonals costing 1.",
+            "mustBeTrue": [
+              "With 8-direction movement and diagonals always allowed the shortest route is 8 moves: 1 straight and 7 diagonal.",
+              "8 is the theoretical minimum for this S and G, because G is 8 columns away and each move covers at most one column.",
+              "Each of the seven diagonals on that route has exactly one wall among the two tiles beside it, so a rule that only forbids squeezing between two walls still gives 8 moves.",
+              "If a diagonal is allowed only when both tiles beside it are open, the shortest route is 15 moves again.",
+              "If a diagonal costs 1.41 (the square root of 2) the same route costs 1 + 7 x 1.414 = 10.9."
+            ]
+          }
+        },
+        {
+          "say": "is A* worth it or is that overkill. real maps are going to be 200x200",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The honest answer is 'not for one path, yes for many', and showing how many tiles each search touches on their own map makes the saving concrete without overselling it.",
+            "layout": "Answer first: 'For one path now and then, overkill: 200 x 200 is 40,000 tiles and breadth-first search visits each at most once. A* earns its place when lots of creatures path every turn or when tiles have different costs.' Then their map twice, shaded by the tiles each search examined, with the counts, and a note on choosing the estimate A* needs. One line: Godot 4 has this built in as AStarGrid2D, and its diagonal_mode setting is the corner rule from the last answer.",
+            "elements": [
+              {
+                "kind": "new:tile-map",
+                "purpose": "Two copies of the map with examined tiles tinted: 'Breadth-first' (almost everything) and 'A*' (a band leaning towards G). Follows the movement settings from the previous block."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Tiles examined' (taken off the queue, G included): breadth-first 38, A* 14 with the 8-direction settings from the previous answer. A small note says the figures move a little with the order equal candidates are taken: 35 to 38 and 9 to 14."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Map width and height', default 200, giving 'Worst case for breadth-first: 40,000 tiles'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the estimate A* uses must never be more than the real remaining cost. Use across-plus-down distance for 4 directions; with diagonals use the larger of the two (or the octile distance when a diagonal costs 1.41)."
+              }
+            ],
+            "interactions": [
+              "Switch movement back to 4 directions in the previous block: the counts change to 39 or 40 for breadth-first and between 23 and 29 for A*, depending on how ties are broken.",
+              "Change the map size: the worst-case figure updates (500 gives 250,000 tiles)."
+            ],
+            "defaults": "The pasted map with the 8-direction settings from the previous answer; map size 200 for the estimate.",
+            "mustBeTrue": [
+              "A 200 x 200 map has 40,000 tiles, and breadth-first search examines each tile at most once.",
+              "On the pasted map with 8-direction movement (diagonals costing 1), breadth-first search takes 35 to 38 tiles off its queue up to and including G, and A* with the larger-of-the-two (Chebyshev) estimate takes 9 to 14, depending on how ties are broken; 9 is the route itself.",
+              "With 4-direction movement breadth-first search examines 39 or 40 tiles and A* with the across-plus-down (Manhattan) estimate examines between 23 and 29, depending on tie-breaking.",
+              "The across-plus-down distance from S to G is 13 but the real 8-direction cost is 8, so that estimate overestimates and must not be used with diagonal movement.",
+              "Godot 4 provides a built-in grid pathfinder, AStarGrid2D; its diagonal_mode can be DIAGONAL_MODE_ALWAYS, DIAGONAL_MODE_NEVER, DIAGONAL_MODE_AT_LEAST_ONE_WALKABLE or DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES."
+            ]
+          }
+        },
+        {
+          "say": "what if the whole bottom row is swamp and costs 3 to step onto instead of 1",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            2,
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Uneven costs are the moment the first algorithm stops being right, and a swamp-cost slider on their map shows the route flip that proves it.",
+            "layout": "Answer first: 'With diagonals, nothing moves: the 8-move route only touches one swamp tile, so it now costs 10 and is still the cheapest. With 4-direction movement it changes completely: the best route becomes a 17-move detour along the top that avoids the swamp.' Then one sentence on the consequence: once tiles cost different amounts, fewest moves is no longer cheapest, so breadth-first search is the wrong tool and Dijkstra's algorithm or A* is the right one. Then the map with the swamp row tinted and a cost slider.",
+            "elements": [
+              {
+                "kind": "new:tile-map",
+                "purpose": "The map with the bottom row tinted as swamp and the cheapest route drawn. Clicking a floor tile cycles floor, swamp, wall."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Cost to step onto swamp', 1 to 5, default 3."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Movement: 4 directions | 8 directions', carried from the earlier block (8)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Moves: 8', 'Cost: 10', 'Swamp tiles crossed: 1'."
+              }
+            ],
+            "interactions": [
+              "Switch to 4 directions: the route jumps to the top of the map, 17 moves, cost 17, no swamp tiles.",
+              "In 4-direction mode drag the swamp cost down to 1: the 15-move route through the bottom row returns.",
+              "Click tiles to paint more swamp and watch the route avoid it."
+            ],
+            "defaults": "The pasted map, bottom row swamp at cost 3, movement and diagonal settings carried from the earlier answers (8 directions, diagonals always allowed, diagonal cost 1).",
+            "mustBeTrue": [
+              "With 8-direction movement the cheapest route is still the 8-move one; it steps onto one swamp tile, so its cost is 10.",
+              "With 4-direction movement and swamp cost 3 the cheapest route is 17 moves along the top with cost 17 and no swamp.",
+              "The two 15-move routes cross 3 and 7 swamp tiles, costing 21 and 29 at swamp cost 3.",
+              "In 4-direction mode the detour already wins at swamp cost 2 (17 against 18).",
+              "Breadth-first search minimises the number of moves, not the cost, so it is not correct once tiles have different costs."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:tile-map",
+        "metric",
+        "button",
+        "step-through",
+        "select",
+        "segmented-control",
+        "number-field",
+        "callout",
+        "slider"
+      ]
+    },
+    {
+      "id": "algorithms-19",
+      "persona": "engineering lead planning the next sprint",
+      "register": "pasted-data",
+      "need": "Pick the set of tickets that gets the most value into a fixed number of points, and be able to defend the pick.",
+      "turns": [
+        {
+          "say": "sprint capacity is 20 points. which of these should we take to get the most value?\n\nAUTH-12   8 pts  value 13\nPAY-7     5 pts  value 8\nUI-33     3 pts  value 5\nOPS-4     6 pts  value 8\nAPI-21    4 pts  value 7\nDOC-2     2 pts  value 2\nSEARCH-9  7 pts  value 13",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Capacity will change and someone will insist on a pet ticket; a tickable list with a capacity slider answers today's question and both of those.",
+            "layout": "Answer first: 'AUTH-12, PAY-7 and SEARCH-9: exactly 20 points for a value of 34, and no other combination beats it.' Then their seven tickets as a tickable list with the best three ticked, a capacity slider, and running totals that say whether the current selection is the best possible.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "The seven tickets, each row showing id, points and value; AUTH-12, PAY-7 and SEARCH-9 ticked. Ticking or unticking a row overrides the suggestion."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Sprint capacity (points)', 5 to 35, default 20."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Value: 34' and 'Points used: 20 of 20'."
+              },
+              {
+                "kind": "badge",
+                "purpose": "'Best possible' while the ticked set is optimal for the capacity; otherwise 'x below best' or 'Over capacity'."
+              },
+              {
+                "kind": "button",
+                "purpose": "'Reset to best' re-ticks the optimal set for the current capacity."
+              }
+            ],
+            "interactions": [
+              "Drag capacity: the ticked set changes to the best for that capacity (24 gives AUTH-12, PAY-7, API-21, SEARCH-9 for 41).",
+              "Tick OPS-4 by hand: the totals show 26 of 20 points and the badge reads 'Over capacity'.",
+              "Swap PAY-7 for API-21 and UI-33: 22 points, over; untick UI-33: 19 points, value 33, '1 below best'."
+            ],
+            "defaults": "The seven pasted tickets, capacity 20.",
+            "mustBeTrue": [
+              "At capacity 20 the best set is AUTH-12, PAY-7 and SEARCH-9: 8 + 5 + 7 = 20 points, value 13 + 8 + 13 = 34, and it is the only set that reaches 34.",
+              "All seven tickets together are 35 points and value 56.",
+              "At capacity 24 the best set is AUTH-12, PAY-7, API-21 and SEARCH-9 with value 41.",
+              "AUTH-12, API-21 and SEARCH-9 together are 19 points with value 33."
+            ]
+          }
+        },
+        {
+          "say": "dana's out next sprint so call it 16",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One number changed; the answer is the new set and what it cost, shown on the list they already have.",
+            "layout": "One line first: 'PAY-7, API-21 and SEARCH-9: 16 points, value 28. AUTH-12 drops out and API-21 comes in.' Then the same tickable list with capacity at 16 and the change from the 20-point plan marked on the rows.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "The same seven tickets; PAY-7, API-21 and SEARCH-9 ticked. AUTH-12 carries an 'out' tag and API-21 an 'in' tag relative to the 20-point plan."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Sprint capacity (points)', now at 16."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Value: 28' with the delta 'down 6 from 34', and 'Points used: 16 of 16'."
+              }
+            ],
+            "interactions": [
+              "Nudge capacity to 18: the set becomes AUTH-12, UI-33, SEARCH-9 for 31.",
+              "Any ticks changed by hand in the previous block are kept and flagged if they no longer fit."
+            ],
+            "defaults": "The same tickets with capacity 16.",
+            "mustBeTrue": [
+              "At capacity 16 the best set is PAY-7, API-21 and SEARCH-9: 5 + 4 + 7 = 16 points, value 8 + 7 + 13 = 28.",
+              "Losing 4 points of capacity costs 6 of value (34 down to 28).",
+              "AUTH-12, tied for the highest single value at 13, is not in the best 16-point set.",
+              "At capacity 18 the best set is AUTH-12, UI-33 and SEARCH-9 with value 31."
+            ]
+          }
+        },
+        {
+          "say": "why not just sort by value per point and take from the top, thats what we normally do",
+          "intent": "compare",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Their habit is nearly right, which is why it has survived; showing its pick beside the best pick at the capacities they just used shows exactly where it leaves value behind.",
+            "layout": "Answer first: 'It gets close but not all the way: at 20 points it picks SEARCH-9, API-21, UI-33 and PAY-7 for 33, one short of the best, and leaves a point unused. The ratio rule fills the sprint with efficient small tickets and then cannot fit the big one.' Then the tickets ranked by value per point, the two picks side by side, and the capacity slider.",
+            "elements": [
+              {
+                "kind": "sortable-table",
+                "purpose": "Tickets with columns 'Points', 'Value', 'Value per point', sorted by the last: SEARCH-9 1.86, API-21 1.75, UI-33 1.67, AUTH-12 1.63, PAY-7 1.60, OPS-4 1.33, DOC-2 1.00."
+              },
+              {
+                "kind": "new:chip-row",
+                "purpose": "Two rows of ticket chips with totals: 'Value per point, top down': SEARCH-9, API-21, UI-33, PAY-7 = 19 points, value 33. 'Best set': AUTH-12, PAY-7, SEARCH-9 = 20 points, value 34."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Sprint capacity (points)', carried from the previous block; shown at 20 for the comparison with a marker at 16."
+              }
+            ],
+            "interactions": [
+              "Drag capacity to 16: the ratio rule gives SEARCH-9, API-21, UI-33, DOC-2 for 27 against the best 28.",
+              "Drag capacity to 22: both rows show the same four tickets for 38, a capacity where the habit happens to be right."
+            ],
+            "defaults": "The seven tickets; capacity 20, with 16 from the previous turn one drag away.",
+            "mustBeTrue": [
+              "Value per point is SEARCH-9 1.86, API-21 1.75, UI-33 1.67, AUTH-12 1.625 (shown as 1.63), PAY-7 1.60, OPS-4 1.33, DOC-2 1.00.",
+              "At capacity 20 taking from the top gives SEARCH-9, API-21, UI-33 (14 points), skips AUTH-12 (needs 8, only 6 left) and adds PAY-7: 19 points, value 33, against the best 34.",
+              "At capacity 16 it gives SEARCH-9, API-21, UI-33, DOC-2: 16 points, value 27, against the best 28.",
+              "At capacity 22 both methods give AUTH-12, UI-33, API-21, SEARCH-9 for 38.",
+              "Taking by value per point is only guaranteed best when tickets can be split into fractions."
+            ]
+          }
+        },
+        {
+          "say": "how is it finding that btw, just trying every combo?",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The method is a table, and the only way it makes sense is to watch one cell choose between 'skip this ticket' and 'take it', then follow the choices back to the answer.",
+            "layout": "Answer first: 'For seven tickets trying all 128 combinations would work. The method that scales fills in a table instead: for each ticket in turn and each capacity from 0 to 20 it writes down the best value achievable so far, and each cell only needs two cells from the row above.' Then the table with their tickets as rows and capacities as columns, a stepper, and the rule shown for the selected cell.",
+            "elements": [
+              {
+                "kind": "heatmap-table",
+                "purpose": "Rows: the seven tickets in pasted order (plus a top row of zeros for 'no tickets'). Columns: capacity 0 to 20. Each cell holds the best value using the tickets up to that row within that capacity, shaded by value; the bottom-right cell reads 34."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Next / Play fills the table cell by cell; 'Trace back' then walks from the bottom-right cell upward, marking the rows where 'take' won (SEARCH-9, PAY-7, AUTH-12)."
+              },
+              {
+                "kind": "formula",
+                "purpose": "For the selected cell: best = max(skip: the cell above; take: this ticket's value + the cell above and 'points' columns to the left), filled in with that cell's real numbers."
+              }
+            ],
+            "interactions": [
+              "Click any cell: the two cells it was computed from are outlined and the rule shows the two numbers compared.",
+              "Read along the bottom row: capacity 12 gives 21, 16 gives 28, 18 gives 31, 20 gives 34.",
+              "Press 'Trace back' to see which tickets make up the 34."
+            ],
+            "defaults": "The seven tickets in pasted order, capacities 0 to 20, table fully filled.",
+            "mustBeTrue": [
+              "Seven tickets have 2^7 = 128 possible combinations.",
+              "The table has 7 x 21 = 147 cells (plus a row of zeros), and its bottom-right cell holds 34.",
+              "Each cell is the larger of the cell above it (skip) and the ticket's value plus the cell above and 'points' columns to the left (take).",
+              "The bottom row reads 21 at capacity 12, 28 at 16, 31 at 18 and 34 at 20."
+            ]
+          }
+        },
+        {
+          "say": "ok but the real backlog is around 300 tickets and capacity across the teams is more like 120. does this blow up",
+          "intent": "calculate",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The answer is two numbers and one caveat; they need reassurance and the limit, not another control.",
+            "layout": "Answer first: 'No. The table grows with tickets times capacity: 300 x 121 is about 36,000 cells, which is instant. It is trying every combination that blows up: 2 to the power 300 is a 91-digit number.' Then one caveat sentence: the cost follows the capacity number itself, so it only gets heavy if you measure in fine units (hours in minutes, half points double the columns) or the capacity runs into the millions.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The answer with the two sizes (36,300 cells against 2^300 combinations) and the caveat about units."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "300 tickets and capacity 120 need a table of 300 x 121 = 36,300 cells.",
+              "2^300 is about 2.04 x 10^90, a 91-digit number of combinations.",
+              "For the 7-ticket case the table (147 cells) is larger than the 128 combinations, so brute force is fine at that size.",
+              "The running time is proportional to tickets x capacity, so allowing half points doubles the columns (241 for capacity 120)."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "checklist",
+        "slider",
+        "metric",
+        "badge",
+        "button",
+        "sortable-table",
+        "new:chip-row",
+        "heatmap-table",
+        "step-through",
+        "formula",
+        "text"
+      ]
+    },
+    {
+      "id": "algorithms-20",
+      "persona": "solo founder building an order system",
+      "register": "terse",
+      "need": "Decide how long public order ids have to be so that duplicates stop being a worry.",
+      "turns": [
+        {
+          "say": "using the first 8 hex chars of a uuid as the public order id. ~100k orders so far. collision chance is basically zero right? thats 4 billion possibilities",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Their intuition is off by a wide margin for a well-known reason, and a curve of risk against the number of orders, with the id length adjustable, corrects it and answers the three follow-ups that come next.",
+            "layout": "Answer first: 'No: with 100,000 orders there is about a 69% chance that at least two already share an id.' Then two sentences on why: it is not one order against 4 billion, it is every pair of orders, and 100,000 orders make about 5 billion pairs (the birthday problem). Then a calculator with id length, alphabet and order count, one headline result, and the curve. A closing note covers the one assumption: the ids have to be random ones.",
+            "elements": [
+              {
+                "kind": "stepper",
+                "purpose": "'Characters', 4 to 32, default 8."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Alphabet: hex (16) | base62 (62)', default hex."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Orders', logarithmic, 1,000 to 10 billion, default 100,000."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Chance of at least one duplicate: 68.8%' and 'Possible ids: 4,294,967,296'."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "x 'Orders' (log), y 'Chance of at least one duplicate' 0 to 100%: an S-curve with a dot at 100,000 and dashed guides at 1% and 50%."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: this assumes random (version 4) UUIDs. In a time-ordered version 7 UUID the first 8 characters are the top of a millisecond timestamp, the same for every id made within about 65 seconds, so they would collide constantly."
+              }
+            ],
+            "interactions": [
+              "Drag orders down: the chance reads 1% at about 9,300 orders and 50% at about 77,000.",
+              "Add characters: each extra hex character moves the whole curve to the right (a factor of 4 in orders)."
+            ],
+            "defaults": "8 hex characters, 100,000 orders.",
+            "mustBeTrue": [
+              "8 hex characters give 16^8 = 4,294,967,296 possible ids.",
+              "With 100,000 random ids the chance of at least one duplicate is about 68.8%.",
+              "The chance passes 1% at about 9,300 orders and 50% at about 77,000 orders.",
+              "100,000 orders form about 5 billion pairs (4,999,950,000), and the expected number of duplicate pairs is about 1.16.",
+              "The first 8 hex characters of a version 4 UUID are all random bits, so the birthday estimate applies; in a version 7 UUID they are the top 32 bits of a 48-bit millisecond timestamp and stay the same for 65.536 seconds (2^16 ms)."
+            ]
+          }
+        },
+        {
+          "say": "ok and 12 chars?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is the same calculator with one control moved; the answer is the new figure, stated in a way a person can weigh.",
+            "layout": "One line first: 'About 0.0018%, roughly 1 chance in 56,000, at your 100,000 orders.' Then the same calculator with Characters at 12 and the curve shifted right.",
+            "elements": [
+              {
+                "kind": "stepper",
+                "purpose": "'Characters', now 12."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Chance of at least one duplicate: 0.0018% (1 in 56,000)' and 'Possible ids: about 281 trillion'."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "The same curve, shifted right; the 8-character curve stays as a faint line for comparison, with the dot at 100,000 orders on both."
+              }
+            ],
+            "interactions": [
+              "Drag orders to 1,000,000: the chance reads about 0.18%.",
+              "Step characters between 8 and 12 to watch the curve slide."
+            ],
+            "defaults": "12 hex characters; 100,000 orders carried from the previous block.",
+            "mustBeTrue": [
+              "12 hex characters give 16^12 = 281,474,976,710,656 possible ids (about 2.8 x 10^14).",
+              "With 100,000 orders the chance of at least one duplicate is about 0.0018% (1.78 x 10^-5), roughly 1 in 56,000.",
+              "With 1,000,000 orders it is about 0.18%.",
+              "The first 12 hex characters of a version 4 UUID are still all random; the version digit is the 13th."
+            ]
+          }
+        },
+        {
+          "say": "how many orders before that gets to 1%",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They are now reading the curve backwards, from a risk they can accept to a number of orders, so the block should take the risk as the input.",
+            "layout": "One line first: 'About 2.4 million orders with the 12 characters you have set.' Then a risk slider that drives a marker on the same curve, and the result.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Risk you can accept', logarithmic, 0.01% to 50%, default 1%."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Orders before you reach it: about 2.38 million'."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "The 12-character curve from the previous block with a horizontal line at the chosen risk and a vertical drop to the orders axis where they cross."
+              }
+            ],
+            "interactions": [
+              "Drag the risk to 50%: about 19.8 million orders.",
+              "Step characters back to 8 in the earlier control: the 1% point falls to about 9,300 orders."
+            ],
+            "defaults": "12 hex characters as set in the previous block; acceptable risk 1%.",
+            "mustBeTrue": [
+              "With 12 hex characters the chance of a duplicate reaches 1% at about 2.38 million orders.",
+              "It reaches 50% at about 19.8 million orders.",
+              "With 8 hex characters the 1% point is about 9,300 orders."
+            ]
+          }
+        },
+        {
+          "say": "what if i use base62 instead of hex, same 12 chars",
+          "intent": "what-if",
+          "dependsOn": [
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Another single control change on the same calculator, with one practical point a person would otherwise trip over: these characters cannot be sliced out of a UUID.",
+            "layout": "One line first: 'Then duplicates stop being a practical concern: 12 base62 characters reach 1% at about 8 billion orders.' One more sentence: you cannot get these by cutting a UUID string, so generate them from a cryptographic random source. Then the calculator with the alphabet switched and a three-row summary of the options tried so far.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "'Alphabet', now base62 (62)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Possible ids: about 3.2 x 10^21' and 'Orders before 1% risk: about 8.05 billion'."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows '8 hex', '12 hex', '12 base62' (and '8 base62' for reference). Columns 'Possible ids', 'Risk at 100,000 orders', 'Orders before 1%': 4.3 billion / 68.8% / 9,300; 2.8 x 10^14 / 0.0018% / 2.38 million; 3.2 x 10^21 / about 1.5 x 10^-10 % / 8.05 billion; 2.2 x 10^14 / 0.0023% / 2.09 million."
+              }
+            ],
+            "interactions": [
+              "Step characters down with base62 selected: at 8 characters the figures land close to 12 hex.",
+              "Click a row of the summary to load that combination into the calculator."
+            ],
+            "defaults": "12 characters, base62, 100,000 orders, acceptable risk 1% from the previous block.",
+            "mustBeTrue": [
+              "12 base62 characters give 62^12, about 3.23 x 10^21 possible ids.",
+              "With 100,000 orders the chance of a duplicate is about 1.5 x 10^-12 (1.5 x 10^-10 %).",
+              "The chance reaches 1% at about 8.05 billion orders.",
+              "8 base62 characters (about 2.18 x 10^14 ids) are roughly as good as 12 hex characters: 0.0023% against 0.0018% at 100,000 orders."
+            ]
+          }
+        },
+        {
+          "say": "is it dumb to just keep 8 chars, put a unique index on it and retry on conflict",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a design judgement with two caveats; a short direct answer serves better than a fourth copy of the calculator.",
+            "layout": "Answer first: 'Not dumb, that is the standard way to do it. With a unique index a duplicate is a failed insert you retry, not corrupted data, and at 100,000 rows a retry happens about once in 43,000 inserts.' Then two caveats as a short list: check the existing 100,000 for duplicates before adding the index, since there is a 69% chance one is already there; and the retry rate climbs as the table fills (about 1 in 430 at 10 million rows), while short ids also get easier to guess. One closing line: both go away with a few more characters.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The verdict in two sentences, a two-item list of caveats with their figures, and a one-line close."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "With 100,000 existing ids out of 4,294,967,296, a new random id collides with probability about 0.0023%, roughly 1 in 43,000.",
+              "At 1,000,000 rows that is about 1 in 4,300 and at 10,000,000 rows about 1 in 430 (0.23%).",
+              "There is about a 69% chance the existing 100,000 ids already contain a duplicate, which would make creating the unique index fail.",
+              "A random guess at an 8-hex id hits one of 100,000 real orders about 1 time in 43,000."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "stepper",
+        "segmented-control",
+        "slider",
+        "metric",
+        "line-chart",
+        "callout",
+        "comparison-table",
+        "text"
+      ]
+    }
+  ]
+}

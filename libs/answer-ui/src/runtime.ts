@@ -5,12 +5,12 @@ import {
   type RawUpdate,
   type SettleMemory,
 } from './settle';
-import { selectiveBootstrap, hookBootstrap } from './selective';
-import { atomBootstrap, createAtomGraph } from './atom-runtime';
+import { createAtomGraph } from './atom-runtime';
 import { clock, limits } from './clock';
-import { guestWork } from './guest-work';
+import { guest } from './guest-text';
 import { inlineVariant } from './inline';
 import { jsLiteral } from './js-literal';
+import type { PartTag } from './parts';
 import type { InputValue } from './api';
 import external from '@jitl/quickjs-wasmfile-release-sync';
 import {
@@ -41,6 +41,10 @@ import {
   type Totals,
   type Update,
 } from './protocol';
+
+// All of an answer together. A page draws this in a moment.
+const tooLarge =
+  'Frame too large: all that an answer draws and keeps is at most 65,536 characters of data. Draw fewer shapes, or many of them as one path';
 
 function stage(
   module: QuickJSWASMModule,
@@ -80,18 +84,18 @@ function stage(
         .getProp(error, 'message')
         .consume((text) => context.getString(text).slice(0, 200))
     );
-  // The guest's own words are the cause, for the server that checks an
-  // answer. A browser's worker reports neither.
-  const failure = (message: string, thrown: QuickJSHandle) =>
-    Error(message + stopped, {
-      cause: said(thrown),
-    });
+  // The guest's own words say why, for whoever checks an answer. They are the
+  // cause as well, by themselves. A browser's worker reports neither.
+  const failure = (message: string, thrown: QuickJSHandle) => {
+    const cause = said(thrown);
+    return Error(message + (stopped || (cause && ': ' + cause)), { cause });
+  };
   const graph = next.atoms ? createAtomGraph() : undefined;
   function startAtoms() {
     const factory = context.evalCode(
-      `(track,local)=>(${atomBootstrap})(${jsLiteral(state)},(${
+      `(track,local,load)=>(${guest.atoms})(${jsLiteral(state)},(${
         next.source
-      }),track,local,${jsLiteral(given)})`
+      }),track,local,${jsLiteral(given)},load)`
     );
     if (factory.error) return factory;
     const read = context.newFunction('track', (id) => {
@@ -112,27 +116,36 @@ function stage(
         );
       }
     );
+    // The code of a tag with a file of its own, when the program first draws
+    // one. A guest that replaces this one asks again for what it draws.
+    const load = context.newFunction('load', (name) => {
+      const tag = context.getString(name);
+      if (!Object.hasOwn(guest.parts, tag)) throw Error('Unknown part');
+      return context.evalCode(guest.parts[tag as PartTag]);
+    });
     try {
       return context.callFunction(
         factory.value,
         context.undefined,
         read,
-        local
+        local,
+        load
       );
     } finally {
+      load.dispose();
       local.dispose();
       read.dispose();
       factory.value.dispose();
     }
   }
   function start() {
-    const ready = context.evalCode(guestWork);
+    const ready = context.evalCode(guest.work);
     if (ready.error) return ready;
     ready.value.dispose();
     if (graph) return startAtoms();
     return context.evalCode(
       next.selective
-        ? `(${next.hooks ? hookBootstrap : selectiveBootstrap})(${jsLiteral(
+        ? `(${next.hooks ? guest.hooks : guest.selective})(${jsLiteral(
             state
           )},(${next.source}))`
         : `(${next.source})(${jsLiteral(state)})`
@@ -187,7 +200,7 @@ function stage(
           json.length >
           (next.selective && (index >= 0 || index === -4) ? 65536 + 128 : 65536)
         )
-          throw Error('Frame too large');
+          throw Error(tooLarge);
         return json;
       } finally {
         result.value.dispose();
@@ -223,7 +236,7 @@ function stage(
       let json = atoms ? atoms.initial() : invoke(index, value);
       const raw = JSON.parse(json);
       if (fitRanges(raw.nodes, previous)) json = JSON.stringify(raw);
-      if (json.length > 65536) throw Error('Frame too large');
+      if (json.length > 65536) throw Error(tooLarge);
       frameSize = json.length;
       const data = snapshot.parse(raw);
       if (next.selective) nodeSizes[0] = JSON.stringify(raw.nodes[0]).length;
@@ -246,7 +259,7 @@ function stage(
         const patch = { revision: previous.revision, indices: [], nodes: [] };
         return { frame: previous, state: before, patch, totals: set };
       }
-      if (json.length > 65536 + 128) throw Error('Frame too large');
+      if (json.length > 65536 + 128) throw Error(tooLarge);
       const raw = JSON.parse(json) as RawUpdate;
       if (atoms) {
         const send = atoms;
@@ -257,7 +270,7 @@ function stage(
       }
       const shown = raw.indices.map((i) => previous.nodes[i]);
       if (fitRanges(raw.nodes, shown)) json = JSON.stringify(raw);
-      if (json.length > 65536 + 128) throw Error('Frame too large');
+      if (json.length > 65536 + 128) throw Error(tooLarge);
       const { state, indices, nodes } = candidateUpdate.parse(raw);
       const patch = { revision: previous.revision, indices, nodes };
       const frame = mergeUpdate(previous, patch);
@@ -277,7 +290,7 @@ function stage(
           frameSize += nodeSizes[i];
         }
       }
-      if (frameSize > 65536) throw Error('Frame too large');
+      if (frameSize > 65536) throw Error(tooLarge);
       let conflictIndex: number | undefined;
       for (const [i, node] of nodes.entries()) {
         if (
@@ -321,7 +334,7 @@ function stage(
       // Inserting one serialized node adds exactly one comma to the snapshot.
       frameSize += 1 + json.length;
       if (next.selective) nodeSizes.push(json.length);
-      if (frameSize > 65536) throw Error('Frame too large');
+      if (frameSize > 65536) throw Error(tooLarge);
       return appended.parse({ revision: p.revision, node }).node;
     },
     dispose() {
@@ -595,7 +608,7 @@ function open(module: QuickJSWASMModule) {
         const values =
           i === state.length ? [...state, controlValue(node)] : state;
         if (JSON.stringify({ nodes, state: values }).length > 65536)
-          throw Error('Frame too large');
+          throw Error(tooLarge);
         state = values;
         frame = { revision: next.revision, nodes };
         size += programLength(next);

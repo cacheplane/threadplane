@@ -9,7 +9,7 @@ export const guestWork = `(()=>{
   const spend=n=>{for(let i=n/8;i>0;i--);};
   // Every text a guest makes passes here, so adding cannot double one forever.
   const short=v=>{
-    if(typeof v==="string"&&v.length>16384)throw Error("Text too long");
+    if(typeof v==="string"&&v.length>16384)throw Error("Text too long: one text holds at most 16,384 characters");
     return v;
   };
   function count(proto,names,cost){

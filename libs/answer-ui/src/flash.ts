@@ -1,6 +1,10 @@
 import type { AnswerUiNode, Frame, ViewItem } from './api';
 import { linear } from './view/color';
+import { boxIn, drawnHigh, groupsOf, inGroup, outOf } from './view/group';
 import { makeup } from './view/motion';
+import { markOf, rowMarks, rowsOf, startOf } from './view/part';
+import { timeText } from './view/text';
+import { arcPoints, pathPoints } from './view/path';
 
 // Large areas that flash more than three times in a second can cause a
 // seizure (WCAG 2.3.1), and a clock needs nobody to press anything. So the
@@ -22,8 +26,6 @@ const wide = 1024;
 /** Each point stands for a square of this size. */
 const size = 32;
 const enough = large / size ** 2;
-/** The highest a drawing gets. */
-const tallest = 330;
 const gap = 12;
 /** Nothing is narrower than a short word. */
 const narrow = 48;
@@ -78,6 +80,16 @@ function write(
   return h;
 }
 
+/** A path or an arc as a line through its corners, which stands for it here. */
+const cornered = (p: ViewItem): ViewItem =>
+  p.tag === 'path'
+    ? { ...p, points: pathPoints(p.d) }
+    : p.tag === 'arc'
+    ? { ...p, points: arcPoints(p) }
+    : p;
+/** A path has a fill unless it is given a line around it and none. */
+const filled = (p: ViewItem) =>
+  p.tag === 'polygon' || (p.tag === 'path' && !!(p.fill || !p.stroke));
 /** How far a point is inside of a shape, or outside where it is negative. */
 function inside(p: ViewItem, x: number, y: number) {
   const { cx = 0, cy = 0, r = 0, rx = 0, ry = 0, points = [] } = p;
@@ -90,7 +102,8 @@ function inside(p: ViewItem, x: number, y: number) {
   if (p.tag === 'ellipse')
     return (1 - Math.hypot((x - cx) / rx, (y - cy) / ry)) * Math.min(rx, ry);
   if (p.tag === 'sector') {
-    const { inner = 0, from = 0, to = 0 } = p;
+    const { inner = 0, to = 0 } = p;
+    const from = startOf(p);
     const angle = (Math.atan2(x - cx, cy - y) * 180) / Math.PI;
     const turned = (((angle - from) % 360) + 360) % 360;
     return turned <= to - from ? Math.min(r - far, far - inner) : -Infinity;
@@ -99,7 +112,7 @@ function inside(p: ViewItem, x: number, y: number) {
   const ends = p.tag === 'line' ? [[x1, y1], [x2, y2]] : points;
   let near = Infinity;
   let turns = 0;
-  for (let i = p.tag === 'polygon' ? 0 : 1; i < ends.length; i++) {
+  for (let i = filled(p) ? 0 : 1; i < ends.length; i++) {
     const [ax, ay] = ends[(i || ends.length) - 1];
     const [bx, by] = ends[i];
     const [dx, dy] = [bx - ax, by - ay];
@@ -109,10 +122,10 @@ function inside(p: ViewItem, x: number, y: number) {
     if (ay <= y !== by <= y && ax + ((y - ay) / dy) * dx > x)
       turns += dy > 0 ? 1 : -1;
   }
-  return p.tag === 'polygon' && turns ? near : -near;
+  return filled(p) && turns ? near : -near;
 }
-/** The box a shape is in: left, top, right and bottom. */
-function reach(p: ViewItem) {
+/** The box a shape is in, in its group: left, top, right and bottom. */
+function reach(p: ViewItem): [number, number, number, number] {
   const { cx = 0, cy = 0, r = 0, rx = r, ry = r } = p;
   if (p.tag === 'rect') {
     const { x = 0, y = 0, width = 0, height = 0 } = p;
@@ -124,40 +137,53 @@ function reach(p: ViewItem) {
   const [xs, ys] = [ends.map(([x]) => x), ends.map(([, y]) => y)];
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
-const scaleOf = ({ width = 1, height = 1 }: ViewItem) =>
-  Math.min(wide / width, tallest / height);
+const scaleOf = (p: ViewItem, w = wide) =>
+  Math.min(w / (p.width || 1), drawnHigh(p, w) / (p.height || 1));
 
 function draw(areas: Area[], items: ViewItem[], x: number, y: number, w: number) {
   const { width = 1, height = 1 } = items[0];
-  const scale = Math.min(w / width, tallest / height);
+  const scale = scaleOf(items[0], w);
   const h = height * scale;
   // It is in the middle, and what lies beside it can be seen.
   const start = x + (w - width * scale) / 2;
-  for (const p of items.slice(1)) {
+  const groups = groupsOf(items);
+  for (const [i, item] of items.entries()) {
+    if (!i || item.tag === 'g') continue;
+    const p = cornered(item);
+    const group = groups[i];
     const fill = p.fill ?? p.tone ?? 'ink';
     if (p.tag === 'text') {
       const { text = '' } = p;
-      const long = [...text].length * (solid.test(text) ? 10 : 5);
-      const [mid, base] = [start + (p.x ?? 0) * scale, y + (p.y ?? 0) * scale];
-      write(areas, text, mid - long / 2, base - 12, oneLine, { tall: 15, color: fill });
+      const long = [...text].length * (solid.test(text) ? 10 : p.code ? 7 : 5);
+      const [at, line] = inGroup(group, p.x ?? 0, p.y ?? 0);
+      const [mid, base] = [start + at * scale, y + line * scale];
+      // They begin, end or have their middle there. A turn is not seen here.
+      const lead = p.anchor === 'start' ? 0 : p.anchor === 'end' ? long : long / 2;
+      write(areas, text, mid - lead, base - 12, oneLine, { tall: 15, color: fill });
       continue;
     }
-    const stroke = p.stroke ?? (p.tag === 'line' ? 'ink' : undefined);
+    const stroke =
+      p.stroke ?? (p.tag === 'line' || p.tag === 'arc' ? 'ink' : undefined);
     const half = stroke ? (p.strokeWidth ?? 1) / 2 : 0;
-    const open = p.tag === 'line' || p.tag === 'polyline';
-    const [left, top, right, bottom] = reach(p);
-    const from = Math.max(x, start + (left - half) * scale);
-    const above = Math.max(y, y + (top - half) * scale);
+    const open = p.tag === 'line' || (!!p.points && !filled(p));
+    const [l, t, r, b] = reach(p);
+    const [left, top, right, bottom] = boxIn(group, [
+      l - half,
+      t - half,
+      r + half,
+      b + half,
+    ]);
+    const from = Math.max(x, start + left * scale);
+    const above = Math.max(y, y + top * scale);
     areas.push({
       x: from,
       y: above,
-      w: Math.min(x + w, start + (right + half) * scale) - from,
-      h: Math.min(y + h, y + (bottom + half) * scale) - above,
+      w: Math.min(x + w, start + right * scale) - from,
+      h: Math.min(y + h, y + bottom * scale) - above,
       at(px, py) {
         const deep = inside(
           p,
-          (from + px - start) / scale,
-          (above + py - y) / scale
+          ...outOf(group, (from + px - start) / scale, (above + py - y) / scale)
         );
         if (stroke && Math.abs(deep) <= half) return stroke;
         return deep > 0 && !open ? fill : undefined;
@@ -202,7 +228,7 @@ function plot(areas: Area[], p: ViewItem, x: number, y: number, w: number) {
         },
       });
     // Below it are the first name, the last one and the one pointed out.
-    const names = [labels[0], labels[labels.length - 1], labels[mark ?? -1]];
+    const names = [labels[0], labels[labels.length - 1], labels[markOf(p) ?? -1]];
     const third = (w - 40) / 3;
     const below = names.map((name = '', i) =>
       write(areas, name, x + 40 + i * third, y + top + 146, third, small)
@@ -244,12 +270,234 @@ function within(items: ViewItem[], at: number) {
     if (items[i].depth === items[at].depth + 1) found.push(i);
   return found;
 }
-const wordsOf = ({ tag, text = '', label = '', display, options, value = 0 }: ViewItem) =>
-  tag === 'input' || tag === 'select'
+const wordsOf = ({ tag, type, text = '', label = '', display, options, value = 0 }: ViewItem) =>
+  type === 'time'
+    ? [label, timeText(value)]
+    : tag === 'input' || tag === 'select'
     ? [label, display ?? options?.[value] ?? text]
-    : tag === 'metric'
+    : tag === 'choice'
+    ? // All of them, side by side.
+      [label, options?.join(' ') ?? '']
+    : tag === 'metric' || tag === 'note'
     ? [label, text]
-    : [text || (tag === 'button' ? label : '')];
+    : [text || (tag === 'button' || tag === 'details' ? label : '')];
+/** The tags that each draw one thing by themselves, on a line of their own. */
+const drawn = [
+  'code',
+  'tokens',
+  'plot',
+  'graph',
+  'sequence',
+  'meter',
+  'timeline',
+  'formula',
+  'steps',
+  'map',
+  'cells',
+  'compass',
+  'vectors',
+  'runway',
+  'player',
+];
+/**
+ * One of those, about as the page has it: its name, its words, and a color
+ * wherever it has one that an answer can change. A mark, a tick, a zone and
+ * the paint of a part, of a cell or of a wedge are such colors. Fine lines
+ * are not, and so the arrows, the needles and the tracks are not either.
+ */
+function part(areas: Area[], p: ViewItem, x: number, y: number, w: number) {
+  let down = write(areas, p.label ?? '', x, y, w);
+  const band = (paint: string | undefined, h: number, left = x, width = w) => {
+    if (paint && width > 0)
+      areas.push({ x: left, y: y + down, w: width, h, at: () => paint });
+  };
+  /** Rows of words, each with the color behind it. */
+  const rows = (all: readonly (readonly [text: string, paint?: string])[], tall = 24) => {
+    for (const [text, paint] of all) {
+      const said: Area[] = [];
+      const h = Math.max(tall, write(said, text, x + 16, y + down, w - 32));
+      band(paint, h);
+      areas.push(...said);
+      down += h;
+    }
+  };
+  const mark = markOf(p);
+  const share = (at: number, low: number, high: number) =>
+    Math.min(1, Math.max(0, (at - low) / (high - low || 1)));
+  switch (p.tag) {
+    case 'code': {
+      const marks = Array.isArray(p.mark) ? p.mark : [];
+      rows(
+        (p.lines as string[]).map((line, i) => [
+          line,
+          p.add?.includes(i + 1)
+            ? 'good note'
+            : p.remove?.includes(i + 1)
+            ? 'bad note'
+            : marks.includes(i + 1)
+            ? 'mark row'
+            : 'tint',
+        ]),
+        20
+      );
+      break;
+    }
+    case 'tokens': {
+      const parts = (p.parts ?? []) as [string, string, string?][];
+      const each = w / (parts.length || 1);
+      parts.forEach(([, means, paint], i) =>
+        band(i === mark ? 'signal' : means ? paint ?? 'tint' : undefined, 36, x + i * each, each - 4)
+      );
+      down += 36 + gap;
+      rows(p.scrub ? [[parts[mark ?? -1]?.[1] ?? '']] : parts.map(([text, means]) => [text + ' ' + means]));
+      break;
+    }
+    case 'formula':
+      rows((p.lines as string[]).map((line, i) => [line, i === mark ? 'mark row' : undefined]), 40);
+      break;
+    case 'steps':
+      rows(
+        (p.items ?? []).map(([text, detail], i) => [
+          text + ' ' + detail,
+          i === mark ? 'tint' : p.done?.[i] ? 'good note' : undefined,
+        ]),
+        44
+      );
+      break;
+    case 'sequence':
+      rows([[p.actors?.join(' ') ?? '', 'tint']]);
+      rows(
+        (p.messages ?? []).map(([, , text], i) => [text, i === mark ? 'mark row' : undefined]),
+        36
+      );
+      break;
+    case 'graph': {
+      const nodes = p.nodes ?? [];
+      const across = Math.max(1, Math.min(nodes.length, Math.floor(w / 160)));
+      nodes.forEach(([text, paint], i) => {
+        const [left, top] = [x + (i % across) * 160, Math.floor(i / across) * 64];
+        const lit = p.marked?.includes(i) ? 'signal' : paint || 'tint';
+        areas.push({ x: left, y: y + down + top, w: 140, h: 44, at: () => lit });
+        write(areas, text, left + 8, y + down + top + 10, 124);
+      });
+      down += Math.ceil(nodes.length / across) * 64;
+      break;
+    }
+    case 'meter': {
+      const { min = 0, max = min + 1, value = min } = p;
+      const parts = (p.kind === 'stack' ? p.parts ?? [] : []) as [string, number, string?][];
+      const sum = parts.reduce((all, [, amount]) => all + amount, 0);
+      band('tint', 16);
+      let left = 0;
+      parts.forEach(([, amount, paint], i) => {
+        const wide = (amount / Math.max(sum, max, 1e-9)) * w;
+        band(paint ?? 'series ' + i, 16, x + left, wide);
+        left += wide;
+      });
+      for (const [from, to, paint] of p.zones ?? [])
+        band(paint, 16, x + share(from, min, max) * w, (share(to, min, max) - share(from, min, max)) * w);
+      if (!parts.length) band('signal', 16, x, share(value, min, max) * w);
+      down += 16 + gap;
+      rows([[`${p.display ?? value} ${p.unit ?? ''}`]]);
+      break;
+    }
+    case 'timeline': {
+      const { min = 0, max = min + 1 } = p;
+      for (const [name, from, to, paint] of (p.spans ?? []) as [string, number, number, string][]) {
+        const left = share(from, min, max) * w;
+        band(paint, 24, x + left, Math.max(8, (share(to, min, max) - share(from, min, max)) * w));
+        write(areas, name, x + left + 4, y + down + 2, w, { tall: 18 });
+        down += 32;
+      }
+      break;
+    }
+    case 'plot': {
+      const { xMin = 0, xMax = 1, yMin = 0, yMax = 1 } = p;
+      const high = 300;
+      // A region is about the box around its corners.
+      for (const [, points, paint] of p.areas ?? []) {
+        const xs = points.map(([px]) => share(px, xMin, xMax));
+        const ys = points.map(([, py]) => 1 - share(py, yMin, yMax));
+        areas.push({
+          x: x + Math.min(...xs) * w,
+          y: y + down + Math.min(...ys) * high,
+          w: (Math.max(...xs) - Math.min(...xs)) * w,
+          h: (Math.max(...ys) - Math.min(...ys)) * high,
+          at: () => (paint ?? 'tint') + ' note',
+        });
+      }
+      down += high;
+      break;
+    }
+    case 'map':
+    case 'compass': {
+      // A square picture. A wedge is about the box from the middle to where it points.
+      const high = p.tag === 'map' ? 300 : 220;
+      const [cx, cy] = [x + w / 2, y + down + high / 2];
+      const wedges =
+        p.tag === 'map'
+          ? ((p.sectors ?? []) as [number, number, number, number, number, string, string?][]).map(
+              ([, , , from, to, , paint]) => [from, to, paint ?? 'tint'] as const
+            )
+          : ((p.sectors ?? []) as [number, number, string, string][]).map(
+              ([from, to, , paint]) => [from, to, paint || 'tint'] as const
+            );
+      for (const [from, to, paint] of wedges) {
+        const turn = (((from + to) / 2) * Math.PI) / 180;
+        const [dx, dy] = [(Math.sin(turn) * high) / 2, (-Math.cos(turn) * high) / 2];
+        areas.push({
+          x: Math.min(cx, cx + dx),
+          y: Math.min(cy, cy + dy),
+          w: Math.max(size, Math.abs(dx)),
+          h: Math.max(size, Math.abs(dy)),
+          at: () => paint + ' note',
+        });
+      }
+      down += high;
+      break;
+    }
+    case 'vectors':
+      // Lines, and under them what they come to.
+      down += 240;
+      rows([...(p.sum ? [[p.sum] as const] : []), ...((p.resolve === undefined ? [] : p.parts ?? []) as string[]).map((text) => [text] as const)]);
+      break;
+    case 'cells': {
+      const cells = (p.rows as [string, [string, string?, string?][]][]).flatMap(([, row]) => row);
+      const marks = Array.isArray(p.mark) ? p.mark : [];
+      const across = Math.max(1, Math.min(p.columns ?? cells.length, Math.floor(w / 44)));
+      cells.forEach(([text, , paint], i) => {
+        const [left, top] = [x + (i % across) * 44, Math.floor(i / across) * 52];
+        const lit = marks.includes(i) ? 'mark row' : paint ?? (p.dim?.includes(i) ? undefined : 'tint');
+        if (lit) areas.push({ x: left, y: y + down + top, w: 40, h: 40, at: () => lit });
+        write(areas, text, left + 4, y + down + top + 8, 32);
+      });
+      down += Math.ceil(cells.length / across) * 52;
+      break;
+    }
+    case 'runway': {
+      const most = (p.length ?? 1) + (p.stopway ?? 0);
+      // Each distance is a bar of its own over the strip.
+      for (const [from, to, name, paint] of (p.spans ?? []) as [number, number, string, string][]) {
+        const left = share(from, 0, most) * w;
+        band(paint, 16, x + left, Math.max(8, (share(to, 0, most) - share(from, 0, most)) * w));
+        write(areas, name, x + left + 4, y + down, w, { tall: 16 });
+        down += 24;
+      }
+      band('tint', 28);
+      down += 28 + gap;
+      break;
+    }
+    case 'player':
+      // Its buttons and its track, and what the step says.
+      band('tint', 40);
+      down += 40 + gap;
+      rows([[p.captions?.[p.step ?? 0] ?? '']]);
+      break;
+  }
+  return down;
+}
+/** What has an edge or a color of its own around its words. */
+const boxed = ['box', 'input', 'select', 'choice', 'note', 'badge', 'details'];
 /** How wide an item is with its words on one line, or on as many as they allow. */
 function asks(items: ViewItem[], i: number, whole: boolean): number {
   const p = items[i];
@@ -265,14 +513,16 @@ function asks(items: ViewItem[], i: number, whole: boolean): number {
   const most = Math.max(whole ? sum(long) : 0, ...long, ...inner);
   if (tag === 'row') return whole ? Math.max(0, sum(inner)) : most;
   if (tag === 'grid') return whole ? columns * (most + gap) : most;
-  if (tag === 'svg') return whole ? 300 : 0;
+  if (tag === 'svg' || drawn.includes(tag)) return whole ? 300 : 0;
   if (tag === 'button') return most + 44;
-  return ['box', 'input', 'select'].includes(tag) ? most + 32 : most;
+  return boxed.includes(tag) ? most + 32 : most;
 }
 /** What takes a line of its own, and what shares the rest of one. */
-const isWide = ({ tag }: ViewItem) => ['svg', 'chart', 'table'].includes(tag);
+const isWide = ({ tag }: ViewItem) =>
+  ['svg', 'chart', 'table', 'details', ...drawn].includes(tag);
 const grows = ({ tag, type }: ViewItem) =>
-  tag === 'box' || tag === 'select' || (tag === 'input' && type !== 'checkbox');
+  ['box', 'select', 'choice', 'note', 'facts'].includes(tag) ||
+  (tag === 'input' && type !== 'checkbox');
 /**
  * How wide each part of a row gets, on this page or on any narrower one. A row
  * that has no room breaks, and the last card alone then has a line for itself.
@@ -316,8 +566,11 @@ function behind(p: ViewItem, quiet: boolean) {
   if (p.disabled) return p.pressed ? 'muted' : 'paper';
   if (p.tag === 'button')
     return p.pressed || (p.pressed === undefined && !quiet) ? 'signal' : 'tint';
-  if (['box', 'input', 'select'].includes(p.tag))
+  if (['box', 'input', 'select', 'choice'].includes(p.tag))
     return p.pressed ? 'signal' : 'tint';
+  // A callout has a breath of its tone, and a pill all of it.
+  if (p.tag === 'note') return p.tone + ' note';
+  if (p.tag === 'badge') return p.tone;
   return undefined;
 }
 
@@ -344,23 +597,30 @@ function lay(
         tall: p.size === 'large' ? 40 : 24,
         color: p.tone,
       });
-    case 'metric':
-      return write(areas, label, x, y + 40, w) + write(areas, text, x, y, w, { tall: 40 });
+    case 'metric': {
+      // The value in the color of its tone, and the line under it.
+      const high =
+        write(areas, label, x, y + 40, w) +
+        write(areas, text, x, y, w, { tall: 40, color: p.tone });
+      return high + write(areas, p.detail ?? '', x, y + high, w, { color: 'muted' });
+    }
+    case 'note':
+    case 'badge':
     case 'button':
     case 'input':
-    case 'select': {
+    case 'select':
+    case 'choice': {
       const [first, second = ''] = words;
       const h = Math.max(24, write(areas, first, x + 16, y + 10, inner));
       const more = write(areas, second, x + 16, y + 10 + h, inner);
-      return (area.h = 20 + h + (tag === 'button' ? 0 : Math.max(24, more)));
+      return (area.h =
+        20 + h + (tag === 'button' || tag === 'badge' ? 0 : Math.max(24, more)));
     }
-    case 'chart':
-      return plot(areas, p, x, y, w);
-    case 'table': {
-      const { head = [], rows = [] } = p;
-      const each = Math.max(narrow, w / (head.length || 2));
-      let down = 0;
-      for (const row of [head, ...rows])
+    case 'facts': {
+      const top = write(areas, label, x, y, w);
+      const each = w / 2;
+      let down = top;
+      for (const row of rowsOf(p))
         down +=
           16 +
           Math.max(
@@ -369,15 +629,59 @@ function lay(
           );
       return down;
     }
+    case 'chart':
+      return plot(areas, p, x, y, w);
+    case 'table': {
+      const { head = [], tones = [] } = p;
+      const rows = rowsOf(p);
+      const marks = rowMarks(p);
+      const each = Math.max(narrow, w / (head.length || 2));
+      let down = 0;
+      [head, ...rows].forEach((row, at) => {
+        // A row that is pointed out has a color behind it, under its words.
+        const back = { x, y: y + down, w, h: 0, at: () => 'mark row' };
+        if (marks.includes(at - 1)) areas.push(back);
+        back.h =
+          16 +
+          Math.max(
+            24,
+            ...row.map((cell, c) =>
+              write(areas, cell, x + c * each, y + down, each, {
+                color: tones.find(([r, k]) => r === at - 1 && k === c)?.[2],
+              })
+            )
+          );
+        down += back.h;
+      });
+      return down;
+    }
+    case 'code':
+    case 'tokens':
+    case 'plot':
+    case 'graph':
+    case 'sequence':
+    case 'meter':
+    case 'timeline':
+    case 'formula':
+    case 'steps':
+    case 'map':
+    case 'cells':
+    case 'compass':
+    case 'vectors':
+    case 'runway':
+    case 'player':
+      return part(areas, p, x, y, w);
     case 'svg': {
       const end = items.findIndex((q, j) => j > i && q.depth <= p.depth);
       return draw(areas, items.slice(i, end < 0 ? undefined : end), x, y, w);
     }
   }
-  const pad = tag === 'box' ? 16 : 0;
-  const room = tag === 'box' ? inner : w;
+  const pad = tag === 'box' || tag === 'details' ? 16 : 0;
+  const room = pad ? inner : w;
   const inside = within(items, i);
   let down = pad;
+  // Open, which is the most of it there is to see.
+  if (tag === 'details') down += write(areas, label, x + pad, y + down, room) + gap;
   if (tag !== 'row' && tag !== 'grid') {
     for (const j of inside)
       down += lay(areas, items, j, x + pad, y + down, room) + gap;
@@ -507,6 +811,7 @@ function between(before: Frame, after: Frame): Frame[] {
     if (node === old || node.type !== 'view' || old?.type !== 'view')
       return undefined;
     const from = new Map<number, ViewItem>();
+    const groups = [groupsOf(old.items), groupsOf(node.items)];
     const drawings = old.items.flatMap((p, i) => (p.tag === 'svg' ? [i] : []));
     node.items.forEach((p, at) => {
       if (p.tag !== 'svg') return;
@@ -517,7 +822,10 @@ function between(before: Frame, after: Frame): Frame[] {
         const [a, b] = [old.items[was + j], node.items[at + j]];
         from.set(at + j, a);
         if (b.tag === 'text') continue;
-        const [one, two] = [reach(a), reach(b)];
+        const [one, two] = [
+          boxIn(groups[0][was + j], reach(cornered(a))),
+          boxIn(groups[1][at + j], reach(cornered(b))),
+        ];
         for (const [e, edge] of one.entries())
           far = Math.max(far, Math.abs(edge - two[e]) * scaleOf(p));
       }

@@ -11,7 +11,9 @@ import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
+import { guestTraces } from './package/minify-text.mjs';
 const cwd = await mkdtemp(resolve(tmpdir(), 'answer-ui-'));
 const out = resolve('../../dist/libs/answer-ui');
 const source = await readFile('demo/studio.txt', 'utf8');
@@ -41,7 +43,13 @@ try {
   const bin = resolve(cwd, 'node_modules/.bin/answer-ui');
   run(bin, ['assets', 'public/runtime']);
   const staged = await readdir(resolve(cwd, 'public/runtime'));
-  for (const name of ['compiler.js', 'cli.js', 'package.json'])
+  for (const name of [
+    'compiler.js',
+    'compiler-core.js',
+    'page-compiler.js',
+    'cli.js',
+    'package.json',
+  ])
     assert.ok(!staged.includes(name));
   const packedPaths = new Set(pack.files.map((f: { path: string }) => f.path));
   const manifest = JSON.parse(
@@ -84,21 +92,30 @@ try {
   ))
     if (entry.import) assert.equal(entry.default, entry.import, name);
   // The feed, the message sources and the framework bindings reach the
-  // compiler only through one dynamic import of the packaged entry, which
-  // must itself run in a browser.
+  // compiler only through one dynamic import of its own file, which must
+  // itself run in a browser.
   for (const file of manifest.files.filter(
     (name: string) =>
       name.endsWith('.js') &&
       /^(messages|part-feed|binding|react|angular|view\/)/.test(name)
   )) {
     const text = await readFile(resolve(out, file), 'utf8');
-    assert.ok(text.length < 16384, file + ' inlines the compiler');
+    // The compiler is over a megabyte. A binding is a few kilobytes, and one
+    // file of the renderer that draws a plot, lays out a graph or sets a
+    // formula is some tens of them. The rules of all of it are one text.
+    const most =
+      file === 'view/styles.js'
+        ? 262144
+        : file.startsWith('view/')
+        ? 65536
+        : 16384;
+    assert.ok(text.length < most, file + ' inlines the compiler');
     assert.doesNotMatch(text, /@babel|JSXOpeningElement/, file);
   }
   for (const file of ['messages.js', 'part-feed.js'])
     assert.match(
       await readFile(resolve(out, file), 'utf8'),
-      /import\("\.\/compiler\.js"\)/,
+      /import\("\.\/page-compiler\.js"\)/,
       file
     );
   // Registering with chat loads no renderer. Each registration reaches the
@@ -149,11 +166,51 @@ try {
       /ɵɵngDeclareComponent/,
       file
     );
-  assert.doesNotMatch(
-    await readFile(resolve(out, 'compiler.js'), 'utf8'),
-    /from\s*["']node:|\brequire\(/,
-    'The compiler entry must not need Node'
-  );
+  const compilers = Object.fromEntries(
+    await Promise.all(
+      ['compiler.js', 'compiler-core.js', 'page-compiler.js'].map(
+        async (file) => [file, await readFile(resolve(out, file), 'utf8')]
+      )
+    )
+  ) as Record<string, string>;
+  for (const [file, text] of Object.entries(compilers))
+    assert.doesNotMatch(
+      text,
+      /from\s*["']node:|\brequire\(/,
+      file + ' must not need Node'
+    );
+  // A page downloads the last two, and needs no instructions for a model.
+  const { messageInstructions } = (await import(
+    pathToFileURL(resolve(out, 'compiler.js')).href
+  )) as typeof import('./src/compiler-api');
+  const sentences = messageInstructions()
+    .split('\n')
+    .filter((line) => line.length > 80 && !/[\\`'"]/.test(line));
+  const holds = (text: string, pieces: readonly string[]) =>
+    pieces.filter((piece) => text.includes(piece));
+  assert.ok(sentences.length > 5);
+  assert.ok(holds(compilers['compiler.js'], sentences).length > 5);
+  for (const file of ['compiler-core.js', 'page-compiler.js'])
+    assert.deepEqual(holds(compilers[file], sentences), [], file);
+  // The code of a guest is for the worker alone. Everywhere else it is a dead
+  // copy of over a hundred kilobytes, which a text that is not marked as pure
+  // brings back.
+  const { source: written, packed } = await guestTraces();
+  assert.ok(written.length > 500 && packed.length > 500);
+  for (const file of manifest.files.filter(
+    (name: string) =>
+      name.endsWith('.js') && !/worker|^cli\.js$|^chunks\/engine/.test(name)
+  ))
+    assert.deepEqual(
+      holds(await readFile(resolve(out, file), 'utf8'), [...written, ...packed]),
+      [],
+      file + ' has code of a guest'
+    );
+  for (const file of ['worker.js', 'chunks/worker-self.js']) {
+    const text = await readFile(resolve(out, file), 'utf8');
+    assert.ok(holds(text, packed).length > packed.length * 0.9, file);
+    assert.deepEqual(holds(text, written), [], file + ' has it as written');
+  }
   // Everything below reads the guide the package ships.
   const pages = ['README.md', 'REFERENCE.md'];
   const installed = resolve(cwd, 'node_modules/@threadplane/answer-ui');

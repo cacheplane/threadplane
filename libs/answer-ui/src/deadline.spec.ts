@@ -180,8 +180,8 @@ test.each([
   ['the choices of a select', drawn('<select label="S" options={Array(512).fill(a)} value={0} onChange={setN} />')],
   ['the choice of a select', drawn('<select label="S" options={Array(512).fill(a)} value={b} onChange={setN} />')],
   ['the limits of a shape', '<svg width={90} height={90} label="B">{Array(20).fill(0).map(() => <circle cx={1} cy={1} r={1} label="H" dragX={Array.from({length: 512}, (_, i)=>texts[i % 16])} onDrag={setN} />)}</svg>'],
-  ['a list no prop takes', `<text fill={Array(512).fill(${grid})}>x</text>`],
-  ['the empty fields of a record', `<text fill={Array(100).fill(Array(512).fill(${empty}))}>x</text>`],
+  ['a list no prop takes', `<text size={Array(512).fill(${grid})}>x</text>`],
+  ['the empty fields of a record', `<text size={Array(100).fill(Array(512).fill(${empty}))}>x</text>`],
 ])('%s takes steps in proportion', (_, part) => {
   // Only the work may stop it here, not the time it took.
   limits.event.ms = 60_000;

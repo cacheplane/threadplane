@@ -31,7 +31,7 @@ test('initial render: root route redirects to welcome-state embed mode', async (
       hasText: 'Embed',
     })
   ).toBeVisible();
-  await expect(toolbarSelect(page, 'Model')).toHaveText(/gpt-6.1-terra/);
+  await expect(toolbarSelect(page, 'Model')).toHaveText(/gpt-6.2-sol/);
   await expect(
     page.getByRole('button', { name: 'Open chat devtools' })
   ).toBeVisible();

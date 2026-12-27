@@ -2,6 +2,7 @@ import type { InputValue, ViewItem } from './api';
 import { fitRange } from './primitives';
 import {
   chartBound,
+  fine,
   grain,
   readCode,
   viewChange,
@@ -101,11 +102,14 @@ export function fitRanges(
 // what is left over never turns negative.
 function clamp(low: number, high: number, at: number) {
   if (at >= low && at <= high) return at;
+  // Past what travels in thousandths a limit is whole, and travels as it is.
+  const edge = at > high ? high : low;
+  if (Math.abs(edge) > fine) return edge;
   const inner =
     at > high
       ? Math.floor(high * grain + 1e-6) / grain
       : Math.ceil(low * grain - 1e-6) / grain;
-  return inner < low || inner > high ? (at > high ? high : low) : inner;
+  return inner < low || inner > high ? edge : inner;
 }
 
 const shapePlace = (p: ViewItem) => [p.cx ?? p.x ?? 0, p.cy ?? p.y ?? 0];
@@ -206,10 +210,11 @@ export function settle(
       if (node.type !== 'view' || !Array.isArray(node.items)) continue;
       const at = raw.indices[n];
       for (const [i, p] of node.items.entries()) {
-        if (p.disabled || (p.tag !== 'select' && p.tag !== 'input')) continue;
+        const picks = p.tag === 'select' || p.tag === 'choice';
+        if (p.disabled || (!picks && p.tag !== 'input')) continue;
         const key = at + nameOf(p);
         if (key === source || offered.has(key)) continue;
-        if (p.tag === 'select') {
+        if (picks) {
           // Only a choice the answer still holds but no longer offers. One it
           // cleared on purpose stays clear.
           const old = previous.nodes[at];

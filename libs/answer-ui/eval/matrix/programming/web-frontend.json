@@ -1,0 +1,2396 @@
+{
+  "domain": "programming",
+  "area": "web-frontend",
+  "threads": [
+    {
+      "id": "web-frontend-01",
+      "persona": "back-end developer who touches CSS twice a year",
+      "register": "terse",
+      "need": "Get one box centred both ways and get back to the real work.",
+      "turns": [
+        {
+          "say": "css center div horizontally and vertically",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a copy-and-go lookup; four lines of CSS and the one condition that makes people think it failed is the whole answer, and a playground would only slow them down.",
+            "layout": "One sentence: 'Put display: grid and place-items: center on the parent, and make sure the parent has a height.' Then a four-line CSS sample with the two lines that do the work marked. Then one closing line naming the flexbox version for codebases that already use flex on that parent.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "CSS, four lines: '.parent {', '  display: grid;', '  place-items: center;', '  min-height: 100dvh;', '}'. Lines 2 and 3 are marked as the answer; line 4 carries the side note 'needs some height to centre within'. Copy button."
+              },
+              {
+                "kind": "text",
+                "purpose": "One line after the code: 'Same thing with flexbox: display: flex; justify-content: center; align-items: center.'"
+              }
+            ],
+            "interactions": [
+              "Copy the code sample."
+            ],
+            "defaults": "Nothing to set. The sample uses a class called .parent and min-height: 100dvh as the example height.",
+            "mustBeTrue": [
+              "place-items: center is shorthand for align-items: center plus justify-items: center.",
+              "The parent needs a height of its own (for example min-height: 100dvh); with height auto the parent is only as tall as the child, so there is no vertical space to centre in.",
+              "The flexbox equivalent on the parent is display: flex; justify-content: center; align-items: center.",
+              "margin: auto on a block in normal flow centres it horizontally only; auto top and bottom margins compute to 0 there."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "web-frontend-02",
+      "persona": "hobbyist building a dashboard for a home server, learning flexbox as they go",
+      "register": "conversational",
+      "need": "Predict how wide each box in a flex row ends up, on the desktop and on a phone, instead of guessing and refreshing.",
+      "turns": [
+        {
+          "say": "ok so i'm building a little dashboard for my home server and i've got a row thats 900px wide with three boxes in it. first one is flex: 1 1 200px, second is flex: 2 1 200px and the third is flex: 0 0 150px. i expected the second to be twice as wide as the first but its not?? how wide do they actually end up",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The misconception is that grow factors divide the whole row; a to-scale row that separates each box's starting 200 px from the extra it was handed makes the real rule visible, and the width will be changed in the very next question.",
+            "layout": "Answer first: 'They come out at about 317, 433 and 150 px. The 1 and the 2 only split the space left over after every box takes its starting size, so the second box gets twice the extra, not twice the width.' Then a to-scale drawing of the row, a width slider under it, and a three-row table with the arithmetic.",
+            "elements": [
+              {
+                "kind": "new:layout-preview",
+                "purpose": "The 900 px row drawn to scale with the three boxes. In each box the starting size (flex-basis: 200, 200, 150 px) is drawn hatched and the extra it received is drawn solid (117, 233, 0 px). Final width printed in each box: 316.67 px, 433.33 px, 150 px. The right edge of the row is a drag handle tied to the width slider."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Row width', 300 to 1400 px, step 10, default 900 px."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "'flex-grow' for box 1, box 2 and box 3, 0 to 5 each, defaults 1, 2, 0."
+              },
+              {
+                "kind": "table",
+                "purpose": "One row per box: 'Starts at' (200, 200, 150), 'Share of the leftover' (1/3, 2/3, none), 'Extra' (+116.67, +233.33, +0), 'Ends at' (316.67, 433.33, 150). A caption line above it: 'Leftover = 900 − (200 + 200 + 150) = 350 px'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: 'Want the second to be exactly double the first? Start both from zero: flex: 1 1 0 and flex: 2 1 0 gives 250 and 500 px here.'"
+              }
+            ],
+            "interactions": [
+              "Drag the row edge or the slider: the hatched starting sizes stay put and only the solid extras stretch; at 550 px the extras vanish and the boxes are exactly 200, 200, 150.",
+              "Change a flex-grow stepper: the leftover is re-split and the table updates; setting box 3 to 1 gives it a quarter of the leftover.",
+              "Below 550 px the solid parts turn into bites taken out of the boxes, previewing the shrink case."
+            ],
+            "defaults": "Row width 900 px; boxes flex: 1 1 200px, 2 1 200px, 0 0 150px; no gap.",
+            "mustBeTrue": [
+              "At 900 px the leftover space is 900 − 550 = 350 px and the boxes end at 316.67, 433.33 and 150 px.",
+              "The second box receives twice the extra of the first (233.33 px against 116.67 px), not twice its width.",
+              "At a row width of 1200 px the boxes are 416.67, 633.33 and 150 px.",
+              "At exactly 550 px there is no leftover and the boxes sit at their flex-basis: 200, 200, 150 px.",
+              "With flex: 1 1 0 and flex: 2 1 0 on the first two (third unchanged) a 900 px row gives 250 and 500 px."
+            ]
+          }
+        },
+        {
+          "say": "what happens on my phone, the row would be more like 480",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Same row, one condition changed; carrying the drawing over at 480 px shows the surprising part directly, that the 1 and 2 stop mattering once the boxes are being squeezed.",
+            "layout": "Answer first: 'At 480 px the row is 70 px too small, so it shrinks: 165, 165 and 150 px. The first two are now the same width, because when shrinking the browser uses flex-shrink, and your 1 and 2 are grow numbers.' Then the same drawing set to 480 px with the removed parts shown as bites, and a small result line.",
+            "elements": [
+              {
+                "kind": "new:layout-preview",
+                "purpose": "The same row at 480 px. Boxes 1 and 2 show a 35 px bite removed from their 200 px starting size; box 3 is untouched. Labels: 165 px, 165 px, 150 px."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Row width', 300 to 1400 px, default 480 px (moved from the previous answer's 900)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Short by 70 px' and 'Taken from: box 1 −35 px, box 2 −35 px, box 3 −0 px'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 'Shrinking is shared by flex-shrink × starting size. Boxes 1 and 2 both have 1 × 200, so they give up equal amounts.'"
+              }
+            ],
+            "interactions": [
+              "Drag the width down further: at 360 px the first two are 105 px each while the third still holds 150 px.",
+              "Drag back above 550 px: the bites disappear and the grow split from the first answer returns."
+            ],
+            "defaults": "Row width 480 px; the three flex values carried over from the previous answer; no gap.",
+            "mustBeTrue": [
+              "At 480 px the row is short by 550 − 480 = 70 px and the boxes are 165, 165 and 150 px.",
+              "The flex-grow values 1 and 2 play no part when the row is too small; only flex-shrink and flex-basis do.",
+              "At 360 px the boxes are 105, 105 and 150 px.",
+              "The third box stays at 150 px at every width because its flex-shrink is 0."
+            ]
+          }
+        },
+        {
+          "say": "why doesnt the third one shrink though, thats the one i care least about",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The cause is one digit in a shorthand they wrote themselves; naming it and showing the one-line change answers it faster than another drawing.",
+            "layout": "Two sentences: 'Because of the middle number in flex: 0 0 150px. The three values are grow, shrink, basis, and a shrink of 0 means never give up width.' Then one line of CSS with the changed digit marked, and a sentence with what that does at 480 px: 'With that change the row becomes about 175, 175 and 131 px.'",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "One CSS line, '.box-3 { flex: 0 1 150px; }', with the middle value marked and the note 'was 0: now allowed to shrink'."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Row width 480 px from the previous turn.",
+            "mustBeTrue": [
+              "The flex shorthand order is flex-grow, flex-shrink, flex-basis; in flex: 0 0 150px the shrink factor is 0.",
+              "With flex: 0 1 150px on the third box, a 480 px row gives 174.55, 174.55 and 130.91 px.",
+              "Shrink is weighted by flex-shrink × flex-basis, so the 150 px box gives up less (19.09 px) than each 200 px box (25.45 px).",
+              "The default flex-shrink, when you do not write one, is 1."
+            ]
+          }
+        },
+        {
+          "say": "oh wait i forgot i have gap: 16px on the row. does that change the numbers",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They are correcting their own input, so the right move is to redo both earlier results with the gap included and show them together, not re-explain flexbox.",
+            "layout": "Answer first: 'Yes, a little. Two gaps of 16 px take 32 px out before anything is shared: at 900 px you get 306, 412 and 150; at 480 px you get 149, 149 and 150.' Then the same drawing with the gaps visible and a gap field, and a two-row table comparing both widths with and without the gap.",
+            "elements": [
+              {
+                "kind": "new:layout-preview",
+                "purpose": "The row at 900 px with two 16 px gaps drawn as empty strips between the boxes. Labels: 306 px, 412 px, 150 px."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'gap', 0 to 48 px, default 16 px."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Row width', 300 to 1400 px, default 900 px."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows '900 px row' and '480 px row'; columns 'No gap' (317 / 433 / 150 and 165 / 165 / 150) and 'gap: 16px' (306 / 412 / 150 and 149 / 149 / 150). The gap column is highlighted as the corrected answer."
+              }
+            ],
+            "interactions": [
+              "Change the gap: the empty strips widen and both table rows recompute.",
+              "Move the width slider to 480: the drawing shows 149, 149, 150 with the two gaps still 16 px each."
+            ],
+            "defaults": "gap 16 px; row width 900 px; flex values as originally given (third box back at flex: 0 0 150px).",
+            "mustBeTrue": [
+              "Three boxes have two gaps, so 2 × 16 = 32 px is removed before free space is shared.",
+              "At 900 px with the gap the leftover is 318 px and the boxes are 306, 412 and 150 px (306 + 412 + 150 + 32 = 900).",
+              "At 480 px with the gap the row is short by 102 px and the boxes are 149, 149 and 150 px.",
+              "Gaps themselves never grow or shrink."
+            ]
+          }
+        },
+        {
+          "say": "ok last thing. the first box has a long url in it like https://grafana.homelab.local/d/abc123/node-exporter-full?orgId=1&refresh=30s and on my phone it just pushes the whole row wider than the screen instead of shrinking to 149 like you said",
+          "intent": "diagnose",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The fix is two declarations, so code is the answer; a before and after of their own row proves the earlier 149 px figure was right once the hidden minimum is lifted.",
+            "layout": "Answer first: 'A flex box refuses to shrink below its longest unbreakable word, and that URL is one long word. Tell the box it may go smaller and let the URL break.' Then the CSS with the two lines marked, then a before/after drawing of the 480 px row.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "CSS: '.box-1 {', '  flex: 1 1 200px;', '  min-width: 0;', '  overflow-wrap: anywhere;', '}'. Lines 3 and 4 marked, with notes 'lifts the automatic minimum' and 'lets the URL wrap at any character'."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Before' / 'After', default 'After'."
+              },
+              {
+                "kind": "new:layout-preview",
+                "purpose": "The 480 px row with the Grafana URL as the text in box 1. 'Before': box 1 is as wide as the URL and the row runs past a dashed line marking the 480 px screen edge. 'After': the URL wraps onto several lines and the boxes read 149, 149, 150 px."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: 'Prefer one line with an ellipsis? Use min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap instead.'"
+              }
+            ],
+            "interactions": [
+              "Switch Before/After to see the row overflow the screen edge and then fit.",
+              "Copy the CSS."
+            ],
+            "defaults": "Row 480 px, gap 16 px, box 1 containing the pasted Grafana URL; view set to 'After'.",
+            "mustBeTrue": [
+              "The default min-width of a flex item is auto, which stops it shrinking below its min-content width (the longest unbreakable string).",
+              "With min-width: 0 the first box returns to 149 px in the 480 px row with a 16 px gap.",
+              "overflow-wrap: anywhere allows a break at any character when the string would otherwise overflow.",
+              "Making the box a scroll container (overflow: hidden, auto or scroll) also removes the automatic minimum; overflow: clip does not."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:layout-preview",
+        "slider",
+        "stepper",
+        "table",
+        "callout",
+        "metric",
+        "code",
+        "number-field",
+        "comparison-table",
+        "segmented-control"
+      ]
+    },
+    {
+      "id": "web-frontend-03",
+      "persona": "full-stack developer fighting a design-system stylesheet",
+      "register": "pasted-data",
+      "need": "Understand why a later rule loses, and fix it without starting an !important war.",
+      "turns": [
+        {
+          "say": "#sidebar .btn { color: #333; }\n.btn.btn-primary { color: white; }\n\nthe second rule is LATER in the file. why is my button text still dark grey in the sidebar",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Specificity is a three-column score that people try to hold in their head; showing their two selectors scored side by side, with each part coloured by the column it counts in, settles it at a glance and lets them test a fix.",
+            "layout": "Answer first: 'Order only breaks ties. The first rule contains an ID, and one ID outranks any number of classes, so it wins from anywhere in the file.' Then both selectors scored, with the winner marked, and under it the two ways out.",
+            "elements": [
+              {
+                "kind": "new:specificity-breakdown",
+                "purpose": "Two rows, one per selector, each split into its parts and coloured by column: '#sidebar' in the ID colour, '.btn' and '.btn-primary' in the class colour. Score columns 'IDs / Classes / Elements': row 1 reads 1 / 1 / 0, row 2 reads 0 / 2 / 0. Columns are compared left to right; the ID column is where row 1 wins and it is outlined. A 'wins' badge sits on row 1 and the losing declaration 'color: white' is struck through."
+              },
+              {
+                "kind": "text-field",
+                "purpose": "Each selector is editable in place: 'Selector A' (#sidebar .btn) and 'Selector B' (.btn.btn-primary)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip with two fixes as chips that fill the fields when pressed: 'Raise B: #sidebar .btn.btn-primary (1 / 2 / 0)' and 'Lower A: :where(#sidebar) .btn (0 / 1 / 0)'."
+              }
+            ],
+            "interactions": [
+              "Edit either selector: the parts recolour, the scores recount and the 'wins' badge moves.",
+              "Press 'Lower A': selector A becomes :where(#sidebar) .btn, its score drops to 0 / 1 / 0 and B wins.",
+              "Type .btn.btn-primary.btn-primary into B to see that 0 / 3 / 0 still loses to one ID."
+            ],
+            "defaults": "Selector A '#sidebar .btn', selector B '.btn.btn-primary', both setting color, B later in source.",
+            "mustBeTrue": [
+              "#sidebar .btn has specificity (1, 1, 0) and .btn.btn-primary has (0, 2, 0).",
+              "Specificity is compared column by column from the left, so a single ID beats any number of classes.",
+              "Source order decides only when specificity is equal.",
+              "Repeating a class, as in .btn.btn-primary.btn-primary, gives (0, 3, 0) and still loses to (1, 1, 0).",
+              ":where(#sidebar) .btn has specificity (0, 1, 0), which .btn.btn-primary then beats."
+            ]
+          }
+        },
+        {
+          "say": "so can i just put !important on the white one and move on",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "They want permission to move on, so the answer is a straight yes-but in three sentences and the one-word alternative as code; a table of options would be more reading than the fix itself.",
+            "layout": "Three sentences: 'It will work today. The cost is that !important only wins until the next person needs to override that colour, hover and disabled states included, and then they need !important too. The cheaper fix is to take the ID's weight out of the first rule, which is a one-word change.' Then the two rules as CSS with ':where(' marked. One closing line: 'If the #sidebar rule belongs to the design system and you cannot touch it, raise yours instead: #sidebar .btn.btn-primary.'",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "CSS, two rules: ':where(#sidebar) .btn { color: #333; }' with ':where(' marked, and '.btn.btn-primary { color: white; }' unchanged."
+              }
+            ],
+            "interactions": [
+              "Copy the CSS."
+            ],
+            "defaults": "The two rules from the previous turn.",
+            "mustBeTrue": [
+              "An !important declaration beats every normal author declaration regardless of specificity.",
+              "Between two !important declarations, specificity and then source order decide again, so the problem returns one level up.",
+              "With :where(#sidebar) .btn at (0, 1, 0), .btn.btn-primary at (0, 2, 0) wins without !important.",
+              "Cascade layers are another route: for normal declarations, styles outside any @layer beat styles inside one whatever their specificity."
+            ]
+          }
+        },
+        {
+          "say": "what does :is(#sidebar, .panel) .btn count as then? we have that in the design system",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The rule here is counter-intuitive (the ID counts even when the element matched through the class), so scoring it in the same breakdown they already read, next to its :where twin, makes the trap concrete.",
+            "layout": "Answer first: 'It counts as one ID and one class, always, even for a button inside .panel. :is() takes the weight of its heaviest argument.' Then the same scored breakdown with that selector, and a one-tap switch between :is and :where.",
+            "elements": [
+              {
+                "kind": "new:specificity-breakdown",
+                "purpose": "Row A ':is(#sidebar, .panel) .btn' with '#sidebar' coloured as the counting argument and '.panel' greyed with the note 'ignored: lighter than #sidebar'. Score 1 / 1 / 0. Row B '.btn.btn-primary', score 0 / 2 / 0. 'Wins' badge on row A."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Wrapper': ':is()' / ':where()', default ':is()'. Rewrites row A with the chosen pseudo-class around the same arguments, so the match stays the same and only the weight changes."
+              },
+              {
+                "kind": "text-field",
+                "purpose": "Row A stays editable so they can paste other selectors from the design system."
+              }
+            ],
+            "interactions": [
+              "Switch the wrapper to :where(): row A drops to 0 / 1 / 0 and row B wins.",
+              "Edit the arguments to :is(.panel, .card): the score becomes 0 / 2 / 0 and the tie goes to whichever rule is later."
+            ],
+            "defaults": "Row A ':is(#sidebar, .panel) .btn', row B '.btn.btn-primary', wrapper ':is()'.",
+            "mustBeTrue": [
+              ":is(#sidebar, .panel) .btn has specificity (1, 1, 0) whichever argument actually matched.",
+              ":where(#sidebar, .panel) .btn has specificity (0, 1, 0), because :where() always contributes zero.",
+              ":is(.panel, .card) .btn has specificity (0, 2, 0).",
+              ":not() and :has() take the specificity of their most specific argument, the same way :is() does."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:specificity-breakdown",
+        "text-field",
+        "callout",
+        "code",
+        "segmented-control"
+      ]
+    },
+    {
+      "id": "web-frontend-04",
+      "persona": "complete beginner three weeks into an HTML and CSS course",
+      "register": "novice",
+      "need": "Find out where 42 extra pixels came from and make the box the width they asked for.",
+      "turns": [
+        {
+          "say": "my div is set to width: 300px but when i hover it in devtools it says 342 x 180?? i only have padding: 20px and border: 1px solid. where is the extra 42 comming from",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The box model is a picture, and it is the same picture DevTools shows them; putting their own numbers on it and letting them flip box-sizing turns a rule to memorise into something they can see add up.",
+            "layout": "Answer first: 'From the padding and border. width: 300px sizes only the content; 20 + 20 of padding and 1 + 1 of border are added on the outside: 300 + 40 + 2 = 342.' Then the nested-box picture with their numbers on it, a switch for box-sizing, and the one rule most projects add.",
+            "elements": [
+              {
+                "kind": "new:box-model-diagram",
+                "purpose": "Nested rectangles as in DevTools: content (300 wide) inside padding (20 left, 20 right) inside border (1 left, 1 right). A dimension line across the top reads 'Rendered width 342 px' and a line across the content reads 'Content 300 px'. Each band is labelled with its pixel value."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'box-sizing': 'content-box (default)' / 'border-box', default content-box."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'width' 300 px, 'padding' 20 px, 'border' 1 px; each 0 to 600."
+              },
+              {
+                "kind": "code",
+                "purpose": "CSS, one rule: '*, *::before, *::after { box-sizing: border-box; }' with the caption 'makes width mean the whole box, everywhere'."
+              }
+            ],
+            "interactions": [
+              "Switch to border-box: the outer dimension line snaps to 300 px and the content shrinks to 258 px.",
+              "Change padding to 0: under content-box the rendered width drops to 302 px.",
+              "Copy the rule."
+            ],
+            "defaults": "width 300 px, padding 20 px, border 1 px, box-sizing content-box.",
+            "mustBeTrue": [
+              "With the default box-sizing: content-box the rendered width is 300 + 2 × 20 + 2 × 1 = 342 px.",
+              "With box-sizing: border-box the rendered width is 300 px and the content area is 300 − 42 = 258 px.",
+              "Margin is never included in the width DevTools reports, in either mode.",
+              "content-box is the initial value of box-sizing for every element."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:box-model-diagram",
+        "segmented-control",
+        "number-field",
+        "code"
+      ]
+    },
+    {
+      "id": "web-frontend-05",
+      "persona": "product designer who also writes the CSS, doing an accessibility pass before launch",
+      "register": "conversational",
+      "need": "Get every text and button colour through WCAG AA with the smallest change to the brand palette.",
+      "turns": [
+        {
+          "say": "is #767676 text on white ok for accessibility",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They will check more colour pairs straight after this one; a small checker that shows the text as it will look, the ratio and the pass marks answers this pair and the next five.",
+            "layout": "Answer first: 'Yes, just: 4.54 to 1, and AA needs 4.5 for body text. It is the lightest grey that passes on white, so do not lighten it.' Then two colour fields, a sample of the text in those colours, the ratio, and four pass marks.",
+            "elements": [
+              {
+                "kind": "new:color-field",
+                "purpose": "'Text' with swatch and hex input, default #767676; 'Background', default #FFFFFF. Each opens a picker."
+              },
+              {
+                "kind": "new:contrast-preview",
+                "purpose": "A white panel with two lines set in #767676: 'Body text at 16 px' and 'Large heading at 24 px', so the pair is judged by eye as well as by number."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Contrast ratio 4.54 : 1'."
+              },
+              {
+                "kind": "badge",
+                "purpose": "Four marks: 'AA body text (4.5) pass', 'AA large text (3) pass', 'AAA body text (7) fail', 'AAA large text (4.5) pass'."
+              }
+            ],
+            "interactions": [
+              "Edit either hex value or pick a colour: the sample, the ratio and the four marks update together.",
+              "Swap text and background with one tap: the ratio stays the same."
+            ],
+            "defaults": "Text #767676 on background #FFFFFF.",
+            "mustBeTrue": [
+              "#767676 on #FFFFFF has a contrast ratio of 4.54:1.",
+              "WCAG 2 AA requires 4.5:1 for normal-size text and 3:1 for large text; AAA requires 7:1 and 4.5:1.",
+              "#777777 on white is 4.48:1 and fails AA for body text, so #767676 is the lightest pure grey that passes on white.",
+              "Black on white is 21:1, the maximum."
+            ]
+          }
+        },
+        {
+          "say": "what about on our card background, thats #f5f5f5",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One input changed, so the same checker with the background swapped is the answer; adding the nearest passing grey saves them the hunt.",
+            "layout": "Answer first: 'No. On #F5F5F5 the same grey drops to 4.17 to 1 and fails AA for body text. Darken the text to #707070 and it is back to 4.54.' Then the same checker with the new background and a one-tap fix.",
+            "elements": [
+              {
+                "kind": "new:color-field",
+                "purpose": "'Text' #767676 and 'Background' #F5F5F5 (text carried over from the previous answer)."
+              },
+              {
+                "kind": "new:contrast-preview",
+                "purpose": "A #F5F5F5 card with the 16 px and 24 px sample lines in #767676."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Contrast ratio 4.17 : 1'."
+              },
+              {
+                "kind": "badge",
+                "purpose": "'AA body text (4.5) fail', 'AA large text (3) pass'."
+              },
+              {
+                "kind": "button",
+                "purpose": "'Darken text until it passes' sets the text colour to #707070 and shows 4.54 : 1."
+              }
+            ],
+            "interactions": [
+              "Press 'Darken text until it passes': text becomes #707070, the ratio reads 4.54:1 and the body-text mark flips to pass.",
+              "Edit the background back to #FFFFFF to compare with the first answer."
+            ],
+            "defaults": "Text #767676 (from the previous turn) on background #F5F5F5.",
+            "mustBeTrue": [
+              "#767676 on #F5F5F5 is 4.17:1, which fails AA for normal text and passes AA for large text.",
+              "#707070 on #F5F5F5 is 4.54:1 and passes AA for normal text.",
+              "#717171 on #F5F5F5 is 4.48:1 and fails, so #707070 is the lightest pure grey that passes on that background."
+            ]
+          }
+        },
+        {
+          "say": "ok different one. our primary button is white text on the brand blue #1a8fe3",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A new pair in the same checker; showing it as a button at its real size makes the fail visible and sets up the obvious next question of how far the blue has to move.",
+            "layout": "Answer first: 'That one fails for normal-size labels: 3.45 to 1 against the 4.5 needed. It clears 3 to 1, which is enough only for large text and for the button's edge.' Then the checker with the pair, previewed as a button.",
+            "elements": [
+              {
+                "kind": "new:color-field",
+                "purpose": "'Text' #FFFFFF and 'Background' #1A8FE3."
+              },
+              {
+                "kind": "new:contrast-preview",
+                "purpose": "A filled button in #1A8FE3 with the white label 'Start free trial' at 16 px, on a white page."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Contrast ratio 3.45 : 1'."
+              },
+              {
+                "kind": "badge",
+                "purpose": "'AA body text (4.5) fail', 'AA large text (3) pass', 'Button edge against white page (3) pass'."
+              }
+            ],
+            "interactions": [
+              "Edit either colour to try alternatives; setting the label to #000000 shows 6.08:1."
+            ],
+            "defaults": "Text #FFFFFF on background #1A8FE3; label shown at 16 px regular.",
+            "mustBeTrue": [
+              "White on #1A8FE3 is 3.45:1.",
+              "3.45:1 fails the 4.5:1 AA requirement for normal-size text and passes the 3:1 requirement for large text.",
+              "#1A8FE3 against a white page is also 3.45:1, which meets the 3:1 minimum for user interface component boundaries (WCAG 1.4.11).",
+              "Black text on #1A8FE3 would be 6.08:1."
+            ]
+          }
+        },
+        {
+          "say": "how much darker does the blue need to go? our tokens are all hsl btw",
+          "intent": "calculate",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The question is 'how far', which is a threshold on one axis; a lightness slider with the contrast curve and the 4.5 line shows the smallest change that passes and how much margin each further step buys.",
+            "layout": "Answer first: 'Take lightness from 50% down to 42%: hsl(205 79% 42%), which is #1679C0 and gives 4.64 to 1. At 43% it still fails at 4.45.' Then a lightness slider, a curve of contrast against lightness with the pass line, the token values, and the old and new button side by side.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Lightness', 20% to 60%, step 1, default 42%. Hue 205 and saturation 79% are fixed and shown beside it."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Contrast of white text (y, 1 to 12) against the blue's lightness (x, 20% to 60%). Horizontal lines at 4.5 ('AA body text') and 3 ('AA large text'). A marker at the slider value and a second, hollow marker at the brand's current 50%."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "'HSL: hsl(205 79% 42%)', 'Hex: #1679C0', 'Contrast with white: 4.64 : 1', 'Change from brand: −8 points of lightness'."
+              },
+              {
+                "kind": "new:contrast-preview",
+                "purpose": "Two buttons side by side with the same white label: 'Current' in #1A8FE3 and 'Adjusted' in the slider colour."
+              }
+            ],
+            "interactions": [
+              "Drag lightness: the marker rides the curve, the adjusted button recolours and the hex and ratio update; crossing 42% flips the pass mark.",
+              "Drag to 35% to see how much margin a darker blue gives (6.18:1)."
+            ],
+            "defaults": "Hue 205, saturation 79%, lightness 42% (the first passing value); brand colour #1A8FE3 shown as hsl(205 79% 50%).",
+            "mustBeTrue": [
+              "#1A8FE3 is approximately hsl(205 79% 50%).",
+              "hsl(205 79% 42%) is #1679C0 and gives 4.64:1 with white text, passing AA for normal text.",
+              "hsl(205 79% 43%) gives about 4.45:1 and still fails.",
+              "At hsl(205 79% 35%) the ratio is about 6.18:1."
+            ]
+          }
+        },
+        {
+          "say": "hang on, the button label is 18px bold. thats large text so 3:1 is enough and the original blue is fine, right?",
+          "intent": "decide",
+          "dependsOn": [
+            2,
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They have the rule nearly right and the gap is one unit conversion; a size and weight input that shows which threshold applies corrects it without a lecture and shows how close 18 px is to the line.",
+            "layout": "Answer first: 'Close, but no. Large text means 18 point, or 14 point if bold, and 14 pt is 18.67 px. 18 px bold is 13.5 pt, so it still needs 4.5 to 1 and the original blue fails. At 19 px bold it would count as large and 3.45 would pass.' Then a size field and weight switch with the requirement and verdict.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Label size', 10 to 40 px, step 1, default 18 px. Shows the point equivalent beside it: '13.5 pt'."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Weight': 'Regular' / 'Bold', default Bold."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Counts as: normal text', 'Needs 4.5 : 1', 'Brand blue gives 3.45 : 1'."
+              },
+              {
+                "kind": "badge",
+                "purpose": "'Fails AA' at the defaults; 'Passes AA' once the size crosses the large-text line."
+              },
+              {
+                "kind": "new:contrast-preview",
+                "purpose": "The #1A8FE3 button with its white label drawn at the chosen size and weight."
+              }
+            ],
+            "interactions": [
+              "Step the size to 19 px: '14.25 pt', 'Counts as: large text', 'Needs 3 : 1', and the mark turns to pass.",
+              "Switch weight to Regular: the large-text line moves to 24 px."
+            ],
+            "defaults": "Label 18 px bold, white on #1A8FE3 (3.45:1 from the earlier turn).",
+            "mustBeTrue": [
+              "WCAG defines large text as at least 18 pt regular or 14 pt bold; at 1 pt = 1.333 px that is 24 px regular or 18.67 px bold.",
+              "18 px bold is 13.5 pt, below the 14 pt bold line, so it needs 4.5:1 and 3.45:1 fails.",
+              "At 19 px bold (14.25 pt) the text counts as large, needs 3:1, and 3.45:1 passes.",
+              "The requirement comes from WCAG 2 success criterion 1.4.3 Contrast (Minimum), level AA."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:color-field",
+        "new:contrast-preview",
+        "metric",
+        "badge",
+        "button",
+        "slider",
+        "line-chart",
+        "key-value-list",
+        "number-field",
+        "segmented-control"
+      ]
+    },
+    {
+      "id": "web-frontend-06",
+      "persona": "front-end developer implementing a type scale from a design spec, in a hurry",
+      "register": "terse",
+      "need": "Turn the designer's 'this size on phones, that size on desktop' into one clamp() line that is exactly right at both ends.",
+      "turns": [
+        {
+          "say": "clamp(1rem, 2.5vw, 2rem) on a heading. what px does that actually come out to on an iphone 15",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "clamp() is a flat-ramp-flat function of viewport width; one number answers the iPhone, and the graph shows the thing they did not ask but need to know, that nothing moves until 640 px.",
+            "layout": "Answer first: '16 px. An iPhone 15 is 393 px wide, 2.5vw is only 9.8 px there, so the 1rem floor wins. The size stays at 16 px until the viewport reaches 640 px and stops growing at 1280 px.' Then a viewport slider and the size plotted against width.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Viewport width', 320 to 1920 px, step 1, default 393 px, with tick labels at 393 (iPhone 15), 768 (iPad portrait) and 1440 (laptop)."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Computed font size in px (y, 0 to 40) against viewport width (x, 320 to 1920). The line is flat at 16 until 640, rises to 32 at 1280, then flat. The two corners are labelled '640 px' and '1280 px'. A dashed line shows the raw 2.5vw value underneath the floor. A marker sits at the slider position."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Font size 16 px' and under it 'floor (1rem) is winning; 2.5vw = 9.8 px'."
+              }
+            ],
+            "interactions": [
+              "Drag the viewport width: the marker moves along the line and the metric says which of the three clamp terms is winning.",
+              "Drag past 640 px to see the middle term take over (25.6 px at 1024)."
+            ],
+            "defaults": "Viewport 393 px (iPhone 15 portrait); root font size 16 px; clamp(1rem, 2.5vw, 2rem).",
+            "mustBeTrue": [
+              "At a 393 px viewport 2.5vw is 9.83 px, below the 1rem minimum, so the result is 16 px.",
+              "The value stays at 16 px for every viewport up to 640 px (16 ÷ 0.025) and is capped at 32 px from 1280 px up (32 ÷ 0.025).",
+              "At 1024 px the result is 25.6 px.",
+              "These figures assume a root font size of 16 px, the browser default."
+            ]
+          }
+        },
+        {
+          "say": "ok that's useless on phones then. spec says 18px at 375 and 28px at 1280, linear in between. whats the clamp",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is one line of CSS, but it comes from four numbers that designers change; keeping the four numbers editable with the same graph means the line can be regenerated, not re-derived.",
+            "layout": "Answer first, as code: 'font-size: clamp(1.125rem, 0.866rem + 1.105vw, 1.75rem);'. One sentence: 'That is exactly 18 px at 375 and 28 px at 1280, and a straight line between.' Then the four spec numbers as fields, the same graph as before with the new line, and the two-step working.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "One CSS line, 'font-size: clamp(1.125rem, 0.866rem + 1.105vw, 1.75rem);', regenerated whenever a field changes. Copy button."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Four fields in two pairs: 'Small size' 18 px 'at viewport' 375 px; 'Large size' 28 px 'at viewport' 1280 px."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Font size against viewport width, 320 to 1920 px: flat at 18 to 375, straight to 28 at 1280, flat after. The previous clamp(1rem, 2.5vw, 2rem) line is kept in grey for comparison. A draggable marker reads off the size at any width."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Two lines: 'slope = (28 − 18) / (1280 − 375) = 0.01105 px per px = 1.105vw' and 'offset = 18 − 0.01105 × 375 = 13.86 px = 0.866rem'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 'Keep the rem in the middle term. A bare vw value ignores the reader's browser font-size setting; with a 20 px default this line still gives 22.5 px at 375.'"
+              }
+            ],
+            "interactions": [
+              "Edit any of the four numbers: the code line, the working and the graph update.",
+              "Drag the marker to 768 px to read 22.34 px."
+            ],
+            "defaults": "18 px at 375 px, 28 px at 1280 px; root font size 16 px.",
+            "mustBeTrue": [
+              "The slope is (28 − 18) ÷ (1280 − 375) = 0.01105, written as 1.105vw.",
+              "The offset is 18 − 0.01105 × 375 = 13.86 px, which is 0.866rem at a 16 px root.",
+              "clamp(1.125rem, 0.866rem + 1.105vw, 1.75rem) gives 18 px at 375 px, 28 px at 1280 px and 22.34 px at 768 px.",
+              "With a browser default font size of 20 px the result at 375 px is 22.5 px, because the 1.125rem minimum scales with the root."
+            ]
+          }
+        },
+        {
+          "say": "ugh designer just changed it. 20px at 375 and 32px at 1440 now",
+          "intent": "what-if",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The spec changed, not the method; the same block with the four fields refilled gives the new line at once, with the old line kept visible so the change can be checked against the design.",
+            "layout": "Answer first, as code: 'font-size: clamp(1.25rem, 0.986rem + 1.127vw, 2rem);'. Then the same four fields holding the new numbers, and the graph with the new line drawn over the previous one.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "One CSS line, 'font-size: clamp(1.25rem, 0.986rem + 1.127vw, 2rem);'. Copy button."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Small size' 20 px 'at viewport' 375 px; 'Large size' 32 px 'at viewport' 1440 px."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "New line (20 px flat to 375, straight to 32 at 1440, flat after) drawn over the previous 18-to-28 line in grey. Draggable marker."
+              },
+              {
+                "kind": "diff",
+                "purpose": "A one-line before/after of the declaration: 'clamp(1.125rem, 0.866rem + 1.105vw, 1.75rem)' removed, 'clamp(1.25rem, 0.986rem + 1.127vw, 2rem)' added."
+              }
+            ],
+            "interactions": [
+              "Edit the fields again if the spec moves once more.",
+              "Drag the marker to compare old and new at the same width (768 px: 22.34 px before, 24.43 px now)."
+            ],
+            "defaults": "20 px at 375 px, 32 px at 1440 px; root font size 16 px.",
+            "mustBeTrue": [
+              "The slope is (32 − 20) ÷ (1440 − 375) = 0.01127, written as 1.127vw.",
+              "The offset is 20 − 0.01127 × 375 = 15.77 px, which is 0.986rem.",
+              "The minimum is 1.25rem (20 px) and the maximum is 2rem (32 px).",
+              "The new line gives 24.43 px at 768 px and about 27.3 px at 1024 px."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "line-chart",
+        "metric",
+        "code",
+        "number-field",
+        "formula",
+        "callout",
+        "diff"
+      ]
+    },
+    {
+      "id": "web-frontend-07",
+      "persona": "junior React developer stuck on a console warning",
+      "register": "pasted-data",
+      "need": "Stop the render loop and still get the page number reset when the category changes.",
+      "turns": [
+        {
+          "say": "Warning: Maximum update depth exceeded. This can happen when a component calls setState inside useEffect, but useEffect either doesn't have a dependency array, or one of the dependencies changes on every render.\n\nconst [filters, setFilters] = useState({ category: 'all', page: 1 });\n\nuseEffect(() => {\n  setFilters({ ...filters, page: 1 });\n}, [filters]);\n\ni just want page to go back to 1 when the category changes",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The bug is two specific lines feeding each other, so the answer is their code with those lines marked, the loop drawn once, as a still picture, so it clicks, and the corrected code as a diff they can paste.",
+            "layout": "Answer first: 'The effect changes the very thing it is watching. It sets filters to a new object, a new object counts as a change, so the effect runs again, forever. Reset the page in the same place you change the category and you do not need an effect.' Then their code with two lines marked, a four-step loop, and the fix.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Their snippet. Line 4 'setFilters({ ...filters, page: 1 });' marked 'makes a brand-new object every time'; line 5 '}, [filters]);' marked 'so this always looks changed'."
+              },
+              {
+                "kind": "flow-diagram",
+                "purpose": "A closed loop of four boxes: 'render' → 'effect runs' → 'setFilters(new object)' → 'filters is not the same object as before' → back to 'render'. A counter on the loop reads 'React flags it after 50 rounds'."
+              },
+              {
+                "kind": "diff",
+                "purpose": "Removes the whole useEffect. Adds: 'function onCategoryChange(category) {' / '  setFilters({ category, page: 1 });' / '}'. Caption: 'one update, one render'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note with the fallback if the effect must stay: 'useEffect(() => { setFilters(f => ({ ...f, page: 1 })); }, [filters.category]);' and the line 'watch the one field, not the whole object'."
+              }
+            ],
+            "interactions": [
+              "Copy the fixed code."
+            ],
+            "defaults": "The pasted snippet with initial state { category: 'all', page: 1 }.",
+            "mustBeTrue": [
+              "React compares each dependency with Object.is; { ...filters, page: 1 } is a new object on every call, so it never equals the previous filters even when the contents are identical.",
+              "React reports 'Maximum update depth exceeded' once more than 50 nested updates have run back to back.",
+              "Setting category and page together in the change handler causes one state update and one render, with no effect.",
+              "With the dependency narrowed to [filters.category] and a functional update, the effect runs after the first render and then only after a render in which category changed (Strict Mode in development runs the first one twice)."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "flow-diagram",
+        "diff",
+        "callout"
+      ]
+    },
+    {
+      "id": "web-frontend-08",
+      "persona": "mid-level React developer on an internal admin tool, profiling a slow search box",
+      "register": "pasted-data",
+      "need": "Make typing in the search box feel instant with 2,000 products in the table.",
+      "turns": [
+        {
+          "say": "function ProductTable({ products }) {\n  const [query, setQuery] = useState('');\n  const visible = products.filter(p =>\n    p.name.toLowerCase().includes(query.toLowerCase()));\n  return (\n    <>\n      <input value={query} onChange={e => setQuery(e.target.value)} />\n      <table><tbody>\n        {visible.map(p => (\n          <Row key={p.id} product={p} onSelect={() => select(p.id)} />\n        ))}\n      </tbody></table>\n    </>\n  );\n}\n\ntyping in the search box lags like crazy with ~2000 products. why is the whole table rerendering, i only changed the query",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The cause is where the state lives, which one sentence and three marked lines of their own code show; a drawing of a tree with one parent and 2,000 identical children would add nothing, and the fixes are a short ordered list.",
+            "layout": "Answer first: 'Because query lives in ProductTable. Changing it re-runs ProductTable, and React then re-runs every child it returns, all 2,000 Rows, whether or not their props changed.' Then their code with three lines marked, then the three fixes as a numbered list in order of payoff.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Their component. Line 2 (useState) marked 'state lives here, so this whole function re-runs'; lines 3 and 4 (filter) marked 'runs over all 2,000 on every key'; line 10 (Row with the inline arrow) marked 'a new onSelect function for every row, every render'."
+              },
+              {
+                "kind": "text",
+                "purpose": "A numbered list of three fixes in order of payoff: 1 'Render only what is on screen: window the list (about 30 rows instead of 2,000)'; 2 'Keep the input instant: const deferredQuery = useDeferredValue(query) and filter on that'; 3 'Let unchanged rows skip: memo(Row) plus an onSelect that is the same function each time'."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The pasted component with 2,000 products.",
+            "mustBeTrue": [
+              "A state update re-renders the component that owns the state and, by default, every component it renders below it, whether or not their props changed.",
+              "On each keystroke the filter runs over all 2,000 products and up to 2,000 Row functions are called.",
+              "() => select(p.id) creates a new function for every row on every render, so wrapping Row in memo alone would not stop the re-renders.",
+              "Re-rendering is not the same as touching the DOM: React still calls every Row function but only commits the differences."
+            ]
+          }
+        },
+        {
+          "say": "i wrapped Row in React.memo. profiler still shows all 2000 rendering on every keystroke",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "memo fails silently, and the reason is one prop that is never equal to itself; naming that prop in a sentence and showing the change as a diff is the whole fix.",
+            "layout": "Answer first: 'memo only skips a row when every prop is the same as last time, and onSelect never is: () => select(p.id) builds a new function on each render. Pass select itself and let Row supply the id.' Then the diff, and a warning about the one way the fix can still fail.",
+            "elements": [
+              {
+                "kind": "diff",
+                "purpose": "In ProductTable: removes 'onSelect={() => select(p.id)}', adds 'onSelect={select}'. In Row: 'const Row = memo(function Row({ product, onSelect }) {' and the click handler changed to 'onClick={() => onSelect(product.id)}'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: 'select has to be stable too. A function defined outside the component or a setState setter is; one defined inside ProductTable needs useCallback.'"
+              }
+            ],
+            "interactions": [
+              "Copy the fixed code."
+            ],
+            "defaults": "The component from the previous turn with Row wrapped in memo.",
+            "mustBeTrue": [
+              "memo compares each prop with Object.is against its previous value and re-renders if any one differs.",
+              "Two arrow functions with identical source are different values, so onSelect fails the comparison on every render.",
+              "After passing the same select function, a row that stays in the filtered list is not re-rendered by a keystroke.",
+              "A function declared inside ProductTable is recreated each render unless wrapped in useCallback."
+            ]
+          }
+        },
+        {
+          "say": "does the react compiler just do all this for me now? we're on 18.3",
+          "intent": "lookup",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a yes-with-conditions question about a tool; three plain sentences with the package names answer it, and nothing here is worth manipulating.",
+            "layout": "Three sentences. 'Largely, yes, and it works on 18. React Compiler 1.0 has been stable since October 2025; it is a build-time plugin that adds this kind of memoisation for you, and on React 17 or 18 you install react-compiler-runtime and set the compiler target to 18.' 'What it cannot do is make real work cheaper: rows whose props do change still render, and mounting 2,000 rows is still 2,000 rows, so the list still wants windowing.' Then the two install and config lines as a short code sample.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Two lines: 'npm install -D babel-plugin-react-compiler' and 'npm install react-compiler-runtime', followed by the plugin option \"target: '18'\" marked."
+              }
+            ],
+            "interactions": [],
+            "defaults": "React 18.3, as stated.",
+            "mustBeTrue": [
+              "React Compiler reached a stable 1.0 release in October 2025.",
+              "It runs at build time as babel-plugin-react-compiler and memoises components and values automatically.",
+              "It supports React 17 and 18 through the react-compiler-runtime package with the compiler's target option set to that version.",
+              "It does not reduce the number of rows that must render when their props really change, and it does not virtualise lists."
+            ]
+          }
+        },
+        {
+          "say": "profiler says each Row takes about 0.4ms. is 2000 of those actually a problem?",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a multiplication whose meaning depends on the limits it is held against, and both inputs are things they will re-measure; two sliders against the frame, long-task and INP lines turn 0.4 ms into a verdict.",
+            "layout": "Answer first: 'Yes. 2,000 × 0.4 ms is 800 ms of blocked main thread per keystroke: 48 missed frames at 60 Hz and four times the 200 ms limit for a good interaction.' Then two sliders, the two results, the value on a scale with the limits marked, and the windowed figure.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Rows rendered per keystroke', 10 to 5,000, default 2,000."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Render cost per row', 0.05 to 2 ms, step 0.05, default 0.4 ms."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Blocked per keystroke 800 ms' and 'Frames missed at 60 Hz: 48'."
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "The blocked time on a log scale from 1 ms to 10,000 ms with limit lines at 16.7 ms ('one frame at 60 Hz'), 50 ms ('long task'), 200 ms ('INP good') and 500 ms ('INP poor'). Bands coloured smooth / noticeable / slow / broken; marker at 800 ms."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: 'Windowed to the 30 rows on screen: 30 × 0.4 = 12 ms, inside one frame.' Pressing it sets the rows slider to 30."
+              }
+            ],
+            "interactions": [
+              "Drag rows down: the marker crosses 200 ms at 500 rows and 50 ms at 125 rows.",
+              "Drag cost per row to see what a cheaper Row would buy.",
+              "Press the windowing tip: rows jumps to 30 and the marker lands at 12 ms."
+            ],
+            "defaults": "2,000 rows at 0.4 ms each.",
+            "mustBeTrue": [
+              "2,000 rows × 0.4 ms = 800 ms.",
+              "At 60 Hz a frame is 16.67 ms, so 800 ms spans 48 frames.",
+              "At 0.4 ms per row, staying under 200 ms allows at most 500 rows and staying under 50 ms allows at most 125 rows.",
+              "30 rows × 0.4 ms = 12 ms, which fits in one 16.67 ms frame.",
+              "The INP thresholds are 200 ms or less for good and more than 500 ms for poor; a long task is one over 50 ms."
+            ]
+          }
+        },
+        {
+          "say": "ah crap i was profiling the dev build. production is more like 0.15ms a row",
+          "intent": "what-if",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They corrected one input; the same block with that slider moved shows the verdict barely changes, which is the point they need before deciding the work is unnecessary.",
+            "layout": "Answer first: 'Better, and still too slow: 2,000 × 0.15 ms is 300 ms, over the 200 ms line and 18 frames at 60 Hz. You would need to be under about 1,330 rows to pass, so windowing is still the fix.' Then the same block with cost per row at 0.15 ms and the dev-build marker left as a ghost.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Rows rendered per keystroke', 10 to 5,000, default 2,000 (or whatever was left in the previous block)."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Render cost per row', 0.05 to 2 ms, default 0.15 ms."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Blocked per keystroke 300 ms' and 'Frames missed at 60 Hz: 18'."
+              },
+              {
+                "kind": "band-chart",
+                "purpose": "Same scale and limit lines as before. Solid marker at 300 ms ('production'), hollow marker at 800 ms ('dev build')."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 'Windowed to 30 rows in production: 4.5 ms.'"
+              }
+            ],
+            "interactions": [
+              "Drag rows to find the pass line: the marker crosses 200 ms at about 1,330 rows.",
+              "Drag cost back to 0.4 ms to compare with the dev-build figure."
+            ],
+            "defaults": "2,000 rows at 0.15 ms each; the previous 800 ms result shown as a ghost marker.",
+            "mustBeTrue": [
+              "2,000 rows × 0.15 ms = 300 ms, which is 18 frames at 60 Hz.",
+              "300 ms is above the 200 ms INP 'good' threshold and below the 500 ms 'poor' threshold.",
+              "At 0.15 ms per row, 200 ms allows at most 1,333 rows and 50 ms allows at most 333 rows.",
+              "30 rows × 0.15 ms = 4.5 ms.",
+              "React's development build is slower than the production build, so render timings should be profiled in production mode."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "text",
+        "diff",
+        "callout",
+        "slider",
+        "metric",
+        "band-chart"
+      ]
+    },
+    {
+      "id": "web-frontend-09",
+      "persona": "freelance developer debugging a client site at the end of a long day",
+      "register": "messy",
+      "need": "Get a dropdown menu to open over the sticky header without tearing out the card's hover animation.",
+      "turns": [
+        {
+          "say": "z-index: 9999 on my dropdown and it STILL goes under the sticky header when i scroll wtf\n\n.header { position: sticky; top: 0; z-index: 100; }\n.card { transform: translateZ(0); }\n.card .dropdown { position: absolute; z-index: 9999; }",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Stacking contexts are nested layers, and the bug only makes sense once you see the dropdown's 9999 trapped inside a card that itself sits at 0; an exploded layer picture shows that in one look where prose takes a page.",
+            "layout": "Answer first: 'The 9999 only counts inside the card. transform on .card makes the card its own sealed layer, and that layer as a whole sits at level 0, under the header's 100. Nothing inside it can climb out.' Then an exploded side view of the layers, their CSS with line 2 marked, and a switch that removes the transform to prove it.",
+            "elements": [
+              {
+                "kind": "new:stacking-context-diagram",
+                "purpose": "An exploded, tilted stack of layers for the page. Outer group 'Page': '.card' at level 0 (auto) and '.header' at level 100, drawn above it. Inside the .card layer, a nested group with a dashed border labelled 'sealed by transform' holding '.dropdown' at 9999. A bracket shows that 9999 is compared only with the card's own children. The final paint order is listed at the side: 1 header, 2 dropdown, 3 card."
+              },
+              {
+                "kind": "code",
+                "purpose": "Their three rules. Line 2, '.card { transform: translateZ(0); }', marked 'this creates the sealed layer'."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "'Remove transform from .card', default off."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'.dropdown z-index', default 9999, to show that raising it changes nothing."
+              }
+            ],
+            "interactions": [
+              "Tick 'Remove transform from .card': the dashed group dissolves, the dropdown jumps into the Page group at 9999 and the paint order becomes dropdown, header, card.",
+              "Raise the dropdown's z-index to 999999 with the transform on: the paint order does not change."
+            ],
+            "defaults": "The three pasted rules; transform on; dropdown z-index 9999.",
+            "mustBeTrue": [
+              "Any transform other than none makes the element a stacking context.",
+              "z-index values are compared only between elements in the same stacking context.",
+              "The card has z-index auto, so as a unit it stacks at level 0 in the page, below the header's 100, and so does everything inside it.",
+              "Raising the dropdown's z-index to any number does not lift it above the header while the card is a stacking context.",
+              "Without the transform, the dropdown would join the page's stacking context at 9999, above the header's 100."
+            ]
+          }
+        },
+        {
+          "say": "ok but which properties do that, i never asked for a 'stacking context'",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a reference list to scan against their own stylesheet; a short grouped list in plain text is quicker to search by eye than any block.",
+            "layout": "One sentence: 'Quite a few, and most are ones you add for looks, not layering.' Then a short bulleted list grouped by how people usually trip over them, with the property names in code style. One closing line: 'To find the one that is biting you, walk up from the dropdown in DevTools and switch the suspect properties off one at a time until the menu pops over the header.'",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "A bulleted list in three groups. 'Positioning': position: relative or absolute with a z-index other than auto; position: fixed or sticky (always). 'Visual effects': opacity below 1; transform, filter, backdrop-filter, perspective, clip-path or mask other than none; mix-blend-mode other than normal. 'Explicit or structural': isolation: isolate; will-change naming one of the above; contain: paint, layout, strict or content; a flex or grid child with a z-index other than auto."
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "opacity below 1 creates a stacking context, so opacity: 0.99 does.",
+              "position: fixed and position: sticky create a stacking context even with no z-index set.",
+              "A flex or grid item with a z-index other than auto creates one without needing position.",
+              "isolation: isolate creates a stacking context and does nothing else."
+            ]
+          }
+        },
+        {
+          "say": "i cant drop the transform, its there for the hover lift animaton. what are my options",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "There are three real routes with different costs, and each is a few lines; tabs of code with a short trade-off table let them pick by what their project already uses.",
+            "layout": "Answer first: 'Keep the transform and get the dropdown out of the card. The cleanest way now is the popover attribute, which draws the menu in the browser's top layer, above every z-index.' Then three tabs of code and a three-row comparison.",
+            "elements": [
+              {
+                "kind": "tabs",
+                "purpose": "Three tabs: 'Popover (recommended)', 'Move it to <body>', 'Raise the card while open'."
+              },
+              {
+                "kind": "code",
+                "purpose": "One sample per tab. Popover: '<button popovertarget=\"menu\">Options</button>' and '<ul id=\"menu\" popover>…</ul>', with the popover attribute marked. Move to body: a React 'createPortal(<Dropdown />, document.body)' line, marked. Raise the card: '.card:has(.dropdown.open) { position: relative; z-index: 101; }' with both declarations marked."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows: the three options. Columns: 'Escapes the card?' (yes, top layer / yes / no, lifts the whole card), 'You must position it yourself' (yes / yes / no), 'Extra JavaScript' (none / a portal / none), 'Catch' (needs Chrome 114, Safari 17 or Firefox 125 / focus and scroll handling are yours / the whole card covers the header while open)."
+              }
+            ],
+            "interactions": [
+              "Switch tabs to read each option's code.",
+              "Copy the code in the open tab."
+            ],
+            "defaults": "The 'Popover' tab open.",
+            "mustBeTrue": [
+              "An element shown with the popover attribute is drawn in the top layer, above all other content regardless of z-index or stacking contexts.",
+              "The Popover API is available from Chrome 114, Safari 17 and Firefox 125.",
+              "z-index has no effect on a non-positioned element unless it is a flex or grid item, so raising the card needs position: relative as well as z-index: 101.",
+              "With the card raised to 101 the entire card, not just the dropdown, paints over the header's 100 while the menu is open."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:stacking-context-diagram",
+        "code",
+        "checkbox",
+        "number-field",
+        "text",
+        "tabs",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "web-frontend-10",
+      "persona": "senior front-end engineer mid-review, wants a yes or no",
+      "register": "expert",
+      "need": "Confirm whether overflow: hidden is what is breaking sticky, and what to use instead.",
+      "turns": [
+        {
+          "say": "position: sticky; top: 0 does nothing. ancestor has overflow: hidden (needed to clip a carousel). expected?",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "An expert asking 'expected?' wants the rule and the replacement in two sentences; a demo would be noise.",
+            "layout": "Two sentences: 'Yes, expected. Sticky positions against its nearest ancestor that has a scrolling mechanism, and overflow: hidden makes that ancestor one even though it never scrolls, so the element is stuck to a box that does not move.' Then: 'Use overflow: clip on that ancestor: same clipping, no scroll container.' with a two-line CSS sample.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "CSS: '.carousel-wrap {' / '  overflow: clip; /* was: hidden */' / '}', with the declaration marked."
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "overflow: hidden, auto and scroll each make an element a scroll container; a sticky descendant then sticks relative to that element, not the viewport.",
+              "overflow: clip clips without creating a scroll container, so sticky keeps working against the outer scroller.",
+              "overflow: clip is supported from Chrome 90, Firefox 81 and Safari 16.",
+              "Setting only overflow-x: hidden has the same effect, because the other axis then computes to auto."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code"
+      ]
+    },
+    {
+      "id": "web-frontend-11",
+      "persona": "designer turned developer polishing a slide-in drawer",
+      "register": "conversational",
+      "need": "Pick an easing curve and a duration for a drawer and line a backdrop fade up with it.",
+      "turns": [
+        {
+          "say": "whats the actual difference between ease-in-out and the cubic-bezier(0.4, 0, 0.2, 1) one material uses? they look identical to me in the browser",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Easing is a shape and a feeling; two curves on one graph with two dots racing in slow motion show a difference that four numbers in a function never will, and dragging the handles is how the curve gets tuned.",
+            "layout": "Answer first: 'Both start gently, but Material's curve gets going sooner and spends longer settling. Halfway through the time, ease-in-out has covered 50% of the distance and Material's has covered 78%.' Then both curves on one graph, two dots racing under it with a slow-motion switch, and a scrubber that reads off both curves at any moment.",
+            "elements": [
+              {
+                "kind": "new:easing-curve-editor",
+                "purpose": "A square graph, time 0 to 100% across, progress 0 to 100% up. Curve A 'ease-in-out' = cubic-bezier(0.42, 0, 0.58, 1) in grey, fixed. Curve B cubic-bezier(0.4, 0, 0.2, 1) in colour with its two control handles draggable; the four numbers under the graph are editable and stay in step with the handles."
+              },
+              {
+                "kind": "new:motion-preview",
+                "purpose": "Two dots on parallel tracks, one per curve, travelling the same distance over the same duration. A 'Replay' control and a speed switch '1×' / '0.25×'."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Time', 0 to 100% of the duration, default 50%. Draws a vertical line through both curves and parks both dots at that moment."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Read-out at the scrubbed time: 'ease-in-out: 50%', 'Material standard: 78%', 'Material reaches the halfway point at 35% of the time'."
+              }
+            ],
+            "interactions": [
+              "Press Replay at 0.25×: the Material dot pulls ahead early and eases into the end while the grey dot is still mid-flight.",
+              "Scrub the time slider: both read-outs update (at 25% they read 13% and 24%).",
+              "Drag a handle on curve B: the numbers, the dot's motion and the read-outs follow."
+            ],
+            "defaults": "Curve A ease-in-out; curve B cubic-bezier(0.4, 0, 0.2, 1); time scrubber at 50%; replay speed 1×.",
+            "mustBeTrue": [
+              "The keyword ease-in-out is cubic-bezier(0.42, 0, 0.58, 1); it is symmetric, so at 50% of the time it is at 50% progress.",
+              "cubic-bezier(0.4, 0, 0.2, 1) is at about 78% progress (77.6%) at 50% of the time.",
+              "cubic-bezier(0.4, 0, 0.2, 1) reaches 50% progress at about 35% of the duration.",
+              "At 25% of the time the two curves are at about 13% and 24% progress."
+            ]
+          }
+        },
+        {
+          "say": "and how long should the drawer take to slide in? its 320px wide",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Duration is judged by feel, and a number alone invites another round of trial and error in their editor; a drawer they can replay at different durations settles it here.",
+            "layout": "Answer first: 'About 250 ms to open and a little quicker, about 200 ms, to close. That is a rule of thumb for a panel this size; much past 400 ms starts to feel like waiting.' Then a duration slider, a drawer that slides in at that duration with the curve from the previous answer, and a note on reduced motion.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Duration', 100 to 600 ms, step 10, default 250 ms, with marks at 200, 250 and 300 labelled with Material's token names (short4, medium1, medium2)."
+              },
+              {
+                "kind": "new:motion-preview",
+                "purpose": "A phone-sized frame with a 320 px drawer sliding in from the left over a dimming backdrop, using the curve set in the previous answer. 'Open' and 'Close' controls replay it."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 'For people who have asked their system for reduced motion, skip the slide and fade or show it immediately: @media (prefers-reduced-motion: reduce).'"
+              }
+            ],
+            "interactions": [
+              "Drag the duration and press Open: the drawer replays at the new length; at 500 ms it visibly drags.",
+              "Press Close to feel the shorter exit."
+            ],
+            "defaults": "Duration 250 ms; drawer width 320 px; curve cubic-bezier(0.4, 0, 0.2, 1) carried from the previous answer.",
+            "mustBeTrue": [
+              "200 to 300 ms for a small panel is a rule of thumb, not a standard; exits are usually set shorter than entrances.",
+              "Material Design 3 publishes duration tokens of 200 ms (short4), 250 ms (medium1) and 300 ms (medium2).",
+              "A transition uses the transition-duration of the state being entered, so 250 ms on the open class and 200 ms on the base rule gives a 250 ms open and a 200 ms close.",
+              "prefers-reduced-motion: reduce is the media query for honouring a reduced-motion setting."
+            ]
+          }
+        },
+        {
+          "say": "ok going with 250ms and the material curve. where is the drawer 100ms in? trying to line up a backdrop fade with it",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer comes from the curve in the first answer and the duration in the second; reading it off those two, with a time scrubber, gives them this point and any other point they need to line up.",
+            "layout": "Answer first: 'At 250 ms on that curve, 100 ms in is 40% of the time and 61% of the travel: about 196 of the 320 px are showing. Give the backdrop the same duration and easing and its opacity will be at 61% of its final value at the same moment.' Then a time scrubber, the two read-outs, and the curve with a playhead.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Time since start', 0 to 250 ms (the duration they chose), step 5, default 100 ms."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Progress 61%' and 'Drawer showing 196 px of 320 px'."
+              },
+              {
+                "kind": "new:easing-curve-editor",
+                "purpose": "The curve from the first answer, read-only here, with a playhead at 40% of the time and a horizontal guide to 61% progress."
+              },
+              {
+                "kind": "code",
+                "purpose": "CSS: '.drawer, .backdrop { transition-duration: 250ms; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }' with the shared values marked, and the two transition-property lines beneath (transform for the drawer, opacity for the backdrop)."
+              }
+            ],
+            "interactions": [
+              "Drag the time: the playhead moves along the curve and the two read-outs update (125 ms gives 78% and 248 px).",
+              "Drag to the end: at 250 ms the read-outs are 100% and 320 px."
+            ],
+            "defaults": "Curve cubic-bezier(0.4, 0, 0.2, 1) from the first answer and the 250 ms they settled on; drawer 320 px; time 100 ms.",
+            "mustBeTrue": [
+              "100 ms of a 250 ms transition is 40% of the time; on cubic-bezier(0.4, 0, 0.2, 1) that is 61.4% progress, about 196 px of 320 px.",
+              "With ease-in-out the same moment would be 33.2% progress, about 106 px.",
+              "At 125 ms (half the time) the drawer is at 77.6%, about 248 px.",
+              "If the duration were 300 ms, 125 ms in would be 64.6% progress, about 207 px."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:easing-curve-editor",
+        "new:motion-preview",
+        "slider",
+        "key-value-list",
+        "callout",
+        "metric",
+        "code"
+      ]
+    },
+    {
+      "id": "web-frontend-12",
+      "persona": "Angular developer moving a cart feature from RxJS to signals",
+      "register": "expert",
+      "need": "Map BehaviorSubject and combineLatest habits onto signal, computed and effect without carrying over the wrong patterns.",
+      "turns": [
+        {
+          "say": "angular signals: whats the actual difference between signal, computed and effect? coming from BehaviorSubject + combineLatest and trying to map it in my head",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The three are roles in a dependency graph: a source, a derived value and a reaction. A tiny live graph where changing a source shows what goes stale and what re-runs teaches the model, and a mapping table speaks to the RxJS in their head.",
+            "layout": "Answer first: 'A signal holds a value you set. A computed is a value worked out from other signals, cached and read-only. An effect is code that runs again when the signals it read change, for side effects only.' Then a three-layer graph with real numbers, two steppers to change the sources, and a four-row mapping from RxJS.",
+            "elements": [
+              {
+                "kind": "node-link-graph",
+                "purpose": "Left to right: two source nodes 'price = signal(20)' and 'qty = signal(3)'; both point to 'total = computed(() => price() * qty())' showing 60; that points to 'effect(() => save(total()))' with a run counter 'ran 1 time'. Nodes carry a state tag: 'fresh', 'stale' or 'running'."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "'price' (0 to 100, default 20) and 'qty' (0 to 10, default 3), which call set() on the two source nodes."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'RxJS' and 'Signals'. Rows: 'new BehaviorSubject(20)' ↔ 'signal(20)'; 'combineLatest([price$, qty$]).pipe(map(...))' ↔ 'computed(() => price() * qty())'; 'total$.subscribe(save)' ↔ 'effect(() => save(total()))'. A last row: 'unsubscribe / takeUntil' ↔ 'not needed: dependencies are tracked by reading'."
+              }
+            ],
+            "interactions": [
+              "Step qty to 4: total's tag turns 'stale' while still showing 60, the effect is scheduled, and when it runs and reads total the 60 becomes 80 and the run counter goes from 1 to 2.",
+              "Hover a row in the mapping table to highlight the matching node."
+            ],
+            "defaults": "price 20, qty 3, total 60, effect has run once.",
+            "mustBeTrue": [
+              "A signal is writable with set() or update() and is read by calling it, for example price().",
+              "A computed is read-only, lazy and memoised: after a dependency changes it is not recalculated until something reads it.",
+              "An effect runs at least once and re-runs when a signal it read changes; it runs asynchronously, not at the moment of the set() call.",
+              "With price 20 and qty 3 the total is 60; setting qty to 4 gives 80.",
+              "Dependencies are tracked automatically by which signals were read, so there is nothing to unsubscribe."
+            ]
+          }
+        },
+        {
+          "say": "items = signal<CartItem[]>([]);\ntotal = signal(0);\n\nconstructor() {\n  effect(() => {\n    this.total.set(this.items().reduce((s, i) => s + i.price * i.qty, 0));\n  });\n}\n\nthis works but a coworker flagged it in review. whats wrong with it",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The fix is a smaller piece of code, so a diff is the answer; one concrete moment where the two versions disagree turns 'style preference' into an observable bug.",
+            "layout": "Answer first: 'total is derived from items, so it should be a computed. Copying it over with an effect works a beat late: between setting items and the effect running, total() still returns the old number.' Then the diff, and a two-column table of what each version returns right after a set.",
+            "elements": [
+              {
+                "kind": "diff",
+                "purpose": "Removes 'total = signal(0);' and the whole constructor effect. Adds one line: 'total = computed(() => this.items().reduce((s, i) => s + i.price * i.qty, 0));'. Caption: '7 lines become 1, and total is always in step with items'."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "A worked moment: items is set to [{ price: 20, qty: 3 }, { price: 5, qty: 2 }]. Columns 'effect + set' and 'computed'. Rows: 'total() on the very next line' (0, the old value / 70); 'total() after change detection' (70 / 70); 'Can something else write to total?' (yes / no, read-only)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 'Before Angular 19 this pattern threw NG0600 unless you passed allowSignalWrites: true. From 19 it is allowed, and the docs still say not to use effects to copy state.'"
+              }
+            ],
+            "interactions": [
+              "Copy the one-line computed."
+            ],
+            "defaults": "The pasted class; example cart of two items, 20 × 3 and 5 × 2.",
+            "mustBeTrue": [
+              "The computed form is total = computed(() => this.items().reduce((s, i) => s + i.price * i.qty, 0)).",
+              "Effects run asynchronously, so in the effect version total() read immediately after items.set(...) still returns the previous value.",
+              "For items of price 20 × qty 3 and price 5 × qty 2 the total is 70.",
+              "Before Angular 19, writing a signal inside an effect threw error NG0600 unless allowSignalWrites: true was set; from version 19 it is permitted by default.",
+              "A computed signal has no set(), so nothing else can overwrite it."
+            ]
+          }
+        },
+        {
+          "say": "if i call price.set, qty.set and discount.set back to back does total recompute three times?",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The claim 'zero times, then once' is hard to believe coming from combineLatest; stepping through the three set() calls with run counters for both models side by side is the proof.",
+            "layout": "Answer first: 'No. It recomputes zero times during the three sets and once when something next reads it, and an effect that depends on it runs once. combineLatest would have emitted three times, twice with half-updated values.' Then a step-through of the three lines with counters for signals and for combineLatest.",
+            "elements": [
+              {
+                "kind": "step-through",
+                "purpose": "Four states over the code lines 'price.set(25)', 'qty.set(4)', 'discount.set(10)', then 'template reads total()'. Start values price 20, qty 3, discount 0, total 60, where total = price × qty − discount. Each state shows the graph from the first answer with a third source 'discount' and total's tag ('stale' after the first set, staying stale, then 'fresh: 90')."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Running counters, updated at each step. Rows: 'computed total recalculated' (0, 0, 0, then 1), 'effect runs' (0, 0, 0, then 1), 'combineLatest emissions' (1, 2, 3, 3) with the emitted values 75, 100, 90 listed and the first two tagged 'never a real cart state'."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "'Read total() after every set', default off."
+              }
+            ],
+            "interactions": [
+              "Press Next through the four states and watch the signal counters stay at 0 until the read.",
+              "Tick 'Read total() after every set': the computed counter becomes 3 and shows 75, 100, 90, the same intermediate values combineLatest saw."
+            ],
+            "defaults": "price 20 → 25, qty 3 → 4, discount 0 → 10; total = price × qty − discount; no reads between the sets.",
+            "mustBeTrue": [
+              "A computed is recalculated only when read after a dependency changed, so three back-to-back set() calls cause zero recalculations until the next read, then exactly one.",
+              "An effect that reads total runs once after the three sets, not three times.",
+              "combineLatest emits once per source emission: three times here, with values 75, 100 and 90.",
+              "The final total is 25 × 4 − 10 = 90.",
+              "If total() is read between each set, it recalculates each time, three in all."
+            ]
+          }
+        },
+        {
+          "say": "ok and whats the react version of that? the checkout team is on react 19",
+          "intent": "compare",
+          "dependsOn": [
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They are translating a pattern between frameworks, so the answer is the two pieces of code side by side, with the same mistake marked in each.",
+            "layout": "Answer first: 'React has no computed. A derived value is just a const worked out during render, wrapped in useMemo only if it is expensive. The mistake to avoid is the same one: do not copy it into state with an effect.' Then the Angular and React versions side by side, and the anti-pattern below with the reason.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Two samples side by side (stacked on a narrow screen). Left, Angular: 'total = computed(() => this.items().reduce((s, i) => s + i.price * i.qty, 0));'. Right, React: 'const [items, setItems] = useState<CartItem[]>([]);' and 'const total = items.reduce((s, i) => s + i.price * i.qty, 0);' with the second line marked 'derived during render: no hook needed'. Under it, greyed: 'const total = useMemo(() => ..., [items]);  // only if the sum is slow'."
+              },
+              {
+                "kind": "diff",
+                "purpose": "The React anti-pattern crossed out: 'const [total, setTotal] = useState(0);' and 'useEffect(() => { setTotal(items.reduce(...)); }, [items]);', replaced by the single const line."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 'Three setState calls in one click handler are batched into one render, so total is worked out once, as with the signals.'"
+              }
+            ],
+            "interactions": [
+              "Copy either sample."
+            ],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "In React a derived value is computed in the component body during render; no hook is required.",
+              "useMemo caches the calculation between renders and recomputes only when a listed dependency changes.",
+              "The useEffect plus setTotal version renders once with a stale total and then again with the correct one.",
+              "Since React 18, multiple state updates in the same event handler are batched into a single render."
+            ]
+          }
+        },
+        {
+          "say": "and do i still need zone.js with all this",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A status question with a version-dependent answer; two sentences and the one provider line are complete, and a block would add nothing.",
+            "layout": "Two sentences: 'Not any more. Zoneless change detection has been stable since Angular 20.2 and is the default for new apps from Angular 21; on an existing app you add provideZonelessChangeDetection() and remove zone.js from the polyfills.' 'It works when the UI changes through signals, the async pipe, template event handlers or markForCheck(); code that changed plain fields from a setTimeout and relied on zone.js to notice will stop updating.' Then the provider line as code.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "TypeScript: 'bootstrapApplication(AppComponent, {' / '  providers: [provideZonelessChangeDetection()],' / '});' with the provider line marked, and a second snippet showing 'zone.js' removed from the 'polyfills' array in angular.json."
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "Zoneless change detection became stable in Angular 20.2.",
+              "New applications are zoneless by default from Angular 21.",
+              "The provider is provideZonelessChangeDetection(); in versions 18 and 19 it was provideExperimentalZonelessChangeDetection().",
+              "Without zone.js, Angular is notified by signal changes read in templates, the async pipe, template event listeners and markForCheck(), not by timers or promises resolving."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "node-link-graph",
+        "stepper",
+        "comparison-table",
+        "diff",
+        "callout",
+        "step-through",
+        "checkbox",
+        "code"
+      ]
+    },
+    {
+      "id": "web-frontend-13",
+      "persona": "design student building a portfolio site from tutorials",
+      "register": "novice",
+      "need": "Understand how one line of grid CSS decides the number of columns, so the project grid can be tuned on purpose.",
+      "turns": [
+        {
+          "say": "for my portfolio i copied grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; from a tutorial and it works but i dont get how it decides how many columns. like when does it go from 3 to 4",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The rule is 'fit as many 240s as you can, then stretch them', which is felt immediately by dragging a container wider and watching a column pop in at a predictable width.",
+            "layout": "Answer first: 'It fits as many 240 px columns as will go, counting the 16 px gaps, then stretches them equally to fill the row. A fourth column appears once the grid itself is 1008 px wide: 4 × 240 + 3 × 16.' Then a width slider with a live grid, the column count and card width, the two numbers as fields with the CSS line they produce, and the list of widths where a column is added.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Grid width', 280 to 1600 px, step 1, default 1200 px, with tick marks at the widths where a column is added: 496, 752, 1008, 1264."
+              },
+              {
+                "kind": "new:layout-preview",
+                "purpose": "A to-scale grid of eight project cards at the chosen width. Each card shows its computed width. The right edge is a drag handle tied to the slider. A faint outline shows where the next column would go and how many pixels short the grid is ('needs 64 px more for 5')."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'4 columns' and 'each card 288 px'."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Minimum column' 240 px and 'gap' 16 px, both editable."
+              },
+              {
+                "kind": "code",
+                "purpose": "The declaration they copied, 'grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;', rewritten whenever the minimum or the gap field changes. The 240px and the 16px are marked as the two numbers that decide the column count. Copy button."
+              },
+              {
+                "kind": "table",
+                "purpose": "Columns 'Columns' and 'Grid at least': 1 / any, 2 / 496 px, 3 / 752 px, 4 / 1008 px, 5 / 1264 px. The current row is highlighted. Caption: 'n columns need n × 240 + (n − 1) × 16'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 'This is the width of the grid element, not the screen. On a very narrow parent, write minmax(min(240px, 100%), 1fr) so a single column cannot overflow.'"
+              }
+            ],
+            "interactions": [
+              "Drag the grid edge or the slider: cards stretch until a new column pops in at 1008 px, then each snaps back to 240 px and stretches again.",
+              "Change the minimum to 300 px: the thresholds in the table and the tick marks move (4 columns now needs 1248 px) and the CSS line reads minmax(300px, 1fr).",
+              "Drag to 390 px to see the phone layout: one column, 390 px wide."
+            ],
+            "defaults": "Grid width 1200 px, minimum column 240 px, gap 16 px, eight cards.",
+            "mustBeTrue": [
+              "The column count is the largest n with n × 240 + (n − 1) × 16 ≤ grid width, which is floor((width + 16) ÷ 256).",
+              "At 1200 px there are 4 columns, each (1200 − 3 × 16) ÷ 4 = 288 px wide.",
+              "The grid goes from 3 to 4 columns at 1008 px and from 4 to 5 at 1264 px.",
+              "At 768 px there are 3 columns of 245.33 px; at 390 px there is 1 column of 390 px; with a 300 px minimum, 4 columns need 4 × 300 + 3 × 16 = 1248 px.",
+              "The count depends on the grid container's own width, not the viewport."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "new:layout-preview",
+        "metric",
+        "number-field",
+        "code",
+        "table",
+        "callout"
+      ]
+    },
+    {
+      "id": "web-frontend-14",
+      "persona": "bootcamp student who lost marks in a code review",
+      "register": "novice",
+      "need": "Find out what is inaccessible about a login form that seems to work, and fix it properly.",
+      "turns": [
+        {
+          "say": "got marked down on this in code review for 'accessibility' and nobody explained why. it works fine??\n\n<form>\n  <input type=\"text\" placeholder=\"Email\">\n  <input type=\"password\" placeholder=\"Password\">\n  <div class=\"btn\" onclick=\"login()\">Log in</div>\n</form>",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It works for a mouse and a pair of eyes, which is why the problems are invisible to them; marking each line with who it fails for, then showing the corrected markup, teaches the review they did not get.",
+            "layout": "Answer first: 'It works with a mouse and good eyesight. Screen reader users hear two unnamed boxes, keyboard users cannot reach or press Log in, and pressing Enter in a field does nothing.' Then their markup with four marks, a four-row table of who each problem affects, and the corrected form.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Their five lines. Lines 2 and 3 (the inputs) marked 1 'no label: a placeholder is a hint, not a name'; line 4 (the div) marked 2 'not a button: Tab skips it, Enter and Space do nothing' and 3 'no submit button, so Enter in a field does not log in'; line 2 again marked 4 'type=\"text\" and no autocomplete: no email keyboard on phones, and password managers have to guess'."
+              },
+              {
+                "kind": "table",
+                "purpose": "One row per mark. Columns 'Problem', 'Who it fails', 'WCAG'. 1: 'Inputs have no label' / 'screen reader users; anyone, once they start typing and the hint vanishes' / '3.3.2 Labels or Instructions, 4.1.2 Name, Role, Value'. 2: 'Log in is a div' / 'keyboard and switch users' / '2.1.1 Keyboard'. 3: 'Enter in a field does nothing' / 'keyboard users, and everyone who expects Enter to log in' / '2.1.1 Keyboard: with the div, there is no keyboard way to log in at all'. 4: 'Field type and autocomplete missing' / 'people using password managers or a phone keyboard' / '1.3.5 Identify Input Purpose'."
+              },
+              {
+                "kind": "diff",
+                "purpose": "Before and after. Adds '<label for=\"email\">Email</label>' and '<input id=\"email\" type=\"email\" autocomplete=\"email\">'; '<label for=\"password\">Password</label>' and '<input id=\"password\" type=\"password\" autocomplete=\"current-password\">'; replaces the div with '<button type=\"submit\">Log in</button>'; moves login() to the form's submit event."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: 'Quick self-test: put the mouse away and log in using only Tab, typing and Enter.'"
+              }
+            ],
+            "interactions": [
+              "Select a row in the table to highlight the matching line in the code and the lines that fix it in the diff.",
+              "Copy the corrected form."
+            ],
+            "defaults": "The pasted form.",
+            "mustBeTrue": [
+              "A placeholder is not a substitute for a label: it disappears when typing starts and inputs need a programmatic name (WCAG 3.3.2 and 4.1.2).",
+              "A div with onclick is not reachable with Tab and does not respond to Enter or Space, failing WCAG 2.1.1 Keyboard, a level A criterion.",
+              "A form with no submit button and two fields is not submitted by pressing Enter in a field.",
+              "type=\"email\" with autocomplete=\"email\" and autocomplete=\"current-password\" on the password field satisfy WCAG 1.3.5 Identify Input Purpose (level AA).",
+              "A button element is focusable and activates on Enter and Space with no extra code."
+            ]
+          }
+        },
+        {
+          "say": "ok fixed those. how do i show 'enter a valid email' so a screen reader actually reads it out",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is three attributes wired together, so code with those lines marked is the core; showing what the screen reader then says is the only way a sighted beginner can check they got it right.",
+            "layout": "Answer first: 'Put the message in its own element, point the input at it with aria-describedby, and set aria-invalid while it is wrong. To have it spoken the moment it appears, make the message a live region.' Then the markup and the few lines of script with the attributes marked, and a transcript of what is announced.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "HTML: '<label for=\"email\">Email</label>', '<input id=\"email\" type=\"email\" aria-describedby=\"email-error\" aria-invalid=\"true\">', '<p id=\"email-error\" role=\"alert\">Enter a valid email address, like name@example.com</p>'. Marked: aria-describedby (ties the message to the field), aria-invalid (says the field is wrong), role=\"alert\" (speaks the message when it appears). Then four lines of JavaScript that set aria-invalid and the message text on blur and clear both when the value is valid."
+              },
+              {
+                "kind": "new:screen-reader-transcript",
+                "purpose": "Two moments, as speech lines. 'When the error appears': 'Enter a valid email address, like name@example.com'. 'When focus returns to the field': 'Email, edit text, invalid entry, Enter a valid email address, like name@example.com'. Each phrase is linked to the attribute that produced it. Caption: 'exact wording varies between VoiceOver, NVDA and JAWS'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: 'Do not rely on a red border alone. The message text has to say what is wrong.'"
+              }
+            ],
+            "interactions": [
+              "Select a phrase in the transcript to highlight the attribute in the code that causes it.",
+              "Copy the markup and script."
+            ],
+            "defaults": "The corrected form from the previous turn, with the email field in its invalid state.",
+            "mustBeTrue": [
+              "aria-describedby takes the id of the message element; the message is then read after the field's name when the field receives focus.",
+              "aria-invalid=\"true\" should be present only while the value is invalid.",
+              "role=\"alert\" makes the element an assertive live region, so text placed in it is announced without moving focus.",
+              "Identifying the error in text is required by WCAG 3.3.1 Error Identification (level A); colour alone is not enough under 1.4.1 Use of Color."
+            ]
+          }
+        },
+        {
+          "say": "do i need aria-label on the input too if it already has a <label for>",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A yes or no with one reason; a sentence is the whole answer and anything more would suggest the question is harder than it is.",
+            "layout": "Two sentences: 'No. The label already gives the input its name, and adding aria-label would replace that name, not add to it, so a screen reader would read the aria-label and ignore your visible label.' One more: 'Use aria-label only when there is no visible text to point at, such as an icon-only button.'",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The three sentences above, with <label for> and aria-label in code style."
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "When computing an accessible name, aria-labelledby is used first, then aria-label, then a native label element.",
+              "aria-label overrides the text of an associated label; it does not combine with it.",
+              "If the spoken name differs from the visible label, voice-control users can be unable to target the field (WCAG 2.5.3 Label in Name, level A).",
+              "The first rule of ARIA is to use a native HTML element or attribute when one does the job."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "table",
+        "diff",
+        "callout",
+        "new:screen-reader-transcript",
+        "text"
+      ]
+    },
+    {
+      "id": "web-frontend-15",
+      "persona": "Angular developer on a checkout flow, staring at a red console",
+      "register": "pasted-data",
+      "need": "Understand what NG0100 is complaining about and remove the cause, not the symptom.",
+      "turns": [
+        {
+          "say": "ERROR RuntimeError: NG0100: ExpressionChangedAfterItHasBeenCheckedError: Expression has changed after it was checked. Previous value: 'true'. Current value: 'false'. Expression location: CheckoutComponent component. Find more at https://angular.io/errors/NG0100\n\nexport class CheckoutComponent implements AfterViewInit {\n  @ViewChild(AddressFormComponent) addressForm!: AddressFormComponent;\n  isValid = false;\n\n  ngAfterViewInit() {\n    this.isValid = this.addressForm.form.valid;\n  }\n}\n\n<app-address-form />\n<button [disabled]=\"!isValid\">Pay</button>\n\nangular 17. the address is prefilled so the form is valid but Pay stays greyed out until i click somewhere",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The error is about order: a value changed after Angular had already used it. A four-step walk through one change detection pass, tied to their lines, shows exactly when that happened and why the button looks stuck.",
+            "layout": "Answer first: 'Angular worked out [disabled] while isValid was still false, then ngAfterViewInit changed isValid to true in the same pass. The screen keeps the old answer, which is why Pay stays grey, and in dev mode Angular re-checks, sees the mismatch and throws.' Then the error text decoded, a four-step walk through the pass, and their class with the offending line marked.",
+            "elements": [
+              {
+                "kind": "new:annotated-string",
+                "purpose": "The error message with four parts underlined and explained: 'NG0100' (a binding changed during a single check), \"Previous value: 'true'\" (what !isValid gave when the button was drawn), \"Current value: 'false'\" (what it gives now), 'CheckoutComponent' (the template that holds the binding)."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Four states with the active code line highlighted and the live values of isValid and the button shown. 1 'Check CheckoutComponent's template': isValid false, [disabled] = true, button drawn disabled. 2 'Render the child app-address-form': its form is valid. 3 'ngAfterViewInit runs': isValid becomes true; the button is not redrawn. 4 'Dev-mode second check': [disabled] is now false, was true, error thrown."
+              },
+              {
+                "kind": "code",
+                "purpose": "Their class and template. The assignment in ngAfterViewInit marked 'changes a value the template has already used'; the [disabled] binding marked 'was checked before that line ran'."
+              }
+            ],
+            "interactions": [
+              "Press Next to walk the four steps; the button drawing stays grey from step 1 onward while isValid flips at step 3.",
+              "Select a part of the error text to jump to the step it refers to."
+            ],
+            "defaults": "The pasted component, template and error; address form prefilled and valid.",
+            "mustBeTrue": [
+              "The expression in the error is !isValid: it evaluated to true when the template was checked and false in the verification pass, matching 'Previous value: true. Current value: false'.",
+              "ngAfterViewInit runs after the component's own template bindings have been checked in that change detection pass.",
+              "In development mode Angular runs a second, verification pass after each change detection and throws NG0100 if any binding has a different value.",
+              "The view keeps the stale value until the next change detection, which is why the button stays disabled until the next click."
+            ]
+          }
+        },
+        {
+          "say": "wrapping it in setTimeout makes the error go away but feels like a hack. whats the proper fix",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "There is a structural fix and a patch, each a few lines, and the patch they already have; code in two tabs with a short comparison of all three lets them choose with the trade-off in view.",
+            "layout": "Answer first: 'The proper fix is to stop copying the child's state into the parent after the fact. Let CheckoutComponent own the form and pass it down; then the button binds to the form directly and there is no lifecycle hook at all.' Then two tabs of code and a small comparison that keeps their setTimeout as the third row.",
+            "elements": [
+              {
+                "kind": "tabs",
+                "purpose": "Two tabs: 'Parent owns the form (recommended)', 'detectChanges()'."
+              },
+              {
+                "kind": "code",
+                "purpose": "Tab 1: in CheckoutComponent 'addressForm = new FormGroup({ ... });', template '<app-address-form [form]=\"addressForm\" />' and '<button [disabled]=\"addressForm.invalid\">Pay</button>' with the button line marked; no ngAfterViewInit. Tab 2: the original code plus 'this.cdr.detectChanges();' as the last line of ngAfterViewInit, marked."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows: 'Parent owns the form', 'detectChanges()', 'setTimeout (what you have)'. Columns: 'Removes the cause?' (yes / no, re-checks at once / no, re-checks later), 'Extra change detection' (none / one, same tick / one, next tick), 'Button flashes disabled first' (no / no / it can, briefly), 'Stays correct when the form later becomes invalid' (yes / no, only set once / no, only set once)."
+              }
+            ],
+            "interactions": [
+              "Switch tabs to read each version.",
+              "Copy the code in the open tab."
+            ],
+            "defaults": "Tab 1 open.",
+            "mustBeTrue": [
+              "setTimeout hides the error because the assignment runs after the current change detection has finished and then triggers another one.",
+              "Binding the button to addressForm.invalid on a form owned by the parent needs no lifecycle hook and updates whenever validity changes.",
+              "ChangeDetectorRef.detectChanges() re-checks the component's view synchronously, so calling it after the assignment removes the mismatch.",
+              "The original code reads validity once in ngAfterViewInit, so in the two patched versions the button would not update when the form later becomes invalid."
+            ]
+          }
+        },
+        {
+          "say": "does this even happen in prod or is it only a dev thing",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A short factual question with a 'yes, but' that matters; two sentences carry it.",
+            "layout": "Two sentences: 'The error is dev-only: production builds skip the second check, so nothing is thrown.' 'The bug is not dev-only: in production the button still shows the stale value until something else triggers change detection, so users would see Pay greyed out on a valid form, with no error to tell you why.'",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The two sentences above, with 'error' and 'bug' emphasised as the two different things."
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "The verification pass that throws NG0100 runs only in development mode.",
+              "Production builds do not run that pass, so no NG0100 error is thrown.",
+              "The stale binding still exists in production: the view shows the old value until the next change detection."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:annotated-string",
+        "step-through",
+        "code",
+        "tabs",
+        "comparison-table",
+        "text"
+      ]
+    },
+    {
+      "id": "web-frontend-16",
+      "persona": "developer at a small online shop reading a PageSpeed Insights report for the first time",
+      "register": "pasted-data",
+      "need": "Work out which numbers in the report matter, and what to change to get the product page to pass.",
+      "turns": [
+        {
+          "say": "pagespeed says this for our product page on mobile, which of these do i actually need to care about\n\nCore Web Vitals Assessment: Failed\nLargest Contentful Paint (LCP) 3.8 s\nInteraction to Next Paint (INP) 280 ms\nCumulative Layout Shift (CLS) 0.02\nFirst Contentful Paint (FCP) 2.1 s\nTime to First Byte (TTFB) 1.4 s",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Five numbers in three different units mean nothing without their limits; placing each on its own good / needs improvement / poor scale turns the paste into a ranked to-do list in one glance.",
+            "layout": "Answer first: 'Three of them decide pass or fail: LCP, INP and CLS. Your CLS is fine; LCP at 3.8 s and INP at 280 ms are both in the middle band, and that is why the assessment failed. FCP and TTFB are clues for fixing LCP, not scored.' Then the five values on their scales, the three that count grouped first.",
+            "elements": [
+              {
+                "kind": "band-chart",
+                "purpose": "Five horizontal scales, each with green / amber / red bands and a marker at the pasted value. Group 'Core Web Vitals (these decide the result)': LCP 3.8 s on 0 to 6 s with limits at 2.5 and 4.0; INP 280 ms on 0 to 800 ms with limits at 200 and 500; CLS 0.02 on 0 to 0.4 with limits at 0.1 and 0.25. Group 'Diagnostics': FCP 2.1 s with limits at 1.8 and 3.0; TTFB 1.4 s with limits at 0.8 and 1.8."
+              },
+              {
+                "kind": "badge",
+                "purpose": "One per metric at the end of its scale: LCP 'needs improvement', INP 'needs improvement', CLS 'good', FCP 'needs improvement', TTFB 'needs improvement'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 'To pass, all three Core Web Vitals must be in the green for 75% of visits. Start with LCP: it is furthest from its line (1.3 s over) and a slow TTFB is feeding it.'"
+              }
+            ],
+            "interactions": [
+              "Select a scale to see what the metric measures in one sentence and how far the value is from the green band (LCP: 1.3 s over; INP: 80 ms over).",
+              "Drag a marker to see where the band changes; it springs back to the reported value on release."
+            ],
+            "defaults": "The five pasted values: LCP 3.8 s, INP 280 ms, CLS 0.02, FCP 2.1 s, TTFB 1.4 s.",
+            "mustBeTrue": [
+              "LCP is good at 2.5 s or less and poor above 4.0 s, so 3.8 s needs improvement.",
+              "INP is good at 200 ms or less and poor above 500 ms, so 280 ms needs improvement.",
+              "CLS is good at 0.1 or less and poor above 0.25, so 0.02 is good.",
+              "FCP (good ≤ 1.8 s, poor > 3.0 s) and TTFB (good ≤ 0.8 s, poor > 1.8 s) are not Core Web Vitals; 2.1 s and 1.4 s both need improvement.",
+              "The assessment passes only when LCP, INP and CLS are all good at the 75th percentile."
+            ]
+          }
+        },
+        {
+          "say": "LCP first then. devtools breaks it down as TTFB 1400, load delay 900, load duration 1100, render delay 400. where do i start",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is four parts of one total against a target, which is a stacked bar next to its budget; seeing which segment is most out of proportion answers 'where do I start' better than a ranking by size.",
+            "layout": "Answer first: 'Start with load delay. 900 ms of waiting before the hero image even starts downloading should be closer to 250, and it is the cheapest to fix: preload the image. Then TTFB.' Then the four parts as a stacked bar over a target bar, and a table with each part against its guideline.",
+            "elements": [
+              {
+                "kind": "new:budget-bar",
+                "purpose": "Two stacked bars on one 0 to 4,000 ms axis. 'Yours': TTFB 1,400, load delay 900, load duration 1,100, render delay 400, total 3,800 ms. 'A 2.5 s LCP usually looks like': 1,000, 250, 1,000, 250. A vertical line at 2,500 ms labelled 'good'. The load delay segment is outlined as the most out of proportion."
+              },
+              {
+                "kind": "table",
+                "purpose": "One row per phase. Columns 'Phase', 'What it is', 'Yours', 'Share', 'Guideline', 'Over by'. TTFB / server responds / 1,400 ms / 37% / about 40% (1,000 ms) / 400 ms. Load delay / waiting to start the image / 900 ms / 24% / under 10% (250 ms) / 650 ms. Load duration / downloading the image / 1,100 ms / 29% / about 40% (1,000 ms) / 100 ms. Render delay / image ready but not yet painted / 400 ms / 11% / under 10% (250 ms) / 150 ms. Footer: 'Total to remove: 1,300 ms'."
+              },
+              {
+                "kind": "code",
+                "purpose": "HTML, one line for the first fix: '<link rel=\"preload\" as=\"image\" href=\"/img/hero.avif\" fetchpriority=\"high\">' with fetchpriority marked, and a note 'and remove loading=\"lazy\" from the hero image if it has it'."
+              }
+            ],
+            "interactions": [
+              "Select a segment in the bar to highlight its table row and what typically causes it.",
+              "Copy the preload line."
+            ],
+            "defaults": "TTFB 1,400 ms, load delay 900 ms, load duration 1,100 ms, render delay 400 ms.",
+            "mustBeTrue": [
+              "The four parts add up to 1,400 + 900 + 1,100 + 400 = 3,800 ms, the reported LCP.",
+              "Their shares are about 37%, 24%, 29% and 11%.",
+              "Published guidance for a good LCP is roughly 40% TTFB, under 10% load delay, about 40% load duration and under 10% render delay; for 2.5 s that is 1,000, 250, 1,000 and 250 ms.",
+              "Load delay is 3.6 times its guideline (900 ms against 250 ms), the largest overrun in proportion and in milliseconds (650 ms).",
+              "Reaching 2.5 s needs 1,300 ms removed in total."
+            ]
+          }
+        },
+        {
+          "say": "if a CDN gets TTFB to 600 and i preload the hero so load delay is basically 100, where does that leave me",
+          "intent": "what-if",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They are testing a plan against the same four numbers, and will try other combinations next; the same bar with a slider per phase gives this answer and shows that neither fix is enough alone.",
+            "layout": "Answer first: 'At 2.2 s, in the green with 300 ms to spare. You need both, though: either fix on its own only gets you to 3.0 s.' Then the same stacked bar with four sliders set to the plan, the new total, and the before bar kept above it.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Four sliders, 0 to 2,000 ms, step 50: 'TTFB' 600 (was 1,400), 'Load delay' 100 (was 900), 'Load duration' 1,100, 'Render delay' 400. Each shows its previous value as a tick."
+              },
+              {
+                "kind": "new:budget-bar",
+                "purpose": "'Before' bar (3,800 ms) and 'Plan' bar (600 + 100 + 1,100 + 400 = 2,200 ms) on the same axis with the 2,500 ms 'good' line and the 4,000 ms 'poor' line."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'LCP 2.2 s' and '300 ms under the limit'."
+              },
+              {
+                "kind": "badge",
+                "purpose": "'Good' at the planned values."
+              }
+            ],
+            "interactions": [
+              "Put TTFB back to 1,400 with load delay at 100: the total reads 3.0 s and the badge returns to 'needs improvement'.",
+              "Drag TTFB up to see the worst CDN result that still passes: 900 ms gives exactly 2.5 s.",
+              "Shorten load duration to see what a smaller image would add."
+            ],
+            "defaults": "TTFB 600 ms, load delay 100 ms, load duration 1,100 ms and render delay 400 ms (the last two carried from the previous turn).",
+            "mustBeTrue": [
+              "600 + 100 + 1,100 + 400 = 2,200 ms, which is good (2.5 s or less) with 300 ms of margin.",
+              "The CDN alone (TTFB 600, load delay 900) gives 3,000 ms; the preload alone (TTFB 1,400, load delay 100) also gives 3,000 ms; both need improvement.",
+              "With the preload in place, TTFB can be at most 900 ms for LCP to stay at 2.5 s.",
+              "A TTFB of 600 ms is itself inside the 'good' TTFB band of 0.8 s or less."
+            ]
+          }
+        },
+        {
+          "say": "is it the lighthouse score or this field data that google actually uses",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A factual either-or question; three plain sentences settle it and tell them where to look after shipping the fix.",
+            "layout": "Three sentences: 'The field data. Google uses what real Chrome users experienced, collected in the Chrome UX Report, at the 75th percentile over the last 28 days; the Lighthouse score is a lab test on one simulated device and is not used.' 'So after you ship a fix, Lighthouse will change straight away and the field numbers will drift over the following four weeks.' 'Lighthouse also cannot measure INP, because nobody interacts in a lab run; it reports Total Blocking Time as a stand-in.'",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The three sentences above."
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "Core Web Vitals for search are assessed from Chrome UX Report field data, not from the Lighthouse performance score.",
+              "The assessment uses the 75th percentile of page loads over a rolling 28-day window.",
+              "Lighthouse is a lab tool and cannot measure INP; it reports Total Blocking Time instead.",
+              "INP replaced First Input Delay as a Core Web Vital in March 2024."
+            ]
+          }
+        },
+        {
+          "say": "the report also says 58% of loads have good LCP, 27% needs improvement, 15% poor. thats mostly good so why is it failing",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The confusion is between 'most' and 'the 75th percentile'; one bar split 58 / 27 / 15 with a pin at 75% shows the pin landing in amber, and sliding the split shows what passing requires.",
+            "layout": "Answer first: 'Because the bar is three quarters, not half. The score is the load time that 75% of visits beat, and only 58% of yours are in the green, so the 75% mark lands in the amber section. You need 17 more points of visits to move into green.' Then the split bar with the 75% pin and a slider for the good share.",
+            "elements": [
+              {
+                "kind": "new:distribution-bar",
+                "purpose": "One horizontal bar from 0 to 100% of page loads, split green 58% ('good, 2.5 s or less'), amber 27% ('needs improvement'), red 15% ('poor, over 4 s'). A pin at 75% labelled 'the visit that sets your score' sits inside the amber segment, 17 points past the end of the green."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Share of loads that are good', 0 to 100%, default 58%. Growing it takes from amber first, then red."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'75th percentile falls in: needs improvement' and 'Good loads still needed: 17 points'."
+              }
+            ],
+            "interactions": [
+              "Drag the good share up: the green segment grows under the pin and at 75% the first metric flips to 'good'.",
+              "Drag it below 58%: the pin sits deeper in the amber segment and the verdict does not change."
+            ],
+            "defaults": "58% good, 27% needs improvement, 15% poor.",
+            "mustBeTrue": [
+              "The 75th percentile is the value that 75% of page loads are at or below.",
+              "58% is less than 75%, and 58% + 27% = 85% is more than 75%, so the 75th percentile falls in the needs-improvement band, between 2.5 s and 4.0 s.",
+              "That is consistent with the reported LCP of 3.8 s.",
+              "Passing needs at least 75% of loads to be good, 17 percentage points more than now."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "band-chart",
+        "badge",
+        "callout",
+        "new:budget-bar",
+        "table",
+        "code",
+        "slider",
+        "metric",
+        "text",
+        "new:distribution-bar"
+      ]
+    },
+    {
+      "id": "web-frontend-17",
+      "persona": "self-taught developer dictating a question while building a nav menu",
+      "register": "voice",
+      "need": "Choose the right way to hide a closed menu so it is hidden from everyone, not just from sight.",
+      "turns": [
+        {
+          "say": "okay so what's the difference between display none and visibility hidden and opacity zero like which ones still take up space and which ones can a screen reader still see because I'm hiding a menu and I don't know which one I'm supposed to use",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Three options judged on the same handful of yes/no properties is a small comparison table; a strip of three boxes where the middle one is hidden each way shows the 'still takes up space' part that words make abstract.",
+            "layout": "Answer first: 'For a closed menu use display: none or visibility: hidden. opacity: 0 only makes it see-through: it still takes up space, a screen reader still reads it and Tab still lands on its links.' Then a three-row table, a three-box strip to see each one, and the two-line recipe for a menu that fades.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows 'display: none', 'visibility: hidden', 'opacity: 0'. Columns: 'Keeps its space' (no / yes / yes), 'Screen reader reads it' (no / no / yes), 'Tab key reaches it' (no / no / yes), 'Can be clicked' (no / no / yes), 'Can fade' (no, it snaps / only switches at the start or end / yes). The opacity row's three 'yes' cells in the middle columns are flagged as the trap."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Hide the middle box with': 'display: none' / 'visibility: hidden' / 'opacity: 0', default 'display: none'."
+              },
+              {
+                "kind": "new:layout-preview",
+                "purpose": "Three boxes in a row labelled Home, Menu, Contact; the chosen declaration is applied to Menu. With display: none, Contact slides left into the gap. With the other two, an empty slot stays. A 'Press Tab' control moves a focus ring through the strip; with opacity: 0 the ring lands on the invisible slot."
+              },
+              {
+                "kind": "code",
+                "purpose": "CSS for a menu that fades and is properly hidden: '.menu { visibility: hidden; opacity: 0; transition: opacity 150ms, visibility 150ms; }' and '.menu.open { visibility: visible; opacity: 1; }', with the two visibility declarations marked."
+              }
+            ],
+            "interactions": [
+              "Switch the hiding method: the strip reflows or keeps the gap, and the matching table row is highlighted.",
+              "Press Tab with opacity: 0 chosen: the focus ring stops on the empty slot.",
+              "Copy the fade recipe."
+            ],
+            "defaults": "Strip of three boxes with 'display: none' applied to the middle one.",
+            "mustBeTrue": [
+              "display: none removes the element from layout and from the accessibility tree; it takes no space and cannot be focused or clicked.",
+              "visibility: hidden keeps the element's space but hides it from screen readers and removes it from the Tab order and from clicks.",
+              "opacity: 0 keeps the space and leaves the element readable by screen readers, focusable and clickable.",
+              "A child can undo visibility: hidden with visibility: visible; a child of a display: none element cannot be shown.",
+              "opacity transitions smoothly; visibility switches between its two states at one end of the transition."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "segmented-control",
+        "new:layout-preview",
+        "code"
+      ]
+    },
+    {
+      "id": "web-frontend-18",
+      "persona": "solo developer of a React SaaS dashboard, chasing a build warning before a release",
+      "register": "messy",
+      "need": "Get the main JavaScript chunk under the 500 kB warning and know what that buys on a slow phone connection.",
+      "turns": [
+        {
+          "say": "vite says my main chunk is 960kb and warns about 500. ran source-map-explorer, heres the breakdown, whats eating it\n\nmoment 291 kB\nchart.js 205 kB\nreact-dom 132 kB\nsrc 118 kB\n@sentry/browser 78 kB\nlodash 72 kB\nother node_modules 64 kB",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A bundle is parts of a whole, and the question is which parts are biggest; a treemap answers that at a glance, and a sortable list beside it says what to do about each.",
+            "layout": "Answer first: 'Two libraries are more than half of it: moment (291 kB) and chart.js (205 kB) together are 496 kB of the 960. Your own code is only 12%.' Then a treemap of the seven parts and a table with a suggested action for each.",
+            "elements": [
+              {
+                "kind": "new:treemap",
+                "purpose": "Seven rectangles with area in proportion to size, each labelled with name, kB and share: moment 291 kB (30%), chart.js 205 kB (21%), react-dom 132 kB (14%), src 118 kB (12%), @sentry/browser 78 kB (8%), lodash 72 kB (8%), other node_modules 64 kB (7%). Your own code (src) is in a different colour from the dependencies. A dashed outline shows how much of the area 500 kB would be."
+              },
+              {
+                "kind": "sortable-table",
+                "purpose": "Columns 'Package', 'Size (kB)', 'Share', 'What to do'. moment: 'replace with date-fns or Intl; it cannot be tree-shaken'. chart.js: 'load only on the pages that draw charts'. lodash: 'import the functions you use, or switch to lodash-es'. @sentry/browser: 'load after first paint'. react-dom and src: 'leave'. Sorted by size, largest first."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Total 960 kB' and '460 kB over the 500 kB warning'."
+              }
+            ],
+            "interactions": [
+              "Select a rectangle to highlight its table row.",
+              "Sort the table by any column."
+            ],
+            "defaults": "The seven pasted sizes, minified.",
+            "mustBeTrue": [
+              "The seven parts add up to 960 kB.",
+              "moment is 30.3% and chart.js is 21.4%; together they are 496 kB, 51.7% of the chunk.",
+              "The app's own code (src) is 118 kB, 12.3%.",
+              "Vite's chunk size warning is set by build.chunkSizeWarningLimit, which defaults to 500 kB and is measured on minified size.",
+              "The chunk is 460 kB over that limit."
+            ]
+          }
+        },
+        {
+          "say": "charts are only on the /reports page so i can lazy load that. and say i swap moment for date-fns. what does main look like then",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "They are composing a plan from individual changes; a tick box per change on the same treemap answers this plan and the next variation without another message.",
+            "layout": "Answer first: 'About 482 kB, half of what it is now and just under the 500 kB warning. That assumes date-fns adds back around 18 kB for the handful of functions you import, which is an estimate you can adjust.' Then tick boxes for the changes, the adjusted treemap, and the new total against the limit.",
+            "elements": [
+              {
+                "kind": "checkbox",
+                "purpose": "Four changes: 'Lazy-load chart.js with /reports (−205 kB)' ticked; 'Replace moment with date-fns (−291 kB, + date-fns)' ticked; 'Import lodash per function' unticked; 'Load Sentry after first paint (−78 kB)' unticked."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'date-fns you would import', 0 to 80 kB, default 18 kB, tagged 'estimate: depends on which functions'."
+              },
+              {
+                "kind": "new:treemap",
+                "purpose": "The same treemap with chart.js moved to a separate box labelled 'reports chunk, loaded on demand', moment replaced by a small date-fns rectangle, and the main chunk redrawn at 482 kB inside a faint outline of its old 960 kB size."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Main chunk 482 kB', '−478 kB (−50%)', '18 kB under the warning'."
+              },
+              {
+                "kind": "code",
+                "purpose": "One line for the lazy route: \"const Reports = lazy(() => import('./pages/Reports'));\" with the dynamic import marked."
+              }
+            ],
+            "interactions": [
+              "Untick the moment swap: main reads 755 kB. Untick lazy-loading instead: 687 kB.",
+              "Raise the date-fns estimate to 40 kB: main reads 504 kB, back over the 500 kB warning.",
+              "Tick 'Load Sentry after first paint' to see the extra 78 kB of margin."
+            ],
+            "defaults": "Lazy-load chart.js and replace moment ticked; date-fns estimate 18 kB; other sizes from the pasted breakdown.",
+            "mustBeTrue": [
+              "960 − 205 − 291 + 18 = 482 kB.",
+              "482 kB is 18 kB under the 500 kB warning and 49.8% smaller than 960 kB.",
+              "Lazy-loading chart.js alone leaves 755 kB; replacing moment alone (with 18 kB of date-fns) leaves 687 kB; neither alone gets under 500 kB.",
+              "The 18 kB for date-fns is an estimate; date-fns is tree-shakable, so the real figure depends on the functions imported."
+            ]
+          }
+        },
+        {
+          "say": "those are minified sizes btw not gzip. can you put before and after in a table with rough over the wire sizes and how long that takes to download on slow 4g",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "They asked for a table, and the two assumptions behind it (compression ratio and connection speed) are rough, so those two stay adjustable beside it.",
+            "layout": "One line above the table: 'Using a typical gzip ratio of about a third and Lighthouse's slow 4G speed of 1.6 Mbps:'. Then a three-row table for before, charts lazy-loaded, and both changes, using the plan left in the previous block. Under it the two assumptions as controls and one caveat.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows 'Now', 'Charts lazy-loaded', 'Charts lazy-loaded + date-fns'. Columns 'Minified' (960 / 755 / 482 kB), 'Over the wire, approx.' (317 / 249 / 159 kB), 'Download on slow 4G' (1.6 s / 1.2 s / 0.8 s), 'Saved' (none / 0.3 s / 0.8 s)."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Gzip size as a share of minified', 0.25 to 0.40, step 0.01, default 0.33."
+              },
+              {
+                "kind": "select",
+                "purpose": "'Connection': 'Slow 4G (1.6 Mbps)' default, 'Fast connection (10 Mbps)', 'Custom'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 'Download is only part of it. On a mid-range phone the browser also has to parse and run the code, which scales with the minified size, so halving the chunk helps there too.'"
+              }
+            ],
+            "interactions": [
+              "Move the gzip ratio: the over-the-wire and download columns recompute (at 0.25: 240 kB and 1.2 s for the current bundle).",
+              "Change the connection to 10 Mbps: the download column drops to about 0.25 s, 0.20 s and 0.13 s.",
+              "Changes ticked in the previous block flow into the third row."
+            ],
+            "defaults": "Gzip ratio 0.33; slow 4G at 1.6 Mbps; sizes 960, 755 and 482 kB from the earlier turns.",
+            "mustBeTrue": [
+              "At a ratio of 0.33, 960 kB minified is about 317 kB compressed and 482 kB is about 159 kB.",
+              "At 1.6 Mbps (200 kB per second), 317 kB takes about 1.6 s and 159 kB about 0.8 s, a saving of about 0.8 s.",
+              "A gzip ratio of 0.25 to 0.35 for minified JavaScript is a rule of thumb; the real figure comes from the build's gzip column.",
+              "Lighthouse's default mobile throttling ('slow 4G') simulates 1.6 Mbps download with 150 ms round-trip time.",
+              "At a ratio of 0.25 the current bundle is 240 kB and takes 1.2 s at 1.6 Mbps."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:treemap",
+        "sortable-table",
+        "metric",
+        "checkbox",
+        "number-field",
+        "code",
+        "comparison-table",
+        "slider",
+        "select",
+        "callout"
+      ]
+    },
+    {
+      "id": "web-frontend-19",
+      "persona": "mid-level developer fixing a janky sidebar animation on a budget Android phone",
+      "register": "conversational",
+      "need": "Understand why one way of moving a panel stutters and another does not, and what the frame budget really is.",
+      "turns": [
+        {
+          "say": "why is animating left: 0 to left: 300px so janky on my android when transform: translateX(300px) is smooth? its literally the same movement",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is which stages of the browser's rendering pipeline each property forces it to redo; a pipeline diagram that lights up differently per property makes 'same movement, different work' visible and generalises to every other property they will animate.",
+            "layout": "Answer first: 'Same movement on screen, very different work. Changing left makes the browser redo layout and repaint on every frame, on the main thread. A transform skips both: the panel is already a picture, and the compositor just slides it, even while the main thread is busy.' Then the pipeline with a property picker.",
+            "elements": [
+              {
+                "kind": "flow-diagram",
+                "purpose": "Five stages left to right: 'JavaScript' → 'Style' → 'Layout' → 'Paint' → 'Composite'. The first four sit in a lane labelled 'main thread'; Composite sits in a lane labelled 'compositor thread (GPU)'. Stages that must run each frame for the chosen property are lit; skipped ones are dimmed. Under the diagram: 'Work per frame: layout + paint + composite'."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Property being animated': 'left' (default) / 'width' / 'background-color' / 'transform' / 'opacity'."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "'Main thread is busy (a 200 ms script is running)', default off. When on, a strip of frames under the diagram shows which frames are dropped for the chosen property."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: 'Animate transform and opacity. For a sidebar: transform: translateX(-100%) to translateX(0) instead of left.'"
+              }
+            ],
+            "interactions": [
+              "Choose 'transform': Layout and Paint dim and only Composite stays lit; choose 'background-color': Layout dims but Paint stays lit.",
+              "Tick 'Main thread is busy': with 'left' the frame strip shows about 12 dropped frames at 60 Hz; with 'transform' it shows none."
+            ],
+            "defaults": "Property 'left'; main thread not busy.",
+            "mustBeTrue": [
+              "Animating left (or top, width, height) changes geometry, so each frame needs layout, paint and composite on the main thread.",
+              "Animating background-color skips layout but still needs paint.",
+              "Animating transform or opacity needs neither layout nor paint and can run on the compositor thread, so it keeps moving while the main thread is blocked.",
+              "At 60 Hz a frame is 16.7 ms, so a 200 ms main-thread task covers 12 frames."
+            ]
+          }
+        },
+        {
+          "say": "so should i just put will-change: transform on everything to be safe",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The answer is 'no' plus one number that makes the cost real; that is a short paragraph, and a demo of memory use would be theatre.",
+            "layout": "Three sentences: 'No. will-change: transform tells the browser to keep that element as its own picture in GPU memory, and every picture costs memory: a full-screen 1920 × 1080 layer is about 8 MB, and about 33 MB on a 2× display.' 'On the budget Android you are testing on, dozens of those can make things slower, not faster.' 'Put it on the sidebar only, ideally just before it animates, and take it off afterwards.' Then a three-line sample.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "CSS: '.sidebar.is-animating { will-change: transform; }' marked, with the comment 'add the class on open/close, remove it on transitionend'."
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "will-change: transform promotes the element to its own compositor layer, which is held in GPU memory.",
+              "A 1920 × 1080 layer at 4 bytes per pixel is about 8.3 MB; at a device pixel ratio of 2 it is about 33 MB.",
+              "The CSS specification's own guidance is to use will-change sparingly and remove it when the change has finished."
+            ]
+          }
+        },
+        {
+          "say": "whats my actual budget per frame? testing on a 120hz macbook pro",
+          "intent": "convert",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "It is one division; the number, the 60 Hz figure beside it and the practical target are three sentences, and a frame simulator would be dressing on 1000 ÷ 120.",
+            "layout": "Three sentences: '8.3 ms. At 120 Hz a frame is 1000 ÷ 120, half the 16.7 ms you get at 60 Hz.' 'The browser needs a few of those milliseconds for itself, so aim for about 5 ms of your own script, style and layout work per frame.' 'Do not let the MacBook set your target, though: 12 ms of work fits a 60 Hz frame and misses every other frame at 120 Hz, and the budget Android you were testing on is probably 60 or 90 Hz with a much slower processor, so check there too.'",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The three sentences above, with 8.3 ms emphasised as the answer."
+              }
+            ],
+            "interactions": [],
+            "defaults": "None.",
+            "mustBeTrue": [
+              "At 120 Hz the frame budget is 1000 ÷ 120 = 8.33 ms.",
+              "At 60 Hz it is 16.67 ms, at 90 Hz 11.11 ms and at 144 Hz 6.94 ms.",
+              "12 ms of work fits in a 60 Hz frame but takes two frames at 120 Hz, giving an effective 60 frames per second.",
+              "Leaving about 10 ms for your own work at 60 Hz is a rule of thumb, not a specification."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "flow-diagram",
+        "segmented-control",
+        "checkbox",
+        "callout",
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "web-frontend-20",
+      "persona": "product manager who is not a developer, relaying a complaint about the pricing page",
+      "register": "novice",
+      "need": "Understand in plain terms why a visible button does nothing for a few seconds, and whether to ask the team to fix it.",
+      "turns": [
+        {
+          "say": "not a developer, i run product. on my phone our pricing page shows up fast but for the first 2-3 seconds tapping 'Start trial' does nothing. dev says it's 'server rendered but not hydrated yet'. what does that actually mean and is it fixable",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The idea is a gap between two moments, 'looks ready' and 'is ready'; a timeline with that gap shaded, and a switch that shows why a phone stretches it, gives a non-developer the picture and the vocabulary to ask for a fix.",
+            "layout": "Answer first: 'The server sends a finished picture of the page, so it appears quickly. The buttons only start working once the page's JavaScript has downloaded and run and wired itself to that picture. That wiring step is called hydration, and your 2 to 3 seconds is the gap before it finishes. Yes, it is fixable.' Then a timeline of one page load with the dead zone shaded, a device switch, and three things to ask the team for.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "One horizontal timeline of a page load on a phone, in seconds, with five markers: 'Server sends the finished page' → 'Page appears (looks ready)' → 'JavaScript downloads' → 'JavaScript runs and wires up the buttons (hydration)' → 'Buttons work'. The stretch between 'Page appears' and 'Buttons work' is shaded and labelled 'taps do nothing here: about 2 to 3 s'. A finger icon can be dragged along the line."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Device': 'Laptop' / 'Mid-range phone' (default). On Laptop the two JavaScript phases shrink to a fraction of their phone length and the shaded gap nearly closes."
+              },
+              {
+                "kind": "checklist",
+                "purpose": "'What to ask the team for', three tickable items: 'Make Start trial a plain link, so it works before any JavaScript has run'; 'Send less JavaScript on the pricing page'; 'Wire up the button first and the rest of the page after'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: 'Why your laptop does not show it: phones run JavaScript several times slower. The standard mobile speed test simulates that by slowing the processor 4 times.'"
+              }
+            ],
+            "interactions": [
+              "Drag the finger along the timeline: inside the shaded stretch it reads 'tap ignored', after it 'tap works'.",
+              "Switch to Laptop: the shaded stretch shrinks, matching what the developer sees on their machine.",
+              "Tick 'Make Start trial a plain link': the Start trial marker moves to 'works as soon as the page appears'."
+            ],
+            "defaults": "Mid-range phone; a dead zone of about 2 to 3 s as described in the question.",
+            "mustBeTrue": [
+              "Server rendering sends complete HTML, so the page is visible before any of its JavaScript has run.",
+              "Hydration is the step where the downloaded JavaScript runs and attaches event handlers to that HTML; until it finishes, handlers attached by JavaScript do not fire.",
+              "A plain link (an anchor with an href) works without JavaScript, so it responds as soon as the page is visible.",
+              "Lighthouse's mobile test applies a 4× CPU slowdown to stand in for a mid-range phone."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "timeline",
+        "segmented-control",
+        "checklist",
+        "callout"
+      ]
+    }
+  ]
+}

@@ -5,12 +5,22 @@ import type { ViewItem } from '../api.js';
 const interactive = (p: ViewItem) =>
   p.tag === 'input' ||
   p.tag === 'select' ||
+  p.tag === 'choice' ||
+  // Open or closed, as the reader left it.
+  p.tag === 'details' ||
   !!p.pointer ||
   !!p.keyboard ||
   !!p.drag ||
-  (p.tag === 'chart' && (!!p.change || !!p.scrub));
+  (p.tag === 'chart' && !!p.change) ||
+  // A mark to move: on a chart, a row of a table to press, a part of a
+  // string, a message, a step, or a place on a timeline or a plot.
+  !!p.scrub ||
+  // A list of steps to tick, a needle to turn and the steps of a player, and
+  // a graph with nodes or cells to press.
+  (['steps', 'compass', 'player'].includes(p.tag) && !!p.change) ||
+  (['graph', 'cells'].includes(p.tag) && !!p.press);
 const holder = (p: ViewItem) =>
-  ['stack', 'row', 'box', 'grid', 'svg'].includes(p.tag);
+  ['stack', 'row', 'box', 'grid', 'svg', 'details', 'g'].includes(p.tag);
 /**
  * Work once for each object and remember it. Every control of a frame asks
  * about all the others, and a clock can send such frames without a pause.

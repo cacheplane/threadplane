@@ -1,0 +1,2367 @@
+{
+  "domain": "aviation",
+  "area": "systems",
+  "threads": [
+    {
+      "id": "systems-01",
+      "persona": "renter pilot about to fly a Cessna 152, checking the weather on a phone in the car park",
+      "register": "pasted-data",
+      "need": "Know whether today's temperature and dew point put the carburetor at risk, and when to use carb heat.",
+      "turns": [
+        {
+          "say": "KRHV 251753Z 31006KT 10SM FEW020 17/11 A3005\n\ntaking the 152 up in about an hour. is carb ice a thing with these numbers or am i overthinking it",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is a position on a temperature and dew-point chart; seeing today's dot inside the risk band, and moving it to another day's numbers, teaches more than a list of thresholds.",
+            "layout": "First sentence: you are not overthinking it; 17 °C with an 11 °C dew point (about 68% relative humidity) is carb-ice weather, and the risk is highest at low power on descent. Then the carb-icing chart with today's point plotted, two number fields below it, a badge naming the band the point is in, the relative humidity as a metric, and one tip on when to pull carb heat in the 152.",
+            "elements": [
+              {
+                "kind": "envelope-chart",
+                "purpose": "Carb-icing probability chart: x axis 'Air temperature' −10 to 40 °C, y axis 'Dew point' −10 to 30 °C, the 100% humidity diagonal, shaded bands 'Serious icing, any power', 'Moderate at cruise, serious at descent power', 'Serious at descent power', 'Light icing'; one draggable point at 17 / 11."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Temperature' in °C, −10 to 40, opens at 17 (from the METAR 17/11)."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Dew point' in °C, −10 to 30, opens at 11; cannot exceed the temperature."
+              },
+              {
+                "kind": "badge",
+                "purpose": "Name of the band the point sits in, coloured to match the chart."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Relative humidity' in %, worked from the two fields: 68%."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: in the 152 apply full carb heat before you reduce power abeam the numbers, and any time RPM sags or the engine runs rough in cruise; partial heat is not a setting."
+              }
+            ],
+            "interactions": [
+              "Drag the point or type a new temperature or dew point: the badge and the humidity figure update at once.",
+              "Tap a shaded band: a one-line caption says what that band means at cruise power and at descent power."
+            ],
+            "defaults": "Temperature 17 °C, dew point 11 °C (METAR group 17/11), aircraft Cessna 152 with a fixed-pitch prop and a float carburetor.",
+            "mustBeTrue": [
+              "17 °C with an 11 °C dew point is a 6 °C spread and about 68% relative humidity (Magnus formula); 17 °C is 62.6 °F.",
+              "The point plots inside the shaded carb-ice risk area, not in the clear area, in a band whose name includes serious icing at descent power; the reply says the band edges are approximate, because they differ a little between the CAA, CASA and FAA versions of the chart.",
+              "FAA Pilot's Handbook: carb ice is most likely below 70 °F (21 °C) with relative humidity above 80%, but it can form at up to about 100 °F (38 °C) with humidity as low as 50%.",
+              "Changing the fields to 30 °C and 8 °C gives about 25% relative humidity and moves the point down and to the right, far from the 100% humidity line and out of the band it started in.",
+              "The answer does not read wind, visibility or the altimeter setting (A3005 = 30.05 inHg) as relevant to carb ice."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "envelope-chart",
+        "number-field",
+        "badge",
+        "metric",
+        "callout"
+      ]
+    },
+    {
+      "id": "systems-02",
+      "persona": "private pilot at the hold short line, phone in hand, wants the number",
+      "register": "terse",
+      "need": "Recall the run-up magneto limits for the aircraft they are sitting in.",
+      "turns": [
+        {
+          "say": "mag check limits 172S",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "Three numbers the pilot needs in the next ten seconds; any block would slow the read.",
+            "layout": "One sentence: at 1800 RPM, no more than a 150 RPM drop on either magneto and no more than 50 RPM difference between the two. A second short line: the engine should stay smooth on each mag, then return the key to BOTH. Nothing else.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The limit in one sentence with the three figures in bold: 1800 RPM, 150 RPM maximum drop, 50 RPM maximum difference."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Cessna 172S (Lycoming IO-360-L2A), run-up at 1800 RPM, limits as published in the 172S POH.",
+            "mustBeTrue": [
+              "The 172S run-up magneto check is done at 1800 RPM.",
+              "Maximum drop on either magneto is 150 RPM; maximum difference between the two drops is 50 RPM.",
+              "Example: drops of 100 and 160 RPM fail (160 is over 150); drops of 90 and 150 RPM also fail because the difference is 60 RPM, over the 50 RPM limit.",
+              "The reply is two sentences or fewer and contains no interactive block."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "systems-03",
+      "persona": "American private pilot flying an N-registered Cherokee in France",
+      "register": "conversational",
+      "need": "Convert a QNH given in hectopascals into the inches of mercury their altimeter window shows.",
+      "turns": [
+        {
+          "say": "atis at toussus says QNH 1009 and the altimeter in my cherokee only does inches (its N reg). what do i set",
+          "intent": "convert",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "One number answers it; the pilot is about to taxi and wants the value to dial, plus the neighbours in case the next ATIS is one hectopascal different.",
+            "layout": "First line: set 29.80. Second line: 1008 is 29.77 and 1010 is 29.83, about 0.03 inHg per hectopascal. Third line, short: one hectopascal is about 27 ft near sea level, so being one off is not a hazard but being ten off is 270 ft.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The setting, 29.80 inHg, in bold, then the two neighbouring values and the per-hectopascal rule in a single sentence each."
+              }
+            ],
+            "interactions": [],
+            "defaults": "QNH 1009 hPa, conversion 1 inHg = 33.8639 hPa.",
+            "mustBeTrue": [
+              "1009 hPa is 29.80 inHg (29.796 before rounding).",
+              "1008 hPa is 29.77 inHg and 1010 hPa is 29.83 inHg; standard 1013.25 hPa is 29.92 inHg.",
+              "Near sea level 1 hPa is about 27 ft and 0.01 inHg is about 9 ft (ISA).",
+              "Leaving 29.92 set when the QNH is 29.80 makes the altimeter read about 110 ft too high.",
+              "No converter block is shown; the answer is three short lines of text."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "systems-04",
+      "persona": "private pilot who flies an older 172 with round gauges, shaken by a friend's story",
+      "register": "conversational",
+      "need": "Understand which flight instruments depend on the vacuum pump and what is left to fly on.",
+      "turns": [
+        {
+          "say": "so a buddy of mine had the vacuum pump quit on his 172N last week, in cruise, vfr thankfully, and he says the attitude indicator just slowly leaned over and he didnt even catch it for a while. i fly pretty much the same airplane, old six pack, and it got me thinking i dont actually know which gauges go when that happens and which ones keep working. is it just the two?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The six-pack is a spatial thing pilots already know by position; greying out the two failed gauges on a drawn panel sticks better than a list, and the same picture answers the next three failures they will wonder about.",
+            "layout": "First sentence: yes, just the two, the attitude indicator and the heading indicator; the turn coordinator is electric and airspeed, altimeter and vertical speed run on the pitot-static system. Then the six-pack drawn in its real layout with the two vacuum gauges flagged, a failure selector above it, a short 'what you fly on now' list, and a warning that the attitude indicator dies slowly, which is what his friend saw.",
+            "elements": [
+              {
+                "kind": "new:instrument-panel",
+                "purpose": "The standard six-pack in position (airspeed, attitude, altimeter on top; turn coordinator, heading indicator, vertical speed below), each gauge tagged with its source (Vacuum, Electric, Pitot-static); failed gauges are greyed and flagged, with the suction gauge shown reading 0 inHg."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Failure': Vacuum pump (default) / Electrical / Pitot blocked / Static blocked."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "'Still working': attitude reference = turn coordinator; heading = magnetic compass; altitude, speed and climb = unchanged."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: the gyros spin down over a few minutes, so the attitude indicator leans over gradually and looks believable; cover it once the suction gauge reads zero."
+              }
+            ],
+            "interactions": [
+              "Pick another failure: the panel re-flags the affected gauges and the 'still working' list changes to match.",
+              "Tap any gauge: a caption names what powers it and how it fails (freezes, drifts, reads zero)."
+            ],
+            "defaults": "Cessna 172N with a single engine-driven vacuum pump and round gauges; failure set to 'Vacuum pump'.",
+            "mustBeTrue": [
+              "A vacuum failure takes out exactly 2 of the 6 instruments: the attitude indicator and the heading indicator.",
+              "The turn coordinator is electrically driven and keeps working; airspeed, altimeter and vertical speed are pitot-static and are unaffected.",
+              "Normal suction on light Cessnas is approximately 4.5 to 5.5 inHg; a failed pump reads zero.",
+              "With 'Electrical' selected only 1 of the 6 is flagged (the turn coordinator); with 'Static blocked' 3 are flagged (airspeed, altimeter, vertical speed)."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:instrument-panel",
+        "segmented-control",
+        "key-value-list",
+        "callout"
+      ]
+    },
+    {
+      "id": "systems-05",
+      "persona": "owner of a Cherokee 180 with a JPI engine monitor, stuck in the run-up area",
+      "register": "pasted-data",
+      "need": "Work out from the engine monitor numbers which cylinder and which spark plug is misfiring.",
+      "turns": [
+        {
+          "say": "runup 2000 rpm cherokee 180, JPI numbers\nBOTH  EGT 1250 1265 1240 1245  CHT 345 350 340 340\nLEFT  EGT 1310 1325 1090 1300  CHT 345 350 325 340\nRIGHT EGT 1305 1320 1300 1300\nshakes on L only, smooth on R and both. which plug",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The diagnosis is one bar that goes the wrong way; drawing the pasted numbers as bars per cylinder makes the odd one obvious and shows the owner how to read the next mag check alone. A separate table of the same differences would only repeat the chart.",
+            "layout": "First sentence: cylinder 3, the plug that the left magneto fires; on LEFT its EGT fell 150 °F while every other cylinder rose about 55 to 60 °F. Then a grouped bar chart of the pasted EGTs that can be switched to show the change from BOTH, and a callout with the next step.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "Grouped bars, one group per cylinder (1 to 4), three bars each for BOTH, LEFT, RIGHT; y axis 'EGT' 1000 to 1400 °F; the cylinder 3 LEFT bar (1090 °F) is highlighted and labelled 'not firing'."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Show': EGT (default) / Change from BOTH. In the second view each bar is labelled with its change in °F: LEFT +60, +60, −150, +55; RIGHT +55, +55, +60, +55."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: do not take off. Try a burn-off (lean, 2200 RPM for 20 to 30 seconds on BOTH) and repeat the check; if cylinder 3 still falls on LEFT, have the left-magneto plug and its lead in cylinder 3 pulled."
+              }
+            ],
+            "interactions": [
+              "Switch to 'Change from BOTH': bars redraw around a zero line so the one negative bar stands alone.",
+              "Tap a bar: its exact value and change appear."
+            ],
+            "defaults": "The pasted values at 2000 RPM: four cylinders, EGT in °F for BOTH, LEFT and RIGHT; CHT for BOTH and LEFT.",
+            "mustBeTrue": [
+              "EGT change on LEFT versus BOTH is +60, +60, −150 and +55 °F for cylinders 1 to 4; on RIGHT it is +55, +55, +60 and +55 °F.",
+              "Cylinder 3 is the only cylinder whose EGT falls on a single magneto, and only on LEFT, so the faulty plug or lead is the one in cylinder 3 fired by the left magneto.",
+              "In a healthy check EGT rises on every cylinder on a single magneto (typically 50 to 100 °F) because one plug burns the charge more slowly.",
+              "Cylinder 3 CHT also falls on LEFT, from 340 to 325 °F, consistent with that cylinder not burning.",
+              "The answer names the plug by its magneto (left) and does not guess top or bottom, which depends on the engine's harness routing."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "bar-chart",
+        "segmented-control",
+        "callout"
+      ]
+    },
+    {
+      "id": "systems-06",
+      "persona": "curious non-pilot who watches cockpit videos",
+      "register": "novice",
+      "need": "Understand what the N1 number on a jet's engine display measures and why it is a percentage.",
+      "turns": [
+        {
+          "say": "watching a 737 cockpit video and the engine display says N1 98.5 on takeoff. what is N1 and why isn't it just rpm",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "N1 only makes sense once you see that the engine has two shafts turning at different speeds; a cutaway with the two spools coloured does that in a glance. The 'why not rpm' half is a sentence and three reference figures, not a control.",
+            "layout": "First sentence: N1 is how fast the big fan at the front is turning, shown as a percent of a reference speed; 98.5% on that engine is about 5,100 rpm. Second sentence: it is a percent because the two shafts turn at very different speeds and pilots only need to know how close each is to its limit, so both read on the same 0 to 100 scale. Then a cutaway of a two-shaft turbofan with the N1 and N2 spools in two colours and a short list of the reference speeds and red lines.",
+            "elements": [
+              {
+                "kind": "cross-section",
+                "purpose": "Side cutaway of a two-spool turbofan: N1 spool (fan, low-pressure compressor, low-pressure turbine) in one colour, N2 spool (high-pressure compressor, high-pressure turbine) in another, bypass air and core air drawn as two streams; each part can be tapped."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "CFM56-7B reference values: 100% N1 = 5,175 rpm; 98.5% N1 (the video) = about 5,100 rpm; 100% N2 = 14,460 rpm; red lines 104% N1 and 105% N2."
+              }
+            ],
+            "interactions": [
+              "Tap a spool: its parts light up and a caption says what it drives and which gauge reports it."
+            ],
+            "defaults": "N1 98.5% (from the video), engine CFM56-7B as fitted to the 737-800.",
+            "mustBeTrue": [
+              "N1 is the speed of the low-pressure spool (the fan); N2 is the speed of the high-pressure spool.",
+              "On the CFM56-7B 100% N1 is approximately 5,175 rpm, so 98.5% is about 5,097 rpm (roughly 85 turns a second).",
+              "100% N2 is approximately 14,460 rpm; the red lines are 104% N1 (about 5,382 rpm) and 105% N2 (about 15,183 rpm), so 100% is a reference, not a maximum.",
+              "N1 is used to set thrust because the fan produces most of it: the bypass ratio is about 5 to 1.",
+              "The answer is a drawing and a short list; no slider or calculator is offered for the percent-to-rpm sum."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "cross-section",
+        "key-value-list"
+      ]
+    },
+    {
+      "id": "systems-07",
+      "persona": "VFR pilot mid cross-country who just caught a mistake",
+      "register": "terse",
+      "need": "Know how wrong the altimeter is, in which direction, after flying into lower pressure without resetting it; then redo it when a digit turns out to be transposed.",
+      "turns": [
+        {
+          "say": "left with 30.12 set, destination atis says 29.72, never reset it. how far off am i and which way",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Size and direction are both needed, and direction is what people get backwards; a side-view with the indicated and true altitude lines pulling apart fixes the direction in memory.",
+            "layout": "First sentence: about 400 ft, and you are lower than the altimeter says; set 29.72 and the needle will drop about 400 ft. Then two number fields, the error as a metric with a 'reads high / you are low' badge, and a side-view profile along the route.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Set in the window' inHg, 28.00 to 31.00, step 0.01, opens at 30.12."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Actual altimeter setting' inHg, same range, opens at 29.72."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Altimeter error' in ft with the rule of thumb (1 inHg = 1,000 ft): 400 ft."
+              },
+              {
+                "kind": "badge",
+                "purpose": "'Reads high, you are lower' or 'Reads low, you are higher'."
+              },
+              {
+                "kind": "vertical-profile",
+                "purpose": "Distance along the route on x; a level dashed line 'Altimeter shows 3,500 ft' (an example altitude, labelled as such) and a solid line 'Where you are' that sinks from 3,500 at departure to about 3,100 at the destination; terrain strip beneath."
+              }
+            ],
+            "interactions": [
+              "Change either setting: the error, the badge and the gap between the two lines update.",
+              "Swap the two values: the badge flips to 'Reads low, you are higher' and the true line rises instead."
+            ],
+            "defaults": "Set 30.12 inHg, actual 29.72 inHg; an indicated 3,500 ft is used as the example altitude in the picture.",
+            "mustBeTrue": [
+              "The difference is 0.40 inHg, about 400 ft by the 1 inHg per 1,000 ft rule of thumb (about 370 ft by the ISA formula near sea level).",
+              "Flying from high pressure to low without resetting makes the altimeter read higher than the aircraft is: at an indicated 3,500 ft the true altitude is roughly 3,100 ft.",
+              "With 30.12 set and 29.92 actual the error is about 200 ft (184 ft by ISA).",
+              "With the values swapped (29.72 set, 30.12 actual) the altimeter reads about 400 ft low and the aircraft is higher than indicated."
+            ]
+          }
+        },
+        {
+          "say": "sorry it was 30.21 when i left not 30.12, flipped the digits",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A corrected input to the calculation already on screen; the reply should give the new figure first, say that the direction has not changed, and show the same block with the corrected setting so nothing has to be re-entered.",
+            "layout": "First sentence: then it is about 490 ft, not 400, and still the same way: you are lower than the altimeter says. Then the same block with 30.21 in the first field, the new error, the unchanged badge and the profile with the gap widened, and one line saying the 400 ft figure no longer applies.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Set in the window' inHg, corrected to 30.21; 'Actual altimeter setting' stays at 29.72 from the previous answer."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Altimeter error' in ft: 490, with the change from the earlier answer shown as '+90 ft'."
+              },
+              {
+                "kind": "badge",
+                "purpose": "'Reads high, you are lower' (unchanged)."
+              },
+              {
+                "kind": "vertical-profile",
+                "purpose": "Same side view; the 'Where you are' line now ends about 490 ft below the level 'Altimeter shows 3,500 ft' line, near 3,000 ft."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: 490 ft is half of a 1,000 ft traffic pattern; set 29.72 before you descend any further."
+              }
+            ],
+            "interactions": [
+              "Change either setting: the error, the badge and the gap between the two lines update, as before."
+            ],
+            "defaults": "Set 30.21 inHg (corrected), actual 29.72 inHg kept from the first message, example indicated altitude 3,500 ft.",
+            "mustBeTrue": [
+              "30.21 − 29.72 is 0.49 inHg, about 490 ft by the 1 inHg per 1,000 ft rule of thumb (about 450 ft by the ISA formula near sea level).",
+              "The direction is unchanged: the altimeter reads higher than the aircraft is, so at an indicated 3,500 ft the true altitude is roughly 3,000 ft.",
+              "The correction moved the departure setting by 0.09 inHg, which adds about 90 ft to the earlier 400 ft.",
+              "The reply says the earlier 400 ft answer used 30.12 and is replaced, and keeps 29.72 without asking for it again."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "metric",
+        "badge",
+        "vertical-profile",
+        "callout"
+      ]
+    },
+    {
+      "id": "systems-08",
+      "persona": "student pilot with about 12 hours in a Cessna 152",
+      "register": "novice",
+      "need": "Make sense of what the carb heat check is showing, and whether an odd reading means a fault.",
+      "turns": [
+        {
+          "say": "why does the rpm drop when i pull carb heat? i thought it was supposed to help the engine",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "It is a cause-and-effect chain of three links that reads cleanly as three sentences; the student needs the reasoning and a gentle correction, not a control.",
+            "layout": "First sentence: the drop is the sign that it is working; carb heat feeds the engine hot air, hot air is thinner, so the same fuel meets less air, the mixture goes rich and power falls a little. Second: it helps only when there is ice to melt or prevent; the rest of the time it costs a bit of power, which is why you turn it off again. Third: what to look for on the run-up at 1700 RPM, a clear drop that stays until you push the knob back in; no drop at all means the system is not working.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three short paragraphs: why RPM falls, what carb heat is for, what a normal run-up check looks like in the 152."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Cessna 152, fixed-pitch propeller, run-up carb heat check at 1700 RPM.",
+            "mustBeTrue": [
+              "Heated air is less dense, so the mixture becomes richer and power drops; on a fixed-pitch propeller that shows as an RPM drop.",
+              "The Cessna 152 checks carb heat during the run-up at 1700 RPM; a noticeable drop (commonly around 100 RPM, a rule of thumb rather than a limit) that holds steady means the system works and no ice was present.",
+              "Carb heat air bypasses the air filter, which is why it is not left on during ground running in dust.",
+              "No RPM change at all when the knob is pulled means the carb heat system is not working and is a no-go.",
+              "The reply corrects the idea that carb heat adds power, without talking down to the student."
+            ]
+          }
+        },
+        {
+          "say": "ok but yesterday it dropped, ran kind of rough, then crept back up higher than where it started after maybe 20 seconds. is something broken",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The student described a shape over time; drawing that shape next to the normal one shows that what they saw is the textbook signature of ice melting.",
+            "layout": "First sentence: nothing is broken; you had carb ice and you watched it melt. Then a small RPM-over-time chart with two traces, a switch between them, and a tip about leaving the heat on.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "x axis 'Seconds after pulling carb heat' 0 to 40, y axis 'RPM' 1500 to 1800. Trace 'No ice': steps down about 100 RPM and stays flat. Trace 'Ice present': drops, a jagged 'rough' stretch as meltwater goes through, then climbs above the starting value by about 20 s. Marked points: 'heat on', 'ice melting', 'ice gone'. Labelled as illustrative values."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Show': No ice / Ice present (default) / Both."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: leave the heat fully on until the engine is smooth and the RPM has stopped rising; the rough patch is water, and pushing the knob back in early lets the ice re-form."
+              }
+            ],
+            "interactions": [
+              "Switch traces or overlay both: the difference between a flat step down and a drop-then-rise is visible directly.",
+              "Tap a marked point on the trace: a caption says what is happening inside the carburetor at that moment."
+            ],
+            "defaults": "'Ice present' trace shown, starting at 1700 RPM, heat applied at 0 s, recovery complete at about 20 s as the student described.",
+            "mustBeTrue": [
+              "With ice present the sequence is: RPM drops, the engine runs rough while the ice melts, then RPM rises; a rise above the starting value means the engine had already lost power to ice before the heat was applied.",
+              "With no ice the RPM drops and stays down until carb heat is turned off.",
+              "Ice can form on a mild day because the temperature inside the venturi can fall by as much as 60 to 70 °F (FAA Pilot's Handbook).",
+              "The roughness can last from several seconds up to a few minutes depending on how much ice there was.",
+              "The chart's RPM values are labelled illustrative, not book figures."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "line-chart",
+        "segmented-control",
+        "callout"
+      ]
+    },
+    {
+      "id": "systems-09",
+      "persona": "nervous passenger in a window seat during a snowy ground delay at Chicago O'Hare",
+      "register": "novice",
+      "need": "Be reassured, with real explanations, about what the de-icing trucks are doing and whether the delay matters.",
+      "turns": [
+        {
+          "say": "sitting on the plane at ORD and theyre spraying orange stuff on the wing and now a diffrent truck is doing green stuff. why two",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The passenger can see two colours and wants to map each to a job; a four-row table keyed by colour does that faster than prose and covers the next colour they might see.",
+            "layout": "First sentence: the orange one cleans, the green one protects; orange is hot Type I fluid that melts off the snow and ice already there, green is thick Type IV fluid that sits on the wing and stops new snow sticking until takeoff. Then a compact table of the four fluid types with a colour swatch per row, the two being used on this aircraft marked, and a one-line note that the green layer shears off during the takeoff roll.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows Type I, II, III, IV; columns 'Colour' (swatch: orange, clear or pale straw, bright yellow, green), 'Job' (de-ice / anti-ice), 'Thickness', 'Used on'; rows I and IV tagged 'what you are seeing'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the green fluid is meant to flow off the wing as the aircraft accelerates, so streaks sliding back on the takeoff roll are normal."
+              }
+            ],
+            "interactions": [
+              "Tap a row: a one-sentence description of how that fluid behaves on the wing appears."
+            ],
+            "defaults": "Two-step treatment: Type I (orange) then Type IV (green).",
+            "mustBeTrue": [
+              "Type I fluid is dyed orange and Type IV is dyed green; Type II is clear or pale straw and Type III is bright yellow.",
+              "Type I is thin, applied heated (at least 60 °C at the nozzle), and its job is removal; Type IV is thickened and its job is to prevent new accumulation.",
+              "Thickened Type II and IV fluids are intended for aircraft that rotate at more than about 100 knots, so the fluid shears off during the takeoff roll.",
+              "A two-step procedure is de-icing first, then anti-icing; the second fluid is applied over a clean wing."
+            ]
+          }
+        },
+        {
+          "say": "how long does the green stuff last? its been like 25 min since they finished and we havent moved",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The honest answer is a range that depends on the snowfall and temperature, and the passenger's real question is where 25 minutes falls in it; a band with a marker shows that at once.",
+            "layout": "First sentence: it depends on how hard it is snowing and how cold it is; the crew have a published 'holdover time' for today's conditions, in light snow the green fluid is typically good for well over half an hour, and if the time runs out they inspect the wing or go back for another spray. Then a band showing the holdover range with a marker at 25 minutes, one selector for what is falling outside the window, and a note on when the clock starts.",
+            "elements": [
+              {
+                "kind": "band-chart",
+                "purpose": "Horizontal time axis 0 to 120 minutes; shaded band = holdover time range for Type IV fluid in the selected precipitation, at temperatures just below freezing; a marker 'Now: 25 min'; region past the band labelled 'check the wing or re-treat'. Values labelled as typical, with the season's FAA table named as the source."
+              },
+              {
+                "kind": "select",
+                "purpose": "'What is falling': Frost / Light snow (default) / Moderate snow / Freezing drizzle / Light freezing rain; things a passenger can judge from the window."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Minutes since the green spray started', 0 to 120, opens at 25."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the clock starts when the final spray begins, not when the truck drives away, and the pilots are timing it too."
+              }
+            ],
+            "interactions": [
+              "Change what is falling: the band moves and shortens or lengthens; the marker stays at the entered minutes.",
+              "Change the minutes: the marker moves, and the caption says 'inside the range', 'in the range, crew decides' or 'past the range'."
+            ],
+            "defaults": "Type IV fluid, light snow, temperature just below freezing, 25 minutes elapsed (from the message).",
+            "mustBeTrue": [
+              "Holdover time is counted from the start of the final (anti-icing) fluid application, so 25 minutes since they finished is slightly more than 25 minutes on the clock.",
+              "Holdover time is a range, not one number; it gets shorter as precipitation gets heavier and for Type I fluid it is on the order of minutes, while Type IV in light snow is on the order of tens of minutes to more than an hour.",
+              "The FAA publishes holdover time tables each winter season; the reply presents its figures as typical and names the current season's table as the authority.",
+              "No holdover time guideline exists for some conditions, such as heavy snow or moderate freezing rain.",
+              "If the holdover time is exceeded the crew must have the wing checked or the aircraft treated again before takeoff."
+            ]
+          }
+        },
+        {
+          "say": "and once we're actually up in the clouds what stops ice building up then",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Protection in flight is about places on the aircraft; an outline with the heated zones marked shows what is protected and, just as usefully, what is deliberately not.",
+            "layout": "First sentence: heat; on a jet like this one hot air bled from the engines warms the engine inlets and part of the wing's leading edge, and the windshield and sensors are heated electrically. Then a top-view outline of the aircraft with each protected zone shaded by method, and a short legend.",
+            "elements": [
+              {
+                "kind": "shape-drawing",
+                "purpose": "Top view of a 737-type airliner; shaded zones: engine inlet lips (bleed air), three inboard leading-edge slats on each wing (bleed air), cockpit windows and pitot probes (electric); tail left unshaded with the label 'not heated on this type'."
+              },
+              {
+                "kind": "definition-list",
+                "purpose": "Legend, three entries: 'Bleed-air heat' (engine inlets, wing leading edge), 'Electric heat' (windows, probes), 'Boots or fluid' (used on smaller propeller aircraft, not on this one)."
+              }
+            ],
+            "interactions": [
+              "Tap a shaded zone: a caption says how it is heated and when the pilots switch it on."
+            ],
+            "defaults": "Boeing 737-800 as a representative ORD departure.",
+            "mustBeTrue": [
+              "On the 737 wing anti-ice uses engine bleed air to heat the three inboard leading-edge slats on each wing; the tail is not anti-iced.",
+              "Engine anti-ice heats the inlet cowl lip with bleed air.",
+              "Boeing defines icing conditions as an outside or total air temperature of 10 °C or below with visible moisture, which is when engine anti-ice is switched on.",
+              "Pneumatic boots are a de-icing system used mainly on turboprops and light aircraft, not on large jets."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "callout",
+        "band-chart",
+        "select",
+        "number-field",
+        "shape-drawing",
+        "definition-list"
+      ]
+    },
+    {
+      "id": "systems-10",
+      "persona": "A&P school student working a hydraulics homework sheet",
+      "register": "conversational",
+      "need": "Check hand calculations of actuator force and understand why extend and retract differ.",
+      "turns": [
+        {
+          "say": "a&p school hw: 3000 psi system, actuator with a 2 in bore. how much force does it put out extending? want to check my math, i got 9424",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The student wants confirmation and will have more parts of the sheet to check; the worked formula with editable inputs confirms the number and lets them check the rest themselves.",
+            "layout": "First sentence: you have it, 9,425 lbf (9,424.8, so round up). Then the formula with the numbers substituted, two fields for pressure and bore, the force as a metric, and a small cutaway of the cylinder with the pressurised side shaded.",
+            "elements": [
+              {
+                "kind": "formula",
+                "purpose": "F = P × A, A = π d² / 4, shown with values: A = π × 2² / 4 = 3.142 in², F = 3000 × 3.142 = 9,425 lbf."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'System pressure' psi, 500 to 5000, opens at 3000."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Bore' in, 0.5 to 6, step 0.25, opens at 2."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Extend force' in lbf, with piston area in in² beneath."
+              },
+              {
+                "kind": "cross-section",
+                "purpose": "Cylinder cutaway: piston, rod, cap end shaded as the pressurised side, arrow showing direction of travel; the piston face width scales with the bore field."
+              }
+            ],
+            "interactions": [
+              "Change pressure or bore: area, force, the substituted formula and the drawing update together."
+            ],
+            "defaults": "Pressure 3000 psi, bore 2 in, extending (pressure on the full piston face).",
+            "mustBeTrue": [
+              "Piston area for a 2 in bore is 3.142 in² and the extend force at 3000 psi is 9,425 lbf (9,424.8), so the student's 9424 is correct to rounding.",
+              "Force scales with the square of the bore: a 2.5 in bore at 3000 psi gives 14,726 lbf.",
+              "At 5000 psi with the 2 in bore the extend force is 15,708 lbf.",
+              "The reply confirms the student's figure first rather than re-deriving it as if it were wrong."
+            ]
+          }
+        },
+        {
+          "say": "and retracting? rod is 1 inch",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Retract force is the same calculation on a smaller area; adding one field to the same block and showing both sides of the piston makes the reason for the difference visible.",
+            "layout": "First sentence: 7,069 lbf, a quarter less, because on the rod side the fluid only pushes on the ring of piston around the rod. Then the same block with a rod-diameter field added, both forces shown side by side, and the cutaway now shading the annulus.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Rod diameter' in, 0.25 to bore, opens at 1; pressure (3000 psi) and bore (2 in) carried over from the previous answer."
+              },
+              {
+                "kind": "formula",
+                "purpose": "A(retract) = π (d² − d_rod²) / 4 = π (4 − 1) / 4 = 2.356 in²; F = 3000 × 2.356 = 7,069 lbf."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Two results: 'Extend' 9,425 lbf and 'Retract' 7,069 lbf, with the ratio 75%."
+              },
+              {
+                "kind": "cross-section",
+                "purpose": "Same cylinder cutaway with a direction toggle; in Retract the ring-shaped rod-side area is shaded and labelled 2.356 in²."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Direction': Extend / Retract (default now Retract)."
+              }
+            ],
+            "interactions": [
+              "Change the rod diameter: retract area and force change, extend force does not.",
+              "Flip the direction: the shaded side of the piston swaps and the matching result is emphasised."
+            ],
+            "defaults": "Pressure 3000 psi and bore 2 in from the earlier turn, rod 1 in, direction Retract.",
+            "mustBeTrue": [
+              "Rod-side area is π (2² − 1²) / 4 = 2.356 in² and retract force at 3000 psi is 7,069 lbf.",
+              "Retract force is exactly 75% of the 9,425 lbf extend force for these dimensions.",
+              "At 5000 psi the retract force is 11,781 lbf.",
+              "The block keeps the 3000 psi and 2 in values from the previous turn without asking for them again."
+            ]
+          }
+        },
+        {
+          "say": "sorry i misread the sheet, bore is 2.5 not 2. and the second part asks for the same thing at 5000 psi like the 787",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "There are now four answers (two pressures by two directions) for a corrected bore; a small table gives all four to copy onto the sheet, with the fields still live for the next misread.",
+            "layout": "First sentence: with a 2.5 in bore, 14,726 lbf extending and 12,370 lbf retracting at 3000 psi; 24,544 and 20,617 lbf at 5000 psi. Then a two-by-two table of those four forces, the three fields with bore now 2.5, and one line noting that the earlier 9,425 and 7,069 were for the 2 in bore.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows 'Extend (4.909 in²)' and 'Retract (4.123 in²)'; columns '3000 psi' and '5000 psi'; cells in lbf: 14,726 / 24,544 and 12,370 / 20,617."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Bore' in, now 2.5; 'Rod diameter' 1 in carried over."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Second pressure' psi, opens at 5000, sets the right-hand column."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the earlier answers (9,425 and 7,069 lbf) used the 2 in bore and no longer apply."
+              }
+            ],
+            "interactions": [
+              "Edit bore, rod or the second pressure: all four cells recompute.",
+              "Tap a cell: the substituted formula for that cell is shown beneath the table."
+            ],
+            "defaults": "Bore 2.5 in (corrected), rod 1 in, pressures 3000 and 5000 psi.",
+            "mustBeTrue": [
+              "With a 2.5 in bore the piston area is 4.909 in² and the rod-side area with a 1 in rod is 4.123 in².",
+              "At 3000 psi: extend 14,726 lbf, retract 12,370 lbf.",
+              "At 5000 psi: extend 24,544 lbf, retract 20,617 lbf; each is 5/3 of the 3000 psi figure.",
+              "The Boeing 787 does use a 5000 psi hydraulic system; most transport aircraft use 3000 psi.",
+              "The reply states that the previous turn's results were for the wrong bore and are replaced."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "formula",
+        "number-field",
+        "metric",
+        "cross-section",
+        "segmented-control",
+        "comparison-table",
+        "callout"
+      ]
+    },
+    {
+      "id": "systems-11",
+      "persona": "new King Air B200 first officer studying limitations between trips",
+      "register": "expert",
+      "need": "Connect the torque and propeller RPM limits to shaft horsepower, and understand what limits power at altitude.",
+      "turns": [
+        {
+          "say": "B200: 2230 ft-lb at 2000 rpm = 850 shp? show me the math",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An expert wants the formula and the constant, then will immediately try other torque and RPM pairs; two fields and a result save the follow-ups.",
+            "layout": "First sentence: yes; shp = torque × rpm / 5252, so 2230 × 2000 / 5252 = 849 shp. Then the formula, two fields, and the result with its percent of 850.",
+            "elements": [
+              {
+                "kind": "formula",
+                "purpose": "SHP = (torque in ft-lb × prop rpm) / 5252, with the substituted line 2230 × 2000 / 5252 = 849.2."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Torque' ft-lb, 0 to 2400, step 10, opens at 2230 (the limit, marked)."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Prop RPM', 1500 to 2000, step 50, opens at 2000."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Shaft horsepower' with '% of 850 shp' beneath: 849 shp, 100%."
+              }
+            ],
+            "interactions": [
+              "Change torque or RPM: shp and percent update; torque above 2230 turns the field's limit marker red."
+            ],
+            "defaults": "Torque 2230 ft-lb, prop 2000 RPM (B200 takeoff limits, PT6A-42 flat-rated to 850 shp).",
+            "mustBeTrue": [
+              "SHP = torque (ft-lb) × rpm / 5252; 5252 comes from 33,000 ft-lb per minute per horsepower divided by 2π.",
+              "2230 ft-lb at 2000 rpm is 849 shp (849.2), which is the B200's 850 shp rating to rounding.",
+              "The same torque at 1900 rpm is 807 shp, about 95% of 850.",
+              "The reply is short: one sentence, the formula, the two fields and the result."
+            ]
+          }
+        },
+        {
+          "say": "cruise at 1700 and 1800 ft-lb?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Same sum with two new numbers and the answer is one figure; the calculator from the previous answer is still on screen for anything further, so repeating it would only push the number down the page.",
+            "layout": "First sentence: 583 shp, about 69% of rated, 266 shp less than takeoff. Second: at the same 1800 ft-lb with the props still at 2000 it would be 685 shp, so the pull back to 1700 is 15% of the power on its own. Nothing else.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Two sentences with the figures 583 shp, 69%, 266 shp and the 685 shp comparison inline."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Torque 1800 ft-lb, prop 1700 RPM; the 850 shp rating and the formula carried over from the previous answer.",
+            "mustBeTrue": [
+              "1800 ft-lb at 1700 rpm is 583 shp (582.6), which is 68.5% of 850 shp and about 266 shp below the 849 shp takeoff figure.",
+              "The same 1800 ft-lb at 2000 rpm would be 685 shp, so pulling the props back from 2000 to 1700 at constant torque sheds 15% of the power.",
+              "The reply reads '1700' as prop RPM and '1800 ft-lb' as torque.",
+              "The reply contains no new interactive block and does not re-derive the 5252 constant."
+            ]
+          }
+        },
+        {
+          "say": "so why can't I just hold 2230 at 1700 up at FL250, torque's torque",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a reasoning question with a misconception in it; three sentences settle it, and the two numbers that matter fit inline.",
+            "layout": "First sentence: you may, the torque limit is the same, but the engine will not give it to you; in thin air the PT6 reaches its temperature limit long before 2230 ft-lb, so at FL250 you set power by ITT and accept the torque you get. Second: 2230 ft-lb at 1700 rpm would be 722 shp, 85% of rated, far more than the engine can make at that altitude. Third: torque is the limit down low where the engine is flat-rated, ITT is the limit up high.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: the correction, the arithmetic (722 shp, 85%), and the rule (torque-limited low, temperature-limited high)."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Torque limit 2230 ft-lb, prop 1700 RPM, FL250.",
+            "mustBeTrue": [
+              "2230 ft-lb at 1700 rpm is 722 shp, 85% of 850 shp.",
+              "Making the full 850 shp at 1700 rpm would need 2,626 ft-lb, about 18% over the 2230 ft-lb limit.",
+              "A flat-rated turboprop is torque-limited at low altitude and temperature (ITT) limited at high altitude; available torque falls as altitude increases.",
+              "The reply contains no interactive block."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "formula",
+        "number-field",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "systems-12",
+      "persona": "owner of a Piper Archer based in Reno, sceptical of what the avionics shop told him",
+      "register": "conversational",
+      "need": "Find out whether the heading indicator's drift is a fault or expected behaviour.",
+      "turns": [
+        {
+          "say": "DG in my archer precesses like 10 degrees an hour. avionics shop here in reno says thats within limits and wont touch it. really??",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The surprising part is that most of the drift is the Earth turning under the gyro, and that it depends on latitude; one slider for latitude makes the dependence concrete and answers 'is mine normal' with a number.",
+            "layout": "First sentence: yes; at Reno's latitude a perfect gyro would appear to drift about 9.6° an hour just because the Earth rotates under it, so 10° is what you would expect. Then the formula, a latitude slider, the drift per hour and per 15 minutes, a small globe sketch, and a note about the latitude adjustment inside the instrument.",
+            "elements": [
+              {
+                "kind": "formula",
+                "purpose": "Apparent drift = 15.04° per hour × sin(latitude)."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Latitude' 0 to 90° N, step 0.5, opens at 39.5 (Reno)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Apparent drift' in ° per hour: 9.6."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'In 15 minutes' in °: 2.4, with the rule-of-thumb limit of 3° shown beside it."
+              },
+              {
+                "kind": "shape-drawing",
+                "purpose": "Globe with a gyro at the chosen latitude: its spin axis stays fixed in space while the local meridian turns beneath it; the angle between them after one hour is drawn as an arc and labelled with the drift figure."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: many heading indicators carry a latitude adjustment that cancels part of this, and bearing friction adds its own drift, so the real figure can be a little lower or higher."
+              }
+            ],
+            "interactions": [
+              "Move the latitude slider: both drift figures change and the gyro moves up or down the globe."
+            ],
+            "defaults": "Latitude 39.5° N (Reno), observed drift 10° per hour.",
+            "mustBeTrue": [
+              "Earth-rate apparent drift is 15.04° per hour × sin(latitude); at 39.5° N that is 9.6° per hour, or 2.4° in 15 minutes.",
+              "It is 0 at the equator and 15.04° per hour at the pole; at 45° it is 10.6° per hour.",
+              "The commonly cited acceptable limit is about 3° in 15 minutes (a rule of thumb), so 10° per hour (2.5° per 15 minutes) is inside it.",
+              "The answer agrees with the shop and explains why, rather than hedging."
+            ]
+          }
+        },
+        {
+          "say": "ferrying it up to anchorage next month. worse up there?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is the same slider moved to a new latitude; showing Reno and Anchorage side by side tells him how much more often he will be resetting it.",
+            "layout": "First sentence: yes, about a third worse; 13.2° an hour at Anchorage against 9.6° at Reno, which is 3.3° every 15 minutes. Then the same slider now at 61.2°, the two drift figures, and a two-row comparison of Reno and Anchorage.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Latitude', now at 61.2° N (Anchorage), with a tick left at 39.5° labelled 'Reno'."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Apparent drift' 13.2° per hour; 'In 15 minutes' 3.3°."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows Reno (39.5° N) and Anchorage (61.2° N); columns '° per hour' (9.6, 13.2), '° per 15 min' (2.4, 3.3), 'Change' (+38%)."
+              }
+            ],
+            "interactions": [
+              "Drag the slider between the two ticks: the drift figure follows the sine of latitude, so it climbs quickly at low latitudes and flattens toward the pole."
+            ],
+            "defaults": "Latitude 61.2° N; Reno's 39.5° kept as the comparison row from the previous answer.",
+            "mustBeTrue": [
+              "At 61.2° N (Anchorage) Earth-rate drift is 13.2° per hour, or 3.3° in 15 minutes.",
+              "That is about 38% more than the 9.6° per hour at Reno.",
+              "3.3° in 15 minutes is slightly over the 3° rule of thumb, so the same healthy instrument will need resetting more often there.",
+              "Drift also depends on the route: the figure is for the latitude you are at, so it rises gradually on the way north."
+            ]
+          }
+        },
+        {
+          "say": "so how often am i supposed to reset it",
+          "intent": "lookup",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A habit, stated once; the pilot needs the interval and the two conditions for doing it correctly.",
+            "layout": "First sentence: about every 15 minutes, and before every approach. Second: do it in straight, level, unaccelerated flight, because the magnetic compass reads wrong while you are turning, climbing or changing speed. Third: in Alaska at the drift you will see (about 3° per 15 minutes) do not stretch the interval.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: the interval, the conditions for a valid compass reading, and the tie-back to the Anchorage figure."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Vacuum-driven heading indicator with no automatic slaving, checked against the magnetic compass.",
+            "mustBeTrue": [
+              "FAA guidance is to check the heading indicator against the magnetic compass about every 15 minutes and reset it as needed.",
+              "The comparison must be made in straight-and-level, unaccelerated flight because the compass has turning and acceleration errors.",
+              "At 13.2° per hour the error after 15 minutes is about 3.3°, and after 30 minutes about 6.6°.",
+              "The reply contains no interactive block."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "formula",
+        "slider",
+        "metric",
+        "shape-drawing",
+        "callout",
+        "comparison-table",
+        "text"
+      ]
+    },
+    {
+      "id": "systems-13",
+      "persona": "instrument student in a G1000 Cessna 172 simulator session, typing between runs",
+      "register": "messy",
+      "need": "Learn to tell G1000 sensor failures apart by which fields show a red X, and what to do for each.",
+      "turns": [
+        {
+          "say": "g1000 172 in the sim, instructer failed somthing and i got red X's over airspeed altitude and vertical speed but attitude and hdg were still there?? what did he fail and what am i suposed to do",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Telling failures apart is pattern recognition on the display itself; a drawn PFD with the same red X's, switchable between failures, lets the student rehearse the recognition they are being tested on.",
+            "layout": "First sentence: the air data computer; it supplies airspeed, altitude and vertical speed, which is why those three went and attitude and heading stayed. Second sentence: fly attitude on the PFD and read speed and altitude from the standby airspeed indicator and altimeter. Then a schematic PFD showing the red X's, a failure selector, and a short 'use instead' list.",
+            "elements": [
+              {
+                "kind": "new:pfd-display",
+                "purpose": "Schematic G1000 primary flight display: airspeed tape, attitude, altitude tape, vertical speed, HSI. Fields whose source has failed are covered with a red X; opens with airspeed, altitude and vertical speed X'd."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Failed unit': Air data computer (default) / AHRS / Magnetometer."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "'Use instead': Airspeed = standby airspeed indicator; Altitude = standby altimeter; Vertical speed = none, use pitch and power."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: true airspeed, outside air temperature and the wind readout also disappear, because they come from the same computer."
+              }
+            ],
+            "interactions": [
+              "Switch the failed unit: the red X's move to the fields that unit supplies and the 'use instead' list changes.",
+              "Tap a red X: a caption names the unit that feeds that field."
+            ],
+            "defaults": "Cessna 172S with G1000; failed unit set to 'Air data computer' to match the three fields described.",
+            "mustBeTrue": [
+              "Red X's on airspeed, altitude and vertical speed with attitude and heading intact indicate an air data computer failure (the GDC 74A in the G1000).",
+              "Attitude comes from the AHRS (GRS 77) and heading from the AHRS with the magnetometer (GMU 44), which is why they remained.",
+              "The 172's standby instruments are an airspeed indicator, an attitude indicator and an altimeter: 3 instruments, with no standby vertical speed.",
+              "Exactly 3 fields are X'd for the air data failure in the drawing: airspeed, altitude, vertical speed."
+            ]
+          }
+        },
+        {
+          "say": "and if the attitude goes red x instead",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Same display, other failure; flipping the selector on the drawing they already have shows the contrast between the two patterns.",
+            "layout": "First sentence: that is the AHRS; you lose the attitude display and heading with it, while airspeed and altitude keep working. Second: fly the standby attitude indicator and steer by the magnetic compass or GPS track. Then the same PFD drawing with the selector on AHRS and a two-column comparison of the two failures.",
+            "elements": [
+              {
+                "kind": "new:pfd-display",
+                "purpose": "Same schematic PFD, now with the attitude area and the heading on the HSI covered by red X's; tapes for airspeed and altitude live."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Failed unit', now on AHRS."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'Air data computer' and 'AHRS'; rows 'What you lose' (airspeed, altitude, vertical speed / attitude, heading), 'What still works', 'Fly on' (standby airspeed and altimeter / standby attitude, compass or GPS track)."
+              }
+            ],
+            "interactions": [
+              "Flip the selector back and forth: the X's swap between the tapes and the attitude and heading."
+            ],
+            "defaults": "Failed unit AHRS; aircraft and display as in the previous turn.",
+            "mustBeTrue": [
+              "An AHRS (GRS 77) failure removes attitude and heading; airspeed, altitude and vertical speed remain because they come from the air data computer.",
+              "A magnetometer (GMU 44) failure alone removes heading only and leaves attitude.",
+              "With heading lost, GPS ground track on the HSI is still available as a steering reference.",
+              "The comparison shows 3 fields lost for the air data failure and 2 for the AHRS failure."
+            ]
+          }
+        },
+        {
+          "say": "ok what if the whole left screen just goes black",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This is a short action with a specific button in a specific place; numbered steps plus a sketch of where the button is beats a description.",
+            "layout": "First sentence: nothing has failed in the sensors; the right screen should switch to the flight display by itself, and if it has not, press the red DISPLAY BACKUP button at the bottom of the audio panel; you then fly from the right screen with the engine gauges down its left edge. Then three numbered steps and a small sketch of the panel showing the dead left screen, the button, and the right screen in backup mode.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "1. Keep flying on the standby instruments while you look. 2. If the right screen has not switched by itself, press the red DISPLAY BACKUP button on the audio panel. 3. Fly from the right screen, which now shows the flight instruments and an engine strip; the full moving map is replaced by a small inset."
+              },
+              {
+                "kind": "shape-drawing",
+                "purpose": "Front view of the panel: left display blank, audio panel between the screens with the red button at its bottom edge highlighted, right display drawn in backup layout."
+              }
+            ],
+            "interactions": [
+              "Tap the red button in the sketch: the right screen switches between its normal map page and the backup flight display."
+            ],
+            "defaults": "Left display (PFD) failed, right display (MFD) working, sensors healthy.",
+            "mustBeTrue": [
+              "The reversionary control is the red DISPLAY BACKUP button at the bottom of the audio panel (GMA 1347), located between the two displays.",
+              "In backup mode the remaining display shows the flight instruments together with the engine indications on one screen.",
+              "A blank display is a display failure, not an air data or AHRS failure, so no red X's are involved.",
+              "The procedure is 3 steps or fewer."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:pfd-display",
+        "segmented-control",
+        "key-value-list",
+        "callout",
+        "comparison-table",
+        "steps",
+        "shape-drawing"
+      ]
+    },
+    {
+      "id": "systems-14",
+      "persona": "frequent flyer whose ears hurt on descent, flying on a 737 tomorrow",
+      "register": "conversational",
+      "need": "Understand what pressure the cabin is really at in cruise and whether a newer aircraft would be easier on the ears.",
+      "turns": [
+        {
+          "say": "what altitude is the cabin actually at when we're cruising at 39,000? my ears kill me on the way down every time. flying a 737 tomorrow",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The cabin altitude follows from how high the aircraft is, which changes during the flight and from flight to flight; a profile of aircraft versus cabin altitude also shows why the ears suffer on the way down. The hull's pressure limit is fixed for tomorrow's aircraft, so it is a stated figure, not a control.",
+            "layout": "First sentence: about 7,300 ft, a little higher than Santa Fe, New Mexico; the 737's hull holds the inside about 8.35 psi above the thin outside air. Then the cabin altitude as a metric, one slider for cruise altitude, a flight profile with two lines, and a tip for the descent.",
+            "elements": [
+              {
+                "kind": "metric",
+                "purpose": "'Cabin altitude' in ft: 7,300, with 'Cabin pressure 11.2 psi (76% of sea level)' beneath."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Cruise altitude' 25,000 to 41,000 ft, step 1,000, opens at 39,000."
+              },
+              {
+                "kind": "vertical-profile",
+                "purpose": "A two-hour flight: x axis time, y axis altitude 0 to 41,000 ft; line 'Aircraft' climbing to 39,000 and descending; line 'Cabin' climbing gently to 7,300 and descending at about 300 ft per minute; the descent part of the cabin line labelled 'where your ears work hardest'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: the cabin comes down about 7,000 ft over the last 25 to 30 minutes; swallow, yawn or pinch-and-blow gently early and often in that stretch, and stay awake for it."
+              }
+            ],
+            "interactions": [
+              "Move the cruise altitude slider: the cabin altitude and the cabin line change; at 41,000 ft it reaches about 7,900 ft.",
+              "Hover along the profile: aircraft altitude and cabin altitude at that minute are shown."
+            ],
+            "defaults": "Cruise 39,000 ft, maximum differential 8.35 psi (Boeing 737-800), standard atmosphere.",
+            "mustBeTrue": [
+              "Outside pressure at 39,000 ft in the standard atmosphere is about 2.85 psi; adding 8.35 psi gives 11.2 psi, which is a cabin altitude of about 7,300 ft.",
+              "At 41,000 ft with the same 8.35 psi the cabin is at about 7,900 ft; at 35,000 ft it is about 5,900 ft.",
+              "Certification rules (14 CFR 25.841) limit cabin altitude to 8,000 ft at the maximum operating altitude in normal operation.",
+              "Sea-level pressure is 14.7 psi, so 11.2 psi is about 76% of it.",
+              "The figure is presented as what the hull's maximum differential allows; the real controller schedule may hold the cabin slightly different."
+            ]
+          }
+        },
+        {
+          "say": "is the 787 actually better for that or is that marketing",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a three-aircraft comparison on two numbers; a small table plus the profile from the previous answer with the 787's cabin line added answers it without a wall of text.",
+            "layout": "First sentence: it is real; the 787's hull holds about 9.4 psi, so its cabin tops out near 6,000 ft where a 737 or A320 goes to about 8,000, a quarter less climb for your ears. Then a three-row comparison table and the same profile with a second cabin line for the 787.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows 737-800, A320, 787; columns 'Hull pressure (psi)' 8.35 / 8.06 / 9.43, 'Highest cabin altitude (ft)' 8,000 / 8,000 / 6,000, 'Cabin at 39,000 ft (ft)' about 7,300 / 8,000 / under 6,000."
+              },
+              {
+                "kind": "vertical-profile",
+                "purpose": "Same two-hour profile; two cabin lines, '737 cabin' peaking at 7,300 ft and '787 cabin' peaking at 6,000 ft, the gap shaded."
+              },
+              {
+                "kind": "select",
+                "purpose": "'Compare with': 787 (default) / A320 / A350."
+              }
+            ],
+            "interactions": [
+              "Pick another aircraft: the second cabin line and the highlighted table row change.",
+              "Hover along the profile: the two cabin altitudes at that minute are shown."
+            ],
+            "defaults": "Cruise 39,000 ft carried over; comparison aircraft 787.",
+            "mustBeTrue": [
+              "The 787's maximum cabin differential is approximately 9.4 psi (9.43) and its maximum cabin altitude is 6,000 ft, against 8,000 ft for the 737-800 and A320.",
+              "The numbers are consistent: outside pressure at 43,000 ft is about 2.35 psi, and 2.35 + 9.43 = 11.78 psi, which is 6,000 ft.",
+              "An A320 at 8.06 psi and 39,000 ft has a cabin altitude of about 8,000 ft.",
+              "Coming down from a 6,000 ft cabin instead of 7,300 ft is 1,300 ft (18%) less height and about 0.57 psi (16%) less pressure change for the ears: 2.92 psi against 3.48 psi."
+            ]
+          }
+        },
+        {
+          "say": "why not just keep the cabin at sea level then",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A 'why not' with one decisive number; two or three sentences with that number inline are the whole answer.",
+            "layout": "First sentence: because the hull would have to hold about 11.8 psi at 39,000 ft instead of 8.35, roughly 40% more, on every flight. Second: that load stretches the fuselage each time it is pressurised, so more pressure means a heavier structure or a shorter fatigue life, and more fuel burned carrying it. Third: 6,000 to 8,000 ft is the compromise, and composite hulls like the 787's are what moved it from 8,000 to 6,000.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences with the figures 11.8 psi, 8.35 psi and about 40% inline."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Cruise 39,000 ft, 737-800 differential 8.35 psi, sea-level pressure 14.7 psi.",
+            "mustBeTrue": [
+              "A sea-level cabin at 39,000 ft needs a differential of 14.7 − 2.85 = about 11.8 psi.",
+              "11.8 psi is about 42% more than the 737-800's 8.35 psi limit.",
+              "At 41,000 ft the figure would be about 12.1 psi.",
+              "The reply contains no interactive block and does not repeat the earlier chart."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "metric",
+        "slider",
+        "vertical-profile",
+        "callout",
+        "comparison-table",
+        "select",
+        "text"
+      ]
+    },
+    {
+      "id": "systems-15",
+      "persona": "instrument-rated pilot briefing a night approach in deep cold",
+      "register": "expert",
+      "need": "Apply cold temperature altimeter corrections to an approach's altitudes and know what to tell ATC (FAA rules).",
+      "turns": [
+        {
+          "say": "RNAV approach tonight, airport elev 340, MDA 840, temp is -20C. how much do i add",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The correction depends on height above the airport and temperature, and the pilot has several altitudes to correct and a temperature that may change by arrival; fields for those inputs save repeated questions. An instrument pilot asking 'how much do I add' already knows the direction, so no picture is needed.",
+            "layout": "First sentence: add 70 ft and fly an MDA of 910. Then three fields, the correction and corrected altitude as metrics, and a note naming the source table.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Airport elevation' ft, opens at 340."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Published altitude' ft MSL, opens at 840 (the MDA)."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Reported temperature' °C, −50 to 10, opens at −20."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Add' in ft: 70; with 'Height above airport 500 ft' beneath."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Fly' in ft MSL: 910."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: value from the FAA AIM cold temperature error table (ICAO method), rounded up; the 4% per 10 °C below standard rule of thumb gives the same answer here."
+              }
+            ],
+            "interactions": [
+              "Change the temperature: the correction and corrected altitude update.",
+              "Change the published altitude: the same block corrects any other altitude on the approach."
+            ],
+            "defaults": "Airport elevation 340 ft, published MDA 840 ft, temperature −20 °C; FAA procedures.",
+            "mustBeTrue": [
+              "Height above the airport is 840 − 340 = 500 ft; the AIM cold temperature error table value for 500 ft at −20 °C is 70 ft (the ICAO formula behind it gives 68 to 69 ft), so the corrected MDA is 910 ft.",
+              "At −30 °C the table value for 500 ft is 100 ft (formula about 92 ft), giving 940 ft.",
+              "At −10 °C the table value for 500 ft is 50 ft (formula about 47 ft), giving 890 ft.",
+              "In cold air the aircraft is lower than the altimeter indicates, so corrections are always added.",
+              "The correction is applied to height above the airport, not to the MSL altitude."
+            ]
+          }
+        },
+        {
+          "say": "FAF crossing is 2400",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Another altitude through the same calculation; the best answer is the number plus a small table that now holds both corrected altitudes for the briefing.",
+            "layout": "First sentence: add about 290 ft; cross the FAF at 2,690. Then the same fields with 2400 in the altitude field, and a two-row table collecting both corrected altitudes.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Published altitude' ft MSL, now 2400; elevation 340 and temperature −20 carried over."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Add' 290 ft; 'Fly' 2,690 ft; 'Height above airport 2,060 ft' beneath."
+              },
+              {
+                "kind": "table",
+                "purpose": "Rows 'FAF' and 'MDA'; columns 'Published' (2400, 840), 'Height above airport' (2,060, 500), 'Add' (290, 70), 'Fly' (2,690, 910)."
+              },
+              {
+                "kind": "button",
+                "purpose": "'Add another altitude' appends a row for a stepdown fix or the missed approach altitude."
+              }
+            ],
+            "interactions": [
+              "Change the temperature once: every row in the table recomputes.",
+              "Add a row and type an altitude: it is corrected with the same elevation and temperature."
+            ],
+            "defaults": "Published altitude 2400 ft, airport elevation 340 ft, temperature −20 °C.",
+            "mustBeTrue": [
+              "Height above the airport is 2400 − 340 = 2,060 ft.",
+              "The AIM table reads 280 ft at 2,000 ft and 420 ft at 3,000 ft for −20 °C, so 2,060 ft interpolates to 288 ft, rounded up to 290 ft; the ICAO formula gives 281 to 287 ft depending on whether airport elevation is included.",
+              "The corrected FAF altitude is about 2,690 ft.",
+              "The correction grows with height: about 70 ft at 500 ft but about 290 ft at 2,060 ft for the same temperature."
+            ]
+          }
+        },
+        {
+          "say": "do i need to tell approach i'm doing that",
+          "intent": "lookup",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A rule with one exception; two sentences state it exactly and a block would add nothing.",
+            "layout": "First sentence: yes for the FAF altitude, no for the MDA; under FAA rules you must advise ATC of the corrected altitude on any segment except the final one, and the FAF crossing altitude counts as the intermediate segment. Second: say it with the altitude, for example 'request 2,700 at the final approach fix for cold temperature' (the 2,690 from before, rounded up). Third: an altitude ATC assigned you, including on vectors, needs their approval before you correct it.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: the rule and its exception, example phraseology with the corrected altitude from this approach, and the limit on ATC-assigned altitudes."
+              }
+            ],
+            "interactions": [],
+            "defaults": "FAA procedures (AIM cold temperature guidance); corrected FAF altitude about 2,690 ft and corrected MDA 910 ft from the previous turns.",
+            "mustBeTrue": [
+              "FAA AIM: pilots must advise ATC with the corrected altitude when applying a cold temperature correction on any approach segment except the final segment; a corrected DA or MDA does not need to be reported.",
+              "The FAF crossing altitude is corrected as part of the intermediate segment, so the 2,690 ft figure is the one to report and the 910 ft MDA is not.",
+              "Pilots must request approval from ATC before applying a cold temperature correction to an ATC-assigned altitude, including one assigned on a radar vector.",
+              "The reply names the regime as FAA; other states' rules differ."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "metric",
+        "callout",
+        "table",
+        "button",
+        "text"
+      ]
+    },
+    {
+      "id": "systems-16",
+      "persona": "newly certificated private pilot renting a club Cessna 172 for a first long cross-country",
+      "register": "conversational",
+      "need": "Learn when and how to lean the mixture, and whether lean-of-peak operation is worth trying on this trip.",
+      "turns": [
+        {
+          "say": "do i actually need to lean? my instructor never had us touch the red knob below 3000 ft",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The person holds a half-right rule from training; the best reply corrects it in a few sentences and says what changes on a real trip. There is nothing to manipulate yet.",
+            "layout": "First sentence: yes, on a cross-country you should; the 3,000 ft habit is a training simplification, not a limit. Then three short points as a list: the engine maker allows leaning at any altitude at 75% power or less; full rich in cruise wastes fuel and fouls plugs; at high-elevation airports you lean before takeoff as well. Last line: full rich still applies for takeoff and climb at low altitude and for go-arounds.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "One direct sentence, a three-item list (when leaning is allowed, what full rich costs, the high-airport case), and one closing sentence on when to stay full rich."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Cessna 172 with a normally aspirated Lycoming engine; cruise at 75% power or less.",
+            "mustBeTrue": [
+              "Lycoming permits leaning at any altitude when the engine is at 75% power or less.",
+              "The 3,000 ft figure comes from the Cessna handbook's guidance to lean in the climb above 3,000 ft; it is not a prohibition on leaning in cruise below that.",
+              "Air density at 7,500 ft is about 80% of sea level (standard atmosphere), so a full-rich mixture is far too rich there.",
+              "Full rich is still used for takeoff and climb at low density altitude and for a go-around.",
+              "The reply contains no interactive block."
+            ]
+          }
+        },
+        {
+          "say": "ok how do i actually do it at 7500, there's no egt gauge in this one",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is a short physical procedure done by ear and tachometer; numbered steps that can be read in the cockpit are the right form, with a tiny sketch of what the tachometer does so the pilot knows what to look for.",
+            "layout": "First sentence: level off, set cruise power, then pull the red knob slowly until the RPM peaks and just starts to fall or the engine goes slightly rough, and push it back in until it is smooth. Then five numbered steps, a small curve of RPM against mixture with the stopping point marked, and a tip on when to repeat it.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "1. Level at 7,500 and set cruise RPM. 2. Lean slowly, a little at a time, watching the tachometer. 3. RPM rises slightly, peaks, then starts to drop or the engine roughens. 4. Enrich just until it runs smooth and RPM is back at the peak. 5. Reset the throttle to cruise RPM if it changed."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Small static curve: x axis 'Mixture knob' from Full rich to Lean, y axis 'RPM'; a hump with three markers, 'Full rich', 'Peak RPM (best power)' and 'Too lean: rough'. Shape only, no RPM numbers."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: repeat after any change of altitude or power, and richen before you add power or start a long descent."
+              }
+            ],
+            "interactions": [
+              "Tap a marker on the curve: the step that happens at that mixture position is highlighted."
+            ],
+            "defaults": "Cruise at 7,500 ft, fixed-pitch propeller, no EGT gauge, tachometer as the only reference.",
+            "mustBeTrue": [
+              "On a fixed-pitch propeller the highest RPM at a fixed throttle setting marks the best-power mixture.",
+              "The procedure ends by enriching from the rough point until the engine is smooth; it does not leave the engine running rough.",
+              "The mixture must be reset after each change in altitude or power.",
+              "The steps number 5 or fewer and contain no EGT values, since the aircraft has no EGT gauge."
+            ]
+          }
+        },
+        {
+          "say": "what does rich of peak and lean of peak mean, keep seeing people argue about it on forums",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The whole argument is about where you sit on one set of curves; a chart with a cursor the reader slides from rich to lean shows what happens to temperature, power and fuel use at each point better than any description.",
+            "layout": "First sentence: as you lean, exhaust temperature rises to a peak and then falls; 'rich of peak' means you stopped before the peak with extra fuel, 'lean of peak' means you kept going past it with extra air. Then the curves chart with a mixture cursor, four live readouts under it, and markers for the named settings.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "x axis 'Fuel flow' from rich (left) to lean (right); curves 'EGT', 'CHT', 'Power', 'Fuel per horsepower'; vertical markers 'Best power (about 75 to 125 °F rich of peak)', 'Peak EGT', 'Best economy (about 20 to 50 °F lean of peak)'; a shaded zone around the CHT peak labelled 'hottest cylinders'."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Mixture' from 200 °F rich of peak to 80 °F lean of peak, opens at 100 °F rich of peak; moves the cursor on the chart."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Readouts at the cursor: 'EGT vs peak' (°F), 'CHT' (relative), 'Power' (% of best power), 'Fuel flow' (% of best-power flow)."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: the curves are typical shapes for a piston aircraft engine; the exact offsets vary by engine and the values are approximate."
+              }
+            ],
+            "interactions": [
+              "Drag the mixture slider: the cursor crosses the peak and the four readouts change, showing CHT and power falling on the lean side while fuel per horsepower improves.",
+              "Tap a marker: a caption says who uses that setting and why."
+            ],
+            "defaults": "Cursor at 100 °F rich of peak, a common book cruise setting; fixed power lever position.",
+            "mustBeTrue": [
+              "EGT peaks near the chemically balanced mixture; rich of peak means more fuel than that, lean of peak means more air.",
+              "Best power is found at approximately 75 to 125 °F rich of peak; cylinder head temperature peaks at approximately 30 to 50 °F rich of peak (typical values).",
+              "Lowest fuel use per horsepower is at approximately 20 to 50 °F lean of peak, with power lower than at best power.",
+              "On the lean side power falls roughly in proportion to fuel flow.",
+              "The chart is labelled as typical and approximate, not as data for the person's engine."
+            ]
+          }
+        },
+        {
+          "say": "say i'm burning 9.5 an hour at 120 knots rich, 300 nm trip. what would lean of peak actually save me",
+          "intent": "calculate",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The saving depends on two assumptions (lean fuel flow and speed lost) that the person does not know yet and will want to vary; fields for both, with the trip result beside them, turn a guess into something they can test against their own numbers.",
+            "layout": "First sentence: about 3 gallons and 6 or 7 extra minutes on that trip, if lean of peak gets you 8.0 gph at 115 knots. Then five fields (their three numbers and the two assumptions), a two-column result, and the saving as a metric.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Distance' nm, opens at 300."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Rich: fuel flow' gph, opens at 9.5; 'Rich: speed' knots, opens at 120."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Lean: fuel flow' gph, opens at 8.0 (assumed); 'Lean: speed' knots, opens at 115 (assumed)."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Columns 'Rich of peak' and 'Lean of peak'; rows 'Time' (2:30, 2:37), 'Fuel used' (23.8 gal, 20.9 gal), 'Miles per gallon' (12.6, 14.4)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Fuel saved' 2.9 gal; 'Extra time' 6.5 min."
+              }
+            ],
+            "interactions": [
+              "Edit any of the five fields: the table and the saving recompute.",
+              "Set the lean speed equal to the rich speed: the extra time goes to zero, showing how much of the trade is speed."
+            ],
+            "defaults": "Distance 300 nm, rich 9.5 gph at 120 knots (from the message); lean 8.0 gph at 115 knots (assumptions, marked as such); no wind.",
+            "mustBeTrue": [
+              "Rich: 300 nm at 120 knots is 2 h 30 min and 23.75 gal at 9.5 gph.",
+              "Lean at the default assumptions: 300 nm at 115 knots is 2 h 36.5 min and 20.9 gal at 8.0 gph, saving 2.9 gal for 6.5 minutes more.",
+              "With 7.5 gph at 112 knots instead, the saving is 3.7 gal for 10.7 minutes more.",
+              "Miles per gallon go from 12.6 to 14.4 at the default assumptions.",
+              "The lean figures are labelled as assumptions to be replaced with the pilot's own numbers."
+            ]
+          }
+        },
+        {
+          "say": "sorry 8.5 not 9.5, i was on the wrong line of the table. and i just checked the poh, its the carbureted O-320. does lean of peak even work on that",
+          "intent": "what-if",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two things changed: a corrected input and a fact about the engine that undercuts the whole idea. The reply should redo the number in the same block and say plainly that the saving is small and probably not reachable on this engine.",
+            "layout": "First sentence: with 8.5 gph the saving shrinks to under half a gallon, and on a carbureted O-320 you probably cannot run smoothly lean of peak anyway, because the cylinders do not get equal mixtures. Then the same calculator with 8.5 entered, and a callout with what to do instead: lean to peak RPM or to roughness and enrich until smooth, as in the earlier steps.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Rich: fuel flow' gph, corrected to 8.5; other fields unchanged (300 nm, 120 knots, 8.0 gph, 115 knots)."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Same table: 'Time' 2:30 vs 2:37; 'Fuel used' 21.3 gal vs 20.9 gal; 'Miles per gallon' 14.1 vs 14.4."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Fuel saved' 0.4 gal; 'Extra time' 6.5 min."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: carbureted engines distribute fuel unevenly, so some cylinders go lean of peak while others are still rich and the engine shakes; the method from the earlier steps (lean to roughness, enrich to smooth) already puts this engine close to its best economy."
+              }
+            ],
+            "interactions": [
+              "Edit the fields as before; the corrected 8.5 gph is kept as the new default."
+            ],
+            "defaults": "Rich 8.5 gph at 120 knots (corrected), lean 8.0 gph at 115 knots, 300 nm; engine Lycoming O-320, carbureted, 160 hp.",
+            "mustBeTrue": [
+              "With 8.5 gph: rich uses 21.25 gal, lean uses 20.9 gal, a saving of about 0.4 gal for 6.5 minutes more.",
+              "The earlier 2.9 gal saving used 9.5 gph and is replaced; the reply says so.",
+              "Carbureted engines generally have uneven fuel distribution between cylinders, which is why most will not run smoothly lean of peak; this is typical behaviour, not a published limitation.",
+              "The Lycoming O-320 in the Cessna 172 is carbureted and rated at 150 or 160 hp depending on the model.",
+              "The reply points back to the lean-to-roughness procedure given in the second turn of this thread instead of inventing a new one."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "steps",
+        "line-chart",
+        "callout",
+        "slider",
+        "key-value-list",
+        "number-field",
+        "comparison-table",
+        "metric"
+      ]
+    },
+    {
+      "id": "systems-17",
+      "persona": "private pilot dictating into a phone the day after an alternator failure in a Cessna 172S",
+      "register": "voice",
+      "need": "Understand what happened electrically, how much time the battery really gave them, and what they should have done.",
+      "turns": [
+        {
+          "say": "so i was flying the 172 yesterday and the low volts light came on and the ammeter was showing negative um i landed fine but what was actually going on there",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The two indications only make sense as a picture of where current is flowing; a small schematic with the alternator switched off, arrows reversing at the battery, shows both at once.",
+            "layout": "First sentence: the alternator had stopped charging, so the battery was running everything; the light means the bus had sagged from about 28 volts to battery voltage, and the negative ammeter means current was flowing out of the battery. Then a one-line schematic with a switch for the alternator and two live readouts.",
+            "elements": [
+              {
+                "kind": "new:system-schematic",
+                "purpose": "Simple electrical diagram: alternator, battery, main bus, ammeter in the battery lead, a block of loads; animated arrows show current direction. With the alternator online arrows run alternator to bus and into the battery; offline they run battery to bus only and the 'LOW VOLTS' light is drawn lit."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Alternator': Online / Offline (default Offline, matching the event)."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "'Bus voltage' about 28 V online, about 24 V offline; 'Ammeter' slightly positive online, negative offline; 'Low volts light' off / on."
+              }
+            ],
+            "interactions": [
+              "Flip the alternator switch: the arrows at the battery reverse, the voltage readout changes and the light turns on or off.",
+              "Tap the ammeter: a caption says it measures current into or out of the battery, not alternator output."
+            ],
+            "defaults": "Cessna 172S, 28-volt system with a 60-amp alternator and a 24-volt battery; alternator shown offline.",
+            "mustBeTrue": [
+              "The 172S has a 28-volt electrical system with a 60-amp alternator and a 24-volt battery.",
+              "The low-voltage annunciation comes on when bus voltage falls below about 24.5 volts.",
+              "A negative (discharge) ammeter reading means the battery is supplying the loads; with a working alternator it reads zero or slightly positive.",
+              "With the alternator offline the bus sits at battery voltage, about 24 volts, and falls as the battery drains."
+            ]
+          }
+        },
+        {
+          "say": "how long would the battery have lasted. 24 volt system, think the battery's around 12 amp hours",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Endurance is capacity divided by whatever is switched on, and the person's next thought will be what to switch off; a list of loads with on/off switches and a running total answers both in one place.",
+            "layout": "First sentence: roughly 50 minutes with a typical daytime load of about 11.5 amps, and less with an old battery. Then the battery capacity field, a list of loads with a switch and amps on each, the total draw, and the time remaining as the main figure.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Battery capacity' Ah, 5 to 40, opens at 12 (from the message)."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Usable share of capacity' 50 to 100%, opens at 80%, to allow for age and cold."
+              },
+              {
+                "kind": "new:load-ledger",
+                "purpose": "Rows, each with a switch and an editable amp figure at 28 V (typical values): COM 1 1.0, NAV/COM 2 1.0, GPS 2.0, Transponder 1.5, Turn coordinator 0.5, Beacon 2.5, Strobes 3.0, Nav lights 3.0, Landing light 4.0, Taxi light 4.0, Pitot heat 4.0, Fuel pump 3.0. The first seven are on. A total row shows amps drawn."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Battery lasts about' in minutes: 50; 'Total draw' 11.5 A beneath."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: these are typical loads, not measured ones, and a battery several years old may hold far less than its label; treat the result as an upper bound."
+              }
+            ],
+            "interactions": [
+              "Switch a load on or off, or edit its amps: total draw and minutes update.",
+              "Change capacity or usable share: minutes update."
+            ],
+            "defaults": "Capacity 12 Ah, usable 80%, loads on: COM 1, NAV/COM 2, GPS, transponder, turn coordinator, beacon, strobes (11.5 A).",
+            "mustBeTrue": [
+              "Time in minutes = capacity (Ah) × usable share ÷ load (A) × 60; 12 Ah × 0.8 ÷ 11.5 A is 50 minutes.",
+              "Adding nav lights, landing light and pitot heat (11 A more, 22.5 A total) cuts that to about 26 minutes.",
+              "At 50% usable capacity the default load gives about 31 minutes.",
+              "The amp figures are labelled typical for a 28-volt aircraft and editable; they are not presented as the 172S's published loads.",
+              "The certification figure commonly cited for light aircraft is 30 minutes of battery power for the loads essential to continued safe flight and landing (former 14 CFR 23.1353(h))."
+            ]
+          }
+        },
+        {
+          "say": "which of those should i have shut off first",
+          "intent": "decide",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The person is asking for a ranking of the same list; sorting the loads they already have by draw, with a keep-or-shed mark, is the answer, and showing the minutes gained by each step makes the priority obvious.",
+            "layout": "First sentence: the big continuous draws you do not need in daytime: strobes, beacon, the second radio and the GPS; that takes you from 11.5 amps to 3. Then the same loads as a table sorted by amps with a keep or shed mark and the minutes gained, and the before and after endurance.",
+            "elements": [
+              {
+                "kind": "sortable-table",
+                "purpose": "The loads that were on in the previous answer; columns 'Load', 'Amps', 'Day VFR' (Keep / Shed), 'Minutes gained if shed'; sorted by amps, largest first: Strobes 3.0, Beacon 2.5, GPS 2.0, Transponder 1.5, COM 1 1.0, NAV/COM 2 1.0, Turn coordinator 0.5."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Before' 50 min at 11.5 A; 'After shedding' 192 min at 3.0 A."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: keep one radio, the transponder and the turn coordinator; save some battery for the flaps and the landing light if you will need them, and tell ATC what you are doing before you go quiet."
+              }
+            ],
+            "interactions": [
+              "Toggle Keep or Shed on any row: the 'after' endurance updates, using the capacity and usable share set earlier.",
+              "Sort by any column."
+            ],
+            "defaults": "Loads and amps as left in the previous answer (seven loads on, 11.5 A), 12 Ah at 80% usable; strobes, beacon, GPS and NAV/COM 2 marked Shed.",
+            "mustBeTrue": [
+              "Shedding strobes (3.0 A), beacon (2.5 A), GPS (2.0 A) and NAV/COM 2 (1.0 A) removes 8.5 A and leaves 3.0 A.",
+              "At 3.0 A the same battery lasts about 192 minutes on paper, against 50 minutes at 11.5 A.",
+              "The table uses the same amp values the reader left in the previous block, including any they edited.",
+              "The advice applies to day VFR; at night or in cloud the lights and pitot heat change the answer and the reply says so."
+            ]
+          }
+        },
+        {
+          "say": "ok with just com 1 and the transponder left on there how long then",
+          "intent": "what-if",
+          "dependsOn": [
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One more setting of the same ledger; the number is the answer, and it needs the caveat that paper hours are not real hours.",
+            "layout": "First sentence: on paper nearly four hours (2.5 amps), but do not plan on that; a tired battery, each radio transmission and the flap motor all eat into it, so treat it as 'enough to get to a nearby airport comfortably'. Then the ledger with only those two loads on and the result.",
+            "elements": [
+              {
+                "kind": "new:load-ledger",
+                "purpose": "Same list, now with only COM 1 (1.0 A) and Transponder (1.5 A) switched on; total 2.5 A."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Battery lasts about' 230 min (3 h 50 min) at 2.5 A, labelled 'theoretical'."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: transmitting draws several times the receive current, and flaps and landing light are brief but heavy; plan to land well inside an hour."
+              }
+            ],
+            "interactions": [
+              "Switch loads back on to see the cost of each.",
+              "Lower the usable share to see the effect of an old battery: at 50% the figure is 144 minutes."
+            ],
+            "defaults": "12 Ah at 80% usable; COM 1 and transponder on, everything else off (2.5 A).",
+            "mustBeTrue": [
+              "COM 1 at 1.0 A plus the transponder at 1.5 A is 2.5 A; 12 Ah × 0.8 ÷ 2.5 A is 230 minutes (3 h 50 min).",
+              "At 50% usable capacity the same load gives 144 minutes.",
+              "The reply states that this is a theoretical figure and advises landing much sooner.",
+              "The ledger reflects the reader's own switches from the earlier answer, changed only as the message asked."
+            ]
+          }
+        },
+        {
+          "say": "is it even legal to keep going to my destination like that or do i have to land",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a judgement framed by one regulation and the handbook's wording; it needs careful sentences and the citation, not a control.",
+            "layout": "First sentence: no rule gives a number of minutes, but under FAA rules the pilot in command must discontinue the flight when an unairworthy electrical condition occurs, and the 172 handbook says to land as soon as practical. Second: in day VFR that normally means the nearest suitable airport, not pressing on to the planned destination. Third: at night or IFR it is more pressing, because required equipment is running down with the battery.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences citing 14 CFR 91.7(b), the handbook's 'land as soon as practical', and the difference at night or IFR."
+              }
+            ],
+            "interactions": [],
+            "defaults": "FAA Part 91, day VFR, Cessna 172S with a failed alternator.",
+            "mustBeTrue": [
+              "14 CFR 91.7(b): the pilot in command shall discontinue the flight when unairworthy mechanical, electrical or structural conditions occur.",
+              "The regulation sets no time limit; 'land as soon as practical' is the handbook's instruction for a low-voltage condition that cannot be reset.",
+              "For night VFR, 14 CFR 91.205(c) requires an adequate source of electrical energy for the installed electrical and radio equipment.",
+              "The reply names the regime as FAA Part 91 and does not present the answer as legal advice for other countries.",
+              "The reply contains no interactive block."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:system-schematic",
+        "segmented-control",
+        "key-value-list",
+        "number-field",
+        "slider",
+        "new:load-ledger",
+        "metric",
+        "callout",
+        "sortable-table",
+        "text"
+      ]
+    },
+    {
+      "id": "systems-18",
+      "persona": "private pilot doing a high-performance checkout in a Cessna 182T at Santa Fe",
+      "register": "conversational",
+      "need": "Build a working model of the constant-speed propeller and manifold pressure before the checkout flight.",
+      "turns": [
+        {
+          "say": "how does a constant speed prop actually hold rpm? i set the blue knob and it just stays there even when i push the nose over",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The governor is a feedback loop with moving parts; watching the flyweights and blade angle respond as the reader changes airspeed, which is exactly the 'push the nose over' they described, is what makes it click.",
+            "layout": "First sentence: a governor on the engine senses RPM with spinning flyweights and changes the blade angle with oil pressure to keep it at what you set; nose down, the prop tries to speed up, the governor twists the blades to take a bigger bite, and RPM stays put. Then a cutaway of the governor and hub, two sliders and two readouts.",
+            "elements": [
+              {
+                "kind": "cross-section",
+                "purpose": "Governor and propeller hub cutaway: flyweights, speeder spring, pilot valve, oil line to the hub piston, one blade seen end-on so its angle is visible; parts move as inputs change."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Airspeed' 60 to 160 knots, opens at 110."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Prop control (blue knob)' 2000 to 2400 RPM, opens at 2300."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Blade angle' (low to high, shown as a relative scale) and 'Actual RPM', which stays at the selected value inside the governing range."
+              }
+            ],
+            "interactions": [
+              "Raise the airspeed: the flyweights swing out for a moment, oil goes to the hub, the blade angle increases and RPM holds; lower it far enough and the blades reach the low-pitch stop, after which RPM falls below the selected value.",
+              "Move the prop control: the speeder spring compresses or relaxes and the governed RPM changes."
+            ],
+            "defaults": "Cessna 182T, 110 knots, prop control at 2300 RPM; maximum 2400 RPM.",
+            "mustBeTrue": [
+              "The governor compares flyweight force (RPM) with speeder spring force (the knob setting) and meters engine oil to the propeller hub to change blade angle.",
+              "On this single-engine installation governor oil pressure moves the blades toward high pitch (lower RPM); without it they move toward low pitch.",
+              "The 182T's maximum is 2400 RPM, and the normal operating range is 2000 to 2400 RPM.",
+              "At low airspeed and low power the blades sit on the low-pitch stop and the propeller behaves like a fixed-pitch one, so RPM drops below the selected value.",
+              "RPM stays at the selected value when airspeed changes between 90 and 150 knots in the model."
+            ]
+          }
+        },
+        {
+          "say": "instructor asked me what the manifold pressure gauge should read before start and i had no idea. were at santa fe, 6349 ft",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "One number and the one-line rule behind it; the rule is simple enough to keep in the head, so a control would add nothing for a question that is about to be asked again on the checkout.",
+            "layout": "First sentence: about 23.7 inHg; with the engine stopped the gauge simply reads the outside air pressure. Second: the rule to give your instructor is 29.9 at sea level minus about 1 inHg per 1,000 ft, so 29.9 − 6.3 = 23.6, give or take a few tenths for the day's pressure. Third, short: a reading far from that before start means the gauge or its line has a problem.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: the figure for Santa Fe in bold, the rule of thumb with the subtraction shown, and what an odd reading means."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Field elevation 6,349 ft (Santa Fe), standard atmosphere.",
+            "mustBeTrue": [
+              "With the engine stopped the manifold pressure gauge reads ambient pressure.",
+              "Standard pressure at 6,349 ft is 23.7 inHg (23.66); the 1 inHg per 1,000 ft rule of thumb gives 23.6.",
+              "At sea level it reads 29.92 inHg and at 5,000 ft 24.9 inHg on a standard day.",
+              "The figure is for standard pressure; the day's actual pressure shifts it by a few tenths.",
+              "The reply contains no interactive block."
+            ]
+          }
+        },
+        {
+          "say": "and full throttle on the takeoff roll?",
+          "intent": "what-if",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The follow-up is really 'how much engine do I have up here', and that changes with the day's density altitude and with every other airport they will fly from; one slider driving both manifold readings and a power percentage answers the question behind the question.",
+            "layout": "First sentence: about an inch less than that, around 22.5 to 23 inHg, and that is all there is; a non-turbocharged engine cannot make more manifold pressure than the air outside, so at Santa Fe you have roughly 80% of the 230 hp. Then one slider for density altitude, the two manifold readings, and a power bar.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "'Density altitude' 0 to 12,000 ft, step 50, opens at 6,350 (Santa Fe's elevation from the previous message, standard day)."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "'Engine off' 23.7 inHg (the figure from the previous answer); 'Full throttle, about' 22.7 inHg (ambient minus roughly 1 inHg of intake loss)."
+              },
+              {
+                "kind": "progress",
+                "purpose": "'Power available' as % of the 230 hp rating: 80% (about 185 hp), bar filled to match."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: on a warm afternoon the density altitude at Santa Fe can be near 9,000 ft, which leaves about 73% (about 168 hp); check takeoff distance for that figure, not for field elevation."
+              }
+            ],
+            "interactions": [
+              "Move the density altitude slider: full-throttle manifold pressure and power available both fall as it rises."
+            ],
+            "defaults": "Density altitude 6,350 ft (standard day at Santa Fe), engine rated 230 hp, intake loss about 1 inHg; the 23.7 inHg engine-off figure is the one given in the previous answer.",
+            "mustBeTrue": [
+              "A normally aspirated engine at full throttle shows slightly less than ambient pressure, roughly 1 inHg less (a rule of thumb), so about 22.5 to 23 inHg at 6,349 ft.",
+              "Power available at 6,350 ft density altitude is roughly 80% of the sea-level rating, about 185 hp of 230 (Gagg-Ferrar estimate; the 3% per 1,000 ft rule of thumb gives 81% and the plain density ratio 83%).",
+              "At 9,000 ft density altitude it is roughly 73%, about 168 hp (same estimate).",
+              "The power figures are labelled estimates, with the handbook's performance charts named as the authority."
+            ]
+          }
+        },
+        {
+          "say": "after takeoff which do i pull back first, throttle or prop? and my old instructor said never let manifold pressure be higher than rpm/100, is that real",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Two short answers, one an order of operations and one a myth to retire; a mnemonic sentence and a counter-example do the job, and a block would only decorate it.",
+            "layout": "First sentence: throttle first, then prop, when reducing; prop first, then throttle, when adding power (mixture ahead of both). Second: the 'never oversquare' rule is folklore from old radial engines; a sea-level takeoff is oversquare, and many handbooks' cruise tables list settings with manifold pressure above RPM/100. Third: follow the handbook's power tables, which are the real limit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: the order for reducing and increasing power, the correction of the oversquare rule with the takeoff counter-example, and the pointer to the handbook's tables."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Cessna 182T, constant-speed propeller, normally aspirated.",
+            "mustBeTrue": [
+              "To reduce power: throttle (manifold pressure) first, then propeller RPM. To increase: mixture, then propeller, then throttle.",
+              "A sea-level takeoff in the 182T is about 29 inHg at 2400 RPM, which is 'oversquare' by about 5 and is the approved takeoff setting.",
+              "At Santa Fe the full-throttle figure is about 22.7 inHg at 2400 RPM, so the takeoff there happens to be undersquare; the reply uses the sea-level case as the counter-example.",
+              "The governing limits are the handbook's published power settings, not the RPM/100 rule.",
+              "The reply contains no interactive block."
+            ]
+          }
+        },
+        {
+          "say": "what happens if the governor loses oil pressure, does the prop go flat or coarse",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer is opposite for singles and twins, which is exactly where people get confused; two side-by-side cards with the blade drawn in its failed position make the contrast hard to forget.",
+            "layout": "First sentence: on your 182 it goes flat: low pitch, high RPM, so you still have thrust and control RPM with the throttle. Then two cards side by side, single-engine and multi-engine, each with a blade end-view in its failed position and one line on why it is designed that way.",
+            "elements": [
+              {
+                "kind": "cards",
+                "purpose": "Card 'Single engine (your 182)': fails to low pitch / high RPM; reason: keeps thrust available; watch for overspeed, control RPM with throttle. Card 'Most twins': fail toward high pitch and feather; reason: a dead engine's propeller must stop making drag."
+              },
+              {
+                "kind": "shape-drawing",
+                "purpose": "In each card, an end view of one blade against the direction of flight: nearly flat to the airflow for the single, edge-on (feathered) for the twin."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: with the prop at the low-pitch stop a fast descent can overspeed the engine; reduce throttle and airspeed to keep RPM under the 2400 limit."
+              }
+            ],
+            "interactions": [
+              "Tap a card: the blade animates from its governed angle to its failed position."
+            ],
+            "defaults": "Cessna 182T (single engine, non-feathering, oil pressure to increase pitch).",
+            "mustBeTrue": [
+              "On typical single-engine constant-speed propellers, including the 182's, loss of governor oil pressure sends the blades to low pitch (high RPM).",
+              "On most multi-engine aircraft the propellers are counterweighted so that loss of oil pressure drives them toward high pitch and feather.",
+              "After the failure the propeller on the single acts like a fixed-pitch propeller and RPM follows throttle and airspeed; the limit remains 2400 RPM.",
+              "The answer gives the 182 case first, since that is the aircraft being flown."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "cross-section",
+        "slider",
+        "metric",
+        "text",
+        "key-value-list",
+        "progress",
+        "callout",
+        "cards",
+        "shape-drawing"
+      ]
+    },
+    {
+      "id": "systems-19",
+      "persona": "instrument student preparing for the knowledge test and the oral",
+      "register": "conversational",
+      "need": "Get pitot-static blockages straight: what each one does to each instrument, and how to recognise them.",
+      "turns": [
+        {
+          "say": "if the pitot tube ices over completely, drain hole too, what does the airspeed indicator do? i keep getting this one wrong",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The trap is that the gauge keeps moving but for the wrong reason; an airspeed dial the student can drive by climbing and descending, while true airspeed stays fixed, replaces a rule they keep forgetting with something they have seen happen.",
+            "layout": "First sentence: it turns into an altimeter; the pressure in the pitot line is trapped, so the reading goes up when you climb and down when you descend, whatever your real speed. Then a drawn airspeed indicator, a blockage selector, a slider for altitude change since the blockage, the real speed as a fixed readout, and a tiny diagram of the two pressures.",
+            "elements": [
+              {
+                "kind": "instrument-face",
+                "purpose": "Airspeed indicator dial, 0 to 200 knots, needle driven by the model; a small tag beside it shows 'Actual airspeed 100 kt'."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Blockage': Ram and drain blocked (default) / Ram blocked, drain open / Static blocked / None."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Altitude since it froze' −1,000 to +1,500 ft, step 100, opens at +500; blockage assumed at 5,000 ft."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Indicated' in knots: 140 at +500 ft, against 'Actual 100'."
+              },
+              {
+                "kind": "cross-section",
+                "purpose": "Pitot tube and airspeed case in outline: trapped pressure in the pitot line shown as a fixed bar, static pressure as a bar that shrinks in a climb; the difference between them is what the needle shows."
+              }
+            ],
+            "interactions": [
+              "Drag the altitude slider up: the needle climbs although actual airspeed is unchanged; drag it down and the needle falls to zero.",
+              "Change the blockage type: the same slider drives a different failure pattern."
+            ],
+            "defaults": "Blockage at 5,000 ft and 100 knots, ram inlet and drain both blocked, now 500 ft higher; standard atmosphere.",
+            "mustBeTrue": [
+              "With the ram inlet and drain hole both blocked, indicated airspeed rises in a climb and falls in a descent, like an altimeter.",
+              "Blocked at 5,000 ft and 100 knots, a 500 ft climb makes the indicator read about 140 knots and a 1,000 ft climb about 170 knots, with actual speed still 100 knots (standard atmosphere).",
+              "A 500 ft descent drops the reading to about 16 knots, and by 1,000 ft below it reads zero.",
+              "In level flight the reading does not change when the aircraft speeds up or slows down.",
+              "The altimeter and vertical speed indicator are unaffected by a pitot blockage."
+            ]
+          }
+        },
+        {
+          "say": "and if only the front hole ices up but the drain is still open",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "It is the other setting of the selector already on screen; one sentence and the needle falling to zero is the whole lesson.",
+            "layout": "First sentence: then it reads zero; the trapped pressure leaks out through the drain until the pitot line equals static pressure, and the needle sinks to the peg. Then the same dial with the selector on 'Ram blocked, drain open', and a note on how it looks in flight.",
+            "elements": [
+              {
+                "kind": "instrument-face",
+                "purpose": "Same airspeed dial, needle at 0 with 'Actual airspeed 100 kt' beside it."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "'Blockage', now on 'Ram blocked, drain open'."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Altitude since it froze', carried over at +500 ft from the previous answer; it no longer moves the needle."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Note: in flight this looks like the airspeed decaying steadily to zero while pitch, power and sound are normal; trust pitch and power, turn on pitot heat."
+              }
+            ],
+            "interactions": [
+              "Move the altitude slider: the reading stays at zero, unlike the first case.",
+              "Flip between the two blockage types to compare."
+            ],
+            "defaults": "Ram inlet blocked, drain open, actual airspeed 100 knots.",
+            "mustBeTrue": [
+              "With the ram inlet blocked and the drain hole open, pitot pressure bleeds down to static pressure and indicated airspeed falls to zero.",
+              "The reading stays at zero whether the aircraft climbs or descends.",
+              "The altimeter and vertical speed indicator still read correctly.",
+              "Actual airspeed in the model remains 100 knots while indicated is 0."
+            ]
+          }
+        },
+        {
+          "say": "ok static port blocked instead",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Now three instruments are involved, so the block should grow to the three pitot-static gauges, still driven by the same altitude slider.",
+            "layout": "First sentence: the altimeter freezes at the altitude where it blocked, the vertical speed sits on zero, and the airspeed reads too low above that altitude and too high below it. Then three dials in a row (airspeed, altimeter, vertical speed) driven by the altitude slider, with the actual values beneath each.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "'Blockage', now on 'Static blocked'."
+              },
+              {
+                "kind": "instrument-face",
+                "purpose": "Three dials: airspeed (0 to 200 kt), altimeter (frozen at 5,000 ft), vertical speed (0). Beneath each, the actual value: 100 kt, current altitude, current climb rate."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Altitude since it blocked' −1,000 to +500 ft, step 100, opens at +300."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Airspeed shows' 65 kt, 'Actual' 100 kt."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Warning: the dangerous case is a descent; the altimeter still says 5,000 ft and the airspeed over-reads, so the aircraft is lower and slower than it looks."
+              }
+            ],
+            "interactions": [
+              "Drag the slider up: airspeed under-reads more until it reaches zero; drag it down and airspeed over-reads while the altimeter stays frozen.",
+              "Switch back to a pitot blockage with the selector to compare the two patterns."
+            ],
+            "defaults": "Static port blocked at 5,000 ft, actual airspeed 100 knots, now 300 ft higher; standard atmosphere.",
+            "mustBeTrue": [
+              "With the static port blocked the altimeter stays at the altitude of the blockage and the vertical speed indicator reads zero.",
+              "The airspeed indicator under-reads above the blockage altitude and over-reads below it.",
+              "Blocked at 5,000 ft with an actual 100 knots: 300 ft higher it shows about 65 knots, 500 ft higher about 20 knots.",
+              "300 ft lower it shows about 126 knots, and 1,000 ft lower about 171 knots.",
+              "This is the reverse of the pitot-blocked case, where the reading rises in a climb."
+            ]
+          }
+        },
+        {
+          "say": "what does pulling the alternate static do to the readings in a 172",
+          "intent": "explain",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Three small, same-direction effects and one practical instruction; a short list reads faster than any diagram and the sizes are small enough that a simulator would overstate them.",
+            "layout": "First sentence: everything comes back to life but reads slightly high, because the alternate source takes its pressure from inside the cabin, where pressure is a little lower than outside. Then a three-line list: altimeter a little high, airspeed a little high, vertical speed shows a brief climb when you open it and then reads normally. Last line: the handbook has a correction table; with the vents closed the errors are small, and if an aircraft has no alternate source the textbook remedy is to break the glass of the vertical speed indicator.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "One sentence of cause, a three-item list of effects by instrument, one closing sentence on the handbook correction and the no-alternate-source case."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Cessna 172 with a cabin alternate static source valve under the panel.",
+            "mustBeTrue": [
+              "Cabin pressure in an unpressurised aircraft is slightly lower than outside static pressure, so on the alternate source the altimeter reads higher than actual and the airspeed indicator reads higher than actual.",
+              "The vertical speed indicator shows a momentary climb when the valve is opened, then reads correctly.",
+              "Each 1 hPa of pressure difference is about 27 ft on the altimeter near sea level and about 32 ft at 5,000 ft.",
+              "The size of the error depends on vents, heater and windows, and the handbook publishes the correction.",
+              "The reply contains no interactive block."
+            ]
+          }
+        },
+        {
+          "say": "can you put all that in one table so i can study it, which blockage does what to which instrument",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The person asked for a table to study from; the answer is the table, with every cell consistent with what the earlier turns showed.",
+            "layout": "One line: here it is, the four cases from above. Then a four-row, three-column table with short cell text and up or down arrows, and a one-line memory aid under it. Nothing to operate; it is a study sheet.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows: 'Pitot: ram and drain blocked', 'Pitot: ram blocked, drain open', 'Static blocked', 'Alternate static open'. Columns: 'Airspeed', 'Altimeter', 'Vertical speed'. Cells: acts like an altimeter (up in climb, down in descent) / normal / normal; falls to zero / normal / normal; low above, high below the blockage altitude / frozen / zero; slightly high / slightly high / brief climb, then normal."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Tip: memory aid: blocked pitot, the airspeed copies the altimeter; blocked static, the airspeed does the opposite and the other two stop."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The four cases discussed in this thread, in the order they were asked.",
+            "mustBeTrue": [
+              "The table has exactly 4 rows and 3 instrument columns, matching the four cases from the earlier turns.",
+              "Pitot fully blocked: airspeed rises in a climb and falls in a descent; altimeter and vertical speed normal.",
+              "Static blocked: altimeter frozen, vertical speed zero, airspeed low above and high below the blockage altitude.",
+              "Alternate static: all three work, altimeter and airspeed read slightly high.",
+              "No cell contradicts a figure given earlier in the thread."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "instrument-face",
+        "segmented-control",
+        "slider",
+        "metric",
+        "cross-section",
+        "callout",
+        "text",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "systems-20",
+      "persona": "instrument student flying a G1000 Cessna 182T with the GFC 700 autopilot out of Centennial, Colorado",
+      "register": "conversational",
+      "need": "Choose and understand autopilot vertical modes, and work out why an approach coupling did not behave as expected.",
+      "turns": [
+        {
+          "say": "whats the actual difference between VS and FLC on the gfc700",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The difference only shows over time as the aircraft runs out of climb performance; a small simulated climb where the reader switches mode and watches airspeed is the fastest way to see which one protects them.",
+            "layout": "First sentence: VS holds the climb rate you asked for and lets airspeed be whatever results; FLC holds the airspeed you asked for and lets climb rate be whatever results. Then a mode switch, a slider for what you ask for in that mode, a slider for what the aircraft can sustain, a paired chart of altitude and airspeed against time, and a two-row comparison underneath.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "'Mode': VS (default) / FLC."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Vertical speed asked for' 200 to 1,000 fpm, step 100, opens at 700; shown while the mode is VS."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Airspeed asked for' 70 to 120 knots, step 1, opens at 90; shown while the mode is FLC."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Climb the aircraft can sustain at this altitude' 200 to 900 fpm, opens at 400."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Two stacked panels sharing a time axis of 0 to 10 minutes: 'Altitude' and 'Airspeed'. In VS with 700 asked and 400 available the airspeed trace slopes down toward a shaded 'stall' band; in FLC the airspeed trace is flat and the altitude trace climbs more slowly. Illustrative model."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows VS and FLC; columns 'You set' (fpm / knots), 'Autopilot holds' (vertical speed / airspeed), 'What varies' (airspeed / climb rate), 'Risk' (airspeed decays if you ask for too much / none for airspeed, climb may be slow)."
+              }
+            ],
+            "interactions": [
+              "Switch mode: the same climb is replayed under the other mode.",
+              "Raise the requested vertical speed above what the aircraft can sustain: the airspeed trace bends down; lower it and the trace flattens.",
+              "Lower the sustainable climb (as if higher or hotter): VS gets worse, FLC just climbs slower."
+            ],
+            "defaults": "Mode VS at 700 fpm, sustainable climb 400 fpm, starting airspeed 100 knots; model labelled illustrative.",
+            "mustBeTrue": [
+              "VS mode holds a selected vertical speed (changed in 100 fpm steps with the NOSE UP and NOSE DN keys) and does not control airspeed.",
+              "FLC mode holds a selected indicated airspeed (changed in 1 knot steps) by pitching, and climbs or descends toward the selected altitude at whatever rate the power setting produces.",
+              "In the model, asking for 700 fpm when only 400 fpm is sustainable makes airspeed fall continuously in VS, while in FLC airspeed stays at the selected 90 knots.",
+              "If the requested vertical speed is at or below the sustainable rate (for example 300 fpm with 400 available) airspeed does not decay in VS.",
+              "The chart is labelled as an illustrative model, not 182T performance data."
+            ]
+          }
+        },
+        {
+          "say": "so climbing out of centennial to 13000 in the 182, which one",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A recommendation with one reason and one rule that bites at the top of this particular climb; three sentences carry it, and a drawing of the climb would only decorate a decision already made.",
+            "layout": "First sentence: FLC, at the handbook's normal climb speed of 85 to 95 knots; you start at 5,885 ft, so it is a 7,115 ft climb and the climb rate will sag all the way up, and FLC is the mode that cannot fly you toward a stall while it does. Second: use VS only for a short step climb with a modest rate and a hand on the throttle. Third: at 13,000 ft the FAA oxygen rule applies to you after 30 minutes above 12,500 ft.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: the choice with its reason and the two altitudes, when VS is still reasonable, and the oxygen rule for 13,000 ft."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Departure Centennial (field elevation 5,885 ft), target 13,000 ft, Cessna 182T, FLC at 85 to 95 knots.",
+            "mustBeTrue": [
+              "Centennial Airport's field elevation is 5,885 ft, so the climb to 13,000 ft is 7,115 ft.",
+              "FLC is recommended because it holds airspeed; climb rate falls with altitude in a normally aspirated aircraft.",
+              "14 CFR 91.211: the required minimum flight crew must use supplemental oxygen for the part of the flight above 12,500 ft MSL up to and including 14,000 ft that lasts more than 30 minutes, and at all times above 14,000 ft.",
+              "The 182T handbook's normal climb is 85 to 95 KIAS; best rate of climb is approximately 80 KIAS at sea level and decreases with altitude. The reply defers to the handbook for the exact figure.",
+              "The reply contains no interactive block."
+            ]
+          }
+        },
+        {
+          "say": "if i average 500 fpm how long is that and how far",
+          "intent": "calculate",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Simple arithmetic with two inputs the person will want to change (the average rate and the groundspeed); the 7,115 ft of climb worked out in the earlier answer is already known and should carry over.",
+            "layout": "First sentence: about 14 minutes and 24 nautical miles at 100 knots over the ground. Then three inputs and two results.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "'Climb' ft, opens at 7,115 (5,885 to 13,000, carried over)."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Average climb rate' 200 to 1,000 fpm, step 50, opens at 500."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "'Groundspeed in the climb' knots, opens at 100 (assumed, marked)."
+              },
+              {
+                "kind": "metric",
+                "purpose": "'Time to climb' 14.2 min; 'Distance' 23.7 nm."
+              }
+            ],
+            "interactions": [
+              "Change the climb rate or groundspeed: time and distance update."
+            ],
+            "defaults": "Climb 7,115 ft, average 500 fpm, groundspeed 100 knots.",
+            "mustBeTrue": [
+              "7,115 ft at 500 fpm takes 14.2 minutes.",
+              "At 100 knots groundspeed that covers 23.7 nm; at 90 knots, 21.3 nm.",
+              "At an average of 300 fpm it takes 23.7 minutes and 39.5 nm at 100 knots.",
+              "The 7,115 ft figure comes from the previous turn and is not asked for again; the 100 knot groundspeed is labelled an assumption."
+            ]
+          }
+        },
+        {
+          "say": "different thing. yesterday on vectors for the ILS 35R i hit APR, it captured the localizer fine but then just stayed level, never picked up the glideslope and never went down. GS was showing white. what did i do wrong",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The clue is in the annunciations (white means armed, green means active) and in the geometry of where the aircraft was relative to the beam; a mode bar showing the sequence plus a side view of the glideslope lets the student find which of two causes fits what they saw.",
+            "layout": "First sentence: white GS means it was armed and waiting, never captured; the usual reason is that you met the localizer already above the glideslope, and flying level from above the beam only takes you farther from it. Then a drawn autopilot status bar that steps through the expected sequence, a side view of the 3° glideslope with a movable aircraft, and a short checklist of the other causes to rule out.",
+            "elements": [
+              {
+                "kind": "new:mode-annunciator",
+                "purpose": "The autopilot status bar as on the PFD: lateral field, 'AP', vertical field, with active modes in green and armed modes in white. Steps: 'HDG | ALT, LOC and GS white' then 'LOC green | ALT, GS white' then 'LOC green | GS green'. The student's flight stops at the second step."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Next and back over the three annunciator states, each with a one-line caption of what triggers the change."
+              },
+              {
+                "kind": "vertical-profile",
+                "purpose": "Side view: runway at right, 3° glideslope line rising to the left, x axis distance to threshold 0 to 10 nm, y axis height above the runway 0 to 3,500 ft; a draggable aircraft flying level; the point where its level path meets the beam is marked, or 'never intercepts' if it starts above."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Height above the runway when the localizer captured' 1,000 to 3,500 ft, step 100, opens at 2,000."
+              },
+              {
+                "kind": "slider",
+                "purpose": "'Distance from the threshold at capture' 3 to 10 nm, step 0.5, opens at 5."
+              },
+              {
+                "kind": "checklist",
+                "purpose": "Rule out: navigation source was LOC (green needles), not GPS; APR was pressed, not NAV; the altitude at capture was below the glideslope; the glideslope flag was not showing."
+              }
+            ],
+            "interactions": [
+              "Drag the aircraft or move the sliders: when it is below the beam the intercept point appears ahead; when it is above the beam the label changes to 'never intercepts flying level'.",
+              "Step through the annunciator states to see what the bar should have shown at capture."
+            ],
+            "defaults": "Level at 2,000 ft above the runway, 5 nm from the threshold when the localizer captured (which is above a 3° glideslope at that distance); 3° glideslope.",
+            "mustBeTrue": [
+              "On the G1000 status bar armed modes are shown in white and active modes in green, so a white GS was armed and not captured.",
+              "A 3° glideslope is about 318 ft above the runway per nautical mile; at 5 nm it is about 1,590 ft up (plus the threshold crossing height).",
+              "Level at 2,000 ft above the runway the beam is met at about 6.3 nm from the threshold; at 5 nm the aircraft is already about 400 ft above it and level flight never reaches it.",
+              "At 1,500 ft above the runway the intercept is at about 4.7 nm.",
+              "The reply offers the above-the-beam explanation as the most likely cause and lists the alternatives, since it cannot know the altitude and distance at capture."
+            ]
+          }
+        },
+        {
+          "say": "ok last one, whats the difference between ALT and ALTS on the status bar",
+          "intent": "lookup",
+          "dependsOn": [
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Two abbreviations, two definitions; a pair of sentences is the complete answer.",
+            "layout": "First sentence: ALT in green means the autopilot is holding an altitude now; ALTS in white means it is armed to capture the altitude you have set in the selector when you reach it. Second: in a climb you normally see your climb mode in green with ALTS in white beside it, and at level-off it changes to ALT in green. Third, short: if ALTS is not showing in a climb, the autopilot will not level off.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Three sentences: the two definitions with their colours, the normal sequence in a climb, and what the absence of ALTS means."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Garmin GFC 700 annunciations on the G1000 status bar.",
+            "mustBeTrue": [
+              "ALT is altitude hold mode; ALTS is selected altitude capture, which is armed (white) during a climb or descent toward the selected altitude.",
+              "Armed modes are white and active modes are green, consistent with the previous turn.",
+              "During a climb in FLC or VS toward the selected altitude the vertical field shows the climb mode active with ALTS armed; after capture it shows ALT.",
+              "The reply is three sentences or fewer and contains no interactive block."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "segmented-control",
+        "slider",
+        "line-chart",
+        "comparison-table",
+        "text",
+        "number-field",
+        "metric",
+        "new:mode-annunciator",
+        "step-through",
+        "vertical-profile",
+        "checklist"
+      ]
+    }
+  ]
+}

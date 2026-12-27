@@ -12,6 +12,7 @@ import type {
   ViewItem,
 } from './api';
 import { keptPlace, nameOf } from './view/match';
+import { rowMarks } from './view/part';
 import { mergeText, roomIn } from './view/text';
 import {
   chartValue,
@@ -19,7 +20,7 @@ import {
   viewPosition,
   viewValue,
 } from './primitives';
-import { readCode } from './view/codes';
+import { handleBase, readCode, stepPlace, turnOf } from './view/codes';
 
 /** One edit in the queue: a node and what it takes. */
 export type Entry = [index: number, value: InputValue];
@@ -88,7 +89,16 @@ export function createFrameDelivery(
     if (isPointerMove(a[1]) && isPointerMove(b[1])) return true;
     if (a[1] > 0 || b[1] > 0) return false;
     const item = node.items[viewPosition(a[1])];
-    if (item?.tag === 'chart') return chartValue(a[1])[0] === chartValue(b[1])[0];
+    // The same bar of a chart, or the same thing a person slides along a
+    // timeline or across a plot: only where it is now matters. So it is with
+    // the aircraft of a map or a runway, the needle of a compass, the head of
+    // an arrow, and the step a player is at, whoever asked for it.
+    if (
+      ['chart', 'plot', 'timeline', 'map', 'compass', 'vectors', 'runway', 'player'].includes(
+        item?.tag ?? ''
+      )
+    )
+      return chartValue(a[1])[0] === chartValue(b[1])[0];
     return ['range', 'number'].includes(item?.type ?? '');
   }
   /** Where the control at `at` is in a later list. */
@@ -141,6 +151,42 @@ export function createFrameDelivery(
   function shows(p: ViewItem, value: InputValue) {
     if (typeof value !== 'number') return !!value.text && p.text === value.text;
     if (value > 0) return false;
+    // A row of a table that was pressed is among its marks.
+    if (p.tag === 'table') return rowMarks(p).includes(chartValue(value)[1]);
+    // The part, the message, the step or the place that the mark went to.
+    if (['tokens', 'sequence', 'steps'].includes(p.tag) && p.scrub)
+      return p.mark === chartValue(value)[1];
+    if (p.tag === 'timeline')
+      return p.mark === stepPlace(p.min ?? 0, p.max ?? 0, p.step ?? 1, chartValue(value)[1]);
+    // The node that was pressed is marked, and the step that was ticked is done.
+    if (p.tag === 'graph') return !!p.marked?.includes(chartValue(value)[1]);
+    if (p.tag === 'steps') {
+      const [at, on] = chartValue(value);
+      return !!p.change && p.done?.[at] === !!on;
+    }
+    // A plot rounds what it is given to the steps of its own axes, and a map
+    // has its aircraft where the answer put it.
+    if (p.tag === 'plot' || p.tag === 'map') return false;
+    // The cell that was pressed is marked, and the player is at the step.
+    if (p.tag === 'cells')
+      return Array.isArray(p.mark) && p.mark.includes(chartValue(value)[1]);
+    if (p.tag === 'player') return p.step === chartValue(value)[1];
+    // The needle, the aircraft and the head of the arrow are on the step.
+    if (p.tag === 'compass')
+      return turnOf(p.step ?? 1, p.needles?.[0]?.[0] ?? 0) === chartValue(value)[1];
+    if (p.tag === 'runway') {
+      const most = (p.length ?? 0) + (p.stopway ?? 0);
+      const origin = p.from ? p.displaced ?? 0 : 0;
+      return p.mark === stepPlace(0, most, p.step ?? 1, chartValue(value)[1], origin);
+    }
+    if (p.tag === 'vectors') {
+      const [, bearing = 0, length = 0] = p.arrows?.[0] ?? [];
+      const code = chartValue(value)[1];
+      return (
+        turnOf(p.step ?? 1, bearing) === code % handleBase &&
+        Math.round(length / (p.lengthStep ?? 1)) === Math.floor(code / handleBase)
+      );
+    }
     if (p.tag !== 'chart') return p.value === viewValue(value);
     const [at, amount] = chartValue(value);
     if (p.scrub) return p.mark === amount;
@@ -180,6 +226,26 @@ export function createFrameDelivery(
   // Whatever the text is, it is made to fit once it is sent.
   const accepts = (node: AnswerUiNode | undefined, value: InputValue) =>
     acceptsInput(node, isText(value) ? { ...value, text: '' } : value);
+  /**
+   * Whether the steps of what a person moves are what they were. The aircraft
+   * of a map or a runway, a needle and the head of an arrow travel as the
+   * number of a step, which the answer reads with the steps it has then. So do
+   * a mark on a timeline and a mark or a handle on a plot, whose steps also go
+   * by where the axis begins and ends.
+   */
+  function sameSteps(a: ViewItem, b: ViewItem, code: number) {
+    const steps = (p: ViewItem) => {
+      if (p.tag === 'timeline') return [p.min, p.max, p.step ?? 1].join();
+      if (p.tag === 'plot')
+        return chartValue(code)[0] === 1
+          ? [p.logX, p.logY, p.grid].join()
+          : [p.logX, p.slide].join();
+      return ['map', 'compass', 'vectors', 'runway'].includes(p.tag)
+        ? [p.step, p.lengthStep, p.length, p.stopway, p.from && p.displaced].join()
+        : '';
+    };
+    return steps(a) === steps(b);
+  }
   /** Tell the fields of a frame how much of what was typed it answers. */
   function mark(node: AnswerUiNode): AnswerUiNode {
     if (
@@ -245,8 +311,10 @@ export function createFrameDelivery(
     const moved = code + (code > 0 ? to - at : at - to);
     if (!acceptsInput(after, moved)) return undefined;
     const [from, item] = [before.items[at], after.items[to]];
+    // A place that is counted in steps is another place once the steps are others.
+    if (code < 0 && !sameSteps(from, item, code)) return undefined;
     if (
-      from.tag === 'select' &&
+      (from.tag === 'select' || from.tag === 'choice') &&
       code < 0 &&
       from.options?.[viewValue(code)] !== item.options?.[viewValue(moved)]
     )

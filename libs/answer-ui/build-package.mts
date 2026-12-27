@@ -10,6 +10,7 @@ import {
 } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { browserFiles } from './package/browser-files.js';
+import { smallGuest, smallStyles } from './package/minify-text.mjs';
 import { packaged, runtimeFiles } from './package/runtime-files.mjs';
 
 const out = resolve(import.meta.dirname, '../../dist/libs/answer-ui');
@@ -17,14 +18,14 @@ const out = resolve(import.meta.dirname, '../../dist/libs/answer-ui');
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 // The feed and the message sources load the compiler on first use. Point
-// that import at the packaged compiler entry instead of inlining the parser,
-// and keep one copy of the feed for the framework bindings and this entry.
+// that import at the compiler's own file instead of inlining the parser, and
+// keep one copy of the feed for the framework bindings and this entry.
 const lazyCompiler: Plugin = {
   name: 'lazy-compiler',
   setup(ctx) {
-    ctx.onResolve({ filter: /^\.\/compiler-api$/ }, (args) =>
+    ctx.onResolve({ filter: /^\.\/page-compiler$/ }, (args) =>
       args.kind === 'dynamic-import'
-        ? { path: './compiler.js', external: true }
+        ? { path: './page-compiler.js', external: true }
         : undefined
     );
     ctx.onResolve({ filter: /^\.\/part-feed\.js$/ }, (args) =>
@@ -55,16 +56,44 @@ await build({
 await mkdir(resolve(out, 'chunks'));
 for (const [file, text] of Object.entries(await runtimeFiles()))
   await writeFile(resolve(out, file), text);
-await build({
+// What a page loads to compile a block, and the public entry with the
+// instructions for a model. The compiler they share is a file beside them.
+// Neither runs code that comes later: the import that `content` has for it
+// goes with the function that nothing here calls.
+const nothingLater: Plugin = {
+  name: 'nothing-later',
+  setup(ctx) {
+    ctx.onResolve({ filter: /^\./ }, ({ kind, path }) =>
+      kind === 'dynamic-import' ? { path, external: true } : undefined
+    );
+  },
+};
+const { metafile } = await build({
   ...common,
   platform: 'node',
-  entryPoints: { compiler: 'src/compiler-api.ts' },
+  entryPoints: {
+    compiler: 'src/compiler-api.ts',
+    'page-compiler': 'src/page-compiler.ts',
+  },
+  plugins: [nothingLater],
+  splitting: true,
+  chunkNames: 'compiler-core',
+  metafile: true,
 });
+const compilers = Object.values(metafile.outputs);
+if (
+  compilers.length !== 3 ||
+  compilers.some(({ imports }) =>
+    imports.some(({ kind }) => kind !== 'import-statement')
+  )
+)
+  throw Error('The compiler is not in the three files of the package');
 await build({
   ...common,
   platform: 'node',
   entryPoints: { cli: 'package/cli.ts' },
-  plugins: [packaged],
+  // The command runs a block as the worker does.
+  plugins: [packaged, smallGuest],
   banner: { js: '#!/usr/bin/env node' },
 });
 await chmod(resolve(out, 'cli.js'), 0o755);
@@ -85,6 +114,9 @@ const adapters = [
   'resource-graph',
   'view/codes',
   'view/match',
+  'view/arrow',
+  'view/group',
+  'view/path',
   'view/motion',
   'view/travel',
   'view/range',
@@ -93,14 +125,50 @@ const adapters = [
   'view/text',
   'view/text-field',
   'view/number-field',
+  'view/time-field',
   'view/chart',
+  // The sign of a tone, a table with rows to point out, and a metric.
+  'view/sign',
+  'view/table',
+  'view/metric',
+  // A part of the page with a file of its own. The styles of them all are one
+  // text, in `view/styles`.
+  'view/part',
+  ...['note', 'badge', 'facts', 'details', 'choice'].map(
+    (tag) => 'view/' + tag
+  ),
+  // The tags that each draw one thing by themselves, and what they share.
+  'view/parts',
+  ...[
+    'code',
+    'tokens',
+    'plot',
+    'graph',
+    'sequence',
+    'meter',
+    'timeline',
+    'formula',
+    'steps',
+    'map',
+    'cells',
+    'compass',
+    'vectors',
+    'runway',
+    'player',
+  ].map((tag) => 'view/' + tag),
+  'view/highlight',
+  'view/graph-layout',
+  'view/label-room',
+  // How amounts of money and those with many zeros are written, and the dates of a timeline.
+  'view/money',
+  'view/vast',
+  'view/timeline-dates',
+  // What a word in a drawing lies on, so that it reads there.
+  'view/ground',
+  'view/formula-math',
+  // What a compass and arrows share: bearings, and room for their names.
+  'view/bearing',
   'view/dom',
-  'view/chart-styles',
-  'view/card-styles',
-  'view/off-styles',
-  'view/range-styles',
-  'view/table-styles',
-  'view/token-styles',
   'view/color',
   'view/names',
   'view/range-fill',
@@ -117,6 +185,7 @@ await build({
   ...common,
   bundle: false,
   outbase: 'src',
+  plugins: [smallStyles],
   entryPoints: adapters.map((name) => 'src/' + name + '.ts'),
 });
 // Angular components ship partially compiled, with the declarations the
@@ -146,6 +215,7 @@ for (const file of [
   'api',
   'language',
   'compiler-api',
+  'page-compiler',
   'correction',
   'messages',
   'part-feed',
@@ -243,6 +313,9 @@ const manifest = {
     ]),
     'cli.js',
     'compiler.js',
+    'compiler-core.js',
+    'page-compiler.js',
+    'page-compiler.d.ts',
     'messages.js',
     'messages.d.ts',
     'part-feed.js',
