@@ -55,6 +55,11 @@ import { emitBinding } from './emit-binding';
       outline: none;
       transition: border-color var(--a2ui-motion-duration-short) var(--a2ui-motion-easing-standard);
     }
+    @media (pointer: coarse) {
+      .a2ui-dti__input {
+        font-size: max(16px, var(--a2ui-typography-body-size));
+      }
+    }
     .a2ui-dti__input:focus {
       outline: var(--a2ui-focus-ring-width) solid var(--a2ui-focus-ring-color);
       outline-offset: 2px;

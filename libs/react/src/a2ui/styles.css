@@ -437,6 +437,16 @@
   padding: var(--a2ui-spacing-1) var(--a2ui-spacing-2);
   font-size: var(--a2ui-typography-caption-size);
 }
+/* Avoid focus zoom in mobile Safari without restricting pinch zoom. */
+@media (pointer: coarse) {
+  .a2ui-tf__input,
+  .a2ui-dti__input {
+    font-size: max(16px, var(--a2ui-typography-body-size));
+  }
+  .a2ui-cp__filter {
+    font-size: max(16px, var(--a2ui-typography-caption-size));
+  }
+}
 .a2ui-cp__checks {
   display: flex;
   flex-direction: column;

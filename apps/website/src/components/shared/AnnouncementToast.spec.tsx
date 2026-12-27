@@ -3,6 +3,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { PublicFormPolicy } from '../../lib/growth/form-policy';
 import { AnnouncementToast } from './AnnouncementToast';
 
+const pathname = vi.hoisted(() => ({ current: '/' }));
+vi.mock('next/navigation', () => ({
+  usePathname: () => pathname.current,
+}));
+
 vi.mock('../../lib/analytics/client', () => ({
   track: vi.fn(),
   trackWhitepaperDownloadClick: vi.fn(),
@@ -23,41 +28,63 @@ const UUID_V4 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
 function setScroll(fraction: number) {
-  Object.defineProperty(document.documentElement, 'scrollHeight', {
-    value: 5000,
-    configurable: true,
-  });
-  Object.defineProperty(window, 'innerHeight', { value: 1000, configurable: true });
+  vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(5000);
+  vi.stubGlobal('innerHeight', 1000);
   // The threshold denominator is the SCROLLABLE range (scrollHeight - innerHeight),
   // not raw scrollHeight.
-  window.scrollY = fraction * (5000 - 1000);
+  vi.stubGlobal('scrollY', fraction * (5000 - 1000));
   fireEvent.scroll(window);
 }
 
-describe('AnnouncementToast', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    localStorage.clear();
-    sessionStorage.clear();
-    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
-      cb(0);
-      return 0;
-    });
+beforeEach(() => {
+  vi.useFakeTimers();
+  localStorage.clear();
+  sessionStorage.clear();
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+    cb(0);
+    return 0;
   });
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
+});
+
+afterEach(() => {
+  pathname.current = '/';
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe('AnnouncementToast', () => {
+  it('removes the prompt on gallery navigation and keeps it off after scrolling', () => {
+    const { rerender } = render(<AnnouncementToast formPolicy={formPolicy} />);
+    act(() => vi.advanceTimersByTime(31_000));
+    act(() => setScroll(0.45));
+    expect(document.querySelector('.toast-root')).toBeTruthy();
+
+    for (const path of [
+      '/docs/galleries/chat',
+      '/docs/galleries/a2ui',
+      '/docs/galleries/json-render',
+      '/docs/galleries',
+    ]) {
+      pathname.current = path;
+      rerender(<AnnouncementToast formPolicy={formPolicy} />);
+      expect(document.querySelector('.toast-root')).toBeNull();
+      act(() => vi.advanceTimersByTime(31_000));
+      act(() => setScroll(0.45));
+      expect(document.querySelector('.toast-root')).toBeNull();
+    }
+
+    pathname.current = '/docs/quickstart';
+    rerender(<AnnouncementToast formPolicy={formPolicy} />);
+    act(() => vi.advanceTimersByTime(31_000));
+    act(() => setScroll(0.45));
+    expect(document.querySelector('.toast-root')).toBeTruthy();
   });
 
   it('skips measuring the document at the top of the page', () => {
-    window.scrollY = 0;
-    const measure = vi.spyOn(Element.prototype, 'scrollHeight', 'get');
-    try {
-      render(<AnnouncementToast formPolicy={formPolicy} />);
-      expect(measure).not.toHaveBeenCalled();
-    } finally {
-      measure.mockRestore();
-    }
+    const measure = vi.spyOn(document.documentElement, 'scrollHeight', 'get');
+    render(<AnnouncementToast formPolicy={formPolicy} />);
+    expect(measure).not.toHaveBeenCalled();
   });
 
   it('stays hidden after the timer if the reader has not scrolled 40%', () => {
@@ -112,20 +139,6 @@ function sentBody(fetchMock: ReturnType<typeof vi.fn>, call: number) {
 }
 
 describe('AnnouncementToast growth policy', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    localStorage.clear();
-    sessionStorage.clear();
-    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
-      cb(0);
-      return 0;
-    });
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
-
   it('renders the whitepaper disclosure and describes the submit control', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200 }));
     openForm();

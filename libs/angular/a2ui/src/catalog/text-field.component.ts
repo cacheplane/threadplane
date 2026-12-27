@@ -97,6 +97,11 @@ export class FieldValueDirective implements OnChanges {
       outline: none;
       transition: border-color var(--a2ui-motion-duration-short) var(--a2ui-motion-easing-standard);
     }
+    @media (pointer: coarse) {
+      .a2ui-tf__input {
+        font-size: max(16px, var(--a2ui-typography-body-size));
+      }
+    }
     textarea.a2ui-tf__input {
       resize: vertical;
     }

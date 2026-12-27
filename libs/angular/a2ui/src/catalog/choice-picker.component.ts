@@ -91,6 +91,11 @@ interface ResolvedOption {
       outline: none;
       transition: border-color var(--a2ui-motion-duration-short) var(--a2ui-motion-easing-standard);
     }
+    @media (pointer: coarse) {
+      .a2ui-cp__filter {
+        font-size: max(16px, var(--a2ui-typography-caption-size));
+      }
+    }
     .a2ui-cp__filter:focus {
       outline: var(--a2ui-focus-ring-width) solid var(--a2ui-focus-ring-color);
       outline-offset: 2px;

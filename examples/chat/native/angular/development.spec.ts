@@ -105,6 +105,10 @@ function installation(temporary: string, consumer: string) {
 test('Angular development: live edits, template graph, proxy abort, restart boundaries and owned lifetime', async ({
   page,
 }, testInfo) => {
+  // Three fresh consumer builds plus a cancelled startup can exceed five
+  // minutes on CI. Keep the individual action and assertion deadlines intact.
+  test.setTimeout(480_000);
+
   const { buildInputRoots, inputFingerprint } = await import(
     '../tooling/consumer.mjs'
   );
