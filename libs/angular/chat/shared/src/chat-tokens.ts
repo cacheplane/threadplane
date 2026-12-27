@@ -352,7 +352,8 @@ const REDUCED_MOTION_STYLES = /* @__PURE__ */ (() =>
     &, &::before, &::after, *, *::before, *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
+      /* A nonzero duration starts inherited color transitions at every depth. */
+      transition: none !important;
       scroll-behavior: auto !important;
     }
   }

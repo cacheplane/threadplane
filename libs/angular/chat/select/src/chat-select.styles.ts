@@ -71,6 +71,7 @@ export const CHAT_SELECT_STYLES = `
     display: grid;
     grid-template-columns: 1em minmax(0, 1fr);
     align-content: center;
+    align-items: center;
     gap: 2px 8px;
     min-height: 44px;
     overflow-wrap: anywhere;

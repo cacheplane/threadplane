@@ -29,7 +29,7 @@ class Resources(unittest.TestCase):
         self.names = [ci.AG, ci.ANSWER, *(ci.SITE + f"{i}/3)" for i in range(1, 4))]
         self.jobs = [job(n) for n in self.names + ["CI — required"]]
         self.run = dict(created_at="2026-12-01T00:00:00Z", updated_at="2026-12-01T00:00:16Z",
-                        run_attempt=1, head_branch="gh-readonly-queue/main/pr-123-abc")
+                        run_attempt=1, head_branch="gh-readonly-queue/main/pr-123-" + "a" * 40)
 
     def test_parallel_waits_peak_and_step_deduplication(self):
         records = ci.measurements(archive(7, self.names), 7)
@@ -58,18 +58,29 @@ class Resources(unittest.TestCase):
         self.assertEqual(ci.scope(split), ci.scope(self.jobs))
         self.assertIsNone(ci.scope(self.jobs[1:]))
 
-    def test_window_skips_retries_and_scope_drift(self):
-        runs = [dict(self.run, id=i) for i in range(6)]
+    def test_chat_history_requires_the_complete_old_or_new_browser_group(self):
+        old = [job(f"examples/chat — e2e ({browser})") for browser in ("chromium", "firefox", "webkit")]
+        new = [job("examples/chat — e2e (history)")]
+        self.assertEqual(ci.scope(self.jobs + old), ci.scope(self.jobs + new))
+        self.assertIsNone(ci.scope(self.jobs + old[:-1]))
+        self.assertIsNone(ci.scope(self.jobs + old + new))
+        self.assertNotEqual(ci.scope(self.jobs), ci.scope(self.jobs + new))
+
+    def test_window_skips_retries_scope_drift_and_unmerged_candidates(self):
+        runs = [dict(self.run, id=i, head_sha=str(i) * 40) for i in range(8)]
         runs[0]["run_attempt"] = 2
+        runs[1]["head_branch"] = "gh-readonly-queue/main/pr-456-" + "a" * 40
 
         def api(args, **kwargs):
             path = args[-1]
+            if "/commits?" in path:
+                return json.dumps([{"sha": str(i) * 40} for i in (0, 2, 3, 5, 6, 7)])
             if "workflows" in path:
                 return json.dumps({"workflow_runs": runs})
             rid = int(path.split("runs/")[1].split("/")[0])
             if "jobs?" in path:
-                jobs = self.jobs + ([job("extra")] if rid == 2 else [])
-                if rid == 1:
+                jobs = self.jobs + ([job("extra")] if rid == 3 else [])
+                if rid == 2:
                     # A skipped matrix can push required checks onto page two.
                     page = jobs if "&page=2" in path else [{"conclusion": "skipped"}] * 100
                     return json.dumps(dict(jobs=page, total_count=100 + len(jobs)))
@@ -77,7 +88,9 @@ class Resources(unittest.TestCase):
             return archive(rid, self.names)
 
         with patch("ci_resources.subprocess.check_output", side_effect=api), patch("ci_resources.WINDOW", 2):
-            self.assertEqual([r[0] for r in ci.collect("a/b")], [1, 3, 4])
+            samples, replaced = ci.collect("a/b")
+            self.assertEqual([r[0] for r in samples], [2, 5, 6])
+            self.assertEqual(replaced, [(4, 60)])
 
     def test_latest_is_excluded_from_baseline(self):
         out = io.StringIO()

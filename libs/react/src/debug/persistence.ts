@@ -17,13 +17,14 @@ export function createDebugPreferences(
   key: string,
   storage?: DebugStorage,
   defaultOpen = false,
-  defaultDock: DebugDock = 'right'
+  defaultDock: DebugDock = 'right',
+  defaultTab: DebugTab = 'state'
 ) {
   let restored = false;
   let initial: DebugPreferences = Object.freeze({
     open: defaultOpen,
     dock: defaultDock,
-    tab: 'state',
+    tab: defaultTab,
   });
   return {
     restore(): DebugPreferences {

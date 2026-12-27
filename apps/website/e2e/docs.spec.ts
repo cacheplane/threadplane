@@ -868,10 +868,87 @@ test('Chat gallery aligns the tool label, phase and activity marker', async ({ p
   }
 });
 
+test('JSON Render gallery keeps its breadcrumb on one line at the column breakpoint', async ({ page }) => {
+  await page.setViewportSize({ width: 551, height: 800 });
+  await page.goto(galleries.render.path);
+  const context = page.locator('header .context');
+  await expect(context).toHaveText('json-render');
+  await page.evaluate(() => document.fonts.ready);
+  await expect(context.locator('svg')).toHaveCSS('width', '14px');
+  const lines = await context.evaluate(
+    (node) => node.clientHeight / parseFloat(getComputedStyle(node).lineHeight)
+  );
+  expect(lines).toBeCloseTo(1, 1);
+});
+
+test('Chat gallery aligns list actions and selected option marks', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(galleries.chat.path);
+  await page.evaluate(() => document.fonts.ready);
+  const size = await page.evaluate(() =>
+    matchMedia('(hover: hover) and (pointer: fine)').matches ? 32 : 44
+  );
+  for (const id of ['ThreadList', 'ProjectList']) {
+    const views = page.locator('#' + id + ' .native');
+    await expect(views).toHaveCount(2);
+    for (const view of await views.all()) {
+      const action = view.getByRole('button', { name: /More actions/ }).first();
+      await expect(action).toHaveCSS('width', size + 'px');
+      await expect(action).toHaveCSS('height', size + 'px');
+      await view.getByRole('button').first().press('Tab');
+      await expect(action).toBeFocused();
+      await expect(action).toHaveCSS('outline-style', 'solid');
+      await expect(action).toHaveCSS('outline-offset', '2px');
+    }
+  }
+  const triggers = page.locator('#Select .native button');
+  await expect(triggers).toHaveCount(2);
+  for (const trigger of await triggers.all()) {
+    await trigger.click();
+    const selected = page.getByRole('listbox').getByRole('option', { selected: true });
+    await expect(selected.locator('svg')).toBeVisible();
+    const offset = await selected.evaluate((option) => {
+      const center = (node: Element | null) => {
+        if (!node) throw new Error('Missing option mark or label');
+        const rect = node.getBoundingClientRect();
+        return rect.y + rect.height / 2;
+      };
+      return center(option.querySelector('svg')) - center(option.querySelector('span'));
+    });
+    expect(Math.abs(offset)).toBeLessThan(0.5);
+    await page.keyboard.press('Escape');
+  }
+});
+
+test('Chat gallery aligns assistant content and archive toggles in RTL', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(galleries.chat.path + '#ToolActivityGroup');
+  await page.locator('html').evaluate((node) => node.setAttribute('dir', 'rtl'));
+  const answers = page.locator('#ToolActivityGroup .trip-answer');
+  await expect(answers).toHaveCount(2);
+  const insets = await answers.evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const host = node.closest('.native');
+      if (!host) throw new Error('Missing gallery preview');
+      return node.getBoundingClientRect().left - host.getBoundingClientRect().left;
+    })
+  );
+  expect(insets[1]).toBeCloseTo(insets[0], 1);
+
+  const toggles = page.locator('#ThreadSidebar').getByRole('button', { name: 'Archived' });
+  await expect(toggles).toHaveCount(2);
+  for (const toggle of await toggles.all()) {
+    const arrow = toggle.locator('svg');
+    await expect(arrow).toHaveCSS('transform', 'matrix(-1, 0, 0, 1, 0, 0)');
+    await toggle.click();
+    await expect(arrow).toHaveCSS('transform', 'matrix(0, 1, -1, 0, 0, 0)');
+  }
+});
+
 test('Chat gallery aligns wrapped timeline actions and the source count', async ({ page }) => {
   await page.goto(galleries.chat.path);
   await page.evaluate(() => document.fonts.ready);
-  for (const width of [1280, 390, 320]) {
+  for (const width of [1280, 1131, 390, 320]) {
     await page.setViewportSize({ width, height: 800 });
     for (const [selector, count] of [
       ['#TimelineSlider :is(.timeline-slider__btn, .tp-timeline__action)', 4],
@@ -1093,6 +1170,8 @@ for (const framework of ['angular', 'react']) {
     await trigger.click();
     const tabs = page.getByRole('tablist', { name: 'Debug views' });
     const timeline = tabs.getByRole('tab', { name: 'Timeline' });
+    await expect(timeline).toHaveAttribute('aria-selected', 'true');
+    await expect(tabs.getByRole('tab').first()).toHaveText('Timeline');
     await timeline.press('ArrowRight');
     await expect(
       tabs.getByRole('tab', { name: 'State', selected: true })
@@ -1219,6 +1298,9 @@ for (const framework of ['angular', 'react']) {
     await page.setViewportSize(viewport);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(page.locator('#toast')).toHaveText(
+      (framework === 'angular' ? 'Angular' : 'React') + ' · Save canceled'
+    );
     await page
       .locator('#HistorySearchPalette .' + framework)
       .getByRole('button', { name: 'Search conversations' })
@@ -1238,6 +1320,22 @@ for (const framework of ['angular', 'react']) {
     await page.setViewportSize({ width: 390, height: 810 });
     await page.goto('/docs/galleries/chat#ThreadSidebar');
     const sidebar = page.locator('#ThreadSidebar .' + framework);
+    const pinned = sidebar.getByRole('button', { name: 'A weekend in Lisbon', exact: true });
+    const gap = await pinned.evaluate((button) => {
+      const pin = button.querySelector('svg');
+      const text = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+      while (pin && text.nextNode()) {
+        const label = text.currentNode.textContent ?? '';
+        const start = label.indexOf('A weekend in Lisbon');
+        if (start < 0) continue;
+        const range = document.createRange();
+        range.setStart(text.currentNode, start);
+        range.setEnd(text.currentNode, label.length);
+        return range.getBoundingClientRect().left - pin.getBoundingClientRect().right;
+      }
+      throw new Error('Missing pin or thread title');
+    });
+    expect(gap).toBeCloseTo(7, 1);
     await sidebar.getByRole('button', { name: 'Archived' }).click();
     await expect(sidebar).toContainText('An afternoon in Belém');
     const drawer = page.locator('#ChatSidenav .' + framework);

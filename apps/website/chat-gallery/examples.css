@@ -61,8 +61,8 @@
 .demo-button {
   min-height: 44px;
   border: 1px solid var(--ds-border);
-  padding: 9px 15px;
-  border-radius: 9px;
+  padding: 8px 15px;
+  border-radius: var(--tplane-chat-radius-button, 8px);
   background: var(--ds-surface);
   font: 600 14px var(--ds-font-sans);
   color: var(--ds-accent);

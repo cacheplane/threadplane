@@ -155,7 +155,7 @@ const EXTRA_ACTION_PREFIX = 'extra:';
                     }
                   </span>
                 }
-                {{ threadLabel(thread) }}
+                <span>{{ threadLabel(thread) }}</span>
               </span>
               @if (thread.updatedAt !== undefined) {
                 <span class="chat-thread-list__item-time">{{ relativeTime(thread.updatedAt) }}</span>

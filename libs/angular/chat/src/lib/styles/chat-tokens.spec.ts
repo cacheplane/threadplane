@@ -18,8 +18,8 @@ describe('ROOT_TOKEN_STYLES — prefers-reduced-motion', () => {
     expect(ROOT_TOKEN_STYLES).toContain('animation-duration: 0.01ms');
   });
 
-  it('collapses transition-duration to 0.01ms', () => {
-    expect(ROOT_TOKEN_STYLES).toContain('transition-duration: 0.01ms');
+  it('disables transitions so nested text switches themes immediately', () => {
+    expect(ROOT_TOKEN_STYLES).toContain('transition: none !important');
   });
 
   it('caps animation-iteration-count to 1', () => {

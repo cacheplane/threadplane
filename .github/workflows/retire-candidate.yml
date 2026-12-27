@@ -1,0 +1,49 @@
+name: Retire superseded CI candidates
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [requested]
+  pull_request:
+    paths:
+      - .github/scripts/retire_candidate.py
+      - .github/scripts/test_retire_candidate.py
+      - .github/workflows/retire-candidate.yml
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - run: python3 .github/scripts/test_retire_candidate.py
+
+  retire:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'merge_group' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'gh-readonly-queue/main/pr-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: write
+    steps:
+      # workflow_run uses the default branch. Never check out the candidate,
+      # restore its caches, or download anything it built in this job.
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - run: python3 -I .github/scripts/retire_candidate.py
+        env:
+          GH_TOKEN: ${{ github.token }}

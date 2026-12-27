@@ -98,6 +98,8 @@ export interface ChatDebugProps {
   readonly defaultOpen?: boolean;
   /** Where the panel docks until the user picks another edge. Defaults to `right`. */
   readonly defaultDock?: 'left' | 'right' | 'bottom';
+  /** First tab in the strip, selected unless a saved preference exists. Defaults to `state`. */
+  readonly defaultTab?: 'state' | 'timeline';
   /** Measured border box on the active edge. Zero releases the previous edge. */
   readonly onDockSizeChange?: (
     dock: 'left' | 'right' | 'bottom',

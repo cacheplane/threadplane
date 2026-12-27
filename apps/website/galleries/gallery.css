@@ -540,6 +540,9 @@ a.expand {
   }
 }
 @media (max-width: 740px) {
+  .tools span {
+    display: none;
+  }
   .heading {
     gap: 12px;
   }
@@ -572,7 +575,6 @@ a.expand {
 }
 @media (max-width: 550px) {
   .logo span,
-  .tools span,
   #find kbd {
     display: none;
   }
