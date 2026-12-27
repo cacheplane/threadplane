@@ -288,7 +288,7 @@ import { answerUi, type RangeControl } from '@threadplane/answer-ui/angular/chat
     <div role="group" [attr.aria-label]="control().label">
       <button type="button" [disabled]="control().disabled || control().value <= control().min"
         (click)="control().change(control().value - control().step)">Less</button>
-      <output>{{ control().value }}</output>
+      <output>{{ control().display ?? control().value }}</output>
       <button type="button" [disabled]="control().disabled || control().value >= control().max"
         (click)="control().change(control().value + control().step)">More</button>
     </div>
@@ -301,7 +301,9 @@ export class StepperComponent {
 export const answers = answerUi({ components: { range: StepperComponent } });
 ```
 
-The component receives the `RangeControl` (`label`, `min`, `max`, `step`, `value`, `disabled` and `change`) and nothing else.
+The component receives the `RangeControl` (`label`, `min`, `max`, `step`, `value`, `display`, `disabled` and `change`) and nothing else.
+`display` is the amount in the words of the answer, such as `$6.40`, and is not always there.
+Show it in place of `value` when it is.
 A template cannot replace the control.
 An override cannot reach guest functions or application commands, and its `change` callback goes inert when its control is replaced.
 

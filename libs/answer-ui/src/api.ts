@@ -228,9 +228,10 @@ export type ViewItem = {
   strokeWidth?: number;
   /**
    * `code`: its lines, none with a line break. `formula`: one formula as it
-   * is typed on each. `plot`: up to 6 lines of up to 256 points each.
+   * is typed on each. `plot`: up to 6 lines of up to 256 points each. A point
+   * whose y is null is a gap in its line.
    */
-  lines?: string[] | PlotSeries[];
+  lines?: string[] | PlotSeries<number | null>[];
   /**
    * `tokens`: each piece of the string, what it means, and a color. A piece
    * without a meaning is a separator. `meter` of kind `stack`: each part by
@@ -280,15 +281,19 @@ export type ViewItem = {
   logY?: true;
   /**
    * `plot`: where a mark with `scrub` goes: its first place, its last, and
-   * the steps between. It sends `viewChart(i, 0, n)` for step `n`.
+   * the steps between. They are evenly apart, or with a `step` on the whole
+   * numbers of it between the two ends. It sends `viewChart(i, 0, n)` for
+   * step `n`.
    */
-  slide?: [from: number, to: number, steps: number];
+  slide?: [from: number, to: number, steps: number, step?: number];
   /**
    * `plot`: where a handle with `drag` goes, as for the mark: across, then
    * up. It sends `viewChart(i, 1, nx + 10000 * ny)` for step `nx` across and
-   * `ny` up.
+   * `ny` up. A step of 0 is none.
    */
-  grid?: [fromX: number, toX: number, stepsX: number, fromY: number, toY: number, stepsY: number];
+  grid?:
+    | [fromX: number, toX: number, stepsX: number, fromY: number, toY: number, stepsY: number]
+    | [fromX: number, toX: number, stepsX: number, fromY: number, toY: number, stepsY: number, stepX: number, stepY: number];
   /** `graph`: the words of each node, and its color or `''`. */
   nodes?: [text: string, paint: Paint | ''][];
   /** `graph`: lines between nodes by their positions, and what each says. */
@@ -437,7 +442,7 @@ type Cell = [text: string, caption?: string, paint?: Paint];
 /** A place on the two axes of a plot. */
 type Point = [x: number, y: number];
 /** A line or a region of a plot: its name, its points and its color. */
-type PlotSeries = [name: string, points: Point[], paint?: Paint];
+type PlotSeries<Y = number> = [name: string, points: [x: number, y: Y][], paint?: Paint];
 export type AnswerUiNode =
   | { type: 'view'; items: ViewItem[] }
   | { type: 'button'; label: string; disabled: boolean }

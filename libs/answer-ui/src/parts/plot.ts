@@ -10,8 +10,10 @@ import { handleBase } from '../view/codes';
  * times its step up. The largest is just under what a chart code carries.
  */
 export const plotBase = handleBase;
-/** How many steps a mark or a handle has along one axis, at most. */
+/** How many steps a handle has along one axis, at most. */
 export const plotSteps = plotBase - 1;
+/** How many a mark has, which travels alone. A slider stops at no more places. */
+export const plotSlides = 1e5;
 
 /** Every prop a model may write on `plot`, with the names of its habits. */
 export const plotAttributes: readonly string[] = [
@@ -76,6 +78,9 @@ const paint = z.union([
 const point = z.tuple([amount, amount]);
 const axis = z.enum(['x', 'y']);
 const steps = z.int().min(0).max(plotSteps);
+const slides = z.int().min(0).max(plotSlides);
+/** A point of a line, or a place on the x axis where it has no value. */
+const sample = z.tuple([amount, amount.nullable()]);
 /** The most ticks of one axis. A list of more keeps every so many. */
 const mostTicks = 24;
 const ticks = z
@@ -84,8 +89,8 @@ const ticks = z
   .max(mostTicks);
 const mostLines = 6;
 const mostRules = 8;
-const series = (least: number) => {
-  const points = z.array(point).min(least).max(256);
+const series = <P extends z.ZodType>(at: P, least: number) => {
+  const points = z.array(at).min(least).max(256);
   return z
     .array(z.union([z.tuple([name, points]), z.tuple([name, points, paint])]))
     .max(mostLines);
@@ -102,8 +107,8 @@ export const plotFields = {
   label: z.string().trim().min(1).max(120).optional(),
   xTitle: name.optional(),
   yTitle: name.optional(),
-  lines: series(1).optional(),
-  areas: series(3).optional(),
+  lines: series(sample, 1).optional(),
+  areas: series(point, 3).optional(),
   dots: z
     .array(z.union([z.tuple([name, amount, amount]), z.tuple([name, amount, amount, paint])]))
     .max(12)
@@ -124,14 +129,27 @@ export const plotFields = {
   logX: z.literal(true).optional(),
   logY: z.literal(true).optional(),
   scrub: z.literal(true).optional(),
-  slide: z.tuple([amount, amount, steps]).optional(),
+  // With an end that is no whole number of steps from the others, how far one step is.
+  slide: z.union([z.tuple([amount, amount, slides]), z.tuple([amount, amount, slides, amount.positive()])]).optional(),
   drag: z.literal(true).optional(),
-  grid: z.tuple([amount, amount, steps, amount, amount, steps]).optional(),
+  // The same across and up, and zero for the one whose places are evenly apart.
+  grid: z
+    .union([
+      z.tuple([amount, amount, steps, amount, amount, steps]),
+      z.tuple([amount, amount, steps, amount, amount, steps, amount.nonnegative(), amount.nonnegative()]),
+    ])
+    .optional(),
   disabled: z.boolean().optional(),
 };
 export type PlotFields = {
   [K in keyof typeof plotFields]?: z.infer<(typeof plotFields)[K]>;
 };
+
+/** Whether so many steps lie between two ends: evenly, or on whole numbers of a step with the ends besides. */
+function paced(from: number, to: number, count: number, step = 0) {
+  if (!(from <= to) || (from === to) !== (count === 0)) return false;
+  return !step || Math.ceil(to / step - 1e-9) - Math.floor(from / step + 1e-9) === count;
+}
 
 /** Why this item cannot be drawn, or nothing when it can. */
 export function checkPlot(p: PlotFields): string | undefined {
@@ -139,6 +157,10 @@ export function checkPlot(p: PlotFields): string | undefined {
   if (!p.label) return 'plot label: a plot needs a name';
   if (!lines.length && !areas.length && !dots.length && !handle)
     return 'plot lines: there is nothing to draw';
+  // The guest leaves a line as much as it needs: a gap is one entry, between two values.
+  const empty = (point?: readonly [number, number | null]) => !point || point[1] === null;
+  if (lines.some(([, points]) => points.some((point, i) => empty(point) && (empty(points[i - 1]) || empty(points[i + 1])))))
+    return 'plot lines: a gap in a line is one entry between two values';
   for (const [prop, log, low, high, ticks = []] of [
     ['x', p.logX, p.xMin, p.xMax, p.xTicks],
     ['y', p.logY, p.yMin, p.yMax, p.yTicks],
@@ -152,7 +174,7 @@ export function checkPlot(p: PlotFields): string | undefined {
     const values = [
       low,
       ...[...lines, ...areas].flatMap(([, points]) =>
-        points.map((at) => at[prop === 'x' ? 0 : 1])
+        points.flatMap(([x, y]) => (y === null ? [] : [prop === 'x' ? x : y]))
       ),
       ...dots.map((dot) => dot[prop === 'x' ? 1 : 2]),
       ...rules.flatMap(([, axis, value]) => (axis === prop ? [value] : [])),
@@ -177,8 +199,8 @@ export function checkPlot(p: PlotFields): string | undefined {
   if (!p.scrub !== !slide || (p.scrub && p.mark === undefined))
     return 'plot onMark: a mark to slide needs its place and its steps';
   if (slide) {
-    const [from, to, count] = slide;
-    if (!(from <= to) || (from === to) !== (count === 0))
+    const [from, to, count, step] = slide;
+    if (!paced(from, to, count, step))
       return 'plot onMark: the steps of the mark do not fit its range';
     if (p.mark === undefined || p.mark < from || p.mark > to)
       return 'plot mark: the mark is outside the range it slides in';
@@ -186,11 +208,9 @@ export function checkPlot(p: PlotFields): string | undefined {
   if (!p.drag !== !grid || (p.drag && !handle))
     return 'plot onDrag: a handle to drag needs its place and its steps';
   if (grid)
-    for (const at of [0, 3]) {
-      const [from, to, count] = grid.slice(at, at + 3);
-      if (!(from <= to) || (from === to) !== (count === 0))
+    for (const at of [0, 3])
+      if (!paced(grid[at], grid[at + 1], grid[at + 2], grid[6 + at / 3]))
         return 'plot onDrag: the steps of the handle do not fit its axes';
-    }
   return undefined;
 }
 
@@ -221,8 +241,8 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
   const unset=e=>(Array.isArray(e)?e:record(e)?Object.values(e):[]).some(v=>v==null);
   // The fields of a record carry a dollar sign.
   const field=(v,...names)=>{for(const key of names)if(v["$"+key]!=null)return v["$"+key]};
-  // A number, also one in a text, as toFixed leaves it.
-  const num=v=>typeof v==="string"&&read(v).trim()!==""?Number(v):v;
+  // A number, also one in a text, as toFixed leaves it. One too far off to draw is as far off as a place can be: the page says that it is more.
+  const num=v=>{if(typeof v==="string"&&read(v).trim()!=="")v=Number(v);return typeof v==="number"&&Number.isFinite(v)?Math.min(1e100,Math.max(-1e100,v)):v};
   const fin=v=>typeof v==="number"&&Math.abs(v)<=1e100;
   const title=(v,prop)=>{
     if(v==null)return "";
@@ -247,30 +267,56 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
   };
   // A point that is written without a value, as people write data that is missing.
   const blank=at=>at==null||at===false||(Array.isArray(at)?at.length>1&&(at[0]==null||at[1]==null):record(at)&&["$x","$y"].some(key=>key in at&&at[key]==null));
+  // A height that is none, as a sum leaves it (0/0, 1/0), as a file has it ("", "n/a") or as a record leaves it out.
+  const none=at=>{
+    const y=Array.isArray(at)?at[1]:record(at)?field(at,"y"):at;
+    if(y===undefined)return record(at)&&Object.keys(at).length===1;
+    return y===false||typeof y==="number"&&!Number.isFinite(y)||typeof y==="string"&&/^(?:[-\\u2013\\u2014.?]*|n\\/?a|nan|null|none)$/i.test(read(y).trim());
+  };
   // Points as pairs, as records with x and y, or as heights alone, one per place.
-  // A blank one is left out, and the line goes on to the next.
-  const points=(v,prop,who)=>rows(v,prop).map((at,i)=>{
-    if(blank(at))return;
-    const [x,y]=Array.isArray(at)?[num(at[0]),num(at[1])]:record(at)?[num(field(at,"x")),num(field(at,"y"))]:[i,num(at)];
-    if(!fin(x)||!fin(y))fail(prop,who+" has a point that is not two finite numbers, at place "+(i+1));
-    return [x,y];
-  }).filter(Boolean);
-  // Too many points for a line: keep the lowest and the highest of each stretch.
+  // A blank one is left out. Where it says the place, a line has a gap there: [x, null].
+  const points=(v,prop,who)=>{
+    const all=rows(v,prop),heights=!all.some(at=>Array.isArray(at)||record(at));
+    const odd=i=>fail(prop,who+" has a point that is not two finite numbers, at place "+(i+1)+". Write null for a value that is missing");
+    let lost;
+    const kept=all.map((at,i)=>{
+      const [x,y]=Array.isArray(at)?[num(at[0]),num(at[1])]:record(at)?[num(field(at,"x")),num(field(at,"y"))]:[heights||!blank(at)?i:undefined,num(at)];
+      if(blank(at))return prop==="lines"&&fin(x)?[x,null]:undefined;
+      if(prop==="lines"&&fin(x)&&none(at)){if(lost===undefined)lost=i;return [x,null]}
+      if(!fin(x)||!fin(y))odd(i);
+      return [x,y];
+    }).filter(Boolean);
+    // One that has no height anywhere is a mistake.
+    if(lost!==undefined&&kept.every(([,y])=>y===null))odd(lost);
+    // It begins and ends at a value, and has one gap where several are missing.
+    const out=kept.filter(([,y],i)=>y!==null||i&&kept[i-1][1]!==null);
+    if(out.length&&out[out.length-1][1]===null)out.pop();
+    return out;
+  };
+  // Too many points for a line: keep the lowest and the highest of each stretch, and the gaps between those that are kept.
   const thin=pts=>{
     if(pts.length<=256)return pts;
-    const out=[pts[0]],size=(pts.length-2)/127;
-    for(let b=0;b<127;b++){
-      let low=-1,high=-1;
-      for(let i=1+Math.floor(b*size);i<1+Math.floor((b+1)*size);i++){
-        if(low<0||pts[i][1]<pts[low][1])low=i;
-        if(high<0||pts[i][1]>pts[high][1])high=i;
+    const pick=parts=>{
+      const kept=[0],size=(pts.length-2)/parts;
+      for(let b=0;b<parts;b++){
+        let low=-1,high=-1;
+        for(let i=1+Math.floor(b*size);i<1+Math.floor((b+1)*size);i++){
+          if(pts[i][1]===null)continue;
+          if(low<0||pts[i][1]<pts[low][1])low=i;
+          if(high<0||pts[i][1]>pts[high][1])high=i;
+        }
+        if(low<0)continue;
+        kept.push(Math.min(low,high));
+        if(low!==high)kept.push(Math.max(low,high));
       }
-      if(low<0)continue;
-      out.push(pts[Math.min(low,high)]);
-      if(low!==high)out.push(pts[Math.max(low,high)]);
-    }
-    out.push(pts[pts.length-1]);
-    return out;
+      kept.push(pts.length-1);
+      return kept.flatMap((at,k)=>{
+        for(let i=k?kept[k-1]+1:at;i<at;i++)if(pts[i][1]===null)return [pts[i],pts[at]];
+        return [pts[at]];
+      });
+    };
+    const out=pick(127);
+    return out.length>256?pick(63):out;
   };
   // Too many corners for a region: keep every so many.
   const sparse=pts=>pts.length<=256?pts:Array.from({length:256},(_,i)=>pts[Math.round(i*(pts.length-1)/255)]);
@@ -405,7 +451,7 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
     if(x!==undefined)xs.push(x);
     if(y!==undefined)ys.push(y);
   };
-  for(const [list,what] of [[lines,"line "],[areas,"area "]])list.forEach(([text,pts],i)=>pts.forEach(([x,y])=>note(x,y,text?'"'+text+'"':what+(i+1))));
+  for(const [list,what] of [[lines,"line "],[areas,"area "]])list.forEach(([text,pts],i)=>pts.forEach(([x,y])=>y===null||note(x,y,text?'"'+text+'"':what+(i+1))));
   dots.forEach(([text,x,y],i)=>note(x,y,text?'"'+text+'"':"dot "+(i+1)));
   rules.forEach(([text,axis,value],i)=>{const who=text?'"'+text+'"':"rule "+(i+1);if(axis==="x")note(value,undefined,who);else note(undefined,value,who)});
   if(handle)note(handle[0],handle[1],"the handle");
@@ -456,30 +502,38 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
   const [xMin,xMax]=fit(xs,num(take("xMin","minX")??xRange[0]),num(take("xMax","maxX")??xRange[1]),logX);
   const [yMin,yMax]=fit(ys,num(take("yMin","minY")??yRange[0]),num(take("yMax","maxY")??yRange[1]),logY);
 
-  // The places a mark or a handle can take: the first, the last and how many
-  // steps lie between. On a log axis they are a hundred equal ratios.
-  const pace=(from,to,step,log)=>{
+  // The places a mark or a handle can take: the first, the last, how many
+  // steps lie between, and how far one is where that is not even. On a log
+  // axis they are a hundred equal ratios. Else they are whole numbers of the
+  // step, and both ends besides, so that all of a line can be reached.
+  const pace=(from,to,step,log,most)=>{
     const span=to-from;
-    if(!(span>0))return [from,from,0];
-    if(log)return [from,to,100];
+    if(!(span>0))return [from,from,0,0];
+    if(log)return [from,to,100,0];
     if(!(fin(step)&&step>0)){
       // A round hundredth of the way.
       const rough=span/100,power=Number("1e"+Math.floor(Math.log10(rough)));
       step=[5,2.5,2,1].find(m=>m*power<=rough*(1+1e-9))*power;
     }
-    step=Math.min(step,span);
-    if(span/step>${plotSteps})step*=Math.ceil(span/step/${plotSteps});
-    // On multiples of the step, where the range holds two of them.
-    let first=Math.ceil(from/step-1e-9)*step,count=Math.floor((to-first)/step+1e-9);
-    if(count<1){first=from;count=Math.floor(span/step+1e-9)}
-    first=tidy(first);
-    const last=tidy(first+count*step);
-    // Ends a rounding error apart have no step between them.
-    return last>first?[first,last,count]:[from,to,1];
+    if(step>=span)return [from,to,1,0];
+    // Where that is more steps than there can be, one goes over so many of them.
+    for(let k=Math.max(1,Math.ceil(span/step/most));step*k<span;k=Math.ceil(k*(1+1/most))){
+      const pace=step*k,low=Math.floor(from/pace+1e-9),high=Math.ceil(to/pace-1e-9);
+      if(high-low>most)continue;
+      if(high-low<1)break;
+      if(Math.abs(low*pace-from)>pace*1e-9||Math.abs(high*pace-to)>pace*1e-9)return [from,to,high-low,pace];
+      const first=tidy(low*pace),last=tidy(first+(high-low)*pace);
+      // Ends a rounding error apart have no step between them.
+      return last>first?[first,last,high-low,0]:[from,to,1,0];
+    }
+    return [from,to,1,0];
   };
-  const place=(from,to,count,n,log)=>{
+  const place=([from,to,count,step],n,log)=>{
     n=Math.round(n);
-    return !(n>0)||count<1?from:n>=count?to:log?Number((from*(to/from)**(n/count)).toPrecision(4)):tidy(from+(to-from)*n/count);
+    if(!(n>0)||count<1)return from;
+    if(n>=count)return to;
+    if(step)return Math.min(to,Math.max(from,tidy((Math.floor(from/step+1e-9)+n)*step)));
+    return log?Number((from*(to/from)**(n/count)).toPrecision(4)):tidy(from+(to-from)*n/count);
   };
   const step=num(take("step")),stepX=num(take("stepX")),stepY=num(take("stepY"));
   const within=(v,low,high)=>Math.min(high,Math.max(low,v));
@@ -488,7 +542,7 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
   if(onChange!==undefined){if(handle&&onDrag===undefined)onDrag=onChange;else if(!handle&&onMark===undefined)onMark=onChange}
   if(!handle)onDrag=undefined;
   const span=take("gap");
-  let mark=num(take("mark")),slide,grid;
+  let mark=num(take("mark")),slide,across,up;
   if(onMark){
     // Along the lines, where there is something to read.
     let from=xMin,to=xMax;
@@ -499,12 +553,13 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
       for(const [,pts] of level.length?level:lines)for(const [x] of pts){if(x<from)from=x;if(x>to)to=x}
       from=within(from,xMin,xMax);to=within(to,xMin,xMax);
     }
-    slide=pace(from,to,step,logX);
+    slide=pace(from,to,step,logX,${plotSlides});
+    // One that is not anywhere yet starts at the first place, so that there is something to take hold of.
     mark=fin(mark)?within(mark,slide[0],slide[1]):slide[0];
   }else if(!fin(mark)||mark<xMin||mark>xMax)mark=undefined;
   if(handle){
     handle=[within(handle[0],xMin,xMax),within(handle[1],yMin,yMax)];
-    if(onDrag)grid=[...pace(xMin,xMax,stepX??step,logX),...pace(yMin,yMax,stepY??step,logY)];
+    if(onDrag){across=pace(xMin,xMax,stepX??step,logX,${plotSteps});up=pace(yMin,yMax,stepY??step,logY,${plotSteps})}
   }
   // Two lines, or a line and a rule across, by name: the bracket at the mark goes from one to the other.
   // Until there is a mark, and both of the two, there is none.
@@ -547,18 +602,18 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
   rest.xMin=xMin;rest.xMax=xMax;rest.yMin=yMin;rest.yMax=yMax;
   // One past an end that the answer gave has no place.
   const written=(all,low,high)=>all.filter(([at])=>at>=low&&at<=high).map(([at,text])=>text?[at,text]:at);
-  const across=written(xTicks,xMin,xMax),up=written(yTicks,yMin,yMax);
-  if(across.length)rest.xTicks=across;
-  if(up.length)rest.yTicks=up;
+  const under=written(xTicks,xMin,xMax),beside=written(yTicks,yMin,yMax);
+  if(under.length)rest.xTicks=under;
+  if(beside.length)rest.yTicks=beside;
   if(logX)rest.logX=true;
   if(logY)rest.logY=true;
-  if(slide){rest.scrub=true;rest.slide=slide}
-  if(grid){rest.drag=true;rest.grid=grid}
+  if(slide){rest.scrub=true;rest.slide=slide[3]?slide:slide.slice(0,3)}
+  if(across){rest.drag=true;rest.grid=[...across.slice(0,3),...up.slice(0,3),...(across[3]||up[3]?[across[3],up[3]]:[])]}
   if(off)rest.disabled=true;
-  if(!slide&&!grid)return;
+  if(!slide&&!across)return;
   return (at,value)=>{
     value=Math.round(value);
-    if(at===1&&grid)return onDrag(place(grid[0],grid[1],grid[2],value%${plotBase},logX),place(grid[3],grid[4],grid[5],Math.floor(value/${plotBase}),logY));
-    if(at===0&&slide)return onMark(place(slide[0],slide[1],slide[2],value,logX));
+    if(at===1&&across)return onDrag(place(across,value%${plotBase},logX),place(up,Math.floor(value/${plotBase}),logY));
+    if(at===0&&slide)return onMark(place(slide,value,logX));
   };
 }`)();

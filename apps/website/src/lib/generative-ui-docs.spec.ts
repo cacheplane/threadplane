@@ -130,6 +130,17 @@ describe('generative UI pages', () => {
     expect(sentence).toMatch(/\b(when|if)\b[^.]*\b(invalid|fails|breaks|over a limit|policy)\b/i);
   });
 
+  it.each(ANSWER_UI_PAGES)('%s lists every field of the range control, and its override shows the words of the answer', (path) => {
+    const source = readFileSync(join(DESIGN_ROOT, '..', 'src', 'view', 'range.ts'), 'utf8');
+    const control = /export interface RangeControl \{([\s\S]*?)\n\}/.exec(source)?.[1] ?? '';
+    const fields = [...control.matchAll(/readonly (\w+)\??:/g)].map((match) => match[1]);
+    expect(fields).toContain('display');
+    const sentence = page(path).split('\n').find((line) => line.includes('and nothing else.'));
+    for (const field of fields) expect(sentence, field).toContain(`\`${field}\``);
+    const override = fences(page(path)).find((fence) => fence.code.includes('components: { range:'));
+    expect(override?.code).toMatch(/<output>\{+ ?(control\(\)\.)?display \?\? (control\(\)\.)?value ?\}+<\/output>/);
+  });
+
   it.each(ANSWER_UI_PAGES)('%s names what comes from the compiler entry', (path) => {
     const content = page(path);
     const sentence = content.split('\n').find((line) => line.includes('`/compiler` entry'));

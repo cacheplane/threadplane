@@ -93,7 +93,19 @@ function maker(seed: number, full: boolean) {
       const across = () => (maybe() ? between(x) : num(logX ? 5e-324 : -1e100));
       const up = () => (maybe() ? between(y) : num(logY ? 5e-324 : -1e100));
       const series = (long: number, points: number) => list(long, () => [text(120), list(points, () => [across(), up()], 3), paint()], 0);
-      const lines = series(6, 256);
+      // Some have a gap after every other point, as many as there can be.
+      const lines = series(6, 256).map(([name, points, tone]) => {
+        const holes = maybe(0.3);
+        return [name, (points as [number, number][]).map(([x, y], i, all) => (holes && i % 2 && i < all.length - 1 ? [x, null] : [x, y])), tone];
+      });
+      // Places evenly apart, or on the whole numbers of a step, as far as that has so many.
+      const way = ([from, to]: readonly [number, number], most: number, log: boolean) => {
+        const step = (to - from) / whole(1, most);
+        const count = Math.ceil(to / step - 1e-9) - Math.floor(from / step + 1e-9);
+        return !log && maybe() && step > 0 && count > 0 && count <= most ? [from, to, count, step] : [from, to, 100, 0];
+      };
+      const slide = way(x, 1e5, logX);
+      const [gridX, gridY] = [way(x, 9999, logX), way(y, 9999, logY)];
       const mark = between(x);
       const slides = maybe();
       const handle = [between(x), between(y)];
@@ -105,8 +117,9 @@ function maker(seed: number, full: boolean) {
           rules: list(8, () => (maybe() ? [text(120), 'x', across()] : [text(120), 'y', up()]), 0),
           ...(logX ? { logX } : {}),
           ...(logY ? { logY } : {}),
-          ...(maybe() ? { mark, ...(slides ? { scrub: true, slide: [...x, 100] } : {}) } : {}),
+          ...(maybe() ? { mark, ...(slides ? { scrub: true, slide: slide[3] ? slide : slide.slice(0, 3) } : {}) } : {}),
           ...some({ xTitle: () => text(120), yTitle: () => pick(['Cost ($)', 'Year', text(120)]), handle: () => handle }),
+          ...(maybe(0.3) ? { handle, drag: true, grid: [...gridX.slice(0, 3), ...gridY.slice(0, 3), gridX[3], gridY[3]] } : {}),
         },
       ];
     },

@@ -19,21 +19,27 @@ export type PlotPaint =
   | 'info'
   | `#${string}`;
 type Point = readonly [x: number, y: number];
+/** A point of a line, or a place between two of them where it has no value. */
+type Sample = readonly [x: number, y: number | null];
 /** A line or a region: its name, its points and the paint the answer chose. */
-export type PlotSeries = readonly [
+export type PlotSeries<P extends Sample = Point> = readonly [
   name: string,
-  points: readonly Point[],
+  points: readonly P[],
   paint?: PlotPaint
 ];
 /** A number of an axis to write there, or one with the words to write instead. */
 type Tick = number | readonly [at: number, text: string];
+type Way = readonly [from: number, to: number, steps: number, step?: number];
 export interface PlotItem {
   readonly label: string;
   /** What the axes measure, with the unit in brackets at the end. */
   readonly xTitle?: string;
   readonly yTitle?: string;
-  /** Up to 6, of 1 to 256 points each. One point is drawn as a dot. */
-  readonly lines?: readonly PlotSeries[];
+  /**
+   * Up to 6, of 1 to 256 points each. One point is drawn as a dot. A point
+   * whose y is null is a gap: the line stops before it and goes on after it.
+   */
+  readonly lines?: readonly PlotSeries<Sample>[];
   /**
    * Up to 6 regions of 3 to 256 corners. One whose points go steadily from
    * left to right is the ground under a profile: it is filled down to the
@@ -76,18 +82,24 @@ export interface PlotItem {
   readonly logY?: true;
   /** The reader can slide the mark. */
   readonly scrub?: true;
-  /** Where it goes: its first place, its last, and the steps between them. */
-  readonly slide?: readonly [from: number, to: number, steps: number];
+  /**
+   * Where it goes: its first place, its last, and the steps between them.
+   * They are evenly apart, or with a `step` on the whole numbers of it that
+   * are between the two ends.
+   */
+  readonly slide?: Way;
   /** The reader can drag the handle. */
   readonly drag?: true;
-  /** Where it goes, as for the mark: across, then up. */
+  /** Where it goes, as for the mark: across, then up. A step of zero is none. */
   readonly grid?: readonly [
     fromX: number,
     toX: number,
     stepsX: number,
     fromY: number,
     toY: number,
-    stepsY: number
+    stepsY: number,
+    stepX?: number,
+    stepY?: number
   ];
   readonly disabled?: boolean;
 }
@@ -110,33 +122,39 @@ function along(value: number, low: number, high: number, log?: boolean) {
   const part = ((log ? Math.log(Math.max(value, Number.MIN_VALUE)) : value) - from) / ((log ? Math.log(high) : high) - from);
   return Number.isNaN(part) ? 0 : Math.min(farthest, Math.max(-farthest, part));
 }
-/** The amount at step `n` of `count` between two ends. The guest has the same. */
-export function plotPlace(
-  from: number,
-  to: number,
-  count: number,
-  n: number,
-  log?: boolean
-) {
+/** The places of a handle across, or up. */
+const wayAcross = ([from, to, count, , , , step]: NonNullable<PlotItem['grid']>): Way => [from, to, count, step];
+const wayUp = ([, , , from, to, count, , step]: NonNullable<PlotItem['grid']>): Way => [from, to, count, step];
+/**
+ * The amount at step `n` of `count` between two ends: evenly apart, or on the
+ * whole numbers of a `step`. The guest has the same.
+ */
+export function plotPlace(from: number, to: number, count: number, n: number, log?: boolean, step?: number) {
   n = Math.round(n);
   if (!(n > 0) || count < 1) return from;
   if (n >= count) return to;
+  if (step) return Math.min(to, Math.max(from, tidy((Math.floor(from / step + 1e-9) + n) * step)));
   return log
     ? Number((from * (to / from) ** (n / count)).toPrecision(4))
     : tidy(from + ((to - from) * n) / count);
 }
 /** The step nearest to an amount. `held` wins where it is as near. */
-function nearest(
-  [from, to, count]: readonly number[],
-  value: number,
-  log?: boolean,
-  held?: number
-) {
-  if (held !== undefined && plotPlace(from, to, count, held, log) === value)
-    return held;
+function nearest(way: Way, value: number, log?: boolean, held?: number) {
+  const [from, to, count, step] = way;
+  if (held !== undefined && plotPlace(from, to, count, held, log, step) === value) return held;
   if (count < 1 || !(to > from)) return 0;
-  const n = Math.round(along(value, from, to, log) * count);
-  return Math.min(count, Math.max(0, n));
+  const n = Math.min(count, Math.max(0, Math.round(step ? value / step - Math.floor(from / step + 1e-9) : along(value, from, to, log) * count)));
+  if (!step) return n;
+  // An end is less than a step from the place next to it.
+  const off = (n: number) => Math.abs(plotPlace(from, to, count, n, log, step) - value);
+  return [n - 1, n + 1].reduce((best, k) => (k >= 0 && k <= count && off(k) < off(best) ? k : best), n);
+}
+/** The step nearest to a part of the way along an axis. */
+function stepAt(way: Way, part: number, low: number, high: number, log?: boolean) {
+  const [from, to, count, step] = way;
+  if (step) return nearest(way, low + part * (high - low));
+  const [start, end] = [from, to].map((value) => along(value, low, high, log));
+  return Math.min(count, Math.max(0, Math.round((end > start ? (part - start) / (end - start) : 0) * count)));
 }
 
 /**
@@ -344,6 +362,13 @@ function ticksOf(
   return { values, texts };
 }
 
+/**
+ * An amount in words. One as far off as the guest lets a place be may be more
+ * than that: e^300 is cut off there.
+ */
+const past = (value: number, text: string) =>
+  Math.abs(value) < farthest * (1 - 1e-9) ? text : (value < 0 ? 'under ' : 'over ') + text;
+
 interface Axis {
   /** What it measures, without the unit. */
   readonly name: string;
@@ -408,7 +433,7 @@ function axisOf(p: PlotItem, side: 'x' | 'y'): Axis {
   // The sign of a currency is before the number, wherever that comes from.
   const money = moneyIn(unit, (size) => (size >= 1e6 ? short(size, 4) : written(size, 0, figures(size, 4))), 1e6);
   if (money) {
-    const cost = (value: number, own?: boolean) => money.write(value, own) + money.after;
+    const cost = (value: number, own?: boolean) => past(value, money.write(value, own) + money.after);
     return {
       name, unit, low, high, log, years, money: true,
       given: cost,
@@ -419,7 +444,7 @@ function axisOf(p: PlotItem, side: 'x' | 'y'): Axis {
     };
   }
   const full = (value: number, grain = 0) => {
-    if (Math.abs(value) >= 1e6) return short(value, 4) + tail;
+    if (Math.abs(value) >= 1e6) return past(value, short(value, 4) + tail);
     // On a log axis the ticks have one figure.
     if (log) return written(Number(value.toPrecision(3)), 0, figures(value, 3)) + tail;
     const fine = Math.ceil(-Math.log10(step / 10) - 1e-9);
@@ -427,7 +452,7 @@ function axisOf(p: PlotItem, side: 'x' | 'y'): Axis {
     return written(value, 0, Math.min(6, Math.max(0, most)), years) + tail;
   };
   const given = (value: number) =>
-    (Math.abs(value) >= 1e6 ? short(value, 4) : written(value, 0, figures(value, 4), years)) + tail;
+    past(value, (Math.abs(value) >= 1e6 ? short(value, 4) : written(value, 0, figures(value, 4), years)) + tail);
   const onLine = (value: number, points: readonly Point[], mark: number) => {
     if (Math.abs(value) >= 1e6) return full(value);
     const near = 1e-9 * Math.abs(points[points.length - 1][0] - points[0][0]);
@@ -443,12 +468,26 @@ function axisOf(p: PlotItem, side: 'x' | 'y'): Axis {
     return written(value, 0, Math.max(fine, most), years) + tail;
   };
   const apart = (value: number, fine: number) =>
-    (Math.abs(value) >= 1e6 ? short(value, 4) : written(value, 0, fine)) + tail;
+    past(value, (Math.abs(value) >= 1e6 ? short(value, 4) : written(value, 0, fine)) + tail);
   return { name, unit, low, high, log, years, full, onLine, given, apart };
 }
 
-/** What a line is at `x`: between two of its points, straight on the page. */
-function valueAt(points: readonly Point[], x: number, p: PlotItem) {
+/** The points of a line that have a value. */
+const known = (points: readonly Sample[]) => points.filter((point): point is Point => point[1] !== null);
+/** A line in as many pieces as its gaps leave. */
+function pieces(points: readonly Sample[]) {
+  const out: Point[][] = [[]];
+  for (const [x, y] of points)
+    if (y !== null) out[out.length - 1].push([x, y]);
+    else if (out[out.length - 1].length) out.push([]);
+  return out.filter((piece) => piece.length);
+}
+/** What a line is at `x`: between two of its points, straight on the page. In a gap it is nothing. */
+const valueAt = (points: readonly Sample[], x: number, p: PlotItem) =>
+  pieces(points)
+    .map((piece) => valueOn(piece, x, p))
+    .find((value) => value !== undefined);
+function valueOn(points: readonly Point[], x: number, p: PlotItem) {
   for (let i = 0; i < points.length; i++) {
     const [x1, y1] = points[i];
     if (x1 === x) return y1;
@@ -497,8 +536,16 @@ function whereIs(p: PlotItem, [x, y]: Point) {
 }
 const nameOf = (name: string, what: string, i: number) => name || what + ' ' + (i + 1);
 /** Whether a line goes straight up. It has a stretch of values at one x and none anywhere else, so it says nothing at the mark. */
-const upright = (points: readonly Point[]) =>
+const upright = (points: readonly Sample[]) =>
   points.length > 1 && points.every((point) => point[0] === points[0][0]);
+/** What a line is at the mark, in words. On its way to a point that is cut off it is more than the line there says. */
+function lineText(y: Axis, value: number, points: readonly Point[], mark: number) {
+  const text = y.onLine(value, points, mark);
+  const cut = points.some(
+    ([px, py], i) => past(py, '') && [points[i - 1], points[i + 1]].some((other) => other && (other[0] - mark) * (px - mark) < 0)
+  );
+  return !cut || past(value, '') ? text : (value < 0 ? 'under ' : 'over ') + text;
+}
 /** Each line at the mark, as far as it reaches there, with its place among the lines. */
 function marked(p: PlotItem, y: Axis) {
   const { lines = [], mark } = p;
@@ -507,13 +554,13 @@ function marked(p: PlotItem, y: Axis) {
     if (upright(points)) return [];
     const value = valueAt(points, mark, p);
     const said = name || (lines.length > 1 ? 'Line ' + (i + 1) : y.name);
-    return [{ i, name: said, value, text: value === undefined ? 'no value' : y.onLine(value, points, mark) }];
+    return [{ i, name: said, value, text: value === undefined ? 'no value' : lineText(y, value, known(points), mark) }];
   });
 }
 /**
  * The bracket at the mark: where it goes from and to, and the second less the
  * first as words, as fine as the two are written beside it. There is none
- * where one of the two has no value.
+ * where one of the two has no value or is cut off as too far away.
  */
 function gapAt(p: PlotItem, y: Axis) {
   const { lines = [], rules = [], gap, mark } = p;
@@ -523,19 +570,27 @@ function gapAt(p: PlotItem, y: Axis) {
     const rule = rules[Number(at) - lines.length];
     const value = line ? valueAt(line[1], mark, p) : rule?.[1] === 'y' ? rule[2] : undefined;
     if (value === undefined) return undefined;
-    const text = line ? y.onLine(value, line[1], mark) : y.given(value);
+    const text = line ? lineText(y, value, known(line[1]), mark) : y.given(value);
     // The decimals it is written with. A large amount is cut to a few figures.
     const fine = y.money ? (text.includes('.') ? 2 : 0) : /^-?[\d,]+\.(\d+)(?![\d.]*[kMBT])/.exec(text)?.[1].length ?? 0;
-    return { value, fine, name: (line ?? rule)[0] };
+    return { value, fine, name: (line ?? rule)[0], more: /^(over|under) /.test(text) };
   });
   const [from, to] = ends;
   if (!from || !to) return undefined;
+  // How far apart two are is not known where one of them is more than it says.
+  if (from.more || to.more) return undefined;
   const amount = y.apart(to.value - from.value, Math.max(from.fine, to.fine));
   return { from, to, amount, text: said(gap[2], amount) };
 }
-const markGrain = ({ slide, logX }: PlotItem) =>
-  slide && slide[2] && !logX ? (slide[1] - slide[0]) / slide[2] : 0;
-const sayMark = (p: PlotItem, x: Axis) => x.full(p.mark ?? 0, markGrain(p), p.scrub);
+/** How fine an amount is that a person sets. An end that is no whole step has its own decimals, up to three, or as many as leave four figures. */
+function grainOf([from, to, count, step]: Way, value: number, log?: boolean) {
+  if (!count || log) return 0;
+  if (!step) return (to - from) / count;
+  const every = value === from || value === to ? decimals(value) : 0;
+  const own = every > 3 ? figures(value, 4) : every;
+  return Math.min(step, 10 ** -own);
+}
+const sayMark = (p: PlotItem, x: Axis) => x.full(p.mark ?? 0, p.slide && grainOf(p.slide, p.mark ?? 0, p.logX), p.scrub);
 const said = (name: string, text: string) => (name ? name + ' ' : '') + text;
 
 /** All that the plot shows, in plain words. */
@@ -562,15 +617,20 @@ export function describePlot(p: PlotItem): string {
     if (named.length) out.push(`On ${axis.name || word}: ${named.join(', ')}.`);
   }
   const at = ([px, py]: Point) => `${y.given(py)} at ${x.given(px)}`;
-  lines.forEach(([name, points], i) => {
+  lines.forEach(([name, samples], i) => {
     const title = 'Line ' + nameOf(name, 'number', i);
+    const points = known(samples);
+    const parts = pieces(samples);
+    const gaps = parts.slice(1).map((part, k) => `${x.given(parts[k][parts[k].length - 1][0])} and ${x.given(part[0][0])}`);
     const byHeight = [...points].sort((a, b) => a[1] - b[1]);
     out.push(
       points.length < 2
         ? `${title}: one point, ${at(points[0])}.`
         : `${title}: starts at ${at(points[0])}, ends at ${at(points[points.length - 1])}, lowest ${at(
             byHeight[0]
-          )}, highest ${at(byHeight[byHeight.length - 1])}.`
+          )}, highest ${at(byHeight[byHeight.length - 1])}${
+            gaps.length > 3 ? `, with ${gaps.length} gaps` : gaps.length ? ', with no value between ' + gaps.join(', or ') : ''
+          }.`
     );
   });
   areas.forEach(([name, points], i) => {
@@ -723,15 +783,16 @@ const crosses = (box: Box, stretch: readonly number[]) => !!through(box, stretch
 /** From how far off a name has a line to its point. */
 const leadFrom = 14;
 /** Where a line that can be drawn is last seen on its way: its last point, or where it leaves the axes. */
-function lastSeen(at: readonly (readonly [number, number])[]): [number, number] {
+function lastSeen(pieces: readonly (readonly (readonly [number, number])[])[]): [number, number] {
   const edge = 1e-9;
-  for (let i = at.length - 1; i >= 0; i--) {
-    const [a, b] = [at[Math.max(0, i - 1)], at[i]];
+  const steps = pieces.flatMap((at) => at.map((to, i) => [at[Math.max(0, i - 1)], to] as const));
+  for (let i = steps.length - 1; i >= 0; i--) {
+    const [a, b] = steps[i];
     const part = through([-edge, -edge, 1 + edge, 1 + edge], [...a, ...b]);
     if (part) return [a[0] + (b[0] - a[0]) * part[1], a[1] + (b[1] - a[1]) * part[1]];
   }
   const keep = (part: number) => Math.min(1, Math.max(0, part));
-  const [x, y] = at[at.length - 1];
+  const [, [x, y]] = steps[steps.length - 1];
   return [keep(x), keep(y)];
 }
 /** Heights that keep their order and a gap between them, within two limits, each as near to its own as the others let it. */
@@ -881,20 +942,11 @@ function reach(s: State, e: { clientX: number; clientY: number }) {
     1 - ((e.clientY - box.top) * scale - top) / down,
   ];
 }
-/** The step nearest to a part of the way along an axis. */
-const stepAt = (part: number, count: number) =>
-  Math.min(count, Math.max(0, Math.round(part * count)));
-/** Parts of the way along the axis to parts of the way along the steps. */
-function within(part: number, steps: readonly number[], low: number, high: number, log?: boolean) {
-  const from = along(steps[0], low, high, log);
-  const to = along(steps[1], low, high, log);
-  return to > from ? (part - from) / (to - from) : 0;
-}
 function handleSteps(s: State): [number, number] {
   const { handle = [0, 0], grid = [0, 0, 0, 0, 0, 0] } = s.p;
   return [
-    nearest(grid.slice(0, 3), handle[0], s.p.logX, s.sent.x),
-    nearest(grid.slice(3), handle[1], s.p.logY, s.sent.y),
+    nearest(wayAcross(grid), handle[0], s.p.logX, s.sent.x),
+    nearest(wayUp(grid), handle[1], s.p.logY, s.sent.y),
   ];
 }
 /** Ask for the handle at a step, unless it was `from` there. */
@@ -929,14 +981,14 @@ function bind(s: State) {
       const [dx, dy] = held.handle;
       held.last = moveHandle(
         s,
-        stepAt(within(x - dx, p.grid, p.xMin, p.xMax, p.logX), p.grid[2]),
-        stepAt(within(y - dy, p.grid.slice(3), p.yMin, p.yMax, p.logY), p.grid[5]),
+        stepAt(wayAcross(p.grid), x - dx, p.xMin, p.xMax, p.logX),
+        stepAt(wayUp(p.grid), y - dy, p.yMin, p.yMax, p.logY),
         held.last
       );
     } else if (!held.handle && p.slide)
       held.last = moveMark(
         s,
-        stepAt(within(x, p.slide, p.xMin, p.xMax, p.logX), p.slide[2]),
+        stepAt(p.slide, x, p.xMin, p.xMax, p.logX),
         held.last[0]
       );
   };
@@ -1155,7 +1207,7 @@ function paint(el: HTMLElement, s: State) {
   const direct = widest <= width * 0.3 && named.length * 15 <= height * 0.6;
   // Lines that only a key names also differ in dash, whatever their colors.
   const dash = (i: number) => (direct || !named.length || !i ? undefined : String(i));
-  const drawn = lines.map(([, points]) => drawable(placed(points, p)));
+  const drawn = lines.map(([, points]) => pieces(points).map((piece) => drawable(placed(piece, p))));
   const seen = drawn.map(lastSeen);
   // Beside the plot there is as much room as the names need that begin near
   // its end, and none for those that begin well inside it.
@@ -1239,16 +1291,31 @@ function paint(el: HTMLElement, s: State) {
     el.setAttribute('points', inField(outlines[i]));
     color(el, areas[i][2]);
   });
+  // A line is one element, a point of it alone a dot, and one with gaps a group of both.
+  const kindOf = (piece: readonly unknown[]) => (piece.length > 1 ? 'polyline' : 'circle');
+  const drawPiece = (el: Element, piece: (typeof drawn)[number][number], r: number) => {
+    if (piece.length > 1) el.setAttribute('points', inField(piece));
+    else place(el, { cx: piece[0][0] * across, cy: piece[0][1] * down, r });
+  };
+  const lineKind = (i: number) => (drawn[i].length > 1 ? 'g' : kindOf(drawn[i][0]));
   fit(
     parts.lines,
     lines.length,
-    (i) => shape(lines[i][1].length > 1 ? 'polyline' : 'circle'),
-    (el, i) => (el.localName === 'polyline') === lines[i][1].length > 1
+    (i) => shape(lineKind(i)),
+    (el, i) => el.localName === lineKind(i)
   ).forEach((el, i) => {
-    const [, points, tone] = lines[i];
-    if (points.length > 1) el.setAttribute('points', inField(drawn[i]));
-    else place(el, { cx: drawn[i][0][0] * across, cy: drawn[i][0][1] * down, r: 3.5 });
-    color(el, tone, i);
+    if (drawn[i].length < 2) drawPiece(el, drawn[i][0], 3.5);
+    else
+      fit(
+        el,
+        drawn[i].length,
+        (k) => shape(kindOf(drawn[i][k])),
+        (part, k) => part.localName === kindOf(drawn[i][k])
+      ).forEach((part, k) => {
+        drawPiece(part, drawn[i][k], 3);
+        attribute(part, 'data-dash', dash(i));
+      });
+    color(el, lines[i][2], i);
     attribute(el, 'data-dash', dash(i));
   });
 
@@ -1256,7 +1323,7 @@ function paint(el: HTMLElement, s: State) {
   const boxes: Box[] = [];
   const texts: Name[] = [];
   const floor = top + down;
-  const curves = drawn.flatMap((points) =>
+  const curves = drawn.flat().flatMap((points) =>
     points.slice(1).map(([bx, by], i) => {
       const [ax, ay] = points[i];
       return [left + ax * across, top + ay * down, left + bx * across, top + by * down];
@@ -1401,8 +1468,8 @@ function paint(el: HTMLElement, s: State) {
   // No name lies on a point or on the handle.
   const dotted = dots.filter(([, dx, dy]) => shown(dx, x) && shown(dy, y));
   for (const [, dx, dy] of dotted) boxes.push([X(dx) - 5, Y(dy) - 5, X(dx) + 5, Y(dy) + 5]);
-  // Nor on a line that is only one point.
-  for (const [, [[lx, ly], next]] of lines)
+  // Nor on a line that is only one point, or on one between two gaps.
+  for (const [[lx, ly], next] of lines.flatMap(([, points]) => pieces(points)))
     if (!next && shown(lx, x) && shown(ly, y)) boxes.push([X(lx) - 4, Y(ly) - 4, X(lx) + 4, Y(ly) + 4]);
   if (handle) boxes.push([X(handle[0]) - 12, Y(handle[1]) - 12, X(handle[0]) + 12, Y(handle[1]) + 12]);
 
@@ -1492,9 +1559,9 @@ function paint(el: HTMLElement, s: State) {
       const far: Name[] = [];
       // Every so many pixels back along the line, on either side of it, where it is on the plot.
       let walked = 0;
-      const points = drawn[i];
-      for (let n = points.length - 1; n > 0 && far.length < 64; n--) {
-        const [ax, ay, bx, by] = [points[n], points[n - 1]].flatMap(([lx, ly]) => [left + lx * across, top + ly * down]);
+      const legs = drawn[i].flatMap((points) => points.slice(1).map((to, n) => [to, points[n]]));
+      for (let n = legs.length - 1; n >= 0 && far.length < 64; n--) {
+        const [ax, ay, bx, by] = legs[n].flatMap(([lx, ly]) => [left + lx * across, top + ly * down]);
         const long = Math.hypot(bx - ax, by - ay);
         const [from, to] = through([left, top, ex, floor], [ax, ay, bx, by]) ?? [1, 0];
         const next = 24 - (walked % 24);
@@ -1776,10 +1843,6 @@ function paint(el: HTMLElement, s: State) {
       [grip.children[2], 8],
     ] as const)
       place(circle, { cx: X(handle[0]), cy: Y(handle[1]), r });
-    const grain = (at: number) =>
-      p.grid && p.grid[at + 2] && !(at ? p.logY : p.logX)
-        ? (p.grid[at + 1] - p.grid[at]) / p.grid[at + 2]
-        : 0;
     const where = whereIs(p, handle);
     const words: Record<string, string | undefined> = p.drag
       ? {
@@ -1790,9 +1853,9 @@ function paint(el: HTMLElement, s: State) {
           'aria-valuemax': String(p.grid?.[2] ?? 0),
           'aria-valuenow': String(handleSteps(s)[0]),
           'aria-valuetext':
-            said(x.name, x.full(handle[0], grain(0), p.drag)) +
+            said(x.name, x.full(handle[0], p.grid && grainOf(wayAcross(p.grid), handle[0], p.logX), p.drag)) +
             ', ' +
-            said(y.name, y.full(handle[1], grain(3), p.drag)) +
+            said(y.name, y.full(handle[1], p.grid && grainOf(wayUp(p.grid), handle[1], p.logY), p.drag)) +
             (where && ', ' + where),
           'aria-disabled': off ? 'true' : undefined,
         }
