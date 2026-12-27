@@ -267,16 +267,27 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
   };
   // A point that is written without a value, as people write data that is missing.
   const blank=at=>at==null||at===false||(Array.isArray(at)?at.length>1&&(at[0]==null||at[1]==null):record(at)&&["$x","$y"].some(key=>key in at&&at[key]==null));
+  // A height that is none, as a sum leaves it (0/0, 1/0), as a file has it ("", "n/a") or as a record leaves it out.
+  const none=at=>{
+    const y=Array.isArray(at)?at[1]:record(at)?field(at,"y"):at;
+    if(y===undefined)return record(at)&&Object.keys(at).length===1;
+    return y===false||typeof y==="number"&&!Number.isFinite(y)||typeof y==="string"&&/^(?:[-\\u2013\\u2014.?]*|n\\/?a|nan|null|none)$/i.test(read(y).trim());
+  };
   // Points as pairs, as records with x and y, or as heights alone, one per place.
   // A blank one is left out. Where it says the place, a line has a gap there: [x, null].
   const points=(v,prop,who)=>{
     const all=rows(v,prop),heights=!all.some(at=>Array.isArray(at)||record(at));
+    const odd=i=>fail(prop,who+" has a point that is not two finite numbers, at place "+(i+1)+". Write null for a value that is missing");
+    let lost;
     const kept=all.map((at,i)=>{
       const [x,y]=Array.isArray(at)?[num(at[0]),num(at[1])]:record(at)?[num(field(at,"x")),num(field(at,"y"))]:[heights||!blank(at)?i:undefined,num(at)];
       if(blank(at))return prop==="lines"&&fin(x)?[x,null]:undefined;
-      if(!fin(x)||!fin(y))fail(prop,who+" has a point that is not two finite numbers, at place "+(i+1)+". Write null for a value that is missing");
+      if(prop==="lines"&&fin(x)&&none(at)){if(lost===undefined)lost=i;return [x,null]}
+      if(!fin(x)||!fin(y))odd(i);
       return [x,y];
     }).filter(Boolean);
+    // One that has no height anywhere is a mistake.
+    if(lost!==undefined&&kept.every(([,y])=>y===null))odd(lost);
     // It begins and ends at a value, and has one gap where several are missing.
     const out=kept.filter(([,y],i)=>y!==null||i&&kept[i-1][1]!==null);
     if(out.length&&out[out.length-1][1]===null)out.pop();

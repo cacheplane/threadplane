@@ -560,7 +560,7 @@ function marked(p: PlotItem, y: Axis) {
 /**
  * The bracket at the mark: where it goes from and to, and the second less the
  * first as words, as fine as the two are written beside it. There is none
- * where one of the two has no value.
+ * where one of the two has no value or is cut off as too far away.
  */
 function gapAt(p: PlotItem, y: Axis) {
   const { lines = [], rules = [], gap, mark } = p;
@@ -573,10 +573,12 @@ function gapAt(p: PlotItem, y: Axis) {
     const text = line ? lineText(y, value, known(line[1]), mark) : y.given(value);
     // The decimals it is written with. A large amount is cut to a few figures.
     const fine = y.money ? (text.includes('.') ? 2 : 0) : /^-?[\d,]+\.(\d+)(?![\d.]*[kMBT])/.exec(text)?.[1].length ?? 0;
-    return { value, fine, name: (line ?? rule)[0] };
+    return { value, fine, name: (line ?? rule)[0], more: /^(over|under) /.test(text) };
   });
   const [from, to] = ends;
   if (!from || !to) return undefined;
+  // How far apart two are is not known where one of them is more than it says.
+  if (from.more || to.more) return undefined;
   const amount = y.apart(to.value - from.value, Math.max(from.fine, to.fine));
   return { from, to, amount, text: said(gap[2], amount) };
 }

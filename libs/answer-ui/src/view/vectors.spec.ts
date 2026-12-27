@@ -197,6 +197,13 @@ test('the slider says the bearing, also of an arrow whose name does not', () => 
   expect(said('Pull 50 N', { north: false })).toBe('Pull 50 N, 30° right of up');
 });
 
+test('the angle is between two names that differ, also where a number is all that does', () => {
+  const said = (a: string, b: string) => describeVectors({ label: 'A', unit: 'NM', angle: 90, arrows: [[a, 90, 20, 'ink', 'to'], [b, 180, 9, 'ink', 'to']] });
+  expect(said('Leg 1 090°, 20 NM', 'Leg 2 180°, 9 NM')).toContain('90° between Leg 1 and Leg 2.');
+  expect(said('Leg 1 20 NM', 'Leg 2 9 NM, 80° right of up')).toContain('90° between Leg 1 and Leg 2.');
+  expect(said('Course 090°, 20 NM', 'Track 180°, 9 NM')).toContain('90° between Course and Track.');
+});
+
 test('Left and Right turn the arrow a step, Up and Down change its length', () => {
   const onChange = vi.fn();
   const el = mount(wind(300, 15), { change: onChange });

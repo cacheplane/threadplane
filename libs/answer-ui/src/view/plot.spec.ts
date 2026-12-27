@@ -1990,6 +1990,18 @@ describe('an amount as far off as a place can be', () => {
     }
     expect(describePlot({ ...growth, yTitle: 'Cost ($)' })).toContain('highest over $');
   });
+  test('has no bracket to it, because how far apart the two are is not known', () => {
+    const lines: PlotItem['lines'] = [...(growth.lines ?? []), ['f', [[0, 2], [100, 3], [300, far]]]];
+    const { q, again } = draw({ ...growth, lines, gap: [0, 1, 'Lead'] });
+    for (const mark of [150, 200, 250]) {
+      again({ ...growth, lines, gap: [0, 1, 'Lead'], mark });
+      expect(q('.xy-gap').getAttribute('display'), String(mark)).toBe('none');
+      expect(q('.xy-said').textContent).not.toContain('Lead');
+    }
+    again({ ...growth, lines, gap: [0, 1, 'Lead'], mark: 100 });
+    expect(q('.xy-gap').hasAttribute('display')).toBe(false);
+    expect(q('.xy-said').textContent).toContain('Lead -2 from e to f');
+  });
 });
 
 describe('the gap at the mark', () => {

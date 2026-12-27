@@ -159,18 +159,37 @@ export const vectorsGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{$
   const named=take("sum","result","resultant","total","net");
   const chain=on(take("chain","chained","tailToHead","headToTail"))||on(named);
   const line=take("resolve","along","axis","onto");
-  // Where up is north an arrow says its bearing. Forces that are not split or added up have a north only by default, and none that means anything.
-  const force=off===undefined&&/^(?:[km]?N|lb[sf]?|kgf?|kips?|pounds?|(?:kilo)?newtons?)$/i.test(unit);
-  const bearings=north&&(!force||chain||line!=null&&line!==false);
   // {editable && setWind} is no handler where it is not editable.
   const move=(handlers.onChange||undefined)??(handlers.onDrag||undefined);
   if(move!==undefined&&typeof move!=="function")fail("onChange","expected a function, such as onChange={(bearing, length) => setWind([bearing, length])}");
-  // Whether a name says the length or the bearing itself, as in "Wind 330° at 30". The number in "Leg 1" or "2,000 ft" is neither.
-  const tells=(words,bearing,length)=>[...words.matchAll(/([a-z]?)(\\d[\\d,]*(?:\\.\\d+)?)\\s*([^\\s\\d,.;:)]*)/gi)].some(([,glued,digits,after])=>{
-    if(after[0]==="\\u00b0"||unit&&after.toLowerCase()===unit.toLowerCase())return true;
-    const n=Number(digits.replace(/,/g,"")),near=0.51*10**-(digits.split(".")[1]??"").length;
-    return !glued&&n>=10&&(Math.abs(n-length)<=near||n<=360&&Math.abs((n%360)-bearing)<=near);
-  });
+  // What a name says itself, its bearing and its length, as in "Wind 330° at 30". The number in "Leg 1", "2,000 ft" or "15°C" is neither.
+  const tells=(words,bearing,length)=>{
+    let way=false,far=false;
+    for(const [,before,digits,after] of words.matchAll(/([a-z]|(?:\\bat\\s*|[@\\/]\\s*))?(\\d[\\d,]*(?:\\.\\d+)?)\\s*([^\\s\\d,.;:)]*)/gi)){
+      const n=Number(digits.replace(/,/g,"")),near=0.51*10**-(digits.split(".")[1]??"").length,own=after.toLowerCase(),is=unit.toLowerCase();
+      const alone=!/^[a-z]$/i.test(before??""),long=Math.abs(n-length)<=near;
+      if(own[0]==="\\u00b0"){if(!/^.[cf]\\b/.test(own))way=true}
+      // "5 knots" and "5kts" are 5 kt.
+      else if(unit&&(own===is||long&&own&&own[0]===is[0]))far=true;
+      // A digit by itself may count something, unless it is said to be a speed.
+      else if(alone&&(digits.length>1||before)){
+        if(long)far=true;
+        else if(n<=360&&digits.length>1&&Math.abs((n%360)-bearing)<=near)way=true;
+      }
+    }
+    return [way,far];
+  };
+  let written=take("arrows","arrow","vectors","vector");
+  const forces=take("forces"),pushed=written==null&&forces!=null;
+  if(pushed)written=forces;
+  if(!Array.isArray(written))written=written==null||written===false?[]:[written];
+  // {windy && [...]} is nothing where it is not windy.
+  written=written.filter(e=>e!=null&&e!==false&&e!==true);
+  if(!written.some(e=>Array.isArray(e)||record(e)))written=written.length?[written]:[];
+  // Where up is north an arrow says its bearing. Forces that are not split or added up have a north only by default, and none that means anything.
+  const force=off===undefined&&(pushed||(unit?/^(?:[km]?N|lb[sf]?|kgf?|kips?|pounds?|(?:kilo)?newtons?|g|m\\/s(?:\\u00b2|\\^?2))$/i.test(unit)
+    :written.some(e=>Object.values(e).some(v=>typeof v==="string"&&/\\b(?:lift|weight|drag|thrust|gravity|friction|tension)\\b/i.test(read(v))))));
+  const bearings=north&&(!force||chain||line!=null&&line!==false);
   let whole=true;
   const every=on(take("xy"));
   // Whether an arrow has a place in it for something that is not there yet, as in ["Drift", null, null].
@@ -220,25 +239,22 @@ export const vectorsGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{$
     if(length>1e12)fail("arrows","a length of "+said(b)+" is too long to draw. Count in a larger unit");
     whole=whole&&Number.isInteger(num(b))&&(!xy||Number.isInteger(num(a)));
     // A name alone gets the length after it, and before that the bearing it was written with.
-    let words=text(more.label,80);
-    if(!tells(words,bearing,length)){
-      const from=more.sense==="from",turned=!i&&move;
+    let words=text(more.label,80),tail="";
+    const from=more.sense==="from",turned=!i&&move&&length,[way,far]=tells(words,bearing,length);
+    if(!way&&!far){
       if(from)words=words.replace(/\\s+from$/i,"");
       // "Wind from the west" says from by itself.
       const said=length&&north&&(turned||bearings&&!xy)?(!from||/\\bfrom\\b/i.test(words)?"":words?"from ":"From ")+three(bearing)+", ":"";
-      words=(words?words+" ":"")+said+amount(length)+suffix;
-      // One that a person turns says where it points, also where up is only up.
-      if(length&&!north&&turned)words+=", "+(from?"from ":"")+where(bearing);
+      tail=(words?" ":"")+said+amount(length)+suffix;
     }
+    // One that a person turns says where it points, also where up is only up, or where its name has the length.
+    if(turned&&!way&&(far||!north))tail+=", "+(from?"from ":"")+(north?three(bearing):where(bearing));
+    words=words.slice(0,120-tail.length)+tail;
     // An arrow in the color of the page could not be seen.
     const p=more.paint==="paper"||more.paint==="tint"?"muted":more.paint;
     return [words,bearing,length,p??"ink",more.sense??"to"];
   };
-  let written=take("arrows","arrow","vectors","vector","forces");
-  if(!Array.isArray(written))written=written==null||written===false?[]:[written];
-  // {windy && [...]} is nothing where it is not windy.
-  written=written.filter(e=>e!=null&&e!==false&&e!==true);
-  const drawn=(written.some(e=>Array.isArray(e)||record(e))?written:written.length?[written]:[]).map(arrowOf);
+  const drawn=written.map(arrowOf);
   const arrows=drawn.filter(Boolean);
   if(!arrows.length)fail("arrows","there is nothing to draw. Write arrows={[[label, bearing, length]]}, such as [[\\"Wind\\", 330, 30]]");
   if(arrows.length>${vectorsMost})fail("arrows","at most ${vectorsMost} arrows fit in one picture, not "+arrows.length);

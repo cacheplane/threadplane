@@ -87,6 +87,12 @@ const bare = (text: string) =>
     .split(/\s*[\d(−]/)[0]
     .replace(/[\s,:]+$/, '')
     .replace(/(^|\s+)(from|at|on|of|to)$/i, '') || text;
+/** Two arrows by their names alone. "Leg 1 090°, 20 NM" and "Leg 2 180°, 9 NM" are not both Leg. */
+function bareOf(...texts: [string, string]) {
+  const [a, b] = texts.map(bare);
+  if (a !== b) return [a, b];
+  return texts.map((text) => text.replace(/\s+(?:from )?(?:\d{3}°, )?[\d,.]+(?: [^\d\s]\S*)?(?:, [^,]*(?:°|up|down|left|right))?$/, '') || text);
+}
 /** A direction where up is only up. */
 function wayWords(bearing: number) {
   const at = Math.round(wrap(bearing)) % 360;
@@ -145,7 +151,7 @@ function wordsOf(p: VectorsItem) {
     ...(p.parts && p.resolve !== undefined
       ? [`Along ${north ? three(p.resolve) : wayWords(p.resolve)} and across it: ${p.parts[0]}, ${p.parts[1]}`]
       : []),
-    ...(p.angle !== undefined && second ? [`${p.angle}° between ${bare(p.arrows[0][0])} and ${bare(second)}`] : []),
+    ...(p.angle !== undefined && second ? [`${p.angle}° between ${bareOf(p.arrows[0][0], second).join(' and ')}`] : []),
   ];
 }
 /** The text equivalent of the arrows, in plain words. */

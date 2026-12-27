@@ -303,7 +303,19 @@ describe('what is not there yet', () => {
     // A line with no value yet is not there, and neither is a gap to it.
     expect(item({ ...two, lines: [two.lines[0], ['You', [[0, null], [60, null]]]], gap: ['Stall', 'You'] })).toEqual(item({ ...two, lines: [two.lines[0]] }));
     // What is no point at all is still a mistake.
-    for (const wrong of [[5], [5, NaN], 'here', { $x: 5 }]) expect(refused({ label: 'A', lines: [['l', [[0, 0], wrong]]] })).toMatch(/at place 2\. Write null for a value that is missing$/);
+    for (const wrong of [[5], [5, 'high'], [NaN, 5], 'here', { $x: 5, $value: 3 }]) expect(refused({ label: 'A', lines: [['l', [[0, 0], wrong]]] })).toMatch(/at place 2\. Write null for a value that is missing$/);
+  });
+  test('a height that a sum, a file or a record leaves out is a gap, and does not cost the plot', () => {
+    const line = (points: unknown[]) => item({ label: 'A', lines: [['l', points]] }).lines?.[0][1];
+    // 1/x where x is zero, the root of what is below zero, an empty column, and a record without the field.
+    for (const none of [NaN, Infinity, -Infinity, false, '', ' ', '-', '\u2014', 'n/a', 'N/A', 'null', 'NaN', '...'])
+      expect(line([[-1, 1], [0, none], [1, 2]]), String(none)).toEqual([[-1, 1], [0, null], [1, 2]]);
+    expect(line([{ $x: 0, $y: 1 }, { $x: 1 }, { $x: 2, $y: 3 }])).toEqual([[0, 1], [1, null], [2, 3]]);
+    expect(item({ label: 'A', lines: [1, NaN, 3] }).lines).toEqual([['', [[0, 1], [1, null], [2, 3]]]]);
+    // A line that has no height anywhere is a mistake, and a region is no line.
+    expect(refused({ label: 'A', lines: [['l', [[0, NaN], [1, NaN]]]] })).toMatch(/at place 1\. Write null/);
+    expect(refused({ label: 'A', lines: [['l', [[0, null], [1, NaN]]]] })).toMatch(/at place 2\. Write null/);
+    expect(refused({ label: 'A', areas: [['l', [[0, 1], [1, Infinity], [2, 0], [3, 0]]]] })).toMatch(/at place 2\. Write null/);
   });
   test('the axes and the mark go by the values, not by the gaps', () => {
     const onMark = vi.fn();
@@ -392,7 +404,7 @@ describe('what cannot be drawn', () => {
     [{ label: 'A', lines: 'up' }, 'plot lines: expected a list'],
     [{ label: 'A', lines: [['Vs', []]] }, 'plot lines: "Vs" needs a point or more, and has 0'],
     [{ label: 'A', lines: [['Vs', 5]] }, 'plot lines: each one is [name, points], and number 1 is not'],
-    [{ label: 'A', lines: [['Vs', [[0, 1], [1, NaN]]]] }, 'plot lines: "Vs" has a point that is not two finite numbers, at place 2. Write null for a value that is missing'],
+    [{ label: 'A', lines: [['Vs', [[0, 1], [1, 'high']]]] }, 'plot lines: "Vs" has a point that is not two finite numbers, at place 2. Write null for a value that is missing'],
     [{ label: 'A', lines: [['Vs', [[0, 1], [Infinity, 2]]]] }, 'plot lines: "Vs" has a point that is not two finite numbers, at place 2. Write null for a value that is missing'],
     [{ label: 'A', lines: [['Vs', [[0, 1]]], ['', [[0, 'high']]]] }, 'plot lines: number 2 has a point that is not two finite numbers, at place 1. Write null for a value that is missing'],
     [{ label: [1, 2], lines: [curve] }, 'plot label: a name is text'],

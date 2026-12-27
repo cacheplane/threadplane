@@ -78,7 +78,7 @@ test('an arrow is a name, a bearing and a length', () => {
   ]);
   // {windy && [...]} is nothing where it is not windy.
   expect(arrows([['Wind', 330, 30], false, null])).toEqual([['Wind 30', 330, 30, 'ink', 'to']]);
-  for (const name of ['arrow', 'vectors', 'vector', 'forces']) expect(made({ [name]: [['Wind', 330, 30]] }).arrows).toEqual([['Wind 330°, 30', 330, 30, 'ink', 'to']]);
+  for (const name of ['arrow', 'vectors', 'vector']) expect(made({ [name]: [['Wind', 330, 30]] }).arrows).toEqual([['Wind 330°, 30', 330, 30, 'ink', 'to']]);
   expect(arrows([['x'.repeat(100), 0, 5]])).toEqual([['x'.repeat(80) + ' 5', 0, 5, 'ink', 'to']]);
 });
 
@@ -228,6 +228,10 @@ test('a number in a name that is neither its length nor its bearing does not sta
   for (const text of ['Wind 180/45', 'Wind 45', 'Wind 180', 'Wind 45 kt at 3,000 ft', 'Gust 12kt', '40° off the nose', 'Wind 180° at 45 kt']) expect(said(text), text).toBe(text);
   expect(said('Wind 000 at 45', 0)).toBe('Wind 000 at 45');
   expect(said('Wind 45.1', 180, 45.13)).toBe('Wind 45.1');
+  // Small ones too, where a word says what they are.
+  for (const text of ['Wind 5 knots', 'Wind 5kts', 'Wind at 5', 'Wind @5', 'Wind 180/5']) expect(said(text, 180, 5), text).toBe(text);
+  expect(said('Wind 005 at 8', 5, 8)).toBe('Wind 005 at 8');
+  expect(said('Air at 15°C')).toBe('Air at 15°C from 180°, 45 kt');
 });
 
 test('an arrow that a person turns says where it points', () => {
@@ -240,6 +244,29 @@ test('an arrow that a person turns says where it points', () => {
   expect(said({ north: false }, [['Gust', 300, 5, 'from']])).toEqual(['Gust 5 N, from 60° left of up']);
   expect(said({}, [['Pull', 30, 40, 'xy']])).toEqual(['Pull 037°, 50 N']);
   expect(said({}, [['Calm', 30, 0]])).toEqual(['Calm 0 N']);
+  // Also where its name has the length already. One that has the bearing says it.
+  expect(said({ north: false }, [['Pull 50 N', 30, 50], ['Push 50 N', 30, 50]])).toEqual(['Pull 50 N, 30° right of up', 'Push 50 N']);
+  expect(said({ unit: 'kt' }, [['Ship 10 kt', 41, 10]])).toEqual(['Ship 10 kt, 041°']);
+  expect(said({ unit: 'kt' }, [['Wind 10 kt', 41, 10, 'from']])).toEqual(['Wind 10 kt, from 041°']);
+  for (const name of ['Ship 041° at 10 kt', 'Ship 041', '40° off the nose']) expect(said({ unit: 'kt' }, [[name, 41, 10]]), name).toEqual([name]);
+});
+
+test('forces are known by their unit, by the prop, or by their names where there is no unit', () => {
+  const said = (props: Props) => (made(props).arrows as string[][]).map(([text]) => text);
+  expect(said({ forces: [['Up', 0, 5], ['Push', 90, 3]] })).toEqual(['Up 5', 'Push 3']);
+  expect(said({ arrows: [['Lift', 0, 5], ['Crate', 90, 3]] })).toEqual(['Lift 5', 'Crate 3']);
+  expect(said({ arrows: [{ $label: 'Total drag', $bearing: 270, $length: 5 }] })).toEqual(['Total drag 5']);
+  for (const unit of ['g', 'm/s²', 'm/s^2']) expect(said({ unit, arrows: [['Load', 0, 2]] })).toEqual([`Load 2 ${unit}`]);
+  // A speed or a distance is none, whatever its name.
+  expect(said({ unit: 'kt', arrows: [['Drag', 270, 5]] })).toEqual(['Drag 270°, 5 kt']);
+  expect(said({ arrows: [['Uplift Road', 270, 5]] })).toEqual(['Uplift Road 270°, 5']);
+  expect(said({ forces: [['Up', 0, 5]], north: true })).toEqual(['Up 360°, 5']);
+});
+
+test('a name with all it says is never too long for the page', () => {
+  const [[text]] = made({ unit: 'nautical miles per hour!', arrows: [['x'.repeat(90), 179, 1e12, 'from']], north: false }, { onChange: () => undefined }).arrows as string[][];
+  expect(text).toHaveLength(120);
+  expect(text).toMatch(/^x+ 1,000,000,000,000 nautical miles per hour!, from 179° right of up$/);
 });
 
 test('the first arrow in two parts, along a bearing and across it', () => {
