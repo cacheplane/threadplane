@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import { handleBase } from '../view/codes';
+import { guestCut } from './habits.js';
 
 // A plot: lines, regions and points on two numeric axes. This file is its
 // language side: the props a model may write, the fixed item the host
@@ -224,7 +225,7 @@ export function checkPlot(p: PlotFields): string | undefined {
  *
  * It uses `word`, `color` and `read` of the JSX runtime.
  */
-export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
+export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestCut}
   const fail=(prop,why)=>{throw Error("plot "+prop+": "+why)};
   // What the model wrote under one of these names. The first one counts.
   const take=(...names)=>{
@@ -247,9 +248,9 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
   const title=(v,prop)=>{
     if(v==null)return "";
     if(typeof v!=="string"&&typeof v!=="number"&&typeof v!=="boolean")fail(prop,"a name is text");
-    return word(v).trim().slice(0,120);
+    return word(v).trim();
   };
-  const quoted=(text,i)=>text?'"'+text+'"':"number "+(i+1);
+  const quoted=(text,i)=>text?'"'+cut(text,120)+'"':"number "+(i+1);
   const tidy=v=>Number(v.toPrecision(12));
   // The paints, and the words people use for them.
   const paints={ink:"ink",black:"ink",muted:"muted",gray:"muted",grey:"muted",signal:"signal",accent:"signal",primary:"signal",tint:"tint",paper:"paper",white:"paper",
@@ -408,8 +409,8 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
 
   const unit=(text,u)=>{u=title(u,"unit");return !u||text.endsWith(")")?text:text?text+" ("+u+")":u};
   const yUnit=take("yUnit","unit");
-  const xTitle=unit(title(take("x","xLabel","xTitle","xAxis"),"x"),take("xUnit")).slice(0,120);
-  const yTitle=unit(title(take("y","yLabel","yTitle","yAxis"),"y"),yUnit).slice(0,120);
+  const xTitle=cut(unit(title(take("x","xLabel","xTitle","xAxis"),"x"),take("xUnit")),120);
+  const yTitle=cut(unit(title(take("y","yLabel","yTitle","yAxis"),"y"),yUnit),120);
 
   // Loose things with a name first are dots. Anything else under points is a line.
   let loose=take("points"),spots=take("dots","markers");
@@ -418,6 +419,10 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
   const areas=series(take("areas","regions"),"areas",3);
   const dots=dotted(spots);
   const rules=ruled(take("rules","limits"));
+  // The gap finds a line or a rule by its whole name. Only what is drawn is cut, and two that differ stay two.
+  const levels=[...lines.map(([text])=>text),...rules.map(([text,axis])=>axis==="y"?text:undefined)];
+  const called=[...lines,...areas,...dots,...rules];
+  cuts(called.map(([text])=>text),120).forEach((text,i)=>{called[i][0]=text});
   // Where the answer wants the numbers of an axis: a number, or one with the
   // words to write there. A number alone would say how many. The page knows that.
   const ticked=(v,prop)=>{
@@ -430,7 +435,7 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
       at=num(at);
       if(at==null&&unset(e))return;
       if(!fin(at))fail(prop,"each one is a number or [number, text], and number "+(i+1)+" is not");
-      return [at,title(text,prop).slice(0,24).trim()];
+      return [at,cut(title(text,prop),24)];
     }).filter(Boolean).sort((a,b)=>a[0]-b[0]).filter(([at],i,list)=>!i||at!==list[i-1][0]);
     return all.length>${mostTicks}?all.filter((_,i)=>i%Math.ceil(all.length/${mostTicks})===0):all;
   };
@@ -570,23 +575,22 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
     const [from,to,said]=Array.isArray(e)?e:record(e)?[field(e,"from"),field(e,"to"),field(e,"name","label","text")]:[];
     if((from==null||to==null)&&unset(e))break bracket;
     if(from==null||to==null||Array.isArray(from)||record(from))fail("gap","needs the names of two lines, as in [from, to, name]");
-    const levels=[...lines.map(([text])=>text),...rules.map(([text,axis])=>axis==="y"?text:undefined)];
-    const same=text=>text.toLowerCase();
+    const same=text=>text.replace(/\\s+/g," ").toLowerCase();
     const [a,b]=[from,to].map(v=>{
       const text=title(v,"gap");
       let i=levels.indexOf(text);
       if(i<0)i=levels.findIndex(one=>one!==undefined&&same(one)===same(text));
       if(i<0&&text&&absent)return;
-      if(i<0||!text)fail("gap",(text?'"'+text+'"':"a line without a name")+" is not the name of a line or of a rule across the plot");
+      if(i<0||!text)fail("gap",(text?quoted(text):"a line without a name")+" is not the name of a line or of a rule across the plot");
       return i;
     });
     if(a===undefined||b===undefined)break bracket;
     if(a===b)fail("gap","needs two lines, and has one twice");
-    gap=[a,b,title(said,"gap")];
+    gap=[a,b,cut(title(said,"gap"),120)];
   }
   const off=on(take("disabled"));
-  const text=title(take("label","title"),"label");
-  const label=text||(yTitle&&xTitle?yTitle+" against "+xTitle:yTitle||(lines[0]||areas[0]||dots[0]||[])[0]||"Plot").slice(0,120);
+  const text=cut(title(take("label","title"),"label"),120);
+  const label=text||cut(yTitle&&xTitle?yTitle+" against "+xTitle:yTitle||(lines[0]||areas[0]||dots[0]||[])[0]||"Plot",120);
 
   for(const key of Object.keys(rest))delete rest[key];
   rest.label=label;

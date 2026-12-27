@@ -79,7 +79,7 @@ test('an arrow is a name, a bearing and a length', () => {
   // {windy && [...]} is nothing where it is not windy.
   expect(arrows([['Wind', 330, 30], false, null])).toEqual([['Wind 30', 330, 30, 'ink', 'to']]);
   for (const name of ['arrow', 'vectors', 'vector']) expect(made({ [name]: [['Wind', 330, 30]] }).arrows).toEqual([['Wind 330°, 30', 330, 30, 'ink', 'to']]);
-  expect(arrows([['x'.repeat(100), 0, 5]])).toEqual([['x'.repeat(80) + ' 5', 0, 5, 'ink', 'to']]);
+  expect(arrows([['x'.repeat(100), 0, 5]])).toEqual([['x'.repeat(79) + '\u2026 5', 0, 5, 'ink', 'to']]);
 });
 
 test('an arrow written as its parts across and up', () => {
@@ -266,7 +266,7 @@ test('forces are known by their unit, by the prop, or by their names where there
 test('a name with all it says is never too long for the page', () => {
   const [[text]] = made({ unit: 'nautical miles per hour!', arrows: [['x'.repeat(90), 179, 1e12, 'from']], north: false }, { onChange: () => undefined }).arrows as string[][];
   expect(text).toHaveLength(120);
-  expect(text).toMatch(/^x+ 1,000,000,000,000 nautical miles per hour!, from 179° right of up$/);
+  expect(text).toMatch(/^x+\u2026 1,000,000,000,000 nautical miles per hour!, from 179° right of up$/);
 });
 
 test('the first arrow in two parts, along a bearing and across it', () => {

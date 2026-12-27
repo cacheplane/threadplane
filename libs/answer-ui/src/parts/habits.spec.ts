@@ -87,6 +87,9 @@ test('spans, parts and actors that differ only in their middles stay different',
     [`<meter parts={[["${a}",1],["${b}",2]]} />`, (item: ViewItem) => (item.parts as unknown as [string][]).map(([name]) => name)],
     [`<sequence messages={[["${a}","${b}","x"]]} />`, (item: ViewItem) => item.actors as string[]],
     [`<graph nodes={["${a}","${b}"]} />`, (item: ViewItem) => (item.nodes as unknown as [string][]).map(([name]) => name)],
+    [`<plot lines={[["${a}",[[0,1],[1,2]]],["${b}",[[0,3],[1,4]]]]} />`, (item: ViewItem) => (item.lines as unknown as [string][]).map(([name]) => name)],
+    [`<plot lines={[["${a}",[[0,1],[1,2]]]]} rules={[["${b}","y",3]]} />`, (item: ViewItem) => [...(item.lines as unknown as [string][]), ...(item.rules as unknown as [string][])].map(([name]) => name)],
+    [`<vectors arrows={[["${a}",10,20],["${b}",20,30]]} />`, (item: ViewItem) => (item.arrows as unknown as [string][]).map(([name]) => name)],
   ] as [string, (item: ViewItem) => string[]][]) {
     const [first, second] = names(drawn(body));
     expect(first, body).toContain('east');
@@ -114,10 +117,24 @@ test.each([
   '<steps items={["a"]}',
   '<formula value="x"',
   '<code value="x"',
+  '<plot dots={[["a",1,1]]}',
+  '<vectors arrows={[["a",1,1]]}',
 ])('a long label of %s ends in an ellipsis at 120 characters, as those of all tags do', (tag) => {
   expect(drawn(`${tag} label="${label}" />`).label).toBe(label.slice(0, 119) + '\u2026');
   const family = '\u{1f469}\u200d\u{1f469}\u200d\u{1f467}';
   expect(drawn(`${tag} label="${'x'.repeat(116) + family}" />`).label).toBe('x'.repeat(116) + '\u2026');
+});
+
+test.each([
+  ['the name of a line', (text: string) => `<plot lines={[["${text}",[[0,1],[1,2]]]]} />`, 120],
+  ['a dot', (text: string) => `<plot dots={[["${text}",1,1]]} />`, 120],
+  ['a tick', (text: string) => `<plot dots={[["a",1,1]]} xTicks={[[1,"${text}"]]} />`, 24],
+  ['the name of an axis', (text: string) => `<plot x="${text}" dots={[["a",1,1]]} />`, 120],
+  ['an arrow', (text: string) => `<vectors arrows={[["${text}",10,20]]} />`, 80],
+  ['a sum', (text: string) => `<vectors arrows={[["a",10,20]]} sum="${text}" />`, 80],
+])('%s too long for its place is cut before a whole character and says so', (_, body, most) => {
+  const start = 'x'.repeat(most - 2);
+  expect(JSON.stringify(drawn(body(start + '\u{1f469}\u200d\u{1f467}')))).toMatch(new RegExp(`"${start}\u2026[" ]`));
 });
 
 const name = 'The service that keeps the sessions of the people who are signed in';
@@ -129,10 +146,29 @@ test.each([
     `<cells rows={[["${name}",[1,2]],["DB",[3]]]} mark={[[1,"${name}"]]} dim={["${name}"]} pointers={[[0,"i",null,"${name}"]]} spans={[[0,1,"w",null,"${name}"]]} />`,
     { mark: [1], dim: [0, 1], pointers: [[0, 0, 'i']], spans: [[0, 0, 1, 'w']] },
   ],
+  [
+    'plot',
+    `<plot lines={[["${name.repeat(2)} east",[[0,1],[1,2]]],["${name.repeat(2)} west",[[0,3],[1,4]]]]} mark={1} gap={["${name.repeat(2)} east","${name.repeat(2)} west"]} />`,
+    { gap: [0, 1, ''] },
+  ],
   ['tokens', `<tokens parts={[["-",""],["${name.repeat(10)}","long"]]} mark="${name.repeat(10)}" />`, { mark: 1 }],
 ])('a %s finds a name that is cut only where it is drawn', (_, body, fields) => {
   const item = drawn(body);
   expect(item).toMatchObject(fields);
   expect(JSON.stringify(item)).toContain('\u2026');
   expect(JSON.stringify(item)).not.toContain(name + '"');
+});
+
+test('eight drawings with as many names as they take stay within the work of one answer', () => {
+  const of = (count: number, text: string) => `Array.from({length:${count}},(_,i)=>${text})`;
+  // Each end is written in another case than its node, and the long names are alike but in their middles.
+  const graph = `<graph nodes={${of(40, '"Service number "+i')}} edges={${of(80, '["service number "+i%40,"SERVICE number "+i*7%40,"calls"]')}} />`;
+  const alike = (count: number, more: string) => of(count, `["x".repeat(150)+i+"y".repeat(150),${more}]`);
+  for (const [body, tag] of [
+    [graph, 'graph'],
+    [`<graph nodes={${of(40, '"x".repeat(150)+i+"y".repeat(150)')}} />`, 'graph'],
+    [`<timeline spans={${alike(24, 'i,i+3')}} />`, 'timeline'],
+    [`<plot dots={${alike(12, 'i,i')}} rules={${alike(8, '"y",i')}} lines={${alike(6, '[[0,1],[1,i]]')}} />`, 'plot'],
+  ])
+    expect(drawn(`<box>${body.repeat(8)}<text>${tag}</text></box>`)).toMatchObject({ tag: 'box' });
 });
