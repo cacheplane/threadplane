@@ -1671,4 +1671,34 @@ const [wind,setWind]=useState([240,18]); const [roll,setRoll]=useState(900)`;
       guest.dispose();
     }
   });
+  // One move changes the steps, and a second one was made before the answer to it.
+  const wider = 'n > 5 ? 100 : 10';
+  test.each<[string, string, number, number, number | undefined]>([
+    ['a timeline of other steps', `<timeline label="Day" min={0} max={100} step={n > 5 ? 10 : 1} spans={[["A", 0, 100]]} mark={n} onMark={setN} />`, viewMark(0, 6), viewMark(0, 7), undefined],
+    ['a timeline of another length', `<timeline label="Day" min={0} max={n > 5 ? 200 : 100} step={1} spans={[["A", 0, 100]]} mark={n} onMark={setN} />`, viewMark(0, 6), viewMark(0, 7), undefined],
+    ['a timeline as it was', `<timeline label="Day" min={0} max={100} step={1} spans={[["A", 0, 100]]} mark={n} onMark={setN} />`, viewMark(0, 6), viewMark(0, 7), viewMark(0, 7)],
+    ['a plot whose line is longer', `<plot label="Line" xMin={0} xMax={${wider}} yMin={0} yMax={10} lines={[["L", [[0, 0], [${wider}, 10]]]]} mark={n} step={1} onMark={setN} />`, viewMark(0, 6), viewMark(0, 7), undefined],
+    ['a plot of another width, whose line is as long', `<plot label="Line" xMin={0} xMax={${wider}} yMin={0} yMax={10} lines={[["L", [[0, 0], [10, 10]]]]} mark={n} step={1} onMark={setN} />`, viewMark(0, 6), viewMark(0, 7), viewMark(0, 7)],
+    ['a plot of another height, whose mark goes across', `<plot label="Line" xMin={0} xMax={10} yMin={0} yMax={${wider}} lines={[["L", [[0, 0], [10, 10]]]]} mark={n} step={1} onMark={setN} />`, viewMark(0, 6), viewMark(0, 7), viewMark(0, 7)],
+  ])('%s', (name, body, one, two, carried) => {
+    const guest = engine.open();
+    const delivery = createFrameDelivery(() => undefined);
+    try {
+      const frame = frameOf(guest, body, 'const [n,setN]=useState(2)');
+      delivery.publish(frame);
+      delivery.enqueue(0, one);
+      expect(delivery.take()).toEqual([0, one]);
+      delivery.enqueue(0, two);
+      const next = guest.input(frame.revision, 0, one);
+      // The move went past 5, where the answer takes the other steps or axis.
+      const [before, after] = [frame, next].map((f) => itemsOf(f.nodes)[0]);
+      expect(after.mark).toBe(6);
+      expect(JSON.stringify([after.min, after.max, after.step, after.xMax, after.yMax]) === JSON.stringify([before.min, before.max, before.step, before.xMax, before.yMax])).toBe(name.endsWith('as it was'));
+      delivery.publish(delivery.reconcile(next, true));
+      expect(delivery.take()?.[1]).toBe(carried);
+    } finally {
+      delivery.dispose();
+      guest.dispose();
+    }
+  });
 });

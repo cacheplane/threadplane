@@ -2,6 +2,7 @@ import variant from '@jitl/quickjs-wasmfile-release-sync';
 import { newQuickJSWASMModuleFromVariant } from 'quickjs-emscripten-core';
 import { expect, test, vi } from 'vitest';
 import * as z from 'zod';
+import { jsLiteral } from '../js-literal';
 import type { CompassItem } from '../view/compass';
 import { acceptsCompassTurn, checkCompass, compassAttributes, compassFields, compassGuest, compassMost } from './compass';
 import { guest, record } from './try-guest';
@@ -595,7 +596,7 @@ test('runs in the engine of the guest as it does here', async () => {
     limit: 12,
   };
   const result = context.evalCode(
-    `(()=>{${helpers}const rest=${JSON.stringify(props)};const call=(${compassGuest})(rest,[],{onChange:at=>at+1});return JSON.stringify([rest,call(37),call(0,71)])})()`
+    `(()=>{${helpers}const rest=${jsLiteral(props)};const call=(${compassGuest})(rest,[],{onChange:at=>at+1});return JSON.stringify([rest,call(37),call(0,71)])})()`
   );
   const handle = context.unwrapResult(result);
   const { handler, ...fields } = made(props, { onChange: (at: number) => at + 1 });
@@ -608,7 +609,7 @@ test('runs in the engine of the guest as it does here', async () => {
     [{ strips: [[180, '27']] }, refused({ strips: [[180, '27']] })],
     [{ sectors: [[90, 90]] }, refused({ sectors: [[90, 90]] })],
   ] as const) {
-    const failed = context.evalCode(`(()=>{${helpers}return (${compassGuest})(${JSON.stringify(wrong)},[],{})})()`);
+    const failed = context.evalCode(`(()=>{${helpers}return (${compassGuest})(${jsLiteral(wrong)},[],{})})()`);
     expect(failed.error && context.dump(failed.error).message).toBe(message);
     failed.error?.dispose();
   }

@@ -235,12 +235,13 @@ export function drawCode(el: HTMLElement, p: CodeItem): void {
   el.toggleAttribute('data-numbers', numbered);
   el.toggleAttribute('data-diff', diff);
 
-  head.hidden = !p.label && !language;
   name.textContent = p.label ?? '';
   kind.textContent = language;
   // Without a clipboard it would be a button that does nothing.
   const clipboard = el.ownerDocument.defaultView?.navigator.clipboard;
   copy.hidden = !clipboard;
+  // A line too long to show whole can still be copied whole, with a name or without.
+  head.hidden = !p.label && !language && !clipboard;
   copy.onclick = () =>
     void clipboard?.writeText(p.lines.join('\n')).then(
       () => {

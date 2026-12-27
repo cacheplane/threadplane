@@ -289,6 +289,18 @@ test('a page that may not write to the clipboard loses nothing, and one without 
   expect(() => copy.click()).not.toThrow();
 });
 
+test('a line that is not shown whole can be copied whole, with nothing to name in the head', async () => {
+  const writeText = clipboard();
+  const long = 'x'.repeat(2000);
+  const el = mounted({ lines: [long] });
+  expect(must(el.querySelector('.listing-text')).textContent?.length).toBeLessThan(long.length);
+  expect(must(el.querySelector<HTMLElement>('.listing-head')).hidden).toBe(false);
+  const copy = must(el.querySelector('button'));
+  expect(copy.hidden).toBe(false);
+  copy.click();
+  expect(writeText).toHaveBeenCalledWith(long);
+});
+
 test('a new frame changes the lines in place and keeps every element it can', () => {
   clipboard();
   const first: CodeItem = { label: 'a.ts', language: 'ts', lines: ['let a = 1', 'let b = 2', 'let c = 3'], mark: [1] };

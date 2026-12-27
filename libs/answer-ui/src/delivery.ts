@@ -229,12 +229,21 @@ export function createFrameDelivery(
   /**
    * Whether the steps of what a person moves are what they were. The aircraft
    * of a map or a runway, a needle and the head of an arrow travel as the
-   * number of a step, which the answer reads with the steps it has then.
+   * number of a step, which the answer reads with the steps it has then. So do
+   * a mark on a timeline and a mark or a handle on a plot, whose steps also go
+   * by where the axis begins and ends.
    */
-  function sameSteps(a: ViewItem, b: ViewItem) {
-    if (!['map', 'compass', 'vectors', 'runway'].includes(a.tag)) return true;
-    const steps = (p: ViewItem) =>
-      [p.step, p.lengthStep, p.length, p.stopway, p.from && p.displaced].join();
+  function sameSteps(a: ViewItem, b: ViewItem, code: number) {
+    const steps = (p: ViewItem) => {
+      if (p.tag === 'timeline') return [p.min, p.max, p.step ?? 1].join();
+      if (p.tag === 'plot')
+        return chartValue(code)[0] === 1
+          ? [p.logX, p.logY, p.grid].join()
+          : [p.logX, p.slide].join();
+      return ['map', 'compass', 'vectors', 'runway'].includes(p.tag)
+        ? [p.step, p.lengthStep, p.length, p.stopway, p.from && p.displaced].join()
+        : '';
+    };
     return steps(a) === steps(b);
   }
   /** Tell the fields of a frame how much of what was typed it answers. */
@@ -303,7 +312,7 @@ export function createFrameDelivery(
     if (!acceptsInput(after, moved)) return undefined;
     const [from, item] = [before.items[at], after.items[to]];
     // A place that is counted in steps is another place once the steps are others.
-    if (code < 0 && !sameSteps(from, item)) return undefined;
+    if (code < 0 && !sameSteps(from, item, code)) return undefined;
     if (
       (from.tag === 'select' || from.tag === 'choice') &&
       code < 0 &&

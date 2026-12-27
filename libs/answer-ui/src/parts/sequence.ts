@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import type { SequenceItem } from '../view/sequence.js';
+import { jsLiteral } from '../js-literal.js';
 import { guestHabits } from './habits.js';
 
 // <sequence label actors messages mark onMark />
@@ -98,7 +99,7 @@ export const sequenceGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
     return name;
   });
   const count=names.length;
-  const kinds=${JSON.stringify(kinds)};
+  const kinds=${jsLiteral(kinds)};
   const find=finder(ids,names,parts.flatMap(part=>part.slice(0,2)));
   rest.messages=parts.map((part,i)=>{
     const say=typeof part[3]==="string"?read(part[3]).toLowerCase().replace(/[^a-z]/g,""):"";

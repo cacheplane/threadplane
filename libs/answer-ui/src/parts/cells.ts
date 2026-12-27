@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import type { CellsItem } from '../view/cells.js';
+import { jsLiteral } from '../js-literal.js';
 import { guestHabits, paint } from './habits.js';
 
 // The language side of `cells`: the props a model may write, how the guest
@@ -34,7 +35,7 @@ const looks = {
   hatch: 'hatch hatched striped padding unused',
 };
 const pairs = (words: Record<string, string>) =>
-  JSON.stringify(Object.entries(words).flatMap(([name, others]) => others.split(' ').map((other) => [other, name])));
+  jsLiteral(Object.entries(words).flatMap(([name, others]) => others.split(' ').map((other) => [other, name])));
 
 /** Every prop a model may write. The first of each line is its name, the others are habits. */
 export const cellsAttributes: readonly string[] = [
@@ -137,7 +138,7 @@ export const cellsGuest = /* @__PURE__ */ (() => String.raw`(rest,children,handl
   // A paint by any of its names, or nothing for a word that is none.
   const paint=v=>{
     const p=color(tones.get(low(v))??low(v));
-    return ${JSON.stringify(paints)}.includes(p)||/^#[0-9a-f]{6}$/.test(p)?p:undefined;
+    return ${jsLiteral(paints)}.includes(p)||/^#[0-9a-f]{6}$/.test(p)?p:undefined;
   };
   title();
   let given=take("rows","lanes","grid","board","matrix");

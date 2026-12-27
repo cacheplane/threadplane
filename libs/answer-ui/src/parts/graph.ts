@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import type { GraphItem } from '../view/graph.js';
+import { jsLiteral } from '../js-literal.js';
 import { guestHabits, paint } from './habits.js';
 
 // <graph label nodes edges layout directed mark onPress />
@@ -100,7 +101,7 @@ export const graphGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${g
   if(Array.isArray(raw)&&!raw.length)return null;
   if(!Array.isArray(raw))throw Error('graph nodes: expected a list of 1 to 40 texts, like nodes={["A","B"]}');
   if(raw.length>40)throw Error("graph nodes: "+raw.length+" nodes are too many to read. Draw 40 or fewer");
-  const known=${JSON.stringify(paints)};
+  const known=${jsLiteral(paints)};
   const ids=[];
   rest.nodes=raw.map((node,i)=>{
     let text=node,tone;
@@ -124,7 +125,7 @@ export const graphGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${g
   way=typeof way==="string"?read(way).toLowerCase().replace(/[^a-z]/g,""):"";
   take("direction");
   rest.layout="flow";
-  const layouts=${JSON.stringify(layouts)};
+  const layouts=${jsLiteral(layouts)};
   for(const name in layouts)if(way&&layouts[name].split(" ").includes(way))rest.layout=name;
   let lines=take("edges","links");
   // A list is a chain as it stands.

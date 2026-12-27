@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import type { TokensItem } from '../view/tokens.js';
+import { jsLiteral } from '../js-literal.js';
 import { guestCut } from './habits.js';
 
 // The language side of `tokens`: what a model may write, what its props
@@ -105,10 +106,10 @@ export const tokensGuest = /* @__PURE__ */ (() => String.raw`(rest,children,hand
   const given=take("parts","items","segments","pieces","tokens");
   if(!Array.isArray(given))throw Error("tokens needs parts, a list of [text, meaning]");
   if(given.length>${tokenParts})throw Error("tokens holds up to ${tokenParts} parts and this has "+given.length+": join some or show fewer");
-  const tones=new Map(${JSON.stringify(
+  const tones=new Map(${jsLiteral(
     Object.entries(tones).flatMap(([tone, words]) => words.split(' ').map((word) => [word, tone]))
   )});
-  const paints=${JSON.stringify(paints)};
+  const paints=${jsLiteral(paints)};
   // A color the page has, or the answer's own. Any other word is no color.
   const paint=v=>{
     if(typeof v!=="string")return;
