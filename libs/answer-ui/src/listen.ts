@@ -10,7 +10,24 @@ type Packet = Startup &
     | { type: 'pool'; id: number; seq: number; wait: number; request: Request }
   );
 
-async function open({ wasm, compact }: Startup) {
+/**
+ * WebKit can sleep through the end of a WebAssembly call in a worker, until
+ * anything else happens there. https://webkit.org/b/325822 fixed it in December
+ * 2026, for later versions. A timer is something else, so the worst is a wait
+ * this long.
+ */
+const wakeMs = 50;
+
+async function open(startup: Startup) {
+  const awake = setInterval(() => undefined, wakeMs);
+  try {
+    return await prepare(startup);
+  } finally {
+    clearInterval(awake);
+  }
+}
+
+async function prepare({ wasm, compact }: Startup) {
   // Safari compiles a module under a policy that forbids Wasm and refuses only
   // to run it, and the engine's loader never settles then. Ask first.
   try {
