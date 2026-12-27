@@ -869,7 +869,7 @@ describe('the first run', () => {
         install({ revision }) {
           if (revision === 2) throw new TypeError('no');
         },
-        dispose() {},
+        dispose: () => undefined,
       }) }).diagnostics).toMatchObject([{ line: 7 }]);
     } finally {
       clock.now = now;

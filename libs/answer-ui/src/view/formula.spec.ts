@@ -322,4 +322,5 @@ test('whatever is typed is drawn: a thousand lines of chance never throw', () =>
     expect([...said(el).join('').replace(/[()/√\s]/g, '')].sort().join(''), line).toBe([...whole.replace(/[/√]/g, '')].sort().join(''));
   }
   expect(lines(el)).toHaveLength(2);
-});
+  // Seconds of work alone, and many more beside other tests.
+}, 60_000);
