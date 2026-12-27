@@ -67,26 +67,38 @@ def measurements(archive, run_id):
     return records
 
 
-def summarize(run, jobs, records):
-    expected = {j["name"].replace("/", "_") for j in jobs if j["name"] not in UNMETERED}
-    if expected != records.keys():
+def job_metrics(jobs, records):
+    expected = [j["name"].replace("/", "_") for j in jobs if j["name"] not in UNMETERED]
+    if len(expected) != len(records) or set(expected) != records.keys():
         raise ValueError(f"unmatched telemetry ({len(records)}/{len(expected)})")
-    waits = [seconds(j["created_at"], j["started_at"]) for j in jobs]
-    durations = [seconds(j["started_at"], j["completed_at"]) for j in jobs]
-    if min(waits + durations) < 0:
-        raise ValueError("invalid timestamps")
+    rows = {}
+    for job in jobs:
+        name = job["name"]
+        wait = seconds(job["created_at"], job["started_at"])
+        duration = seconds(job["started_at"], job["completed_at"])
+        if min(wait, duration) < 0:
+            raise ValueError("invalid timestamps")
+        if name in rows:
+            raise ValueError("duplicate job name")
+        counters = (None, None) if name in UNMETERED else records[name.replace("/", "_")]
+        rows[name] = (*counters, duration, wait)
+    return rows
+
+
+def summarize(run, jobs, rows):
+    cpu, ram, durations, waits = zip(*rows.values())
     site = [j for j in jobs if j["name"].startswith(SITE) or j["name"] == BUILD]
     return {
-        "Measured CPU (s)": sum(cpu for cpu, _ in records.values()),
-        "Peak runner RAM (MiB)": max(ram for _, ram in records.values()),
+        "Measured CPU (s)": sum(value for value in cpu if value is not None),
+        "Peak runner RAM (MiB)": max(value for value in ram if value is not None),
         "Runner time (s)": sum(durations),
         "Total job wait (s)": sum(waits),
         "Longest job wait (s)": max(waits),
         "Workflow elapsed (s)": seconds(run["created_at"], run["updated_at"]),
         "Site build and shards elapsed (s)": seconds(min(j["created_at"] for j in site),
                                                      max(j["completed_at"] for j in site)),
-        "AG-UI CPU (s)": records[AG][0],
-        "AG-UI peak RAM (MiB)": records[AG][1],
+        "AG-UI CPU (s)": rows[AG][0],
+        "AG-UI peak RAM (MiB)": rows[AG][1],
     }
 
 
@@ -104,6 +116,7 @@ def collect(repo):
     replaced = []
     reference = None
     samples = []
+    shared = {}
     for run in runs["workflow_runs"]:
         match = re.fullmatch(r"gh-readonly-queue/main/pr-([1-9]\d*)-[0-9a-f]{40}", run["head_branch"] or "")
         if run["run_attempt"] != 1 or not match:
@@ -129,29 +142,75 @@ def collect(repo):
             replaced.append((rid, sum(seconds(j["started_at"], j["completed_at"]) for j in jobs)))
             continue
         selected = scope(jobs)
-        if not selected or (reference is not None and selected != reference):
+        comparable = selected and (reference is None or selected == reference)
+        if not any(j["name"] not in UNMETERED for j in jobs):
             continue
         try:
             metrics = measurements(api(f"runs/{rid}/logs"), rid)
-            values = summarize(run, jobs, metrics)
+            rows = job_metrics(jobs, metrics)
+            if comparable:
+                values = summarize(run, jobs, rows)
         except (ValueError, KeyError, zipfile.BadZipFile, subprocess.CalledProcessError) as error:
-            if not samples:
+            if not shared or (comparable and not samples):
                 raise
             print(f"Excluded run {rid} ({error})", file=sys.stderr)
             continue
-        reference = selected
-        samples.append((rid, values, len(metrics), len(jobs)))
+        # Keep each job's own latest observation and up to WINDOW older ones.
+        # Layout normalization applies only to totals. A shard is never a suite.
+        for name, row in rows.items():
+            if name in UNMETERED:
+                continue
+            history = shared.setdefault(name, [])
+            if len(history) <= WINDOW:
+                history.append((rid, row))
+        if comparable:
+            reference = selected
+            samples.append((rid, values, len(metrics), len(jobs)))
         if len(samples) == WINDOW + 1:
             break
-    return samples, replaced
+    return samples, replaced, shared
 
 
-def report(repo, samples, replaced=()):
-    if not samples:
+def report_jobs(repo, shared):
+    print("\n### Shared jobs across CI scopes\n")
+    print(f"Each row compares its latest run with up to {WINDOW} earlier runs of the exact job name. "
+          "Cells show latest / prior median (absolute change). Missing jobs contribute no sample. "
+          "Rows can cover different runs and should not be added together.\n")
+    print("| Job | Latest run | Prior n | CPU (s) | Peak RAM (MiB) | Runner (s) | Wait (s) |")
+    print("|---|---:|---:|---:|---:|---:|---:|")
+    for name, history in sorted(shared.items()):
+        (rid, latest), *prior = history
+        cells = []
+        for i, value in enumerate(latest):
+            cell = f"{value:,.1f}"
+            if prior:
+                median = statistics.median(row[i] for _, row in prior)
+                cell += f" / {median:,.1f} ({value - median:+,.1f})"
+            cells.append(cell)
+        link = f"[{rid}](https://github.com/{repo}/actions/runs/{rid})"
+        print(f"| {name} | {link} | {len(prior)} | " + " | ".join(cells) + " |")
+
+
+def report(repo, samples, replaced=(), shared=None):
+    if not samples and not shared:
         raise ValueError("no eligible merge group runs")
+    print("## Rolling CI resources\n")
+    if samples:
+        report_totals(repo, samples)
+    else:
+        print("No eligible full workflow in this window.\n")
+    if shared:
+        report_jobs(repo, shared)
+    if replaced:
+        print("\n### Superseded successes excluded from this window\n")
+        print("Full runner time for older candidates of the same PR. Only work after replacement could be saved.\n")
+        for run_id, duration in replaced:
+            print(f"- [{run_id}](https://github.com/{repo}/actions/runs/{run_id}) ({duration:,} runner seconds)")
+
+
+def report_totals(repo, samples):
     rid, latest, measured, total = samples[0]
     previous = samples[1:]
-    print("## Rolling CI resources\n")
     print(f"Latest eligible run [{rid}](https://github.com/{repo}/actions/runs/{rid}) "
           f"recorded CPU and RAM for {measured} of {total} executed jobs.\n")
     print("Successful first-attempt merge groups present in the last 100 main commits, "
@@ -173,11 +232,6 @@ def report(repo, samples, replaced=()):
     print(f"\nPrior runs ({len(previous)} of up to {WINDOW})\n")
     for run_id, _, count, size in previous:
         print(f"- [{run_id}](https://github.com/{repo}/actions/runs/{run_id}) ({count}/{size} measured)")
-    if replaced:
-        print("\n### Superseded successes excluded from this window\n")
-        print("Full runner time for older candidates of the same PR. Only work after replacement could be saved.\n")
-        for run_id, duration in replaced:
-            print(f"- [{run_id}](https://github.com/{repo}/actions/runs/{run_id}) ({duration:,} runner seconds)")
 
 
 if __name__ == "__main__":

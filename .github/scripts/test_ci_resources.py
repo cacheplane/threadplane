@@ -33,7 +33,7 @@ class Resources(unittest.TestCase):
 
     def test_parallel_waits_peak_and_step_deduplication(self):
         records = ci.measurements(archive(7, self.names), 7)
-        metrics = ci.summarize(self.run, self.jobs, records)
+        metrics = ci.summarize(self.run, self.jobs, ci.job_metrics(self.jobs, records))
         self.assertEqual(metrics["Measured CPU (s)"], 66.25)
         self.assertEqual(metrics["Peak runner RAM (MiB)"], 404)
         self.assertEqual(metrics["Runner time (s)"], 60)
@@ -48,7 +48,7 @@ class Resources(unittest.TestCase):
         with self.assertRaises(ValueError):
             ci.measurements(archive(7, self.names, duplicate=True), 7)
         with self.assertRaises(ValueError):
-            ci.summarize(self.run, self.jobs, {})
+            ci.job_metrics(self.jobs, {})
 
     def test_match_both_layouts_and_reject_partial_suites(self):
         split = [j for j in self.jobs if j["name"] != ci.ANSWER]
@@ -85,12 +85,36 @@ class Resources(unittest.TestCase):
                     page = jobs if "&page=2" in path else [{"conclusion": "skipped"}] * 100
                     return json.dumps(dict(jobs=page, total_count=100 + len(jobs)))
                 return json.dumps(dict(jobs=jobs, total_count=len(jobs)))
-            return archive(rid, self.names)
+            return archive(rid, self.names + (["extra"] if rid == 3 else []))
 
         with patch("ci_resources.subprocess.check_output", side_effect=api), patch("ci_resources.WINDOW", 2):
-            samples, replaced = ci.collect("a/b")
+            samples, replaced, shared = ci.collect("a/b")
             self.assertEqual([r[0] for r in samples], [2, 5, 6])
             self.assertEqual(replaced, [(4, 60)])
+            self.assertEqual([r[0] for r in shared[ci.AG]], [2, 3, 5])
+            self.assertEqual([r[0] for r in shared["extra"]], [3])
+            self.assertNotIn("CI — required", shared)
+
+    def test_shared_job_without_full_scope_and_zero_wait(self):
+        name = "Library — native"
+        jobs = [job(name), job("CI — required")]
+        self.assertIsNone(ci.scope(jobs))
+        rows = ci.job_metrics(jobs, {name: (21, 450)})
+        self.assertEqual(rows[name], (21, 450, 10, 4))
+        self.assertEqual(rows["CI — required"], (None, None, 10, 4))
+        shared = {name: [(7, rows[name]), (6, (10, 300, 11, 0)), (5, (20, 500, 13, 0))]}
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ci.report("a/b", [], shared=shared)
+        self.assertIn("| 2 | 21.0 / 15.0 (+6.0) | 450.0 / 400.0 (+50.0) | "
+                      "10.0 / 12.0 (-2.0) | 4.0 / 0.0 (+4.0) |", out.getvalue())
+        self.assertNotIn("Workflow elapsed", out.getvalue())
+
+    def test_shared_job_rejects_colliding_paths_and_invalid_duration(self):
+        with self.assertRaises(ValueError):
+            ci.job_metrics([job("a/b"), job("a_b")], {"a_b": (1, 2)})
+        with self.assertRaises(ValueError):
+            ci.job_metrics([dict(job("a"), completed_at=self.run["created_at"])], {"a": (1, 2)})
 
     def test_latest_is_excluded_from_baseline(self):
         out = io.StringIO()
