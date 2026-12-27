@@ -325,7 +325,7 @@ describe('what a model writes', () => {
     expect(bent).toEqual([[0, 0], [0, 49], [5, 51], [0, 51], [0, 200], [199, 200]]);
     // A curve is within a hair of what was written.
     const wave = path(...Array.from({ length: 500 }, (_, i) => xy(i / 10, 5 * Math.sin(i / 40))));
-    expect(wave).toHaveLength(64);
+    expect(wave).toHaveLength(128);
     for (let i = 1; i < wave.length; i++) {
       const [[x1, y1], [x2, y2]] = [wave[i - 1], wave[i]];
       expect(Math.abs((y1 + y2) / 2 - 5 * Math.sin((x1 + x2) / 8))).toBeLessThan(0.1);
@@ -334,8 +334,76 @@ describe('what a model writes', () => {
     const turned = path(xy(0, 0), xy(0, 2), ['turn', 'right', 1], ...Array.from({ length: 300 }, (_, i) => xy(3 + i, 3 + (i % 7))));
     expect(turned.filter((p) => p.length > 2)).toEqual([[1, 3, 90]]);
     const zigzag = path(xy(0, -9), ...Array.from({ length: 100 }, (_, i) => [xy(i * 9, i % 2 ? 9 : 0), ['turn', 1]]).flat(), xy(900, 0));
-    expect(zigzag.length).toBeLessThanOrEqual(64);
+    expect(zigzag.length).toBeLessThanOrEqual(128);
     expect(zigzag.filter((p) => p.length > 2).length).toBeGreaterThan(20);
+  });
+
+  test('eight long tracks take a third of what a frame may hold at most', () => {
+    const tracks = Array.from({ length: 8 }, (_, k) => ['T' + k, Array.from({ length: 512 }, (_, i) => [i * 7 + k, 1 + i / 50 + k / 3])]);
+    expect(JSON.stringify(item({ label: 'Long', tracks })).length).toBeLessThan(65_536 / 2.6);
+  });
+
+  test('a long track far from the center keeps its small turns', () => {
+    const far = 900_000;
+    const track = Array.from({ length: 70 }, (_, i) => [xy(far + i * 0.02, i % 2 ? 0.01 : 0), ['turn', 'right', 0.001]]).flat();
+    const drawn = path(...track, xy(far + 2, 0));
+    expect(drawn[0]).toEqual([far, 0]);
+    expect(drawn.filter((p) => p.length > 2).length).toBeGreaterThan(20);
+  });
+
+  test('a spiral that is thinned does not cross itself', () => {
+    // Ten times round: each time farther out, wherever one looks.
+    const spiral = path(...Array.from({ length: 500 }, (_, i) => [i * 7, 1 + i / 50]));
+    const out = spiral.slice(1).map((p, i) => {
+      const [[x1, y1], [x2, y2]] = [spiral[i], p];
+      const along = Math.min(1, Math.max(0, -(x1 * (x2 - x1) + y1 * (y2 - y1)) / Math.hypot(x2 - x1, y2 - y1) ** 2));
+      return Math.hypot(x1 + along * (x2 - x1), y1 + along * (y2 - y1));
+    });
+    // A time round is 51 positions and one unit farther out, so its lines stay outside the time before.
+    for (let i = 0; i < spiral.length - 1; i++) expect(out[i]).toBeGreaterThan(Math.hypot(...spiral[i].slice(0, 2)) - 0.9);
+  });
+
+  test('a circuit has round corners also where the corner it begins at has none, or a leg leads to it or from it', () => {
+    const [a, b, c, d] = [xy(0, 0), xy(0, 2), xy(2, 2), xy(2, 0)];
+    const t = ['turn', 'right', 0.3];
+    const round = [[0, 1.7], [0.3, 2, 90], [1.7, 2], [2, 1.7, 90], [2, 0.3], [1.7, 0, 90], [0, 0]];
+    expect(path(a, b, t, c, t, d, t, a)).toEqual([[0, 0], ...round]);
+    expect(path(a, t, b, t, c, t, d, t, a, xy(-3, 0))).toEqual([[0, 0], ...round, [-3, 0]]);
+    // No circle at the corner it comes in at, where the short way is the other one.
+    expect(path(xy(-3, 0), a, t, b, t, c, t, d, t, a)).toEqual([[-3, 0], [0, 0], ...round]);
+    expect(path(a, t, b, t, c, t, d, a)).toEqual([[0, 0.3], [0, 1.7], [0.3, 2, 90], [1.7, 2], [2, 1.7, 90], [2, 0], [0.3, 0], [0, 0.3, 90]]);
+    // A racetrack, a turn back to a fix and an arc around a station are as they were.
+    expect(path(a, xy(0, 4), ['turn', 'right', 1], xy(2, 4), d, ['turn', 'right', 1], a)).toEqual([[0, 0], [0, 4], [2, 4, 180], [2, 0], [0, 0, 180]]);
+    const back = path(a, xy(0, 4), ['turn', 'right', 0.5], xy(1, 4), ['turn', 'right', 0.2], a);
+    expect(back.slice(0, 3)).toEqual([[0, 0], [0, 4], [1, 4, 180]]);
+    const arc = path([0, 5], ['turn', 'right', 5], [90, 5], ['turn', 'right', 5], [180, 5], [0, 5]);
+    expect(arc).toEqual([[0, 5], [5, 0, 90], [0, -5, 90], [0, 5]]);
+  });
+
+  test('corners in one line, or that go straight back, are sharp ones', () => {
+    const loop = (...spots: [number, number][]) => path(...spots.flatMap(([x, y]) => [xy(x, y), ['turn', 'right', 0.3]]), xy(...spots[0]));
+    expect(loop([0, 0], [0, 1], [0, 2])).toEqual([[0, 0], [0, 1], [0, 2], [0, 0]]);
+    expect(loop([0, 0], [0, 3], [0, 1], [2, 1])).toContainEqual([0, 3]);
+    // Whatever is written, what the guest makes of it is what the host takes. Few places, so many lie in one line or come again.
+    let state = 7;
+    const roll = (n: number) => (state = (state * 48271) % 2147483647) % n;
+    for (let k = 0; k < 3000; k++) {
+      const track: unknown[] = [xy(roll(3), roll(3)), xy(3, roll(3))];
+      for (let i = roll(9); i >= 0; i--) {
+        if (roll(4)) track.push(['turn', ['left', 'right', ''][roll(3)], [0.1, 0.5, 1, 3][roll(4)]]);
+        track.push(xy(roll(3), roll(3)));
+      }
+      if (roll(2)) track.push(track[0]);
+      const points = path(...track);
+      for (const p of points) expect(Math.abs(p[2] ?? 1), JSON.stringify(track)).toBeLessThanOrEqual(180);
+    }
+  });
+
+  test('the side of a turn may be in the word for it, and its radius may have a unit', () => {
+    const drawn = path([180, 3], [0, 0], ['turn', 'right', 1], xy(2, 0));
+    for (const turn of [['right turn', 1], ['turn right', 1], ['right', 1], ['turn', 'right', '1 NM'], record({ turn: 'right', radius: '1NM' })])
+      expect(path([180, 3], [0, 0], turn, xy(2, 0)), JSON.stringify(turn)).toEqual(drawn);
+    expect(drawn[2]).toEqual([2, 0, 180]);
   });
 
   test('a hold is a racetrack from the fix round to the fix, with the arrow on the inbound leg', () => {
@@ -467,8 +535,9 @@ describe('what a model writes', () => {
     expect(wind('00000KT')).toEqual([0, 0, 'kt']);
     expect(wind('310 at 15')).toEqual([310, 15, 'kt']);
     expect(wind('090° at 7.5 mph')).toEqual([90, 7.5, 'mph']);
+    expect(wind('090 at 7 beaufort')).toEqual([90, 7, 'beaufort']);
     // What says nothing is left out, and the map is drawn without it.
-    for (const none of ['strong', [310], [310, -5], [310, 1000], record({ speed: 5 }), 310, true]) expect(wind(none)).toBeUndefined();
+    for (const none of ['none', [310], [310, -5], [310, 1000], record({ speed: 5 }), 310, true]) expect(wind(none)).toBeUndefined();
   });
 
   test('a wind that a bearing and a speed do not say in full is said in words', () => {
@@ -484,6 +553,19 @@ describe('what a model writes', () => {
     expect(wind('24015G22KT 330V030')).toEqual([[240, 15, 'kt'], 'Wind 240° at 15, gusts 22 kt, varying 330° to 030°']);
     expect(wind([300, 15, 25])).toEqual([[300, 15, 'kt'], 'Wind 300° at 15, gusts 25 kt']);
     expect(wind('31015KT')).toEqual([[310, 15, 'kt'], undefined]);
+    expect(wind('light and variable')).toEqual([undefined, 'Wind light and variable']);
+    expect(wind(['24015KT', '210V270'])).toEqual(wind('24015KT 210V270'));
+    // What gives no bearing and no speed that can be read stays as it is written.
+    expect(wind('strong and gusty')).toEqual([undefined, 'Wind strong and gusty']);
+    expect(wind('240P49KT')).toEqual([undefined, 'Wind 240P49KT']);
+    expect(wind('210V270')).toEqual([undefined, 'Wind 210V270']);
+  });
+
+  test('a wind is read in the words that people use', () => {
+    const wind = (written: unknown) => item({ ...base, wind: written }).wind;
+    for (const written of ['from 240 at 15 kt', 'Wind 240 at 15', '240 degrees at 15 knots', '15 kt from 240', [240, '15 kt'], ['240', '15KT'], '24015', 'KSFO 301756Z 24015KT 10SM FEW020', '24015KT 9999'])
+      expect(wind(written), JSON.stringify(written)).toEqual([240, 15, 'kt']);
+    for (const written of ['NW 15 kt', 'from the northwest at 15 kt', 'north-west at 15', ['NW', 15]]) expect(wind(written), JSON.stringify(written)).toEqual([315, 15, 'kt']);
   });
 
   test('span and center say what part is seen', () => {
@@ -820,7 +902,7 @@ describe('what the host accepts as a map', () => {
     ['a heading of a full turn', { ...good, places: [['You', 0, 0, 'aircraft', 360]] }],
     ['a name that is markup too long to be a name', { ...good, places: [['<'.repeat(61), 0, 0, 'vor']] }],
     ['a track of one position', { ...good, tracks: [['T', [[0, 0]], 'solid']] }],
-    ['a track of 65 positions', { ...good, tracks: [['T', Array.from({ length: 65 }, (_, i) => [i, 0]), 'solid']] }],
+    ['a track of 129 positions', { ...good, tracks: [['T', Array.from({ length: 129 }, (_, i) => [i, 0]), 'solid']] }],
     ['a track without a style', { ...good, tracks: [['T', [[0, 0], [1, 1]]]] }],
     ['a style it does not know', { ...good, tracks: [['T', [[0, 0], [1, 1]], 'wavy']] }],
     ['a turn of a full turn', { ...good, tracks: [['T', [[0, 0], [1, 1, 360]], 'solid']] }],

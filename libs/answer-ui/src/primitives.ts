@@ -1235,9 +1235,10 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
      if(shape[tag])change=shape[tag](rest,children,onChange,drawing)??onChange;
      if(drawing){
        if(parent==="svg"&&(corner[0]||corner[1])){
-         const d=tag==="path"?shifted(rest.d):undefined;
+         // Those right after a path that is in a group of its own are in it too.
+         const d=tag==="path"&&joined!==items.length?shifted(rest.d):undefined;
          if(d!==undefined)rest.d=d;
-         // One too long for that stays as it is, in a group that moves it and those right after it.
+         // One too long for that stays as it is, in a group that moves it.
          else if(tag==="path"){
            if(joined!==items.length){
              const group={tag:"g",depth};

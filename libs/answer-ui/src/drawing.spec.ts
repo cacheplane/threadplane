@@ -550,9 +550,10 @@ test('a view box that begins elsewhere than 0 0 draws what is in it, where it is
   const pairs = '{Array.from({ length: 255 }, (_, i) => <><circle cx={i} cy={2} r={3} fill="ink" /><path d={"M" + i + " 0h9v2"} stroke="bad" /></>)}';
   expect(inside(pairs, '-200 -200 400 400')).toHaveLength(511);
   // A number at the edge has no room to move. Such a path stays as it is, in a group that moves it.
-  expect(shape('<path d="M0 0L4090 5" stroke="ink" /><path d="M0 0l6 6" stroke="ink" />')).toMatchObject([
-    { tag: 'g', depth: 1, x: 50, y: 20 }, { tag: 'path', depth: 2, d: 'M0 0L4090 5' }, { tag: 'path', depth: 1, d: 'M50 20l6 6' },
-  ]);
+  const far = '<path d="M0 0L4090 5" stroke="ink" /><path d="M0 0l6 6" stroke="ink" />';
+  expect(shape(far)).toMatchObject([{ tag: 'g', depth: 1, x: 50, y: 20 }, { tag: 'path', depth: 2, d: 'M0 0L4090 5' }, { tag: 'path', depth: 2, d: 'M0 0l6 6' }]);
+  // The paths after it are in that group too, so many of them need only one.
+  expect(inside(`{Array.from({ length: 255 }, () => <>${far}</>)}`, '-50 -20 100 100')).toHaveLength(512);
   // Four numbers in a list say the same. A box that cannot be read is refused, as its drawing would be cut off.
   const written = (box: string) => view(`<svg viewBox=${box} width={9} height={9} label="In"><circle cx={0} cy={0} r={3} fill="ink" /></svg>`);
   expect(written('{[-50, -20, 100, 100]}')).toMatchObject([{ width: 100, height: 100 }, { cx: 50, cy: 20 }]);

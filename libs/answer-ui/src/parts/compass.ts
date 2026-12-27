@@ -49,8 +49,8 @@ export const compassFields = {
     .min(1)
     .max(compassMost.sectors)
     .optional(),
-  winds: z.array(z.tuple([bearing, z.string().trim().min(1).max(120)])).min(1).max(compassMost.winds).optional(),
-  windNote: z.string().trim().min(1).max(600).optional(),
+  winds: z.array(z.tuple([bearing, z.string().trim().min(1).max(160)])).min(1).max(compassMost.winds).optional(),
+  windNote: z.string().trim().min(1).max(900).optional(),
   strips: z
     .array(z.tuple([bearing, z.string().regex(/^\d{1,2}[LCR]?$/), z.string().regex(/^\d{2}[LCR]?$/)]))
     .min(1)
@@ -111,10 +111,7 @@ export const compassGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{$
   const said=v=>plain(v)?JSON.stringify(String(v).slice(0,40)):"that";
   const on=v=>v!=null&&v!==false&&v!==0&&v!==""&&v!=="false"&&v!=="none";
   // A bearing is degrees, also in a text such as "185°", or a point of the compass.
-  const points=new Map(["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"].map((name,i)=>[name,i*22.5]));
-  [["NORTH",0],["EAST",90],["SOUTH",180],["WEST",270]].forEach(([name,at])=>points.set(name,at));
   const numeric=v=>typeof v==="number"||typeof v==="string"&&/^\\s*-?(\\d+\\.?\\d*|\\.\\d+)\\s*°?\\s*$/.test(read(v));
-  const pointed=v=>typeof v==="string"?points.get(read(v).trim().toUpperCase()):undefined;
   const turned=v=>numeric(v)||pointed(v)!==undefined;
   const raw=v=>{const at=pointed(v);return at!==undefined?at:numeric(v)?parseFloat(v):NaN};
   const deg=(v,prop)=>{
@@ -225,11 +222,6 @@ export const compassGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{$
   const gustIn=v=>typeof v==="string"
     ?(/(?:^|[\\s\\d,(/])g(?:ust(?:s|ing)?)?:?(?:\\s+up)?(?:\\s+(?:to|of))?\\s*(\\d{1,3}(?:\\.\\d+)?)(?!\\d)/i.exec(read(v))??/(\\d{1,3}(?:\\.\\d+)?)\\s*(?:kts?|knots)?\\s*gusts?\\b/i.exec(read(v)))?.[1]
     :undefined;
-  // A speed and its gust in one text, such as "15G25" or "15 kt, gusts 25 kt".
-  const paced=v=>{
-    const m=typeof v==="string"?/^\\s*(\\d{1,3}(?:\\.\\d+)?)\\s*(?:kts?|knots)?\\s*,?\\s*(g.*)$/i.exec(read(v)):null;
-    return m&&gustIn(m[2])?[m[1],gustIn(m[2])]:undefined;
-  };
   // Where the first wind blows from, how fast, and how fast in its gusts, for its parts along each runway and across it.
   let blows,windless=false,shown=unit;
   // A wind that has no direction has no arrow, only words.
@@ -237,30 +229,14 @@ export const compassGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{$
   // Between which two bearings the first wind varies, or alone how strong it is at most from anywhere.
   let varies;
   // [240, 18] is one wind. ["24018KT", "30015KT"] is two.
-  const winds=rows(take("winds","wind"),v=>turned(v[0])||variable(v[0])).map((e,i)=>{
-    let from,speed,gust,label,per,low,high,calm=false;
-    if(record(e)){from=field(e,"from","bearing","direction","dir","at");speed=field(e,"speed","knots","kt");gust=field(e,"gust","gusts","gusting","gustSpeed");label=field(e,"label","name","text")}
-    else if(typeof e==="string"&&!turned(e)){
-      // "240 at 18", or as a report writes it: "24018KT", with a gust "24018G25KT", and with no direction "VRB03KT".
-      const told=reported(e);
-      ({per,low,high,calm}=told);
-      const m=calm||variable(told.said)?[]:/^\\s*(\\d{3}|vrb|variable)\\s*(?:\\u00b0|\\/|@|at|\\s)*\\s*(\\d{1,3}(?:\\.\\d+)?\\s*(?:kts?|knots)?\\s*(?:,?\\s*g.*)?)$/i.exec(told.said);
-      if(!m||m[2]&&!paced(m[2])&&/g/i.test(m[2]))fail("winds",said(e)+" is not a wind. Write [from, speed], such as [240, 18]");
-      from=calm?0:m[1]??"VRB";
-      speed=calm?0:paced(m[2])?m[2]:m[2]&&parseFloat(m[2]);
-    }else{
-      const all=Array.isArray(e)?e:[e];
-      const at=all.findIndex(v=>turned(v)||variable(v));
-      from=all[at];
-      const after=all.slice(at+1),numbers=after.filter(numeric);
-      speed=numbers.length?numbers[0]:after.find(paced);
-      // The second number is the gust. More of them are something else.
-      if(numbers.length===2)gust=numbers[1];
-      label=after.find(v=>typeof v==="string"&&!numeric(v)&&v!==speed);
-    }
+  const alone=v=>directed(v[0])||v.length>1&&!!windOf(v[0])&&v.slice(1).every(e=>!directed(e)&&!windOf(e));
+  const blown=take("winds","wind");
+  const winds=rows(Array.isArray(blown)&&blown.length>1&&blown[0]==null&&numeric(blown[1])?[blown]:blown,alone).map((e,i)=>{
+    const told=windIn(e);
+    let {from,speed,gust}=told;
+    const {label,per,other,low,high,light,calm}=told;
+    if(typeof e==="string"&&from===undefined)fail("winds",said(e)+" is not a wind. Write [from, speed], such as [240, 18]");
     // The gust is with the speed, by itself, or in the name.
-    const both=paced(speed);
-    if(both){speed=both[0];gust??=both[1]}
     gust??=gustIn(label);
     // The parts are those of the first wind that was written, so one that is not known yet has none, and the next does not take its place.
     if(!i&&speed==null&&unset(e))windless=true;
@@ -268,17 +244,17 @@ export const compassGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{$
     if(from==null)fail("winds","a wind is [from, speed], such as [240, 18]");
     const bearing=variable(from)?undefined:deg(from,"winds");
     // A report says its unit. Where the answer asks for another one, the numbers are turned into that.
-    const its=!per||given!=null&&!unit?unit:given==null||!paceOf(unit)?per:unit;
+    const its=other?text(other,16):!per||given!=null&&!unit?unit:given==null||!paceOf(unit)?per:unit;
     const rate=per&&paceOf(its)?knots[per]/knots[paceOf(its)]:1;
     const tenths=v=>Math.round(v*10)/10;
     let most;
     if(on(gust)){
-      const m=/^\\s*(\\d+\\.?\\d*)\\s*(?:kts?|knots)?\\s*$/i.exec(plain(gust)?String(read(gust)):"");
+      const m=/^\\s*(\\d+\\.?\\d*)\\s*(?:kts?|knots)?\\s*$/i.exec(plain(gust)?String(read(gust)).replace(paces," "):"");
       most=Number(m?m[1]:gustIn(gust)??NaN);
       // An end of a runway is signed by the gust, so one that cannot be read is not left out.
       if(!(most>=0&&most<=1e6))fail("winds","a gust of "+said(gust)+" cannot be drawn. Write [from, speed, gust], such as [240, 18, 25]");
     }
-    let words=bearing===undefined?"variable":three(bearing);
+    let words=bearing===undefined?(light?"light and ":"")+"variable":three(bearing);
     if(!i){
       blows=[bearing];shown=its;
       if(low!==undefined)varies=[low,high];
@@ -300,7 +276,7 @@ export const compassGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{$
     const fit=(name,more)=>name.slice(0,80-more.length)+more;
     const bare=words;
     let name=text(label,60);
-    if(gusts&&/^g(?:ust(?:s|ing)?)?:?(?:\\s+up)?(?:\\s+(?:to|of))?\\s*[\\d.]+\\s*(?:kts?|knots)?$/i.test(name))name="";
+    if(gusts&&/^g(?:ust(?:s|ing)?)?:?(?:\\s+up)?(?:\\s+(?:to|of))?\\s*[\\d.]+\\s*$/i.test(name.replace(paces," ")))name="";
     if(name)words=!/\\d/.test(name)?fit(name," "+words):!gusts||name.split(/[^\\d.]+/).some(n=>parseFloat(n)===tenths(most))?name:fit(name,gusts+(its&&" "+its));
     if(calm||bearing===undefined){
       loose.push((name&&!/^wind$/i.test(name)?name+": ":"Wind ")+(calm?"calm":bare));
@@ -363,10 +339,10 @@ export const compassGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{$
     const [,far,its]=numeric(limit)?[0,limit]:/^\\s*([\\d.]+)\\s*([a-z/]+)\\s*$/i.exec(plain(limit)?read(limit):"")??[];
     const most=parseFloat(far);
     if(!(most>=0&&most<=1e6))fail("limit",said(limit)+" is not a speed. Write the most crosswind as a number, such as 12");
-    // 12 kt is no limit for a wind in m/s: an end over it would be signed as within.
-    const plainly=u=>u.toLowerCase().replace(/^(kts|knots?)$/,"kt").replace(/^mps$/,"m/s").replace(/^(kmh|kph)$/,"km/h");
-    if(its&&shown&&plainly(its)!==plainly(shown))fail("limit",said(limit)+" is not in "+shown+", the unit of the wind. Write the most crosswind as a number in "+shown);
-    limit=most;
+    // 12 kt is no limit for a wind in m/s: an end over it would be signed as within. So it is turned into the unit of the wind.
+    const [theirs,ours]=[paceOf(its),paceOf(shown)];
+    limit=theirs&&ours&&theirs!==ours?tenth(most*knots[theirs]/knots[ours]):most;
+    if(its&&shown&&!(theirs&&ours)&&its.toLowerCase()!==shown.toLowerCase())fail("limit",said(far+" "+its)+" is not in "+shown+", the unit of the wind. Write the most crosswind as a number in "+shown);
   }
   const wanted=on(take("parts","components","split","resolve"))||limit!==undefined;
   if(wanted&&blows&&strips.length&&blows[1]===undefined&&!windless)fail("parts","a wind without a speed has no parts. Write [from, speed], such as [240, 18]");

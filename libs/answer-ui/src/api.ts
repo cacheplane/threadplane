@@ -327,7 +327,7 @@ export type ViewItem = {
    * heading. Every bearing of these tags is in degrees clockwise from north.
    */
   places?: [name: string, x: number, y: number, kind: 'airport' | 'vor' | 'fix' | 'aircraft' | 'point' | 'tower', heading?: number][];
-  /** `map`: lines through 2 to 64 points, with an arrowhead at the end. A point with a third number is the end of an arc that turns that many degrees, to the right above zero. */
+  /** `map`: lines through 2 to 128 points, with an arrowhead at the end. A point with a third number is the end of an arc that turns that many degrees, to the right above zero. */
   tracks?: [label: string, path: ([x: number, y: number] | [x: number, y: number, sweep: number])[], style: 'solid' | 'dash' | 'ghost', paint?: Paint][];
   /** `map`: whole circles around a point. */
   rings?: [x: number, y: number, radius: number, label: string, paint?: Paint][];

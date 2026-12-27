@@ -68,7 +68,7 @@ export const mapSteps = 9999;
 export const mapBase = mapSteps + 1;
 
 /** The most points of a track. A longer one keeps its ends, its turns and the points that make its shape. */
-const mostPoints = 64;
+const mostPoints = 128;
 /** As far from the origin as anything may be, with room for a turn drawn at the edge. */
 const most = 4e6;
 const at = z.number().min(-most).max(most);
@@ -386,7 +386,9 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gue
     const i=typeof n==="string"?named(n):-1;
     return i>=0?drawn[i][4]:undefined;
   };
-  const turning=e=>Array.isArray(e)&&typeof e[0]==="string"&&/^(turn|arc)$/i.test(text(e[0]))&&named(e[0])<0||record(e)&&field(e,"turn")!==undefined;
+  // "turn", or with its side in the same words: "right turn", "turn left".
+  const turner=/^(?:turn|arc|(?:turn )?(left|right)(?: turn)?)$/i;
+  const turning=e=>Array.isArray(e)&&typeof e[0]==="string"&&turner.test(text(e[0]))&&named(e[0])<0||record(e)&&field(e,"turn")!==undefined;
   const holding=e=>Array.isArray(e)&&typeof e[0]==="string"&&text(e[0]).toLowerCase()==="hold"&&named(e[0])<0;
   // A racetrack: from the fix round to the fix again, so the arrow is on the inbound leg.
   const hold=e=>{
@@ -406,6 +408,8 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gue
   const joined=(a,b,r)=>{const d=far(a,b);return d<=2*r*(1+1e-9)?2*Math.asin(Math.min(1,d/2/r))*180/Math.PI:0};
   // How far to turn from one bearing to another, the short way: to the left below zero.
   const bend=(a,b)=>{const by=turn(b-a);return by>180?by-360:by};
+  // The center or the place that both positions are as far from as the radius.
+  const around=(a,b,r)=>[[0,0],...drawn.map(p=>[p[1],p[2]])].find(c=>[a,b].every(p=>Math.abs(far(c,p)-r)<=1e-6*r));
   // Through every position in order. A turn begins at the position before it, and runs straight on to the next.
   const fly=(spots,turns,head)=>{
     const out=[spots[0]];
@@ -422,7 +426,7 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gue
         out.push([...to,tidy(way*by)]);
       };
       // Both as far from the center or a place as the radius: an arc round that, as one at a distance from a station is.
-      const about=[[0,0],...drawn.map(p=>[p[1],p[2]])].find(c=>[last,to].every(p=>Math.abs(far(c,p)-r)<=1e-6*r));
+      const about=around(last,to,r);
       if(about){
         const by=bend(bearing(about,last),bearing(about,to));
         if(!way)way=by<0?-1:1;
@@ -455,15 +459,15 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gue
     });
     return {out,head};
   };
-  // A closed track with a turn at every corner is that shape with its corners round.
+  // A closed track with a turn at every corner is that shape with its corners round. The first corner may have none.
   const rounded=(spots,turns)=>{
     const n=turns.length,go=spots.slice(0,n).map((p,i)=>bearing(p,spots[i+1])),long=spots.slice(0,n).map((p,i)=>far(p,spots[i+1]));
     const before=i=>(i+n-1)%n;
     const by=go.map((b,i)=>bend(go[before(i)],b));
-    // How far before its corner each turn begins, and as far after it that it ends.
-    const need=turns.map(({r},i)=>r*Math.tan(Math.min(89.9,Math.abs(by[i])/2)*Math.PI/180));
+    // How far before its corner each turn begins, and as far after it that it ends. One that goes straight back is sharp.
+    const need=turns.map((turn,i)=>!turn||Math.abs(by[i])>179?0:turn.r*Math.tan(Math.min(89.9,Math.abs(by[i])/2)*Math.PI/180));
     const share=i=>{const all=need[i]+need[(i+1)%n];return all>long[i]?long[i]/all:1};
-    if(need.some((_,i)=>share(i)<1-1e-9)){
+    if(turns.every(t=>t)&&need.some((_,i)=>share(i)<1-1e-9)){
       // The corners of a circle of that radius are on it, and the turns are the circle.
       const round=by.reduce((all,b)=>all+b,0)<0?-1:1;
       const middles=turns.map(({r,way},i)=>way!==-round&&joined(spots[i],spots[i+1],r)?off(spots[i],go[i]+round*(90-joined(spots[i],spots[i+1],r)/2),r):undefined);
@@ -483,6 +487,57 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gue
     for(let i=1;i<=n;i++)corner(i%n);
     return out;
   };
+  // Where a circuit ends that begins at a position: it comes back there, has a turn at every corner but one at most,
+  // and bends one way all round. A turn on the way back to a fix bends too far to be a corner.
+  const circuit=(spots,turns,i,last)=>{
+    let end=0,none=0,way=0,sum=0,first,leg;
+    for(let k=i+1;k<=last;k++){
+      if(!turns[k-1]&&++none>1)break;
+      const next=bearing(spots[k-1],spots[k]);
+      const by=k>i+1?bend(leg,next):0;
+      if(Math.abs(by)>140||by*way<0)break;
+      way=way||by;sum+=by;leg=next;first=first??next;
+      if(k-i<3||!same(spots[i],spots[k]))continue;
+      const home=bend(leg,first);
+      if(Math.abs(home)<=140&&home*way>=0&&Math.abs(bend(0,sum+home))<1)end=k;
+    }
+    return turns.slice(i,end).some((turn,j)=>turn&&around(spots[i+j],spots[i+j+1],turn.r))?0:end;
+  };
+  // Through every position, with the corners round where it is a circuit or has one in it.
+  const travel=(spots,turns,head)=>{
+    const n=turns.length,closed=n>1&&same(spots[0],spots[n]);
+    if(closed&&n>2&&turns.every(t=>t))return rounded(spots,turns);
+    // Where each position is written last. Few come twice.
+    const key=p=>p.map(n=>n.toPrecision(8)).join(),last=new Map(spots.map((p,i)=>[key(p),i]));
+    const out=[];
+    // Up to where the points are known.
+    let from=0;
+    const add=points=>{for(const p of out.length?points.slice(1):points)out.push(p)};
+    for(let i=0;i<n-2;i++){
+      const k=turns[i]||turns[i+1]?circuit(spots,turns,i,last.get(key(spots[i]))):0;
+      if(!k)continue;
+      if(i>from)add(fly(spots.slice(from,i+1),turns.slice(from,i),head).out);
+      // It meets the legs to it and from it in a corner.
+      add(rounded(spots.slice(i,k+1),i||k<n?[undefined,...turns.slice(i+1,k)]:turns));
+      head=bearing(spots[k-1],spots[k]);
+      from=k;
+      i=k-1;
+    }
+    if(from){
+      if(from<n)add(fly(spots.slice(from),turns.slice(from),head).out);
+      return out;
+    }
+    if(closed&&turns[0]&&head===undefined){
+      // It comes to its first position as it leaves it. That is known once it has been round.
+      head=bearing(spots[n-1],spots[0]);
+      for(let k=0;k<24;k++){
+        const back=fly(spots,turns,head).head;
+        if(Math.abs(bend(head,back))<1e-9)break;
+        head=back;
+      }
+    }
+    return fly(spots,turns,head).out;
+  };
   const route=(written,name)=>{
     if(holding(written))return hold(written);
     if(written.length===1&&holding(written[0]))return hold(written[0]);
@@ -499,8 +554,9 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gue
         next=undefined;
         continue;
       }
-      const args=record(e)?[field(e,"turn","side","direction"),field(e,"radius","r")]:e.slice(1);
-      const wide=args.find(numeric);
+      const args=record(e)?[field(e,"turn","side","direction"),field(e,"radius","r"),field(e,"side","direction")]:[turner.exec(text(e[0]))[1],...e.slice(1)];
+      // A radius may have its unit after it, as in "0.5 NM".
+      const wide=args.map(v=>typeof v==="string"?/^\\s*(-?[\\d.]+)(?:\\s*[a-z]+)?\\s*$/i.exec(read(v))?.[1]:v).find(numeric);
       // With no radius it is a corner.
       const now=wide===undefined||num(wide)===0?undefined:{r:length(wide,"tracks",'a turn is ["turn", "left" or "right", radius], between two positions'),way:args.map(side).find(s=>s)??0};
       if(next&&now&&(next.r!==now.r||next.way!==now.way))fail("tracks","two turns in "+quoted(name)+" follow each other. Write the position between them, where the first one ends");
@@ -510,18 +566,7 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gue
     const ways=[...turns,next].map(t=>t&&t.way);
     // A turn after every position, also the last: after that one it is back at the first.
     if(next&&spots.length>2&&turns.every(t=>t)&&ways.every(w=>w===ways[0])&&!same(spots[0],spots[spots.length-1])){spots.push(spots[0]);turns.push(next)}
-    const n=turns.length,closed=n>1&&same(spots[0],spots[n]);
-    if(closed&&n>2&&turns.every(t=>t))return rounded(spots,turns);
-    if(closed&&turns[0]&&head===undefined){
-      // It comes to its first position as it leaves it. That is known once it has been round.
-      head=bearing(spots[n-1],spots[0]);
-      for(let k=0;k<24;k++){
-        const back=fly(spots,turns,head).head;
-        if(Math.abs(bend(head,back))<1e-9)break;
-        head=back;
-      }
-    }
-    return fly(spots,turns,head).out;
+    return travel(spots,turns,head);
   };
   // Of a track with too many points, those that make its shape: its ends, its largest turns, and then
   // again and again the point farthest from the lines between those that are kept.
@@ -530,24 +575,36 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gue
     const size=i=>far(points[i-1],points[i])*Math.abs(points[i][2]);
     const bent=new Set(points.map((_,i)=>i).filter(i=>points[i].length>2).sort((a,b)=>size(b)-size(a)).slice(0,${mostPoints / 2 - 1}));
     const kept=[...new Set([0,points.length-1,...[...bent].flatMap(i=>[i-1,i])])].sort((a,b)=>a-b);
-    const beside=(p,a,b)=>{
-      const [x,y]=[b[0]-a[0],b[1]-a[1]],long=x*x+y*y;
-      const t=long?Math.min(1,Math.max(0,((p[0]-a[0])*x+(p[1]-a[1])*y)/long)):0;
-      return far(p,[a[0]+t*x,a[1]+t*y]);
-    };
     const stretch=(from,to)=>{
       // Sums that round differently put no point beside a straight line.
-      let at=-1,most=1e-9*(1+Math.abs(points[from][0])+Math.abs(points[from][1]));
-      for(let i=from+1;i<to;i++){const d=beside(points[i],points[from],points[to]);if(d>most){most=d;at=i}}
-      return {from,to,at,most};
+      const [ax,ay]=points[from],x=points[to][0]-ax,y=points[to][1]-ay,long=x*x+y*y;
+      let at=-1,most=1e-9*(1+Math.abs(ax)+Math.abs(ay));
+      for(let i=from+1;i<to;i++){
+        const [px,py]=points[i],t=long?Math.min(1,Math.max(0,((px-ax)*x+(py-ay)*y)/long)):0;
+        const d=Math.hypot(px-ax-t*x,py-ay-t*y);
+        if(d>most){most=d;at=i}
+      }
+      return {from,to,at,most:at<0?0:most};
     };
-    let parts=kept.slice(1).map((to,i)=>stretch(kept[i],to));
+    const parts=kept.slice(1).map((to,i)=>stretch(kept[i],to));
     while(parts.length<${mostPoints - 1}){
-      const best=parts.reduce((a,b)=>b.most>a.most?b:a);
-      if(best.at<0)break;
-      parts=parts.flatMap(p=>p===best?[stretch(p.from,p.at),stretch(p.at,p.to)]:[p]);
+      let best=0;
+      for(let i=1;i<parts.length;i++)if(parts[i].most>parts[best].most)best=i;
+      const {from,to,at}=parts[best];
+      if(at<0)break;
+      parts[best]=stretch(from,at);
+      parts.push(stretch(at,to));
     }
+    parts.sort((a,b)=>a.to-b.to);
     return [0,...parts.map(p=>p.to)].map(i=>bent.has(i)?points[i]:points[i].slice(0,2));
+  };
+  // What a frame holds has an end, so the numbers of a long track are short: to a millionth of the way across it.
+  const brief=all=>{
+    if(all.length<=64)return all;
+    const grain=Number("1e"+Math.floor(Math.log10(wide(all)||1)))/1e6,short=n=>tidy(Math.round(n/grain)*grain);
+    const points=all.map(([x,y,...by])=>[short(x),short(y),...by.map(n=>tidy(Math.round(n*1e4)/1e4))]);
+    // A turn that small is a corner.
+    return points.map((p,i)=>i&&p[0]===points[i-1][0]&&p[1]===points[i-1][1]||!p[2]?p.slice(0,2):p);
   };
   const paths=tracks.map(e=>{
     let name,written,tail=[];
@@ -658,7 +715,7 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gue
   }).map(({row,paint})=>{all.push(off(row,row[2],row[3]));return done(row,paint)});
 
   if(drawn.length)rest.places=drawn;
-  if(paths.length)rest.tracks=paths.map(([title,points,...look])=>[title,thin(points),...look]);
+  if(paths.length)rest.tracks=paths.map(([title,points,...look])=>[title,brief(thin(points)),...look]);
   if(round.length)rest.rings=round;
   if(curved.length)rest.arcs=curved;
   if(lines.length)rest.rays=lines;
@@ -667,26 +724,20 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gue
   if(across!==undefined)rest.span=across;
   if(center!=null)rest.center=at(center,"center");
   if(wind!=null){
-    let from,speed,gust,per,low,high,calm=false;
-    if(typeof wind==="string"){
-      // 31015KT, as a station reports it, or 310 at 15.
-      const told=reported(wind);
-      ({low,high,calm}=told);
-      const m=/^(\\d{3}|vrb|variable)\\s*(\\d{2,3})(?:g(\\d{2,3}))?\\s*(?:kt)?$/i.exec(told.said)??/^(\\d{1,3}|vrb|variable)\\D+?(\\d{1,3}(?:\\.\\d+)?)(?:\\s*(?:kt)?,?\\s*g[a-z ]*(\\d{1,3}(?:\\.\\d+)?))?\\s*([a-z\\/]+)?$/i.exec(told.said);
-      if(m){from=m[1];speed=m[2];gust=m[3];per=told.per??m[4]}
-    }else if(Array.isArray(wind)){
-      from=wind[0];speed=wind[1];
-      gust=wind.slice(2).find(v=>typeof v==="number");per=wind.slice(2).find(v=>typeof v==="string");
-    }else if(record(wind)){from=field(wind,"from","direction","dir","bearing");speed=field(wind,"speed","kt","knots","velocity");gust=field(wind,"gust","gusts","gusting");per=field(wind,"unit","units")}
-    if(calm)from=speed=0;
-    if((numeric(from)||variable(from))&&numeric(speed)&&num(speed)>=0&&num(speed)<=999){
-      const its=typeof per==="string"&&text(per)?cut(text(per),12).replace(/^mps$/i,"m/s"):"kt";
-      const steady=tidy(num(speed));
-      gust=numeric(gust)&&num(gust)>steady&&num(gust)<=999?", gusts "+tidy(num(gust)):"";
-      if(!variable(from))rest.wind=[turn(num(from)),steady,its];
+    const {from,speed,gust,per,other,low,high,light,label}=windIn(wind);
+    const its=per??cut(text(other)||(/\\d/.test(text(label))?"":text(label))||"kt",12);
+    const steady=numeric(speed)?tidy(num(speed)):undefined;
+    if(variable(from)?steady===undefined||steady>=0&&steady<=999:(numeric(from)||pointed(from)!==undefined)&&steady>=0&&steady<=999){
+      const bearing=variable(from)?undefined:turn(pointed(from)??num(from));
+      const most=numeric(gust)?num(gust):strength("0 g"+text(gust))?.gust;
+      const gusts=most>steady&&most<=999?", gusts "+tidy(most):"";
+      if(bearing!==undefined)rest.wind=[bearing,steady,its];
       // What a bearing and a speed do not say is said in words.
-      const varies=low===undefined||variable(from)?"":", varying "+three(low)+"\\u00b0 to "+three(high)+"\\u00b0";
-      if(gust||varies||variable(from))rest.windNote="Wind "+(variable(from)?"variable":three(num(from))+"\\u00b0")+" at "+steady+gust+" "+its+varies;
+      const varies=low===undefined||bearing===undefined?"":", varying "+three(low)+"\\u00b0 to "+three(high)+"\\u00b0";
+      if(gusts||varies||bearing===undefined)rest.windNote="Wind "+(bearing===undefined?(light?"light and ":"")+"variable":three(bearing)+"\\u00b0")+(steady===undefined?"":" at "+steady+gusts+" "+its)+varies;
+    }else if(typeof wind==="string"&&text(wind)&&!/^(?:none|no|false|off|n\\/a|-+)$/i.test(text(wind))&&!numeric(wind)){
+      // Words that give no bearing and no speed are still what is known of it.
+      rest.windNote=cut(/^winds?\\b/i.test(text(wind))?text(wind):"Wind "+text(wind),40);
     }
   }
   if(still===true||still==="true"||still===1)rest.disabled=true;

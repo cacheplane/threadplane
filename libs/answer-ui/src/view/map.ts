@@ -26,7 +26,7 @@ export interface MapItem {
   readonly center?: readonly [x: number, y: number];
   /** Up to 16. An aircraft can have a heading, in degrees clockwise from north. */
   readonly places?: readonly (readonly [name: string, x: number, y: number, kind: MapKind, heading?: number])[];
-  /** Up to 8, each through 2 to 64 points, with an arrowhead at its end. */
+  /** Up to 8, each through 2 to 128 points, with an arrowhead at its end. */
   readonly tracks?: readonly (readonly [
     label: string,
     path: readonly MapLeg[],
