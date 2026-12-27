@@ -98,6 +98,7 @@ export const sequenceGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
   });
   const count=names.length;
   const kinds=${JSON.stringify(kinds)};
+  const find=finder(ids,names,parts.flatMap(part=>part.slice(0,2)));
   rest.messages=parts.map((part,i)=>{
     const say=typeof part[3]==="string"?read(part[3]).toLowerCase().replace(/[^a-z]/g,""):"";
     let kind="";
@@ -105,8 +106,7 @@ export const sequenceGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{
     // A note over one actor needs no second one.
     const ends=kind==="note"&&part[1]==null?[part[0],part[0]]:[part[0],part[1]];
     const [from,to]=ends.map(v=>{
-      let at=plain(v)?ids.findIndex(id=>plain(id)&&String(id)===String(v)):-1;
-      if(at<0)at=placeOf(names,v);
+      let at=find(v);
       // Someone the list left out speaks all the same, where there is room.
       if(at<0&&typeof v==="string"&&read(v).trim()&&!/^\\d+$/.test(read(v).trim())&&names.length<6)at=names.push(v.trim())-1;
       if(at<0)throw Error("sequence messages["+i+"]: "+(typeof v==="string"||typeof v==="number"?JSON.stringify(v):"an end")+" is not an actor. Write [from, to, text] and name an actor by its position, 0 to "+(count-1)+", or by its exact name. There is room for 6 actors");

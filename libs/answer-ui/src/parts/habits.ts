@@ -24,8 +24,9 @@ export const guestRunways = `
  * in an ellipsis, at the end of a whole character: an emoji, a flag and a
  * letter with its accents stay in one piece. `cuts` does the same for names
  * that have to be told apart. Where two come out alike, they keep their ends
- * and lose their middles. What a name points at is always found before any of
- * them is cut.
+ * and lose their middles, and where only their middles differ, they keep what
+ * is different. What a name points at is always found before any of them is
+ * cut.
  */
 export const guestCut = `
   const wholeAt=(v,n)=>{
@@ -37,12 +38,18 @@ export const guestCut = `
   };
   const cut=(v,most)=>v.length>most?v.slice(0,wholeAt(v,most-1))+"\\u2026":v;
   const cuts=(all,most)=>{
-    const short=all.map(v=>cut(v,most));
+    const after=(v,from)=>{while(from<v.length&&wholeAt(v,from)!==from)from++;return v.slice(from)};
+    const half=Math.floor(most/2);
+    // The names of others that come out as this one does.
+    const alike=(short,i)=>all.filter((v,j)=>short[j]===short[i]&&v!==all[i]);
+    const once=all.map(v=>cut(v,most));
+    const twice=all.map((v,i)=>alike(once,i).length?cut(v,most-half)+after(v,v.length-half):once[i]);
     return all.map((v,i)=>{
-      if(v.length<=most||!short.some((o,j)=>o===short[i]&&all[j]!==v))return short[i];
-      let from=v.length-Math.floor(most/2);
-      while(from<v.length&&wholeAt(v,from)!==from)from++;
-      return cut(v,most-Math.floor(most/2))+v.slice(from);
+      const others=alike(twice,i);
+      if(!others.length)return twice[i];
+      // The last place up to which it is one of the others, and a little before it.
+      const same=Math.max(...others.map(o=>{let n=0;while(n<v.length&&v[n]===o[n])n++;return n}));
+      return cut(v,most-half)+cut(after(v,same-Math.floor(half/4)),half);
     });
   };`;
 
@@ -53,23 +60,40 @@ export const guestCut = `
  * a name or a position written as text points at, and -1 for nothing. The
  * names are those the answer wrote, whole, and not what is drawn of them.
  * `plain` is true of a text or a number, which is all that words may be.
+ * `finder` is `placeOf` for records with an id: an end may be the id too.
+ * Numbers are ids only where every number among the ends is one, since a list
+ * that begins at 0 has places in it.
  */
 export const guestHabits = /* @__PURE__ */ (() => `${guestCut}
   const take=(...keys)=>{let found;for(const key of keys){if(found==null)found=rest[key];delete rest[key]}return found};
   const record=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
   const field=(from,...keys)=>{for(const key of keys)if(Object.prototype.hasOwnProperty.call(from,"$"+key))return from["$"+key]};
+  // The case and the breaks between words are no part of a name.
+  const nameAt=(names,text)=>{
+    const low=v=>v.replace(/\\s+/g," ").trim().toLowerCase();
+    const at=names.indexOf(text);
+    return at<0?names.findIndex(name=>low(name)===low(text)):at;
+  };
   const placeOf=(names,v,named)=>{
     if(typeof v==="number"&&!named){v=Math.round(v);return v>=0&&v<names.length?v:-1}
     if(typeof v!=="string"&&typeof v!=="number")return -1;
     const text=String(read(v)).trim();
-    let at=names.indexOf(text);
-    // The case and the breaks between words are no part of a name.
-    const low=v=>v.replace(/\\s+/g," ").trim().toLowerCase();
-    if(at<0)at=names.findIndex(name=>low(name)===low(text));
+    let at=nameAt(names,text);
     if(at<0&&/^\\d+$/.test(text)&&Number(text)<names.length)at=Number(text);
     return at;
   };
   const plain=v=>typeof v==="string"||typeof v==="number";
+  const finder=(ids,names,ends,named)=>{
+    const own=names.map((_,i)=>plain(ids[i])?String(ids[i]).trim():"");
+    const byId=v=>{const text=plain(v)?String(read(v)).trim():"";return text?nameAt(own,text):-1};
+    const counted=ends.every(v=>typeof v!=="number"||byId(v)>=0);
+    return v=>{
+      if(typeof v==="number"&&!counted)return placeOf(names,v,named);
+      const at=byId(v);
+      // A name as it was written comes before an id in another case.
+      return at<0||own[at]!==String(v).trim()&&names.includes(String(v).trim())?placeOf(names,v,named):at;
+    };
+  };
   const title=()=>{
     const label=take("label","title","caption");
     if(plain(label)&&String(label).trim())rest.label=cut(String(label).trim(),120);

@@ -72,6 +72,26 @@ test('long names that begin alike keep their ends, so they can be told apart', (
     expect(text).not.toMatch(/\p{Cs}/u);
   }
   expect(a).not.toBe(b);
+  // Where the ends are alike too, they keep what is different between them.
+  const between = (word: string) => long.repeat(3) + word + ' in the network of the company'.repeat(3);
+  const three = cuts(['east', 'west', 'the middle'].map(between), 40);
+  expect(new Set(three).size).toBe(3);
+  ['east', 'west', 'the'].forEach((word, i) => expect(three[i]).toMatch(new RegExp(`^Transmission .*\u2026.* ${word} .*\u2026$`)));
+  for (const text of three) expect(text.length).toBeLessThanOrEqual(40);
+});
+
+test('spans, parts and actors that differ only in their middles stay different', () => {
+  const [a, b] = ['east', 'west'].map((word) => 'The service that keeps sessions '.repeat(5) + word + ' of the people who are signed in'.repeat(5));
+  for (const [body, names] of [
+    [`<timeline spans={[["${a}",1,2],["${b}",2,3]]} />`, (item: ViewItem) => (item.spans as unknown as [string][]).map(([name]) => name)],
+    [`<meter parts={[["${a}",1],["${b}",2]]} />`, (item: ViewItem) => (item.parts as unknown as [string][]).map(([name]) => name)],
+    [`<sequence messages={[["${a}","${b}","x"]]} />`, (item: ViewItem) => item.actors as string[]],
+    [`<graph nodes={["${a}","${b}"]} />`, (item: ViewItem) => (item.nodes as unknown as [string][]).map(([name]) => name)],
+  ] as [string, (item: ViewItem) => string[]][]) {
+    const [first, second] = names(drawn(body));
+    expect(first, body).toContain('east');
+    expect(second, body).toContain('west');
+  }
 });
 
 test('a name is found as it was written, whatever its case and the breaks in it', () => {

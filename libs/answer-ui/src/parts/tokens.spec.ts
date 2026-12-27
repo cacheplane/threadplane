@@ -118,6 +118,10 @@ test('a mark is the place of a part, or its text', () => {
   expect(made({ parts, mark: 0.6 })).toEqual({ parts, mark: 1 });
   expect(made({ parts, mark: '121851Z' })).toEqual({ parts, mark: 1 });
   for (const key of ['current', 'active', 'selected']) expect(made({ parts, [key]: 0 })).toEqual({ parts, mark: 0 });
+  // A part that is a number is found by it, and one with spaces around it without them.
+  const url = [['GET ', 'verb'], ['/users', 'path'], [':', ''], ['443', 'port'], ['get', 'other']];
+  expect(['443', 'GET', 'get', '/Users', '1', 3].map((mark) => made({ parts: url, mark }).mark)).toEqual([3, 0, 4, 1, 1, 3]);
+  expect(made({ parts: url, mark: '443' }, { onMark }).mark).toBe(3);
   // A place outside the parts is none.
   for (const mark of [2, -1, 1.6, 'nothing', null, undefined, true, NaN, {}])
     expect(made({ parts, mark })).toEqual({ parts });

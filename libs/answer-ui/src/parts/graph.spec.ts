@@ -52,6 +52,29 @@ test('a line names its ends by position, by text, or by a position written as te
   ]);
 });
 
+test('a mark that is the place of a press leaves the edges as they are, and marks that node', () => {
+  const press = { onPress: () => undefined };
+  const made = (props: Record<string, unknown>, handlers = {}) => shape(props, handlers).rest;
+  // The edges name the numbers in the nodes. The mark is the place the reader pressed.
+  const tree = { nodes: [50, 30, 70], edges: [[50, 30], [50, 70]] };
+  for (const mark of [0, 1, 2]) expect(made({ ...tree, mark }, press)).toMatchObject({ edges: [[0, 1, ''], [0, 2, '']], marked: [mark] });
+  expect(made({ ...tree, mark: 70 }, press)).toMatchObject({ marked: [2] });
+  expect(made({ ...tree, mark: [50, 70] }, press)).toMatchObject({ marked: [0, 2] });
+  const counted = { nodes: ['1', '2', '3'], edges: [[1, 2], [2, 3]] };
+  expect(made({ ...counted, mark: 1 }, press)).toMatchObject({ edges: [[0, 1, ''], [1, 2, '']], marked: [1] });
+  // Without a press they are what the edges have.
+  expect(made({ ...counted, mark: 1 })).toMatchObject({ marked: [0] });
+  // A node that says 70 is found also where the edges count places.
+  expect(made({ nodes: [50, 30, 70], edges: [[0, 1], [0, 2]], mark: 70 })).toMatchObject({ edges: [[0, 1, ''], [0, 2, '']], marked: [2] });
+});
+
+test('numbers are the ids of the nodes only where every one of them is an id', () => {
+  const nodes = ['A', 'B', 'C'].map((label, i) => record({ id: i + 1, label }));
+  expect(item({ nodes, edges: [[1, 2], [2, 3]] }).edges).toEqual([[0, 1, ''], [1, 2, '']]);
+  expect(item({ nodes, edges: [[0, 1], [1, 2]] }).edges).toEqual([[0, 1, ''], [1, 2, '']]);
+  expect(shape({ nodes, edges: [[1, 2]], mark: 1 }, { onPress: () => undefined }).rest).toMatchObject({ edges: [[0, 1, '']], marked: [1] });
+});
+
 test('a line may be a record or an arrow in words', () => {
   const nodes = ['A', 'B', 'C'];
   expect(

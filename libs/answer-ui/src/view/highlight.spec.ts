@@ -217,6 +217,15 @@ test('colors the languages with braces by their own words and texts', () => {
   ]);
 });
 
+test('a line of brackets that close is read once, however long it is', () => {
+  // Each looked for the name of a value again, to the end of the line. This took seconds.
+  const line = (length: number) => '}]'.repeat(length / 2);
+  const start = process.cpuUsage();
+  expect(pieces('yaml', line(48_000))).toEqual([line(48_000)]);
+  expect(process.cpuUsage(start).user / 1000).toBeLessThan(1000);
+  expect(pieces('yaml', '{a: 1}', '- }, b: 2')).toEqual(['{|name(a)|: |number(1)|}', '- |name(}, b)|: |number(2)']);
+});
+
 const languages = 'js ts jsx tsx py json html xml css scss sql bash powershell console c cpp java cs go rust swift kotlin php ruby yaml toml ini dockerfile diff text cobol'.split(' ');
 // Lines made to trip a rule: nothing closed, signs alone, and odd characters.
 const odd = [
@@ -272,7 +281,8 @@ test('gives back the text it was given, whatever it is', () => {
 test('the largest listing of the worst lines is colored at once', () => {
   // The most a listing holds: 80 lines of 600 characters.
   const worst = ['"', "'", '`', ',', '<', '\\', '/', '-', ':', '$', '#x', 'a:', '<a ', '"\\', '{"a":', '1.', ' ', '\u{1f6eb}'];
-  const from = performance.now();
+  // Its own work, whatever else the machine does.
+  const from = process.cpuUsage();
   for (const language of languages)
     for (const piece of worst) {
       const line = piece.repeat(Math.floor(600 / piece.length));
@@ -280,5 +290,5 @@ test('the largest listing of the worst lines is colored at once', () => {
       expect(lines[79].map(([, text]) => text).join('')).toBe(line);
     }
   // 558 such listings. A rule that looked again and again would take minutes.
-  expect(performance.now() - from).toBeLessThan(15000);
-});
+  expect(process.cpuUsage(from).user / 1000).toBeLessThan(15000);
+}, 60_000);

@@ -66,7 +66,17 @@ test('a message names an actor by the id of its record too', () => {
     messages: [[0, 1, 'a', ''], [1, 0, 'b', '']],
   });
   // Ids that are numbers count as they are written, and not as places.
-  expect(item({ actors: [record({ id: 1, name: 'Client' }), record({ id: 2, name: 'Server' })], messages: [[1, 2, 'a']] }).messages).toEqual([[0, 1, 'a', '']]);
+  const numbered = ['Client', 'Server', 'DB'].map((name, i) => record({ id: i + 1, name }));
+  expect(item({ actors: numbered, messages: [[1, 2, 'a'], [2, 3, 'b']] }).messages).toEqual([[0, 1, 'a', ''], [1, 2, 'b', '']]);
+  // One that is no id says that they are places, all of them.
+  expect(item({ actors: numbered, messages: [[0, 1, 'a'], [1, 2, 'b']] }).messages).toEqual([[0, 1, 'a', ''], [1, 2, 'b', '']]);
+  // The case of an id counts no more than that of a name, and a name as it is written comes first.
+  const named = [record({ id: 'Client', name: 'Browser' }), record({ id: 'API', name: 'Backend' })];
+  expect(item({ actors: named, messages: [['client', ' api ', 'a'], ['BACKEND', 'Client', 'b']] })).toEqual({
+    actors: ['Browser', 'Backend'],
+    messages: [[0, 1, 'a', ''], [1, 0, 'b', '']],
+  });
+  expect(item({ actors: [record({ id: 'API', name: 'Gateway' }), record({ id: 'x', name: 'api' })], messages: [['api', 'API', 'a']] }).messages).toEqual([[1, 0, 'a', '']]);
 });
 
 test('without actors, they are whoever speaks, in the order they first do', () => {

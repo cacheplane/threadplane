@@ -4,8 +4,8 @@ import { guestCut } from './habits.js';
 
 /**
  * The most lines in one formula, and the most characters on a line. A longer
- * line ends in an ellipsis between two of its terms. Half of a fraction or of
- * a root would say something else, so a line without such a place is refused.
+ * line ends in an ellipsis after one of its signs. Half of a fraction or of a
+ * root would say something else, so a line without such a place is refused.
  */
 export const formulaMost = 12;
 export const formulaLongest = 1000;
@@ -65,16 +65,27 @@ export const formulaGuest = /* @__PURE__ */ (() => `(rest,children)=>{${guestCut
   lines=lines.map(line=>line.replace(/\\s+/g," ").trim()).filter(Boolean);
   if(!lines.length)throw Error("formula: value needs a formula");
   if(lines.length>${formulaMost})throw Error("formula: lines holds at most ${formulaMost} lines, not "+lines.length);
-  const signs=/(?:[-+=*<>,;&\u00b1\u00b7\u00d7\u2192\u21d2\u2212\u2248\u2260\u2264\u2265]|\\\\(?:cdot|times|pm|leq?|geq?|neq?|approx|equiv|sim|to|implies|iff|(?:long)?(?:right|Right)arrow|q?quad))$/;
+  const signs=/(?:(?<!\\\\)[-+=*<>,;&\u00b1\u00b7\u00d7\u2192\u21d2\u2212\u2248\u2260\u2264\u2265]|\\\\(?:cdot|times|pm|leq?|geq?|neq?|approx|equiv|sim|to|implies|iff|(?:long)?(?:right|Right)arrow|q?quad))$/;
+  const opens=/^(?:\\\\(?:begin|left|lfloor|lceil|langle|lbrace|lvert)|\\\\?{|[([\u230a\u2308\u27e8])$/;
+  const shuts=/^(?:\\\\(?:end|right|rfloor|rceil|rangle|rbrace|rvert)|\\\\?}|[)\\]\u230b\u2309\u27e9])$/;
   rest.lines=lines.map((line,i)=>{
     if(line.length<=${formulaLongest})return line;
-    // The last place after a sign that is outside every bracket.
-    let depth=0,end=0;
-    for(const m of line.slice(0,${formulaLongest - 2}).matchAll(/\\\\(?:begin|end)(?![a-zA-Z])|\\\\[^a-zA-Z]|[([{}\\])]| /g)){
+    // The dollar signs around a formula are no part of it, and one of them alone would be.
+    line=(/^(?:\\$\\$?|\\\\[([])(.*?)(?:\\$\\$?|\\\\[)\\]])$/.exec(line)?.[1]??line).trim();
+    if(line.length<=${formulaLongest})return line;
+    // The last place after a sign that is outside every bracket and every pair of bars.
+    let depth=0,end=0,bar=false;
+    for(const m of line.slice(0,${formulaLongest - 2}).matchAll(/\\\\[a-zA-Z]+|\\\\[^a-zA-Z]|[([{}\\])\u230a\u2308\u27e8\u230b\u2309\u27e9| ]|(?<![\\^_])[+=]/g)){
       const at=m[0];
-      if(at===" "){if(!depth&&signs.test(line.slice(0,m.index)))end=m.index}
-      else if(at==="\\\\begin"||"([{".includes(at))depth++;
-      else if(at==="\\\\end"||")]}".includes(at))depth=Math.max(0,depth-1);
+      if(opens.test(at))depth++;
+      else if(shuts.test(at))depth=Math.max(0,depth-1);
+      else if(depth)continue;
+      // A bar with another after it opens, and the next one closes. One alone stands between two things.
+      else if(at==="|")bar=!bar&&line.indexOf("|",m.index+1)>0;
+      else if(bar)continue;
+      else if(at===" "){if(signs.test(line.slice(0,m.index)))end=m.index}
+      // A sign without a space after it, which is all of the sign and no part of a number.
+      else if((at==="+"||at==="=")&&/[^-+=<>~*/]/.test(line[m.index+1])&&!(at==="+"&&/\\d[eE]$/.test(line.slice(0,m.index))))end=m.index+1;
     }
     if(!end)throw Error("formula: line "+(i+1)+" is longer than ${formulaLongest} characters and cannot be cut without changing what it says. Write it on two lines");
     return line.slice(0,end)+" \u2026";

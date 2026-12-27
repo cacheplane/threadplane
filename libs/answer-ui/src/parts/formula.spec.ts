@@ -95,6 +95,19 @@ test('a line too long ends in an ellipsis after a sign, and never inside a brack
   expect(cutOf(`y = a + \\frac{${long}}{2}`)).toBe('y = a + \u2026');
   expect(cutOf(`y = a \\cdot sqrt(${long})`)).toBe('y = a \\cdot \u2026');
   expect(cutOf(`y = \\begin{cases} ${long} \\end{cases}`)).toBe('y = \u2026');
+  // Nor half of an absolute value or of a set, whatever they are written with.
+  for (const [open, shut] of [['|', '|'], ['\\left|', '\\right|'], ['\\{', '\\}'], ['\\lfloor', '\\rfloor'], ['\u230a', '\u230b']])
+    expect(cutOf(`y = a + ${open} ${long} ${shut}`)).toBe('y = a + \u2026');
+  // A bar alone stands between two things.
+  expect(cutOf(`y = a | b + ${long}`)).toMatch(/^y = a \| b \+ c .* c \+ \u2026$/);
+  // Without spaces, and never in a longer sign, a power or a number.
+  expect(cutOf('x=' + 'a+'.repeat(600) + 'b')).toMatch(/^x=(?:a\+){498} \u2026$/);
+  for (const odd of ['a=>b', '1e+5', 'x^+y']) expect(cutOf(`y = ${odd}${'z'.repeat(1000)}`)).toBe('y = \u2026');
+  // The space after a backslash and a comma is no comma.
+  expect(cutOf(`y = 3\\, ${'z'.repeat(1000)}`)).toBe('y = \u2026');
+  // The dollar signs around it go, as one alone would be drawn, and it may fit without them.
+  expect(cutOf(`$$${sum}$$`)).toBe(cutOf(sum));
+  expect(cutOf(`$${'x'.repeat(formulaLongest)}$`)).toBe('x'.repeat(formulaLongest));
   // The arguments of a command are no terms.
   expect(() => cutOf(`\\frac {a} {${long}}`)).toThrow('formula: line 2 is longer than 1000 characters and cannot be cut');
   expect(item.safeParse({ lines: [cutOf(sum)] }).success).toBe(true);

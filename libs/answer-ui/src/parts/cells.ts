@@ -127,9 +127,7 @@ export function acceptsCellsPress(p: CellsItem, place: number): boolean {
 export const cellsGuest = /* @__PURE__ */ (() => String.raw`(rest,children,handlers)=>{${guestHabits}
   const fail=said=>{throw Error("cells: "+said)};
   // One line of words. What is longer than there is room for is cut.
-  const say=(v,most)=>{
-    return cut(String(read(v)).replace(/${unfit}+/gu," ").trim(),most);
-  };
+  const say=(v,most)=>cut(String(read(v)).replace(/${unfit}+/gu," ").trim(),most);
   const numeric=v=>typeof v==="number"&&Number.isFinite(v)||typeof v==="string"&&/^\s*-?\d+(\.\d+)?\s*$/.test(read(v));
   // A whole number as people write one, or nothing.
   const whole=v=>numeric(v)?Math.round(Number(v)):undefined;
@@ -180,6 +178,8 @@ export const cellsGuest = /* @__PURE__ */ (() => String.raw`(rest,children,handl
   // A paint, or a word that says how to draw the cell.
   const kind=v=>paint(v)!==undefined||looks.has(low(v));
   let count=0;
+  // What each cell holds, whole, which is what a press gives the answer.
+  const held=[];
   // A pointer, a span or a mark finds its row by the whole name. Only what is drawn is cut.
   const names=given.map(([name])=>plain(name)?say(name,Infinity):"");
   const called=cuts(names,${cellName});
@@ -199,6 +199,7 @@ export const cellsGuest = /* @__PURE__ */ (() => String.raw`(rest,children,handl
     // Words where a paint goes say more about the cell.
     else if(paint(tint)===undefined&&caption==null&&plain(tint))caption=tint;
     count++;
+    held.push(value==null?"":say(value,Infinity));
     const said=value==null?"":say(value,${cellText}),below=plain(caption)?say(caption,${cellName}):"",p=paint(tint);
     return p?[said,below,p]:below?[said,below]:[said];
   })]);
@@ -342,6 +343,6 @@ export const cellsGuest = /* @__PURE__ */ (() => String.raw`(rest,children,handl
     if(!Number.isInteger(place)||place<0||place>=count)return;
     let row=0;
     while(row<rows.length-1&&place>=starts[row+1])row++;
-    return press(place-starts[row],row,rows[row][1][place-starts[row]][0]);
+    return press(place-starts[row],row,held[place]);
   };
 }`)();

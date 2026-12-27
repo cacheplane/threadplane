@@ -138,15 +138,12 @@ export const graphGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${g
     if(record(line))return [field(line,"from","source"),field(line,"to","target"),field(line,"text","label")];
     return Array.isArray(line)?line:[];
   });
-  let marks=take("mark","marks","marked","highlight","path");
-  marks=marks==null?[]:Array.isArray(marks)?marks:[marks];
-  // In a tree of numbers, 50 is the node that says 50 and not the 51st.
-  const numbers=[...ends.flatMap(end=>end.slice(0,2)),...marks].filter(v=>typeof v==="number");
-  const named=names.every(name=>/^-?\\d+(\\.\\d+)?$/.test(name))&&numbers.every(v=>names.includes(String(v)));
-  const find=v=>{
-    const own=v==null?-1:ids.findIndex(id=>id!=null&&String(id)===String(v));
-    return own>=0?own:placeOf(names,v,named);
-  };
+  const marks=take("mark","marks","marked","highlight","path");
+  // In a tree of numbers, 50 is the node that says 50 and not the 51st. A
+  // mark does not change what the edges say.
+  const finding=all=>finder(ids,names,all,names.every(name=>/^-?\\d+(\\.\\d+)?$/.test(name))&&all.every(v=>typeof v!=="number"||names.includes(String(v))));
+  const tips=ends.flatMap(end=>end.slice(0,2));
+  const find=finding(tips);
   rest.edges=ends.map((end,i)=>{
     const from=find(end[0]),to=find(end[1]);
     for(const [at,v] of [[from,end[0]],[to,end[1]]])
@@ -154,11 +151,15 @@ export const graphGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${g
     // Words on a line are an extra. What is not text is left off.
     return [from,to,plain(end[2])?cut(String(end[2]).trim(),60):""];
   });
-  const marked=marks.map(find).filter(at=>at>=0).slice(0,80);
+  const press=handlers&&handlers.onPress;
+  const listed=marks==null?[]:Array.isArray(marks)?marks:[marks];
+  // One number beside onPress is the place that was pressed. Any other is what
+  // the numbers of the edges are, or else what it can be by itself.
+  const readings=[...(press!==undefined&&typeof marks==="number"?[v=>placeOf(names,v)]:[]),finding([...tips,...listed]),finding(listed)];
+  const marked=listed.map(v=>readings.map(of=>of(v)).find(at=>at>=0)??-1).filter(at=>at>=0).slice(0,80);
   if(marked.length)rest.marked=marked;
   const directed=take("directed"),loose=take("undirected");
   if(directed===false||directed==="false"||loose===true||loose==="true")rest.directed=false;
-  const press=handlers&&handlers.onPress;
   if(press===undefined)return;
   if(typeof press!=="function")throw Error("graph onPress: expected a function, like onPress={(i)=>setPicked(i)}");
   rest.press=true;

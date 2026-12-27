@@ -155,8 +155,9 @@ export const meterGuest = /* @__PURE__ */ (() => `(rest)=>{${guestCut}
       const amount=num(b,"the amount of a part");
       if(amount<0)throw Error("meter: the amount of a part cannot be negative");
       const p=paint(c);
-      return p?[cut(word(a).trim(),120),amount,p]:[cut(word(a).trim(),120),amount];
+      return p?[word(a).trim(),amount,p]:[word(a).trim(),amount];
     });
+    cuts(rest.parts.map(part=>part[0]),120).forEach((name,i)=>{rest.parts[i][0]=name});
     if(!rest.parts.length)throw Error("meter: parts are empty");
     if(rest.parts.length>10)throw Error("meter: at most 10 parts");
     rest.min=0;

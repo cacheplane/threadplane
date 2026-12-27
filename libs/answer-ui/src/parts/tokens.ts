@@ -143,8 +143,12 @@ export const tokensGuest = /* @__PURE__ */ (() => String.raw`(rest,children,hand
   let mark=take("mark","current","active","selected");
   const move=handlers.onMark??handlers.onChange;
   if(move!==undefined&&typeof move!=="function")throw Error("tokens onMark must be a function");
-  // A part by its own text, which is whole here, as well as by its place.
-  if(typeof mark==="string"&&!/^\s*-?\d+(?:\.\d+)?\s*$/.test(read(mark))){const named=text(mark,"mark");mark=parts.findIndex(([said])=>said===named)}
+  // A part by its own text, which is whole here, as well as by its place. The
+  // spaces around it and its case count only where two parts differ in them.
+  const named=typeof mark!=="string"||!mark.trim()?-1:[v=>v,v=>v.trim(),v=>v.trim().toLowerCase()].map(as=>parts.findIndex(([said])=>as(said)===as(text(mark,"mark")))).find(at=>at>=0)??-1;
+  if(named>=0)mark=named;
+  // A word that is no part is no place either.
+  else if(typeof mark==="string"&&!/^\s*-?\d+(?:\.\d+)?\s*$/.test(read(mark)))mark=-1;
   // Where the mark can move it starts on the first part that has a meaning.
   else if(mark==null||typeof mark==="boolean")mark=move?Math.max(0,parts.findIndex(([,means])=>means)):-1;
   mark=Math.round(Number(mark));
