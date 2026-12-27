@@ -171,7 +171,7 @@ function maker(seed: number, full: boolean) {
           tag: 'map', depth, label,
           places: list(16, () => [text(60, 1), at(), at(), pick(['airport', 'vor', 'fix', 'aircraft', 'point', 'tower']), turn()]),
           ...some({
-            tracks: () => list(8, () => [text(80), list(64, (i) => (i && maybe(0.7) ? [at(), at(), pick([-359, 359, 1e-9, 90])] : [at(), at()]), 2), pick(['solid', 'dash', 'ghost'])]),
+            tracks: () => list(8, () => [text(80), list(128, (i) => (i && maybe(0.7) ? [at(), at(), pick([-359, 359, 1e-9, 90])] : [at(), at()]), 2), pick(['solid', 'dash', 'ghost'])]),
             rings: () => list(8, () => [at(), at(), size(), text(80)]),
             arcs: () => list(8, () => [at(), at(), size(), ...sweep(), text(80)]),
             sectors: () => list(8, () => [at(), at(), size(), ...sweep(), text(80)]),

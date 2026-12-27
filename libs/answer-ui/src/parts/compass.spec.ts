@@ -164,7 +164,7 @@ test('sectors run clockwise, through north as well', () => {
   expect(sectors([record({ from: 350, to: 10, label: 'Ahead', color: 'red' })])).toEqual([[350, 370, 'Ahead', 'bad']]);
   expect(sectors([['Ahead', 350, 10]])).toEqual([[350, 370, 'Ahead', '']]);
   expect(sectors([[90, 180]])).toEqual([[90, 180, '', '']]);
-  expect(sectors([[0, 90, 'x'.repeat(80)]])).toEqual([[0, 90, 'x'.repeat(60), '']]);
+  expect(sectors([[0, 90, 'x'.repeat(80)]])).toEqual([[0, 90, 'x'.repeat(59) + '\u2026', '']]);
   for (const name of ['sector', 'wedges', 'zones', 'arcs', 'ranges']) expect(made({ [name]: [[0, 90, 'A']] }).sectors).toEqual([[0, 90, 'A', '']]);
   expect(refused({ sectors: [[90, 90, 'Nothing']] })).toBe(
     'compass sectors: a sector from 090° to 090° has no width. Write [from, to, label] with to clockwise of from'
@@ -200,6 +200,93 @@ test('winds say where they come from and how fast', () => {
   expect(refused({ winds: [record({ speed: 18 })] })).toBe('compass winds: a wind is [from, speed], such as [240, 18]');
   expect(winds(Array.from({ length: compassMost.winds }, (_, i) => [i * 90, 5]))).toHaveLength(4);
   expect(refused({ winds: Array.from({ length: 5 }, (_, i) => [i * 70, 5]) })).toBe('compass winds: at most 4 winds fit on one rose, not 5');
+});
+
+test('a report says its own unit, and its numbers are turned into another one that is asked for', () => {
+  expect(made({ winds: '30008MPS' })).toMatchObject({ winds: [[300, '300° at 8 m/s']] });
+  expect(winds(['30008G12MPS', '24018KT'])).toEqual([[300, '300° at 8, gusts 12 m/s'], [240, '240° at 18 kt']]);
+  expect(winds('30030KMH')).toEqual([[300, '300° at 30 km/h']]);
+  expect(winds('300 at 7.5 mph')).toEqual([[300, '300° at 7.5 mph']]);
+  expect(winds('30008MPS', { unit: 'm/s' })).toEqual([[300, '300° at 8 m/s']]);
+  // 8 m/s is 15.6 kt, and 15 kt is 7.7 m/s.
+  expect(winds('30008G12MPS', { unit: 'kt' })).toEqual([[300, '300° at 15.6, gusts 23.3 kt']]);
+  expect(winds('30015KT', { unit: 'MPS' })).toEqual([[300, '300° at 7.7 MPS']]);
+  expect(winds('30015KT', { unit: 'knots' })).toEqual([[300, '300° at 15 knots']]);
+  // The parts, their unit and the limit are those of the first wind.
+  const parted = { winds: '30008MPS', strips: ['33'], limit: 5 };
+  expect(made(parted)).toMatchObject({ unit: 'm/s', limit: 5, parts: [['33', 6.9, -4], ['15', -6.9, 4]] });
+  expect(made({ ...parted, limit: '5 m/s' }).limit).toBe(5);
+  // A limit in another unit is turned into that of the wind.
+  expect(made({ ...parted, limit: '12 kt' }).limit).toBe(6.2);
+  expect(refused({ ...parted, limit: '5 bft' })).toMatch(/^compass limit: "5 bft" is not in m\/s, the unit of the wind/);
+});
+
+test('the unit of a wind may be beside its numbers, and is never taken for a name', () => {
+  const eight = [[240, '240° at 8 m/s']];
+  for (const written of [[240, 8, 'm/s'], [240, 8, 'MPS'], [240, '8 m/s'], record({ from: 240, speed: 8, unit: 'm/s' }), record({ from: 240, speed: '8 mps' }), '240 at 8 m/s'])
+    expect(made({ winds: [written], strips: ['27'], parts: true }), JSON.stringify(written)).toMatchObject({ winds: eight, unit: 'm/s' });
+  expect(winds([[240, 15, 25, 'MPS']])).toEqual([[240, '240° at 15, gusts 25 m/s']]);
+  expect(winds([[240, 8, 'm/s', 'Surface']])).toEqual([[240, 'Surface 240° at 8 m/s']]);
+  expect(winds([record({ from: 240, speed: 5, unit: 'bft' })])).toEqual([[240, '240° at 5 bft']]);
+  expect(winds([[240, 8, 'm/s']], { unit: 'kt' })).toEqual([[240, '240° at 15.6 kt']]);
+});
+
+test('the longest words for four winds have room', () => {
+  const checked = (item: unknown) => checkCompass(z.strictObject(compassFields).parse(item) as CompassItem);
+  const label = 'x'.repeat(60);
+  const unit = 'miles per hour u';
+  const loose = made({ winds: Array(4).fill(['light and variable', 999999.4, 1e6, label]), unit, strips: ['27'], limit: 5 });
+  expect(checked(loose)).toBeUndefined();
+  const varying = made({ winds: [[240, 999999.4, 1e6, '210V270', label]], unit, strips: ['21'], limit: 900000 });
+  expect(checked(varying)).toBeUndefined();
+});
+
+test('a wind is read in the words that people use', () => {
+  const fifteen = [[240, '240° at 15 kt']];
+  for (const written of ['from 240 at 15 kt', 'Wind 240 at 15', '240 degrees at 15 knots', '15 kt from 240', [240, '15 kt'], '24015', [['24015KT']], 'KSFO 301756Z 24015KT 10SM FEW020'])
+    expect(winds(written), JSON.stringify(written)).toEqual(fifteen);
+  for (const written of ['NW 15 kt', 'from the northwest at 15 kt', 'north-west at 15']) expect(winds(written), written).toEqual([[315, '315° at 15 kt']]);
+  expect(winds([['24015KT', 'Surface']])).toEqual([[240, 'Surface 240° at 15 kt']]);
+  expect(winds(['24015KT', 'Surface'])).toEqual([[240, 'Surface 240° at 15 kt']]);
+  expect(winds(['24015KT', '210V270'])).toEqual([[240, '240° at 15 kt, varying 210° to 270°']]);
+  expect(made({ winds: 'light and variable' }).windNote).toBe('Wind light and variable');
+  expect(made({ winds: ['variable', '3 kt'] }).windNote).toBe('Wind variable at 3 kt');
+  // Of a gust between two speeds it is the stronger that counts.
+  expect(winds('240 at 15, gusts 20-25 kt')).toEqual([[240, '240° at 15, gusts 25 kt']]);
+  // A speed alone is no bearing.
+  for (const written of [[null, 18], [[null, 18]]]) expect(made({ winds: written }).winds, JSON.stringify(written)).toBeUndefined();
+  for (const none of ['strong', '240P49KT', '210V270', '240 at 12-18 kt']) expect(refused({ winds: none }), none).toMatch(/ is not a wind\. Write \[from, speed\]/);
+});
+
+test('a wind with no direction is said in words, and has no arrow', () => {
+  for (const written of ['VRB03KT', ['VRB03KT'], 'variable at 3 kt', ['VRB', 3], [['VRB', 3]], record({ from: 'variable', speed: 3 })])
+    expect(made({ label: 'A', winds: written }), JSON.stringify(written)).toEqual({ label: 'A', up: 0, windNote: 'Wind variable at 3 kt' });
+  expect(made({ winds: 'VRB' }).windNote).toBe('Wind variable');
+  expect(made({ winds: 'VRB02G07MPS' }).windNote).toBe('Wind variable at 2, gusts 7 m/s');
+  expect(made({ winds: [['VRB', 3, 'Surface'], [240, 18]] })).toMatchObject({ windNote: 'Surface: variable at 3 kt', winds: [[240, '240° at 18 kt']] });
+  // Nobody can say its parts. It can be all across a runway.
+  const rose = (wind: string, more: Props) => made({ winds: wind, strips: ['27'], ...more });
+  expect(rose('VRB03KT', { limit: 12, mark: true })).toEqual({
+    label: 'Compass', up: 0, strips: [[270, '27', '09']], windNote: 'Wind variable at 3 kt, up to 3 kt across any runway, within the limit of 12 kt',
+  });
+  expect(rose('VRB05G15KT', { limit: 12 }).windNote).toBe('Wind variable at 5, gusts 15 kt, up to 15 kt across any runway, over the limit of 12 kt');
+  expect(rose('VRB03KT', { parts: true }).windNote).toBe('Wind variable at 3 kt, up to 3 kt across any runway');
+  // A calm one is from nowhere, and not from north.
+  for (const calm of ['00000KT', 'calm', '00000MPS']) expect(made({ winds: calm }), calm).toEqual({ label: 'Compass', up: 0, windNote: 'Wind calm' });
+  expect(rose('00000KT', { limit: 12 })).toMatchObject({ parts: [['27', 0, 0], ['09', 0, 0]], limit: 12 });
+  expect(refused({ winds: Array(5).fill('VRB03KT') })).toBe('compass winds: at most 4 winds fit on one rose, not 5');
+});
+
+test('a wind that varies has its arrow, and says between what', () => {
+  expect(winds('24015KT 210V270')).toEqual([[240, '240° at 15 kt, varying 210° to 270°']]);
+  expect(winds(['24015G25KT 330V030'])).toEqual([[240, '240° at 15, gusts 25 kt, varying 330° to 030°']]);
+  // An end that is signed as within the limit for the mean wind is not left at that where it varies past it.
+  const at = (strip: string, limit: number) => (winds('24015KT 210V270', { strips: [strip], limit }) as [number, string][])[0][1];
+  expect(at('21', 12)).toBe('240° at 15 kt, varying 210° to 270°, crosswind up to 13 kt');
+  expect(at('21', 14)).toBe('240° at 15 kt, varying 210° to 270°');
+  expect(at('30', 12)).toBe('240° at 15 kt, varying 210° to 270°');
+  // Through north as well: from 330 to 030 it is right across runway 27.
+  expect((winds('30010KT 300V030', { strips: ['27'], limit: 8 }) as [number, string][])[0][1]).toMatch(/crosswind up to 10 kt$/);
 });
 
 test('a runway has the numbers of both its ends', () => {
@@ -280,9 +367,9 @@ test('a limit for the crosswind asks for the parts as well', () => {
   expect(made({ ...wind, limit: '12 kt' }).limit).toBe(12);
   expect(made({ ...wind, crosswindLimit: '7.5' }).limit).toBe(7.5);
   expect(made({ ...wind, limit: 0 }).limit).toBe(0);
-  // In the unit of the wind, by any of its names. 12 kt is another speed than 12 m/s.
+  // In the unit of the wind, by any of its names. 12 kt is 6.2 m/s.
   for (const [unit, limit] of [['knots', '12 kt'], ['kt', '12 Knots'], ['m/s', '12 mps'], ['', '12 kt']]) expect(made({ ...wind, unit, limit }).limit).toBe(12);
-  expect(refused({ ...wind, unit: 'm/s', limit: '12 kt' })).toBe('compass limit: "12 kt" is not in m/s, the unit of the wind. Write the most crosswind as a number in m/s');
+  expect(made({ ...wind, unit: 'm/s', limit: '12 kt' }).limit).toBe(6.2);
   for (const none of [false, null, '']) expect(made({ ...wind, limit: none }).parts).toBeUndefined();
   for (const wrong of ['demo', -4, Infinity]) expect(refused({ ...wind, limit: wrong })).toMatch(/^compass limit: ".*" is not a speed\. Write the most crosswind as a number, such as 12$/);
 });
@@ -464,6 +551,7 @@ test('the host accepts what the guest makes, and nothing else', () => {
   expect(checked({ ...wind, parts: [...split].reverse() })).toBe(reason);
   expect(checked({ ...wind, parts: [...split, ...split] })).toBe(reason);
   expect(checked({ strips: wind.strips, parts: split })).toBe(reason);
+  expect(checked({ strips: wind.strips, parts: split, windNote: 'Wind calm' })).toBeUndefined();
   expect(checked({ ...wind, limit: 12 })).toBe('compass limit: only the parts of a wind have a unit and a limit');
   expect(checked({ ...wind, mark: 2 })).toBe('compass mark: it is the place of one end of a runway');
 });

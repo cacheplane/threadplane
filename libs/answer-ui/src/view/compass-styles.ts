@@ -92,6 +92,7 @@ ${c}-name[data-in] { text-shadow: ${[[-1.5, 0], [1.5, 0], [0, -1.5], [0, 1.5], [
 ${c}-name[data-off] { display: none; }
 ${c}-foot { margin-top: 6px; font-size: 12px; line-height: 15px; text-align: center; color: ${muted}; }
 ${c}-foot[hidden] { display: none; }
+${c}-foot b { display: block; font-weight: 600; text-wrap: balance; color: color-mix(in srgb, ${paints.info} 62%, ${ink}); }
 /* The same in words, for a reader who does not see the picture. */
 ${c}-words { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (forced-colors: active) {
@@ -102,7 +103,7 @@ ${c}-words { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0;
   ${c}-strip rect { fill: Canvas; stroke: CanvasText; }
   ${c}-strip[data-mark] rect { stroke: Highlight; stroke-width: 3; }
   ${c}-face .compass-strip text[data-mark] { fill: Canvas; stroke: CanvasText; }
-  ${c}-name b, ${c}-name[data-kind='end'] > [data-paint], ${c}-foot { color: CanvasText; }
+  ${c}-name b, ${c}-name[data-kind='end'] > [data-paint], ${c}-foot, ${c}-foot b { color: CanvasText; }
   ${c}-name b[data-mark] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   ${c}-halo { stroke: Canvas; }
   ${c}-tip, ${c}-hub { stroke: Canvas; }

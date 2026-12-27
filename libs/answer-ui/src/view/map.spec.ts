@@ -594,6 +594,28 @@ describe('the width of the column', () => {
     expect(roomy.q('.map-wind text').getAttribute('y')).toBe(roomy.q('.map-scale text').getAttribute('y'));
   });
 
+  test('a wind with no direction has words and no arrow, and long words for one go on in a second line', () => {
+    const { q, again } = draw({ ...hold, wind: undefined, windNote: 'Wind variable at 3 kt' });
+    const shown = () => [q('.map-wind').getAttribute('display'), q('.map-wind path').getAttribute('display')];
+    expect(shown()).toEqual([null, 'none']);
+    expect(words(q('.map-wind'), 'text')).toEqual(['Wind variable at 3 kt', '']);
+    // Its words are in place of those for the bearing and the speed, beside the arrow.
+    wide(600);
+    const windNote = 'Wind 240° at 15 kt, varying 210° to 270°';
+    again({ ...hold, wind: [240, 15, 'kt'], windNote });
+    expect(shown()).toEqual([null, null]);
+    expect(words(q('.map-wind'), 'text')).toEqual([windNote, '']);
+    const roomy = Number(must(q('svg').getAttribute('viewBox')).split(' ')[3]) - Number(q('.map-field').getAttribute('height'));
+    wide(240);
+    again({ ...hold, wind: [240, 15, 'kt'], windNote });
+    expect(words(q('.map-wind'), 'text')).toEqual(['Wind 240° at 15 kt,', 'varying 210° to 270°']);
+    const high = Number(must(q('svg').getAttribute('viewBox')).split(' ')[3]);
+    expect(high - Number(q('.map-field').getAttribute('height'))).toBe(roomy + 38);
+    for (const text of Array.from(q('.map-wind').querySelectorAll('text'))) expect(Number(text.getAttribute('y'))).toBeLessThan(high);
+    again({ ...hold, wind: undefined });
+    expect(shown()[0]).toBe('none');
+  });
+
   test('it is drawn again when the column changes, in the same elements', () => {
     const watched: Element[] = [];
     let changed: () => void = () => undefined;
@@ -671,6 +693,11 @@ describe('the same in words', () => {
         'Track (dashed): ABC, then a right turn of 180° to 2 NM from ABC on the 360 bearing, then 4.47 NM from ABC on the 063 bearing, then a right turn of 180° to 4 NM from ABC on the 090 bearing, then 1 NM from ABC on the 090 bearing.'
     );
     expect(describeMap(racetrack(-1))).toContain('Hold, 270 inbound: a hold at ABC, inbound course 270, left turns, legs of 4 NM.');
+  });
+
+  test('a wind that a bearing and a speed do not say in full is said in its own words', () => {
+    expect(describeMap({ ...hold, wind: undefined, windNote: 'Wind variable at 3 kt' })).toMatch(/ long\. Wind variable at 3 kt\.$/);
+    expect(describeMap({ ...hold, windNote: 'Wind 310° at 15, gusts 25 kt' })).toMatch(/ long\. Wind 310° at 15, gusts 25 kt\.$/);
   });
 
   test('with no place at the center, positions are from the center, and north is 360', () => {
