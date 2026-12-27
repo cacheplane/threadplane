@@ -3,6 +3,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 export default defineConfig({
+  globalSetup:
+    process.env.NATIVE_SHARE_REACT_BUILD === '1'
+      ? require.resolve('./prepare-consumer')
+      : undefined,
   testDir: '.',
   testMatch: [
     'visual-parity.spec.ts',

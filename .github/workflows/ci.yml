@@ -506,6 +506,8 @@ jobs:
         with:
           browser: chromium
       - name: Verify native conversation example
+        env:
+          NATIVE_SHARE_REACT_BUILD: ${{ matrix.framework == 'react' && '1' || '0' }}
         run: |
           # React workers reuse verified output with independent fixture ports.
           # The production case runs the full verification CLI once per framework.
