@@ -684,6 +684,23 @@ export function fitRange(p: {
   };
 }
 
+/** The props of a tag that hold a list of what it draws, where the tag does not see to one that is left out itself. */
+const guestLists: Record<string, readonly string[]> = {
+  map: ['places', 'tracks', 'rings', 'arcs', 'rays', 'sectors', 'runways'],
+  plot: ['lines', 'areas', 'dots', 'rules'],
+  timeline: ['spans'],
+  meter: ['parts', 'zones', 'marks'],
+  tokens: ['parts'],
+  graph: ['nodes'],
+  sequence: ['messages'],
+  steps: ['items'],
+  player: ['captions'],
+  vectors: ['arrows', 'forces'],
+  runway: ['spans', 'marks'],
+  table: ['rows'],
+  facts: ['rows'],
+  chart: ['labels', 'values', 'series'],
+};
 // The numbered press callbacks stay in the same QuickJS context as state.
 // `read` charges for a text, here as in the code the compiler writes.
 export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
@@ -951,7 +968,28 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
    ...["opacity","fillOpacity","strokeOpacity","dash","strokeDasharray","arrow","markerEnd","markerStart","cap","strokeLinecap"].map(key=>[key,"look"]),
    ...["x","y","x1","y1","x2","y2","cx","cy","r","rx","ry","width","height"].map(key=>[key,"place"]),
  ]);
+ // The lists of a tag. {n > 0 && [...]}, {rows.length && [...]} and {ready ? [...] : null} leave none where there is nothing to show,
+ // and that is an empty one. An alone 0 can be a mark. What is undefined where the answer begins is a name
+ // that was not written right.
+ const lists=${jsLiteral(guestLists)};
+ const listed=(rest,tag)=>{
+   const moved=begun(),out=v=>v===null||v===false||v===undefined&&moved;
+   for(const key of lists[tag]){
+     const v=rest[key];
+     // A plot has to know that something was left out.
+     if(key in rest&&(out(v)||v===0&&key!=="marks"))rest[key]=tag==="plot"?[false]:[];
+     // Nor is one entry of several that is not there anything to draw.
+     else if(Array.isArray(v)&&tag!=="plot"&&v.some(out)){
+       // Null among plain values has a place of its own, as in ["Wind", null, 12].
+       const kept=v.filter(e=>!out(e)),plain=kept.length&&!kept.some(e=>typeof e==="object");
+       rest[key]=plain?v.filter(e=>e!==false):kept;
+     }
+   }
+ };
+ // A shape with less than no size is a mistake where the answer begins. Where a control has taken it there, it is not drawn.
+ const sizes={rect:["width","height"],svg:["width","height"],circle:["r"],ellipse:["rx","ry"],sector:["r"],arc:["r"]};
  // Turn the props a model writes into the fixed shape the host validates.
+ // Null is nothing to draw at this setting.
  const shape={
    // A view box says which part of the plane is drawn. The numbers in the
    // drawing are in it, so its size is the size, and width and height are only
@@ -965,7 +1003,8 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
        rest.width=wide;rest.height=high;
        corner=[x,y];
      // One that begins at 0 0 cuts nothing off, and leaves the size to the width and the height.
-     }else if(x!==0||y!==0)throw Error('svg viewBox needs four numbers, such as "0 0 320 200"');
+     }else if((wide===0||high===0)&&rest.width===undefined&&rest.height===undefined)rest.width=0;
+     else if(x!==0||y!==0)throw Error('svg viewBox needs four numbers, such as "0 0 320 200"');
    },
    // A group is a place, then a turn about a point, then a size. A transform
    // in that order is the same thing. Any other comes to one without the point.
@@ -999,6 +1038,7 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
        turn=Math.atan2(b,a)*180/Math.PI;
        size=Math.hypot(a,b);
      }
+     if(size===0&&begun())return null;
      if(!(size>0&&size<=100))throw Error("g scale must be above 0 and at most 100");
      turn-=360*Math.ceil(turn/360-0.5);
      if(!turn)about=[0,0];
@@ -1008,7 +1048,16 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
      }
    },
    path(rest){
+     // One that is written step by step can go back to none.
+     if((rest.d==null||rest.d===false||typeof rest.d==="string"&&!rest.d.trim())&&begun())return null;
      rest.d=pathOf(rest.d);
+   },
+   polyline:rest=>Array.isArray(rest.points)&&rest.points.length<2?null:undefined,
+   // Two points hold no region between them. Where the answer begins that is a mistake.
+   polygon:rest=>Array.isArray(rest.points)&&(rest.points.length<2||rest.points.length<3&&begun())?null:undefined,
+   // As many columns as there are things to show, which are none now.
+   grid(rest){
+     if(rest.columns===0)rest.columns=1;
    },
    // An open curve on a circle. It may go back, and one turn at most.
    arc(rest){
@@ -1072,6 +1121,8 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
      rest.max??=typed?${bound}:100;
      // A limit past what an input holds is no limit, and a large one is whole.
      const held=(v,round)=>typeof v!=="number"||Math.abs(v)<=${fine}?v:Math.max(${-bound},Math.min(${bound},round(v)));
+     // A part of a way that has no length now.
+     if(rest.step===0&&rest.max<=rest.min)delete rest.step;
      rest.min=held(rest.min,Math.ceil);rest.max=held(rest.max,Math.floor);
      if(rest.display!==undefined)rest.display=word(rest.display);
    },
@@ -1085,6 +1136,8 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
        options=flat.map(n=>{if(n.tag!=="option")throw Error("Expected option");return n.children.map(word).join("")});
        values=flat.map((n,i)=>n.props.value??options[i]);
      }else values=list(options,"options");
+     // Nothing to choose from now. One that was never given its choices is refused.
+     if(!options.length&&(rest.options||children.some(v=>v!==undefined)))return null;
      rest.options=options.map(v=>cut(word(v),120));
      // The value is one of the choices. A number among choices that are words
      // is a position, on every render, so its handler gets positions. Among
@@ -1100,7 +1153,8 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
      return i=>onChange(values[i]);
    },
    metric(rest){
-     rest.text=word(rest.value);delete rest.value;
+     // {n ? 5 / n : null} has no value where a control takes n to nothing.
+     rest.text=rest.value===null&&begun()?"":word(rest.value);delete rest.value;
      // It says one of four things, or nothing.
      if(!four.includes(rest.tone))delete rest.tone;
      const detail=rest.detail==null||rest.detail===false?"":word(rest.detail).replace(/\\s+/g," ").trim();
@@ -1110,7 +1164,8 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
      const {values}=rest;
      delete rest.values;
      rest.labels=list(rest.labels,"labels").map(v=>cut(word(v),120));
-     rest.series=rest.series===undefined?[["",list(values,"values")]]:list(rest.series,"series");
+     rest.series=rest.series===undefined||values&&values.length&&!rest.series.length?[["",list(values,"values")]]:list(rest.series,"series");
+     if(!rest.series.length||!rest.labels.length&&rest.series.every(one=>Array.isArray(one)&&Array.isArray(one[1])&&!one[1].length))return null;
      // The nearest label. A place outside the chart is none.
      const mark=rest.mark==null?-1:Number(read(rest.mark));
      if(mark>=0&&mark<rest.labels.length)rest.mark=Math.min(rest.labels.length-1,Math.round(mark));else delete rest.mark;
@@ -1132,12 +1187,16 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
      rest.to=start+Math.min(360,to-from);
    },
    table(rest){
+     // Built column by column, it has none at first.
+     if(Array.isArray(rest.columns)&&!rest.columns.length&&(begun()||Array.isArray(rest.rows)&&!rest.rows.length))return null;
      rest.head=list(rest.columns,"columns").map(v=>cut(word(v),600));
      delete rest.columns;
      // A cell is a value, or a value and what it means: [value, tone] or a
      // record of the two. A tone that is none of the four is left out.
      const tones=[];
      rest.rows=list(rest.rows,"rows").map((row,r)=>list(row,"cells").map((cell,c)=>{
+       // {n ? 5 / n : null} is an empty cell where a control takes n to nothing.
+       if(cell===null&&begun())return "";
        if(cell===null||typeof cell!=="object")return cut(word(cell),600);
        const pair=Array.isArray(cell)?cell:[cell.$value??cell.$text??cell.$label,cell.$tone??cell.$color??cell.$status];
        if(pair.length<1||pair.length>2)throw Error("A table cell is a value, or a value and a tone");
@@ -1177,8 +1236,8 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
      // A row is a name and a value: a pair, or a record of the two.
      rest.rows=rows.map(row=>{
        const pair=Array.isArray(row)?row:row&&typeof row==="object"?[row.$label??row.$name??row.$key??row.$term,row.$value??row.$definition]:[];
-       if(pair.length!==2||pair.some(v=>v==null))throw Error("Each row of facts is a name and a value");
-       return pair.map(v=>cut(word(v),600));
+       if(pair.length!==2||pair[0]==null||pair[1]==null&&!(pair[1]===null&&begun()))throw Error("Each row of facts is a name and a value");
+       return pair.map(v=>v===null?"":cut(word(v),600));
      });
    },
    details(rest){
@@ -1219,13 +1278,15 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
      // What a person does with a control travels with its place, which has room for so many.
      const early=()=>{if(items.length>${slots})throw Error("A control must be among the first ${slots} things of its child of the stack: put this "+tag+" before the drawing, or directly under the outer stack")};
      const {onPress,onChange,onPointer,onKey,onDrag,onEnter,onMark,...rest}=props;
+     if(lists[tag])listed(rest,tag);
+     // It was given nothing to draw, as arrows={[]} says, or a control took all of it to nothing.
+     // It is not there then, and never stops the control. What it needs and was not given is refused.
+     const none=()=>{if(!depth)items.push({tag:"stack",depth})};
      if(isPart(tag)){
        if(parent==="svg"||parent==="g")throw Error(tag+" cannot be inside a drawing: put it beside the svg");
        // What it gives back is called with what a person did: a place, or a place and a value.
-       const act=part(tag)(rest,children,{onPress,onChange,onDrag,onMark});
-       // It was given nothing to draw, as arrows={[]} says, or a control took all of it to nothing.
-       // It is not there then, and never stops the control. What it needs and was not given is refused.
-       if(act===null){if(!depth)items.push({tag:"stack",depth});return}
+       const act=part(tag)(rest,children,{onPress,onChange,onDrag,onMark,begun:begun()});
+       if(act===null)return none();
        items.push({tag,depth,...rest});
        if(act){early();actions[items.length]=act}
        return;
@@ -1249,7 +1310,13 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
      let change=onChange;
      if((valued.includes(tag)||onChange!==undefined)&&typeof onChange!=="function")throw Error("Expected input callback");
      const drawing=parent==="svg"||parent==="g";
-     if(shape[tag])change=shape[tag](rest,children,onChange,drawing)??onChange;
+     if(shape[tag]){
+       change=shape[tag](rest,children,onChange,drawing);
+       if(change===null)return none();
+       if(change===undefined)change=onChange;
+     }
+     if(tag==="svg"&&(rest.width===0||rest.height===0))return none();
+     if(sizes[tag]&&sizes[tag].some(key=>rest[key]<0)&&begun())return none();
      if(drawing){
        if(parent==="svg"&&(corner[0]||corner[1])){
          // Those right after a path that is in a group of its own are in it too.

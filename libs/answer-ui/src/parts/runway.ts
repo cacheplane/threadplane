@@ -155,6 +155,8 @@ export const runwayGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${
   rest.unit=unit||"ft";
   if(!numeric(long))throw Error("runway length: expected the length of the runway in "+rest.unit+", like length={5850}");
   long=num(long);
+  // A control can take all of it away.
+  if(long<=0&&handlers?.begun)return null;
   if(!(long>0)||long>${far})throw Error("runway length: "+long+" "+rest.unit+" cannot be drawn. Write how long the runway is, above 0, like length={5850}");
   rest.length=long;
 
@@ -259,8 +261,9 @@ export const runwayGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${
   const hold=take("holdShort","lahso","holdshort","hold","holdLine");
   if(!none(hold)){
     const line=at(hold,"holdShort","holdShort={4200}");
-    if(!(line>0&&line<long))throw Error("runway holdShort: "+num(hold)+" "+rest.unit+" is not on the runway. Write where the line crosses, like holdShort={4200}");
-    rest.holdShort=line;
+    if(line>0&&line<long)rest.holdShort=line;
+    // A control can take it off either end, and then no line crosses the runway.
+    else if(!handlers?.begun)throw Error("runway holdShort: "+num(hold)+" "+rest.unit+" is not on the runway. Write where the line crosses, like holdShort={4200}");
   }
 
   // The picture is to scale, so all of it has to be near the runway.

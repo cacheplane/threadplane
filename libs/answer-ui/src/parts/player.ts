@@ -76,6 +76,8 @@ export const playerGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${
   // steps={[...]} is what the steps say.
   if(Array.isArray(count)){if(captions==null)captions=count;count=undefined}
   const all=Array.isArray(captions)?captions.map(text):undefined;
+  // {ready ? steps.length : null} is nothing to step through yet.
+  if(!all&&(count===null||count===false))return null;
   let n=count==null?(all?all.length:NaN):Math.round(number(count));
   if(n!==n)throw Error("player count: expected the number of steps, like count={7}, or captions with one text for each step");
   // Where there is nothing to step through, as in an empty list, there is no player.

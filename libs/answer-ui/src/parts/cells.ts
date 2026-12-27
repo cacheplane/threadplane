@@ -142,6 +142,9 @@ export const cellsGuest = /* @__PURE__ */ (() => String.raw`(rest,children,handl
   title();
   let given=take("rows","lanes","grid","board","matrix");
   let items=take("items","values","data","array","cells","value","text","string","bits");
+  // {ready && list} is no list where it is not ready.
+  if(given===false)given=null;
+  if(items===false)items=[];
   // Words between the tags are the cells where no prop names them.
   if(given==null&&items==null){
     const words=[];
@@ -290,8 +293,8 @@ export const cellsGuest = /* @__PURE__ */ (() => String.raw`(rest,children,handl
       }else if(row==null&&words(to)||named(to,from))[to,row]=[undefined,to];
       if(words(from))fail(what+" takes places counted from 0, and "+quoted(from)+" is not one. Write "+what+"={[2]}, or "+what+"={[[2, 2, 1]]} for a cell of the second row");
       const at=row==null?0:rowOf(row);
-      // A row counted past the last one is not there, as for a place. One that is named should be.
-      if(at<0&&words(row))fail(what+" has "+quoted(row)+" for a row, and there is none of that name. "+(names.some(Boolean)?"The rows are "+names.map(name=>JSON.stringify(cut(name,120))).join(", "):"Write the number of the row, from 0"));
+      // A row counted past the last one is not there, as for a place. One that is named should be, until a control takes it away.
+      if(at<0&&words(row)&&!handlers.begun)fail(what+" has "+quoted(row)+" for a row, and there is none of that name. "+(names.some(Boolean)?"The rows are "+names.map(name=>JSON.stringify(cut(name,120))).join(", "):"Write the number of the row, from 0"));
       from=whole(from);
       to=whole(to??from);
       if(from===undefined||to===undefined||at<0)return;

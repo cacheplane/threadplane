@@ -70,7 +70,7 @@ const kinds = {
  */
 export const sequenceGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestHabits}
   title();
-  const told=take("messages","steps","events","calls"),raw=told||[];
+  const told=take("messages","steps","events","calls"),raw=told===undefined?[]:told;
   if(!Array.isArray(raw))throw Error('sequence messages: expected a list of [from, to, text], like messages={[["Client","Server","Hello"]]}');
   if(raw.length>32)throw Error("sequence messages: "+raw.length+" messages are too many to read. Draw 32 or fewer");
   const parts=raw.map(message=>{

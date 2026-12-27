@@ -103,7 +103,7 @@ export function checkMeter(p: MeterItem): string | undefined {
  * a model wrote into the fields above. A meter has no handlers. It uses the
  * guest's `word`, `list`, `color` and `read`.
  */
-export const meterGuest = /* @__PURE__ */ (() => `(rest)=>{${guestCut}
+export const meterGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestCut}
   // The first name is ours. The others are what people also call it.
   const take=(...names)=>{
     let found;
@@ -153,12 +153,14 @@ export const meterGuest = /* @__PURE__ */ (() => `(rest)=>{${guestCut}
       if(numeric(a)&&!numeric(b)&&b!=null)[a,b]=[b,a];
       if(a==null||!word(a).trim())throw Error("meter: parts are [name, amount]");
       const amount=num(b,"the amount of a part");
+      // What is left can go below nothing under a control. The bar has no place for it then.
+      if(amount<0&&handlers?.begun)return;
       if(amount<0)throw Error("meter: the amount of a part cannot be negative");
       const p=paint(c);
       return p?[word(a).trim(),amount,p]:[word(a).trim(),amount];
-    });
+    }).filter(Boolean);
+    if(!rest.parts.length)return null;
     cuts(rest.parts.map(part=>part[0]),120).forEach((name,i)=>{rest.parts[i][0]=name});
-    if(!rest.parts.length)throw Error("meter: parts are empty");
     if(rest.parts.length>10)throw Error("meter: at most 10 parts");
     rest.min=0;
     if(max!=null)rest.max=Math.max(0,num(max,"max"));
@@ -166,7 +168,9 @@ export const meterGuest = /* @__PURE__ */ (() => `(rest)=>{${guestCut}
   }
   const k=typeof kind==="string"?read(kind).trim().toLowerCase():"";
   rest.kind=["dial","gauge","arc","radial","circular","round"].includes(k)?"dial":"bar";
-  if(value==null)throw Error("meter: value is missing. Give value, or parts");
+  // {known ? amount : null} has nothing to measure yet.
+  if(value===null||value===false)return null;
+  if(value===undefined)throw Error("meter: value is missing. Give value, or parts");
   rest.value=num(value,"value");
   let low=min==null?0:num(min,"min");
   let high=max==null?undefined:num(max,"max");

@@ -236,8 +236,11 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gu
   const rows=(v,prop)=>{if(!Array.isArray(v))fail(prop,"expected a list");return v};
   const record=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
   // {show && ["Limit", 65]} is nothing where it is not shown. Whether something was left out, the gap has to know.
-  let absent=false,few;
-  const there=e=>{if(e!=null&&e!==false&&e!==true)return true;absent=true;return false};
+  // What is undefined is a name that was not written right, until a control has been moved.
+  let absent=false,few,slip=false;
+  const begun=!!(handlers&&handlers.begun);
+  const slips=e=>e===undefined||(Array.isArray(e)?e:record(e)?Object.values(e):[]).includes(undefined);
+  const there=e=>{if(e!=null&&e!==false&&e!==true&&!(Array.isArray(e)&&!e.length))return true;absent=true;if(e===undefined)slip=true;return false};
   // Whether an entry has a place in it for something that is not there yet, as in ["You", null, null].
   const unset=e=>(Array.isArray(e)?e:record(e)?Object.values(e):[]).some(v=>v==null);
   // The fields of a record carry a dollar sign.
@@ -328,7 +331,7 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gu
       ?Array.isArray(e[1])&&!Array.isArray(e[0])&&!record(e[0])?[e[0],e[1],e[2]]:Array.isArray(e[0])||record(e[0])?["",e]:undefined
       :record(e)&&field(e,"points","data","values")!==undefined?[field(e,"name","label"),field(e,"points","data","values"),field(e,"paint","color","stroke","fill")]:undefined;
     // One series without the list around it, or one list of points without a name.
-    const spot=e=>typeof e==="number"||record(e)&&field(e,"x")!==undefined||Array.isArray(e)&&e.length<4&&e.every(v=>typeof v==="number"||v===null&&e.length===2&&e.some(v=>v!==null)||typeof v==="string"&&Number(read(v)||"x")===Number(v));
+    const spot=e=>typeof e==="number"||record(e)&&field(e,"x")!==undefined||Array.isArray(e)&&e.length&&e.length<4&&e.every(v=>typeof v==="number"||v===null&&e.length===2&&e.some(v=>v!==null)||typeof v==="string"&&Number(read(v)||"x")===Number(v));
     const first=all.find(there);
     if(typeof all[0]==="string"&&Array.isArray(all[1]))all=[all];
     else if(all.length&&!parts(first)&&spot(first))all=[["",all]];
@@ -337,8 +340,9 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gu
       if(!there(e))return false;
       const [name,pts]=parts(e)??[];
       if(!Array.isArray(pts)||pts.length>=least&&!pts.every(blank))return true;
-      // Nor is one with too few, as where a control has only begun to build it. Alone, it says so.
-      if(pts.length&&pts.length<least&&!few)few=[prop,quoted(title(name,prop),i)+" needs "+(least>1?least+" points":"a point")+" or more, and has "+pts.length];
+      if(pts.some(slips))slip=true;
+      // Nor is one with too few, as where a control has only begun to build it. Where the answer begins it may be a mistake.
+      if(pts.length&&pts.length<least&&!few)few=[pts.length,prop,quoted(title(name,prop),i)+" needs "+(least>1?least+" points":"a point")+" or more, and has "+pts.length];
       absent=true;
       return false;
     });
@@ -348,10 +352,11 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gu
       if(!got)fail(prop,"each one is [name, points], and number "+(i+1)+" is not");
       const text=title(got[0],prop),who=quoted(text,i);
       const pts=points(got[1],prop,who);
+      if(pts.length<least&&begun){absent=true;return}
       if(pts.length<least)fail(prop,who+" needs "+(least>1?least+" points":"a point")+" or more, and has "+pts.length);
       const tone=paint(got[2]),kept=prop==="lines"?thin(pts):sparse(pts);
       return tone?[text,kept,tone]:[text,kept];
-    });
+    }).filter(Boolean);
   };
   // One thing without the list around it.
   const each=(v,prop,most)=>{
@@ -370,7 +375,7 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gu
     else if(typeof e[0]==="number"||e[0]==null&&typeof e[2]==="string"&&!fin(num(e[2])))[x,y,text,tone]=e;
     else [text,x,y,tone]=e;
     // It has no place yet.
-    if((x==null||y==null)&&unset(e))return;
+    if((x==null||y==null)&&unset(e)){if(slips(e))slip=true;return}
     text=title(text,"dots");x=num(x);y=num(y);
     if(!fin(x)||!fin(y))fail("dots",quoted(text,i)+" needs two finite numbers, as in [name, x, y]");
     tone=paint(tone);
@@ -450,9 +455,11 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gu
     if(!fin(x)||!fin(y))fail("handle","needs two finite numbers, [x, y]");
     handle=[x,y];
   }
-  if(!lines.length&&!areas.length&&!dots.length&&!handle){
-    if(few)fail(...few);
-    if(given)return null;
+  const bare=!lines.length&&!areas.length&&!dots.length&&!handle;
+  // Two points are a line someone meant to fill under. One is a region that has only begun, unless it is all there is.
+  if(few&&!begun&&(bare||few[0]===2))fail(few[1],few[2]);
+  if(bare){
+    if(begun||given&&!slip)return null;
     fail("lines","there is nothing to draw: give lines, areas or dots");
   }
 

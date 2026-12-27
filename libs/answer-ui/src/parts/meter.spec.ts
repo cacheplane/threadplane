@@ -204,7 +204,8 @@ test('what cannot be drawn is refused in words that name the tag and the prop', 
   expect(refused({ label: 'a', value: 1, marks: [['Vne']] })).toThrow('meter: the place of a mark must be a number');
   expect(refused({ label: 'a', value: 1, marks: {} })).toThrow('Expected a list of marks');
   expect(refused({ label: 'a', parts: 'Taxi' })).toThrow('Expected a list of parts');
-  expect(refused({ label: 'a', parts: [] })).toThrow('meter: parts are empty');
+  expect(refused({ label: 'a', parts: [] })()).toBeNull();
+  expect(refused({ label: 'a', value: null })()).toBeNull();
   expect(refused({ label: 'a', parts: [[null, 2]] })).toThrow('meter: parts are [name, amount]');
   expect(refused({ label: 'a', parts: [['Taxi', 'some']] })).toThrow('meter: the amount of a part must be a number');
   expect(refused({ label: 'a', parts: [['Taxi', -1]] })).toThrow('meter: the amount of a part cannot be negative');

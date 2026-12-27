@@ -181,9 +181,10 @@ export const vectorsGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{$
     return [way,far];
   };
   let written=take("arrows","arrow","vectors","vector");
-  const forces=take("forces"),pushed=written==null&&forces!=null;
+  const forces=take("forces"),pushed=(written==null||!written.length)&&forces!=null;
   if(pushed)written=forces;
-  const asked=written!==undefined;
+  // One that is undefined is a name that was not written right.
+  const asked=written!==undefined&&!(Array.isArray(written)&&written.includes(undefined));
   if(!Array.isArray(written))written=written==null||written===false?[]:[written];
   // {windy && [...]} is nothing where it is not windy.
   written=written.filter(e=>e!=null&&e!==false&&e!==true);

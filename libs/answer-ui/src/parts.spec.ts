@@ -454,7 +454,6 @@ describe('meter', () => {
   test('what cannot be drawn is refused in words', () => {
     expect(refusal('<meter label="a" />')).toBe('meter: value is missing. Give value, or parts');
     expect(refusal('<meter label="a" value="high" />')).toBe('meter: value must be a number');
-    expect(refusal('<meter label="a" parts={[]} />')).toBe('meter: parts are empty');
     expect(refusal('<meter label="a" parts={[["a", -1]]} />')).toBe('meter: the amount of a part cannot be negative');
     expect(refusal('<meter label="a" value={1} zones={Array.from({length: 9}, (_, i) => [i + 1, "good"])} />')).toBe('meter: at most 8 zones');
     expect(refusal('<meter label="a" value={1} onChange={setN} />')).toMatch(/^Invalid meter prop onChange/);
@@ -518,7 +517,6 @@ describe('timeline', () => {
   });
   test('what cannot be drawn is refused in words', () => {
     expect(refusal('<timeline label="a" />')).toBe('Expected a list of spans');
-    expect(refusal('<timeline label="a" spans={[]} />')).toBe('timeline: spans are empty');
     expect(refusal('<timeline label="a" spans={[[null, 1, 2]]} />')).toBe('timeline: spans are [name, from, to]');
     expect(refusal('<timeline label="a" spans={[["a", "soon", 2]]} />')).toBe('timeline: the start of a span must be a number, a time such as "14:30" or a date such as "2022-09-17"');
     expect(refusal('<timeline label="a" spans={Array.from({length: 25}, (_, i) => ["s" + i, i, i + 1])} />')).toBe('timeline: at most 24 spans');

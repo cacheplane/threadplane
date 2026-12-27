@@ -113,6 +113,7 @@ export const codeGuest = /* @__PURE__ */ (() => String.raw`(rest,children)=>{${g
   // One text is like a file: the breaks around it and its common indent are
   // those of the answer, not of the code.
   let one=false;
+  if(from===false)from=[];
   if(from===undefined){
     const flat=[];
     let listed=false;
@@ -120,7 +121,8 @@ export const codeGuest = /* @__PURE__ */ (() => String.raw`(rest,children)=>{${g
     walk(children);
     from=listed?flat:flat.length?[flat.join("")]:[];
     one=!listed;
-  }else if(Array.isArray(from))from=from.map(v=>text(v,"lines"));
+  // {fixed && "return x"} is no line where it is not fixed.
+  }else if(Array.isArray(from))from=from.filter(v=>v!==null&&v!==false).map(v=>text(v,"lines"));
   else{from=[text(from,"value")];one=true}
   children.length=0;
   let lines=[];

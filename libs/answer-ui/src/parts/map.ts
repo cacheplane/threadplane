@@ -201,6 +201,8 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gue
   };
   // A list of entries. One entry written without a list around it is a list of one.
   let given=false;
+  // Whether a control has been moved. What is below zero before that is a mistake.
+  const begun=!!(handlers&&handlers.begun);
   const rows=(v,prop,one)=>{
     if(v!==undefined)given=true;
     if(v==null)return [];
@@ -257,7 +259,8 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gue
     return [tidy(x),tidy(y)];
   };
   const polar=(base,b,r,prop)=>{
-    if(num(r)<0)fail(prop,"a range cannot be below zero. A position is [bearing, range]: "+flat);
+    // Under a control it goes on past the place, to the other side.
+    if(num(r)<0&&!begun)fail(prop,"a range cannot be below zero. A position is [bearing, range]: "+flat);
     return xy(base[0]+num(r)*sin(num(b)),base[1]+num(r)*cos(num(b)),prop);
   };
   const at=(v,prop)=>{
@@ -397,7 +400,7 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gue
     const way=tail.map(side).find(s=>s)??1;
     const form='a hold is ["hold", fix, inboundCourse, "left" or "right", legLength]';
     if(e[1]==null||inbound===undefined||leg===undefined)fail("tracks",form);
-    if(leg<=0)return;
+    if(leg===0||leg<0&&begun)return;
     const long=length(leg,"tracks",form);
     // A turn at standard rate is as wide as a minute's leg is long, over pi.
     const r=radius>0?length(radius,"tracks",form):tidy(long/Math.PI);
@@ -675,7 +678,7 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gue
   const amount=n=>String(tidy(n))+(u?" "+u:"");
   // A control can take a radius to nothing, or two bearings together. What has no size then is not there,
   // and the rest of the map is. A radius that is no number is a mistake.
-  const none=v=>numeric(v)&&num(v)<=0;
+  const none=v=>numeric(v)&&(num(v)===0||num(v)<0&&begun);
   const round=rings.map(e=>{
     const form="a ring is [place, radius, label?]";
     const {p,nums,label,paint}=part(e,"rings",form,1,["radius","r","range","distance"]);

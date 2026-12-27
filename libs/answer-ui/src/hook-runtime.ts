@@ -3,7 +3,7 @@ import { notState, stateRule } from './state-rule';
 // Inserted only into the fixed selective bootstrap of hook answers. The
 // sandbox owns callbacks. Only bounded clock ids and periods cross the wire.
 export const hookRuntime = /* @__PURE__ */ (() => `
-  const hooks = [], clocks = new Map(), exports = new Map();
+  const hooks = [], clocks = new Map(), exports = new Map(), seeds = [];
   let cursor, count, phase, renderHooks, pending, owner, serial=0, changed=false;
 
   function hook(kind) {
@@ -18,6 +18,7 @@ export const hookRuntime = /* @__PURE__ */ (() => `
       const index=slot++;
       if(index>=16)throw Error("Too many state slots");
       if(index>=state.length)state.push(seed);
+      seeds[index]=seed;
       cell.index=index;
       cell.set=value=>{
         if(phase!=="event")throw Error("Expected event");
@@ -43,6 +44,9 @@ export const hookRuntime = /* @__PURE__ */ (() => `
       "holds "+(!list?kind(value):value.length>256?"a list that is too long":"a list with "+kind(value.find(v=>!scalar(v)))+" in it")+${JSON.stringify(': ' + stateRule)}
     ));
   }
+  // Whether anything is no longer where the answer began, as after a reader's move. It goes by the state alone,
+  // so a guest that is built again finds the same.
+  const begun=()=>state.some((v,i)=>!Object.is(v,seeds[i]));
   function useEffect(fn,deps){
     const cell=hook("effect");
     if(!cell.deps||cell.deps.length!==deps.length||deps.some((v,i)=>!Object.is(v,cell.deps[i]))){

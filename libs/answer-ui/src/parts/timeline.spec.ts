@@ -382,7 +382,6 @@ test('what cannot be drawn is refused in words that name the tag and the prop', 
   expect(shaped({ label: ' ', spans: [['a', 1, 2]] }).label).toBe('Timeline');
   expect(refused({ label: 'a' })).toThrow('Expected a list of spans');
   expect(refused({ label: 'a', spans: 'VFR' })).toThrow('Expected a list of spans');
-  expect(refused({ label: 'a', spans: [] })).toThrow('timeline: spans are empty');
   expect(refused({ label: 'a', spans: [[null, 1, 2]] })).toThrow('timeline: spans are [name, from, to]');
   expect(refused({ label: 'a', spans: [['b']] })).toThrow('timeline: the start of a span must be a number, a time such as "14:30" or a date such as "2022-09-17"');
   expect(refused({ label: 'a', spans: [['b', 'soon']] })).toThrow('timeline: the start of a span must be a number');
@@ -403,7 +402,9 @@ test('what is not there yet is left out, and the rest is drawn', () => {
   const plain = shaped({ label: 'a', spans: [['b', 1, 2]] });
   for (const none of [null, false]) expect(shaped({ label: 'a', spans: [none, ['b', 1, 2]], ticks: none, mark: none })).toEqual(plain);
   expect(shaped({ label: 'a', spans: [['b', 1, 2]], ticks: [[1, 'Start'], [null, 'Now'], false, { $at: null, $text: 'Now' }] }).ticks).toEqual([[1, 'Start']]);
-  expect(refused({ label: 'a', spans: [null] })).toThrow('timeline: spans are empty');
+  // None of them is there: then neither is the timeline. A name that was not written right is a mistake.
+  for (const spans of [[], [null], [false]]) expect(refused({ label: 'a', spans })()).toBeNull();
+  expect(refused({ label: 'a', spans: [undefined] })).toThrow('timeline: spans are empty');
 });
 
 test('it stops at twenty-four spans and twelve ticks', () => {

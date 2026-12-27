@@ -301,7 +301,9 @@ describe('what is not there yet', () => {
     expect(item({ label: 'A', areas: [['a', [[0, 0], [1, 1], [2, null], [2, 0]]]] }).areas).toEqual([['a', [[0, 0], [1, 1], [2, 0]]]]);
     expect(refused({ label: 'A', areas: [['a', [[0, 0], [1, 1], [2, null]]]] })).toBe('plot areas: "a" needs 3 points or more, and has 2');
     // Neither a line nor an area that a control has only begun to build costs the others.
-    expect(item({ ...two, lines: [...two.lines, ['Path', []]], areas: [['Swept', [[0, 0], [1, 1]]]] })).toEqual(item(two));
+    expect(item({ ...two, lines: [...two.lines, ['Path', []]], areas: [['Swept', [[0, 0]]]] })).toEqual(item(two));
+    // Two points are a line that someone meant to fill under.
+    expect(refused({ ...two, areas: [['Swept', [[0, 0], [1, 1]]]] })).toBe('plot areas: "Swept" needs 3 points or more, and has 2');
     // A line with no value yet is not there, and neither is a gap to it.
     expect(item({ ...two, lines: [two.lines[0], ['You', [[0, null], [60, null]]]], gap: ['Stall', 'You'] })).toEqual(item({ ...two, lines: [two.lines[0]] }));
     // What is no point at all is still a mistake.

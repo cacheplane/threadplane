@@ -76,7 +76,7 @@ export const guestCut = `
  * that begins at 0 has places in it.
  */
 export const guestHabits = /* @__PURE__ */ (() => `${guestCut}
-  const take=(...keys)=>{let found;for(const key of keys){if(found==null)found=rest[key];delete rest[key]}return found};
+  const take=(...keys)=>{let found;for(const key of keys){const v=rest[key];if(found==null&&v!==undefined)found=v;delete rest[key]}return found};
   const record=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
   const field=(from,...keys)=>{for(const key of keys)if(Object.prototype.hasOwnProperty.call(from,"$"+key))return from["$"+key]};
   // The case and the breaks between words are no part of a name. All ends of

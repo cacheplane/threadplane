@@ -97,7 +97,7 @@ const paints = {
 export const graphGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestHabits}
   title();
   const raw=take("nodes","vertices");
-  if(raw===null||raw===false||Array.isArray(raw)&&!raw.length)return null;
+  if(Array.isArray(raw)&&!raw.length)return null;
   if(!Array.isArray(raw))throw Error('graph nodes: expected a list of 1 to 40 texts, like nodes={["A","B"]}');
   if(raw.length>40)throw Error("graph nodes: "+raw.length+" nodes are too many to read. Draw 40 or fewer");
   const known=${JSON.stringify(paints)};
@@ -129,6 +129,9 @@ export const graphGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${g
   let lines=take("edges","links");
   // A list is a chain as it stands.
   if(lines==null)lines=rest.layout==="line"?names.slice(1).map((_,i)=>[i,i+1]):[];
+  if(lines===false||lines===0)lines=[];
+  // {closed && [2, 0]} is no line where it is not closed.
+  if(Array.isArray(lines))lines=lines.filter(line=>line!==null&&line!==false);
   if(!Array.isArray(lines))throw Error('graph edges: expected a list of [from, to] or [from, to, text], like edges={[[0,1],[1,2,"next"]]}');
   if(lines.length>80)throw Error("graph edges: "+lines.length+" edges are too many to read. Draw 80 or fewer");
   const ends=lines.map(line=>{
@@ -147,11 +150,13 @@ export const graphGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${g
   const find=finding(tips);
   rest.edges=ends.map((end,i)=>{
     const from=find(end[0]),to=find(end[1]);
+    // A control can take away the node at its end, and it goes with that.
+    if((from<0||to<0)&&handlers&&handlers.begun)return;
     for(const [at,v] of [[from,end[0]],[to,end[1]]])
       if(at<0)throw Error("graph edges["+i+"]: "+(v==null||record(v)||Array.isArray(v)?"an end":JSON.stringify(v))+" is not a node. Write [from, to] and name a node by its position, 0 to "+(count-1)+", or by its exact text");
     // Words on a line are an extra. What is not text is left off.
     return [from,to,plain(end[2])?cut(String(end[2]).trim(),60):""];
-  });
+  }).filter(Boolean);
   const press=handlers&&handlers.onPress;
   const listed=marks==null?[]:Array.isArray(marks)?marks:[marks];
   // One number beside onPress is the place that was pressed. Any other is what

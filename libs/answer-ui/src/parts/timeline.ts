@@ -205,6 +205,8 @@ ${guestDates}
     if(more)span.push(more);
     return span;
   });
+  // {late && ...} left none of them. One that is undefined is a name that was not written right.
+  if(!drawn.length&&!spans.includes(undefined))return null;
   if(!drawn.length)throw Error("timeline: spans are empty");
   if(drawn.length>24)throw Error("timeline: at most 24 spans");
   // Spans of one name share a row, so two long names have to stay two.

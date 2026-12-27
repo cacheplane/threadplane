@@ -815,14 +815,16 @@ describe('what cannot be drawn truthfully is refused', () => {
         ['T', ['ABC']], ['T', []], ['T', ['ABC', 'abc', [0, 0]]], ['T', ['ABC', ['turn', 'left', 1], 'ABC']],
         ['T', ['hold', 'ABC', 90, 'right', 0]],
       ],
-      rings: [['ABC', 0], ['ABC', -2, 'Range']],
-      arcs: [['ABC', 0, 180, 270], ['ABC', -12, 180, 270], ['ABC', 12, 90, 90]],
+      rings: [['ABC', 0], ['ABC', 0, 'Range']],
+      arcs: [['ABC', 0, 180, 270], ['ABC', 12, 90, 90]],
       sectors: [['ABC', 0, 180, 270], ['ABC', 4, 90, 90]],
     })) {
       const made = item({ ...base, [prop]: shapes });
       expect(made, prop).not.toHaveProperty(prop);
       expect(made.places, prop).toEqual(places);
     }
+    // Less than nothing is a mistake where the answer begins.
+    expect(refused({ ...base, rings: [['ABC', -2]] })).toBe('map rings: a ring is [place, radius, label?]');
     // One of two goes, and the other stays.
     expect(item({ ...base, rings: [['ABC', 0], ['ABC', 5]] }).rings).toHaveLength(1);
   });

@@ -41,7 +41,7 @@ export function checkFormula(p: Partial<FormulaItem>): string | undefined {
  * so the guest must not visit them. The host reads the formula: here a line
  * is only made whole again and measured.
  */
-export const formulaGuest = /* @__PURE__ */ (() => `(rest,children)=>{${guestCut}
+export const formulaGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestCut}
   // The first name is the prop. The others are habits for it.
   const take=(...names)=>{let found;for(const name of names){if(found===undefined)found=rest[name];delete rest[name]}return found};
   const text=(v,what)=>{
@@ -54,7 +54,10 @@ export const formulaGuest = /* @__PURE__ */ (() => `(rest,children)=>{${guestCut
   let lines=take("lines","steps","rows");
   const mark=take("mark","highlight","current","active","step");
   // Blank where one was given, as while a reader clears the field it is made from, is no formula yet.
-  const given=[lines,value].some(v=>v!==undefined)||children.length>0;
+  const given=[lines,value,...children].some(v=>v!==undefined)||handlers?.begun;
+  // So is {known && "x = 1"} where it is not known.
+  if(lines===false||lines===0)lines=null;
+  if(value===false)value=null;
   if(lines===undefined||lines===null){
     // Without a value the children are the formula.
     if(value===undefined||value===null){const flat=[];const walk=n=>{if(Array.isArray(n))n.forEach(walk);else if(n!=null&&typeof n!=="boolean")flat.push(text(n,"its text"))};walk(children);value=flat.join("")}
