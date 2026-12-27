@@ -279,18 +279,15 @@ jobs:
         if: matrix.lane == 'quality'
         run: npx nx run-many -t lint test check-package --projects=answer-ui --parallel=1 --skip-nx-cache
       - name: Build SDK packages for isolated validation
-        if: contains(fromJson('["native", "packages", "installed", "renderers"]'), matrix.lane)
-        run: npx nx run-many -t build --projects=$FOUNDATIONS,answer-ui --parallel=2 --skip-nx-cache
-      - name: Verify isolated backend runtimes and types
         if: matrix.lane == 'native'
-        run: |
-          npx nx run langgraph:runtime-quality
-          npx nx run langgraph:runtime-type-tests
-          npx nx run langgraph:type-tests
-          npx nx run ag-ui:runtime-quality
-          npx nx run ag-ui:runtime-type-tests
-          npx nx run ag-ui:type-tests
-          npx nx run middleware:type-tests
+        run: npx nx run-many -t build --projects=$FOUNDATIONS,answer-ui --parallel=2 --skip-nx-cache
+      - name: Build SDK and backend packages together for isolated validation
+        if: contains(fromJson('["packages", "installed", "renderers"]'), matrix.lane)
+        run: npx nx run-many -t build --projects=$FOUNDATIONS,answer-ui,$LIBS --configuration=production --parallel=2 --skip-nx-cache
+      # The runtime aliases delegate to type-tests here and the coverage suites below.
+      - name: Verify isolated backend types
+        if: matrix.lane == 'native'
+        run: npx nx run-many -t type-tests --projects=langgraph,ag-ui,middleware --parallel=1
       - name: Set up pinned Python for native approval proof
         if: contains(fromJson('["native", "packages", "installed"]'), matrix.lane)
         uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57
@@ -323,8 +320,6 @@ jobs:
         run: node node_modules/tsx/dist/cli.mjs --tsconfig tsconfig.base.json scripts/react-parity/verify-tool-claims.ts
       - run: npx nx run-many -t test --projects=ag-ui,a2ui,telemetry,middleware --coverage --parallel=1 --maxWorkers=2
         if: matrix.lane == 'native'
-      - run: npx nx run-many -t build --projects=$LIBS --configuration=production
-        if: contains(fromJson('["packages", "installed", "renderers"]'), matrix.lane)
       - name: Verify packed manifests and README install commands
         if: matrix.lane == 'packages'
         run: node scripts/verify-release-versions.mjs --packed
