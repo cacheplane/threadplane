@@ -110,6 +110,12 @@
   border-radius: 9px;
   font-weight: 400;
 }
+/* Keep editable fields large enough to avoid focus zoom in mobile Safari. */
+@media (pointer: coarse) {
+  .native :is(select, input[type='text']) {
+    font-size: max(16px, 1em);
+  }
+}
 /* Mobile WebKit ignores min-height on native dropdowns. */
 .native select:not([multiple]) {
   height: max(44px, calc(1lh + 22px));

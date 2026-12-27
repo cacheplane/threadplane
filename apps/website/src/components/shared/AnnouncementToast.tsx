@@ -1,4 +1,5 @@
 'use client';
+import { usePathname } from 'next/navigation';
 import { Honeypot, readHoneypot } from '../form/Honeypot';
 import { useState, useEffect, useRef } from 'react';
 import type { PublicFormPolicy } from '../../lib/growth/form-policy';
@@ -25,11 +26,18 @@ const DELAY_MS = 30_000;
 
 type Step = 'cta' | 'form' | 'sent' | 'stale';
 
-export function AnnouncementToast({
-  formPolicy,
-}: {
-  formPolicy: PublicFormPolicy;
-}) {
+type AnnouncementProps = { formPolicy: PublicFormPolicy };
+
+export function AnnouncementToast(props: AnnouncementProps) {
+  const pathname = usePathname();
+  // Focusing a gallery iframe can scroll the page and trigger the reading prompt.
+  if (pathname === '/docs/galleries' || pathname?.startsWith('/docs/galleries/')) {
+    return null;
+  }
+  return <GuidePrompt {...props} />;
+}
+
+function GuidePrompt({ formPolicy }: AnnouncementProps) {
   const [visible, setVisible] = useState(false);
   const [mounted, setMounted] = useState(false);
   const prompt = useRef<HTMLDivElement>(null);
