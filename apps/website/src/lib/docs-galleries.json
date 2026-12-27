@@ -5,7 +5,6 @@
     "count": 52,
     "catalog": "",
     "featured": ["ChatInput", "ApprovalCard", "ToolActivity"],
-    "frameTitle": "Angular and React Chat component gallery",
     "path": "/docs/galleries/chat",
     "entry": "/chat-gallery/index.html"
   },
@@ -15,7 +14,6 @@
     "count": 18,
     "catalog": "Basic",
     "featured": ["Card", "TextField", "Slider"],
-    "frameTitle": "Angular and React component gallery",
     "path": "/docs/galleries/a2ui",
     "entry": "/a2ui-gallery/index.html"
   },
@@ -25,7 +23,6 @@
     "count": 17,
     "catalog": "",
     "featured": ["Card", "BarChart", "Task"],
-    "frameTitle": "Angular and React json-render component gallery",
     "path": "/docs/galleries/json-render",
     "entry": "/render-gallery/index.html"
   }

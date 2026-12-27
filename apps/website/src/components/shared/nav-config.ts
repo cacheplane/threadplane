@@ -158,7 +158,7 @@ const DOCS: NavPanel = {
         },
         {
           label: 'Component galleries',
-          description: 'Compare Angular and React side by side',
+          description: 'Explore live components for your framework',
           href: '/docs/galleries',
           icon: LayoutGrid,
           ctaId: 'docs_component_galleries',

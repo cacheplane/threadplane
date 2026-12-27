@@ -14,127 +14,13 @@ import type {
 } from '@threadplane/react/chat';
 import type { FakeAgentSessionInit } from '@threadplane/core/testing';
 import { basicCatalogId, type Inbound } from '@threadplane/a2ui';
-import {
-  MessagesSquare,
-  Send,
-  MessageSquareText,
-  List,
-  BadgeCheck,
-  Sparkles,
-  PenLine,
-  ThumbsUp,
-  History,
-  ListChecks,
-  Lightbulb,
-  ChevronDown,
-  Layers,
-  Wrench,
-  FileJson,
-  Bot,
-  BookOpen,
-  Link,
-  LoaderCircle,
-  Ellipsis,
-  CircleAlert,
-  Info,
-  ScrollText,
-  Folder,
-  PanelsTopLeft,
-  MessageSquarePlus,
-  PanelRight,
-  SquareArrowDown,
-  CheckCheck,
-  AppWindow,
-  ClipboardList,
-  CirclePause,
-  MessageSquareWarning,
-  Search,
-  GitFork,
-  SquareMenu,
-  LayoutPanelTop,
-  Bug,
-} from 'lucide-react';
+import { galleryCatalogs } from '../src/lib/gallery-catalogs';
 
-const groups = {
-  Featured: {
-    Chat: MessagesSquare,
-    ChatInput: Send,
-    MessageList: List,
-    ApprovalCard: BadgeCheck,
-    ApprovalDialog: SquareMenu,
-    ApprovalRecord: CheckCheck,
-  },
-  Composition: {
-    Welcome: Sparkles,
-    WelcomeSuggestion: Lightbulb,
-    Suggestions: ListChecks,
-    Select: ChevronDown,
-  },
-  Messages: {
-    ChatMessage: MessageSquareText,
-    MessageEditor: PenLine,
-    MessageActions: ThumbsUp,
-    MessageVersions: History,
-    TextTranscript: ScrollText,
-    Markdown: FileJson,
-    GenerativeUi: LayoutPanelTop,
-    A2uiMessageSurfaces: PanelsTopLeft,
-  },
-  Activity: {
-    Reasoning: Lightbulb,
-    Trace: Layers,
-    ToolActivity: Wrench,
-    ToolCallCard: FileJson,
-    ToolCalls: ListChecks,
-    ToolViews: LayoutPanelTop,
-    ToolActivityGroup: ClipboardList,
-    ToolObservation: FileJson,
-    SubagentCard: Bot,
-    Subagents: Bot,
-  },
-  Sources: { Citations: BookOpen, CitationCard: Link, CitationPreview: Search },
-  Feedback: {
-    TypingIndicator: Ellipsis,
-    GenerativeUiSkeleton: LoaderCircle,
-    StatusPanel: Info,
-    Interrupt: CirclePause,
-    InterruptPanel: MessageSquareWarning,
-    ChatError: CircleAlert,
-    ScrollBubble: SquareArrowDown,
-  },
-  Navigation: {
-    ChatWindow: LayoutPanelTop,
-    ChatSidenav: PanelsTopLeft,
-    ThreadList: PanelsTopLeft,
-    ThreadSidebar: PanelRight,
-    HistorySearchPalette: Search,
-    OverflowMenu: Ellipsis,
-    Timeline: History,
-    TimelineSlider: GitFork,
-    ChatDebug: Bug,
-    ProjectList: Folder,
-    ConfirmDialog: CheckCheck,
-    LauncherButton: MessageSquarePlus,
-    ChatPopup: AppWindow,
-    ChatSidebar: PanelRight,
-  },
-};
-export const symbols = {
-  ...groups.Featured,
-  ...groups.Composition,
-  ...groups.Messages,
-  ...groups.Activity,
-  ...groups.Sources,
-  ...groups.Feedback,
-  ...groups.Navigation,
-};
-export type Name = keyof typeof symbols;
-export type Example = { name: Name; group: string };
+export type Example = (typeof galleryCatalogs.chat)[number];
+export type Name = Example['name'];
 export const catalog = {
   name: 'Chat',
-  examples: Object.entries(groups).flatMap(([group, items]) =>
-    (Object.keys(items) as Name[]).map((name) => ({ name, group }))
-  ),
+  examples: galleryCatalogs.chat,
   providers: [],
 };
 const angularAliases: Partial<Record<Name, string>> = {

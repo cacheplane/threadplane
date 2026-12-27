@@ -1,0 +1,115 @@
+.state-segments {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--ds-surface-dim);
+}
+.state-segments button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ds-text-secondary);
+  font: 500 13px/1.3 var(--ds-font-sans);
+  cursor: pointer;
+}
+.state-segments button:hover {
+  background: color-mix(in srgb, var(--ds-border) 62%, transparent);
+}
+.state-segments button:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 1px;
+}
+.state-segments button[aria-pressed='true'] {
+  color: var(--ds-text-primary);
+  background: var(--ds-surface);
+  box-shadow: 0 1px 3px #09193524;
+  font-weight: 600;
+}
+.state-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--ds-text-secondary);
+}
+.state-mark[data-state='error'] {
+  color: light-dark(#b73336, #ff8f85);
+}
+.state-mark:is(
+    [data-state='done'],
+    [data-state='complete'],
+    [data-state='receipt']
+  ) {
+  color: light-dark(#218055, #74d39c);
+}
+.state-mark:empty::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ds-signal);
+  box-shadow: 0 0 0 3px var(--ds-accent-surface);
+}
+.state-popover {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 5px);
+  z-index: 2;
+  display: grid;
+  gap: 3px;
+  width: min(201px, 100%);
+  padding: 5px;
+  border-radius: 12px;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-surface);
+  box-shadow: 0 8px 24px #0b152721, 0 1px 4px #0b15270c;
+}
+.state-popover button {
+  justify-content: flex-start;
+  min-height: 38px;
+  padding: 9px 10px;
+  gap: 9px;
+  color: var(--ds-text-primary);
+}
+.state-popover button[aria-pressed='true'] {
+  background: var(--ds-accent-surface);
+  box-shadow: none;
+}
+.state-popover button > svg {
+  margin-inline-start: auto;
+}
+@container preview (max-width: 660px) {
+  .state-segments > button {
+    font-size: 12px;
+    gap: 4px;
+    padding-inline: 4px;
+  }
+}
+@container preview (max-width: 610px) {
+  .state-segments {
+    order: 4;
+    flex-basis: 100%;
+  }
+  .state-segments > button {
+    flex: 1 1 auto;
+  }
+}
+@container preview (width < 495px) {
+  .state-segments > button .state-mark {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .state-segments button {
+    min-height: 44px;
+  }
+}

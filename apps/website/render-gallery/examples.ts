@@ -1,45 +1,8 @@
 import type { UIElement } from '@json-render/core';
 import type { RenderElementData, RenderValue } from '@threadplane/react/render';
-import {
-  PanelTop,
-  ChartColumn,
-  ListChecks,
-  MousePointerClick,
-  TextCursorInput,
-  ChevronDown,
-  SquareCheck,
-  ListPlus,
-  SlidersHorizontal,
-  TrendingUp,
-  Tag,
-  ChartNoAxesGantt,
-  Heading,
-  Type,
-  Rows2,
-  Minus,
-  LoaderCircle,
-} from 'lucide-react';
+import type { galleryCatalogs } from '../src/lib/gallery-catalogs';
 
-export const symbols = {
-  Card: PanelTop,
-  BarChart: ChartColumn,
-  Task: ListChecks,
-  Button: MousePointerClick,
-  TextField: TextCursorInput,
-  Select: ChevronDown,
-  Checkbox: SquareCheck,
-  Stepper: ListPlus,
-  Slider: SlidersHorizontal,
-  StatCard: TrendingUp,
-  Badge: Tag,
-  Progress: ChartNoAxesGantt,
-  Heading,
-  Text: Type,
-  Stack: Rows2,
-  Divider: Minus,
-  PendingFallback: LoaderCircle,
-};
-export type Name = keyof typeof symbols;
+export type Name = (typeof galleryCatalogs.render)[number]['name'];
 type Props = Record<string, RenderValue>;
 type Element = UIElement<Name, Props> & RenderElementData;
 export interface Example {

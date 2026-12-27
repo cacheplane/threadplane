@@ -9,6 +9,9 @@ import {
   specialDocsPages,
   type LibraryId,
 } from '../../lib/docs-config';
+import { galleryCatalogs, galleryHref, type GalleryLibrary } from '../../lib/gallery-catalogs';
+import { currentGalleryCatalog, goToGalleryComponent } from './use-gallery';
+import galleries from '../../lib/docs-galleries.json';
 import { analyticsEvents } from '../../lib/analytics/events';
 import { track } from '../../lib/analytics/client';
 import { searchTokens } from '../../lib/docs-search-tokens';
@@ -19,6 +22,7 @@ import { useDocsFramework } from '../../lib/use-docs-framework';
 import { getNarrativeDocuments, type DocsScope } from '../../lib/docs-catalog';
 
 interface SearchablePage {
+  componentGallery?: GalleryLibrary;
   scope?: DocsScope;
   title: string;
   description?: string;
@@ -48,6 +52,18 @@ function pageText(page: SearchablePage): string {
   return text;
 }
 
+const galleryLibraries = Object.keys(galleries) as GalleryLibrary[];
+function componentPages(library: GalleryLibrary, catalog: keyof typeof galleryCatalogs = library): SearchablePage[] {
+  return galleryCatalogs[catalog].map(({ name, group }) => ({
+    title: name,
+    href: galleryHref(catalog, name),
+    section: 'galleries',
+    libraryTitle: galleries[library].title + ' gallery',
+    componentGallery: library,
+    description: group,
+  }));
+}
+
 const allSearchablePages: SearchablePage[] = [
   ...specialDocsPages.map((page) => ({
     title: page.title,
@@ -56,6 +72,15 @@ const allSearchablePages: SearchablePage[] = [
     libraryTitle: 'Start here',
   })),
   { ...galleryDirectory, slug: 'component-gallery', libraryTitle: 'Start here' },
+  ...Object.entries(galleries).map(([library, gallery]) => ({
+    title: `${gallery.title} component gallery`,
+    description: gallery.description,
+    href: gallery.path,
+    library: library as LibraryId,
+    libraryTitle: 'Component galleries',
+    section: 'galleries',
+    slug: 'component-gallery',
+  })),
   ...getNarrativeDocuments().map((doc) => ({
     title: doc.title,
     description: doc.description,
@@ -72,17 +97,20 @@ const allSearchablePages: SearchablePage[] = [
   ...docsConfig.flatMap((lib) =>
     lib.sections.flatMap((section) =>
       section.pages
-        .filter((page) => page.href?.startsWith('/docs/api/'))
+        .filter(
+          (page): page is typeof page & { href: string } =>
+            page.href?.startsWith('/docs/api/') === true
+        )
         .map((page) => ({
           ...page,
           scope: (apiEntrypoints.find((entry) => entry.id === page.slug)
             ?.framework ?? 'shared') as DocsScope,
-          href: page.href!,
           library: lib.id,
           libraryTitle: lib.title,
         }))
     )
   ),
+  ...galleryLibraries.flatMap(library => componentPages(library)),
 ];
 
 /**
@@ -143,7 +171,15 @@ export function DocsSearch({
     const tokens = searchTokens(query);
     if (query && !tokens.length) return [];
     const matches: SearchablePage[] = [];
-    for (const page of allSearchablePages) {
+    const current = galleryLibraries.find(key => galleries[key].path === location.pathname);
+    // Give the open catalog first choice for component queries, but let
+    // library names and guide searches resolve to their normal docs pages.
+    const local = current && tokens.length
+      ? componentPages(current, currentGalleryCatalog(current))
+          .filter(page => tokens.every(token => page.title.toLowerCase().includes(token)))
+      : [];
+    for (const page of [...local, ...allSearchablePages]) {
+      if (current && page.componentGallery === current && !local.includes(page)) continue;
       if (
         !allFrameworks &&
         page.scope &&
@@ -154,7 +190,11 @@ export function DocsSearch({
       if (query) {
         const text = pageText(page);
         if (!tokens.every((token) => text.includes(token))) continue;
-      } else if (library && page.library && page.library !== library) {
+      } else if (
+        page.section === 'galleries' ||
+        (library && page.library && page.library !== library)
+      ) {
+        // Keep only the directory in the six suggestions before typing.
         continue;
       }
       matches.push(page);
@@ -279,7 +319,12 @@ export function DocsSearch({
       query_length: query.length,
       result_count: navItems.length,
     });
-    router.push(page.href);
+    if (page.componentGallery && location.pathname === galleries[page.componentGallery].path &&
+        !new URLSearchParams(location.search).has('mode')) {
+      goToGalleryComponent(page.componentGallery, page.title);
+    } else {
+      router.push(page.href);
+    }
     setOpen(false);
   };
 

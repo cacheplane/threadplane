@@ -9,7 +9,7 @@ test('both galleries use the WebM demo when H.264 is unavailable', async ({
       return type.startsWith('video/mp4') ? '' : canPlayType.call(this, type);
     };
   });
-  await page.goto('/a2ui-gallery/index.html');
+  await page.goto('/a2ui-gallery/index.html?compare');
   for (const framework of ['Angular', 'React']) {
     await expect(
       page.getByRole('group', { name: framework + ' Video' }).locator('video')
@@ -22,7 +22,7 @@ for (const framework of ['Angular', 'React']) {
   test(`${framework} Foundation gallery controls update their own model`, async ({
     page,
   }) => {
-    await page.goto('/a2ui-gallery/index.html');
+    await page.goto('/a2ui-gallery/index.html?compare');
     await page.getByRole('button', { name: /Foundation/ }).click();
     const group = (name: string) =>
       page.getByRole('group', { name: framework + ' ' + name, exact: true });
@@ -91,7 +91,7 @@ for (const framework of ['Angular', 'React']) {
   test(`${framework} Basic media stays paused until requested and plays locally`, async ({
     page,
   }) => {
-    await page.goto('/a2ui-gallery/index.html');
+    await page.goto('/a2ui-gallery/index.html?compare');
     const media = (name: string, tag: string) =>
       page
         .getByRole('group', { name: framework + ' ' + name, exact: true })
@@ -125,7 +125,7 @@ for (const framework of ['Angular', 'React']) {
   test(`${framework} Basic controls support keyboard editing and restore focus`, async ({
     page,
   }) => {
-    await page.goto('/a2ui-gallery/index.html');
+    await page.goto('/a2ui-gallery/index.html?compare');
     const group = (name: string) =>
       page.getByRole('group', { name: framework + ' ' + name, exact: true });
     const tabs = group('Tabs');

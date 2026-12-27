@@ -29,6 +29,7 @@ import {
   type LibraryGroup,
   type LibraryId,
 } from '../../lib/docs-config';
+import { DocsGalleryTree } from './DocsGalleryTree';
 import { LibraryMark } from './LibraryMark';
 import { useDocsDropdown } from './use-docs-dropdown';
 import type { DocsFramework } from '@threadplane/cockpit-registry/docs-routes';
@@ -286,7 +287,14 @@ export function DocsNavigation({
   const compact = isDocsReadingRoute(pathname);
   const supportingAtEnd = compact && Boolean(activeLibrary);
 
-  const supportingLinks = (
+  const supportingLinks = !activeLibrary ? (
+    <DocsGalleryTree
+      framework={framework}
+      pathname={pathname}
+      resolveHref={resolveHref}
+      onNavigate={onNavigate}
+    />
+  ) : (
       <nav
         aria-label={compact ? 'More documentation' : 'Featured documentation'}
         className="docs-sidebar-top-links"

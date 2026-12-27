@@ -1,9 +1,16 @@
 import { createComponent, type ApplicationRef } from '@angular/core';
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowUpRight } from 'lucide-react';
-import { Gallery } from '../galleries/gallery';
+import { Gallery, PreviewHeader } from '../galleries/gallery';
 import { AngularExample } from './angular';
+import { PreviewStateSwitcher } from './PreviewStateSwitcher';
 import { ReactExample } from './react';
 import { snippets } from './snippets';
 import {
@@ -11,38 +18,40 @@ import {
   catalog,
   previewFor,
   previewStates,
-  symbols,
   type Example,
-  type PreviewAction,
   type PreviewState,
 } from './examples';
 
 interface Props {
   app: ApplicationRef;
   example: Example;
+  framework?: 'angular' | 'react';
+  controls?: ReactNode;
   onAction: (message: string) => void;
   theme: string;
 }
-function Pair({ app, example: { name }, onAction, theme }: Props) {
+function Pair({
+  app,
+  example: { name },
+  framework,
+  controls,
+  onAction,
+  theme,
+}: Props) {
   const states = previewStates[name];
   const [state, setState] = useState<PreviewState>(states?.[0] ?? 'complete');
   const preview = useMemo(() => previewFor(state), [state]);
-  const picker = useRef<HTMLSelectElement>(null);
-  const changePreview = useCallback((next: PreviewAction) => {
-    // Retry and Stop disappear when the preview advances.
-    picker.current?.focus({ preventScroll: true });
-    setState(next);
-  }, []);
   const host = useRef<HTMLDivElement>(null);
+  const showAngular = framework !== 'react';
   useLayoutEffect(() => {
-    if (!host.current) return;
+    if (!showAngular || !host.current) return;
     const ref = createComponent(AngularExample, {
       hostElement: host.current,
       environmentInjector: app.injector,
     });
     ref.setInput('name', name);
     ref.setInput('preview', preview);
-    ref.instance.changePreview.subscribe(changePreview);
+    ref.instance.changePreview.subscribe(setState);
     ref.instance.action.subscribe((value) => onAction('Angular · ' + value));
     app.attachView(ref.hostView);
     ref.changeDetectorRef.detectChanges();
@@ -50,55 +59,54 @@ function Pair({ app, example: { name }, onAction, theme }: Props) {
       app.detachView(ref.hostView);
       ref.destroy();
     };
-  }, [app, name, onAction, preview, changePreview]);
+  }, [app, name, onAction, preview, showAngular]);
   return (
     <>
-      {states && (
-        <label className="preview-state">
-          State
-          <select
-            ref={picker}
-            aria-label={name + ' state'}
-            value={state}
-            onChange={(event) =>
-              setState(states[event.currentTarget.selectedIndex])
-            }
-          >
-            {states.map((option) => (
-              <option key={option} value={option}>
-                {option[0].toUpperCase() + option.slice(1)}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
+      <PreviewHeader controls={controls}>
+        {states && (
+          <PreviewStateSwitcher
+            states={states}
+            state={state}
+            onChange={setState}
+          />
+        )}
+      </PreviewHeader>
       {/* Destroying the Angular view also detaches its host. Give both
           previews fresh DOM and reset their disclosures for each fixture. */}
-      <div className="pair cells" key={state}>
-        <div className="cell" role="group" aria-label={'Angular ' + name}>
-          <div className="native angular" ref={host} />
-        </div>
-        <div className="cell" role="group" aria-label={'React ' + name}>
-          <div
-            className="native react"
-            data-theme={name === 'A2uiMessageSurfaces' ? theme : undefined}
-          >
-            <ReactExample
-              name={name}
-              preview={preview}
-              changePreview={changePreview}
-              notify={(value) => onAction('React · ' + value)}
-            />
+      <div
+        className="pair cells"
+        key={state}
+        data-preview-state={states && state}
+      >
+        {showAngular && (
+          <div className="cell" role="group" aria-label={'Angular ' + name}>
+            <div className="native angular" ref={host} />
           </div>
-        </div>
+        )}
+        {framework !== 'angular' && (
+          <div className="cell" role="group" aria-label={'React ' + name}>
+            <div
+              className="native react"
+              data-theme={name === 'A2uiMessageSurfaces' ? theme : undefined}
+            >
+              <ReactExample
+                name={name}
+                preview={preview}
+                changePreview={setState}
+                notify={(value) => onAction('React · ' + value)}
+              />
+            </div>
+          </div>
+        )}
       </div>
     </>
   );
 }
-function apiLinks({ name }: Example) {
+function apiLinks({ name }: Example, selected?: Props['framework']) {
   return (
     <div className="references">
       {(['angular', 'react'] as const).map((framework) => {
+        if (selected && selected !== framework) return null;
         const label = framework === 'angular' ? 'Angular' : 'React';
         return (
           <a
@@ -108,6 +116,7 @@ function apiLinks({ name }: Example) {
             aria-label={label + ' ' + name + ' API'}
           >
             {label}
+            {selected && ' API'}
             <ArrowUpRight size={13} />
           </a>
         );
@@ -120,9 +129,7 @@ if (mount)
   createRoot(mount).render(
     <Gallery<Example, typeof catalog>
       library="chat"
-      brand="Chat"
       initial={catalog}
-      symbols={symbols}
       Pair={Pair}
       rowActions={apiLinks}
       usage={({ name }) => snippets[name]}

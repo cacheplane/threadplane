@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DocsMobileGuides } from './DocsMobileGuides';
 import { getFrameworkDocsConfig } from '../../lib/docs-config';
+import galleries from '../../lib/docs-galleries.json';
 
 const route = vi.hoisted(() => ({ pathname: '/docs/angular/langgraph/guides/streaming' }));
 vi.mock('next/navigation', () => ({
@@ -17,7 +18,10 @@ beforeEach(() => {
   scrollIntoView.mockClear();
   Element.prototype.scrollIntoView = scrollIntoView;
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, '', '/');
+});
 
 const props = {
   framework: 'angular' as const,
@@ -138,6 +142,49 @@ describe('DocsMobileGuides', () => {
     const link = screen.getByRole('link', { name: 'Component galleries' });
     expect(link.getAttribute('href')).toBe(route.pathname);
     expect(link.getAttribute('aria-current')).toBe('page');
+    const group = screen.getByRole('group', { name: 'Component galleries' });
+    expect(within(group).getAllByRole('link').map(link => link.getAttribute('href')))
+      .toEqual(Object.values(galleries).map(gallery => gallery.path));
+  });
+
+  it('reveals the current component and closes on a sibling gallery link', () => {
+    route.pathname = galleries.a2ui.path;
+    window.history.replaceState(null, '', route.pathname + '#Basic/AudioPlayer');
+    const onNavigate = vi.fn();
+    render(<DocsMobileGuides {...props} activeLibrary={null} onNavigate={onNavigate} />);
+    const current = screen.getByRole('link', { current: 'location' });
+    expect(current.textContent).toBe('AudioPlayer');
+    expect(scrollIntoView.mock.contexts[0]).toBe(current);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    const sibling = screen.getByRole('link', { name: galleries.chat.title });
+    expect(sibling.hasAttribute('data-workspace-navigation-link')).toBe(true);
+    sibling.addEventListener('click', event => event.preventDefault());
+    fireEvent.click(sibling);
+    expect(onNavigate).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the menu open for categories and modified clicks, then selects and closes once', () => {
+    route.pathname = galleries.render.path;
+    window.history.replaceState(null, '', route.pathname + '#BarChart');
+    const onNavigate = vi.fn();
+    render(<DocsMobileGuides {...props} activeLibrary={null} onNavigate={onNavigate} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Data' }));
+    const link = screen.getByRole('link', { name: 'StatCard' });
+    expect(link.hasAttribute('data-workspace-navigation-link')).toBe(false);
+    expect(link.getAttribute('href')).toBe(route.pathname + '#StatCard');
+    // Observe the native link after React handlers and stop jsdom navigation.
+    let nativeClick = false;
+    window.addEventListener('click', (event) => {
+      nativeClick = !event.defaultPrevented;
+      event.preventDefault();
+    }, { once: true });
+    fireEvent.click(link, { metaKey: true });
+    expect(nativeClick).toBe(true);
+    expect(onNavigate).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('#BarChart');
+    fireEvent.click(link);
+    expect(window.location.hash).toBe('#StatCard');
+    expect(onNavigate).toHaveBeenCalledOnce();
   });
 
   it('marks the quickstart link when it is the current page', () => {
