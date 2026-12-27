@@ -2,7 +2,7 @@
 
 State the client may send via the LangGraph ``submit``'s ``state`` field:
 
-  - ``model`` — OpenAI model name. Default: ``gpt-6.1-terra``.
+  - ``model`` — OpenAI model name. Default: ``gpt-6.2-sol``.
   - ``reasoning_effort`` — 'none' | 'low' | 'medium' | 'high'.
                            Default: unset, so the model's own default
                            effort applies. Demos surface this as a palette
@@ -670,7 +670,7 @@ def _control_settings(state: State, config: RunnableConfig) -> object:
 
 
 async def generate(state: State, config: RunnableConfig) -> dict:
-    model_name = state.get("model") or "gpt-6.1-terra"
+    model_name = state.get("model") or "gpt-6.2-sol"
     kwargs = {"model": model_name, "streaming": True}
     reasoning = _reasoning_param(model_name, state.get("reasoning_effort"))
     if reasoning is not None:
