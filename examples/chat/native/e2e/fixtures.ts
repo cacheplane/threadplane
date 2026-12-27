@@ -1,49 +1,40 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
 import { test as base } from '@playwright/test';
+import { prepareConsumer, root } from './prepare-consumer';
 export type RetainedConsumer = ReturnType<
   typeof import('../tooling/retained-build.mjs').readRetainedBuild
 >;
-type PreparedConsumer = {
-  retained: RetainedConsumer;
-  inputs: Record<string, string>;
-};
-const root = resolve(__dirname, '../../../..');
-
-// Every spec uses this pool, including cases that need their own fresh build.
-// Only immutable checked output bytes are shared; servers and browser state
-// remain owned by each test. Nothing is reused across worker processes or runs.
+// Fresh-build cases never request this fixture. Servers and browser state
+// remain owned by each test, even when workers read the same capture.
 export const test = base.extend<
   { retainedConsumer: RetainedConsumer },
-  { preparedConsumer: PreparedConsumer }
+  { preparedConsumer: RetainedConsumer }
 >({
   preparedConsumer: [
     async ({}, use, workerInfo) => {
-      const work = realpathSync(mkdtempSync(join(tmpdir(), 'native-e2e-worker-')));
-      const started = performance.now();
+      const { selectedFramework } = await import('../tooling/commands.mjs');
+      const framework = selectedFramework(
+        workerInfo.project.metadata.framework
+      );
+      const { readRetainedBuild } = await import(
+        '../tooling/retained-build.mjs'
+      );
+      if (
+        framework === 'react' &&
+        process.env.NATIVE_SHARE_REACT_BUILD === '1'
+      ) {
+        const directory = process.env.NATIVE_REACT_CAPTURE;
+        assert.ok(directory, 'Missing React capture from global setup');
+        const retained = readRetainedBuild(directory);
+        assert.equal(retained.framework, framework);
+        await use(retained);
+        return;
+      }
+      const { directory, dispose } = await prepareConsumer(framework);
       try {
-        const { selectedFramework } = await import('../tooling/commands.mjs');
-        const framework = selectedFramework(workerInfo.project.metadata.framework);
-        const { buildConsumer } = await import('../tooling/consumer.mjs');
-        const { captureRetainedBuild, readRetainedBuild } =
-          await import('../tooling/retained-build.mjs');
-        const built = await buildConsumer({
-          root,
-          framework,
-          assistantId: 'assistant',
-          output: join(work, 'production'),
-          capture: (context) =>
-            captureRetainedBuild(join(work, 'retained'), context),
-        });
-        const retained = readRetainedBuild(join(work, 'retained'));
-        console.log(
-          `Native consumer worker ${workerInfo.workerIndex}: prepared and verified in ${Math.round(performance.now() - started)}ms`
-        );
-        await use({ retained, inputs: built.provenance.inputs });
+        await use(readRetainedBuild(directory));
       } finally {
-        rmSync(work, { recursive: true, force: true });
+        dispose();
       }
     },
     { scope: 'worker', timeout: 300_000 },
@@ -51,13 +42,14 @@ export const test = base.extend<
   retainedConsumer: async ({ preparedConsumer }, use, testInfo) => {
     const { selectedFramework } = await import('../tooling/commands.mjs');
     const framework = selectedFramework(testInfo.project.metadata.framework);
-    const { inputFingerprint, buildInputRoots } =
-      await import('../tooling/consumer.mjs');
+    const { inputFingerprint, buildInputRoots } = await import(
+      '../tooling/consumer.mjs'
+    );
     assert.deepEqual(
       inputFingerprint(root, buildInputRoots(root, framework)),
       preparedConsumer.inputs,
       'Native consumer inputs changed after worker preparation'
     );
-    await use(preparedConsumer.retained);
+    await use(preparedConsumer);
   },
 });

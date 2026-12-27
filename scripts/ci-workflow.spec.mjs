@@ -975,6 +975,8 @@ describe('CI workflow', () => {
     const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
     const job = readJobBlock(workflow, 'native-conversation');
     const step = readNamedStep(job, 'Verify native conversation example');
+    assert.ok(step.includes("NATIVE_SHARE_REACT_BUILD: ${{ matrix.framework == 'react' && '1' || '0' }}"));
+    assert.ok(step.includes("--workers=${{ matrix.framework == 'react' && 2 || 1 }}"));
     assert.deepEqual(readJobNeeds(job), ['ci-scope']);
     assert.match(job, /fail-fast: false/);
     assert.match(step, /npx nx e2e "native-conversation-\$\{\{ matrix.framework \}\}" --skipInstall/);
@@ -992,6 +994,7 @@ describe('CI workflow', () => {
     assert.doesNotMatch(job, /continue-on-error/);
     assert.match(readJobFieldBlock(job, 'if'), /needs\.ci-scope\.outputs\.library == 'true'/);
     const config = await readFile('examples/chat/native/e2e/playwright.config.ts', 'utf8');
+    assert.match(config, /globalSetup:\s*process\.env\.NATIVE_SHARE_REACT_BUILD === '1'\s*\? require\.resolve\('\.\/prepare-consumer'\)\s*: undefined/);
     for (const spec of ['development.spec.ts', 'conversation.spec.ts', 'production.spec.ts']) {
       assert.ok(config.includes(spec), `native e2e must include ${spec}`);
     }

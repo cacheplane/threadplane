@@ -870,6 +870,12 @@ for (const framework of ['react', 'angular']) {
     rmSync(f.root, { recursive: true });
     const retained = readRetainedBuild(f.directory);
     assert.equal(retained.framework, framework);
+    assert.deepEqual(
+      retained.inputs,
+      JSON.parse(readFileSync(join(f.directory, 'retained.json'), 'utf8'))
+        .provenance.inputs
+    );
+    assert.ok(Object.isFrozen(retained.inputs));
     assert.ok(Object.isFrozen(retained));
     assert.equal(
       retained.readOutput('index.html').toString(),

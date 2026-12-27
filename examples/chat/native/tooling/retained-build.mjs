@@ -748,6 +748,7 @@ export function readRetainedBuild(directory) {
   const outputs = Object.freeze([...buffers.keys()]);
   return Object.freeze({
     framework: record.framework,
+    inputs: Object.freeze(record.provenance.inputs),
     outputs,
     readOutput(path) {
       const bytes = buffers.get(path);
