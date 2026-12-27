@@ -1007,8 +1007,6 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
    },
    path(rest){
      rest.d=pathOf(rest.d);
-     // As SVG says that a shape has no fill, or no line around it.
-     for(const key of ["fill","stroke"])if(rest[key]==="none"||rest[key]==="transparent")delete rest[key];
    },
    // An open curve on a circle. It may go back, and one turn at most.
    arc(rest){
@@ -1227,7 +1225,14 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
        if(act){early();actions[items.length]=act}
        return;
      }
-     for(const key of ["fill","stroke","tone"])if(rest[key]!==undefined)rest[key]=color(rest[key]);
+     for(const key of ["fill","stroke","tone"])if(rest[key]!==undefined){
+       const said=rest[key]=color(rest[key]);
+       if(typeof said==="string"&&(themed.has(said)||/^#[0-9a-f]{6}$/.test(said)))continue;
+       // {late && "bad"} is no color where it is not late. SVG says that there is no line, and CSS that a card is as it was.
+       if(!(key==="fill"?["polygon","sector"]:["polyline"]).includes(tag)&&(said===null||said===false||said===""||(said==="none"||said==="transparent")&&(key==="stroke"||tag==="box"||tag==="path")))delete rest[key];
+       // A callout, a pill and a number have a look without one.
+       else if(!["note","badge","metric"].includes(tag))throw Error(tag+" "+key+": "+(typeof said==="string"?JSON.stringify(said.slice(0,40)):"that")+' is not a color here. Write one of the page, such as "ink", "muted" or "good", or one of your own, such as "#7c3aed"');
+     }
      if(rest.label!==undefined)rest.label=cut(rest.label,120);
      let change=onChange;
      if((valued.includes(tag)||onChange!==undefined)&&typeof onChange!=="function")throw Error("Expected input callback");

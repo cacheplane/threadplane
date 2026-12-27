@@ -157,13 +157,13 @@ export function jsxElement(
       attributes[tag].includes(name) ||
       (Object.hasOwn(said, name) && said[name].includes(tag));
     // Looks belong to the host. Leaving one out changes no meaning, so it is
-    // not worth the whole answer. Its value is never read. An arc has no fill
+    // not worth the whole answer. Its value is never read. An open line has no fill
     // to leave out.
     if (
       !known &&
       (decoration.has(name) ||
         (tag === 'input' && habits.has(name)) ||
-        (tag === 'arc' && name === 'fill'))
+        (['arc', 'polyline', 'line'].includes(tag) && name === 'fill'))
     )
       continue;
     if (seen.has(name) || name === 'children' || !known)

@@ -314,6 +314,27 @@ test('a path is filled with ink unless it is given a line and no fill', () => {
   expect(() => path('label="A"')).toThrow(/Invalid path prop label/);
   expect(() => path('points={[[0, 0]]}')).toThrow(/Invalid path prop points/);
 });
+test('a shape is drawn without a color that is not there, and one that is not known is named', () => {
+  const [plain] = draw('<circle cx={5} cy={5} r={3} fill="muted" stroke="none" />');
+  expect(plain).toEqual({ tag: 'circle', depth: 1, cx: 5, cy: 5, r: 3, fill: 'muted' });
+  const late = draw('<rect x={0} y={0} width={5} height={5} fill={n > 99 && "bad"} stroke={null} />')[0];
+  expect(late).toEqual({ tag: 'rect', depth: 1, x: 0, y: 0, width: 5, height: 5 });
+  for (const none of ['"none"', '"transparent"', '{false}', '""'])
+    expect(view(`<box fill=${none}><text>a</text></box>`)[0]).toEqual({ tag: 'box', depth: 0 });
+  // An open line has no inside, and in SVG it needs to say so.
+  expect(draw('<polyline points={[[0, 0], [5, 5]]} fill="none" stroke="ink" />')[0]).toEqual({
+    tag: 'polyline', depth: 1, points: [[0, 0], [5, 5]], stroke: 'ink',
+  });
+  expect(draw(`<${line.replace('x1', 'line x1')} fill="none" />`)[0]).not.toHaveProperty('fill');
+  // The refusal is what the model corrects its answer from.
+  for (const [body, tag] of [
+    ['<circle cx={5} cy={5} r={3} fill="purple" />', 'circle fill: "purple"'],
+    ['<line x1={0} y1={0} x2={5} y2={5} stroke="#12" />', 'line stroke: "#12"'],
+    ['<circle cx={5} cy={5} r={3} fill="none" />', 'circle fill: "none"'],
+    ['<polygon points={[[0, 0], [5, 0], [5, 5]]} fill={false} />', 'polygon fill: that'],
+  ])
+    expect(() => draw(body)).toThrow(new RegExp(`${tag} is not a color here`));
+});
 
 test.each([
   ['0', '90', 0, 90],

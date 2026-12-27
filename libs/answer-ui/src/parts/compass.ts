@@ -106,7 +106,6 @@ export function acceptsCompassTurn(p: CompassItem, n: number): boolean {
  */
 export const compassGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestHabits}${guestRunways}${guestWinds}
   const fail=(prop,why)=>{throw Error("compass "+prop+": "+why)};
-  const cut=(v,most)=>v.length>most?v.slice(0,most-1).replace(/[\\ud800-\\udbff]$/,"").trim()+"\\u2026":v;
   const text=(v,most)=>plain(v)?cut(String(read(v)).replace(/\\s+/g," ").trim(),most):"";
   const said=v=>plain(v)?JSON.stringify(String(v).slice(0,40)):"that";
   const on=v=>v!=null&&v!==false&&v!==0&&v!==""&&v!=="false"&&v!=="none";
