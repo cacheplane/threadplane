@@ -137,6 +137,11 @@ export function PreviewStateSwitcher({ states, state, onChange }: Props) {
       className="state-segments"
       role="group"
       aria-label="Preview state"
+      onMouseDown={(event) => {
+        // WebKit focuses the surrounding article on mouse down, which
+        // dismisses the menu before the option receives its click.
+        if (open && event.button === 0) event.preventDefault();
+      }}
       onKeyDown={(event) => {
         if (open && event.key === 'Escape') {
           event.preventDefault();
