@@ -859,6 +859,22 @@ describe('the first run', () => {
     expect(applyCorrection(message, weight(press), engine)).toBeUndefined();
   });
 
+  test('a slow machine names the same line', () => {
+    const { now } = clock;
+    let time = 0;
+    // The first try to close the answer early spends all the time there is for it.
+    clock.now = () => (time += 1000);
+    try {
+      expect(checkMessage(block(fails), { open: () => ({
+        install({ revision }) {
+          if (revision === 2) throw new TypeError('no');
+        },
+        dispose() {},
+      }) }).diagnostics).toMatchObject([{ line: 7 }]);
+    } finally {
+      clock.now = now;
+    }
+  });
   // Compares each number with every other, for every number again.
   const slow = (size: number) =>
     program(

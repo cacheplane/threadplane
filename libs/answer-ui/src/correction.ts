@@ -72,7 +72,10 @@ function refusal(source: string, engine?: GuestEngine): Refusal | undefined {
   let line = 0;
   try {
     const compiler = createCompiler(
-      (program) => children.push({ program: publicProgram(program), line }),
+      // Where the child ends, and not how far the text had been read: the
+      // compiler tries fewer lines on a busy machine.
+      (program, _, end = line) =>
+        children.push({ program: publicProgram(program), line: end }),
       'live',
       'expanded',
       answerUiLimits().messageUnits

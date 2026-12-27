@@ -154,7 +154,7 @@ const maxSpeculatedMs = 200;
 // Try closing only the outer stack and function. A speculative parse can
 // publish real, complete children only. The actual closing syntax is mandatory.
 export function jsxStream(
-  publish: (program: Program, end: number) => void,
+  publish: (program: Program, end: number, line?: number) => void,
   language: 'original' | 'expanded' = 'expanded'
 ) {
   const policy = hookPolicy(true, true, language === 'expanded');
@@ -220,7 +220,8 @@ export function jsxStream(
           source: code,
           revision,
         },
-        end
+        end,
+        n.loc?.end.line
       );
     }
   }
