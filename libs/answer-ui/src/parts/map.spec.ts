@@ -123,7 +123,11 @@ describe('what a model writes', () => {
       tracks: [['T', [long + 1, long + 2]]],
       rings: [[long + 2, 1]],
     });
-    expect(places?.map((p) => p[0])).toEqual([long.slice(0, 59) + '…', long.slice(0, 59) + '…', 'You']);
+    expect(places?.map((p) => p[0])).toEqual([
+      'The VOR on the hill behind th…th the very long name number 1',
+      'The VOR on the hill behind th…th the very long name number 2',
+      'You',
+    ]);
     expect(near(places?.[2])).toEqual(['You', 3, 0, 'aircraft', 0]);
     expect(tracks?.[0][1]).toEqual([[0, 1], [2, 0]]);
     expect(rings?.[0].slice(0, 3)).toEqual([2, 0, 1]);

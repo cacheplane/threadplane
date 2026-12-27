@@ -1,6 +1,6 @@
 import * as z from 'zod';
 import type { MapItem } from '../view/map.js';
-import { guestRunways, paint } from './habits.js';
+import { guestCut, guestRunways, paint } from './habits.js';
 import { guestWinds } from './winds.js';
 
 // The language side of `map`: the props a model may write, how the guest
@@ -160,7 +160,7 @@ export function acceptsMapMove(p: MapItem, value: number): boolean {
  *
  * It uses the guest's `word`, `color` and `read`.
  */
-export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestRunways}${guestWinds}
+export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${guestCut}${guestRunways}${guestWinds}
   const fail=(prop,why)=>{throw Error("map"+(prop?" "+prop:"")+": "+why)};
   // The first name is ours. The others are what people also call it.
   const take=(...names)=>{
@@ -172,8 +172,6 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gue
   // The fields of a record carry a dollar sign.
   const field=(v,...names)=>{for(const n of names)if(v["$"+n]!=null)return v["$"+n]};
   const text=v=>typeof v==="string"?read(v).trim():"";
-  // Words are cut where they are drawn. A name is found by all of it.
-  const cut=(v,most)=>v.length>most?v.slice(0,most-1).replace(/[\\ud800-\\udbff]$/,"").trim()+"\\u2026":v;
   const quoted=v=>JSON.stringify(String(v).slice(0,40));
   const numeric=v=>typeof v==="number"?Number.isFinite(v):typeof v==="string"&&read(v).trim()!==""&&Number.isFinite(Number(v));
   const num=v=>Number(v);
@@ -332,7 +330,7 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gue
     // A word that is no kind of ours is a plain point. No word is an airport.
     const kind=known??(tail.some(v=>typeof v==="string"&&!numeric(v))?"point":"airport");
     const heading=tail.find(numeric);
-    return kind==="aircraft"&&heading!==undefined?[cut(n,60),x,y,kind,turn(num(heading))]:[cut(n,60),x,y,kind];
+    return kind==="aircraft"&&heading!==undefined?[n,x,y,kind,turn(num(heading))]:[n,x,y,kind];
   });
   // Every point that is drawn, for the reach of the map.
   const all=drawn.map(p=>[p[1],p[2]]);
@@ -357,7 +355,7 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gue
       if(!n)fail("runways",form);
       if(taken)fail("runways",quoted(n)+" is not one of places, and "+quoted(taken[0])+" is at the center already. Add ["+quoted(n)+", bearing, range] to places");
       if(drawn.length>=16)fail("","at most 16 places");
-      names.push(n);spots.push(p);drawn.push([cut(n,60),0,0,"airport"]);
+      names.push(n);spots.push(p);drawn.push([n,0,0,"airport"]);
     }else if(where!=null)p=at(where,"runways");
     let nums=tail.filter(v=>typeof v==="number"&&Number.isFinite(v));
     // Of a number for both ends, such as "09L/27R", the one the heading is of. Without a heading, the first.
@@ -714,7 +712,11 @@ export const mapGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gue
     return {row:[p[0],p[1],b,long,label||three(b)+"\\u00b0"],paint};
   }).map(({row,paint})=>{all.push(off(row,row[2],row[3]));return done(row,paint)});
 
-  if(drawn.length)rest.places=drawn;
+  if(drawn.length){
+    // A place is found by its whole name, which is cut only where it is drawn. Two that differ stay two.
+    cuts(names,60).forEach((n,i)=>{drawn[i][0]=n});
+    rest.places=drawn;
+  }
   if(paths.length)rest.tracks=paths.map(([title,points,...look])=>[title,brief(thin(points)),...look]);
   if(round.length)rest.rings=round;
   if(curved.length)rest.arcs=curved;

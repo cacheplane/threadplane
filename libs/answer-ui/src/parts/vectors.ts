@@ -240,25 +240,28 @@ export const vectorsGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{$
     if(length>1e12)fail("arrows","a length of "+said(b)+" is too long to draw. Count in a larger unit");
     whole=whole&&Number.isInteger(num(b))&&(!xy||Number.isInteger(num(a)));
     // A name alone gets the length after it, and before that the bearing it was written with.
-    let words=text(more.label,80),tail="";
-    const from=more.sense==="from",turned=!i&&move&&length,[way,far]=tells(words,bearing,length);
+    let words=text(more.label,Infinity),tail="";
+    // What a name says past its place is not there to read.
+    const from=more.sense==="from",turned=!i&&move&&length,[way,far]=tells(cut(words,80),bearing,length);
     if(!way&&!far){
       if(from)words=words.replace(/\\s+from$/i,"");
       // "Wind from the west" says from by itself.
-      const said=length&&north&&(turned||bearings&&!xy)?(!from||/\\bfrom\\b/i.test(words)?"":words?"from ":"From ")+three(bearing)+", ":"";
+      const said=length&&north&&(turned||bearings&&!xy)?(!from||/\\bfrom\\b/i.test(cut(words,80))?"":words?"from ":"From ")+three(bearing)+", ":"";
       tail=(words?" ":"")+said+amount(length)+suffix;
     }
     // One that a person turns says where it points, also where up is only up, or where its name has the length.
     if(turned&&!way&&(far||!north))tail+=", "+(from?"from ":"")+(north?three(bearing):where(bearing));
-    words=cut(words,120-tail.length)+tail;
     // An arrow in the color of the page could not be seen.
     const p=more.paint==="paper"||more.paint==="tint"?"muted":more.paint;
-    return [words,bearing,length,p??"ink",more.sense??"to"];
+    return [[words,tail],bearing,length,p??"ink",more.sense??"to"];
   };
   const drawn=written.map(arrowOf);
   const arrows=drawn.filter(Boolean);
   if(!arrows.length)fail("arrows","there is nothing to draw. Write arrows={[[label, bearing, length]]}, such as [[\\"Wind\\", 330, 30]]");
   if(arrows.length>${vectorsMost})fail("arrows","at most ${vectorsMost} arrows fit in one picture, not "+arrows.length);
+  // A name is cut, and what was written after it is not. Two that differ stay two.
+  const tails=arrows.map(a=>a[0][1]);
+  cuts(arrows.map(a=>a[0][0]),Math.min(80,...tails.map(tail=>120-tail.length))).forEach((words,i)=>{arrows[i][0]=words+tails[i]});
   // Where an arrow points as it is drawn. A wind is written by where it comes from.
   const way=a=>a[4]==="from"?a[1]+180:a[1];
   const longest=Math.max(...arrows.map(a=>a[2]));

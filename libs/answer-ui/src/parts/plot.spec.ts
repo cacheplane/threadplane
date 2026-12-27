@@ -232,7 +232,7 @@ describe('what a model writes', () => {
     ['with words', [[1, 'IFR'], ['MVFR', 3], 5], [[1, 'IFR'], [3, 'MVFR'], 5]],
     ['records', [{ $value: 1, $label: 'IFR' }, { $at: 3 }], [[1, 'IFR'], 3]],
     ['one without the list around it', [3, 'MVFR'], [[3, 'MVFR']]],
-    ['one with long words', [[3, 'a'.repeat(30)]], [[3, 'a'.repeat(24)]]],
+    ['one with long words', [[3, 'a'.repeat(30)]], [[3, 'a'.repeat(23) + '\u2026']]],
     ['those past an end the answer gave', [-1, 3, 8], [3]],
   ])('ticks: %s', (_, ticks, got) => {
     const axes = { xMin: 0, xMax: 7, yMin: 0, yMax: 7 };

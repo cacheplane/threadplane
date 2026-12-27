@@ -36,7 +36,7 @@ export const guestCut = `
     const flags=/^\\ud83c[\\udde6-\\uddff]/.test(v.slice(n))?/(?:\\ud83c[\\udde6-\\uddff])*$/.exec(v.slice(0,n))[0].length:0;
     return flags%4?n-2:n;
   };
-  const cut=(v,most)=>v.length>most?v.slice(0,wholeAt(v,most-1))+"\\u2026":v;
+  const cut=(v,most)=>v.length>most?v.slice(0,wholeAt(v,most-1)).trimEnd()+"\\u2026":v;
   const cuts=(all,most)=>{
     const after=(v,from)=>{while(from<v.length&&wholeAt(v,from)!==from)from++;return v.slice(from)};
     const half=Math.floor(most/2);
@@ -44,11 +44,22 @@ export const guestCut = `
     const alike=(short,i)=>all.filter((v,j)=>short[j]===short[i]&&v!==all[i]);
     const once=all.map(v=>cut(v,most));
     const twice=all.map((v,i)=>alike(once,i).length?cut(v,most-half)+after(v,v.length-half):once[i]);
+    const rows=new Map();
     return all.map((v,i)=>{
       const others=alike(twice,i);
       if(!others.length)return twice[i];
+      // In order, a name stands beside the one that it is like for longest.
+      let row=rows.get(twice[i]);
+      if(!row)rows.set(twice[i],row=[...new Set([v,...others])].sort());
+      const at=row.indexOf(v);
       // The last place up to which it is one of the others, and a little before it.
-      const same=Math.max(...others.map(o=>{let n=0;while(n<v.length&&v[n]===o[n])n++;return n}));
+      const same=Math.max(...[row[at-1],row[at+1]].map(o=>{
+        let n=0;
+        if(o===undefined)return n;
+        while(v.slice(n,n+32)===o.slice(n,n+32))n+=32;
+        while(v[n]===o[n])n++;
+        return n;
+      }));
       return cut(v,most-half)+cut(after(v,same-Math.floor(half/4)),half);
     });
   };`;
@@ -68,11 +79,16 @@ export const guestHabits = /* @__PURE__ */ (() => `${guestCut}
   const take=(...keys)=>{let found;for(const key of keys){if(found==null)found=rest[key];delete rest[key]}return found};
   const record=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
   const field=(from,...keys)=>{for(const key of keys)if(Object.prototype.hasOwnProperty.call(from,"$"+key))return from["$"+key]};
-  // The case and the breaks between words are no part of a name.
+  // The case and the breaks between words are no part of a name. All ends of
+  // all lines ask for the same names, which may grow by one that is new.
+  const folded=v=>v.replace(/\\s+/g," ").trim().toLowerCase();
+  const folds=new Map();
   const nameAt=(names,text)=>{
-    const low=v=>v.replace(/\\s+/g," ").trim().toLowerCase();
     const at=names.indexOf(text);
-    return at<0?names.findIndex(name=>low(name)===low(text)):at;
+    if(at>=0)return at;
+    let known=folds.get(names);
+    if(known?.length!==names.length)folds.set(names,known=names.map(folded));
+    return known.indexOf(folded(text));
   };
   const placeOf=(names,v,named)=>{
     if(typeof v==="number"&&!named){v=Math.round(v);return v>=0&&v<names.length?v:-1}
