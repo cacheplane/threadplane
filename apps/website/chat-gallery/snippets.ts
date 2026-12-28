@@ -34,12 +34,16 @@ export const snippets = {
   [request]="request"
   presentation="inline"
   title="Save this itinerary?"
+  approveLabel="Save"
+  cancelLabel="Cancel"
+  [autoFocus]="false"
   (action)="decide($event)"
 >
   <ng-template #body>{{ details }}</ng-template>
 </chat-approval-card>`,
     react: `<ApprovalCard
   title="Save this itinerary?"
+  autoFocus={false}
   actions={actions}
 >
   {details}
@@ -80,11 +84,11 @@ export const snippets = {
     },
     angular: `<a2ui-message-surfaces
   [source]="source"
-  [streaming]="streaming"
+  [streaming]="false"
   [submitAction]="selectTrain"
 />`,
     react: `<A2uiMessageSurfaces
-  content={{ source, streaming }}
+  content={{ source, streaming: false }}
   onAction={selectTrain}
 />`,
   },
@@ -464,9 +468,10 @@ export const snippets = {
   },
   ThreadList: {
     angular: `<chat-thread-list
-  [threads]="threads"
+  [threads]="threads()"
   [actions]="threadActions"
   [activeThreadId]="threadId()"
+  [showNewThreadButton]="false"
   (threadSelected)="threadId.set($event)"
 />`,
     react: `<ThreadList

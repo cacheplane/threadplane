@@ -106,7 +106,7 @@ describe('DocsMobileMenu', () => {
     expect(screen.getByRole('tablist', { name: 'Browse' })).toBeTruthy();
   });
 
-  it('has the framework control and Talk to Us on row one, then Demos, Pricing and GitHub', () => {
+  it('has the framework control and Talk to Us on row one, then Demos, Blog and GitHub', () => {
     const { container } = render(<DocsMobileMenu {...base} apiContext={apiContext} />);
     const footer = container.querySelector('footer.docs-mobile-menu-footer') as HTMLElement;
     const primary = footer.querySelector('.docs-mobile-menu-footer-primary') as HTMLElement;
@@ -117,14 +117,14 @@ describe('DocsMobileMenu', () => {
     expect(talk.className).toContain('docs-mobile-menu-footer-cta');
     expect(within(links).getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Demos',
-      'Pricing',
+      'Blog',
       'GitHub',
     ]);
     const demos = within(links).getByRole('link', { name: 'Demos' });
     expect(demos.getAttribute('href')).toBe('/docs/examples');
     // An in-workspace destination: the drawer defers it until it has closed.
     expect(demos.hasAttribute('data-workspace-navigation-link')).toBe(true);
-    expect(within(links).getByRole('link', { name: 'Pricing' }).getAttribute('href')).toBe('/pricing');
+    expect(within(links).getByRole('link', { name: 'Blog' }).getAttribute('href')).toBe('/blog');
     const github = within(links).getByRole('link', { name: 'GitHub' });
     expect(github.getAttribute('href')).toBe(GITHUB_REPO_URL);
     expect(github.getAttribute('target')).toBe('_blank');
@@ -180,7 +180,7 @@ describe('DocsMobileMenu', () => {
     expect(onNavigate).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('link', { name: 'ChatComponent' }));
     expect(onNavigate).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('link', { name: 'Pricing' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Blog' }));
     fireEvent.click(screen.getByRole('link', { name: 'GitHub' }));
     fireEvent.click(screen.getByRole('link', { name: 'Talk to Us' }));
     expect(onNavigate).toHaveBeenCalledTimes(4);

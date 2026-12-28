@@ -1,0 +1,70 @@
+.product[data-product='chat'] .pd-run {
+  display: flex;
+  flex-direction: column;
+}
+.product[data-product='chat'] .pd-run > .pd-line:first-child {
+  justify-content: space-between;
+  color: #c7d4e3;
+}
+.product[data-product='chat'] .pd-run > .pd-pick {
+  gap: 4px;
+}
+.product[data-product='chat'] .pd-run > .pd-pick button:hover {
+  color: #14263e;
+}
+.chat-progress {
+  display: flex;
+  margin: 22px 24px 10px;
+  gap: 6px;
+}
+.chat-progress span {
+  height: 4px;
+  border-radius: 4px;
+  background: #ffffff29;
+  flex: 1;
+}
+.chat-progress span[data-status='complete'] {
+  background: #82beab;
+}
+.chat-progress span[data-status='running'] {
+  background: #ffbf36;
+}
+.product[data-product='chat'] .pd-run > .chat-steps {
+  margin-top: auto;
+  justify-content: space-between;
+  border-bottom: 0;
+}
+.chat-steps button {
+  padding-block: 12px;
+  color: #ffca64;
+}
+.chat-steps button:disabled {
+  color: white;
+}
+.chat-caption {
+  max-width: 76ch;
+  margin: 0 0 24px;
+  color: var(--sub);
+  font-size: clamp(16px, 1.42vw, 18px);
+}
+.chat-caption a {
+  font-weight: 600;
+  color: var(--ink);
+}
+.chat-caption a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 600px) {
+  .product[data-product='chat'] .pd-hero > .pd-bar > .pd-pick {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .product[data-product='chat'] .pd-run > .pd-pick {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .chat-progress {
+    margin-top: 14px;
+  }
+}

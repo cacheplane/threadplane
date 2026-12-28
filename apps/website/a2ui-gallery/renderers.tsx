@@ -3,7 +3,11 @@ import {
   type ApplicationRef,
   type Provider,
 } from '@angular/core';
-import { createA2uiRuntime, type RuntimeOptions } from '@threadplane/a2ui';
+import {
+  createA2uiRuntime,
+  type Outbound,
+  type RuntimeOptions,
+} from '@threadplane/a2ui';
 import {
   A2uiSurfaceComponent,
   type A2uiV1Catalogs as AngularViews,
@@ -52,6 +56,8 @@ interface PairProps extends Session {
   onAction: (message: string) => void;
   framework?: 'angular' | 'react';
   controls?: ReactNode;
+  onRuntime?: (runtime: ReturnType<typeof createA2uiRuntime>) => void;
+  onSend?: (message: Outbound) => void;
 }
 
 // Each mounted renderer owns the edits, actions and validation for its message.
@@ -59,12 +65,14 @@ function session(
   renderer: string,
   options: RuntimeOptions | undefined,
   frame: Example['frame'],
-  onAction: PairProps['onAction']
+  onAction: PairProps['onAction'],
+  onSend?: PairProps['onSend']
 ) {
   const runtime = createA2uiRuntime({
     ...options,
     send(message) {
-      if ('action' in message)
+      if (onSend) onSend(message);
+      else if ('action' in message)
         onAction(renderer + ' · ' + message.action.name + ' action received');
     },
   });
@@ -76,6 +84,8 @@ function AngularPreview({
   app,
   catalog,
   example: { frame },
+  onRuntime,
+  onSend,
   onAction,
 }: PairProps) {
   const host = useRef<HTMLDivElement>(null);
@@ -85,8 +95,10 @@ function AngularPreview({
       'Angular',
       catalog.angular.runtime,
       frame,
-      onAction
+      onAction,
+      onSend
     );
+    onRuntime?.(angular);
     const ref = createComponent(A2uiSurfaceComponent, {
       environmentInjector: app.injector,
       hostElement: host.current,
@@ -102,13 +114,15 @@ function AngularPreview({
       ref.destroy();
       angular.dispose();
     };
-  }, [app, catalog, frame, onAction]);
+  }, [app, catalog, frame, onAction, onRuntime, onSend]);
   return <div className="native angular" ref={host} />;
 }
 
 function ReactPreview({
   catalog,
   example: { frame },
+  onRuntime,
+  onSend,
   onAction,
   theme,
 }: PairProps) {
@@ -116,10 +130,17 @@ function ReactPreview({
   const [runtime, setRuntime] =
     useState<ReturnType<typeof createA2uiRuntime>>();
   useLayoutEffect(() => {
-    const react = session('React', catalog.react.runtime, frame, onAction);
+    const react = session(
+      'React',
+      catalog.react.runtime,
+      frame,
+      onAction,
+      onSend
+    );
+    onRuntime?.(react);
     setRuntime(react);
     return () => react.dispose();
-  }, [catalog, frame, onAction]);
+  }, [catalog, frame, onAction, onRuntime, onSend]);
   return (
     <div className="native react" data-theme={theme}>
       {runtime && (

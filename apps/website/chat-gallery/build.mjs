@@ -7,11 +7,19 @@ import {
 } from '../galleries/build.mjs';
 const dir = import.meta.dirname;
 const root = resolve(dir, '../../..');
+for (const name of ['area', 'pancakes', 'growth']) {
+  const file = 'answer-' + name + '.txt';
+  copyFileSync(
+    resolve(root, 'libs/answer-ui/demo', file),
+    resolve(root, 'tmp/website-chat-gallery/chat-gallery', file)
+  );
+}
 const outdir = resolve(dir, '../public/chat-gallery');
 await bundleGallery({
   entry: resolve(root, 'tmp/website-chat-gallery/chat-gallery/gallery.js'),
   outdir,
 });
+
 copyCatalogStyles(outdir);
 // Chat and debug also style React portals attached to the document.
 for (const library of ['chat', 'debug']) {
@@ -27,3 +35,18 @@ copyFileSync(
 );
 for (const file of ['index.html', 'examples.css', 'preview-state.css'])
   copyFileSync(dir + '/' + file, outdir + '/' + file);
+
+await bundleGallery({
+  entry: resolve(
+    dir,
+    '../../../tmp/website-chat-gallery/chat-gallery/chat-product.js'
+  ),
+  outdir,
+});
+await bundleGallery({
+  entry: resolve(
+    dir,
+    '../../../tmp/website-chat-gallery/chat-gallery/answer-ui-product.js'
+  ),
+  outdir,
+});

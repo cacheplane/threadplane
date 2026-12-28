@@ -173,18 +173,31 @@ export function GalleryCode({
   );
 }
 
+// Keep short records on a single line in the landing page's full-height code.
+function compactJSON(value: unknown, indent = ''): string {
+  const plain = JSON.stringify(value);
+  if (!value || typeof value !== 'object' || plain.length + indent.length <= 62)
+    return plain;
+  const array = Array.isArray(value);
+  const pad = indent + '  ';
+  const rows = Object.entries(value).map(([key, child]) =>
+    pad + (array ? '' : JSON.stringify(key) + ': ') + compactJSON(child, pad)
+  );
+  return (array ? '[' : '{') + '\n' + rows.join(',\n') + '\n' + indent + (array ? ']' : '}');
+}
+
 const narrow = window.matchMedia('(max-width: 740px)');
 function subscribe(listener: () => void) {
   narrow.addEventListener('change', listener);
   return () => narrow.removeEventListener('change', listener);
 }
 
-function ComparisonCode({ angular, react, json }: Usage) {
+export function ComparisonCode({ angular, react, json, framework }: Usage & { framework?: Framework }) {
   const mobile = useSyncExternalStore(subscribe, () => narrow.matches);
-  const [selected, select] = useState<Language>('Angular');
+  const [selected, select] = useState<Language>(framework && json ? 'JSON' : 'Angular');
   const id = useId();
 
-  if (!mobile) {
+  if (!mobile && !framework) {
     return (
       <>
         <div className="pair">
@@ -196,7 +209,9 @@ function ComparisonCode({ angular, react, json }: Usage) {
     );
   }
 
-  const choices: Language[] = json
+  const choices: Language[] = framework
+    ? ['JSON', framework === 'react' ? 'React' : 'Angular']
+    : json
     ? ['Angular', 'React', 'JSON']
     : ['Angular', 'React'];
   const source =
@@ -204,7 +219,7 @@ function ComparisonCode({ angular, react, json }: Usage) {
       ? angular
       : selected === 'React'
       ? react
-      : JSON.stringify(json?.value, null, 2);
+      : framework ? compactJSON(json?.value) : JSON.stringify(json?.value, null, 2);
   const tabs = (
     <div className="snippet-tabs" role="tablist" aria-label="Example language">
       {choices.map((language, index) => (
@@ -241,7 +256,7 @@ function ComparisonCode({ angular, react, json }: Usage) {
   return (
     <>
       <Snippet language={selected} source={source} tabs={tabs} panelId={id} />
-      {json && (
+      {json && !framework && (
         <div className="snippet-note">
           {selected === 'JSON' && 'Original JSON with the initial values. '}
           {json.hint}

@@ -1,0 +1,99 @@
+.product[data-product='answer-ui'] .pd-band .pd-card > .pd-switch {
+  margin-bottom: 20px;
+}
+
+.answer-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  flex-wrap: wrap;
+  border-radius: 12px;
+  background: #edf1f6;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.answer-stepper span {
+  flex: 1 1 145px;
+  font-size: 14px;
+}
+
+.answer-stepper button {
+  background: white;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 20px;
+}
+
+.answer-stepper button:disabled {
+  opacity: 0.5;
+}
+
+.answer-stepper output {
+  width: 3ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.answer-boundaries {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(20px, 4vw, 50px);
+  margin-top: clamp(32px, 5vw, 64px);
+}
+
+.answer-boundaries h3,
+.answer-integration h3 {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+  margin: 0;
+}
+
+.answer-boundaries p,
+.answer-integration p {
+  margin: 9px 0 0;
+  color: #c6d3e2;
+  text-wrap: pretty;
+}
+
+.answer-integration {
+  margin-top: var(--gap);
+}
+
+.answer-integration p {
+  color: var(--sub);
+}
+
+.answer-integration p + h3 {
+  margin-top: 24px;
+}
+
+.answer-integration p code {
+  color: var(--ink);
+  font-size: 0.9em;
+}
+
+.answer-integration a {
+  display: inline-block;
+  margin-top: 20px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.answer-integration a:hover {
+  text-decoration: underline;
+}
+
+.answer-integration .pd-code {
+  border-radius: 22px;
+}
+
+@media (max-width: 760px) {
+  .answer-boundaries {
+    grid-template-columns: 1fr;
+  }
+}

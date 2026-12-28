@@ -164,7 +164,7 @@ test.describe('docs menu on phones (375px)', () => {
     await expect(current).toBeInViewport();
     const footer = menu.locator('footer.docs-mobile-menu-footer');
     await expect(footer.getByRole('link', { name: 'Demos' })).toBeVisible();
-    await expect(footer.getByRole('link', { name: 'Pricing' })).toBeVisible();
+    await expect(footer.getByRole('link', { name: 'Blog' })).toBeVisible();
     await expect(footer.getByRole('link', { name: 'GitHub' })).toHaveAttribute('target', '_blank');
     await expect(footer.getByRole('link', { name: 'Talk to Us' })).toHaveAttribute('href', '/contact');
 

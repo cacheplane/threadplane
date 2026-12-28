@@ -1,0 +1,47 @@
+.a2ui-caption {
+  font-size: clamp(16px, 1.42vw, 18px);
+  line-height: 1.55;
+  max-width: 76ch;
+  color: var(--sub);
+  margin: 14px 0 24px;
+}
+.a2ui-caption a {
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.a2ui-caption a:hover {
+  text-decoration: underline;
+}
+.a2ui-patches {
+  margin-top: 18px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.a2ui-patches button {
+  padding: 10px 16px;
+  background: #ffffff15;
+  color: white;
+  font: inherit;
+  font-size: 14px;
+  border-radius: 14px;
+}
+.a2ui-patches button:is(:hover, [aria-pressed='true']) {
+  color: #14263e;
+  background: #ffca64;
+}
+.a2ui-action {
+  margin-top: 20px;
+}
+.product[data-product='a2ui'] .pd-examples-list .a2ui-action .pd-code {
+  border-radius: 16px;
+  min-height: 0;
+}
+.product[data-product='a2ui'] .pd-examples-list .pd-view:has(.a2ui-action) {
+  align-self: start;
+}
+.product[data-product='a2ui'] .pd-examples-list > .pd-switch {
+  margin-top: 0;
+}

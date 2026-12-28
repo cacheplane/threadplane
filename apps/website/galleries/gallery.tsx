@@ -33,7 +33,7 @@ const frame = window.frameElement as HTMLIFrameElement | null;
 const workspace = !!frame && params.has('workspace');
 const compare = !frame && params.has('compare');
 if (workspace) document.documentElement.dataset.workspace = '';
-if (!compare) document.documentElement.dataset.single = '';
+if (frame && !compare) document.documentElement.dataset.single = '';
 
 type Framework = 'angular' | 'react';
 interface Entry {
@@ -316,13 +316,7 @@ export function Gallery<
           >
             <div className="component-meta">
               <a
-                href={
-                  '/docs/' +
-                  framework +
-                  '/' +
-                  library +
-                  '/guides/component-gallery'
-                }
+                href={`/docs/${framework}/${library}/getting-started/introduction`}
                 target="_top"
               >
                 {isReact ? <ReactMark /> : <AngularMark />}

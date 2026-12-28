@@ -6,11 +6,11 @@ import { ExampleButton } from '../docs/FrameworkDocsLink';
 import { Button } from '../ui/Button';
 import { AngularMark, ReactMark } from '../ui/FrameworkMarks';
 import { MediumSwitcher, type MediumPane } from '../landing/MediumSwitcher';
-import { WhitePaperForm, type WhitepaperId } from '../landing/WhitePaperForm';
+import type { WhitepaperId } from '../landing/WhitePaperForm';
 import type { Capability } from '../landing/CapabilityIllustration';
 import { LibrarySketch } from './LibrarySketch';
 import type { PublicFormPolicy } from '../../lib/growth/form-policy';
-import { WHITEPAPERS } from '../../lib/whitepapers';
+import { LibraryReport } from './LibraryReport';
 import '../../styles/libraries.css';
 
 export interface LibraryFeature {
@@ -165,7 +165,11 @@ export function LibraryLanding({
                   Explore the working example in the docs, with the
                   implementation close at hand.
                 </p>
-                <ExampleButton variant="secondary" href={demoHref} reactHref={reactExample + '?mode=run'}>
+                <ExampleButton
+                  variant="secondary"
+                  href={demoHref}
+                  reactHref={reactExample + '?mode=run'}
+                >
                   See it live <span aria-hidden="true">↗</span>
                 </ExampleButton>
                 <Button variant="ghost" href={reactExample + '?mode=code'}>
@@ -178,7 +182,11 @@ export function LibraryLanding({
                   Trace the integration choices before you wire them into your
                   own application.
                 </p>
-                <ExampleButton variant="secondary" href={guideHref} reactHref={reactGuideHref}>
+                <ExampleButton
+                  variant="secondary"
+                  href={guideHref}
+                  reactHref={reactGuideHref}
+                >
                   {guideLabel}
                   <span aria-hidden="true">↗</span>
                 </ExampleButton>
@@ -197,29 +205,7 @@ export function LibraryLanding({
         </Container>
       </Section>
 
-      <Section id="whitepaper-block" ariaLabelledBy="wp-heading">
-        <Container>
-          <div className="library-report">
-            <div>
-              <h2 id="wp-heading">{WHITEPAPERS[paper].title}</h2>
-              <p>
-                {WHITEPAPERS[paper].subtitle} A field report for senior
-                engineers and technical leaders, with Angular and React
-                examples.
-              </p>
-            </div>
-            <div className="library-report-form">
-              <WhitePaperForm
-                paper={paper}
-                formPolicy={formPolicy}
-                surface="home_whitepaper"
-                sourceSection="whitepaper-block"
-                idPrefix={`wp-${paper}`}
-              />
-            </div>
-          </div>
-        </Container>
-      </Section>
+      <LibraryReport paper={paper} formPolicy={formPolicy} />
     </div>
   );
 }

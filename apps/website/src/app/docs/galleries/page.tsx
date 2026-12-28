@@ -1,7 +1,6 @@
 import { ArrowUp, ArrowRight, Blocks } from 'lucide-react';
 import Link from 'next/link';
 import { Container } from '../../../components/ui/Container';
-import { GalleryGuideLink } from './GalleryGuideLink';
 import galleries from '../../../lib/docs-galleries.json';
 import { galleryDirectory } from '../../../lib/docs-config';
 import { createPageMetadata } from '../../../lib/site-metadata';
@@ -123,9 +122,6 @@ function GalleryDirectory() {
                   </Link>
                 ))}
               </div>
-              <footer>
-                <GalleryGuideLink library={library} />
-              </footer>
             </article>
           ))}
         </div>

@@ -84,7 +84,7 @@ describe('nav-config', () => {
       'Docs',
       'Demos',
       'Solutions',
-      'Pricing',
+      'Blog',
     ]);
     const demos = NAV_TRIGGERS.find((trigger) => trigger.id === 'demos');
     const docs = NAV_TRIGGERS.find((trigger) => trigger.id === 'docs');

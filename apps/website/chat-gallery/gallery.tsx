@@ -29,24 +29,31 @@ interface Props {
   controls?: ReactNode;
   onAction: (message: string) => void;
   theme: string;
+  initial?: PreviewState;
+  onState?: (s: PreviewState) => void;
 }
-function Pair({
+export function Pair({
   app,
   example: { name },
   framework,
   controls,
   onAction,
   theme,
+  initial,
+  onState,
 }: Props) {
   const states = previewStates[name];
-  const [state, setState] = useState<PreviewState>(states?.[0] ?? 'complete');
+  const [state, setState] = useState<PreviewState>(
+    initial ?? states?.[0] ?? 'complete'
+  );
+  useLayoutEffect(() => onState?.(state), [onState, state]);
   const preview = useMemo(() => previewFor(state), [state]);
   const host = useRef<HTMLDivElement>(null);
   const showAngular = framework !== 'react';
   useLayoutEffect(() => {
     if (!showAngular || !host.current) return;
     const ref = createComponent(AngularExample, {
-      hostElement: host.current,
+      hostElement: host.current.appendChild(document.createElement('div')),
       environmentInjector: app.injector,
     });
     ref.setInput('name', name);
@@ -124,7 +131,9 @@ function apiLinks({ name }: Example, selected?: Props['framework']) {
     </div>
   );
 }
-const mount = document.getElementById('app');
+const mount =
+  new URL(import.meta.url).pathname.endsWith('/gallery.js') &&
+  document.getElementById('app');
 if (mount)
   createRoot(mount).render(
     <Gallery<Example, typeof catalog>

@@ -4,7 +4,7 @@ import { basic, Pair, type Catalog } from './renderers';
 import type { Example } from './examples';
 
 let foundationStyles: Promise<void> | undefined;
-async function loadCatalog(name: Catalog['name']) {
+export async function loadCatalog(name: Catalog['name']) {
   if (name === 'Basic') return basic;
   const [{ foundation }] = await Promise.all([
     import('./foundation'),
@@ -24,7 +24,7 @@ async function loadCatalog(name: Catalog['name']) {
   return foundation;
 }
 
-function usage(
+export function usage(
   { frame }: Example,
   catalog: Catalog['name'],
   framework?: 'angular' | 'react'
@@ -63,7 +63,9 @@ function usage(
   };
 }
 
-const mount = document.getElementById('app');
+const mount =
+  new URL(import.meta.url).pathname.endsWith('/gallery.js') &&
+  document.getElementById('app');
 if (mount)
   createRoot(mount).render(
     <Gallery<Example, Catalog>

@@ -214,6 +214,15 @@ export const nextConfig: WithNxOptions = {
   },
   skipTrailingSlashRedirect: true,
   redirects: async () => [
+    ...['angular', 'react'].flatMap((framework) =>
+      ['a2ui', 'chat', 'render'].flatMap((library) =>
+        ['/docs', '/api/markdown'].map((prefix) => ({
+          source: `${prefix}/${framework}/${library}/guides/component-gallery`,
+          destination: `${prefix}/galleries/${library === 'render' ? 'json-render' : library}`,
+          permanent: true,
+        }))
+      )
+    ),
     ...apiLegacyRedirects,
     ...narrativeMoves,
     ...['catalog', 'overview', 'surface-component', 'surface-store'].flatMap(

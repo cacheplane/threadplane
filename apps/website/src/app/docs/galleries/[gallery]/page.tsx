@@ -43,7 +43,7 @@ export default async function GalleryPage(props: Props) {
         <p>{galleries[library].description}</p>
         <p>Enable JavaScript to try the live examples.</p>
       </noscript>
-      <ComponentGallery library={library} workspace />
+      <ComponentGallery library={library} />
     </GalleryWorkspace>
   );
 }

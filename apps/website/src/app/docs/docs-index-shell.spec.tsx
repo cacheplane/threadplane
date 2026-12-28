@@ -103,12 +103,9 @@ describe('docs index', () => {
     expect(body?.className).not.toContain('max-w-3xl');
   });
 
-  it('calls the render library what the docs call it', async () => {
+  it('shows branded library names in the docs picker', async () => {
     await renderLanding();
 
-    // The picker menu is closed on mount, so its labels are not in the DOM
-    // until it is opened. Asserting without this click passes even when
-    // docsConfig still says "Render" — it only ever sees the index card.
     fireEvent.click(screen.getByRole('button', { name: 'Choose a library' }));
     const menu = screen.getByRole('menu');
     const pickerNames = within(menu)
@@ -118,11 +115,9 @@ describe('docs index', () => {
           item.querySelector('.docs-sidebar-lib-item-title')?.textContent
       );
 
-    // 85 occurrences of "json-render" across docs content vs one "Render" in
-    // docsConfig. With the control plane on this page both labels are on
-    // screen at once, so they have to agree.
-    expect(pickerNames).toContain('json-render');
-    expect(pickerNames).not.toContain('Render');
+    expect(pickerNames).toEqual(expect.arrayContaining([
+      'Vercel json-render', 'Google A2UI', 'Intelligent Answer UI',
+    ]));
   });
 
   it.each([

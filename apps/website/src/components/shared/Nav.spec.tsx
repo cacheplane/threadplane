@@ -61,7 +61,8 @@ describe('Docs mobile navigation', () => {
     // restore, cmd+k dispatch) is the same handler on every route and is
     // already covered by 'closes the drawer before dispatching mobile
     // search' below — asserting it again here would just be that same test.
-    expect(await within(dialog).findByRole('button', { name: 'Search docs' })).toBeTruthy();
+    // The first drawer opening loads the docs navigation module on demand.
+    expect(await within(dialog).findByRole('button', { name: 'Search docs' }, { timeout: 4000 })).toBeTruthy();
   });
 
   it('does not invent a library on a library-neutral docs page', async () => {
@@ -144,22 +145,29 @@ describe('Docs mobile navigation', () => {
     expect(
       within(panel).getByRole('link', { name: /^LangGraph/ }).getAttribute('href'),
     ).toBe('/langgraph');
-    expect(
-      within(panel).getByRole('link', { name: /^Generative UI/ }).getAttribute('href'),
-    ).toBe('/render');
+    const vercel = within(panel).getByRole('link', { name: /^Vercel json-render/ });
+    expect(vercel.getAttribute('href')).toBe('/render');
+    expect(vercel.querySelector('img')?.getAttribute('src')).toBe('/logos/surface/vercel.svg');
+    const google = within(panel).getByRole('link', { name: /^Google A2UI/ });
+    expect(google.getAttribute('href')).toBe('/a2ui');
+    expect(google.querySelector('img')?.getAttribute('src')).toBe('/logos/providers/google.svg');
+    const answer = within(panel).getByRole('link', { name: /^Intelligent Answer UI/ });
+    expect(answer.getAttribute('href')).toBe('/answer-ui');
+    expect(answer.querySelector('svg')).toBeTruthy();
+    expect(within(panel).queryByRole('link', { name: /Human approvals|Durable threads/ })).toBeNull();
     expect(
       within(panel).getByRole('link', { name: /Choosing an adapter/ }).getAttribute('href'),
     ).toBe('/docs/choosing-an-adapter');
   });
 
-  it('keeps Pricing a plain link and puts both demos in Demos', () => {
+  it('keeps Blog a plain link and puts both demos in Demos', () => {
     pathnameRef.current = '/';
     render(<Nav />);
     const navigation = screen.getByRole('navigation');
 
     expect(
-      within(navigation).getByRole('link', { name: 'Pricing' }).getAttribute('href'),
-    ).toBe('/pricing');
+      within(navigation).getByRole('link', { name: 'Blog' }).getAttribute('href'),
+    ).toBe('/blog');
     fireEvent.click(within(navigation).getByRole('button', { name: 'Docs' }));
     expect(screen.queryByRole('link', { name: /LangGraph demo/ })).toBeNull();
     fireEvent.click(within(navigation).getByRole('button', { name: 'Demos' }));
@@ -193,13 +201,13 @@ describe('Docs mobile navigation', () => {
     render(<Nav />);
     const navigation = screen.getByRole('navigation');
     fireEvent.click(within(navigation).getByRole('button', { name: 'Solutions' }));
-    fireEvent.click(screen.getByRole('link', { name: /Blog/ }));
+    fireEvent.click(screen.getByRole('link', { name: /About/ }));
 
     expect(trackCtaClick).toHaveBeenCalledWith({
       surface: 'nav',
-      destination_url: '/blog',
-      cta_id: 'nav_solutions_blog',
-      cta_text: 'Blog',
+      destination_url: '/about',
+      cta_id: 'nav_solutions_about',
+      cta_text: 'About',
     });
   });
 
@@ -258,8 +266,8 @@ describe('Docs mobile navigation', () => {
     const dialog = screen.getByRole('dialog', { name: 'Mobile navigation' });
 
     expect(within(dialog).getByRole('button', { name: 'Libraries' })).toBeTruthy();
-    expect(within(dialog).getByRole('link', { name: 'Pricing' }).getAttribute('href')).toBe(
-      '/pricing',
+    expect(within(dialog).getByRole('link', { name: 'Blog' }).getAttribute('href')).toBe(
+      '/blog',
     );
     expect(within(dialog).queryByRole('button', { name: 'Back to menu' })).toBeNull();
   });
@@ -406,13 +414,13 @@ describe('Docs mobile navigation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
     const dialog = screen.getByRole('dialog', { name: 'Mobile navigation' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Libraries' }));
-    fireEvent.click(within(dialog).getByRole('link', { name: /^Generative UI/ }));
+    fireEvent.click(within(dialog).getByRole('link', { name: /^Vercel json-render/ }));
 
     expect(trackCtaClick).toHaveBeenCalledWith({
       surface: 'mobile_nav',
       destination_url: '/render',
       cta_id: 'mobile_nav_libraries_render',
-      cta_text: 'Generative UI',
+      cta_text: 'Vercel json-render',
     });
   });
 

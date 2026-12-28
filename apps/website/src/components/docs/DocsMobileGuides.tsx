@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
-  getFrameworkDocsConfig,
+  getDocsNavigation,
   type DocsSection,
   type LibraryId,
 } from '../../lib/docs-config';
@@ -48,7 +48,7 @@ export function DocsMobileGuides({
   | 'resolveHref'
 >) {
   const pathname = usePathname() ?? '';
-  const libraries = getFrameworkDocsConfig(framework);
+  const libraries = getDocsNavigation(framework);
   const migrations = libraries
     .find((library) => library.id === 'chat')
     ?.sections.find((section) => section.id === 'migrations');

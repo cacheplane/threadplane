@@ -41,30 +41,12 @@
   padding-top: var(--docs-page-top);
   padding-bottom: var(--space-12);
 }
-/* Let the native examples use the reading pane without widening prose. */
-.docs-workspace-article .docs-article-layout > .flex-1 > article:has(.docs-component-gallery) {
-  max-width: 1160px;
-}
-.docs-workspace-article .docs-prose:has(.docs-component-gallery) {
-  max-width: none;
-}
-.docs-prose:has(.docs-component-gallery) > p {
-  max-width: 70ch;
-}
 .docs-gallery-browser {
   display: block;
   width: 100%;
   height: 100%;
   min-height: 0;
   border: 0;
-}
-.docs-component-gallery {
-  display: block;
-  width: 100%;
-  height: clamp(480px, 72dvh, 900px);
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  margin-block: var(--space-4);
 }
 .docs-workspace-article[data-docs-section='api'] .docs-prose h1 {
   font-family: var(--font-mono);

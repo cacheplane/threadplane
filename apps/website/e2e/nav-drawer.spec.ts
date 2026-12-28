@@ -40,9 +40,9 @@ test.describe('mobile nav drawer', () => {
         drawer.getByRole('button', { name: 'Solutions' })
       ).toBeVisible();
 
-      const pricing = drawer.getByRole('link', { name: 'Pricing' });
-      await expect(pricing).toBeVisible();
-      await expect(pricing).toHaveAttribute('href', '/pricing');
+      const blog = drawer.getByRole('link', { name: 'Blog' });
+      await expect(blog).toBeVisible();
+      await expect(blog).toHaveAttribute('href', '/blog');
     });
     await test.step('sits flush under the nav', async () => {
       const drawer = dialog(page);
@@ -96,7 +96,7 @@ test.describe('mobile nav drawer', () => {
     await expect(drawer.getByRole('link', { name: /^LangGraph/ })).toBeVisible();
     await expect(drawer.getByRole('link', { name: /^AG-UI/ })).toBeVisible();
     await expect(drawer.getByRole('link', { name: /^Chat and conversations/ })).toBeVisible();
-    await expect(drawer.getByRole('link', { name: /^Generative UI/ })).toBeVisible();
+    await expect(drawer.getByRole('link', { name: /^Vercel json-render/ })).toBeVisible();
     for (const href of ['/angular', '/react', '/human-in-the-loop', '/durable-threads']) {
       await expect(drawer.locator('a[href="' + href + '"]')).toBeVisible();
     }

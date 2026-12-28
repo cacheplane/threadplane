@@ -1,4 +1,5 @@
 import apiEntrypoints from '../../content/api/entrypoints.json';
+import galleries from './docs-galleries.json';
 import { apiSymbolHref } from './api-reference-model';
 import { getFrameworkDocuments } from './docs-catalog';
 import type { DocsFramework } from '@threadplane/cockpit-registry/docs-routes';
@@ -85,7 +86,7 @@ export const docsConfig: DocsLibrary[] = [
     title: 'LangGraph',
     description: 'Connect applications to LangGraph and LangChain agents',
     group: 'adapter',
-    tagline: 'Talk to LangGraph directly',
+    tagline: 'LangGraph and LangChain',
     sections: [
       {
         title: 'Getting Started',
@@ -219,7 +220,6 @@ export const docsConfig: DocsLibrary[] = [
         id: 'guides',
         color: 'blue',
         pages: [
-          { title: 'Component Gallery', slug: 'component-gallery', section: 'guides' },
           { title: 'Component Registry', slug: 'registry', section: 'guides' },
           {
             title: 'Element Rendering',
@@ -297,7 +297,6 @@ export const docsConfig: DocsLibrary[] = [
         id: 'guides',
         color: 'blue',
         pages: [
-          { title: 'Component Gallery', slug: 'component-gallery', section: 'guides' },
           { title: 'Layout Modes', slug: 'layout-modes', section: 'guides' },
           { title: 'Theming', slug: 'theming', section: 'guides' },
           { title: 'Markdown Rendering', slug: 'markdown', section: 'guides' },
@@ -550,11 +549,6 @@ export const docsConfig: DocsLibrary[] = [
         id: 'guides',
         color: 'blue',
         pages: [
-          {
-            title: 'Component Gallery',
-            slug: 'component-gallery',
-            section: 'guides',
-          },
           {
             title: 'Message Protocol',
             slug: 'message-protocol',
@@ -820,6 +814,23 @@ export function getFrameworkDocsConfig(
     });
     return [{ ...library, sections }];
   });
+}
+
+/** Gallery shortcuts belong in navigation, outside the narrative chapter order. */
+export function getDocsNavigation(framework: DocsFramework): DocsLibrary[] {
+  const libraries = getFrameworkDocsConfig(framework);
+  for (const library of libraries) {
+    if (!Object.hasOwn(galleries, library.id)) continue;
+    const gallery = galleries[library.id as keyof typeof galleries];
+    const guides = library.sections.find(section => section.id === 'guides');
+    guides?.pages.unshift({
+      title: 'Component Gallery',
+      section: 'guides',
+      slug: 'gallery',
+      href: gallery.path,
+    });
+  }
+  return libraries;
 }
 
 export function getLibraryPages(libraryId: string): DocsPage[] {

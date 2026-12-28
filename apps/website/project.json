@@ -36,7 +36,9 @@
     },
     "learning-e2e": {
       "executor": "@nx/playwright:playwright",
-      "dependsOn": [{ "projects": ["cockpit-langgraph-streaming-react"], "target": "build" }],
+      "dependsOn": [
+        { "projects": ["cockpit-langgraph-streaming-react"], "target": "build" }
+      ],
       "options": {
         "config": "apps/website/learning.playwright.config.ts"
       }
@@ -57,14 +59,23 @@
         "sdkApiSources"
       ],
       "outputs": ["{projectRoot}/content/api"],
-      "options": { "command": "node --import tsx apps/website/scripts/generate-api-docs.ts" }
+      "options": {
+        "command": "node --import tsx apps/website/scripts/generate-api-docs.ts"
+      }
     },
     "build-render-gallery": {
       "executor": "nx:run-commands",
       "cache": true,
-      "dependsOn": [{ "projects": ["angular", "react"], "target": "build" }],
+      "dependsOn": [
+        {
+          "projects": ["angular", "react", "ag-ui", "langgraph"],
+          "target": "build"
+        }
+      ],
       "inputs": [
         "{projectRoot}/render-gallery/**/*",
+        "{projectRoot}/content/docs-catalog.json",
+        "{projectRoot}/src/app/api/team-hours/route.ts",
         "{projectRoot}/src/lib/docs-galleries.json",
         "galleryAssets",
         "sdkApiSources",
@@ -82,6 +93,7 @@
       "dependsOn": [{ "projects": ["angular", "react"], "target": "build" }],
       "inputs": [
         "{projectRoot}/chat-gallery/**/*",
+        "{workspaceRoot}/libs/answer-ui/demo/answer-*.txt",
         "{projectRoot}/src/lib/docs-galleries.json",
         "galleryAssets",
         "sdkApiSources",
@@ -115,10 +127,17 @@
       "cache": false,
       "dependsOn": ["generate-api-docs"],
       "outputs": ["{workspaceRoot}/dist/apps/website/content"],
-      "options": { "command": "node apps/website/scripts/package-website-content.mjs" }
+      "options": {
+        "command": "node apps/website/scripts/package-website-content.mjs"
+      }
     },
     "build": {
-      "dependsOn": ["package-content", "build-a2ui-gallery", "build-chat-gallery", "build-render-gallery"],
+      "dependsOn": [
+        "package-content",
+        "build-a2ui-gallery",
+        "build-chat-gallery",
+        "build-render-gallery"
+      ],
       "executor": "@nx/next:build",
       "outputs": ["{options.outputPath}"],
       "defaultConfiguration": "production",
@@ -144,11 +163,21 @@
       ]
     },
     "dev": {
-      "dependsOn": ["generate-api-docs", "build-a2ui-gallery", "build-chat-gallery", "build-render-gallery"]
+      "dependsOn": [
+        "generate-api-docs",
+        "build-a2ui-gallery",
+        "build-chat-gallery",
+        "build-render-gallery"
+      ]
     },
     "serve": {
       "executor": "@nx/next:server",
-      "dependsOn": ["generate-api-docs", "build-a2ui-gallery", "build-chat-gallery", "build-render-gallery"],
+      "dependsOn": [
+        "generate-api-docs",
+        "build-a2ui-gallery",
+        "build-chat-gallery",
+        "build-render-gallery"
+      ],
       "defaultConfiguration": "development",
       "options": {
         "buildTarget": "website:build",
@@ -313,9 +342,7 @@
       "dependsOn": [
         {
           "target": "prepare-fixture",
-          "projects": [
-            "cockpit-ag-ui-a2ui-react"
-          ]
+          "projects": ["cockpit-ag-ui-a2ui-react"]
         },
         {
           "target": "build",
@@ -391,9 +418,7 @@
       "dependsOn": [
         {
           "target": "fixture-test",
-          "projects": [
-            "cockpit-chat-a2ui-react"
-          ]
+          "projects": ["cockpit-chat-a2ui-react"]
         },
         {
           "target": "build",
@@ -489,7 +514,10 @@
         },
         {
           "target": "test",
-          "projects": ["cockpit-chat-theming-python", "cockpit-chat-debug-python"]
+          "projects": [
+            "cockpit-chat-theming-python",
+            "cockpit-chat-debug-python"
+          ]
         },
         {
           "target": "prepare-fixture",

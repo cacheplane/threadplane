@@ -230,7 +230,7 @@ for (const width of [320, 375, 768, 1440]) {
     ).toBeLessThanOrEqual((bounds?.y ?? 0) + (bounds?.height ?? 0));
     await page.keyboard.press('c');
     await expect(
-      menu.getByRole('menuitemradio', { name: 'Chat', exact: true })
+      menu.getByRole('menuitemradio', { name: 'Chat and conversations', exact: true })
     ).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(menu).not.toBeVisible();
