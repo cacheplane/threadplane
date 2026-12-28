@@ -27,7 +27,7 @@
 .pd-team .ag-cities select {
   min-width: 0;
   width: 100%;
-  padding: 10px 8px;
+  padding: 8px;
   font-size: 14px;
 }
 .pd-team .pd-hours button:hover {
@@ -58,8 +58,8 @@
 .ag-events .pd-list button {
   font-size: 13px;
   justify-content: start;
-  gap: 14px;
-  padding: 13px;
+  gap: 16px;
+  padding: 12px;
 }
 .ag-events .pd-list button span + span {
   margin-left: auto;

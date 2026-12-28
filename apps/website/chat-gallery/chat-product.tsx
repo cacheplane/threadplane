@@ -454,6 +454,7 @@ function Catalog() {
   return (
     app && (
       <Gallery
+        library="chat"
         items={catalog.examples}
         render={(e) => <Preview app={app} name={e.name} />}
         code={(e) => code(e.name, fw)}

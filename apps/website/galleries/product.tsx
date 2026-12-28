@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { registerPreview } from './landing';
 import { AngularMark, ReactMark } from './framework-marks';
+import galleries from '../src/lib/docs-galleries.json';
 
 type Framework = 'angular' | 'react';
 const Settings = createContext<{
@@ -368,10 +369,12 @@ export interface Entry {
 }
 function Tile({
   name,
+  href,
   children,
   sources,
 }: {
   name: string;
+  href?: string;
   children: ReactNode;
   sources: () => Sources;
 }) {
@@ -394,7 +397,15 @@ function Tile({
   return (
     <article ref={root} className={'pd-tile' + (open ? ' pd-open' : '')}>
       <div className="pd-line">
-        <h3>{name}</h3>
+        <h3>
+          {href ? (
+            <a href={href}>
+              {name} <ArrowUpRight size={15} aria-hidden="true" />
+            </a>
+          ) : (
+            name
+          )}
+        </h3>
         <button
           aria-label={(open ? 'Close code for ' : 'View code for ') + name}
           aria-expanded={open}
@@ -411,6 +422,8 @@ function Tile({
 }
 export function Gallery<T extends Entry>({
   items,
+  library,
+  catalog,
   render,
   code,
   title = 'Component gallery',
@@ -418,6 +431,8 @@ export function Gallery<T extends Entry>({
   framework = true,
 }: {
   items: readonly T[];
+  library?: keyof typeof galleries;
+  catalog?: string;
   render: (item: T) => ReactNode;
   code: (item: T) => Sources;
   title?: string;
@@ -428,6 +443,8 @@ export function Gallery<T extends Entry>({
     [text, search] = useState(''),
     [epoch, reset] = useState(0);
   const groups = ['All', ...new Set(items.map((e) => e.group))];
+  const path =
+    library && galleries[library].path + '#' + (catalog ? catalog + '/' : '');
   const shown = items.filter(
     (e) =>
       (group === 'All' || group === e.group) &&
@@ -482,7 +499,12 @@ export function Gallery<T extends Entry>({
       </div>
       <div className="pd-grid" key={epoch}>
         {shown.map((e) => (
-          <Tile key={e.name} name={e.name} sources={() => code(e)}>
+          <Tile
+            key={e.name}
+            name={e.name}
+            href={path && path + e.name}
+            sources={() => code(e)}
+          >
             {render(e)}
           </Tile>
         ))}

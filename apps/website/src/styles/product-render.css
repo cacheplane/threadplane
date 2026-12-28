@@ -3,7 +3,7 @@
 }
 
 .render-registry .pd-pair {
-  margin-top: clamp(24px, 3vw, 42px);
+  margin-top: round(nearest, clamp(24px, 3vw, 40px), 4px);
 }
 
 .render-registry dl {

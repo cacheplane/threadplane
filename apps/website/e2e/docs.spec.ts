@@ -466,14 +466,16 @@ test('gallery state, API link and snippet follow the docs framework without relo
 
 test('Answer UI runs the displayed examples in the browser', async ({ page }) => {
   await page.goto('/answer-ui');
-  const savings = page.frameLocator('iframe[title="Time to reach $2,500"]');
-  await expect(savings.getByText('21 months')).toBeVisible();
-  await savings.getByRole('slider').press('End');
-  await expect(savings.getByText('7 months')).toBeVisible();
-  for (const [name, text] of [['Chart', 'An eight-hour day'], ['Sequence', 'A slider change'], ['Compass', 'Runway wind']]) {
-    await page.getByRole('tab', { name }).click();
-    const preview = page.frameLocator('iframe[title="' + name + ' example"]');
-    await expect(preview.locator('body')).toContainText(text);
+  const hero = page.locator('.pd-hero');
+  const examples = hero.getByRole('group', { name: 'Examples' });
+  const preview = hero.locator('.pd-stage');
+  await examples.getByRole('button', { name: 'Savings' }).click();
+  await expect(preview.getByText('21 months')).toBeVisible();
+  await preview.getByRole('slider').press('End');
+  await expect(preview.getByText('7 months')).toBeVisible();
+  for (const [name, text] of [['Bar chart', 'An eight-hour day'], ['Sequence', 'A slider change'], ['Compass', 'Runway wind']]) {
+    await examples.getByRole('button', { name }).click();
+    await expect(preview).toContainText(text);
   }
 });
 
@@ -482,8 +484,9 @@ test('the mobile gallery opens a component from the landing page in the full bro
 }) => {
   await page.setViewportSize({ width: 390, height: 812 });
   await page.goto('/a2ui');
-  const frame = page.frameLocator('iframe[title="A2UI component gallery"]');
-  await frame.getByRole('link', { name: 'Slider', exact: true }).click();
+  const gallery = page.locator('#components');
+  await gallery.getByRole('searchbox').fill('Slider');
+  await gallery.getByRole('link', { name: 'Slider', exact: true }).click();
   await expect(page).toHaveURL(/\/docs\/galleries\/a2ui#Basic\/Slider$/);
   const browser = page.frameLocator(galleryBrowser);
   await expect(browser.locator('#Slider')).toBeInViewport();
@@ -646,46 +649,55 @@ for (const framework of ['angular', 'react']) {
     });
     await page.goto('/a2ui');
     const label = framework === 'angular' ? 'Angular' : 'React';
-    await page.getByRole('group', { name: 'Preview framework' }).getByRole('button', { name: label }).click();
-    const frame = page.frameLocator('iframe[title="A2UI component gallery"]');
-    const roots = frame.locator('[data-a2ui-id="root"]');
-    await expect(roots).toHaveCount(galleries.a2ui.count);
-    await expect(frame.locator('.native.' + framework)).toHaveCount(galleries.a2ui.count);
-    await expect(frame.getByRole('button', { name: 'Browse components' })).toHaveCount(0);
+    const gallery = page.locator('#components');
+    await gallery.getByRole('group', { name: 'Framework' }).getByRole('button', { name: label }).click();
+    const tiles = gallery.locator('.pd-tile');
+    const tile = (name: string) => tiles.filter({
+      has: page.getByRole('heading', { name, exact: true }),
+    });
+    await expect(tiles).toHaveCount(galleries.a2ui.count);
+    await expect(gallery.locator('iframe')).toHaveCount(0);
     expect(extensionRequests).toEqual([]);
-    const input = frame
+    const field = tile('TextField');
+    await field.getByRole('button', { name: 'View code for TextField' }).click();
+    await expect(field.locator('.native.' + framework + ' [data-a2ui-id="root"]')).toHaveCount(1);
+    const input = field
       .getByRole('group', { name: label + ' TextField' })
       .getByRole('textbox');
+    await expect(input).toBeVisible();
     await input.fill('Taylor');
-    const field = frame.locator('#TextField');
     await expect(field.getByRole('link', { name: 'TextField' })).toHaveAttribute(
       'href', galleries.a2ui.path + '#Basic/TextField'
     );
     await expect(field.locator('pre')).toContainText('"version": "1.0"');
     await expect(field.locator('pre')).toContainText('Alex Morgan');
-    await field.getByRole('tab', { name: label }).click();
-    await expect(field.getByRole('button', { name: 'Copy ' + label + ' snippet' })).toBeVisible();
+    await field.getByRole('button', { name: label, exact: true }).click();
+    await expect(field.locator('pre')).toContainText('@threadplane/' + framework + '/a2ui');
+    await expect(field.getByRole('button', { name: 'Copy code' })).toBeVisible();
+    await expect(input).toHaveValue('Taylor');
+    await field.getByRole('button', { name: 'Close code for TextField' }).click();
+    await expect(input).toBeVisible();
     await expect(input).toHaveValue('Taylor');
     expect(extensionRequests).toEqual([]);
-    await frame.getByRole('button', { name: 'Reset examples' }).click();
+    await gallery.getByRole('button', { name: 'Reset', exact: true }).click();
+    await field.scrollIntoViewIfNeeded();
     await expect(input).toHaveValue('Alex Morgan');
-    await frame
-      .getByRole('button', { name: /Foundation.*Experimental/ })
-      .click();
-    await expect(roots).toHaveCount(26);
+    await gallery.getByRole('button', { name: /Foundation.*Experimental/ }).click();
+    await expect(tiles).toHaveCount(galleryCatalogs.foundation.length);
     expect(extensionRequests.some((path) => path.endsWith('.js'))).toBe(true);
     expect(extensionRequests.some((path) => path.endsWith('.css'))).toBe(true);
-    await frame.locator('#Dialog').getByRole('tab', { name: label }).click();
-    await expect(frame.locator('#Dialog pre').first()).toContainText(
-      'extension.catalogs'
-    );
-    const group = frame.getByRole('group', { name: label + ' Dialog' });
+    const dialog = tile('Dialog');
+    await dialog.getByRole('button', { name: 'View code for Dialog' }).click();
+    await dialog.getByRole('button', { name: label, exact: true }).click();
+    await expect(dialog.locator('pre')).toContainText('extension.catalogs');
+    const group = dialog.getByRole('group', { name: label + ' Dialog' });
     await group.getByRole('button', { name: 'Review stay' }).click();
-    await expect(frame.getByRole('dialog')).toContainText('Lisbon');
+    await expect(page.getByRole('dialog')).toContainText('Lisbon');
     await page.keyboard.press('Escape');
-    await expect(frame.getByRole('dialog')).toBeHidden();
-    await frame.getByRole('button', { name: /Basic 18/ }).click();
-    await expect(roots).toHaveCount(galleries.a2ui.count);
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await gallery.getByRole('button', { name: 'Basic', exact: true }).click();
+    await expect(tiles).toHaveCount(galleries.a2ui.count);
+    await field.scrollIntoViewIfNeeded();
     await expect(input).toHaveValue('Alex Morgan');
   });
 }

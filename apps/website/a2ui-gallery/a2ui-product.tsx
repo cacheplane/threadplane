@@ -345,6 +345,8 @@ function Grid({
   return (
     app && (
       <Gallery
+        library="a2ui"
+        catalog={catalog.name}
         items={catalog.examples}
         options={
           <Switch

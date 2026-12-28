@@ -4,7 +4,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
 .lg-title strong {
   font-size: 22px;
@@ -41,12 +41,12 @@
   scroll-margin-top: clamp(136px, 15vw, 192px);
 }
 .product[data-product='langgraph'] .pd-band .pd-switch {
-  margin-top: 22px;
+  margin-top: 24px;
 }
 .lg-history .pd-list button {
   display: grid;
   grid-template-columns: 7.5ch auto minmax(0, 1fr);
-  padding: 18px;
+  padding: 16px;
 }
 .lg-history .pd-list button span:last-child {
   text-align: right;
@@ -69,11 +69,11 @@
 .lg-pipeline > div {
   position: relative;
   border-radius: 18px;
-  padding: 22px;
+  padding: 24px;
   background: #f1f5f9;
   min-width: 0;
   display: grid;
-  gap: 6px;
+  gap: 4px;
 }
 .lg-pipeline > div:nth-child(2) {
   background: #fff2d4;
@@ -110,7 +110,7 @@
   gap: 0;
 }
 .lg-integration > div:first-child {
-  padding: clamp(24px, 4.5vw, 54px);
+  padding: round(nearest, clamp(24px, 4.5vw, 56px), 4px);
 }
 .lg-integration h3 {
   font-size: clamp(26px, 3.2vw, 38px);
@@ -137,7 +137,7 @@
     transform: none;
   }
   .lg-history .pd-list button {
-    padding: 14px;
+    padding: 12px;
     font-size: 12px;
   }
   .lg-history .pd-list button strong {
@@ -155,7 +155,7 @@
 }
 .lg-origin {
   display: grid;
-  gap: 6px;
+  gap: 4px;
   margin: 0 0 12px;
   font-size: 14px;
   color: var(--sub);

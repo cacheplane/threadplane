@@ -97,8 +97,11 @@ test.describe('mobile nav drawer', () => {
     await expect(drawer.getByRole('link', { name: /^AG-UI/ })).toBeVisible();
     await expect(drawer.getByRole('link', { name: /^Chat and conversations/ })).toBeVisible();
     await expect(drawer.getByRole('link', { name: /^Vercel json-render/ })).toBeVisible();
-    for (const href of ['/angular', '/react', '/human-in-the-loop', '/durable-threads']) {
+    for (const href of ['/angular', '/react', '/langgraph', '/ag-ui', '/chat', '/render', '/a2ui', '/answer-ui']) {
       await expect(drawer.locator('a[href="' + href + '"]')).toBeVisible();
+    }
+    for (const href of ['/human-in-the-loop', '/durable-threads']) {
+      await expect(drawer.locator('a[href="' + href + '"]')).toHaveCount(0);
     }
     await expect(drawer.getByText('Not sure which one?')).toBeVisible();
     await expect(drawer.getByRole('link', { name: /Choosing an adapter/ })).toBeVisible();

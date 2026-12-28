@@ -359,6 +359,7 @@ function Catalog() {
   return (
     app && (
       <Gallery
+        library="render"
         items={catalog.examples}
         render={(item) => <Preview item={item} app={app} />}
         code={(item) => code(item, fw)}

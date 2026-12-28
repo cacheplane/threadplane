@@ -302,7 +302,7 @@ body:has([data-docs-reading]) {
   gap: 8px;
   width: 100%;
   min-height: 32px;
-  padding: 5px 9px;
+  padding: 4px 8px;
   border: 0;
   border-radius: 7px;
   background: transparent;
@@ -317,8 +317,8 @@ body:has([data-docs-reading]) {
   flex: none;
 }
 .docs-gallery-tree .docs-gallery-caption {
-  margin: 10px 0 3px;
-  padding: 5px 9px;
+  margin: 8px 0 4px;
+  padding: 4px 8px;
   color: var(--color-text-primary);
   font: 600 12px/1.4 var(--font-sans);
 }

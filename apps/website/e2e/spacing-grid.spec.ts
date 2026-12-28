@@ -205,8 +205,9 @@ for (const route of ['/docs/angular/chat/getting-started/quickstart', '/docs/api
 
 // Grid audit uses authored/computed values, not used auto margins. A centred
 // fluid column can start at a fractional pixel without violating its spacing.
+const LIBRARIES = ['/chat', '/langgraph', '/ag-ui', '/render', '/a2ui', '/answer-ui'];
 const ROUTES = [
-  '/', '/docs', '/chat', '/langgraph', '/ag-ui', '/render', '/pricing',
+  '/', '/docs', ...LIBRARIES, '/pricing',
   '/solutions', '/solutions/compliance', '/solutions/analytics', '/solutions/customer-support', '/about', '/contact', '/privacy',
   '/pilot-to-prod', '/blog', '/blog/threadplane-0-3-0', '/blog/traces-vs-raw-message-history', '/blog/threadplane-0-4-0',
   '/docs/angular/chat/getting-started/quickstart', '/docs/api/angular/injectAgent', '/docs/api', '/docs/api/react',
@@ -251,6 +252,10 @@ for (const width of [320, 375, 768, 1024, 1440, 1920]) {
       expect(response?.status(), route).toBe(200);
       if (route.startsWith('/docs/')) {
         await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
+      }
+      if (LIBRARIES.includes(route)) {
+        await expect(page.locator('.pd-deck')).toBeVisible();
+        await expect(page.locator('.pd-tile').first()).toBeAttached();
       }
       await page.evaluate(() => document.fonts.ready);
       if (route === '/docs/api') {
@@ -299,6 +304,9 @@ for (const width of [320, 375, 768, 1024, 1440, 1920]) {
           // Inline ink, glyphs and authored diagram coordinate systems are
           // optical geometry. Embedded apps have their own consumer styling.
           if (element.closest('svg, iframe, code, nextjs-portal, .marker-highlight, .tp-diagram-figure, .arch-figure')) continue;
+          // Inline demos render the SDK's own styles. Audit the preview hosts,
+          // controls and source panes, leaving the SDK-rendered children alone.
+          if (element.matches('.pd-view .native *, .pd-view .tp-answer-ui-view *')) continue;
           const rect = element.getBoundingClientRect();
           const style = getComputedStyle(element);
           if (!rect.width || !rect.height || style.visibility === 'hidden') continue;

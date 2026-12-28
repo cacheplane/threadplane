@@ -2,7 +2,7 @@
   position: relative;
   display: flex;
   gap: 2px;
-  padding: 3px;
+  padding: 4px;
   border-radius: 10px;
   background: var(--ds-surface-dim);
 }
@@ -10,9 +10,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 8px;
   min-height: 32px;
-  padding: 6px 9px;
+  padding: 4px 8px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -70,13 +70,13 @@
   top: calc(100% + 5px);
   z-index: 2;
   display: grid;
-  gap: 3px;
+  gap: 4px;
   width: min(201px, 100%);
   max-height: calc(100dvh - 72px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scroll-margin-block: 8px;
-  padding: 5px;
+  padding: 4px;
   border-radius: 12px;
   border: 1px solid var(--ds-border);
   background: var(--ds-surface);
@@ -85,8 +85,8 @@
 .state-popover button {
   justify-content: flex-start;
   min-height: 38px;
-  padding: 9px 10px;
-  gap: 9px;
+  padding: 8px;
+  gap: 8px;
   color: var(--ds-text-primary);
 }
 .state-popover button[aria-pressed='true'] {
@@ -133,9 +133,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .state-popover button {
-    gap: 5px;
+    gap: 4px;
     font-size: 12px;
-    padding-inline: 7px;
+    padding-inline: 8px;
   }
 }
 @media (pointer: coarse) {

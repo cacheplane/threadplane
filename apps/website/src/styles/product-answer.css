@@ -40,8 +40,8 @@
 .answer-boundaries {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(20px, 4vw, 50px);
-  margin-top: clamp(32px, 5vw, 64px);
+  gap: round(nearest, clamp(20px, 4vw, 48px), 4px);
+  margin-top: round(nearest, clamp(32px, 5vw, 64px), 4px);
 }
 
 .answer-boundaries h3,
@@ -55,7 +55,7 @@
 
 .answer-boundaries p,
 .answer-integration p {
-  margin: 9px 0 0;
+  margin: 8px 0 0;
   color: #c6d3e2;
   text-wrap: pretty;
 }

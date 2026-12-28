@@ -3,7 +3,7 @@
   line-height: 1.55;
   max-width: 76ch;
   color: var(--sub);
-  margin: 14px 0 24px;
+  margin: 16px 0 24px;
 }
 .a2ui-caption a {
   color: var(--ink);
@@ -14,14 +14,14 @@
   text-decoration: underline;
 }
 .a2ui-patches {
-  margin-top: 18px;
+  margin-top: 20px;
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
 }
 .a2ui-patches button {
-  padding: 10px 16px;
+  padding: 12px 16px;
   background: #ffffff15;
   color: white;
   font: inherit;

@@ -4,11 +4,11 @@
   --gold: #ffb000;
   --gap: var(--site-section-gap);
   --pd-grid-gap: 20px;
-  --library-inset: clamp(22px, 4vw, 48px);
+  --library-inset: round(nearest, clamp(24px, 4vw, 48px), 4px);
   --library-radius: 26px;
   color: var(--ink);
   font: 16px/1.5 var(--ds-font-sans, var(--font-sans)), sans-serif;
-  padding-top: calc(var(--nav-h) + clamp(32px, 4vw, 60px));
+  padding-top: calc(var(--nav-h) + round(nearest, clamp(32px, 4vw, 60px), 4px));
   overflow-wrap: anywhere;
 }
 .pd-wrap {
@@ -59,7 +59,7 @@
   text-wrap: pretty;
   color: #465369;
   letter-spacing: -0.02em;
-  margin: 15px 0 0;
+  margin: 16px 0 0;
 }
 .product .pd-wrap h2 {
   font-size: clamp(34px, 4.1vw, 54px);
@@ -72,7 +72,10 @@
   text-decoration: none;
   font-weight: 600;
   font-size: 15px;
-  padding: 14px 20px;
+  padding: 12px 20px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   line-height: 1.1;
 }
 .pd-actions a + a {
@@ -139,8 +142,8 @@
   display: inline-flex;
   justify-content: center;
   align-items: center;
-  gap: 7px;
-  padding: 10px 13px;
+  gap: 8px;
+  padding: 8px 12px;
   color: var(--sub);
   border-radius: 10px;
 }
@@ -151,7 +154,7 @@
 .pd-pick button {
   position: relative;
   overflow: hidden;
-  padding: 12px 15px;
+  padding: 12px 16px;
 }
 .pd-pick button span {
   position: absolute;
@@ -192,7 +195,7 @@
 }
 .pd-nav span {
   font: 12px monospace;
-  margin-right: 10px;
+  margin-right: 8px;
 }
 .pd-nav button {
   border: 1px solid #15253e26;
@@ -245,7 +248,7 @@
   justify-items: center;
   background: radial-gradient(#15253e17 0.85px, transparent 1px) 0 0/16px 16px,
     #f4f7fa;
-  padding: clamp(18px, 2.5vw, 34px);
+  padding: round(nearest, clamp(20px, 2.5vw, 32px), 4px);
   border-radius: 24px 0 0 24px;
 }
 .pd-view {
@@ -283,7 +286,7 @@
 .pd-view .preview-header {
   display: flex;
   justify-content: center;
-  margin-bottom: 15px;
+  margin-bottom: 16px;
 }
 .pd-view .preview-header > strong {
   display: none;
@@ -317,9 +320,9 @@
 }
 .pd-code > .pd-line,
 .pd-install > .pd-line {
-  padding: 12px 17px;
+  padding: 12px 16px;
   border-bottom: 1px solid #ffffff20;
-  gap: 6px;
+  gap: 4px;
 }
 .pd-code .pd-switch,
 .pd-install .pd-switch {
@@ -330,7 +333,7 @@
 .pd-install .pd-switch button,
 .pd-copy {
   color: #afbfce;
-  padding: 9px 10px;
+  padding: 8px;
 }
 .pd-code .pd-switch button[aria-pressed='true'],
 .pd-install .pd-switch button[aria-pressed='true'] {
@@ -347,7 +350,7 @@
   font-variant-ligatures: none;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  padding: 22px;
+  padding: 24px;
   margin: 0;
   tab-size: 2;
   color: inherit;
@@ -356,14 +359,14 @@
   font: inherit;
 }
 .pd-code .pd-short {
-  max-height: calc(var(--lines) * 1.62em + 22px);
+  max-height: calc(var(--lines) * 1.62em + 24px);
   overflow: clip;
   mask-image: linear-gradient(black 82%, transparent);
 }
 .pd-more {
   display: block;
   color: #ffce69;
-  margin: 8px auto 14px;
+  margin: 8px auto 16px;
 }
 .pd-string {
   color: #a0e2cd;
@@ -393,7 +396,7 @@
 .pd-cols {
   align-items: center;
   gap: var(--pd-grid-gap);
-  margin-top: 42px;
+  margin-top: 40px;
 }
 .pd-band pre {
   background: #0d1d31;
@@ -419,7 +422,7 @@
   gap: var(--pd-grid-gap);
 }
 .pd-example {
-  margin-top: 42px;
+  margin-top: 40px;
 }
 .pd-example > h3 {
   font-size: clamp(23px, 2.35vw, 32px);
@@ -445,13 +448,13 @@
   margin-block: 24px 16px;
 }
 .pd-setup {
-  padding: clamp(25px, 4.5vw, 64px);
+  padding: round(nearest, clamp(24px, 4.5vw, 64px), 4px);
   gap: 36px;
   align-items: center;
   border-radius: 28px;
 }
 .pd-setup .pd-actions {
-  margin-top: 26px;
+  margin-top: 24px;
 }
 .pd-setup .pd-actions a {
   background: var(--gold);
@@ -475,7 +478,7 @@
   gap: 12px;
 }
 .pd-filter .pd-pick button {
-  padding: 10px 12px;
+  padding: 8px 12px;
 }
 .pd-filter .pd-pick button[aria-pressed='true'] {
   background: var(--ink);
@@ -488,7 +491,7 @@
   font: inherit;
   background: #f2f5f8;
   color: var(--ink);
-  padding: 12px 15px;
+  padding: 12px 16px;
   border-radius: 12px;
   min-width: 0;
 }
@@ -496,12 +499,13 @@
   margin-left: auto;
 }
 .pd-tile {
-  padding: 18px;
+  padding: 16px;
   background: #f3f5f8;
   border-radius: 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 20px;
   min-width: 0;
   color: var(--ink);
   text-decoration: none;
@@ -513,7 +517,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .pd-tile .native {
-  padding: 14px;
+  padding: 12px;
 }
 .pd-tile > .pd-line button {
   background: white;
@@ -526,8 +530,19 @@
   font-size: 19px;
   letter-spacing: -0.04em;
 }
+.pd-tile > .pd-line h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+.pd-tile > .pd-line h3 a:hover {
+  text-decoration: underline;
+}
+.pd-tile > .pd-line h3 svg {
+  display: inline;
+  color: var(--sub);
+  vertical-align: middle;
+}
 .pd-tile.pd-open {
-  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-column: 1/-1;
 }
@@ -538,13 +553,15 @@
   border-radius: 15px;
 }
 a.pd-tile {
+  display: flex;
+  flex-direction: column;
   padding: 24px;
 }
 a.pd-tile:hover {
   box-shadow: 0 0 0 2px var(--gold);
 }
 .pd-tile > code {
-  padding: 14px;
+  padding: 12px;
   background: white;
   border-radius: 12px;
 }
@@ -562,15 +579,15 @@ a.pd-tile:hover {
     font-size: clamp(40px, 10.5vw, 56px);
   }
   .pd-header {
-    gap: 19px;
-    margin-bottom: 22px;
+    gap: 20px;
+    margin-bottom: 24px;
   }
   .pd-actions a {
     font-size: 14px;
-    padding: 13px 15px;
+    padding: 12px 16px;
   }
   .pd-actions {
-    gap: 9px;
+    gap: 8px;
   }
   .pd-bar {
     gap: 12px;
@@ -588,7 +605,7 @@ a.pd-tile:hover {
   }
   .pd-pick button {
     font-size: 13px;
-    padding: 10px 8px;
+    padding: 8px;
   }
   .pd-hero .pd-switch:last-child {
     margin: 0;
@@ -605,7 +622,7 @@ a.pd-tile:hover {
     margin-top: 24px;
   }
   .pd-stage {
-    padding: 13px;
+    padding: 12px;
     min-height: 260px;
     border-radius: 22px 22px 0 0;
   }
@@ -614,14 +631,14 @@ a.pd-tile:hover {
   }
   .pd-view .native,
   .pd-card {
-    padding: 14px;
+    padding: 12px;
   }
   .pd-code > .pd-line,
   .pd-install > .pd-line {
-    padding: 11px;
+    padding: 12px;
   }
   .pd-example {
-    margin-top: 30px;
+    margin-top: 32px;
   }
   .pd-examples-list .pd-pair:has(.pd-more[aria-expanded='true']) .pd-stage {
     position: static;
@@ -632,19 +649,19 @@ a.pd-tile:hover {
     flex: 1;
   }
   .pd-tile {
-    padding: 15px;
+    padding: 16px;
   }
   .pd-code .pd-switch button,
   .pd-install .pd-switch button,
   .pd-copy {
     font-size: 13px;
-    padding: 9px 7px;
+    padding: 8px;
   }
   .pd-setup .pd-actions button {
-    padding-inline: 3px;
+    padding-inline: 4px;
   }
   .pd-install pre {
-    padding: 14px;
+    padding: 12px;
   }
 }
 
@@ -652,7 +669,7 @@ a.pd-tile:hover {
   width: fit-content;
   margin: 0 0 20px auto;
   border-radius: 18px 18px 4px 18px;
-  padding: 13px 18px;
+  padding: 12px 20px;
   background: #14263e;
   color: white;
 }
@@ -660,13 +677,13 @@ a.pd-tile:hover {
   margin-top: 12px;
 }
 .pd-run > .pd-pick {
-  padding: 20px 18px 6px;
+  padding: 20px 20px 8px;
 }
 .pd-run > .pd-pick button:not([aria-pressed='true']) {
   color: #cbd7e5;
 }
 .pd-run > h3 {
-  margin: 14px 24px 8px;
+  margin: 16px 24px 8px;
   font-size: 24px;
   letter-spacing: -0.04em;
   line-height: 1.14;
@@ -692,15 +709,15 @@ a.pd-tile:hover {
 }
 .pd-list {
   display: grid;
-  gap: 6px;
-  margin: 15px 0;
+  gap: 4px;
+  margin: 16px 0;
 }
 .pd-list :is(button, a) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 12px 15px;
+  gap: 8px;
+  padding: 12px 16px;
   line-height: 1.35;
   text-align: left;
   background: #eaf0f780;
@@ -728,16 +745,16 @@ a.pd-tile:hover {
 .pd-view > .pd-line button {
   color: #14263e;
   background: #ffbf36;
-  padding: 11px 16px;
+  padding: 12px 16px;
   border-radius: 12px;
   font-weight: 600;
 }
 .pd-view > .pd-line {
-  margin-top: 15px;
+  margin-top: 16px;
 }
 .pd-team {
   display: grid;
-  gap: 18px;
+  gap: 20px;
 }
 .pd-team select {
   flex: 1;
@@ -750,8 +767,8 @@ a.pd-tile:hover {
 .pd-hours {
   display: grid;
   grid-template-columns: repeat(24, 1fr);
-  gap: 3px;
-  margin-top: 7px;
+  gap: 4px;
+  margin-top: 8px;
 }
 .pd-hours button {
   background: #e9eff5;
@@ -791,7 +808,7 @@ a.pd-tile:hover {
     padding: 12px;
   }
   .pd-run .pd-pick button {
-    padding: 10px;
+    padding: 8px;
   }
   .pd-card select {
     max-width: 100%;
@@ -800,7 +817,7 @@ a.pd-tile:hover {
 
 /* Keep setup, catalog and field report on the same page grid. */
 .product #whitepaper-block .library-report {
-  padding: clamp(25px, 4.5vw, 64px);
+  padding: round(nearest, clamp(24px, 4.5vw, 64px), 4px);
   gap: 36px;
   border-radius: 28px;
 }
@@ -827,7 +844,7 @@ a.pd-tile:hover {
   vertical-align: middle;
   display: inline-block;
   font: 500 14px/1.5 var(--font-mono), monospace;
-  margin-inline-start: 14px;
+  margin-inline-start: 16px;
   border-radius: 20px;
   letter-spacing: 0;
   color: var(--sub);
@@ -907,7 +924,7 @@ a.pd-tile:hover {
   text-wrap: pretty;
 }
 .pd-notes p {
-  margin-top: 10px;
+  margin-top: 8px;
   color: var(--sub);
   line-height: 1.6;
   font-size: 17px;
@@ -923,7 +940,7 @@ a.pd-tile:hover {
 .pd-references {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 22px;
+  gap: 8px 24px;
   margin-top: 12px;
 }
 a.pd-tile h3 {
@@ -967,7 +984,7 @@ a.pd-tile:focus-visible {
     justify-content: space-between;
   }
   .pd-pick button {
-    padding: 11px 12px;
+    padding: 12px;
   }
   .pd-header > div:first-child {
     flex: 1 1 460px;
@@ -979,7 +996,7 @@ a.pd-tile:focus-visible {
     padding-inline: 0;
   }
   .pd-install .pd-switch button {
-    padding: 9px 8px;
+    padding: 8px;
   }
 }
 @media (max-width: 900px) {
@@ -987,7 +1004,7 @@ a.pd-tile:focus-visible {
     width: 100%;
   }
   .pd-setup {
-    padding: 30px;
+    padding: 32px;
     gap: 24px;
   }
   .pd-notes {
@@ -1004,7 +1021,7 @@ a.pd-tile:focus-visible {
     margin-left: 0;
   }
   .pd-install > .pd-line {
-    padding: 10px;
+    padding: 8px;
   }
 }
 @media (max-width: 760px) {
@@ -1021,7 +1038,7 @@ a.pd-tile:focus-visible {
     margin-left: 0;
   }
   .pd-hero .pd-pick button {
-    padding: 10px 8px;
+    padding: 8px;
   }
   .pd-code > .pd-line > .pd-switch {
     gap: 2px;
@@ -1030,11 +1047,11 @@ a.pd-tile:focus-visible {
     padding: 24px;
   }
   .pd-setup .pd-actions {
-    margin-top: 18px;
+    margin-top: 20px;
   }
   .pd-total {
     margin-inline-start: 8px;
-    padding: 3px 8px;
+    padding: 4px 8px;
     font-size: 13px;
   }
   .pd-notes p {
@@ -1059,17 +1076,17 @@ a.pd-tile:focus-visible {
   }
   .pd-hero > .pd-bar > .pd-switch button {
     font-size: 13px;
-    padding: 9px;
+    padding: 8px;
   }
   .pd-hero > .pd-bar > .pd-switch svg {
     width: 17px;
     height: 17px;
   }
   .pd-hero > .pd-bar > .pd-nav {
-    gap: 6px;
+    gap: 4px;
   }
   .pd-install .pd-switch button {
-    padding-inline: 6px;
+    padding-inline: 4px;
     gap: 4px;
   }
   .pd-install .pd-switch svg {
@@ -1080,16 +1097,16 @@ a.pd-tile:focus-visible {
     gap: 4px;
   }
   .pd-filter .pd-pick button {
-    padding: 9px 10px;
+    padding: 8px;
   }
 }
 @media (max-width: 374px) {
   .pd-header > .pd-actions a {
     font-size: 13px;
-    padding-inline: 10px;
+    padding-inline: 8px;
   }
   .pd-hero > .pd-bar > .pd-switch button {
-    padding-inline: 5px;
+    padding-inline: 4px;
     gap: 4px;
   }
   .pd-hero > .pd-bar > .pd-switch svg {
@@ -1106,6 +1123,6 @@ a.pd-tile:focus-visible {
     display: none;
   }
   .pd-hero > .pd-bar > .pd-pick button {
-    padding-inline: 6px;
+    padding-inline: 4px;
   }
 }
